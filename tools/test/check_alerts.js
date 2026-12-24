@@ -26,7 +26,7 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
 }
 // the lock message names the players who have to leave Active + Bench for the ones it brings in (it said only "Start: Tippett (IR)")
 { const r = run('lock'), M = r.stdout.split('[dry] ').slice(1), wi = E.lockWeek(); let n = 0;
-  if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' | ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
+  if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); ok(m || E.poOut(t), t + ': no lock message'); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
     ok(c.room ? /Making room/.test(m) && c.room.moves.every((x) => m.split('Making room')[1].includes(x.p.n)) : !/Making room/.test(m), t + ': the lock message says who has to go'); });
   console.log('     lock messages with somebody who has to go: ' + n); }
 // ... and when nobody can go for free (the whole bench has graduated), how many it is about: it ended in "on Active + Bench): ."
@@ -80,15 +80,19 @@ global.fetch = async (u, o) => { u = String(u); const R = (status, x) => ({ ok: 
   if (/raw\\.githubusercontent/.test(u)) return R(200, fs.readFileSync(${JSON.stringify(ROOT)} + '/data/' + u.split('/').pop(), 'utf8')); throw new Error('no stand-in for ' + u); };`);
 const send = (scene, args, how) => { const r = cp.spawnSync(process.execPath, ['-r', stub, path.join(ROOT, 'tools/alerts.js')].concat(args, how || '--send'), { encoding: 'utf8', env: Object.assign({}, process.env, { GITHUB_ACTIONS: '', FANTRAX_API_KEY: '', GITHUB_REPOSITORY: 'x/y', GH_TOKEN: '', DP_ALERT_WAIT: '1', SCENE: JSON.stringify(scene) }) }); return { code: r.status, out: r.stdout + r.stderr, sent: (r.stdout.match(/^sent /gm) || []).length }; };
 const one = (/POST 200 (\S+)/.exec(send({}, ['--force', 'lock']).out) || [])[1] || '', all14 = send({}, ['--force', 'lock']);
-ok(one && all14.code === 0 && all14.sent > 10, 'reminders with ntfy answering', [all14.code, all14.sent]);
+ok(one && all14.code === 0 && all14.sent > 20, 'reminders with ntfy answering', [all14.code, all14.sent]);
+// every reminder goes to the team's topic and to the one of whoever wants only those; the morning news to the first alone
+{ const to = [...all14.out.matchAll(/POST 200 (\S+)/g)].map((m) => m[1]), full = to.filter((t) => !/-lock$/.test(t)), news = send({ runs: [] }, ['--force', 'daily']).out, dl = [...send({}, ['--force', 'deadline']).out.matchAll(/POST 200 (\S+)/g)].map((m) => m[1]);
+  ok(full.length * 2 === to.length && full.every((t) => to.includes(t + '-lock')), 'a reminder goes to both topics of a team', to); ok(/POST/.test(news) && !/POST.*-lock/.test(news), 'the morning news stays off the reminders-only topics');
+  ok(dl.filter((t) => /-lock$/.test(t)).length === E.teams.length && !dl.includes(one.replace(/[^-]+$/, 'league-lock')), 'the deadline reminder too', dl); }
 // it writes to fourteen phones: by hand it only shows the messages, and an argument it doesn't know stops it (--help did a live run once)
 { const dry = send({}, ['--force', 'lock'], []), odd = [['--help'], ['--dryrun'], ['--force', 'locks'], ['--force'], ['--now', 'today']].map((x) => send({}, x));
   ok(dry.code === 0 && !dry.sent && /\[dry\]/.test(dry.out) && !/^POST/m.test(dry.out) && odd.every((x) => x.code === 2 && !/^POST/m.test(x.out) && /Nothing was sent/.test(x.out)), 'started by hand without --send, or with a word it doesn\'t know: nothing goes out', [dry.code, dry.sent, odd.map((x) => x.code)]); }
 let r1 = send({ post: [one, 429, 1] }, ['--force', 'lock']); ok(r1.code === 0 && r1.sent === all14.sent, 'ntfy busy once: asked again, everybody told', [r1.code, r1.sent]);
-r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 1 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
-r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }
+r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 2 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
+r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent / 2 + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }
 const wk = E.weeks.find((w) => !w.po && Date.parse(w.start) > Date.parse(DP.meta.built)), soon = wk && new Date(E.lockTime(E.weeks.indexOf(wk)) - 2 * 36e5).toISOString();
-if (soon) { r1 = send({ poll: 1 }, ['--now', soon]); ok(r1.code === 1 && r1.sent >= all14.sent - 2, 'ntfy can\'t say what was sent: the lock reminder goes out all the same', [r1.code, r1.sent]); }
+if (soon) { r1 = send({ poll: 1 }, ['--now', soon]); ok(r1.code === 1 && r1.sent >= all14.sent - 4, 'ntfy can\'t say what was sent: the lock reminder goes out all the same', [r1.code, r1.sent]); }
 // the live scoreboard starts most runs of the alerts job: its run at 11:15 told, GitHub's own at 16:56 came after two more refreshes
 const yd = new Date(Date.now() - 864e5).toISOString().slice(0, 10), bot = { type: 'Bot' }, man = { type: 'User' };
 const R0 = [{ id: 1, created_at: yd + 'T09:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'early00', step: 'success' }, { id: 2, created_at: yd + 'T11:05:00Z', event: 'workflow_dispatch', actor: man, head_sha: 'byhand0', step: 'success' },

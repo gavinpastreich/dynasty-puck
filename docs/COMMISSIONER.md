@@ -109,7 +109,8 @@ the auction room are. Not for copying the league to another fantasy service or f
 Both are on; nothing to set up. Managers choose theirs on the **Alerts** page:
 
 - **Phone**: each team has its own topic in the free ntfy app: a reminder before each lock, a last call if the lineup still has a
-  problem, a morning note when something happens to the team, and the day before the trade deadline. If spam ever shows up on a
+  problem, a morning note when something happens to the team, and the day before the trade deadline. A second topic, the same name with
+  `-lock` at the end, carries only the reminders, for whoever wants less. If spam ever shows up on a
   topic, change `alerts.ntfyPrefix` and everybody subscribes again.
 - **Calendar**: every lock of the season.
 - **Weekly email**, Mondays: a manager taps **Sign me up** and sends the message that opens. The list lives only in the league's mailbox,

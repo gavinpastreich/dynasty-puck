@@ -20,12 +20,15 @@
       var h = '<div class="page-head"><h1>' + ui.icon('alerts') + 'Alerts</h1><p class="sub">Heads-ups for your team: pick any, all or none, and stop any time. Only you get them, never the league\'s group chat. They go out every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
       h += '<div class="controls"><label>My team ' + ui.teamSelect('al-team', t, 'Choose your team…') + '</label></div>';
       if (!t) { el.innerHTML = h + ui.teamAsk('the calendar and alerts made for it'); bind(el); return; }
-      var topic = DP.alertTopic(t), league = DP.alertTopic('league'), base = siteBase();
+      var lock = hsh.q.only === 'lock', topic = DP.alertTopic(t) + (lock ? '-lock' : ''), league = DP.alertTopic('league'), base = siteBase();
       var ics = base + 'data/cal/' + slug(t) + '.ics', icsL = base + 'data/cal/league.ics';
       var webcal = ics.replace(/^https?:/, 'webcal:');
       h += '<div class="grid g3">';
       // push
-      h += '<div class="card"><h2>Phone push</h2><div class="hint">Free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app, no sign-up. You get: <b>a morning note when one of your players gets hurt</b>, your roster changes, a player moves up or down a line or power-play unit, or a prospect is about to graduate; your Fantrax lineup check before every lock (who to start or sit, injured starters, goalie-minimum risk); and a heads-up the day before the trade deadline.</div>' +
+      h += '<div class="card"><h2>Phone push</h2><div class="controls"><div class="seg" role="group" aria-label="What comes to your phone">' + [['', 'Everything'], ['lock', 'Only reminders']].map(function (x) { var on = (lock ? 'lock' : '') === x[0]; return '<button type="button" data-only="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+        '<p class="small">' + (lock ? 'Your Fantrax lineup check before every lock (who to start or sit, injured starters, goalie-minimum risk), a last call if something is still open, and a heads-up the day before the trade deadline. Nothing else.' + (DP.STAGING ? ' <b>These start when the new version goes live.</b>' : '')
+          : '<b>A morning note when one of your players gets hurt</b>, your roster changes, a player moves up or down a line or power-play unit, or a prospect is about to graduate. Plus the reminders: your Fantrax lineup check before every lock (who to start or sit, injured starters, goalie-minimum risk) and a heads-up the day before the trade deadline.') + '</p>' +
+        '<div class="hint">Free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app, no sign-up.' + (lock ? ' Had everything before? Unsubscribe from ' + esc(DP.alertTopic(t)) + ' in the app, or both come.' : '') + '</div>' +
         '<ol class="u-ul small"><li>Install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> (or use the <a href="https://ntfy.sh/app" target="_blank" rel="noopener">web app</a> on a computer)</li>' +
         '<li>Tap <b>Subscribe</b> below on your phone, or add this topic in the app: <code id="al-topic">' + esc(topic) + '</code> <button class="btn sm ghost" data-copy="' + esc(topic) + '" aria-label="Copy your topic">Copy</button></li>' +
         '<li>Send yourself a test to check it works.</li></ol>' +
@@ -72,7 +75,8 @@
   };
   function bind(el) {
     var s = U.qs('#al-team', el);
-    if (s) s.addEventListener('change', function (e) { U.store.set('alertTeam', e.target.value); DP.go('alerts', null, { team: e.target.value }); });
+    if (s) s.addEventListener('change', function (e) { U.store.set('alertTeam', e.target.value); DP.go('alerts', null, { team: e.target.value, only: U.parseHash().q.only || null }); });
+    U.qsa('[data-only]', el).forEach(function (b) { b.addEventListener('click', function () { var h = U.parseHash(); DP.go('alerts', null, { team: h.q.team, only: b.dataset.only || null }); }); });
     U.qsa('[data-copy]', el).forEach(function (b) {
       b.addEventListener('click', function () { U.copy(b.dataset.copy, 'Copied'); });
     });
