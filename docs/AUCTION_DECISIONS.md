@@ -41,6 +41,9 @@ answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
 | 22 | smaller | A team is outbid on one player while its max on another was waiting for the same money. Which max answers first? | The one on the player it was just outbid on | the one on the player whose clock ends first | Keep. Most managers expect a max to answer on the player it was set on. It's rare: only a team short of money with maxes on two players. |
 | 23 | 20 | May the commissioner remind teams that have a player to put up and haven't? | No | yes: one button on the Commissioner page, **Remind teams that haven't used a nomination** in the bid rules switches it on. Each such team gets one alert, at most every 12 hours; nothing goes out by itself | Your league's taste. In a slow auction it keeps the board full; some may find it pushy. Each manager can switch these alerts off. |
 
+The PDF's last open line asks for the dates, and whether a team may **drop a player while the auction runs** to make room. The room has no rule for it. If your league allows it, the
+commissioner enters it by hand on the Commissioner page: the team's **Cap sheet** (what is left on its books each season, dead cap included), one more open spot, and the player under **Player pool**.
+
 ## How long the auction will take
 
 **About a week with the defaults, 3 or 4 days with a 12-hour clock, one evening if everyone is online together.**
