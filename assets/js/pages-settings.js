@@ -177,7 +177,7 @@
   // ------------------------------------------------------------ the page
   var seg = function (key, cur, L, label) { return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + L.map(function (x) { return '<button type="button" data-set="' + key + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"' + (x[0] === cur ? ' class="on"' : '') + (x[2] ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
   var line = function (name, ctl, note, id) { return '<div class="set-l"' + (id ? ' id="' + id + '"' : '') + '><span class="set-n">' + name + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
-  var back = function (g) { return '<button type="button" class="btn sm ghost u-right" data-reset="' + g + '">Back to normal</button>'; };
+  var back = function (g) { return '<button type="button" class="btn sm ghost u-right" data-reset="' + g + '" aria-label="Back to normal: ' + { you: 'You', look: 'Look', how: 'How it works' }[g] + '">Back to normal</button>'; };
   var pages = function (sel) { return DP.NAV_PICK.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
   var size = function (n) { return n < 1000 ? n + ' characters' : U.fmt(n / 1000, 1) + ' thousand characters'; };
   var link = function (code) { return location.href.split('#')[0] + '#/settings?c=' + code; };
@@ -185,7 +185,7 @@
 
   function you() {
     var bar = ((U.qs('#tabbar') || {}).innerHTML || '').replace(/<span class="tab-n">.*?<\/span><\/span>/g, ''), me = DP.state.team;   // (without the number on My team: in the picture it landed at the top of the page)
-    return '<div class="card"><h2>' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
+    return '<div class="card"><h2 aria-label="You">' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
       line('<label for="set-team">Your team</label>', ui.teamSelect('set-team', DP.state.team, 'None: just browsing'), DP.state.team ? 'Your lineup, needs, matchups and cap follow ' + U.teamChip(DP.state.team) : 'Pick one and the site shows its lineup, needs, matchups and cap.') +
       line('Your categories', DP.state.team ? DP.mycats.line(DP.state.team, { always: true, bare: true }) : '<span class="small muted">Pick a team first.</span>', 'Giving some up on purpose? Pickups and trade ideas then go by the others.') +
       line('<label for="set-start">The site opens on</label>', '<select id="set-start">' + DP.tabOpts(DP.startStar()) + '</select>', 'When you open it without a link to a page. A view you starred can be the one.') +
@@ -201,7 +201,7 @@
   function look() {
     var E = DP.E, L = S.get('look', {}) || {}, th = S.get('theme', null), me = DP.state.team, ps = (me ? E.rosters[me] : E.P.filter(function (p) { return p.gm; })).filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 3);
     var os = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return '<div class="card"><h2>' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
+    return '<div class="card"><h2 aria-label="Look">' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
       line('Colors', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
       line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'Site orange'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green') + ', red and yellow, the categories and the team badges keep theirs.') +
       line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">-1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
@@ -214,7 +214,7 @@
   function how() {
     var E = DP.E, own = S.get('zone', '') === 'own', wi = E.lockWeek(), at = wi === null ? (E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null) : E.lockTime(wi), p = (DP.state.team ? E.rosters[DP.state.team] : E.P).slice().sort(U.by(function (q) { return q.DV; }, true))[0];
     var tm = function (z) { return at.toLocaleString('en-US', { timeZone: z, day: 'numeric', hour: 'numeric', minute: '2-digit' }); }, same = at && tm('America/New_York') === tm(undefined);
-    return '<div class="card" id="set-how"><h2>' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
+    return '<div class="card" id="set-how"><h2 aria-label="How it works">' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
       line('Player names', DP.quickSettingsHtml(), p ? 'Try it: ' + ui.plink(p) : '') +
       line('Live rosters', '<label class="tog"><input type="checkbox" id="set-live"' + (S.get('liveOff', false) ? '' : ' checked') + '>Follow Fantrax on game days</label>', 'Off, the site shows the rosters and standings of its last nightly refresh. The live scores aren\'t affected.') +
       line('Lineup locks, deadlines and World Juniors games', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Other times, like when the data was updated, are in your own zone already.')) + '</div>';

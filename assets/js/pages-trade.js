@@ -237,14 +237,16 @@
     moves.forEach(function (m) { if (m.asset.kind === 'cap') { out[m.to] = (out[m.to] || 0) + m.asset.amt; out[m.from] = (out[m.from] || 0) - m.asset.amt; } });
     return out;
   }
+  var WORTH = '<span class="sr-only">value </span>';   // the number at the end of a row, for a screen reader
+  function named(a) { return a.kind === 'player' ? a.p.n : a.kind === 'pick' ? DP.E.pickLabel(a.pk) + ' pick' : 'Cap space'; }
   function assetHtml(a, L) {
     var E = DP.E, v = E.assetValue(a, L);
     if (a.kind === 'player') {
       var p = a.p;
-      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
+      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
     }
-    if (a.kind === 'pick') return '<span class="pos">PK</span><span>' + esc(E.pickLabel(a.pk)) + '<br><span class="small muted">~#' + E.pickOverall(a.pk) + ' overall</span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
-    return '<span class="pos">$</span><span>Cap space <span class="nw">$<input type="number" class="capamt" data-cap="' + esc(a.from || '') + '" value="' + a.amt + '" min="0.1" max="60" step="0.1" inputmode="decimal" aria-label="Cap space sent, $ millions">M</span><br><span class="small muted">' + DP.sy(0) + ' cap room · no salary moves</span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
+    if (a.kind === 'pick') return '<span class="pos">PK</span><span>' + esc(E.pickLabel(a.pk)) + '<br><span class="small muted">~#' + E.pickOverall(a.pk) + ' overall</span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
+    return '<span class="pos">$</span><span>Cap space <span class="nw">$<input type="number" class="capamt" data-cap="' + esc(a.from || '') + '" value="' + a.amt + '" min="0.1" max="60" step="0.1" inputmode="decimal" aria-label="Cap space sent, $ millions">M</span><br><span class="small muted">' + DP.sy(0) + ' cap room · no salary moves</span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
   }
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
@@ -277,7 +279,7 @@
   DP.tradeCode = { decode: decode, encode: encode, key: key };   // for the deals somebody keeps (deals.js)
 
   // ------------------------------------------------------------ Trade Machine
-  var own = 0;   // when the page last changed its own deal: a piece added, or one of the pieces its answer offers
+  var own = 0, tell = '';   // when the page last changed its own deal (a piece added, or one of the pieces its answer offers), and what to say of it
   DP.pages.trade = {
     title: 'Trade Machine',
     render: function (el, hsh) {
@@ -303,14 +305,15 @@
       if (teams.length > 4) { var inIt = teams.filter(function (t) { return moves.some(function (m) { return m.from === t || m.to === t; }); }); teams = inIt.concat(teams.filter(function (t) { return inIt.indexOf(t) < 0; })).slice(0, Math.max(4, inIt.length)); }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
-      var go = function (o) { own = Date.now(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
+      // say: what was just done, for a screen reader; the page is drawn again, and what the deal comes to is said with it
+      var go = function (o, say) { own = Date.now(); tell = say || ''; if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { U.setQuery(state({ p: '' })); } catch (e) { /* the page still works */ } }
       // another deal opened from somewhere else while this page was scrolled ("Trade for" in a player's quick view, the search box, a deal
       // you keep): from the top, where the deal is. app.js only does that for another page
       if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
-      own = 0;
+      var told = Date.now() - own < 3000 ? tell : ''; own = 0; tell = '';
 
       var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. See what it does to the value, the categories, the cap and the playoff odds of each, then share the link to propose it.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
@@ -335,8 +338,8 @@
         var picks = E.picksOf(t);
         h += '<div class="tradecol"><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' <span class="faint small">sends</span></h3>';
         h += out.map(function (m) {
-          var dest = teams.length > 2 ? '<select class="small" data-dest="' + esc(key(m)) + '" aria-label="Destination">' + teams.filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === m.to ? ' selected' : '') + '>→ ' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select>' : '';
-          return '<div class="pl">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove">✕</button></div>';
+          var dest = teams.length > 2 ? '<select class="small" data-dest="' + esc(key(m)) + '" aria-label="Where ' + esc(named(m.asset)) + ' goes">' + teams.filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === m.to ? ' selected' : '') + '>→ ' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select>' : '';
+          return '<div class="pl">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove ' + esc(named(m.asset)) + '">✕</button></div>';
         }).join('') || '<p class="small muted">Nothing yet.</p>';
         h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add a player' + (E.nextOnly() ? ' or pick' : ', pick or cap space') + ' from ' + esc(U.teamName(t)) + '"><option value="">＋ Add player' + (E.nextOnly() ? ' or pick' : ', pick or cap space') + '…</option><optgroup label="Players (by value)">' +
           roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.m(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
@@ -353,12 +356,12 @@
         s.addEventListener('change', function () {
           var i = +s.dataset.team, old = teams[i], nt = s.value;
           if (teams.indexOf(nt) >= 0 && teams.indexOf(nt) !== i) { U.toast('That team is already in the trade.'); s.value = old; return; }
-          teams[i] = nt; moves = moves.filter(function (m) { return m.from !== old && m.to !== old; }); go();
+          teams[i] = nt; moves = moves.filter(function (m) { return m.from !== old && m.to !== old; }); go(null, moves.length ? 'Now with ' + U.teamName(nt) : '');
         });
       });
       var addT = U.qs('#tr-addteam', el); if (addT) addT.addEventListener('click', function () { teams.push(E.teams.find(function (x) { return teams.indexOf(x) < 0; })); go(); });
       var rmT = U.qs('#tr-rmteam', el); if (rmT) rmT.addEventListener('click', function () { var t = teams.pop(); moves = moves.filter(function (m) { return m.from !== t && m.to !== t; }); go(); });
-      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(); U.store.set('tradeWith', ''); });
+      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(null, 'Cleared'); U.store.set('tradeWith', ''); });
       U.qs('#tr-lens', el).addEventListener('change', function (e) { lensKey = e.target.value; L = LS[lensKey]; go(); });
       U.qsa('input[data-lens]', el).forEach(function (inp) {
         inp.addEventListener('input', function () { U.qs('#lv-' + inp.dataset.lens, el).textContent = inp.dataset.fmt === 'pct' ? Math.round(inp.value * 100) + '%' : '×' + inp.value; });
@@ -370,21 +373,21 @@
           var to = teams.find(function (x) { return x !== from; });
           var m = decode(v + '>' + to)[0];
           if (m && !moves.some(function (x) { return key(x) === key(m); })) moves.push(m);
-          go();
+          go(null, m ? named(m.asset) + ' added' : '');
         });
       });
-      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) own = Date.now(); if (r) { moves = moves.filter(function (m) { return key(m) !== r.dataset.rm; }); go(); } });
+      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) { own = Date.now(); tell = 'The deal is changed'; } if (r) { var gone = moves.filter(function (m) { return key(m) === r.dataset.rm; })[0]; moves = moves.filter(function (m) { return m !== gone; }); go(null, gone ? named(gone.asset) + ' taken out' : ''); } });
       U.qsa('[data-dest]', el).forEach(function (s) { s.addEventListener('change', function () { moves.forEach(function (m) { if (key(m) === s.dataset.dest) m.to = s.value; }); go(); }); });
       U.qsa('input[data-cap]', el).forEach(function (inp) {
         inp.addEventListener('change', function () {
           var v = Math.round(+inp.value * 100) / 100;
-          if (!(v > 0)) { moves = moves.filter(function (m) { return !(m.asset.kind === 'cap' && m.from === inp.dataset.cap); }); go(); return; }
+          if (!(v > 0)) { moves = moves.filter(function (m) { return !(m.asset.kind === 'cap' && m.from === inp.dataset.cap); }); go(null, 'Cap space taken out'); return; }
           moves.forEach(function (m) { if (m.asset.kind === 'cap' && m.from === inp.dataset.cap) m.asset.amt = Math.min(v, 60); });
-          go();
+          go(null, 'Cap space ' + U.m(Math.min(v, 60), 1));
         });
       });
 
-      results(U.qs('#tr-res', el), teams, moves, L, LS);
+      var sum = results(U.qs('#tr-res', el), teams, moves, L, LS); if (told) U.say(told + (sum ? '. ' + sum : ''));
       DP.deals.fill(U.qs('#tr-deals', el), moves.length);
       leaguePanel(U.qs('#tr-league', el));
     }
@@ -398,7 +401,7 @@
 
   function results(box, teams, moves, L, LS) {
     var E = DP.E;
-    if (!moves.length) { box.innerHTML = '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade for</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return; }
+    if (!moves.length) { box.innerHTML = '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade for</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return ''; }
     var val = E.tradeValue(moves.map(function (m) { return { asset: m.asset, from: m.from, to: m.to }; }), L);
     var valM = E.tradeValue(moves, LS.model), valL = E.tradeValue(moves, LS.league);
     var rosters = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
@@ -409,7 +412,7 @@
       var a = teams[0], b = teams[1], ia = (val[a] || {}).in || 0, ib = (val[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
       var verdict = Math.abs(bal) < 0.1 ? 'Fair' : Math.abs(bal) < 0.3 ? 'Leans ' + U.teamName(bal > 0 ? a : b) : 'Lopsided toward ' + U.teamName(bal > 0 ? a : b);
       h += '<div class="card"><h2>Trade value <span class="badge ' + (Math.abs(bal) < 0.1 ? 'good' : Math.abs(bal) < 0.3 ? 'warn' : 'bad') + '">' + esc(verdict) + '</span></h2><div class="hint">What each side gets, priced by ' + esc((L.name || 'custom').replace(/^(What|The)/, function (x) { return x.toLowerCase(); }).replace(/^Custom$/, 'your own settings')) + '. Needle left = ' + esc(U.teamName(b)) + ' wins, right = ' + esc(U.teamName(a)) + ' wins.</div>' +
-        '<div style="display:flex;justify-content:space-between" class="small"><span>' + esc(U.teamName(b)) + ' gets more</span><span>' + esc(U.teamName(a)) + ' gets more</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
+        '<div style="display:flex;justify-content:space-between" class="small"><span>' + esc(U.teamName(b)) + ' gets more</span><span>' + esc(U.teamName(a)) + ' gets more</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-valuetext="' + esc(verdict) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
         '<p class="u-mts small muted">By the site\'s model: ' + balTxt(valM, a, b) + '. By what our own trades paid: ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '</div></div>';   // (the .grid opened by the card before it, "In short")
     }
     h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE);
@@ -453,7 +456,7 @@
         line(y0 ? 'Cap space ' + E.YEARS[1] : 'Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }, y0 ? 'After the deal, with the contracts already signed for ' + E.YEARS[1] : '') +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
         (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, with everybody in the slot they have now, and the most a team may have') : '') +
-        '</tbody></table></div><div class="controls u-mts">' + (late || DP.early(0) ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button>' + DP.deals.button(moves) + '</div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
+        '</tbody></table></div><div class="controls u-mts">' + (late || DP.early(0) ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button>' + DP.deals.button(moves) + '</div><div id="tr-odds-out" class="small"></div></div>';
     });
     // multi-year cap
     h += '<div class="u-mt card" data-fold="Each team\'s committed salary, season by season"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -506,12 +509,13 @@
       // 1,500 seasons on the same random draws with the trade made (sixth HQ usability test: a separate 1,000-season
       // "before" started Cake Eaters at 14.8% title odds while the row above showed 12.0%)
       var base = E._bsim && E._bsim.v === E.version ? E._bsim.res : null;
-      o.textContent = base ? 'Simulating 1,500 seasons with the trade…' : 'Simulating 1,500 seasons twice…';
+      o.textContent = base ? 'Simulating 1,500 seasons with the trade…' : 'Simulating 1,500 seasons twice…'; U.say('Simulating');
       var withTrade = function (before) { E.simSeason({ n: 1500, weeks: weeksA, alive: alive, then: function (after) {
         // two more rows of the table above
         var row = function (l, k, d) { return '<tr class="tr-od"><td>' + l + '</td>' + teams.map(function (t) { var x = [before, after].map(function (R) { return R.find(function (r) { return r.t === t; })[k]; }); return '<td class="num">' + DP.poPct(x[0], d) + (DP.oddsMove(k, x[0], x[1], 1500).same ? ' <span class="muted">about the same</span>' : ' → <b>' + DP.poPct(x[1], d) + '</b>') + '</td>'; }).join('') + '</tr>'; };
         U.qsa('.tr-od', box).forEach(function (r) { r.remove(); });
         U.qs('.tr-short tbody', box).insertAdjacentHTML('beforeend', row('Playoff odds', 'po') + row('Title odds', 'champ', 1));
+        U.say(U.qsa('.tr-od', box).map(function (r) { return r.cells[0].textContent + ': ' + teams.map(function (t, i) { return U.teamName(t) + ' ' + r.cells[i + 1].textContent.replace(' → ', ' to '); }).join(', '); }).join('. '));
         o.innerHTML = '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. "About the same": the change is no more than the simulation\'s own noise.</div>';
         // the deal moves the teams' windows too, and Team context weighs this season at each team's weight before it
         // (seventh HQ usability test: "costs Wags" next to +15 points of playoff odds). Its 2026-27 part scales with the
@@ -528,6 +532,10 @@
       if (base) withTrade(base);
       else E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; withTrade(b); } });
     });
+    // what the deal comes to in one breath, for a screen reader: the value, the cap and the roster spots (nothing yet while one side sends nothing)
+    if (teams.some(function (t) { return !moves.some(function (m) { return m.from === t; }); })) return '';
+    var over = SUM.filter(function (x) { return overBy(x.t, x.space, y0); }), back = SUM.filter(function (x) { return x.ir.back.length && x.ir.low < -0.0005; }), full = SUM.filter(function (x) { return x.sp && x.sp.over; }), who = function (Q) { return Q.map(function (x) { return U.teamName(x.t); }).join(' and '); };
+    return (verdict ? 'Trade value: ' + verdict + '. ' : '') + (over.length ? 'Over the cap: ' + who(over) : 'Everybody fits the cap' + (back.length ? ' today, but not once the injured are back: ' + who(back) : '')) + (full.length ? '. Too many players: ' + who(full) : '');
   }
   // What evens out a 2-team trade: a piece of the side that gets more which makes the deal Fair by the badge above; when no single one
   // does, two of them; when no two do either, the closest there is and what is still missing (testers: "could add one of 16.9, 16.4, 15.6

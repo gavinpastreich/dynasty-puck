@@ -575,7 +575,7 @@
   function togText(on, word, n) { return '<span class="m">' + (on ? '✓' : '＋') + '</span> <span class="w">' + word + '</span>' + (on ? ' <span class="k">' + n + '</span>' : ''); }
   function queueBtn(pid) {
     var i = -1; AU.queue().items.forEach(function (x, k) { if (x.pid === pid) i = k; });
-    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-q="' + esc(pid) + '" aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your nomination queue (tap to take him out)' : 'Add to your nomination queue') + '">' + togText(i >= 0, 'Queue', i + 1) + '</button>';
+    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-q="' + esc(pid) + '" aria-pressed="' + (i >= 0) + '" aria-label="Queue ' + (i >= 0 ? (i + 1) + ': ' : '') + esc(pn(pid)) + '" title="' + (i >= 0 ? 'In your nomination queue (tap to take him out)' : 'Add to your nomination queue') + '">' + togText(i >= 0, 'Queue', i + 1) + '</button>';
   }
   function queueHtml(S, v, me) {
     var q = AU.queue(), set = v.settings, turns = set.nomMode === 'turns', its = q.items, now = AU.now(), why = cantNom(S, me, now);
@@ -921,7 +921,8 @@
     return c ? c.n : AU.pv === -1 ? '…' : pid;   // (his number says nothing to anybody)
   }
   // his name, opening HQ's player card (AU.card) where HQ knows him
-  function pl(pid, n) { n = n || pn(pid); return DP.E && DP.E.byId[pid] ? '<b class="aur-pl1">' + ui.plink(DP.E.byId[pid], n) + '</b>' : '<b>' + esc(n) + '</b>'; }
+  // head: the name of a player up for bids is a heading, so a screen reader can go from one to the next
+  function pl(pid, n, head) { var r = head ? ' role="heading" aria-level="3"' : ''; n = n || pn(pid); return DP.E && DP.E.byId[pid] ? '<b class="aur-pl1"' + r + '>' + ui.plink(DP.E.byId[pid], n) + '</b>' : '<b' + r + '>' + esc(n) + '</b>'; }
   // one piece: it goes on a line of its own when it doesn't fit beside the name, never half on each
   function pline(pid) { var p = AU.pool[pid] || {}; return '<span class="aur-pos">' + [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · ') + '</span>'; }
   // the middle half of what players with this estimate go for (E.auction.lo/hi), next to the estimate where a bid is planned
@@ -1531,7 +1532,7 @@
     var turn = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn && v.order[v.turn.i] === me.t, can = me.t && v.status === 'live' && !cantNom(S, me.t, AU.now());
     var tab = function (k, ic, n, name, href, say) { return '<a href="' + (href || '#/auction-room?s=' + k) + '"' + (href ? '' : ' data-sec="' + k + '"') + ' class="aur-t' + (cur === k ? ' on" aria-current="page"' : '"') + '><span class="i" aria-hidden="true">' + ui.icon(ic) + '</span>' + name + (n ? '<b class="aur-tn"' + (say ? ' aria-label="' + say + '"' : '') + '>' + n + '</b>' : '') + '</a>'; };
     return tab('bids', 'gavel', v.lots.length, 'Players') + (me.t ? tab('nom', 'useradd', turn && can ? '!' : can && v.settings.nomMode === 'tokens' ? v.tok[me.t] || '' : '', 'Nominate', '', turn ? 'your turn' : 'you have') + tab('team', 'jersey', '', 'My team') : me.c ? tab('cm', 'guard', '', 'Commissioner', '#/auction-admin') : '') +
-      tab('chat', 'mail', chatNew(v, cur), 'Chat', '', 'new') + '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>More</button>';
+      tab('chat', 'mail', chatNew(v, cur), 'Chat', '', 'new') + '<button type="button" data-act="menu" aria-expanded="false"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>More</button>';
   }
   // messages since the chat was last on this device's screen (on a phone it's behind its own button)
   function chatNew(v, cur) {
@@ -1729,7 +1730,7 @@
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
               '<br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me) + '</span></span>' +
-              '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span></li>';
+              '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '" aria-label="Nominate ' + esc(p.n) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" aria-label="' + (mx ? 'Max' : 'Set max') + ' for ' + esc(p.n) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span></li>';
           }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : ''));
       }
       function drawMine(S, v, me) {
@@ -1756,7 +1757,7 @@
           else if (d) st = '<span class="faint">sold to ' + esc(d.by === me ? 'you' : tname(d.by)) + ', ' + fm(d.bid) + (d.to ? ', now with ' + esc(d.to === me ? 'you' : tname(d.to)) : '') + '</span>';
           else st = '<span class="muted">not put up yet' + (maxes[pid] ? ' · <span class="good">your max ' + fm(maxes[pid]) + '</span>' : '') + ' · HQ ' + ((AU.pool[pid] || {}).v ? fm(AU.pool[pid].v) : '–') + '</span>';
           return '<li' + (d ? ' class="faint"' : '') + '><span class="aur-pn">' + star(pid) + pl(pid) + '<br><span class="small">' + st + '</span></span>' +
-            (!L && !d && v.status !== 'done' ? '<span class="aur-pb">' + (!A.canNominate(S, me, AU.now()) ? '<button class="btn sm" data-nom="' + esc(pid) + '">Nominate</button>' : '') + queueBtn(pid) + '</span>' : '') + '</li>';
+            (!L && !d && v.status !== 'done' ? '<span class="aur-pb">' + (!A.canNominate(S, me, AU.now()) ? '<button class="btn sm" data-nom="' + esc(pid) + '" aria-label="Nominate ' + esc(pn(pid)) + '">Nominate</button>' : '') + queueBtn(pid) + '</span>' : '') + '</li>';
         }).join('') + '</ul>' : '<p class="small muted">Tap ☆ by a player (in Nominate, or on his card) to follow him here' + (AU.conn && AU.conn.mode === 'server' ? ' and get told when he\'s put up' : '') + '.</p>');
         // what the list would cost: the ones not yours yet, at your max where you set one, else the HQ estimate (at least
         // the next bid if he's up), with a hometown discount where you have one, against the money and spots you have left
@@ -1899,25 +1900,25 @@
     var held = !shut && v.status === 'live' ? A.maxHeld(S, me, L, mx) : '', maxTxt = mx ? maxLine(mx, lead || mx > L.bid, held, cap, next) : '';
     var slim = window.innerWidth <= 380;   // (short words on a small phone, so "You lead" fits beside the bid: a card that grew by a line when you took the lead moved all the ones under it)
     var h = '<div class="aur-lot' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + esc(L.id) + '">';
-    h += '<div class="aur-lh"><div class="aur-pn">' + (me ? star(L.pid, p.n) : '') + pl(L.pid, p.n) + ' <span class="faint small aur-pline">' + pline(L.pid) + '</span></div>' +
+    h += '<div class="aur-lh"><div class="aur-pn">' + (me ? star(L.pid, p.n) : '') + pl(L.pid, p.n, true) + ' <span class="faint small aur-pline">' + pline(L.pid) + '</span></div>' +
       '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? (L.ends > v.paused.at ? left(A.awakeBetween(set, v.paused.at, L.ends)) + ' to go' : '') : 'closes ' + ampm(clock(L.ends))) + '</div></div></div>';
     h += '<div class="aur-lb"><div><div class="aur-bid">' + fm(L.bid) + (lead ? ' <span class="badge good">✓ You lead</span>' : out ? ' <span class="badge bad">Outbid</span>' : '') + '</div><div class="small">' + (lead && mx ? maxTxt : chip(L.by)) + '</div></div>' +
       '<div class="small aur-terms">' + years(term) + ', <span class="nw">' + (slim ? 'to ' : 'through ') + esc(A.thru(S, term)) + '</span>' + (htd && htd === L.by && pay !== L.bid ? '<br>pays ' + fm(pay) : '') + '<br><span class="faint">HQ ' + (slim ? 'est.' : 'estimate') + ' ' + (p.v ? fm(p.v) : '–') + '</span></div></div>' + plan;
     if (me && v.status === 'live' && !closed) {
       var no = lead || can || shut || (full && !mx) ? '' : capText(S, me, L.pid);   // (paused or overnight: said once, at the top)
       h += '<div class="aur-act">';
-      if (!lead && !full) h += '<button class="btn ' + (want ? 'primary ' : '') + 'aur-quick" data-quick="' + esc(L.id) + '" data-amt="' + next + '"' + (can ? '' : ' disabled title="' + esc(shut || no) + '"') + '>Bid ' + fm(next) + '</button>';
-      if (narrow()) h += '<button type="button" class="btn aur-other" data-bidm="' + esc(L.id) + '"' + (shut ? ' disabled' : '') + '>' + (mx ? 'Change my max' : lead || full ? 'Set a max' : 'Max or other bid') + '</button>';
+      if (!lead && !full) h += '<button class="btn ' + (want ? 'primary ' : '') + 'aur-quick" data-quick="' + esc(L.id) + '" data-amt="' + next + '"' + (can ? '' : ' disabled title="' + esc(shut || no) + '"') + ' aria-label="Bid ' + fm(next) + ' on ' + esc(p.n) + '">Bid ' + fm(next) + '</button>';
+      if (narrow()) h += '<button type="button" class="btn aur-other" data-bidm="' + esc(L.id) + '"' + (shut ? ' disabled' : '') + ' aria-label="' + (mx ? 'Change my max' : lead || full ? 'Set a max' : 'Max or other bid') + ' on ' + esc(p.n) + '">' + (mx ? 'Change my max' : lead || full ? 'Set a max' : 'Max or other bid') + '</button>';
       else {
-        if (!lead && !full) h += '<form class="aur-f" data-form="bid" data-lot="' + esc(L.id) + '"><label class="sr-only" for="b-' + esc(L.id) + '">Your bid on ' + esc(p.n) + ' in $M</label><input id="b-' + esc(L.id) + '" type="text" inputmode="decimal" data-keep="bid-' + esc(L.id) + '" placeholder="bid $M" autocomplete="off"><button class="btn"' + (shut ? ' disabled title="' + esc(shut) + '"' : '') + '>Bid</button></form>';
-        h += '<form class="aur-f" data-form="max" data-ap="' + esc(L.pid) + '"><label class="sr-only" for="m-' + esc(L.id) + '">Your max bid on ' + esc(p.n) + ' in $M</label><input id="m-' + esc(L.id) + '" type="text" inputmode="decimal" data-keep="max-' + esc(L.id) + '" placeholder="max $M" autocomplete="off"><button class="btn"' + (shut ? ' disabled title="' + esc(shut) + '"' : '') + '>' + (mx ? 'Change max' : 'Set max') + '</button></form>';
+        if (!lead && !full) h += '<form class="aur-f" data-form="bid" data-lot="' + esc(L.id) + '"><label class="sr-only" for="b-' + esc(L.id) + '">Your bid on ' + esc(p.n) + ' in $M</label><input id="b-' + esc(L.id) + '" type="text" inputmode="decimal" data-keep="bid-' + esc(L.id) + '" placeholder="bid $M" autocomplete="off"><button class="btn"' + (shut ? ' disabled title="' + esc(shut) + '"' : '') + ' aria-label="Bid on ' + esc(p.n) + '">Bid</button></form>';
+        h += '<form class="aur-f" data-form="max" data-ap="' + esc(L.pid) + '"><label class="sr-only" for="m-' + esc(L.id) + '">Your max bid on ' + esc(p.n) + ' in $M</label><input id="m-' + esc(L.id) + '" type="text" inputmode="decimal" data-keep="max-' + esc(L.id) + '" placeholder="max $M" autocomplete="off"><button class="btn"' + (shut ? ' disabled title="' + esc(shut) + '"' : '') + ' aria-label="' + (mx ? 'Change max' : 'Set max') + ' on ' + esc(p.n) + '">' + (mx ? 'Change max' : 'Set max') + '</button></form>';
       }
       h += '</div>';
       var say = (mx && !(lead && narrow()) ? '<div>' + (lead ? '' : maxTxt + ' ') + (narrow() ? '' : '<button type="button" class="linkbtn" data-clear="' + esc(L.pid) + '">Take my max off</button>') + '</div>' : '') + (no ? '<div class="warn">' + esc(no) + '.' + (held ? HELD : '') + '</div>' : '');
       if (say) h += '<div class="small aur-meta">' + say + '</div>';
       if (!narrow()) h += '<div class="small aur-hint" aria-live="polite"></div>';
     }
-    h += '<div class="small faint aur-foot"><button type="button" class="linkbtn" data-hist="' + esc(L.id) + '" title="Every bid on him, in order">' + plural(L.n, 'bid') + '</button>' + (hid ? '<button type="button" class="linkbtn" data-unhide="' + esc(L.pid) + '">Stop hiding him</button>' : '') + htdTag(p, me) + '</div>';
+    h += '<div class="small faint aur-foot"><button type="button" class="linkbtn" data-hist="' + esc(L.id) + '" title="Every bid on him, in order" aria-label="' + plural(L.n, 'bid') + ' on ' + esc(p.n) + '">' + plural(L.n, 'bid') + '</button>' + (hid ? '<button type="button" class="linkbtn" data-unhide="' + esc(L.pid) + '">Stop hiding him</button>' : '') + htdTag(p, me) + '</div>';
     return h + '</div>';
   }
   // ---- a number box that has something in it (a clock, a price, a budget): the first tap takes hold of all of it, so what's
@@ -1968,7 +1969,7 @@
       var o = l.by !== me && (myTop(l, me) || myMax(v, l, me)), n = pn(l.pid).split(' ');
       return '<button type="button" class="btn sm' + (l.id === L.id ? ' on' : '') + '" data-bigl="' + esc(l.id) + '" aria-pressed="' + (l.id === L.id) + '"><b>' + esc(n.slice(1).join(' ') || n[0]) + '</b><span class="' + (l.by === me ? 'good' : o ? 'bad' : 'muted') + '">' + fm(l.bid) + ' · ' + clk(l.ends, v.paused, wake) + '</span></button>';
     }).join('') : '') + '</div><button type="button" class="btn sm ghost" data-act="big">Full room</button></div>';
-    h += '<div class="aur-lot aur-big1' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + esc(L.id) + '"><div class="aur-lh"><div class="aur-pn"><b>' + esc(p.n) + '</b> <span class="faint small aur-pline">' + pline(L.pid) + '</span></div><div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused, wake)) + '</div></div>';
+    h += '<div class="aur-lot aur-big1' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + esc(L.id) + '"><div class="aur-lh"><div class="aur-pn"><b role="heading" aria-level="3">' + esc(p.n) + '</b> <span class="faint small aur-pline">' + pline(L.pid) + '</span></div><div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused, wake)) + '</div></div>';
     h += '<div class="aur-bigp"><span class="aur-bid">' + fm(L.bid) + '</span> <span>' + (lead ? '<span class="badge good">✓ You lead</span>' : (out ? '<span class="badge bad">Outbid</span> ' : '') + chip(L.by)) + '</span></div><p class="small muted">' + years(A.term(S, L.bid)) + ' at this price' + (p.v ? ' · HQ estimate ' + fm(p.v) : '') + htdTag(p, me) + (mx ? '<br>' + maxLine(mx, lead || mx > L.bid, held, cap, nx) : '') + '</p>' + (AU.planLine ? AU.planLine(S, L) : '');
     var no = lead || can ? '' : shut || (closed ? '' : capText(S, me, L.pid)), up = function (d) {
       var a = Math.max(L.bid, nx > L.bid + d - 1 ? nx : 0) + d; if (a % un) a += un - a % un;

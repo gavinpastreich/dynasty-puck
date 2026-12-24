@@ -302,7 +302,15 @@
       if (x.kind === 'word') return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span><b>' + esc(x.label) + '</b> <span class="small muted">' + esc(x.sub) + '</span></span></button>';
       return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
     }
-    function shut() { box.classList.remove('open'); box.parentNode.classList.remove('on'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+    // came: where the keyboard was before it went to the search. It goes back there when the search or the card it opened is
+    // closed. heard(): the number of results and the first of them (what Enter opens), for a screen reader, once the typing stops
+    var came = null, sayT = 0;
+    function goBack() { var c = came; came = null; if (c && c.isConnected && c.getClientRects().length) c.focus({ preventScroll: true }); else inp.blur(); }
+    function heard() {
+      clearTimeout(sayT);
+      sayT = setTimeout(function () { if (document.activeElement !== inp || !box.classList.contains('open')) return; var b = U.qs('button[data-i]', box); U.say(b ? list.length + (list.length === 1 ? ' result: ' : ' results, first ') + U.qsa(':scope > span:not([aria-hidden])', b).map(function (x) { return x.innerText.replace(/\s+/g, ' ').trim(); }).join(', ') : 'Nothing found'); }, 900);
+    }
+    function shut() { clearTimeout(sayT); box.classList.remove('open'); box.parentNode.classList.remove('on'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
     function mark() {
       U.qsa('button[data-i]', box).forEach(function (b, i) { var on = i === hl; b.classList.toggle('hl', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
       if (hl >= 0) inp.setAttribute('aria-activedescendant', 'gopt' + hl); else inp.removeAttribute('aria-activedescendant');
@@ -313,12 +321,12 @@
       if (!typed && document.activeElement !== inp) { shut(); return; }
       hl = typed && list.length ? 0 : -1;   // the first result is what Enter opens
       list.forEach(function (x, i) { var g = x.grp || HEAD[x.kind]; if (g !== last) { h += '<div class="shead" role="presentation">' + g + '</div>'; last = g; } h += row(x, i); });
-      box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted" role="status">Nothing found. Try a player, a team or a page name.</div>';
-      box.scrollTop = 0; box.classList.add('open'); box.parentNode.classList.add('on'); inp.setAttribute('aria-expanded', 'true'); mark();
+      box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted">Nothing found. Try a player, a team or a page name.</div>';
+      box.scrollTop = 0; box.classList.add('open'); box.parentNode.classList.add('on'); inp.setAttribute('aria-expanded', 'true'); mark(); if (typed) heard();
     }
     function pick(x, ev) {
       if (x.type) { inp.value = x.type; show(); return; }
-      shut(); inp.value = ''; inp.blur();
+      shut(); inp.value = ''; if (x.kind === 'player') goBack(); else inp.blur();
       if (x.kind !== 'player') note(x.key);
       if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
       else if (x.kind === 'team') DP.go('team', x.code);
@@ -330,13 +338,13 @@
       if (U.qs('#picker-bg').classList.contains('open')) DP.closePicker();
       inp.focus(); inp.select();
     }
-    inp.addEventListener('input', show); inp.addEventListener('focus', show);
+    inp.addEventListener('input', show); inp.addEventListener('focus', function (e) { var f = e.relatedTarget; if (f && !f.closest('.search, #modal-bg, #picker-bg')) came = f; show(); });
     inp.addEventListener('click', function () { if (!box.classList.contains('open')) show(); });
     inp.addEventListener('keydown', function (e) {
       var up = box.classList.contains('open'), n = list.length;
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { if (!up) show(); hl = e.key === 'ArrowDown' ? (hl + 1) % n : (hl <= 0 ? n : hl) - 1; mark(); e.preventDefault(); }
       else if (e.key === 'Enter' && n && up) { e.preventDefault(); pick(list[Math.max(0, hl)], { key: 'Enter' }); }
-      else if (e.key === 'Escape') { shut(); inp.blur(); }
+      else if (e.key === 'Escape') { shut(); goBack(); }
       else if (e.key === 'Tab') shut();
     });
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });   // the field keeps the focus (on a phone the results sit in its overlay)

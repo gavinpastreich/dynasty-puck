@@ -313,6 +313,8 @@
     // to print the Fantrax code ("btsay45", "M.M"), which the fourth HQ usability test couldn't place
     return '<span class="teamtag" title="' + esc(n) + '">' + U.teamBadge(code, 'sm') + '<span class="sr-only">' + esc(n) + '</span></span>';
   };
+  // the letters alone, where there is no room for the name (a narrow table's heading): a screen reader says the name
+  U.teamShort = function (code) { return '<span aria-hidden="true">' + esc(U.teamAbbr(code)) + '</span><span class="sr-only">' + esc(U.teamName(code)) + '</span>'; };
   // badge + full team name (lists, standings, headers); opts.code adds the short code after the name, opts.link links to the Team Hub, opts.b = bold
   U.teamChip = function (code, opts) {
     opts = opts || {};
@@ -428,7 +430,7 @@
     if (act.key) setTimeout(function () { var a = document.activeElement; if (undoing === run && (!a || a === document.body)) b.focus({ preventScroll: true }); }, 90);
   };
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('#toast'))) lastAct = { mark: DP.focusMark ? DP.focusMark(document.body) : null, key: !e.detail }; }, true);
+    document.addEventListener('click', function (e) { U.acted = Date.now(); if (!(e.target.closest && e.target.closest('#toast'))) lastAct = { mark: DP.focusMark ? DP.focusMark(document.body) : null, key: !e.detail }; }, true);
     document.addEventListener('keydown', function (e) {
       if (undoing && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^z$/i.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); undoing(); }
     });

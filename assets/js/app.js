@@ -292,10 +292,20 @@
     el.innerHTML = T.map(function (t) {
       var on = route === t[0] && !t[3], h = t[3] ? esc(t[3]) : t[0];
       return t[0] ? '<a href="#/' + h + '" data-star="' + h + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + (h === 'team' && DP.needBadge ? DP.needBadge() : '') + t[2] + '</a>'
-        : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
+        : '<button type="button" data-act="menu" aria-expanded="false"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
     }).join('');
   }
 
+  // a phone's menu (Menu at the top, More at the bottom): on, off, or null for the other way round. The keyboard and a screen reader go
+  // into it, and back to the button (by) when it is closed without anything picked
+  var menuBy = null;
+  function menu(on, by) {
+    var n = U.qs('#nav'), was = n.classList.contains('open'), inIt = n.contains(document.activeElement); if (on === null) on = !was; if (on === was) return;
+    n.classList.toggle('open', on);
+    U.qsa('#menubtn, [data-act="menu"]').forEach(function (b) { b.setAttribute('aria-expanded', on); });
+    if (on) { menuBy = by; n.tabIndex = -1; n.focus({ preventScroll: true }); }
+    else { if (inIt && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); menuBy = null; }
+  }
   function teamBtn() {
     var t = DP.state.team, b = U.qs('#teambtn');
     b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : ui.icon('jersey') + '<span class="tn">Pick your team</span>';
@@ -410,7 +420,7 @@
     old.parentNode.replaceChild(box, old); U.page = box; window.scrollTo(0, 0);
     if (current !== null && f && f !== document.body) box.focus({ preventScroll: true });
     if (current !== null) current = '';
-    U.qs('#nav').innerHTML = navHtml(route); U.qs('#nav').classList.remove('open'); DP._navCur = route; famTabs(route); tabbar(route);
+    U.qs('#nav').innerHTML = navHtml(route); menu(false); DP._navCur = route; famTabs(route); tabbar(route);
     t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">Loading the page…</p>'; }, 250);
     waits = still;
     var draw = function () {
@@ -638,6 +648,8 @@
         var open = !c.classList.contains('fo'), a = folds().filter(function (x) { return x !== k; });
         if (open) a.push(k); U.store.set('folds', a.slice(-40)); setFold(c, open);
       });
+      // the heading keeps its own name for a screen reader (with the button in it, it was read twice: "IR slots Show or hide: IR slots")
+      if (!h.getAttribute('aria-label')) { t = h.cloneNode(true); U.qsa('[aria-hidden="true"]', t).forEach(function (x) { x.remove(); }); h.setAttribute('aria-label', t.textContent.replace(/\s+/g, ' ').trim()); }
       h.appendChild(b);
     });
   }
@@ -731,11 +743,11 @@
     var fm = current === route ? focusMark(U.qs('#main')) : null;
     // a page change started from a link or button on the page (not the first load): the new page's heading gets focus,
     // so the keyboard and screen readers start at the new content instead of at the top of the document
-    var ae = document.activeElement, fromPage = current !== null && current !== route && ae && ae !== document.body && !U.qs('#modal-bg').contains(ae);
+    var ae = document.activeElement, fromPage = current !== null && current !== route && ae && (ae !== document.body || Date.now() - (U.acted || 0) < 2500) && !U.qs('#modal-bg').contains(ae);   // (acted: what was pressed can be gone by now, like the practice auction's Start)
     var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur; var btn = nav.btn;
     famTabs(route);
-    U.qs('#nav').classList.remove('open');
+    menu(false);
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     document.body.classList.toggle('aurapp', /^auction-/.test(route));
@@ -818,8 +830,21 @@
       s.parentNode.insertBefore(b, s.nextSibling);
     });
   }
+  // a table's row is named by its first cell with a word in it, so that somebody going down a column with a screen reader hears whose
+  // number it is (ui.table does it itself; these are the ones a page writes)
+  function rowNames() {
+    U.qsa('#main tbody, #modal-body tbody').forEach(function (tb) {
+      var n = tb.rows.length, r0 = tb.rows[0]; if (!n || tb._rn === n && tb._r0 === r0) return;
+      tb._rn = n; tb._r0 = r0;
+      for (var i = 0; i < n; i++) {
+        var r = tb.rows[i], a = r.cells[0], b = r.cells[1], c = a && /[a-z]/i.test(a.textContent) ? a : b && /[a-z]/i.test(b.textContent) ? b : null;
+        if (!c || r.cells.length < 2 || c.colSpan > 1 || a.tagName === 'TH' || a.getAttribute('role') || b.getAttribute('role')) continue;
+        c.setAttribute('role', 'rowheader');
+      }
+    });
+  }
   function focusScrollers() {
-    clampCheck();
+    clampCheck(); rowNames();
     U.qsa('#main .tbl-wrap:not([tabindex]), #modal-body .tbl-wrap:not([tabindex]), #main .ticker:not([tabindex])').forEach(function (w) {
       if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
       if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
@@ -982,8 +1007,9 @@
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
       U.store.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); window.dpLook(); render();
+      U.say(document.documentElement.dataset.theme === 'light' ? 'Light colors' : 'Dark colors');
     });
-    U.qs('#menubtn').addEventListener('click', function () { U.qs('#nav').classList.toggle('open'); });
+    U.qs('#menubtn').addEventListener('click', function () { menu(null, this); });
     U.qs('#nav').addEventListener('click', function (e) {
       var fb = e.target.closest('[data-fav]');
       if (fb) {
@@ -1005,7 +1031,7 @@
     U.qs('#modal-close').addEventListener('click', ui.closeModal);
     U.qs('#modal-bg').addEventListener('click', function (e) { if (e.target.id === 'modal-bg') ui.closeModal(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { ui.closeModal(); DP.closePicker(); }
+      if (e.key === 'Escape') { ui.closeModal(); DP.closePicker(); menu(false); }
       // Tab stays inside an open dialog: past its last control it goes back to the first (the browser used to send it
       // out to the address bar and the page behind), and Shift+Tab from the first goes to the last
       var mbg = U.qs('#modal-bg'); if (!mbg.classList.contains('open')) mbg = U.qs('#picker-bg');   // the player card, else the team picker
@@ -1037,7 +1063,7 @@
       if (act && act.dataset.act === 'pick-team') DP.openPicker();
       var mine = e.target.closest('[data-myteam]');
       if (mine) { DP.setTeam(mine.dataset.myteam); var mh = U.qs('#main h1'); if (mh) { mh.tabIndex = -1; mh.focus({ preventScroll: true }); } U.toast('Your team: ' + U.teamName(mine.dataset.myteam)); }
-      if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }
+      if (act && act.dataset.act === 'menu') { menu(null, act); return; }
       // "Show all" under a short list: rows marked .xrow stay hidden until asked for
       var xr = e.target.closest('[data-xrows]');
       if (xr) {   // (the button goes, so the first row that came is where the keyboard and a screen reader go on)
@@ -1049,7 +1075,7 @@
       if (tm) { var open = tm.previousElementSibling.classList.toggle('open'); tm.textContent = open ? 'less' : 'more'; tm.setAttribute('aria-expanded', String(open)); return; }
       // a tap outside the open menu closes it (phones)
       var nv = U.qs('#nav');
-      if (nv.classList.contains('open') && !e.target.closest('#nav') && !e.target.closest('#menubtn')) nv.classList.remove('open');
+      if (nv.classList.contains('open') && !e.target.closest('#nav') && !e.target.closest('#menubtn')) menu(false);
     });
     navInit();
     window.addEventListener('hashchange', onHash);

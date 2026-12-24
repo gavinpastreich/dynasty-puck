@@ -6,6 +6,7 @@
   DP.pages = DP.pages || {};
 
   var catFmt = DP.muFmt;   // (pages-overview.js)
+  var out1 = null;   // a starter just taken out with his ✕: said, with the new odds, once the page is drawn again
   function weekOptions(sel) {
     return DP.E.weeks.map(function (w, i) {
       var lab = U.wk(w, 'sh');
@@ -67,7 +68,9 @@
         // bl: both under the goalie minimum, so both lose it (its own grey band; B's share is what B wins)
         var bl = x.bl || 0, bw = x.l - bl;
         var tip = '<div class="tv">' + esc(U.teamName(a)) + ' ' + U.pct(x.w) + ' · tie ' + U.pct(x.t) + ' · ' + esc(U.teamName(b)) + ' ' + U.pct(bw) + (bl >= 0.005 ? ' · both lose (goalie minimum) ' + U.pct(bl) : '') + '</div><div class="tl">' + esc(cat.name) + ': ' + catFmt(c, ca.mu[c]) + ' vs ' + catFmt(c, cb.mu[c]) + '</div>';
-        h += '<div class="probrow" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa">' + U.pct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb">' + U.pct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
+        // (one sentence for a screen reader: the two shares and the two totals are told apart by where they stand)
+        var say = cat.l + ': ' + U.teamName(a) + ' ' + U.pct(x.w) + ', ' + U.teamName(b) + ' ' + U.pct(bw) + ', tie ' + U.pct(x.t) + (bl >= 0.005 ? ', both lose ' + U.pct(bl) : '') + '. Projected ' + catFmt(c, ca.mu[c]) + ' to ' + catFmt(c, cb.mu[c]);
+        h += '<div class="probrow" role="img" aria-label="' + esc(say) + '" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa">' + U.pct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb">' + U.pct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
       });
       h += '<p class="small muted">Goalie minimum risk: ' + esc(U.teamName(a)) + ' ' + U.odds(ca.gFail) + ' · ' + esc(U.teamName(b)) + ' ' + U.odds(cb.gFail) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
@@ -75,6 +78,7 @@
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
       h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best ' + U.rule('lineup') + ' for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a', !useSet && autoInj) + side(B, b, wi, 'b', !useSet && autoInj) + '</div></div>';
       el.innerHTML = h;
+      if (out1 && Date.now() - out1.at < 3000) U.say(out1.n + ' is out. ' + U.teamName(a) + ' ' + U.pct(mc.win) + ' to win, ' + U.teamName(b) + ' ' + U.pct(mc.loss)); out1 = null;
       var how = useSet ? 'lineups as set in Fantrax' : 'both best lineups', gone = Object.keys(excl).map(function (id) { return E.byId[id].n; });
       if (gone.length) how += ', without ' + gone.join(' and ');
       var M = { w: w, a: a, b: b, mc: mc, pr: pr, how: how, hash: U.hash('matchup', null, { w: w, a: a, b: b, x: x0, inj: q.inj, set: q.set }) };
@@ -105,7 +109,7 @@
       U.qs('#m-set', el).addEventListener('change', function (e) { go({ set: e.target.checked ? '1' : '' }); });
       el.addEventListener('click', function (e) {
         var x = e.target.closest('[data-out]'); if (!x) return;
-        var ids = Object.keys(excl); ids.push(x.dataset.out); go({ x: ids.join(',') });
+        var ids = Object.keys(excl); ids.push(x.dataset.out); out1 = { n: E.byId[x.dataset.out].n, at: Date.now() }; go({ x: ids.join(',') });
       });
     }
   };
@@ -128,10 +132,10 @@
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
-      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + (best && (x.p.fs === 'IR' || x.p.fs === 'M') ? DP.fsTag(x.p) : '') + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
+      return '<div class="slot" role="listitem">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + (best && (x.p.fs === 'IR' || x.p.fs === 'M') ? DP.fsTag(x.p) : '') + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
     var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; })), need = best ? DP.weekLuNeeds(t, wi) : '';
-    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p>' + (need ? '<p class="small warn">' + need + '</p>' : '') + '<div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
+    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p>' + (need ? '<p class="small warn">' + need + '</p>' : '') + '<div class="lineup" role="list" aria-label="' + esc(U.teamName(t)) + ', starters" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
   }
 
   // ------------------------------------------------------------ the season simulation with other settings
