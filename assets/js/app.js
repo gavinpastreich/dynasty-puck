@@ -199,7 +199,7 @@
     var el = U.qs('#famtabs'); if (!el) return;
     var h = HUB_OF[route]; if (!h) { el.innerHTML = ''; el.hidden = true; return; }
     var all = hubTabs(h, route), cur = TAB_OF[route] ? all.filter(function (t) { return t[1].indexOf(route) >= 0; })[0] : route === 'player' ? all[0] : null;
-    var J = joined(route), bs = J ? buttons(J, route) : [], b0 = J && button(route, U.parseHash().q), had = el.contains(document.activeElement);
+    var J = joined(route), bs = J ? buttons(J, route) : [], b0 = nav.btn = J && button(route, U.parseHash().q), had = el.contains(document.activeElement);
     var sub = J ? (bs.length > 1 ? '<div class="subtabs" role="group" aria-label="' + esc(J.name) + '">' + bs.map(function (b) { return '<a href="#/' + esc(b[0]) + '"' + (b === b0 ? ' class="on" aria-current="page"' : '') + '>' + esc(b[1]) + '</a>'; }).join('') + '</div>' : '') : cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
     var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
     el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + esc(t.J ? front(t.J) : t[1][0]) + '"' + (on ? ' class="on"' + ((t.J ? bs.length < 2 : t[1].length === 1 && t[1][0] === route) ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
@@ -255,7 +255,7 @@
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
-  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start' };
+  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start', settings: 'Settings' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four places in the bottom bar can be chosen (Settings, My Page): DP.tabList in stars.js; the menu is always the last button
   // the page the site opens on (Settings, My Page), or a starred view of one, as a star (stars.js); DP.startPage: just its page
@@ -265,7 +265,8 @@
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
     DP._route = route;
-    var T = DP.tabList().map(function (x) { if (typeof x === 'object') { x = DP.starItem(x); return [x.r, '•', '<span class="tb-n">' + esc(x.n) + '</span>', x.h]; } var r = x, d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
+    var T = DP.tabList().map(function (x) { if (typeof x === 'object') { x = DP.starItem(x); return [x.r, '•', '<span class="tb-n">' + esc(x.n) + '</span>', x.h]; } var r = x, d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r), J = joined(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (J && r !== J.r[0] ? button(r)[1] : pi ? pi[2] : r)]; })   // (a part of a page by its button: "Settings & Alerts: alerts" doesn't fit)
+      .concat([TABS[4]]);
     el.innerHTML = T.map(function (t) {
       var on = route === t[0] && !t[3], h = t[3] ? esc(t[3]) : t[0];
       return t[0] ? '<a href="#/' + h + '" data-star="' + h + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + (h === 'team' && DP.needBadge ? DP.needBadge() : '') + t[2] + '</a>'
@@ -689,7 +690,7 @@
     // so the keyboard and screen readers start at the new content instead of at the top of the document
     var ae = document.activeElement, fromPage = current !== null && current !== route && ae && ae !== document.body && !U.qs('#modal-bg').contains(ae);
     var navCur = route === 'player' ? 'players' : route;
-    U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
+    U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur; var btn = nav.btn;
     famTabs(route);
     U.qs('#nav').classList.remove('open');
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
@@ -704,8 +705,9 @@
     // later moved the page down when something went in above, such as the "Fantrax data out of date" banner
     // (flows: a new page starts at the top)
     // another player on the same page is a new page too, unless somebody steps through a list with the arrows: then the same
-    // part of the next one stays on screen, to compare (step.js; a name picked in the search opened halfway down the page)
-    var fresh = current !== route, top = fresh || route === 'player' && nav.arg !== h.arg && !DP.stepping; DP.stepping = 0; nav.arg = h.arg;
+    // part of the next one stays on screen, to compare (step.js; a name picked in the search opened halfway down the page). And so is
+    // another view of the same page, one of the buttons under the tabs (nav.btn, famTabs): the search and a link far down open it too
+    var fresh = current !== route, top = fresh || btn !== nav.btn || route === 'player' && nav.arg !== h.arg && !DP.stepping; DP.stepping = 0; nav.arg = h.arg;
     if (top) window.scrollTo(0, 0);
     old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (top) nav.y = 0;
     ui._again = !k && (ui.restore || !fresh && nav.last === location.hash) ? {} : null; nav.last = location.hash;   // ui.table: tables come back as they were left
@@ -742,7 +744,7 @@
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
-    main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
+    main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="#/rules?view=methods">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
     if (top) window.scrollTo(0, 0);
     if (at) goAt(at);
     if (mv && was0 && DP.sayMoved) DP.sayMoved(was0, route);

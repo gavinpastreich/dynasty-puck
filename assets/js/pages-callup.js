@@ -45,7 +45,7 @@
   // the last lock he can be sent down at: the one of the week he graduates in (lineups are set by the week)
   function lockDay(w) { return DP.E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); }
   M.verdict = function (L, r) {
-    var E = DP.E, wk = DP.weekName(L.wi), gw = r.g.week, by = gw !== null ? lockDay(gw) : '', often = r.of && r.use >= M.KEEP * r.of, share = r.use ? 'only ' + r.use : 'none';
+    var wk = DP.weekName(L.wi), gw = r.g.week, by = gw !== null ? lockDay(gw) : '', often = r.of && r.use >= M.KEEP * r.of, share = r.use ? 'only ' + r.use : 'none';
     if (!r.up) {
       var back = gw !== null ? (r.inn ? 'He can' : 'Called up, he could') + ' go back down until lineups lock on ' + by + ': he should graduate that week.' : 'He can go up and down all season.';
       if (r.inn) return { k: 'up', l: 'Call him up', cls: 'good', why: r.good ? 'After that he can\'t go back down, so he keeps an Active or Bench spot for the rest of the season' + (r.of && !often ? ', and the best lineup has him in ' + share + ' of the ' + r.of + ' weeks left.' : '.') : back };
@@ -58,7 +58,7 @@
 
   // the answer in a line, over the list
   function answer(L, own) {
-    var E = DP.E, by = function (k) { return L.rows.filter(function (r) { return r.v.k === k; }); }, nm = function (a) { return a.map(function (r) { return ui.plink(r.p); }).join(', ').replace(/, ([^,]*)$/, ' and $1'); }, wk = DP.weekName(L.wi);
+    var by = function (k) { return L.rows.filter(function (r) { return r.v.k === k; }); }, nm = function (a) { return a.map(function (r) { return ui.plink(r.p); }).join(', ').replace(/, ([^,]*)$/, ' and $1'); }, wk = DP.weekName(L.wi);
     var up = by('up'), down = by('send'), h = (up.length ? '<b>Call up ' + nm(up) + ' for ' + wk + '.</b>' : '<b>Nobody to call up for ' + wk + '.</b>') + ' It ' + esc(DP.lockText(L.wi)) + '.';
     if (down.length) h += ' <b>Send ' + down.map(function (r) { return ui.plink(r.p) + ' down by ' + lockDay(r.g.week); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '</b>.';
     var R = L.chk && L.chk.room;

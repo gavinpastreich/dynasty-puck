@@ -228,7 +228,7 @@
     return c;
   };
   // a view opened by something else than its button in the row (a card it holds, a search): the address and the row say so
-  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); }
+  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); document.title = DP.viewName(h.route, h.q) + ' · Dynasty Puck HQ'; }
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var row = DP.inRow && DP.inRow('view');   // its views are buttons in the row under the tabs (app.js): the address says which, and there is no second row
