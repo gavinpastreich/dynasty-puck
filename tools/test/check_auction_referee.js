@@ -93,9 +93,9 @@ const download = (f, change) => {
   Object.keys(S.maxes).forEach((t) => { S.maxes[t] = {}; }); delete S.nq; delete S.mn; S.log.forEach((e) => { delete e.g; }); if (change) change(S); fs.writeFileSync(to, J(S)); return to;   // (what "Download everything" leaves out)
 };
 const some = files.filter((f, i) => /mock|hand-|-5419\./.test(f) || i % 3 === 0);   // (5419: sold, given back and then kept after all, a download doesn't say what his hometown team was)
-r = referee(...some.map((f) => folder(f))); ok(r.ok, 'the server\'s folder:\n' + r.out.slice(0, 4000));
-r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out.slice(0, 4000));
-r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.slice(0, 4000));
+r = referee(...some.map((f) => folder(f))); ok(r.ok, 'the server\'s folder:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
+r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
+r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
 
 // planted faults: a room that gets one thing wrong, once
 const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change) => {

@@ -1657,7 +1657,7 @@ def referee_file(path):
     known = set(R.pool)
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known}      # (his hometown team was set by hand at some point, or HQ's
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known or R.pool[e['p']].get('hh')}      # (his hometown team was set by hand at some point, or HQ's
     # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
