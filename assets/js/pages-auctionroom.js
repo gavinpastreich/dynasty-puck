@@ -2643,7 +2643,7 @@
       '<label><input type="checkbox" name="force"> Even if it\'s more than the team can bid</label><input type="text" name="why" placeholder="Reason (for the history)" aria-label="Reason"><p><button class="btn primary">Enter the sale</button></p></form></div>' +
       '<div class="card o3"><h2>Sales</h2><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(saleQ) + '"></p><div id="aur-cd"></div></div></div><div class="pstack"><div class="card o2"><h2>Players up</h2><div id="aur-cl"></div></div></div></div>' +
       '<div class="grid g2"><div id="aur-ctest"></div><div id="aur-crep"></div></div>' +
-      '<div class="card"><h2>Teams</h2>' + (AU.tradeBox ? AU.tradeBox() : '') + '<p class="small muted">Change a budget or open spots (for a penalty, a mistake), then Save. Both are what the team came in with: what it has won or leads still comes off. (To stop a team bidding, set its open spots to that number of players.)' + (A.capsOn(AU.state()) ? ' Budgets are cap space: a new budget is kept as an adjustment to that team\'s first-season cap. <b>Cap sheet</b> changes what a team has on the books for each season.' : '') + (c.mode === 'server' ? ' <b>New password</b> makes a new one for that team and signs its devices out.' : '') + '</p><div id="aur-ct"></div></div>' +
+      '<div class="card"><h2>Teams</h2>' + (AU.tradeBox ? AU.tradeBox() : '') + '<p class="small muted">Change a budget or open spots (for a penalty, a mistake), then Save. Both are what the team came in with: what it has won or leads still comes off. (To stop a team bidding, set its open spots to 0.)' + (A.capsOn(AU.state()) ? ' Budgets are cap space: a new budget is kept as an adjustment to that team\'s first-season cap. <b>Cap sheet</b> changes what a team has on the books for each season.' : '') + (c.mode === 'server' ? ' <b>New password</b> makes a new one for that team and signs its devices out.' : '') + '</p><div id="aur-ct"></div></div>' +
       '<div class="card" id="aur-setc"><details id="aur-setd"><summary><h2 class="aur-sumh">Bid rules and settings</h2> <span class="small muted" id="aur-setl"></span></summary><form id="aur-set" class="aur-form aur-setf"></form></details></div>' +
       '<div class="card"><details id="aur-cod"' + (v.settings.nomMode === 'turns' ? ' open' : '') + '><summary><h2 class="aur-sumh">Nomination order</h2> <span class="small muted" id="aur-col"></span></summary><div id="aur-co"></div></details></div>' +
       '<div class="card"><h2>Player pool</h2><p class="small muted">Take a player out (retired, signed elsewhere), put one back, add one who\'s missing, or change who gets the hometown discount.</p><form id="aur-pool" class="aur-form"><input type="search" id="aur-pq" placeholder="Find a player (pool or HQ)" aria-label="Find a player" autocomplete="off"><div id="aur-pr"></div></form></div>' +
@@ -2776,10 +2776,19 @@
     if (sp !== x.spots) a.spots = sp;
     if (tk && +tk.value !== (AU.v.tok[t] || 0)) a.tok = +tk.value;
     if (Object.keys(a).length === 2) { U.toast('Nothing changed for ' + x.name); return; }
-    act(a, 'Saved', b).then(function (r) {
-      if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: true });
+    var save = function () { act(a, 'Saved', b).then(function (r) {
+      if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: 'anyway' });
       else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; unsaved(i); });
-    });
+    }); };
+    // "set its open spots to 0" when a team drops out: the players it has keep theirs, so what stops it is their number
+    var has = x.won + x.leads, set0 = function () {
+      var y = T(t), i = U.qs('[data-ts="' + t + '"]'); has = y.won + y.leads; if (i) i.value = has;   // (he may have been sold, or outbid, while it was asked)
+      if (has >= y.spots) delete a.spots; else a.spots = has;
+      if (Object.keys(a).length > 2) save(); else U.toast(x.name + ' has no open spot left: it can\'t bid');
+    };
+    if (a.spots == null || sp < 0 || sp >= has || sp > x.spots) save();
+    else if (has >= x.spots) set0();
+    else sure(x.name + ' has ' + (x.won ? plural(x.won, 'player') + ' from the auction' + (x.leads ? ' and leads ' + x.leads : '') : 'won nobody yet and leads ' + plural(x.leads, 'player')) + '. Stop it bidding? (open spots: ' + has + ')' + (x.leads ? '\n\nIf it\'s outbid on ' + (x.leads === 1 ? 'the one it leads' : 'one it leads') + ', that spot is open again: do this once more then.' : ''), 'Stop it bidding', set0, { careful: true });
   }
   // the commissioner's fix for a team's cap sheet: what it has on the books and its cap adjustments, season by season
   function capSheetModal(t) {

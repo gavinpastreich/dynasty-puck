@@ -265,7 +265,8 @@ the box they reported it in. The reports aren't part of the auction's public his
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
   money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
-  first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
+  first-season cap. To stop a team bidding (its manager dropped out), set its open spots to 0: the players it has won or leads keep
+  theirs, so the page asks and sends their number. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - **Enter a trade** (Teams): two teams, what each gives, and both teams' cap space and open spots before and after. It moves contracts,
   players won here and cap space in one step, with **Take it back** next to each trade entered. The rule is [below](#a-trade-while-the-auction-is-on).
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
