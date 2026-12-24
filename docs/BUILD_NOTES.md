@@ -5569,7 +5569,10 @@ The owner: "customizable sidebars for people … if they want to remove somethin
   another piece, styles are only added at the end.
 - What somebody builds is kept on the device (`dp_rooms_built`). Below 900 px the pieces are under each other, and "Fit it all in one picture" shrinks them into one screen.
 - Its styles are in `pieces.js` (`.pz-…`) and `rooms-build.js` (`.rb-…`), not in app.css. The card builder had used `.pz` as well, and its boxes showed up in the rooms' chat; it is `.cz` now, and check_names fails when app.css and a page's own styles share a class.
-- Test: `rooms_check.js build` (the builder alone, about 90 seconds).
+- **How large a new piece is**: every piece has a size it likes (`want` in `PIECES`, in pixels). A new one gets that share of the row or column it lands in, who has more than it likes gives first, and
+  the frame while dragging shows it. Without `want` as a function (`P.add(t, leaf, spot, [w, h])`) it is half and half as before.
+- **For a TV** the big player, the players up and the league board each have a look "TV": no buttons, whole cards only, and all the teams of the board in the width there is (nobody scrolls a TV).
+- Test: `rooms_check.js build` (the builder alone, about two minutes).
 
 ## The looks of a player's card (December 24, 2026)
 The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)
