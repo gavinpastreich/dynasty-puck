@@ -15,7 +15,7 @@ clean() { [ -z "$(git status --porcelain --untracked-files=no)" ] || die "this c
 sync() { git fetch --quiet origin "+refs/heads/$LIVE:refs/remotes/origin/$LIVE" "+refs/heads/$PREVIEW:refs/remotes/origin/$PREVIEW"; }
 # were the saved histories (and with them data/sim.js) made with that commit's own engine? prepare takes the live site's, made with the old one
 scored() {
-  local v r f; v=$(git show "$1:assets/js/engine.js" | sha1sum | cut -c1-10); r=$(git show "$1:config/league.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).rawFolder")
+  local v r f; v=$(git show "$1:assets/js/engine.js" | sha1sum | cut -c1-10); r=$(git show "$1:config/league.json" | sed -n 's/.*"rawFolder": *"\([^"]*\)".*/\1/p')
   for f in values prospects; do [ "$(git show "$1:$r/$f/history.json" | sed -n '1,9s/.*"engine": *"\([0-9a-f]*\)".*/\1/p')" = "$v" ] || return 1; done
 }
 # be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away, except this script's own
