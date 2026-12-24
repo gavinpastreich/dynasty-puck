@@ -978,6 +978,13 @@ function mkCalls(o) {
   ok(JSON.stringify(S) === was, 'undo and the reserve: refused, nothing changed');
   must(go(S, T0 + 5e3, null, { type: 'cm.settings', patch: { reserve: false } }, 1), 'undo and the reserve: the rule off'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: without the rule it goes through');
   eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 400], 'undo and the reserve: A leads p1 again');
+  // ... nor with its last spot filled by it, short of the $0.1M it keeps on a hometown player it leads for $0.9M (outbid on him, his spot needs $1.0M)
+  const H1 = mk({ budget: 280, spots: 2, settings: { nomPerTeam: 3 } }), on = (p) => lotFor(H1, p).id; Object.keys(H1.pool).forEach((k) => { H1.pool[k].htd = k === 'p2' ? 'A' : ''; }); must(go(H1, T0, null, { type: 'cm.start' }, 1), 'undo and the last spot: started');
+  must(go(H1, T0 + 1e3, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'undo and the last spot: A leads its hometown player at $1.0M'); must(go(H1, T0 + 2e3, 'A', { type: 'nominate', pid: 'p1', amt: 150 }), 'undo and the last spot: and p1 at $1.5M');
+  must(go(H1, T0 + 3e3, 'B', { type: 'bid', lot: on('p1'), amt: 160 }), 'undo and the last spot: B\'s slip'); must(go(H1, T0 + 4e3, null, { type: 'cm.team', team: 'A', budget: 245 }, 1), 'undo and the last spot: A has less money now'); const were = JSON.stringify(H1);
+  no(go(H1, T0 + 5e3, null, { type: 'cm.undo', lot: on('p1') }, 1), 'undo and the last spot: $0.05M left, $0.1M to keep', /with \$0\.05M left \(it keeps \$0\.1M in case it's outbid on a hometown player it leads for less than the minimum bid\) after what it has spent since\./);
+  ok(JSON.stringify(H1) === were, 'undo and the last spot: refused, nothing changed');
+  must(go(H1, T0 + 6e3, null, { type: 'cm.team', team: 'A', budget: 250 }, 1), 'undo and the last spot: $0.05M more'); must(go(H1, T0 + 7e3, null, { type: 'cm.undo', lot: on('p1') }, 1), 'undo and the last spot: just enough, it goes through');
 })();
 
 // four finds of the second rule book and the server's review, December 23

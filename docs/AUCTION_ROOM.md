@@ -386,7 +386,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
   at once, so undoing its own bid changes nothing: its team lowers it, or the commissioner takes the player down.
 - **An undo that can't be**: one that puts another team back in the lead is refused when that team has used the money, the spot or a later season's
-  room since. When the same team leads before and after, it always goes through.
+  room since, the minimum bid it keeps for its other spots included. When the same team leads before and after, it always goes through.
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
