@@ -297,7 +297,7 @@ Below is the whole rule.
 - **cap space**: an amount for each season the auction has a cap for. With no caps set, or a team without a cap sheet, only the first
   season, and it's money off one budget and onto the other;
 - **a note** of up to 120 characters for everything that doesn't touch the cap here: picks, prospects at $0 in the minors who aren't on
-  the cap sheet. It's only words.
+  the cap sheet (one you said didn't graduate is one of them). It's only words.
 
 At least one player or one amount has to move. A trade of picks and prospects alone doesn't have to be entered.
 
@@ -328,7 +328,8 @@ It's also refused, with no "anyway", when
 - the auction hasn't opened yet: make it on Fantrax and use **Bring in HQ's changes**. Entered here too, it would count twice;
 - a player isn't that team's to give: not on its cap sheet and not with it from the auction, up for bids at the moment, or already with another team.
   (No contract call can be open: the start settles them all.)
-- a player is in it twice, or the team he'd go to has no list of contracts to put his row on.
+- a player is in it twice, or the team he'd go to has no list of contracts to put his row on;
+- there's cap space in it for a season that can't have any (no cap set that far, or not the first season where only that one counts).
 
 It can be entered during a pause, overnight, and after the auction is over.
 
