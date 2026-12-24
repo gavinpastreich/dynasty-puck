@@ -730,6 +730,7 @@ HW.filter((w) => w.games && w.games.length).forEach((w) => {
   const t0 = E.teams[0], aps = HW.filter((x) => x.n <= w.n && x.ap && x.ap[t0]).map((x) => E.sum(x.ap[t0]) / x.ap[t0].length);
   ok(near(P.by[t0].season, E.sum(aps) / aps.length, 1e-12) && near(P.by[t0].recent, E.sum(aps.slice(-3)) / aps.slice(-3).length, 1e-12), `power week ${w.n}: all-play averages`);
   ok(E.teams.every((t) => DP.powerBlurb(t, w.n, P, null, DP.weekDetail[w.n]).length > 10), `power week ${w.n}: every team gets a line`);
+  const L = DP.powerChat(w.n, P, null, DP.weekDetail[w.n], null); ok(L.length === E.teams.length && L.every((x, i) => x.startsWith(i + 1 + '. ') && x.length < 130), `power week ${w.n}: the text for the chat is a line or two a team`, L.filter((x) => x.length >= 130));
 });
 
 // ---- closest calls and the player season log

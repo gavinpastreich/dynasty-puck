@@ -51,15 +51,15 @@
     add('Nomination queue', 'Players you line up in your own order. The auction room puts them up for you when you can nominate. Only you see it.', 'queue', 'auction-rules', /\bnomination queue\b|＋ Queue/i);
     add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit.', 'hq, estimated price', 'auction-plan', /\bHQ estimates?\b|\bHQ \$/);
     // values
-    add('WAR', 'Wins above replacement: how many category wins he adds over a season, compared with the best player you could pick up for free. The site\'s main measure of a player.', 'wins above replacement', nums);
-    add('Dynasty value', 'What a player is worth over the next seven seasons on his contract: his projected WAR year by year, with age counted, minus what he costs against the cap. Later years count less.', 'long term value', nums, /\bdynasty value\b/i);
-    add('Worth $', 'What his WAR this season would cost at the league\'s prices, in cap dollars.', 'worth, market value, worth $', nums, /Worth \$|Market \$/);
-    add('Surplus', 'Worth $ minus his salary. Above zero, he gives more than he costs.', 'surplus value', nums, /\bsurplus\b/i);
-    add('Replacement level', 'The kind of player anybody can pick up as a free agent. It counts as zero.', 'replacement, replacement player', nums, /\breplacement\b/i);
+    add('WAR', 'Wins above replacement: how many category wins he adds over a season, compared with the best player you could pick up for free. The site\'s main measure of a player.', 'wins above replacement', nums + '&at=m-3');
+    add('Dynasty value', 'What a player is worth over the next seven seasons on his contract: his projected WAR year by year, with age counted, minus what he costs against the cap. Later years count less.', 'long term value', nums + '&at=m-4', /\bdynasty value\b/i);
+    add('Worth $', 'What his WAR this season would cost at the league\'s prices, in cap dollars.', 'worth, market value, worth $, auction estimate', nums + '&at=m-3', /Worth \$|Market \$|Auction estimate/);
+    add('Surplus', 'Worth $ minus his salary. Above zero, he gives more than he costs.', 'surplus value', nums + '&at=m-3', /\bsurplus\b/i);
+    add('Replacement level', 'The kind of player anybody can pick up as a free agent. It counts as zero.', 'replacement, replacement player', nums + '&at=m-3', /\breplacement\b/i);
     add('Title window', 'Contender, bubble or not contending, from a team\'s title odds. It sets how much this season counts for that team in trades.', 'contender, bubble, not contending', 'windows', /title window|\bcontender\b/i);
     add('Swing', 'How much one matchup matters: playoff odds with a win minus playoff odds with a loss.', 'stakes', 'race');
-    add('Expected categories', 'How many of the ' + E.NC + ' categories a team should win, from its lineup\'s projections. Half a category means a coin flip.', 'exp cats, exp. cats, expected cats', nums, /\bexp(?:ected|\.)? cat(?:s|egor\w+)\b/i);
-    add('Change in cats (Δ)', 'The change in expected category wins if you make the move.', 'delta cats, d cats', nums, /Δ ?cat/i);
+    add('Expected categories', 'How many of the ' + E.NC + ' categories a team should win, from its lineup\'s projections. Half a category means a coin flip.', 'exp cats, exp. cats, expected cats', nums + '&at=m-17', /\bexp(?:ected|\.)? cat(?:s|egor\w+)\b/i);
+    add('Category wins added', 'The change in expected category wins if you make the move.', 'wins added, change in cats, delta cats, d cats, fit', nums + '&at=m-21', /Δ (?:exp\. )?(?:cat|wins)|\b(?:category )?wins added\b/i);
     add('Schedule luck', 'Category points a team got minus what the same weekly numbers would have earned against an average opponent.', 'luck', 'power', /\bschedule luck\b/i);
     add('Punt', 'To give up a category on purpose and put the roster into the others. You can tell the site which ones are yours.', 'punting, giving up a category', 'cats?view=mine', /\bpunt/i);
     // playing time, form, projections
@@ -68,16 +68,16 @@
     add('PP1', 'The first power-play unit. PP2 is the second.', 'pp2, power play unit, first power play unit', 'lines', /\bPP[12]\b/);
     add('/gp', 'Per game played: A/gp is assists per game.', 'per game, a/gp', null, /\/gp\b/i);
     add('Sh%', 'Shooting percentage: goals divided by shots. Far above or below a player\'s usual number seldom lasts.', 'shooting percentage', 'luck', /\bSh%/);
-    add('Availability', 'The share of his team\'s games he can be expected to play.', '', nums, /\bavailability\b/i);
+    add('Availability', 'The share of his team\'s games he can be expected to play.', '', nums + '&at=m-1', /\bavailability\b/i);
     add('Quality start', DP.qsDef && DP.streaks ? DP.qsDef(DP.streaks) : 'A start in which the goalie saved at least the league\'s average share of the shots, or did his job on a quiet night.', 'qs, quality starts', 'form?k=G', /\bquality starts?\b|\bQS\b/i);
     add('Expected goals', 'How many goals the shots were worth, given where and how they were taken (MoneyPuck\'s model). Goals saved above expected is the goalie\'s side of it.', 'xg, xga, gsax, goals saved above expected, shot quality', 'luck', /\bexpected goals\b|\bx?GSAx\b|\bxG\b|above expected/i);
     add('High-danger', 'Shots and chances from right in front of the net.', 'hd, high danger chances', 'luck', /\bhigh-danger\b/i);
     add('ADP', 'Average draft position: where he went, on average, in Fantrax drafts before the season.', 'average draft position', null);
     add('Elo', 'A rating that goes up with a win and down with a loss, more against a strong opponent. From weekly results only.', 'rating', 'power', /\bElo\b/);
     // prospects
-    add('NHLe', 'NHL equivalent: points in another league, turned into what they would be in the NHL.', 'nhl equivalent, league factor', nums);
+    add('NHLe', 'NHL equivalent: points in another league, turned into what they would be in the NHL.', 'nhl equivalent, league factor', nums + '&at=m-9');
     add('P/GP', 'Points per game.', 'points per game, p gp', null, /\bP\/GP\b/);
-    add('P(NHL)', 'The chance of an NHL career: 200 games, 100 for a goalie. From what players picked and producing like him went on to do.', 'career odds, chance of a career', nums, /P\(NHL\)/);
+    add('P(NHL)', 'The chance of an NHL career: 200 games, 100 for a goalie. From what players picked and producing like him went on to do.', 'career odds, chance of a career', nums + '&at=m-9', /P\(NHL\)/);
     add('Chance to graduate', 'The chance that he reaches the graduation line this season.', 'graduation chance', 'prospects', /Chance to graduate/);
     add('WJC', 'The World Junior Championship: the best under-20 players, December 26 to early January.', 'world juniors', 'wjc', /\bWJC\b/);
     return out;

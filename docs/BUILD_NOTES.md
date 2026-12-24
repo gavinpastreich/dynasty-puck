@@ -2418,7 +2418,7 @@ outside the two numbers it is made of.
     deals, new ELCs, re-signs, auction targets, dead cap, cap, space, roster count, F/D/G, MNR count). Season 0 is
     Fantrax as it stands (Active + Bench = the 23; IR and Minors off the cap) and must equal E.teamCap; later seasons
     count every contract and every contracted player as a roster spot.
-  - League outlook: cap space by team x season (with HQ's calls, or signed deals only), what comes off the
+  - League outlook: cap space by team x season (with the site's picks, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
   - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
     (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".
@@ -2897,7 +2897,9 @@ one's own page and as somebody else's, no difference.
 - **A card is only in the document once its view has been opened.** A link to one goes through `ui.bring(id)` (at=, "What needs me today"): it
   asks the page (`main._bring(id)`), which builds the view, and opens its tab. A card its reader has put away is there for that visit and says
   so. A check that reads all four views opens the tabs first (agree_check.js).
-- The category profile is in two views and is built for each, with an id of its own in Season (`tj-cats-season`).
+- The category profile was in two views, Season and Strategy; since December 24 it is on Strategy alone (`tj-cats`; a link to `tj-cats-season` still opens it).
+- Your own team (December 24): "What needs me today" is whole on the first view and one line (`DP.needsLine`) on the others; the six tiles are the numbers alone
+  (`.stats.slim`), "More on these numbers" brings back what stands under them. Another team's page has the full tiles.
 - On paper only the open view prints, as before.
 - **Season is made ready ahead of the tap** (`ahead` in pages-team.js): 1.2 s after the page is up, one card or one fill per
   `requestIdleCallback`, out of sight. A tap in the middle does the rest at once (`steps`). Not when the browser says to save data

@@ -237,8 +237,9 @@
 
     var box = function (s) { return U.qs(s, el); }, here = function () { return document.body.contains(box('.tl-bar')); };
     var changed = function () { return S.mv[S.from].length > 0; }, nSw = function (k) { return S.mv[k].filter(function (m) { return m[0] || m[1]; }).length; };
-    // the lineup to beat them is only a choice of its own when it isn't one of the other two
-    var chips = function () { return KEYS.filter(function (k) { return k !== 'set' || S.hasSet; }).filter(function (k) { return k !== 'beat' || S.from === k || S.mv.beat.length || key(S.start(k).ids) !== key(S.start('best').ids); }); };
+    // the lineup to beat them is only a choice of its own when it isn't one of the other two; and it is chosen against the lineup they
+    // have set, so against their best one it could read 53% next to the site's best at 54%
+    var chips = function () { return KEYS.filter(function (k) { return k !== 'set' || S.hasSet; }).filter(function (k) { return k !== 'beat' || S.from === k || S.mv.beat.length || ((S.vs === 'set' || !S.oppSet) && key(S.start(k).ids) !== key(S.start('best').ids)); }); };
     // the lineup the planner means: the one to set with the free agent on the roster (DP.pickupWeek);
     // where that lineup has no place for the player, the spot where it costs least
     function bring(id) {

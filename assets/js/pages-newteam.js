@@ -27,7 +27,7 @@
     h += part('The roster', '<p>' + s.n + ' players, ' + s.nMnr + ' of them minor leaguers at $0 (MNR). ' + (early ? early.by[t] + ' of ' + early.one + ' starting places have a player signed; the auction fills the rest. ' : over ? '' : 'Projected to finish <b>' + U.ord(s.exp.rank) + '</b> of ' + E.teams.length + '. ') +
       'Dynasty power #' + s.prank + ', prospects #' + s.prosRank + '.</p>' +
       (early || over ? '' : '<p>Where the best lineup ranks among the ' + E.teams.length + ' teams:<br><b>Skaters</b> ' + (good.length ? 'best in ' + good.map(cl).join(', ') : 'nothing in the top half') + '; ' + (bad.length ? 'weakest in ' + bad.map(cl).join(', ') : 'nothing in the bottom half') +
-        '.<br><b>Goalies</b> ' + S.filter(grp('G')).map(cl).join(', ') + '. <a href="' + U.hash('team', t, { view: 'season', at: 'tj-cats-season' }) + '">All categories →</a></p>'));
+        '.<br><b>Goalies</b> ' + S.filter(grp('G')).map(cl).join(', ') + '. <a href="' + U.hash('team', t, { view: 'strat', at: 'tj-cats' }) + '">All categories →</a></p>'));
 
     // ---- the cap, this season and next, and where the money is
     var K = DP.callsIn(t), at = function (p) { return p.cy && typeof p.cy[k] === 'number' ? p.cy[k] : 0; }, big = ros.filter(function (p) { return at(p) > 0; }).sort(function (a, b) { return at(b) - at(a) || b.DV - a.DV; });

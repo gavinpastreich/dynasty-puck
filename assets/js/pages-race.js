@@ -30,11 +30,30 @@
   };
 
   // ---------------------------------------------------------------- settled this week (exact)
+  // DP.firstSettle: the earliest week anyone could clinch / be out at all (an upper bound: 15-0 wins with every rival held to 0).
+  // Before the first of those weeks "clinched", "eliminated" and the points for it say nothing: Playoff odds leaves them out till then
+  DP.firstSettle = function () {
+    var E = DP.E, act = E.actual(); if (!act || act.odd || act.done >= E.REG_WEEKS) return null;
+    var wk = act.done + 1, o = { wk: wk, in: null, out: null }, nPO = (DP.meta.playoffs || {}).teams || 8, divs = (DP.league.fantrax || {}).divisions || {}, T = E.teams, ix = {}, full = 2 * E.NC;
+    var p2 = T.map(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; return Math.round(2 * r.W + r.T); }), key = wk + '|' + p2.join();
+    if (DP._settle && DP._settle.key === key) return DP._settle.o;   // (every page of the race asks; about 30 ms on a laptop)
+    var before = DP.playoffMath(), sure = T.map(function (t) { return DP.missAbove(t, divs, nPO); }); T.forEach(function (t, i) { ix[t] = i; });
+    var all = DP.meta.h2h.filter(function (g) { return g[0] >= wk && g[0] <= E.REG_WEEKS && ix[g[1]] !== undefined && ix[g[2]] !== undefined; });
+    for (var w = wk; w <= E.REG_WEEKS && (o.in === null || o.out === null); w++) {
+      var span = w - wk + 1, tail = all.filter(function (g) { return g[0] > w; }).map(function (g) { return [ix[g[1]], ix[g[2]]]; });
+      T.forEach(function (t, x) {
+        if (before[t].st !== 'alive') return;
+        var a = p2.slice(), b = p2.map(function (v) { return v + full * span; }); a[x] += full * span; b[x] -= full * span;
+        if (o.in === null && DP.poExact(t, a, tail, divs, nPO, sure[x]) === 'in') o.in = w;
+        if (o.out === null && DP.poExact(t, b, tail, divs, nPO, sure[x]) === 'out') o.out = w;
+      });
+    }
+    DP._settle = { key: key, o: o }; return o;
+  };
   // For the first unplayed week: which teams can clinch a playoff place or be eliminated in it.
   //   inAt: category points (W + T/2) in its own matchup that clinch a place whatever the other results are
   //   outAt: with this many or fewer it is out whatever the other results are
   //   inHelp / outHelp: possible this week, but only with other results going one way (example = those results)
-  // first: the earliest week anyone could clinch / be out at all (an upper bound: 15-0 wins with every rival held to 0).
   DP.raceWeek = function () {
     var E = DP.E, act = E.actual(); if (!act || act.odd) return null;
     var wk = act.done + 1; if (wk > E.REG_WEEKS) return null;
@@ -73,16 +92,7 @@
       if (o.inAt === null) o.inHelp = help(full, 'in', 0);
       if (o.outAt === null) o.outHelp = help(0, 'out', full);
     });
-    // the earliest week it could happen to anybody
-    for (var w = wk; w <= E.REG_WEEKS && (out.firstIn === null || out.firstOut === null); w++) {
-      var span = w - wk + 1, tail = pairs(function (g) { return g[0] > w; });
-      T.forEach(function (t, x) {
-        if (before[t].st !== 'alive') return;
-        var a = p2.slice(), b = p2.map(function (v) { return v + full * span; }); a[x] += full * span; b[x] -= full * span;
-        if (out.firstIn === null && test(x, a, tail) === 'in') out.firstIn = w;
-        if (out.firstOut === null && test(x, b, tail) === 'out') out.firstOut = w;
-      });
-    }
+    var F = DP.firstSettle(); out.firstIn = F.in; out.firstOut = F.out;   // the earliest week it could happen to anybody
     return out;
   };
 

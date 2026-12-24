@@ -38,7 +38,7 @@ const T = {
   home: [],
   standings: [['GB', 'team', { 'W-L-T': ['record', null, 'text'], 'Win%': 'win %', 'Proj final': ['projected record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', Title: 'title odds', '#1 pick': 'odds of the first pick', Div: ['division', null, 'text'] }],
     ['Proj final', 'team', { 'W-L-T': ['record', null, 'text'], 'Proj final': ['projected record', null, 'text'], Playoffs: 'playoff odds' }]],
-  playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds', Last: 'odds of the first pick' }],
+  playoffs: [['Avg seed', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds', Last: 'odds of the first pick' }],
     ['If win / lose', 'team', { 'Chance to win': 'live win chance', 'Playoffs now': [['playoff odds'], ['playoff odds with the live score', /(\S+) live/]], 'If win / lose': [['playoff odds with a win this week', /^(\S+)/], ['playoff odds with a loss this week', /\/ (\S+)/]] }],
     ['Round 1 (wk 25)', 'team', { 'Round 1 (wk 25)': 'skater games week 25', 'Round 2 (wk 26)': 'skater games week 26', 'Final (wk 27)': 'skater games week 27' }]],
   power: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }],
@@ -56,7 +56,7 @@ const T = {
   preview: [['Optimal', 'team', { Set: 'lineup as set, expected cats', Optimal: 'best lineup, expected cats' }]],
   matchup: [],
   players: [['Worth $', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }]],
-  fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Market $': 'worth in $' }]],
+  fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Auction estimate': 'worth in $' }]],
   rater: [['vs preseason', 'player', { GP: 'GP so far', 'Proj. WAR': 'WAR', Dynasty: 'dynasty value' }]],
   breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }]],
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
@@ -167,7 +167,7 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
-  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all', form: 'form?tv=fm-t~s.extra.1' };   // a view of another page, or with its closed table open
+  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all', form: 'form?tv=fm-t~s.extra.1', fa: 'fa?tv=fa-t~x.WAR', pickup: 'pickup?tv=pk-t~x.war' };   // a view of another page, or with its closed table open
   for (const pg of Object.keys(T)) {
     await go(AT[pg] || pg);
     if (pg === 'form') { await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await K.settle(page); }   // "Everyone" is a closed card
@@ -185,7 +185,11 @@ function install() {
     if (pg === 'movers') (await page.evaluate(() => [...document.querySelectorAll('#main .fmlist li')].map((l) => [__AG.pid(l), l.querySelector('.fmd')]).filter((x) => x[0] && x[1]).map(([id, d]) => [id, __AG.txt(d.querySelector('b')), __AG.team(d) || (/· FA\b/.test(d.textContent) ? 'free agent' : null)]))).forEach(([id, v, o]) => { add(pg, 'player ' + id + ' | dynasty value', v); if (o) add(pg, 'player ' + id + ' | owner', o, 'text'); });
     if (pg === 'race') { await page.evaluate(() => { const d = document.querySelector('#rc-whatif'); if (d) d.open = true; }); await page.waitForFunction(() => !document.querySelector('#rc-whatif') || document.querySelector('#rc-whatif .scn'), null, { timeout: 15000 }).catch(() => {}); }   // closed, and worked out when it is opened
     if (pg === 'race') (await page.evaluate(() => [...document.querySelectorAll('#rc-whatif .scn')].map((c) => __AG.txt(c.previousElementSibling) + ' ' + __AG.txt(c)))).forEach((x) => { let m; const h = x.match(/^Week (\d+)/); if (!h) return; const isLive = /being played/.test(x), r = re('(?:^| )\\S+ TEAM (\\S+%) no pick \\S+ TEAM (\\S+%)', 'g'); while ((m = r.exec(x))) { [[m[1], m[2]], [m[3], m[4]]].forEach(([n, v]) => add(pg, isLive ? 'team ' + NAME[n] + ' | live win chance' : wk(NAME[n], h[1], 'win chance, both best lineups'), v)); } });
-    if (pg === 'preview') { let m; const r = re('\\d\\. TEAM at TEAM: (?:TEAM[^(]*\\((\\S+%)\\)|[^,]*), expected cats ([\\d.]+)-([\\d.]+)\\.', 'g'); while ((m = r.exec(s))) { if (m[3]) add(pg, wk(NAME[m[3]], L.lock, 'win chance, both best lineups'), m[4]); add(pg, wk(NAME[m[1]], L.lock, 'expected cats, both best lineups'), m[5]); add(pg, wk(NAME[m[2]], L.lock, 'expected cats, both best lineups'), m[6]); } const sg = re('\\d\\. TEAM at TEAM:.*?Skater games: (\\d+) vs (\\d+)', 'g'); while ((m = sg.exec(s))) { add(pg, wk(NAME[m[1]], L.lock, 'skater games, best lineup'), m[3]); add(pg, wk(NAME[m[2]], L.lock, 'skater games, best lineup'), m[4]); } }
+    if (pg === 'preview') (await page.evaluate(() => [...document.querySelectorAll('#main .pv-c')].map((c) => { const u = new URLSearchParams(c.querySelector('a[href*="matchup?"]').getAttribute('href').split('?')[1]); return { a: u.get('a'), b: u.get('b'), fav: __AG.txt(c.querySelector('.pv-t .badge')), s: __AG.txt(c) }; }))).forEach((c) => {
+      let m = c.fav.match(re('^TEAM (\\S+%)$')); if (m) add(pg, wk(NAME[m[1]], L.lock, 'win chance, both best lineups'), m[2]);
+      if ((m = c.s.match(/Categories expected: ([\d.]+) to ([\d.]+)\./))) { add(pg, wk(c.a, L.lock, 'expected cats, both best lineups'), m[1]); add(pg, wk(c.b, L.lock, 'expected cats, both best lineups'), m[2]); }
+      if ((m = c.s.match(/Skater games: (\d+) vs (\d+)/))) { add(pg, wk(c.a, L.lock, 'skater games, best lineup'), m[1]); add(pg, wk(c.b, L.lock, 'skater games, best lineup'), m[2]); }
+    });
     if (pg === 'fixtures') (await page.evaluate(() => { const t = document.querySelector('#main table'), hs = [...t.querySelectorAll('thead th')].map((h) => __AG.txt(h)); return [...t.querySelectorAll('tbody tr')].map((r) => { const c = [...r.cells]; return { t: __AG.team(c[0]), rec: __AG.txt(c[1]), left: __AG.txt(c[2]), w: c.slice(3).map((x, i) => [hs[i + 3], __AG.txt(x)]) }; }); })).forEach((r) => {
       add(pg, 'team ' + r.t + ' | matchup record', r.rec, 'text'); add(pg, 'team ' + r.t + ' | schedule left', r.left);
       r.w.forEach(([w, x]) => { const p = x.match(/^(\S+) (\d+%)$/), g = x.match(/^(\S+) (\d+)-(\d+)( ●)?$/); if (p) { add(pg, wk(r.t, w, 'win chance, both best lineups'), p[2]); add(pg, wk(r.t, w, 'opponent'), AB[p[1]], 'text'); } if (g && g[4]) { add(pg, 'team ' + r.t + ' | this week, categories won so far', g[2]); } if (g && !g[4]) add(pg, wk(r.t, w, 'score'), g[2] + '-' + g[3], 'text'); });
@@ -229,7 +233,7 @@ function install() {
     one('team', T0 + 'matchup record', s, /Matchups (\d+-\d+-\d+) ·/, 'text');
     if ((m = s.match(/Cap space now (-?\$[\d.]+M)/))) add('team', T0 + 'cap space', m[1]);
     // the contract notes and the Offseason Planner: next season's space with the calls and without them, and how many calls
-    if ((m = s.match(/20\d\d-\d\d cap space: (-?\$[\d.]+M) with (?:HQ's|your)/))) add('team', T0 + 'space for the auction', m[1]);
+    if ((m = s.match(/20\d\d-\d\d cap space: (-?\$[\d.]+M) with (?:the site's|your)/))) add('team', T0 + 'space for the auction', m[1]);
     one('team', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('team', T0 + 'contract calls', s, /(\d+) contract calls? next summer/);
     if ((m = s.match(/Roster: (\d+) of 23 Active \+ Bench/))) add('team', T0 + 'active and bench players', m[1]);
     if ((m = s.match(/Committed (\$\S+M) (\$\S+M).*? Space (-?\$\S+M) (-?\$\S+M)/))) { add('team', T0 + 'cap hit', m[1]); add('team', T0 + 'committed next season', m[2]); add('team', T0 + 'cap space', m[3]); add('team', T0 + 'space next season', m[4]); }

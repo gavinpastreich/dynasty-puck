@@ -338,7 +338,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
-@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */
+@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */ .t th:is(.hw1, .hw2, .hw3) { white-space: normal; } .t th.hw2 { min-width: 88px; } .t th.hw3 { min-width: 112px; }   /* long ones do at any width */
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
@@ -747,8 +747,9 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
   .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat { grid-column: span 2; }
   .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat:nth-child(n+4) { grid-column: span 3; }
 }
+.stats.slim .stat { padding: 8px 12px; } .stats.slim .stat .d { display: none; } .stats.slim .stat .v { font-size: 1.125rem; }
 @media (max-width: 1180px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats.stats6.slim { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .stats.slim .stat { padding: 7px 8px; } .stats.slim .stat .v { font-size: 1rem; } .stats.slim .stat .v2 { font-size: var(--fs-sm); } .stats.slim .stat.go > .l::after { content: none; } }
 .stat .v .unit { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 /* week-by-week result chips */
 .wkchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1212,6 +1213,7 @@ table.t tr td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%)
 #h-list.clip > .card:nth-child(n+7) { display: none; }
 @media (max-width: 700px) { #h-list.clip > .card:nth-child(n+4) { display: none; } }
 /* Rules & Methods: one closed section per method */
+details.mgrp { border-top: 1px solid var(--line2); } details.mgrp > summary { cursor: pointer; padding: 11px 2px; } details.mgrp > summary b { font-size: var(--fs-lg); margin-right: 6px; } details.mgrp > summary:hover b, details.mgrp[open] > summary b { color: var(--accent); } details.mgrp > .msec { margin-left: 14px; }
 details.msec { border-top: 1px solid var(--line2); }
 details.msec > summary { cursor: pointer; padding: 9px 2px; font-weight: 600; font-size: var(--fs-lg); list-style-position: outside; }
 details.msec > summary:hover { color: var(--accent); }
@@ -2321,7 +2323,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
 .po-over { min-width: 156px; padding-left: 26px; white-space: normal; } .t th.po-od { white-space: normal; }
 @media (max-width: 600px) { .t td.po-m { width: 62px; min-width: 62px; white-space: normal; } .po-m .badge { white-space: normal; padding: 2px 6px; line-height: 1.25; } }
 /* room for what the simulation fills in, so nothing below jumps */
-#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } #m-alt:has(> p) { min-height: 35px; } @media (max-width: 600px) { #m-alt:has(> p) { min-height: 72px; } } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
+#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } #m-alt.wait { min-height: 22px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
 /* the playoff line in the Playoff Race table */
 tr.cutline td { border-bottom: 2px solid var(--accent); }
 
@@ -2416,6 +2418,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
+.need1 { margin: 0 0 var(--gap); }
 .needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }
 .needs .yw-todo li a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .needs .needs-n li a { background: none; color: var(--ink2); font-size: var(--fs-sm); }

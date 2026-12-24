@@ -115,12 +115,19 @@
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
   // traded away. The picks grid shows one year on a phone and the Team Hub had none (HQ usability test 10)
   // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)
+  // where a pick of the next draft is expected, as "1.02" (round 1, 2nd pick)
+  DP.pickAt = function (pk) { var n = DP.E.teams.length, k = Math.max(1, Math.min(n, DP.E.pickOverall(pk) - (pk.round - 1) * n)); return pk.round + '.' + ('0' + k).slice(-2); };
+  // the Dashboard's tile for a team that is out of it: where its two best picks of the next draft are expected, for its playoff odds of 0%
+  DP.picksTile = function (t, po) {
+    var y = DP.E.Y0 + 1, L = DP.E.picksOf(t).filter(function (p) { return p.year === y; }).map(function (p) { return { o: DP.E.pickOverall(p), s: DP.pickAt(p) }; }).sort(function (a, b) { return a.o - b.o; }).slice(0, 2);
+    return !L.length ? '' : DP.statTile('Your ' + y + ' picks', L.map(function (x) { return x.s; }).join(', '), 'round and pick, as the season looks now · playoff odds ' + DP.poPct(po), '', '#/picks');
+  };
   DP.picksSummary = function (t, full) {
     var worth = function (p) { return full ? ' <b>' + U.fmt(DP.E.pickValue(p), 1) + '</b>' : ''; }, mine, P = ((DP.league || {}).picks || []).filter(function (p) { return p.year > DP.E.Y0; });
     var yrs = U.uniq(P.map(function (p) { return p.year; })).sort(), byR = function (a, b) { return a.round - b.round; };
     // one line a season: who owns what in 2029 was in the middle of a run-on line
     var line = function (y, l, say) { return ' <span class="pk-y"><b>' + y + '</b> <span>' + (l.length ? l.sort(byR).map(say).join(', ') : 'none') + '</span></span>'; }, at = function (y, f) { return P.filter(function (p) { return p.year === y && f(p); }); };
-    var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : '') + worth(p); }); });
+    var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : '') + (full && y === DP.E.Y0 + 1 && !DP.early(0) ? ' at about ' + DP.pickAt(p) + ':' : '') + worth(p); }); });
     var gone = yrs.map(function (y) { var l = at(y, function (p) { return p.orig === t && p.owner !== t; }); return l.length ? line(y, l, function (p) { return 'R' + p.round + ' to ' + esc(U.teamName(p.owner)); }) : ''; }).join('');
     mine = full ? DP.E.picksOf(t) : []; var pp = mine.length && DP.pickPremium ? DP.pickPremium() : null;
     return '<p class="small"><b>Draft picks owned' + (mine.length ? ' and what each is worth, ' + U.fmt(DP.E.sum(mine.map(function (p) { return DP.E.pickValue(p); })), 1) + ' in all' : '') + ':</b>' + own.join('') + (gone ? '<b class="pk-g">Own picks traded away:</b>' + gone : '') + ' ' +
@@ -569,7 +576,10 @@
 
       if (U.qs('[data-sim]', el)) DP.getSim(function (sim) {
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
-        U.qsa('[data-sim=po]', el).forEach(function (n) { n.textContent = DP.poPct(by[n.dataset.t].po); });
+        U.qsa('[data-sim=po]', el).forEach(function (n) {
+          var po = by[n.dataset.t].po, tile = po < 0.01 && n.closest('.stat'), h = tile ? DP.picksTile(n.dataset.t, po) : '';
+          if (h) tile.outerHTML = h; else n.textContent = DP.poPct(po);
+        });
         U.qsa('[data-sim=champ]', el).forEach(function (n) { n.textContent = DP.poPct(by[n.dataset.t].champ, 1); });
       });
     }

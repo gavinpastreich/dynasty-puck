@@ -190,7 +190,15 @@
     wjc(team);
     var body;
     try { body = DP.needsHtml(team); } catch (e) { console.error(e); return ''; }
-    return '<section class="card needs" aria-labelledby="needs-t"><h2 id="needs-t">What needs me today</h2>' + body + '</section>';
+    return '<section class="card needs" id="needs-c" aria-labelledby="needs-t"><h2 id="needs-t">What needs me today</h2>' + body + '</section>';
+  };
+
+  // the same in a line, for the Team Hub's views that are about something else; the link opens the whole list (show() below)
+  DP.needsLine = function (team) {
+    var N; try { N = DP.needs(team); } catch (e) { console.error(e); return ''; }
+    var a = N.items.filter(function (x) { return x.lvl; }).length, b = N.items.length - a, n = N.notes.length, th = function (k) { return k + ' thing' + (k === 1 ? '' : 's'); };
+    return (a ? '<b>' + th(a) + (a === 1 ? ' needs' : ' need') + ' you today</b>' + (b ? ', ' + b + ' can wait' : '') : b ? 'Nothing urgent today, ' + th(b) + ' you could do' : 'Nothing needs you today') +
+      (a || b || n ? ' <a class="nw" href="#/team" data-needsec="needs-c">See ' + (a + b === 1 ? 'it' : a + b ? 'them' : 'what is coming up') + ' →</a>' : '.');
   };
 
   // a line about a card on the Team Hub opens the page on that card (its view first: the Hub shows one view at a time)
