@@ -1010,7 +1010,11 @@
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }
       // "Show all" under a short list: rows marked .xrow stay hidden until asked for
       var xr = e.target.closest('[data-xrows]');
-      if (xr) { var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode; box.classList.add('xall'); xr.parentNode.removeChild(xr); setTimeout(clampCheck, 60); return; }
+      if (xr) {   // (the button goes, so the first row that came is where the keyboard and a screen reader go on)
+        var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode, nx = U.qsa('.xrow, .xrowm', box).filter(function (x) { return !x.getClientRects().length; })[0];
+        box.classList.add('xall'); xr.parentNode.removeChild(xr); nx = nx && U.qs('a, button, select, input', nx); if (nx) nx.focus({ preventScroll: true });
+        setTimeout(clampCheck, 60); return;
+      }
       var tm = e.target.closest('.tcl-more');
       if (tm) { var open = tm.previousElementSibling.classList.toggle('open'); tm.textContent = open ? 'less' : 'more'; tm.setAttribute('aria-expanded', String(open)); return; }
       // a tap outside the open menu closes it (phones)
