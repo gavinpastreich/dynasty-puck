@@ -265,6 +265,7 @@ ok(r["tot"]["SVx"] == 1 and r["tot"]["GA"] == 7 and r["tot"]["SA"] == 90, f"team
 real = (SB.period_lineups, SB.range_stats, SB.count_cor, SB.API.OFFLINE, SB.period_bench)
 try:
     SB.API.OFFLINE = True
+    ok([SB.all_reports(*x) for x in (({1: {"hit": 2, "toi": 9}, 2: {"hit": 0}}, {9: {"gp": 1}}), ({1: {"hit": 2, "toi": 9}}, {}), ({1: {"toi": 9}}, {9: {"gp": 1}}), ({}, {}))] == [True, False, False, False], "an NHL report that came back empty isn't a week without hits, or without goalies")
     SB.range_stats = lambda a, b, max_age_days=0.02: ({}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
     SB.count_cor = lambda *a, **k: "pbp"
     weeks = [{"n": 12, "start": "2026-12-14", "end": "2026-12-20", "lock": "2026-12-14T14:00:00-05:00"},
@@ -308,7 +309,7 @@ try:
     # locked lineups its own record kept (fourth HQ usability test: Week 11 still "provisional" five days on)
     with tempfile.TemporaryDirectory() as tmp:
         look2 = {"g1": ("*g1*", 101, True, False)}.get
-        SB.range_stats = lambda a, b, max_age_days=0.02: ({555: {"gp": 1}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
+        SB.range_stats = lambda a, b, max_age_days=0.02: ({555: {"gp": 1, "hit": 1, "toi": 9.0}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
         with open(os.path.join(tmp, "week_12.json"), "w") as f:
             json.dump({"n": 12, "from": "2026-12-14", "to": "2026-12-20", "final": False, "cor": "pbp", "svx": True,
                        "teams": {"AAA": {"active": ["*g1*"], "tot": {"GA": 9}, "pl": {}, "bench": {}, "minors": {}}}}, f)
