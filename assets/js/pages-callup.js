@@ -70,7 +70,7 @@
     if (r.wk !== null && r.v.k !== 'stay') d.push(r.wk < 0.005 ? 'next week nothing worth a change' : 'next week <b>' + U.sgn(r.wk, 2) + '</b> expected categories');
     if (r.rest !== null && r.of) d.push('weeks left <b>' + U.sgn(r.rest, 1) + '</b> category wins', 'starts ' + r.use + ' of ' + r.of + ' weeks');
     d.push(r.g.status === 'graduated' ? r.g.cgp + ' NHL games, graduated' : r.g.cgp + ' of ' + r.g.thr + ' NHL games', elc);
-    return '<li><div class="mr-p">' + ui.pcell(r.p, { pos: 1, more: r.up ? (r.p.fs === 'A' ? 'Active now' : 'on your bench now') : 'in the minors now' }) + '</div><div class="mr-x"><span class="badge ' + r.v.cls + '">' + r.v.l + '</span><div class="small">' + r.v.why + '</div><div class="small muted">' + d.map(function (x) { return '<span class="nw">' + x + '</span>'; }).join(' · ') + '</div></div></li>';
+    return '<li><div class="mr-p">' + ui.pcell(r.p, { pos: 1, more: r.up ? (r.p.fs === 'A' ? 'Active now' : 'on your bench now') : 'in the minors now' }) + '</div><div class="mr-x"><span class="badge ' + r.v.cls + '">' + r.v.l + '</span><div class="small">' + r.v.why + '</div><div class="small muted">' + ui.facts(d) + '</div></div></li>';
   }
   M.html = function (t) { return '<div class="u-mb card" id="callup"><h2>Call him up or keep him down?</h2><div class="hint">' + (t === DP.state.team ? 'Your' : esc(U.teamName(t)) + '\'s') + ' minor leaguers who would start for ' + (t === DP.state.team ? 'you' : 'this team') + ' in the weeks left, and the ones about to graduate.</div><div class="cu-out"><p class="muted small">Checking each of them…</p></div></div>'; };
   M.run = function (card, t) {
