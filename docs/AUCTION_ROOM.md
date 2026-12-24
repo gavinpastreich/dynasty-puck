@@ -890,7 +890,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
-| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |
+| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room) | Playwright; the first also Docker |
 
 **Where things are:** the rules `assets/js/auction-core.js` (one auction is one state object, every move a record: the same records give the same auction), the server
 `tools/auction-server/server.js` (plain Node 22, no packages; every change is on the disk before it is answered), the pages `assets/js/pages-auction*.js`. The quick guide is rebuilt
