@@ -376,14 +376,14 @@
     var id = 't' + Math.random().toString(36).slice(2, 8);
     // phones: the search box and one Filters button on a line, the choices behind it, the ones in use as chips to tap off (app.css .tf)
     var tools = '', FL = (o.filters || []).length;
-    if (o.search || o.filters || o.csv || o.extra) {
+    if (o.search || o.filters || o.csv) {
       tools = '<div class="tbl-tools' + (o.search ? ' tf' : '') + '">';
       if (o.search) tools += '<input type="search" placeholder="' + esc(o.searchPh || 'Search…') + '" aria-label="Search table" data-r="q" value="' + esc(st.q) + '">' + (FL ? '<button type="button" class="btn tf-b" data-r="flt" aria-expanded="false">Filters</button>' : '');
       (o.filters || []).forEach(function (f, i) {
         tools += '<label class="small muted">' + esc(f.l) + ' <select data-r="f' + i + '" aria-label="' + esc(f.l) + '">' +
           f.opts.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (op[0] === st.f[i] ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select></label>';
       });
-      tools += '<span class="grow"></span>' + (o.extra || '') + '<span class="small muted" data-r="count"></span>' + (o.search && FL ? '<span class="tf-c"></span>' : '');
+      tools += '<span class="grow"></span><span class="small muted" data-r="count"></span>' + (o.search && FL ? '<span class="tf-c"></span>' : '');
       if (T) tools += (o.filters ? '<button type="button" class="tv-s" data-r="save" hidden>Save view</button><button type="button" class="tv-s" data-r="link" hidden title="A link that opens this table with the same filters, order and columns">Copy link</button>' : '') + '<button type="button" class="btn sm" data-r="cols" title="Choose the columns and their order' + (o.csv ? ', or download the table (CSV)' : '') + '">' + ui.icon('columns') + '<span class="tf-w">Columns</span></button>';
       if (o.csv) tools += '<button class="btn sm" data-r="csv" title="Download as CSV">' + ui.icon('download') + 'CSV</button>';
       tools += '</div>';
@@ -469,7 +469,7 @@
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
       if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (point at it, or hold a finger on it, for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
       if (o.search) inUse();
-      var bar = !o.extra && U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
+      var bar = U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
