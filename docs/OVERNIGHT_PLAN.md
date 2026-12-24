@@ -576,6 +576,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 07:02** (1:02 AM Central) *Two of the three fresh walks are done.* The **commissioner**, with nothing but the PDF: every step and every extra found, 57 taps. Fixed: "Undo last bid" named the
+  wrong team, "Enter on Fantrax" hid the years on a phone, seven swipes back to the top (now one button). The PDF has a second edition that answers what was asked. The **owner**, from the report to
+  going live: yes, with one sentence that is now the same everywhere. Found on the way: the **preview showed the live site's playoff odds**, so nearly every trade there seemed to cost a few points of
+  title odds (it now works out its own at each deploy, tried here with both versions); one check would have failed every night after the switch; a refused push left old numbers behind. **Live site**: an
+  answer from Fantrax about the bench that can't be read no longer stops the live scores. The auction's own sentences and every tile's number are now checked against the records by two new checks.
+  Ready for a yes: the World Juniors card for the live site. GitHub's marks on the 06:38 version: 11 of 12 green, the twelfth was the check's own hurry. *In progress:* three managers on go-live day, less to
+  send at each bid in the auction. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 06:22** (12:22 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
   before, finished days would have shown 0 hits, blocks and takeaways for up to half an hour. The new version also says so on the page. **Staging**: the auction room does less than
   half the work at each bid on a phone (only the rows that changed are drawn, and only the part that is open); the goalie of the week goes by all four goalie categories; small moves in
