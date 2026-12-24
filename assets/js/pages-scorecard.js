@@ -73,8 +73,9 @@
         var box = U.qs('.lz', el); if (!box) return;
         var M = DP.modelCalls(src), S = DP.modelScore(M), nRe = M ? M.filter(function (m) { return m.re; }).length : 0;
         if (!S && !V) { box.innerHTML = '<div class="callout">The nightly history this page is built on didn\'t load.</div>'; return; }
-        if (!S) { box.innerHTML = '<div class="callout">No finished week with a recorded call yet. The nightly job records them before every lineup lock.</div>'; return; }
-        var hh = '<div class="stats">' + DP.statTile('Favorites won', S.favW + ' of ' + S.dec, U.pct(S.favW / Math.max(1, S.dec)) + (S.ties ? ' · ' + S.ties + ' tied' : '') + ' · the odds expected ' + U.fmt(S.expFav, 1) + ', they got ' + U.fmt(S.actFav, 1) + ' (tie = ½)') +
+        var half = src === 'now' ? DP.valuesHalf() : '';
+        if (!S) { box.innerHTML = half || '<div class="callout">No finished week with a recorded call yet. The nightly job records them before every lineup lock.</div>'; return; }
+        var hh = half + '<div class="stats">' + DP.statTile('Favorites won', S.favW + ' of ' + S.dec, U.pct(S.favW / Math.max(1, S.dec)) + (S.ties ? ' · ' + S.ties + ' tied' : '') + ' · the odds expected ' + U.fmt(S.expFav, 1) + ', they got ' + U.fmt(S.actFav, 1) + ' (tie = ½)') +
           DP.statTile('Brier score', U.fmt(S.brier, 3), (S.skill >= 0 ? U.pct(S.skill) + ' better' : U.pct(-S.skill) + ' worse') + ' than a coin flip (0.250); lower is better') +
           DP.statTile('Categories off by', U.fmt(S.mae, 1), 'average miss on the favorite\'s categories (of 15)') +
           DP.statTile('Matchups scored', String(S.n), M.length ? 'weeks ' + M[0].n + '–' + M[M.length - 1].n : '') + '</div>';

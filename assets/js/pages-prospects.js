@@ -31,7 +31,8 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab || 'grad', me = DP.state.team, ft = q.team || '';
       var mnr = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; });
-      var h = '<div class="page-head"><h1>' + DP.pageHead('prospects') + '</h1><p class="sub">' + mnr.length + ' rostered MNR players. <b>Graduation rule:</b> <b>' + E.RULES.gradSkater + ' career NHL regular-season games (skaters)</b> or <b>' + E.RULES.gradGoalie + ' (goalies)</b>. He <b>stays at $0 for the rest of that season</b>, then signs his ELC (' + U.rule('elc') + ') or is dropped. On your <b>active roster</b> when he graduates, he has to stay there; in the minors he can stay down, but once called up he can\'t be sent back. An MNR player can start in your lineup.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('prospects') + '</h1><p class="sub">' + (tab !== 'grad' ? 'Every team\'s prospects side by side, the best group first. Graduating = projected to reach ' + E.RULES.gradSkater + ' career NHL games (goalies ' + E.RULES.gradGoalie + ') this season.</p></div>' :
+        'Which prospects are about to graduate, and what to do about yours. ' + mnr.length + ' MNR players are on our rosters. <b>Graduation rule:</b> <b>' + E.RULES.gradSkater + ' career NHL regular-season games (skaters)</b> or <b>' + E.RULES.gradGoalie + ' (goalies)</b>. He <b>stays at $0 for the rest of that season</b>, then signs his ELC (' + U.rule('elc') + ') or is dropped. On your <b>active roster</b> when he graduates, he has to stay there; in the minors he can stay down, but once called up he can\'t be sent back. An MNR player can start in your lineup.</p></div>');
       h += '<div id="pr-body"></div>';
       el.innerHTML = h;
       var body = U.qs('#pr-body', el);
@@ -69,9 +70,9 @@
         body.innerHTML = '<div class="grid g2">' + E.teams.slice().sort(function (a, b) { return TS[b].pros - TS[a].pros; }).map(function (tm) {
           var list = mnr.filter(function (p) { return p.gm === tm; }).sort(U.by(function (p) { return p.DV; }, true));
           var grads = list.filter(function (p) { return E.graduation(p).week !== null; }).length;
-          return '<div class="card' + (tm === me ? '" style="border-color:var(--accent)' : '') + '"><h2>' + U.teamBadge(tm) + ' ' + esc(U.teamName(tm)) + ' <span class="badge info">' + TS[tm].prosGrade + '</span> <span class="faint small">#' + TS[tm].prosRank + ' · ' + list.length + ' MNR · value ' + U.fmt(TS[tm].pros, 1) + ' · ' + grads + ' graduating</span></h2><ul class="list-plain">' +
+          return '<div class="card' + (tm === me ? '" style="border-color:var(--accent)' : '') + '"><h2>' + U.teamBadge(tm) + ' ' + esc(U.teamName(tm)) + ' <span class="badge info">' + TS[tm].prosGrade + '</span> <span class="faint small">#' + TS[tm].prosRank + ' · ' + list.length + ' MNR · value ' + U.fmt(TS[tm].pros, 1) + ' · ' + grads + ' graduating</span></h2>' + (!list.length ? '<p class="small muted u-m0">No minor leaguers.</p></div>' : '<ul class="list-plain">' +
             list.slice(0, 5).map(function (p, i) { return '<li' + (i >= 3 ? ' class="xrowm"' : '') + '>' + ui.pcell(p, { pos: 1 }) + '<span class="u-right small muted">' + DP.prospectCats(p).slice(0, 3).map(esc).join(', ') + '</span><span class="num" style="width:44px">' + U.fmt(p.DV, 1) + '</span></li>'; }).join('') +
-            '</ul><p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: tm }) + '" aria-label="All ' + list.length + ' prospects of ' + esc(U.teamName(tm)) + '">All ' + list.length + ' →</a></p></div>';
+            '</ul><p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: tm }) + '" aria-label="All ' + list.length + ' prospects of ' + esc(U.teamName(tm)) + '">All ' + list.length + ' →</a></p></div>');
         }).join('') + '</div>';
       }
     }

@@ -159,7 +159,7 @@
   };
   DP.callsNote = function (t) {
     var X = DP.callsIn(t), n = X.list.length, me = DP.state.team, who = me && t !== me ? 'their' : 'your', did = n - X.left; if (!n) return '';
-    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + count(n, 'contract call') + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + count(n, 'contract call') : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
+    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + calls(n) + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + calls(n) : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
       ': ' + X.kept + '. With only the contracts signed today it is <b>' + fm(X.signed) + '</b>.';
   };
   DP.auctionTiles = function (t, M) {
@@ -177,7 +177,7 @@
     var E = DP.E; if (!E.seasonOver()) return '';
     var M = DP.auctionMoney(t), mine = Object.keys(DP.planOf(t)).length;
     return DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>',
-      (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls'));
+      { h: (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls') }, '', U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }));
   };
 
   // ---------------------------------------------------------------- page
@@ -218,6 +218,7 @@
 
   // ---------------------------------------------------------------- the next step
   function count(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function calls(n) { return n === 1 ? 'contract call' : count(n, 'contract call'); }   // "your contract call", "your 4 contract calls"
   // the calls due next summer (a player whose rights just end is no call: he can only be won back)
   function callsOf(P) { return P.rows.filter(function (r) { return r.ch && r.ch.y === 1 && r.ch.kind !== 'rebuy'; }); }
   function here(t, tab) { return U.hash('offseason', null, { tab: tab, team: t === DP.state.team ? '' : t }); }
@@ -228,8 +229,8 @@
     var MP = DP.myPlan, pl = MP ? MP.of(t) : null, n = pl ? pl.on.length : 0, my = MP ? MP.href(t) : '', rm = DP.roomNow ? DP.roomNow(t) : null, over = E.seasonOver();
     if (rm && rm.status === 'live') return ['The auction is on.', 'Go to the room', '#/auction-room'];
     if (rm && rm.status === 'done') return ['The auction is over.', 'How your plan went', my];
-    if (rm && rm.open && rm.left) return ['Make your ' + count(rm.left, 'contract call') + ' in the auction room' + (rm.by ? ' by ' + esc(rm.by) : '') + '.' + (Object.keys(plan).some(function (id) { return !plan[id].r; }) ? ' It suggests what you picked here.' : ''), 'Contract calls', '#/auction-calls'];
-    if (left && !(rm && !rm.open)) return [(left < L.length ? left + ' of your ' + count(L.length, 'contract call') + ' still to decide.' : 'Decide on your ' + count(L.length, 'contract call') + '.') + ' Each choice shows the cap space it leaves.' +
+    if (rm && rm.open && rm.left) return ['Make your ' + calls(rm.left) + ' in the auction room' + (rm.by ? ' by ' + esc(rm.by) : '') + '.' + (Object.keys(plan).some(function (id) { return !plan[id].r; }) ? ' It suggests what you picked here.' : ''), 'Contract calls', '#/auction-calls'];
+    if (left && !(rm && !rm.open)) return [(left < L.length ? left + ' of your ' + count(L.length, 'contract call') + ' still to decide.' : 'Decide on your ' + calls(L.length) + '.') + ' Each choice shows the cap space it leaves.' +
       (over ? ' You make them for real in the auction room, before it opens.' : E.tradesClosed() || !E.deadlineText() ? '' : ' It\'s a draft: trades are open until ' + E.deadlineText().replace(/,.*/, '') + '.'), left < L.length ? 'Go on' : 'Start', tab === 'plan' ? null : here(t)];
     if (!n) return ['Pick who to go after with ' + fm(Math.max(0, M.space)) + ' for ' + count(Math.max(0, M.open), 'open spot') + '.', 'See who fits', tab === 'auction' ? null : here(t, 'auction')];
     var sum = count(n, 'target') + ', ' + fm(pl.cost) + ' of your ' + fm(Math.max(0, pl.money)) + ' at your target price' + (n === 1 ? '' : 's');
@@ -280,7 +281,14 @@
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
             '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + cents(now) - cents(cost(o))) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
-    if (gone.length) h += '<p class="small u-mt"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + gone.map(function (r, i) { return (i === 5 && gone.length > 6 ? '<span> <button type="button" class="linkbtn" id="pl-gone">and ' + (gone.length - 5) + ' more</button></span><span hidden>' : '') + (i ? ', ' : '') + ui.plink(r.p) + ' <span class="faint">' + U.m(r.cost[0] || 0) + '</span>'; }).join('') + (gone.length > 6 ? '</span>' : '') + ' (' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all). Their rights end, so there\'s no call to make. <a href="' + here(t, 'auction') + '">Win someone back</a></p>';
+    // (they sounded lost: what each would cost to win back, with the discount only this team has, stood a page further on)
+    if (gone.length) {
+      var htd = gone.some(function (r) { return E.htdTeam(r.p) === t; }), who = mine ? 'you' : 'this team';
+      h += '<div class="u-mt pl-gone"><p class="small"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all. Their contracts and rights end, so there\'s no call to make now, but ' + who + ' can win them back in the auction like any other team' + (htd ? ', and ' + (mine ? 'pay ' : 'pays ') + U.rule('htd') + ' less than the winning bid with the hometown discount' + U.htdIf(1) : '') + '.</p><ul class="list-plain small">' + gone.map(function (r, i) {
+        var a = E.auctionPrice(r.p, 1), own = E.htdTeam(r.p) === t;
+        return '<li' + (i >= 5 ? ' class="xrow"' : '') + '>' + ui.plink(r.p) + ' <span class="faint">makes ' + U.m(r.cost[0] || 0) + '</span><span class="pl-back">' + (a ? who + (mine ? ' pay' : ' pays') + ' about <b>' + U.m(own ? E.htdPrice(a.mid) : a.mid) + '</b>' + (own ? ' <span class="faint">with the discount</span>' + U.htdQ(r.p) : '') : '<span class="faint">no price estimate yet</span>') + '</span></li>';
+      }).join('') + '</ul>' + ui.xmore2(gone.length, 5, 5, 'players') + '<p class="small u-mb0"><a href="' + here(t, 'auction') + '">Win someone back →</a></p></div>';
+    }
     if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to HQ\'s calls</button></p>';
     return h + '</div>';
   }
@@ -361,7 +369,6 @@
       if (c) c.focus({ preventScroll: true });
       b.classList.remove('pl-here'); void b.offsetWidth; b.classList.add('pl-here');
     };
-    var mg = U.qs('#pl-gone', box); if (mg) mg.addEventListener('click', function () { var s = mg.parentNode.nextElementSibling, a = U.qs('a', s); s.hidden = false; mg.parentNode.remove(); if (a) a.focus({ preventScroll: true }); });
     U.qsa('[data-tocall]', box).forEach(function (b) { b.addEventListener('click', function () { toCall(b.dataset.tocall); }); });
     U.qs('#os-step', box.parentNode).onclick = function (e) { if (e.target.closest('[data-step]')) toCall(''); };
     if (MP) MP.watch(function () { if (!document.body.contains(box)) return false; DP.render(); });

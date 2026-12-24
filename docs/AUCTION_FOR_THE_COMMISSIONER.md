@@ -19,10 +19,10 @@ They need nothing else: no account, no password, and nothing to start on your si
 | 2, 3 | Try it alone: first as a manager, then with the commissioner's tools |
 | 4 | What to look at, how a test evening with a few managers goes, what hasn't been tried yet |
 | 5 | The five questions only your league can answer |
-| 6 | The other 18, with the answer the room has now |
+| 6 | Fifteen more, with the answer the room has now, and three small ones that need no answer |
 
 The questions are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md), numbered from 1 here; its second column says which is which. The answers come back as a photo of
-pages 5 and 6 or as numbers. Send Claude the photo, or the numbers with "from the PDF" in front: "from the PDF, 2: refused, 3: RFA rights".
+pages 5 and 6 or as numbers. Send Claude the photo, or the numbers with "from the PDF" in front: "from the PDF, 2: RFAs, 3: refused".
 
 Do they want to try it with managers next? That part is yours to start: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).
 

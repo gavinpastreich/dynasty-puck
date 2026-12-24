@@ -137,7 +137,7 @@
     title: 'This week\'s race',
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
-      var h = '<div class="page-head"><h1>' + DP.pageHead('race') + '</h1><p class="sub">Where the line is, which other results help you, and who can be settled this week.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('race') + '</h1><p class="sub">How far every team is from the last playoff place, which other results help you this week, and what can be settled.</p></div>';
       if (DP.early(0)) { el.innerHTML = h + DP.earlyHtml(0, me); return; }
       var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<details class="u-mt card fold" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? ' open' : '') + '><summary>' + DP.whatIfHead() + '</summary></details>' : '';
       // closed, and its odds are only worked out once somebody opens it (every matchup of the next weeks)

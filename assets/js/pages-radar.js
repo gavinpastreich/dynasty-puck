@@ -144,9 +144,10 @@
       var tab = q.tab || 'stock', keep = tab === 'stock' || tab === 'news' ? U.store.get('radarShow', '') : '', w = REF[q.w] ? q.w : '7';
       var scope = q.scope !== undefined ? q.scope : q.team || (showOk(keep) && (keep !== 'mine' || me) ? keep : '');
       var rows = V.rows, own = rows.filter(function (r) { return r.x.owned; }).length;
-      var h = '<div class="page-head"><h1>' + DP.pageHead('radar') + '</h1><p class="sub">' + rows.length + ' prospects on one scale: ' + own + ' rostered (MNR) and ' + (rows.length - own) + ' unowned (22 or under, or a ' + DP.yr(0) + ' NHL draft pick Fantrax hasn\'t added yet). ' +
+      var h = '<div class="page-head"><h1>' + DP.pageHead('radar') + '</h1><p class="sub">' + (tab === 'news' ? 'Headlines that name one of our prospects or an unowned one, newest first.' : tab === 'watch' ? 'The players and prospects you starred, and your own tags and notes.' :
+        (tab === 'rank' ? 'Every prospect ranked on one scale: ' : 'Which prospects are rising and which are falling: ') + own + ' rostered (MNR) and ' + (rows.length - own) + ' unowned (22 or under, or a ' + DP.yr(0) + ' NHL draft pick Fantrax hasn\'t added yet). ' +
         'Scored again every night from this season\'s games in every league.' +
-        (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '') + '</p></div>';
+        (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '')) + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
       h += '<div id="rd-body"></div>';

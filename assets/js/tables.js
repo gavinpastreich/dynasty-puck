@@ -35,7 +35,7 @@
   // filters), csv(all), row (the place of the views' chips)
   var onPage = {};   // the table drawn last under each name
   TS.attach = function (el, o, all, lead) {
-    if (!el.id || all.length < MIN || !(o.search || o.filters || o.csv || o.extra)) return null;
+    if (!el.id || all.length < MIN || !(o.search || o.filters || o.csv)) return null;
     var h = U.parseHash(), t = { el: el, o: o, all: all, lead: lead, page: h, base: h.route + '|' + el.id, view: null, c: null };
     t.key = t.base + (o.variant ? ':' + o.variant : '');
     t.c = tidy(allCols()[t.key]);

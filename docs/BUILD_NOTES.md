@@ -1849,9 +1849,13 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
     own engine (vm context, same as the browser) into raw/<season>/values/history.json (per player id: v = DV, w = WAR,
     o = owner, c = contract + 2026-27 salary; every night for 21 days, Mondays before that) and writes data/values.js
     (values at every kept date; WAR/owner/contract only at the comparison dates `ref` = now, 1, 7, 30 days, first).
-    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores every
-    night from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
-    new nights always use the same valuation. Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
+    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores this season's
+    nights from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
+    new nights always use the same valuation. It takes the kept nights and each week's last build before the lock, the newest
+    first, for 900 seconds (`SECS`; the nightly stops it after 1200): the rest goes on the next night from `"from"` in history.json,
+    and until then those nights are missing (`DP.values.half`; the pages say so: `DP.valuesHalf`). Measured 2026-12-24: this season's 88
+    nights 148 s (209 s before; on GitHub that took 120 to 264 s), a whole next season to August 31 369 s (586 s before).
+    Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
     `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.valueSpark`).
   - Value trends: value_history.js publishes `DP.values.teams` (each team's total on every kept night). Market Movers
     draws it (`DP.teamValueChart`); the Team Hub's dynasty value tile adds the 30-day change (`DP.teamValueTrend`);
@@ -1892,7 +1896,7 @@ Market Check is put away).**
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
     `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
-    Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
+    Also used by Breakout Watch (History column), the Team Hub's card on age (Comps fell) and the My Page widget
     `comps` (History says).
   - Market Check (pages-market.js, route `adp`): the build's `apply_adp()` reads Fantrax `getAdp?sport=NHL` (cached a day
     as tools/cache/fantrax_adp.json) through `FX.adp_map()` -> `p.adp` for ADP < `FX.ADP_MAX` (280; above that is
@@ -2111,8 +2115,8 @@ tools/value_why.js), never in the browser.
   contract, record, calendar (hundredths), then production, games and record facts in short codes (listed above `prodFact`,
   `gamesFact` and `recordFact` in tools/value_why.js), NHL team then]. 213 -> 249 KB (+17%; 49 -> 63 KB as sent). The words are made by
   `DP.whyParts`/`DP.whyLine` in assets/js/pages-movers.js.
-- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores every night first
-  (about 3.5 min, full clone).
+- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores the kept nights first
+  (about 2.5 min in December, full clone).
 - **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
   (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
   were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).
@@ -3533,9 +3537,20 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 ## Auction: the menu follows the auction (2026-12-24)
-- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+- Until a device is in an auction (`in`: signed in, watching or practising) the menu has Practice & sign in and My plan only: every other page is a door then, Auction rules
+  too. After that Contract calls, Commissioner and Practice & sign in come and go (the rules: `DP.MENU_WHEN` in app.js). A section's own line in the menu opens the first page it
+  shows now (`hubFront`). What they go by is `aur_menu` on the device, written by
   `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
   A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
+
+## Auction: number boxes and the practice's own pause (2026-12-24)
+- **Number boxes** (`numB` in pages-auctionroom.js): on every `#/auction-` page and in its windows, the first tap in an `inputmode="decimal"` or
+  `type="number"` box selects what is in it, the next one places the cursor. A focus that comes from a redraw (`DP.keepFocus`) never selects: the
+  next digit would replace a half-typed number. New boxes get this by having one of the two attributes.
+- **Away in a practice auction** (`practiceAway`): `P.seen` is the last moment the page was in sight. Hidden for 4 s, or a gap of 15 s on opening and
+  30 s between two ticks (a computer that slept, not a slow phone), pauses it **as of `P.seen`** (`cm.pause` with that time, then `P.paused.away`), so no clock and no bot has moved. The
+  engine takes any time for an action and never sorts its log: always use the later of `P.seen` and the last log entry.
+- The practice's own numbers bring no warnings (`P.n0`, `cautHtml`), and no page of it names a file or a folder: `auction_practice_browser_check.js`.
 
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
@@ -4880,3 +4895,30 @@ Three cards that answer a question other pages only raised. None of them has a n
 - An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
 - The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
   PDF's number: `check_docs.js` compares the two lists.
+
+## Names after the joining: What's new, "Where did it go?" and first sentences (2026-12-24, staging)
+
+- What's new keeps its older entries as they were written. `DP.sayNow` (pages-tour.js) puts what a page is called today behind
+  the first mention of its old name, "Punt Planner (gone now)", from `WENT` and `DP.PAGE_WAS`, so a page renamed later needs its
+  old name in one of the two and nothing else. New entries say the names of the menu.
+- `DP.nameAt(link)`: what an address opens is called, button included ("Injuries & Lines: ice time"). Use it wherever a link's
+  words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
+- The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
+  button has its own, and on a phone only its first two lines show.
+
+## Fifteen errands in the shorter menu (2026-12-24, staging)
+Somebody who had never seen the site did fifteen errands on a phone as one of the teams. What came of it on the pages of This Week, Players and the tiles:
+- **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
+  whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
+  would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
+  Make room when they wouldn't fit.
+- **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts
+  have salary, worth and surplus beside the name there (`o.ph` of `DP.rosterTable`) and the owner under it. With that `ui.table` has no `extra` any more.
+- **Draft Picks**: your own card has each pick's worth and "Who might be there" (`DP.picksSummary(team, true)`).
+- **Offseason, who is leaving**: each with what it would cost to win him back, the hometown discount taken off where this team has it.
+- **Lock reminders**: the page said "about 3 hours before". They go out on the first run of the alert job in the 8 hours before a lock (`doLock` in tools/alerts.js), so it says that now. The calendar's
+  own reminder is the one at `lockReminderHours`.
+- **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
+  still names the next one something is due on (`DP.nextLeagueDate`).

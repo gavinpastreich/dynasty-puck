@@ -33,6 +33,10 @@ Only a look around by yourself first? Add `--no-tunnel` to that line: no `cloudf
    the page can show them again until you close or reload it.)
 4. Press **Done: to the Commissioner page**. When people are in, press **Start the auction now**.
 
+**Somebody else runs it**, for example the league's commissioner? Send them the commissioner's password from that file, to them alone. They open the message's link, pick
+**Commissioner (no team)**, the last one under "Your team", and do the rest from there (their part is on page 4 of [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf)).
+Keep the room switched on: only you can start it again.
+
 To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? **Board for a TV**,
 a button at the bottom of the Room, puts the auction on a big screen: until it opens it shows a QR code that takes a phone to the sign-in page (also under
 Commissioner → Server → **Sign-in page**).
@@ -53,6 +57,7 @@ is at the top of every auction page; the reports come to your Commissioner page 
 | tell everybody something | **Announce** |
 | take back a bid | **Undo last bid**, next to the player |
 | fix a wrong winner or price | **Correct the sale**, under Sales |
+| enter a trade two teams just made | **Enter a trade**, a closed line under Teams: pick both teams and what each gives, look at both caps before and after, press **Enter the trade**. **Take it back**, under it, undoes all of it. |
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
 | help someone who lost their password | **New password**, next to the team (under Teams). Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
 | end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. You can also set a time for it ("At a set time"), and it happens without you. |

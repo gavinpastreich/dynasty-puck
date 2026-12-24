@@ -228,12 +228,12 @@
     v.teams.forEach(function (x) { m.teams[x.t] = { F: 0, D: 0, G: 0 }; });
     A.results(S).forEach(function (r) {
       var p = P[r.pid] || {}, k = A.sheetPos(r.pos) || 'F'; r.v = p.v || 0; r.k = k; m.sold.push(r);
-      if (m.teams[r.t]) m.teams[r.t][k]++;
+      if (m.teams[r.now]) m.teams[r.now][k]++;
       if (r.v) { m.pos[k].n++; m.pos[k].paid += r.bid; m.pos[k].est += r.v; }
     });
     // on the roster next season: the cap sheet's players paid then, the calls kept, the players won
     v.teams.forEach(function (x) { ((x.cap || {}).sheet || []).forEach(function (r) { var k = A.sheetPos(r.pos); if (k && r.c[0] > 0 && !call(r.id)) m.teams[x.t][k]++; }); });
-    (v.calls || []).forEach(function (c) { var k = A.sheetPos(c.pos), y = c.pick == null ? c.proj : c.pick; if (k && y > 0 && m.teams[c.t]) m.teams[c.t][k]++; });
+    (v.calls || []).forEach(function (c) { var k = A.sheetPos(c.pos), y = c.pick == null ? c.proj : c.pick; if (k && y > 0 && m.teams[c.to || c.t]) m.teams[c.to || c.t][k]++; });
     v.lots.forEach(function (L) { var k = A.sheetPos((P[L.pid] || {}).pos); if (k) m.pos[k].up++; });
     m.left = Object.keys(P).map(function (id) { return P[id]; }).filter(function (p) { return A.available(S, p.id); }).sort(function (a, b) { return (b.v || 0) - (a.v || 0) || (a.n < b.n ? -1 : 1); });
     m.left.forEach(function (p) { var k = A.sheetPos(p.pos); if (k) m.pos[k].left.push(p); });
@@ -308,7 +308,7 @@
       // (the price that changes under a finger holds the button back a moment, as on the room's own cards: quickBid)
       var sig = L ? L.id + ':' + A.nextBid(S, L) + ':' + L.by : ''; if (L && was && was !== sig) { AU.lotMoved[L.id] = Date.now(); AU.lotHold[L.id] = 1000; } was = sig;
       if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
-      else if (d) t = '<b>Sold</b> to ' + h.chip(d.by) + ' for ' + fm(d.bid) + ', ' + h.years(d.term) + (d.htd ? ' (pays ' + fm(d.pay) + ')' : '');
+      else if (d) t = '<b>Sold</b> to ' + h.chip(d.by) + ' for ' + fm(d.bid) + ', ' + h.years(d.term) + (d.htd ? ' (pays ' + fm(d.pay) + ')' : '') + (d.to ? '. Now with ' + h.chip(d.to) + ', in a trade' : '');
       else if (c && c.pick !== 0) t = '<b>' + KINDS[c.kind] + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' HQ projects: ' + projTxt(c) : '');
       else if (p && !p.out) t = '<b>In the pool.</b> HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · ' + ui.icon('home') + ' ' + h.chip(p.htd) + ' has his hometown discount' : '');
       else t = 'Not in this auction\'s pool.';
