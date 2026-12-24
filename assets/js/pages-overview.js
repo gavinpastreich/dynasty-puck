@@ -379,7 +379,7 @@
       // with a team, this week's score is the line under the title: it's what somebody who comes back every day looks for first, and on a
       // phone its card is a swipe down, under what needs doing (errand test of December 24)
       var sLine = me && !edit && on('week') ? DP.scoreLine(me) : '';
-      h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub"' + (sLine ? ' id="home-score">' + sLine : '>' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
+      h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub"' + (sLine ? '><span id="home-score">' + sLine + '</span>' + (next && next.po ? ' · ' + U.wk(next, 'in') + ' is next' : '') : '>' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
         (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : po && po.po ? U.wk(po, 'in') + (next ? ' is next' : ' this week') : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '')) + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
