@@ -2169,17 +2169,28 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .bd-lots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .bd-lots[data-n="0"], .bd-lots[data-n="1"] { grid-template-columns: minmax(0, 1fr); } .bd-lots[data-n="2"], .bd-lots[data-n="3"], .bd-lots[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bd-lot { background: var(--card); border: 1px solid var(--line2); border-left: 6px solid var(--tc); border-radius: 12px; padding: 10px 14px; min-width: 0; display: grid; gap: 4px; }
-.bd-p b { display: block; font-size: clamp(1.05rem, 2cqw, 2.4rem); line-height: 1.15; overflow-wrap: anywhere; } .bd-p span { color: var(--muted); font-size: clamp(.8rem, 1.1cqw, 1.3rem); }
+.bd-p b { display: block; font-size: clamp(1.05rem, 2cqw, 2.4rem); line-height: 1.15; overflow-wrap: anywhere; } .bd-p span { color: var(--muted); font-size: clamp(.8rem, 1.4cqw, 2rem); }
 .bd-b { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-.bd-a { font-weight: 800; font-size: clamp(1.4rem, 3cqw, 3.6rem); } .bd-c .aur-clk { font-size: clamp(1.05rem, 2cqw, 2.4rem); }
-.bd-l { display: flex; justify-content: space-between; gap: 8px; font-size: clamp(.85rem, 1.25cqw, 1.5rem); }
+.bd-a { font-weight: 800; font-size: clamp(1.4rem, 2.8cqw, 3.6rem); line-height: 1.2; } .bd-c .aur-clk { font-size: clamp(1.05rem, 1.9cqw, 2.4rem); }
+.bd-l { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.3; font-size: clamp(.85rem, 1.4cqw, 2.1rem); } .bd-l > :last-child { flex: none; white-space: nowrap; }
 .bd-x { display: flex; gap: 18px; align-items: flex-start; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line2); font-size: clamp(.9rem, 1.35cqw, 1.7rem); } .bd-face { flex: none; } .bd-face > * { border-radius: 12px; background: var(--card2); object-fit: cover; }
 .bd-how { flex: 1 1 auto; min-width: 0; } .bd-how p { margin: 0 0 8px; color: var(--ink2); } .bd-how ol { list-style: none; margin: 0; padding: 0; } .bd-how li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line2); color: var(--muted); font-variant-numeric: tabular-nums; } .bd-how li.on { color: var(--ink); } .bd-next { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 14px; }
 .bd-lots[data-n="1"] .bd-p b { font-size: clamp(1.3rem, 3cqw, 4rem); } .bd-lots[data-n="1"] .bd-a { font-size: clamp(2rem, 5.4cqw, 7rem); } .bd-lots[data-n="1"] .bd-c .aur-clk { font-size: clamp(1.4rem, 3.6cqw, 5rem); }
 .bd-more { grid-column: 1 / -1; color: var(--muted); padding: 12px; font-size: clamp(1rem, 1.6cqw, 1.8rem); }
 .bd-join { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 16px; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; font-size: clamp(1rem, 1.7cqw, 2rem); } .bd-join > div { flex: 0 1 clamp(180px, 30cqw, 520px); } .bd-join .qr { margin: 0; } .bd-join p { flex: 1 1 200px; margin: 0; color: var(--ink2); } .bd-join b { display: block; font-size: 1.6em; line-height: 1.2; color: var(--ink); margin-bottom: 6px; }
 .aur-qr { max-width: 300px; margin: 8px 0 12px; }
-.bd-side { font-size: clamp(.82rem, 1.1cqw, 1.35rem); min-width: 0; }
+/* sized to be read from three meters: on a 55-inch TV that takes about 25 px of the 1,920 across; what doesn't fit beside it goes */
+.bd-side { font-size: clamp(.82rem, 1.35cqw, 2.1rem); line-height: 1.3; min-width: 0; }
+@container (min-width: 50rem) {
+  .bd-side li:nth-child(n+6) { display: none; } .bd-side :is(th, td) + :is(th, td) { padding-left: .7cqw; }
+  .bd-lot { padding: .5cqw .75cqw; gap: .2cqw; align-content: space-between; } .bd-b { gap: 0 .5cqw; }
+  .bd-main .tbadge.sm, .bd-top .tbadge.sm { font-size: .52em; width: 2.1em; height: 2.1em; }
+}
+@container (min-width: 60rem) {   /* 13 players up or more: four across, without his position line and the years, so all 24 stay on the screen */
+  .bd-lots[data-n="13"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45cqw; } .bd-lots[data-n="13"] .bd-lot { padding: .3cqw .5cqw; gap: .1cqw; } .bd-lots[data-n="13"] :is(.bd-p span, .bd-l > :last-child) { display: none; }
+  .bd-lots[data-n="13"] .bd-p b { font-size: clamp(1rem, 1.4cqw, 2rem); } .bd-lots[data-n="13"] .bd-a { font-size: clamp(1.2rem, 2cqw, 2.6rem); } .bd-lots[data-n="13"] .bd-c .aur-clk { font-size: clamp(1rem, 1.5cqw, 2rem); } .bd-lots[data-n="13"] .bd-l { font-size: clamp(.8rem, 1.2cqw, 1.6rem); }
+  .bd-lots[data-n="13"] .bd-more { padding: 0 4px; line-height: 1.2; }
+}
 .bd-side h2 { margin: 0 0 6px; font-size: 1.15em; } .bd-side ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 5px; }
 .bd-side li { display: flex; gap: 6px; align-items: baseline; } .bd-side li b { min-width: 0; overflow-wrap: anywhere; } .bd-side li span:last-child { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink2); }
 .bd-side table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .bd-side th, .bd-side td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--line2); } .bd-side th { color: var(--muted); font-weight: 600; } .bd-side th:first-child, .bd-side td:first-child { text-align: left; } .bd-side tr.on td { background: var(--warn-bg); }
