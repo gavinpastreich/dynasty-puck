@@ -186,7 +186,7 @@ if (flag('--verify')) {
   const lines = recLines(), R = replay(base, lines);
   const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
-  process.exit(okSame && !bad.length ? 0 : 1);
+  process.exit(!okSame ? 1 : bad.length ? 2 : 0);   // (2: the record is right, and a team is over its cap or spots, which the commissioner can allow)
 }
 const RESTORE = arg('--restore', '');
 if (RESTORE || flag('--new-commish-password')) {

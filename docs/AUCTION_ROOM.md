@@ -701,7 +701,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
 | `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
-| `--verify` | | replay the record file, compare it with the saved state, then stop |
+| `--verify` | | replay the record file, compare it with the saved state, then stop. Ends with 0: all fine, 1: they don't match, 2: they match, and a team is over its cap space or spots (the commissioner can allow that) |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop. In the real auction, a test's backup is refused and `latest` passes over it |
 
 ### Files in the data folder
