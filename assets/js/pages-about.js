@@ -214,7 +214,7 @@
       (old.length ? more(old.map(function (k) { return 'The ' + k + ' auction (' + m(R.bands[k].cap) + ' cap)'; }).join(', '), old.map(function (k) { return tbl(['Winning bid', 'Contract'], bandRows(R.bands[k].bands)); }).join('')) : ''));
     add('htd', '<p>If a player was on your roster from the trade deadline until he became a free agent, <b>you pay ' + pct + '% less than your winning bid</b>. The bid still sets the years: ' + m(3.1) + ' gives ' + yrs(E.bandTerm(3.1, 1)) + ', and you pay ' + U.m(E.htdPrice(3.1)) + '.</p>' +
       '<p>' + (E.deadlineText() ? 'Trade deadline: <b>' + esc(E.deadlineText()) + '</b>.' : 'The trade deadline isn\'t set yet; until it is, whoever has him now counts.') + '</p>' +
-      '<p class="small muted">Letting him go when his contract ran out keeps it. Dropping him before the season ended loses it.</p>');
+      '<p class="small muted">Letting him go once the season is over, playoffs included, keeps it, also when you drop him with years left (you still pay his dead cap). Dropping him before that loses it.</p>');
     add('elc', '<p>Keep him at one of these, or let him go to the auction.</p>' + tbl(['New contract', '#A season'], [[(R.elcExt ? '1 more ELC year' : ''), m(R.elcExt || 0)]].filter(function () { return R.elcExt; }).concat(Object.keys(menu).map(function (n) { return [yrs(+n), m(menu[n])]; }))) +
       (R.elcExt ? '<p>After the extra ELC year he goes to the auction: you can\'t re-sign him.</p>' : ''));
     // (the same function prices the projections: E.resignOptions)

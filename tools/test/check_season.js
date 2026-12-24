@@ -116,6 +116,7 @@ if (E.RULES.tradeDeadline) {
   ok(withMoves([{ d: fa, type: 'drop', from: 'ROO' }]) === 'ROO', 'hometown discount: released when his contract ran out, the team that held him keeps it');
   ok(withMoves([{ d: dayAfter(fa, 40), type: 'drop', from: 'ROO' }]) === 'ROO', 'hometown discount: a release later in the offseason too');
   ok(withMoves([{ d: dayAfter(fa, -1), type: 'drop', from: 'ROO' }]) === null, 'hometown discount: a cut before the season was over loses it');
+  ok(withMoves([{ d: mid, type: 'drop', from: 'ROO' }]) === null && withMoves([{ d: dayAfter(fa, -14), type: 'drop', from: 'ROO' }]) === null, 'hometown discount: dropped a few days after the deadline, or during the playoffs: none');
   ok(withMoves([{ d: mid, type: 'add', to: 'ROO' }, { d: fa, type: 'drop', from: 'ROO' }]) === null, 'hometown discount: claimed after the deadline, then released: none');
   ok(withMoves([{ d: mid, type: 'drop', from: 'CGN' }, { d: dayAfter(mid, 3), type: 'add', to: 'CGN' }, { d: fa, type: 'drop', from: 'CGN' }]) === null, 'hometown discount: a drop and re-add after the deadline ends it');
   ok(withMoves([{ d: dlDay, type: 'drop', from: 'ROO' }]) === null, 'hometown discount: dropped by the deadline, a free agent since: none');
