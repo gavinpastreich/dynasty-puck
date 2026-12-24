@@ -4719,6 +4719,8 @@ and its address, and only the one that is open runs. The page is one entry in `H
 - One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
   address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
   a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- Buttons that don't fit on a phone (Schedule, League History, Rules & Methods at 360 px): an arrow at the end of the row says there are more and
+  brings them (`.famnext`, shown while the row has `more-r`). It is for fingers only: the keyboard and a screen reader have the buttons.
 - `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
   place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
