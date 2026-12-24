@@ -486,7 +486,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Under way: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf` |
 | 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | After 30.4, so that the pictures show the final pages |
 | 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
-| 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | The plan is in `docs/STAGING_REVIEW.md`: 51 site pages to 30, 12 auction pages to 8, and four things that were missing. Five helpers are building it side by side |
+| 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | Built, on staging: 51 site pages are 30, 12 auction pages 7, and the four things that were missing are there. What went where and why: `docs/STAGING_REVIEW.md` |
 | 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Done: off by default; with it on, the commissioner gets one button, nothing goes out by itself, and each team can switch it off |
 
 ## Ready for New Year's?
@@ -547,6 +547,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 03:17** (9 PM Central on the 23rd) *The shorter site is built and went to staging* (81764a8f): the menu has 30 pages (69 on the live site), three of them only in their season; the auction room
+  shows a signed-in manager 7 (12 before). Pages that joined have one row of buttons; every old address and every old name in the search opens the right one, and "Where did it go?" on Start
+  Here has them all. The four things that were missing are there: Make room (Contracts & Cap), Call him up or keep him down? (Prospects), Your picks (Draft), the league's year (Start Here).
+  Two reviewers went over them with fresh eyes; what they found is fixed (a call-up's answer during a running week and in the playoffs, words in the summer, categories given up).
+  *Checked here:* numbers, links (161 views, 27,805 links), 780 actions, 317 flows, all pages in the look check, seven auction rounds in the browser. *On GitHub:* the full suites are running.
+  *Under way:* the last layout of the commissioner's PDF, the pictures of the league's guide. *Next:* the switch rehearsed once more with this version (25.4), speed measured again (25.5), the report.
 - **Dec 24, 02:36** *Fewer pages: five helpers are building.* The plan (51 site pages to 30, 12 auction pages to 8) is accepted; the shared row of buttons is built, Settings & Alerts, Rules &
   Methods and the auction's Results are joined already, on their branches. *To staging now:* the commissioner's notice, dated rule changes, the league's own dates in the calendars, "New to this
   team?"; in the auction room the filter by position, "about an hour left", quiet hours, hiding a player, "always ask before a bid", the reminder for unused nominations (off), and on a phone Pause
