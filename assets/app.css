@@ -1946,7 +1946,10 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
    moves under a thumb */
 .aur-lot, .aur-bmw { position: relative; }
 .going { --go: var(--warn); } .going.g-lead, .aur-goa.g-lead { --go: var(--good); } .going.g-out, .aur-goa.g-out { --go: var(--bad); }
-.aur-lot.going, .bd-lot.going { outline: 3px solid var(--go); outline-offset: 1px; animation: aur-go 1s ease-in-out infinite alternate; }
+/* (the ring is a box of its own that fades: a fading outline was drawn again 60 times a second by the page itself, a tenth of a slow phone's time) */
+.bd-lot { position: relative; }
+.aur-lot.going::before, .bd-lot.going::before { content: ''; position: absolute; inset: -5px -5px -5px -9px; border: 3px solid var(--go); border-radius: calc(var(--r-lg) + 4px); pointer-events: none; animation: aur-go 1s ease-in-out infinite alternate; }
+.bd-lot.going::before { left: -10px; border-radius: 16px; }
 .aur-lot.going .aur-clk, .aur-bidm.going .aur-clk, .bd-lot.going .aur-clk { background: var(--go); color: var(--card); box-shadow: 0 0 0 4px var(--go); border-radius: 2px; }
 .aur-go { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; overflow: hidden; background: var(--card); color: var(--ink); border-top: 1px solid var(--go); border-radius: 0 0 var(--r-lg) 0; font-size: var(--fs-md); pointer-events: none; }
 .aur-bmw .aur-go { top: 0; height: auto; border: 1px solid var(--go); border-radius: var(--r-md); }
@@ -1956,8 +1959,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* (at the foot of the screen, over the phone's tab bar: at the top it lay on what you were typing or reading) */
 .aur-goa { --go: var(--warn); position: fixed; z-index: 39; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 20px)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid var(--go); border-radius: var(--r-lg); background: var(--card); color: var(--ink); font: inherit; font-size: var(--fs-md); text-align: left; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); cursor: pointer; }
 .aur-goa span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-@keyframes aur-go { to { outline-color: color-mix(in srgb, var(--go) 35%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .aur-lot.going, .bd-lot.going { animation: none; } .aur-go > i { transition: none; } }
+@keyframes aur-go { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .aur-lot.going::before, .bd-lot.going::before { animation: none; } .aur-go > i { transition: none; } }
 #aur-snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; min-height: 40px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); border-color: var(--warn); background: var(--card); }
 #aur-back { position: fixed; z-index: 39; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 44px; max-width: calc(100vw - 24px); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); } #aur-back:not(.primary) { background: var(--card); border-color: var(--accent); } body:has(#aur-back) .toast { bottom: calc(68px + env(safe-area-inset-bottom)); } @media (max-width: 860px) { #aur-back { bottom: calc(68px + env(safe-area-inset-bottom)); } body:has(#aur-back) .toast { bottom: calc(122px + env(safe-area-inset-bottom)); } } @media print { #aur-back { display: none; } }
 .aur-snl { list-style: none; margin: 0; padding: 0; } .aur-snl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line2); min-height: 42px; } .aur-snl li:first-child { border-top: 0; }
@@ -2059,7 +2062,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 /* My plan on paper: a page of its own (pages-auctiongame.js) */
 .aur-paper { display: none; }
 @media print {
-  .aur-paper:not(:empty) { display: block; font-size: 12.5px; } .aur-paper:not(:empty) ~ *, .page-head:has(~ .aur-paper:not(:empty)) .sub { display: none !important; }
+  .aur-paper:not(:empty) { display: block; font-size: 12.5px; } .aur-paper:not(:empty) ~ :is(div, p, section, details, footer), .page-head:has(~ .aur-paper:not(:empty)) .sub { display: none !important; }
   .aur-paper h2 { font-size: 18px; margin: 0 0 4px; } .aur-paper h3 { font-size: 13.5px; margin: 14px 0 4px; } .aur-paper p { margin: 0 0 8px; }
   .aur-paper .t td, .aur-paper .t th { font-size: 12px; padding: 5px 6px; } .aur-paper h3 + .t { break-inside: avoid; } .aur-paper h3 { break-after: avoid; } .aur-ppl .aur-w { width: 14%; border-bottom: 1px solid #8a94a0; border-left: 8px solid #fff; }
   .aur-prest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; } .aur-prest ul { list-style: none; margin: 2px 0 0; padding: 0; } .aur-prest li { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 1.5px 0; border-bottom: 1px solid #e3e7eb; } .aur-prest li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2074,7 +2077,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 #aur-trd { margin-bottom: 12px; }
 .aur-trs { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r-md); }
 .aur-trs select { width: 100%; min-width: 0; }
-.aur-trs > * + *:not(legend) { margin-top: 8px; } .aur-trs > legend + * { margin-top: 0; }
+.aur-trs > :is(label, ul, div, button) { margin-top: 8px; } .aur-trs > legend + label { margin-top: 0; }
 /* (on a phone each line's name stands over its two numbers, so both teams are always in sight) */
 @media (max-width: 600px) {
   .aur-trt, .aur-trt thead, .aur-trt tbody { display: block; }   /* (no table layout left: Safari made it wider than its box) */
@@ -2111,9 +2114,11 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-turn { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 #aur-si code { overflow-wrap: anywhere; }
 /* signed out: one card with the way in, in place of controls that would do nothing */
-main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head :is(.sub, .sub-more) { display: none; }
+/* (a class of its own, aur-shut from paint(), and no "main:has(.aur-door) ... ~ *": with that rule the browser worked out every element's style
+   again at any change anywhere on the site, each second's clocks included. A rule that ends in "~ *" or "+ *" needs a class on what comes before) */
+main #aur-bar.aur-shut ~ *, main:has(.aur-door) .page-head :is(.sub, .sub-more) { display: none; }
 /* "How it went" (pages-auctionrecap.js): the season review's cards; the numbers and the whole league across both columns */
-main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520px; margin: 0 auto; }
+main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520px; margin: 0 auto; }
 .arc :is(.yr-list li, h2) { flex-wrap: wrap; } .arc h2 { overflow-wrap: anywhere; } .arc .stat .l { overflow-wrap: anywhere; } .arc .yr-list + .stats { margin-top: var(--s-3); } #arc-team .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arc-sum .stats, #arc-est .stats, #arc-pos .stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 @media (min-width: 1000px) { .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) { grid-column: 1 / -1; } .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) .yr-list { columns: 2; column-gap: 32px; } .arc .yr-list li { break-inside: avoid; }
   #arc-sum .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } #arc-team .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -2208,7 +2213,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 @media (min-width: 560px) { .keys.two { grid-template-columns: max-content 1fr max-content 1fr; } }
 .aur-pre { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .aur-ckl { margin: 8px 0; }
-#aur-mk > * + *, #aur-cm > * + *, #aur-cxm > .card, #aur-cxc > .card, #aur-cxl > .card { margin-top: 14px; }
+#aur-mk > :where(:not(:first-child)), #aur-cm > :where(:not(:first-child)), #aur-cxm > .card, #aur-cxc > .card, #aur-cxl > .card { margin-top: 14px; }
 .aur-mb { white-space: nowrap; }
 .aur-mb .btn.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 #aur-pxt { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-sm); }

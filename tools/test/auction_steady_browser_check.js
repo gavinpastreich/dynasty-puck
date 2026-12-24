@@ -172,8 +172,23 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // the pool empty: it says so, and doesn't ask anybody to put a player up
   await go(ph, 'auction-room', '#aur-nom'); await ph.evaluate(async () => { for (const p of Object.keys(DP.AU.pool)) if (DPA.available(DP.AU.state(), p)) await DP.AU.act({ type: 'cm.pool', remove: 1, pid: p }); }); await wait(400);
-  const po = await ph.evaluate(() => [document.querySelector('#aur-nom').textContent, document.querySelector('#aur-lots, #main').innerText.includes('Put one up'), !!document.querySelector('#aur-q')]);
-  ok(/Nobody is left to put up/.test(po[0]) && !/You can put a player up now/.test(po[0]) && !po[1] && !po[2], 'with nobody left in the pool, Nominate says so: ' + JSON.stringify(po)); await shot(ph, 'pool-empty');
+  const pt = await ph.evaluate(() => document.querySelector('#aur-lots, #main').innerText.includes('Put one up')); await ph.tap('#aur-tabs [data-sec=nom]'); await wait(200);   // (a phone draws the part that is open)
+  const po = await ph.evaluate(() => [document.querySelector('#aur-nom').textContent, document.querySelector('#main').innerText.includes('Put one up'), !!document.querySelector('#aur-q')]);
+  ok(/Nobody is left to put up/.test(po[0]) && !/You can put a player up now/.test(po[0]) && !pt && !po[1] && !po[2], 'with nobody left in the pool, Nominate says so: ' + JSON.stringify(po)); await shot(ph, 'pool-empty');
+
+  // the players up and the history are changed row by row: whatever comes, goes, moves or changes, the list is what drawing it whole would give, and a row that stayed the same stays itself
+  const pr = await cm.evaluate(() => {
+    let z = 7; const rnd = (n) => (z = (z * 48271) % 2147483647) % n, a = document.createElement('div'), b = document.createElement('div'), row = (x) => '<li class="k' + x.k + '">' + x.k + '<b>' + x.n + '</b> <span class="aur-clk" data-ends="1">' + rnd(60) + 's</span></li>', bare = (h) => h.replace(/\d+s<\/span>/g, '</span>');
+    let L = [], id = 0, bad = 0, kept = 0, moved = 0; const put = () => { const pre = L.length % 7 === 3 ? '<p>few</p><ol>' : '<ol>', rows = L.map((x) => [x.k, row(x)]), post = '</ol>' + (L.length > 9 ? '<p>more</p>' : ''); DP.AU.h.paintRows(a, 'ol', pre, rows, post); b.innerHTML = pre + rows.map((x) => x[1]).join('') + post; if (bare(a.innerHTML) !== bare(b.innerHTML)) bad++; };
+    for (let i = 0; i < 1500; i++) {
+      const same = L.map((x) => [x, x.n, x.e = a.querySelector('.k' + x.k)]), len = L.length;
+      for (let j = rnd(3); j >= 0; j--) { const w = rnd(6), at = rnd(L.length + 1); if (w < 2) L.splice(at, 0, { k: ++id, n: 0 }); else if (w === 2) L.splice(at, 1); else if (w === 3 && L[at]) L[at].n++; else if (w === 4 && L[at]) L.splice(rnd(L.length), 0, L.splice(at, 1)[0]); else if (!rnd(9)) L.reverse(); }
+      if (L.length > 14) L = L.slice(0, 5); put(); if (L.length % 7 === 3 || len % 7 === 3 || (L.length > 9) !== (len > 9)) continue;
+      same.forEach(([x, n, e]) => { if (e && x.n === n && L.includes(x)) { if (a.querySelector('.k' + x.k) === e) kept++; else moved++; } });
+    }
+    L = [{ k: 1, n: 0 }, { k: 1, n: 5 }]; put(); L.unshift({ k: 2, n: 0 }); put(); L.push({ k: 2, n: 1 }); put(); L = []; put(); L = [{ k: 3, n: 1 }]; put(); a.querySelector('ol').innerHTML = ''; L[0].n++; put(); return { bad, kept, moved };
+  });
+  ok(pr.bad === 0 && pr.kept > 2000 && pr.moved === 0, 'lists changed row by row come out as if drawn whole, and keep the rows that stayed: ' + JSON.stringify(pr));
 
   // how a typed amount is read
   const pm = await cm.evaluate(() => ['2,5', '2.5m', '.9', '$3', '0,900', '0,75', '5,500', '1,000', '12,500', '5500000', '0.900', ',9', '5..5', '2.5.'].map((x) => [x, DP.AU.h.parseM(x)]));
