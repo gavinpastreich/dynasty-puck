@@ -603,7 +603,9 @@
         done(d.returnValue === 'ok' ? (typed ? inp.value : true) : null);
       });
       d.showModal(); d.returnValue = 'no';
-      (inp || (o.careful ? U.qs('[value="no"]', d) : yes)).focus(); if (inp) inp.select();
+      // (opt: an answer that can stay as it is. On a phone its keyboard isn't opened over the buttons: a tap on the box does that)
+      var type = inp && !(o.opt && window.matchMedia && matchMedia('(pointer: coarse)').matches);
+      (type ? inp : o.careful ? U.qs('[value="no"]', d) : yes).focus(); if (type) inp.select();
     });
   };
   ui.modalFrom = function () { return opener; };

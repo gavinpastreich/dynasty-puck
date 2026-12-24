@@ -440,9 +440,9 @@ const asked = new Map();   // sid -> when
 const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
 const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
 const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Excel reads a file without the mark as Windows text: "TerÃ¤vÃ¤inen")
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; } v.net = A.NET; if (t) v.wn = AL.wantN(t); if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
-const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV : 0, S.settings.test ? botTeams().join('.') : ''].join();
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : ''].join();
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 5000;
@@ -509,6 +509,7 @@ function durably(fn) {
 // other connection gets anything: a message, even one with nothing new in it, would say somebody had just done something
 function commit(own) {
   try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
+  try { AL.track(); } catch (e) { console.error('alerts:', e.stack || e); }   // since when a team has a nomination it hasn't used
   broadcast(own);
   try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
 }
@@ -998,6 +999,14 @@ const routes = {
     // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
     const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs, test: ofTest(x) ? 1 : 0 }));
     send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
+  },
+  // the commissioner reminds teams with a nomination they haven't used (only in an auction set to have it: settings.remind)
+  'POST /api/remind': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    if (limited('remind', 10, 60000)) return send(res, 429, { ok: false, err: 'Too many tries: wait a minute' });
+    const r = AL.remind(); if (r.err) return send(res, r.code, { ok: false, err: r.err });
+    streams.forEach((c) => { if (c.c) { try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } } });   // (the commissioner's own pages: when each was reminded)
+    send(res, 200, { ok: true, teams: r.teams, free: AL.free() });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {

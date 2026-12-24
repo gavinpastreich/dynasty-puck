@@ -325,10 +325,12 @@ if (PART) (async () => {
   await go('pickup', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
   await go('form', 2500);
-  ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
+  ok(await page.evaluate(() => { const d = document.querySelector('#fm-all'), shut = d && !d.open && !document.querySelector('#fm-t tbody'); if (d) d.querySelector('summary').click(); return !DP.league.form || (shut && document.querySelectorAll('.fmlist li').length >= 10); }), 'hot & cold: hottest and coldest, the full table closed');
+  await page.waitForTimeout(400); ok(await page.evaluate(() => !DP.league.form || document.querySelectorAll('#fm-t tbody tr').length > 10), 'hot & cold: the full table when it is opened');
+  ok(await page.evaluate(() => !DP.streaks || /in a row with a point.*\d+% of the time \(\d+% projected\)/.test(document.querySelector('#fm-do').textContent)), 'hot & cold: whether streaks carry on, in one sentence');
   // a second visit: the streaks file is here already, so its rows are ready before the table is (the page failed to draw)
   await page.evaluate(() => { location.hash = '#/rater'; }); await page.waitForTimeout(900);
-  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500); await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   ok(await page.evaluate(() => !!document.querySelector('.tp-head') && document.querySelector('#rv-all').open === false), 'rivalries: two teams side by side, every pair in a closed card');
@@ -367,7 +369,6 @@ if (PART) (async () => {
   }
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /This season in Dynasty Puck/.test(h.innerText)) && /Total/.test(document.querySelector('#main').innerText)), 'player page: this season in the league');
-  ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Plays like/.test(h.innerText))), 'player page: similar players');
   await go('fa', 2500);
   ok(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => /Last 14 days/.test(t.innerText))), 'free agents: last 14 days column');
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
@@ -469,8 +470,6 @@ if (PART) (async () => {
   if (oldId) {
     await page.evaluate((id) => { location.hash = '#/player/' + encodeURIComponent(id); }, oldId); await page.waitForTimeout(2500);
     ok(await page.evaluate((id) => { const c = [...document.querySelectorAll('.card')].find((x) => /Career by league/.test((x.querySelector('h3') || {}).textContent || '')); const p = DP.E.byId[id]; return !!c && c.querySelectorAll('tbody tr').length === p.car.length && [...c.querySelectorAll('tbody tr td:first-child')].some((td) => /^20(0|1|2[0-2])/.test(td.textContent)); }, oldId), 'player page: career table includes the seasons before 2023-24');
-    await go('breakout', 3500);
-    ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout: ahead-of-the-curve table fills once careers are in');
   }
   await go('values?lens=model', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade values: floor and ceiling column');
@@ -481,7 +480,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#bo-t th')].map((t) => t.innerText.replace(/[▾▴]/g, '').trim()), i = th.indexOf('History'); return i > 0 && [...document.querySelectorAll('#bo-t tbody tr')].some((r) => /^\d\/\d$/.test(r.children[i].innerText.trim())); }), 'breakout watch: history column from the comps');
-  ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout watch: ahead of the development curve');
   await go('lines?view=ice', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
   ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
@@ -592,7 +590,7 @@ if (PART) (async () => {
   await page.evaluate(() => { const e = document.querySelector('#tp-b'); e.value = 'SPG'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(1200);
   ok(/a=ROO&b=SPG/.test(await page.evaluate(() => location.hash)), 'tale of the tape: picking the same team on both sides swaps instead');
   await go('tour', 1500);
-  ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 7 && [...document.querySelectorAll('a.tour-item')].every((a) => DP.pages[a.getAttribute('href').slice(2)])), 'start here: every step and link works');
+  ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 6 && document.querySelectorAll('#league-year li').length > 5 && [...document.querySelectorAll('a.tour-item, #league-year li a')].every((a) => DP.pages[a.getAttribute('href').slice(2).split('?')[0]])), 'start here: every step and link works');
 
   // ---- the jobs a manager does over and over on a phone: what was picked is remembered, and the way on is on the screen
   const jc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await jc.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dp_tourSeen', 'true'); localStorage.setItem('dp_visitSince', String(Date.now() - 8 * 864e5)); localStorage.setItem('dp_visitAt', String(Date.now())); } } catch (e) {} });
@@ -763,11 +761,11 @@ if (PART) (async () => {
   ok(rh > 0 && rh < 120, 'phone: 2026 NHL Draft rows stay short (' + rh + ' px on average)');
   const cl = await pp.evaluate(async () => { const b = document.querySelector('#main .tcl-more'); if (!b) return null; const tr = b.previousElementSibling, h0 = tr.offsetHeight; b.click(); await new Promise((r) => setTimeout(r, 150)); const h1 = tr.offsetHeight, t1 = b.textContent; b.click(); await new Promise((r) => setTimeout(r, 150)); return [h0, h1, t1, tr.offsetHeight, b.getAttribute('aria-expanded')]; });
   ok(cl && cl[1] > cl[0] && cl[2] === 'less' && cl[3] === cl[0] && cl[4] === 'false', 'phone: a long scouting note shows three lines, "more" opens it and "less" closes it (' + cl + ')');
-  // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
+  // player page on a phone: "seasons like his" starts at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
   if (pid) {
     await pp.goto(URL + 'player/' + pid); await pp.waitForTimeout(3500);
-    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /Plays like|seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
+    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
     const r0 = await rows();
     ok(r0.length >= 2 && r0.every((x) => x[0] <= 4 || x[1] <= 4), 'phone: player page tables start short (' + JSON.stringify(r0) + ')');
     const btn = await pp.$('#main .card .xm [data-xrows]');

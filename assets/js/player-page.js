@@ -298,7 +298,6 @@
       if (DP.noteRecent) DP.noteRecent(p.id);
       el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card" data-fold="What he is worth to each team"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
-      similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
       if (DP.pcompsCard && p._pros) DP.pcompsCard(p, el, p._pros);
       if (DP.gcompsCard && p._pros) DP.gcompsCard(p, el, p._pros);
@@ -330,7 +329,7 @@
     return (simCache[key] = { ks: ks, m: m, sd: sd, pool: pool });
   }
   // section chips for the player page: one per card heading, short labels for the usual ones
-  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/^Contract by season/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
+  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/^Contract by season/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
   DP.playerJump = function (el, box) {
     var heads = function () { return U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && (h.id === 'pc-cy' || (h === c.querySelector('h2, h3') && !/contract decision/i.test(h.textContent))); }); }, hs = heads();
     box.hidden = hs.length < 4; if (box.hidden) { box.innerHTML = ''; return; }
@@ -348,23 +347,6 @@
       return { p: q, d: d };
     }).sort(function (a, b) { return a.d - b.d; }).slice(0, n || 8);
   };
-  function similarCard(p, el) {
-    var L = DP.similarPlayers(p, 8); if (!L.length) return;
-    var me = DP.state.team, prof = function (q, cell) {
-      var r = q.r;
-      return q.G ? U.rate(r.sv) + ' SV% · ' + U.fmt(r.gaa, 2) + ' GAA · ' + U.fmt(r.w, 2) + ' W/GP' : U.fmt(r.G + r.A, 2) + ' P · ' + U.fmt(r.SOG, 1) + ' SOG · ' + U.fmt(r.Hit + r.Blk, 1) + ' Hit+Blk' + (cell ? '' : ' per game');
-    };
-    var cost = function (q) { return q.ct === 'MNR' ? 'MNR $0' : q.sal26 ? esc(q.ct || '') + ' ' + U.m(q.sal26, 1) : q.gm ? esc(q.ct || '') : 'FA'; };
-    var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.setAttribute('data-fold', L.slice(0, 3).map(function (x) { return x.p.n; }).join(', ') + (L.length > 3 ? ' and ' + (L.length - 3) + ' more' : ''));
-    card.innerHTML = '<h2>Plays like</h2><div class="hint">The closest per-game profiles in our categories among ' + (p.G ? 'goalies' : p.slot === 'D' ? 'defensemen' : 'forwards') + ' (rest-of-season projected rates). ' + esc(p.n) + ': ' + esc(prof(p)) + '. Useful for finding a cheaper or available version of the same player.</div>' +
-      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
-      L.map(function (x, i) {
-        var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
-        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small cw-s">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div>' + ui.xmore(L.length, 4);
-    el.appendChild(card);
-  }
   // this season in the league: every finished week he was in a locked lineup, with his real lines (data/weeks/wNN.js),
   // plus the week in progress from the live scoreboard
   DP.playerSeasonLog = function (p, details) {

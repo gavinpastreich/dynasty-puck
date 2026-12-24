@@ -60,6 +60,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(a, 'auction-calls', '.aur-call'); await go(b, 'auction-calls', '.aur-call'); await go(cm, 'auction-calls', '[data-cx=paste]');
   ok(await a.locator('.aur-call').count() === cnt(T1).length && await b.locator('.aur-call').count() === cnt(T2).length, 'each team sees its own calls (' + cnt(T1).length + ' and ' + cnt(T2).length + ')');
   ok(await fits(b), 'the calls page fits a phone');
+  const inMenu = (g) => g.evaluate(() => DP.inSeason('auction-calls') && !!document.querySelector('#famtabs a[href="#/auction-calls"]') && !!document.querySelector('#nav .hubp a[href="#/auction-calls"]'));
+  ok(await inMenu(b) && await inMenu(cm), 'Contract calls are in the menu while they can be made');
 
   // ---- the Offseason Planner on the phone of a manager signed in to this auction: its picks are suggested here, sent on a
   // tap, and then stand on the planner as made (tools/test/summer_check.js has the planner itself)
@@ -228,6 +230,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const left = await cm.evaluate(() => DP.AU.v.calls.filter((c) => c.pick == null).length);
   await cm.click('[data-cm=start]');
   ok(await until(b, () => DP.AU.v.status === 'live') && dialogs.some((d) => new RegExp(left + ' contract call').test(d)), 'the start says ' + left + ' calls aren\'t made, then opens');
+  ok(await until(cm, () => !document.querySelector('#famtabs a[href="#/auction-calls"]')) && !(await inMenu(cm)) && await b.evaluate(() => !DP.inSeason('auction-calls')), '... and leave it as the auction opens, on a page that was open too');
   ok(await cm.evaluate(() => DP.AU.v.calls.every((c) => c.pick != null && (c.by !== 'd' || c.pick === c.proj))), 'the ones nobody made follow HQ\'s projection');
   ok(await until(b, (x) => DP.AU.v.lots.some((l) => l.pid === x[0] && l.nomBy === x[1]) && !DP.AU.v.lots.some((l) => l.pid === x[2]), [q[0], T1, q[1]]), 'the first queued player went up with that manager\'s page closed; the second waits for a nomination');
 

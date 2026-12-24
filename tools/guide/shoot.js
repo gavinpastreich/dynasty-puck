@@ -76,7 +76,7 @@ const SHOTS = [
       const E = DP.E, R = E.RULES, year = Object.keys(R.bands).filter((y) => +y <= E.Y0 + 1).sort().pop();
       return { season: DP.sy(0), y0: E.Y0, rules: R, bands: R.bands[year].bands, caps: [0, 1, 2].map((k) => [DP.sy(k), E.capY(k)]), gmin: E.gMinLabel(), weeks: DP.meta.weeks, playoffs: DP.meta.playoffs, 
         // every page's names (its own and its tab's), so that the guide can't name or link one that isn't there
-        names: (() => { const o = {}; DP.NAV.forEach((g) => g[1].forEach((x) => { (o[x[0]] = o[x[0]] || []).push(x[2]); })); DP.HUBS.forEach((h) => h[3].forEach((t) => t[1].forEach((x) => { (o[x] = o[x] || []).push(t[0]); }))); return o; })(),
+        names: (() => { const o = {}; Object.keys(DP.pages).forEach((r) => { o[r] = DP.pageNames(r); }); return o; })(),
         moved: [...document.querySelectorAll('#tour-went .went li')].map((l) => { const a = l.querySelector('a'); return [l.firstElementChild.textContent.trim(), a.textContent.trim(), !!l.querySelector('.faint')]; }) };
     })));
   }

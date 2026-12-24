@@ -99,8 +99,8 @@ the next refresh.
 ```
 
 (These days are made up.) With a time it is Eastern; without one it's the whole day. Each goes into every team's calendar feed and the league's within a
-few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, and from three days before under "What needs me
-today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
+few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, in "The league's year" on Start Here (with "calls", "auction" or "draft"
+in its name it is the day of that step there), on the Dashboard when it is the next one, and from three days before under "What needs me today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
 A date that can't be read is left out, never the others, and Commissioner Checks says which.
 
 ### A rule changes

@@ -9,8 +9,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'IDEAS'].map((x) => 'docs/' + x + '.md');
-const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html'];
+const DOCS = ['COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'IDEAS'].map((x) => 'docs/' + x + '.md');
+const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
 // ---- what the screens say: the site's code without its comments, the auction server, the jobs on GitHub, the setup files
@@ -73,6 +73,21 @@ GUIDES.forEach((f) => {
   for (const m of s.matchAll(/\[\[([\w-]+)[^|\]]*\|/g)) ok(routes.has(m[1]), f + ' links to a page that isn\'t there: ' + m[1]);
   for (const m of s.matchAll(/(?:[Pp]ress|[Tt]ap|→) <b>([^<{]+)<\/b>/g)) { const t = plain(m[1]).replace(/[.,:]$/, ''); ok(shown(t), f + ' nothing on the screen says "' + t + '"'); }
 });
+
+// ---- the PDF for the league's commissioner: its questions are the ones in docs/AUCTION_DECISIONS.md (same number, same page: the
+// league's five, then the rest), with the same names and measured lengths; its link opens a page; no step number is missing
+{
+  const f = 'tools/guide/auction_commissioner.html', s = read(f), d = read('docs/AUCTION_DECISIONS.md'), five = d.indexOf('## Five only'), rest = d.indexOf('## The rest'), end = d.indexOf('## How long');
+  const nums = (t) => [...t.matchAll(/^\| (\d+) \|/gm)].map((m) => +m[1]).sort((a, b) => a - b).join(), asked = (t) => [...t.matchAll(/data-q="(\d+)"><i>(\d+)<\/i>/g)].map((m) => (m[1] === m[2] ? +m[1] : NaN)).sort((a, b) => a - b).join(), cut = s.indexOf('6  THE DEFAULTS');
+  ok(five > 0 && rest > five && end > rest && cut > 0, f + ' and docs/AUCTION_DECISIONS.md have their two lists of questions');
+  ok(asked(s.slice(0, cut)) === nums(d.slice(five, rest)), f + ', page 5: the questions are ' + asked(s.slice(0, cut)) + ', in docs/AUCTION_DECISIONS.md ' + nums(d.slice(five, rest)));
+  ok(asked(s.slice(cut)) === nums(d.slice(rest, end)), f + ', page 6: the questions are ' + asked(s.slice(cut)) + ', in docs/AUCTION_DECISIONS.md ' + nums(d.slice(rest, end)));
+  for (const m of s.matchAll(/data-q="(\d+)">(.*?)<\/div>/gs)) ok((m[2].match(/class="d"/g) || []).length === 1 && (m[2].match(/<span/g) || []).length > 1, f + ' question ' + m[1] + ': one answer in bold (what the room does now) and at least one other');
+  ['Edvinsson, Byram, Kasper', '$6.4M', '$6.9M', '7.2 days', '9.9 days', '3.5 days', '5.0 days', '2.0 hours', 'all 15 such players'].forEach((x) => { const t = x === '9.9 days' ? 'the slowest 9.9' : x; ok(s.includes(t) && d.includes(x), 'the same in ' + f + ' and docs/AUCTION_DECISIONS.md: ' + x); });
+  const L = /^LINK = "(.*)"$/m.exec(read('tools/guide/build_auction_commissioner.py')), r = L && /#\/([\w-]+)/.exec(L[1]); ok(r && routes.has(r[1]) && read('tools/guide/shoot_commissioner.js').includes(L[1].replace(/^.*\/staging\//, '')), 'the practice link of ' + f + ' opens a page, and the steps start from it');
+  ok([...s.matchAll(/<h2><i>(\d+)<\/i>/g)].map((m) => m[1]).join() === '1,2,3,4,5,6,7,8,9,10', f + ': the steps are numbered 1 to 10');
+  ok(fs.existsSync(at('docs/AUCTION_FOR_THE_COMMISSIONER.pdf')), 'docs/AUCTION_FOR_THE_COMMISSIONER.pdf is there');
+}
 
 // ---- the commissioner's table of settings: each one exists, and none is missing from it
 {

@@ -144,7 +144,7 @@
 
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
   // at the foot of a page whose table is also one of the Google Sheet formulas (Data & Updates); tv: the view of the page it belongs to
-  DP.sheetLink = function (tv) { return '<p class="small muted u-mt"' + (tv ? ' data-tv="' + tv + '"' : '') + '>These numbers in your own Google Sheet, always current: <a href="#/data?at=sheets">copy a formula →</a></p>'; };
+  DP.sheetLink = function (tv) { return '<p class="small muted u-mt"' + (tv ? ' data-tv="' + tv + '"' : '') + '>These numbers in your own Google Sheet, kept up to date: <a href="#/data?at=sheets">copy a formula →</a></p>'; };
   DP.pages.standings = {
     title: 'Standings',
     render: function (el) {

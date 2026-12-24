@@ -58,7 +58,7 @@ const T = {
   players: [['Worth $', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }]],
   fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Market $': 'worth in $' }]],
   rater: [['vs preseason', 'player', { GP: 'GP so far', 'Proj. WAR': 'WAR', Dynasty: 'dynasty value' }]],
-  breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }], ['Estimate now', 'player', { Dynasty: 'dynasty value' }]],
+  breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }]],
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
   usage: [['P/60', 'player', { GP: 'GP so far', Dynasty: 'dynasty value' }]],
   form: [['Form', 'player', { 'vs proj': ['last 14 days', /([+-]?\d+%)/] }]],
