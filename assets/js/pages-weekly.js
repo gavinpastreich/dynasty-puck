@@ -276,7 +276,7 @@
         wire(); return;
       }
       if (!recap && !hasGames(n)) {
-        el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';
+        el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The bracket as it looks now is under <a href="#/playoffs">Playoff odds</a>.</p>';
         U.qs('#pv-copy', el).disabled = true; wire(); return;
       }
       if (!recap) {

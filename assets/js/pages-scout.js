@@ -44,7 +44,7 @@
   DP.noOppText = function (t, wi) {
     var E = DP.E, w = E.weeks[wi], S = DP.poStatus ? DP.poStatus(t) : null;
     if (S && S.out) return esc(U.teamName(t)) + ' ' + esc(S.text) + ', so no matchup is left.';
-    if (w && w.po && !E.poPairs(wi)) return 'The opponent for playoffs round ' + w.po + ' is settled by ' + (w.po > 1 ? 'round ' + (w.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.';
+    if (w && w.po && !E.poPairs(wi)) return 'The opponent for playoffs round ' + w.po + ' is settled by ' + (w.po > 1 ? 'round ' + (w.po - 1) : 'the final standings') + '. The bracket as it looks now is under <a href="#/playoffs">Playoff odds</a>.';
     return 'No opponent that week.';
   };
   // the parts of the Weekly Matchup page that need a real matchup still to lock: X = DP.scoutData(us, wi)

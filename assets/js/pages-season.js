@@ -353,8 +353,8 @@
     if (DP.liveRound()) return U.wk(w) + ' is ' + (sc.final ? 'over' : 'in progress') + ': these odds start from its score so far and play out what is left.';
     if (!w || w.po || !sc.teams || !act || sc.week !== act.done + 1) return '';   // (a round that is over: its results are in the odds)
     var play = 'these odds play the whole week from last night\'s projection, not the score so far.';
-    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. The Playoff Race page also shows each team\'s odds with its result.'
-      : 'Week ' + sc.week + ' is in progress: ' + play + ' The Playoff Race page also shows each team\'s odds with the live score.';
+    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. This week\'s race (Standings) also shows each team\'s odds with its result.'
+      : 'Week ' + sc.week + ' is in progress: ' + play + ' This week\'s race (Standings) also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {

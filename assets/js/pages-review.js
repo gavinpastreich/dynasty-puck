@@ -110,7 +110,7 @@
         rows.push({ kind: 'game', a: m[0], b: m[1], sa: sc[0], sb: sc[1], win: win, note: sc[0] === sc[1] ? 'level: seed ' + a + ' goes through' : 'seeds ' + a + ' and ' + b });
       });
     });
-    return { id: 'playoffs', title: y.champ ? 'The road to the title' : 'The playoffs so far', sub: DP.sy(0) + ' · categories won in each matchup', rows: rows, links: [['playoffs', 'Playoff Picture']] };
+    return { id: 'playoffs', title: y.champ ? 'The road to the title' : 'The playoffs so far', sub: DP.sy(0) + ' · categories won in each matchup', rows: rows, links: [['playoffs', 'The bracket']] };
   };
   CARD.months = function (y) {
     var E = y.E, G = [], M = DP.league.moves || [], TR = DP.league.trades || [], mid = function (from) { var d = new Date(from + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 3); return d.toISOString().slice(0, 7); };
