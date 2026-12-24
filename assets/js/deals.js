@@ -79,9 +79,9 @@
     if (N.used.length) st.push(names(N.used) + (N.used.length > 1 ? ' have' : ' has') + ' been used.');
     if (N.moved.length) st.push(N.moved.map(function (m) { return '<b>' + esc(m.asset.p ? m.asset.p.n : DP.E.pickLabel(m.asset.pk)) + '</b> is with ' + esc(U.teamName(m.from)) + ' now'; }).join(', ') + '.');
     var whole = !st.length;
-    return '<li data-deal="' + i + '"><div class="dl-h">' + other.map(function (t) { return U.teamChip(t, { b: 1 }); }).join(' ') + '<span class="faint small">kept ' + esc(U.date(new Date(x.d + 'T00:00:00Z'))) + '</span><span class="u-right nw"><a class="btn sm" href="' + href(x) + '" aria-label="Open the deal ' + esc(called) + '">Open</a> <button class="btn sm ghost" data-ddrop="' + i + '" aria-label="Remove the deal ' + esc(called) + '">✕</button></span></div>' +
+    return '<li data-deal="' + i + '"><div class="dl-h">' + other.map(function (t) { return U.teamChip(t, { b: 1 }); }).join(' ') + '<span class="u-right nw"><a class="btn sm" href="' + href(x) + '" aria-label="Open the deal ' + esc(called) + '">Open</a> <button class="btn sm ghost" data-ddrop="' + i + '" aria-label="Remove the deal ' + esc(called) + '">✕</button></span></div>' +
       say.map(function (s) { return '<div>' + s + '</div>'; }).join('') + (st.length ? '<div class="small warn">' + st.join(' ') + '</div>' : '') +
-      (whole && mine ? '<div class="small muted" data-dworth="' + i + '">Working out what it\'s worth now…</div>' : '') + '</li>';
+      '<div class="small muted">' + (whole && mine ? '<span data-dworth="' + i + '">Working out what it\'s worth now…</span> ' : '') + '<span class="faint nw">(kept ' + esc(U.date(new Date(x.d + 'T00:00:00Z'))) + ')</span></div></li>';
   }
   var line = function (v, was, them) {
     var w = function (n) { return '<b class="' + (n >= 0.05 ? 'good' : n <= -0.05 ? 'bad' : '') + '">' + U.sgn(n, 1) + '</b>'; };
@@ -91,7 +91,7 @@
   D.fill = function (box, busy) {
     var L = box._L = D.list(); if (!L.length) { box.innerHTML = ''; return; }
     var was = U.qs('details', box), open = was ? was.open : !busy;
-    box.innerHTML = '<details class="card fold u-mt"' + (open ? ' open' : '') + '><summary><h2>Deals you\'re working on <span class="faint small">' + L.length + '</span></h2></summary><ul class="list-plain deals">' + L.map(row).join('') + '</ul><p class="small muted">Kept on this device only. Worth is in dynasty value, for that team\'s roster and window. What became of the trades that went through: <a href="#/history">past trades →</a></p></details>';
+    box.innerHTML = '<details class="card fold u-mt"' + (open ? ' open' : '') + '><summary><h2>Deals you\'re working on <span class="faint small">' + L.length + '</span></h2></summary><ul class="list-plain deals">' + L.map(row).join('') + '</ul><p class="small muted">Kept on this device only. Worth = what the deal does for that team, with its roster and window. <a href="#/history">Past trades →</a></p></details>';
     var i = 0, me = DP.state.team, alive = function () { return document.body.contains(box) && U.qs('.deals', box); }, ul = U.qs('.deals', box);
     (function next() {   // one deal at a time, so a phone stays quick
       if (!alive() || U.qs('.deals', box) !== ul) return;
