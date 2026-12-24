@@ -16,6 +16,14 @@
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
   function gap(a, b) { var m = Math.max(a, b); return m > 0 ? Math.abs(a - b) / m : 1; }
 
+  // get, give: players. A healthy player for nothing but injured ones (still out the week after the next lock) is even on paper and nobody says
+  // yes to it: Seth Jarvis for a hurt goalie and a hurt prospect was called "fair" (dynasty veteran, 2026-12-24). With a pick or somebody who plays, fine
+  DP.hurtOnly = function (get, give) {
+    var E = DP.E, lw = E.lockWeek(); if (lw === null || !get.length) return false;
+    var out = function (p) { return E.injuredOut(p, lw + 1); };
+    return get.every(out) && !give.every(out);
+  };
+
   // the pieces a team could move: its best players (and prospects) by trade value and its best picks
   function pieces(t, L, LL) {
     var E = DP.E;
@@ -57,6 +65,8 @@
   };
   function pls(list) { return list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; }); }
 
+  function hurt(get, give) { return !get.some(function (a) { return a.kind === 'pick'; }) && DP.hurtOnly(pls(get), pls(give)); }
+
   // every deal of these sizes that is fair, helps both by its pieces' own worth and leaves both caps legal, worked out exactly: S.all.
   // (Only each team's best 14 used to be, before the caps were looked at: for a team short of room all of them could fail there, and
   // "Anything" said there was no deal where "Draft picks" had two. 73 to 370 deals a team, about 1 ms each)
@@ -69,6 +79,7 @@
         var vg = sum(g, 'v'), vr = sum(r, 'v'); if (gap(vg, vr) > FAIR || Math.max(vg, vr) < 1.5) return;
         if (gap(sum(g, 'vl'), sum(r, 'vl')) > FAIR_LG) return;
         if (!g.concat(r).some(function (a) { return a.kind === 'player'; })) return;
+        if (hurt(r, g) || hurt(g, r)) return;
         var m = sum(g, 'out') + sum(r, 'in'), h = sum(r, 'out'); g.forEach(function (a) { h += B.into[a.k]; });
         if (m >= DP.DEAL_MIN && h >= 0.1) all.push({ t: t, g: g, r: r });
       };

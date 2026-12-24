@@ -23,8 +23,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     const nT = {}, nR = {};
     D.forEach((d) => {
       const vg = E.sum(d.g.map((a) => E.assetValue(a.asset, L))), vr = E.sum(d.r.map((a) => E.assetValue(a.asset, L)));
-      ok(gap(vg, vr) <= 0.1501, `${me} ${txt(d)}: fair by market value (${vg.toFixed(1)} for ${vr.toFixed(1)})`);
+      ok(gap(vg, vr) <= 0.1501, `${me} ${txt(d)}: fair by trade value (${vg.toFixed(1)} for ${vr.toFixed(1)})`);
       ok(gap(E.sum(d.g.map((a) => E.assetValue(a.asset, LL))), E.sum(d.r.map((a) => E.assetValue(a.asset, LL)))) <= 0.2501, `${me} ${txt(d)}: fair on the league's lens`);
+      { const weeks = (p) => !p.inj || !(/OUT|IR|Injured/i.test(p.inj[0]) || p.inj[4] || /Week-to-week|Months|Season/.test(p.inj[2])) ? 0 : ({ Season: 99, Months: 8, 'Week-to-week': 2 })[p.inj[2]] || 1, long = (l) => l.length && l.every((a) => a.kind === 'player' && weeks(a.p) > 1), well = (l) => l.some((a) => a.kind === 'player' && weeks(a.p) <= 1);
+        ok(E.lockWeek() === null || !((long(d.r) && well(d.g)) || (long(d.g) && well(d.r))), `${me} ${txt(d)}: no healthy player for only injured ones`); }
       const u = E.tradeUse(d.moves, L);
       ok(Math.abs(u[me].total - d.mine.total) < 1e-9 && u[me].total > 0.2 && u[d.t].total > 0.1, `${me} ${txt(d)}: helps both, by the Trade Machine's own numbers`);
       ok(d.g.every((a) => a.kind === 'pick' ? a.pk.owner === me : a.p.gm === me) && d.r.every((a) => a.kind === 'pick' ? a.pk.owner === d.t : a.p.gm === d.t), `${me} ${txt(d)}: each side owns what it sends`);

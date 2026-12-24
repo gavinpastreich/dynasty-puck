@@ -5071,3 +5071,5 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
 - **League Feed: other teams' line changes of a day are one line that opens** (`DP.feedFold`), when the whole league and every kind is shown. 19 of the 25 newest lines were
   those. The own team's and free agents' lines stay open.
 - **"What needs me today": red and orange lines first**, then the rest, each by its old order.
+- **The Trade Finder names no deal that gives a healthy player for nothing but injured ones** (`DP.hurtOnly`: every player of a side still out the week after the next lock, no pick
+  with them): even on paper, and nobody says yes to it. In all three lists. 76 of the 2,334 possible deals over the 14 teams were that, 2 of the 112 shown.

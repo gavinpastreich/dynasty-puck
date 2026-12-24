@@ -691,6 +691,7 @@
       // (he is on the list once: alone or with the pick, whichever suits both teams better)
       cands = cands.filter(function (c) { return c.kind !== 'player' || !cands.some(function (d) { return d !== c && d.kind === 'player' && d.p === c.p && (us.ok(d.u) - us.ok(c.u) || mutual(d.mine, d.theirs) - mutual(c.mine, c.theirs) || (d.plus ? -1 : 1)) > 0; }); });
     }
+    cands = cands.filter(function (c) { return c.kind !== 'player' || c.plus || !DP.hurtOnly([c.p], [x]); });   // (nobody gives a healthy player for one who is out)
     if (cands.filter(function (c) { return us.ok(c.u); }).length >= ENOUGH) cands = cands.filter(function (c) { return us.ok(c.u); });
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
@@ -725,6 +726,7 @@
         if (Math.abs(s - vy) <= band) pk.push([assets[i], assets[j]]);
       }
     }
+    pk = pk.filter(function (l) { return l.some(function (a) { return a.kind === 'pick'; }) || !DP.hurtOnly(l.map(function (a) { return a.p; }), [y]); });
     var us = usual(y, L), pu = function (l) { return E.sum(l.map(us.val)); }, even = pk.filter(function (l) { return us.ok(pu(l)); }); if (even.length >= ENOUGH) pk = even;
     pk = pk.map(function (list) {
       var players = list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; });
