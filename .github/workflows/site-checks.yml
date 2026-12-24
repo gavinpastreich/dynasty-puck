@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install openpyxl
+      - run: pip install openpyxl numpy   # (numpy: the goalie study's own test, check_advanced.py)
       - name: The browser
         id: browser
         if: matrix.what != 'numbers'

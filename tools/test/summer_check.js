@@ -81,7 +81,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const pick = await page.$$eval('#au-plan [data-gpadd]', (b) => [b[0].dataset.gpadd, b[1].dataset.gpadd]);
   for (const p of pick) await page.tap('#au-plan [data-gpadd="' + p + '"]');
   const mine = (await page.innerText('#au-mine')).replace(/\s+/g, ' ');
-  ok(/target \$[\d.]+M, stop \$[\d.]+M the site's/.test(mine) && /of \$[\d.]+M at the target prices, leaving/.test(mine) && /set your own prices\. 2 targets/.test(await step()), 'two targets go on the plan with a target and a stop, and add up: ' + (await step()));
+  ok((mine.match(/no price yet/g) || []).length === 2 && /of \$[\d.]+M at your prices \(the minimum bid where you typed none\), leaving/.test(mine) && !/the site's/.test(mine) && /set your own prices: your 2 targets have none yet/.test(await step()), 'two targets go on the plan, with no price from the site, and add up at the minimum bid: ' + (await step()));
   ok(!(await wide()), 'and that fits a phone too');
   const key = await page.evaluate(() => 'aur_plan_dp-' + DP.E.YEARS[1] + '_BHHC');
   const P = await store(key); ok(P && P.L.map((r) => r.id).join() === pick.join(), 'they are in the plan the auction room reads, not in a second one');
@@ -89,7 +89,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(await page.evaluate(() => { const T = DP.myPlan.won('BHHC'), a = DP.planFor('BHHC', DP.planOf('BHHC')).yrs[1], b = DP.planFor('BHHC', DP.planOf('BHHC'), T).yrs[1], f = [...document.querySelectorAll('table.plan tfoot tr')].map((r) => r.innerText).join(' ');
     return b.n === a.n + 2 && Math.abs(a.space - b.space - DP.E.sum(T.map((x) => x.pay))) < 0.001 && f.includes('with your 2 targets won') && f.includes(DP.U.m(b.space)); }), 'the season table counts both at their target price');
   await page.tap('#os-step a'); await page.waitForSelector('.aur-gpr'); await K.settle(page);
-  ok(await page.locator('.aur-gpr').count() === 2 && /your \d+ calls from the Offseason Planner/.test(await page.innerText('#aur-gps')), 'My plan has them, on the calls from the planner');
+  ok(await page.locator('.aur-gpr').count() === 2 && /your \d+ calls as you picked them on HQ's Offseason Planner/.test(await page.innerText('#aur-gps')), 'My plan has them, on the calls from the planner');
   for (const i of [0, 1]) { await page.fill('.aur-gpr >> nth=' + i + ' >> [data-gpi=t]', '3'); await page.fill('.aur-gpr >> nth=' + i + ' >> [data-gpi=s]', '4'); }
   await go('offseason'); ok(/Your plan is set: 2 targets, \$[\d.]+M of your/.test(await step()) && /next summer/.test(await step()), 'with prices of their own it is set: ' + (await step()));
 
