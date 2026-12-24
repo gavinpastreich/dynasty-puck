@@ -68,6 +68,8 @@
       X.rows.map(function (r) {
         return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
+    var no = X.rows.filter(function (r) { return r.after < -0.0005 && r.st !== 'out'; })[0] || X.rows.filter(function (r) { return r.after < -0.0005; })[0];
+    if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
     if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + X.toIR.map(toIRLine).join('') + '</ul>';
@@ -353,8 +355,8 @@
     if (DP.liveRound()) return U.wk(w) + ' is ' + (sc.final ? 'over' : 'in progress') + ': these odds start from its score so far and play out what is left.';
     if (!w || w.po || !sc.teams || !act || sc.week !== act.done + 1) return '';   // (a round that is over: its results are in the odds)
     var play = 'these odds play the whole week from last night\'s projection, not the score so far.';
-    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. The Playoff Race page also shows each team\'s odds with its result.'
-      : 'Week ' + sc.week + ' is in progress: ' + play + ' The Playoff Race page also shows each team\'s odds with the live score.';
+    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. This week\'s race (Standings) also shows each team\'s odds with its result.'
+      : 'Week ' + sc.week + ' is in progress: ' + play + ' This week\'s race (Standings) also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {

@@ -15,7 +15,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 // [old address, new address, what must be on screen (a selector) or null, words on it]
 const CASES = [
   ['auction', 'offseason?tab=auction', '#au-plan', 'Who fits'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-plan', 'Who fits'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
-  ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
+  ['rules?view=sources', 'data', '#data-sources', 'Fantrax'], ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
   ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
   ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
@@ -25,10 +25,10 @@ const CASES = [
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['moves', 'feed?view=moves', '#fd-moves', 'got away'], ['moves?team=SPG', 'feed?view=moves&team=SPG', '#fd-moves', 'got away'], ['preview', 'weekly?w=next', '#pv-out', ''], ['preview?w=2', 'weekly?w=2', '.page-head', 'The Weekly'],
   ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
-  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
-  ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
+  ['trophies', 'records?view=review', '#rb-badges[open]', 'badge'], ['records?view=badges', 'records?view=review', '#rb-badges[open]', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
+  ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
-  ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };
@@ -38,7 +38,7 @@ if (require.main === module) (async () => {
   const { page, errs, browser } = S;
   if (!only) { // the league guide (tools/guide/guide.html) names pages as [[route|name]]: each has to be there under that name
     const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
-    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || ![].concat(...DP.NAV.map((g) => g[1].filter((x) => x[0] === r).map((x) => x[2])), ...DP.HUBS.map((h) => h[3].filter((x) => x[1].includes(r)).map((x) => x[0]))).includes(t); }), L);
+    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || !DP.pageNames(r).concat(DP.PAGE_WAS[r] || []).includes(t); }), L);   // (or by the name it had, until the guide's own rewrite is in)
     ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
   }
   if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named

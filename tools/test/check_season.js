@@ -8,9 +8,9 @@ global.document = { addEventListener() {}, querySelector() { return null; }, que
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
-    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
+    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-makeroom.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
-    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
+    'assets/js/pages-makeroom.js', 'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/league-notes.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || { team: null };   // (app.js, which has the reader's team, isn't loaded)
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -1517,6 +1517,20 @@ if (DP.comps) {
 const navSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
 DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === 'install' || navSrc.indexOf("['" + x[0] + "', '") >= 0, `tour: ${x[0]} is a page in the menu`)));
 
+// ---- The league's year (league-notes.js): the season's own days, the summer's as far as they are set, and the next one
+{
+  const saveD = DP.meta.dates, saveN = DP.nowOverride, y1 = E.Y0 + 1, at = (t, dates) => { DP.nowOverride = t; DP.meta.dates = dates || []; const L = DP.leagueYear(); return { L, k: L.filter((x) => !x.over).map((x) => x.k + (x.t === null ? '?' : '')).join(' '), next: DP.nextLeagueDate() }; };
+  let r = at(y1 + '-01-10T12:00:00Z');
+  ok(r.k === 'locks deadline playoffs end calls? auction? draft?' && r.next.k === 'deadline', 'the league\'s year in January: ' + r.k);
+  ok(Math.abs(r.L.find((x) => x.k === 'deadline').t - Date.parse(E.RULES.tradeDeadline)) < 1 && r.L.find((x) => x.k === 'end').t === +E.seasonEnd() && r.L.find((x) => x.k === 'locks').t === +E.lockTime(E.lockWeek()), '... with the settings\' own days');
+  r = at(y1 + '-05-01T12:00:00Z'); ok(r.k === 'calls? auction? draft?' && r.next === null, 'after the season, with no dates set: ' + r.k);
+  r = at(y1 + '-07-05T12:00:00Z', [{ date: y1 + '-07-30', name: 'Auction ends' }, { date: y1 + '-06-20', name: 'Contract calls close', note: 'By midnight.' }, { date: y1 + '-07-10', at: y1 + '-07-10T23:00:00Z', name: 'Rookie draft' }, { date: y1 + '-07-20', name: 'Auction opens' }, { date: y1 + '-07-07', name: 'League meeting' }]);
+  ok(r.k === 'own draft auction own' && r.next.name === 'League meeting' && r.L.filter((x) => !x.over).map((x) => x.name).join(', ') === 'League meeting, Rookie draft, Auction opens, Auction ends', 'dates the commissioner set take their step\'s place, the others a line of their own: ' + r.k);
+  ok(r.L.find((x) => x.k === 'calls').over && /By midnight/.test(r.L.find((x) => x.k === 'calls').due), 'a step whose day has gone is behind us');
+  r = at(E.Y0 + '-09-20T12:00:00Z'); ok(r.next.k === 'start' && !/locks/.test(r.k), 'before the season its first lock comes next: ' + r.k);
+  ok(!/undefined|NaN|null/.test(DP.leagueYearHtml()), 'and the list has no holes'); DP.meta.dates = saveD; DP.nowOverride = saveN;
+}
+
 // ---- Fantrax snapshot age: the build keeps the last snapshot when Fantrax refuses (no API key), and every page says so
 {
   const U = DP.U, fx = DP.league.fantrax || {}, saveF = fx.fetched, saveB = DP.meta.built, saveL = DP.live;
@@ -2001,7 +2015,7 @@ if (E.actual() && !E.actual().odd) {
 }
 // ---- Contention Windows during a playoff round: the title odds that start from its live score, as on the Standings
 {
-  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']);
+  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']); DP.pageHead = DP.pageHead || (() => '');   // (the heading comes with the menu, app.js)
   DP.liveRound = () => ({}); DP.getSim = (cb) => cb(E.teams.map((t) => ({ t, champ: t === x ? 0.547 : 0.02 })));
   DP.pages.windows.render(el); ok((got['[data-odds="' + x + '"]'] || {}).textContent === DP.poPct(0.547, 1) && /^\d+% of the title odds/.test((got['.stat .d'] || {}).textContent || '') && (el.innerHTML.match(/data-odds="[^"]*">…</g) || []).length === E.teams.length, 'contention windows in a playoff round: title odds from the round\'s score, none from before it');
   DP.liveRound = () => null; DP.pages.windows.render(el); ok((el.innerHTML.match(/data-odds="[^"]*">[<>~]?\d/g) || []).length === E.teams.length, '... and straight away the rest of the season');
@@ -2151,6 +2165,72 @@ if (!DP.liveRound()) {
   [[{ po: '5' }, 'tonight'], [{ po: 'x', n: '1e9' }, 'tonight'], [{ n: '0', noise: 'x' }, 'tonight'], [{}, 'tonight'], [{ po: '6' }, '1500,6,6'], [{ po: '4', n: '500', noise: '0' }, '500,4,0'], [{ n: '2000', po: '12' }, '2000,8,6']]
     .forEach(([q, want]) => { const got = go(q); ok(got === want, `playoffs, run again with ${JSON.stringify(q)}: ${want} (${got})`); });
   E.simSeason = keep[0]; global.setTimeout = keep[1]; DP.getSim = keep[2];
+}
+
+// ---- "Make room" (Contracts & Cap, pages-makeroom.js): the space, the costs and the order are the ones other pages use, a named
+// move frees what it says, and nobody is told to give away a player who isn't on the cap
+{
+  global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
+  load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-prospects.js', 'assets/js/pages-callup.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
+  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6; let nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
+  E.teams.forEach((t) => {
+    const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
+    if (E.lockWeek() !== null) { ok(near(S.find((s) => s.k === 'now').have, E.teamCap(t)[0].space), `make room, ${t}: today's space is the cap table's`); ok(!ir.back.length === !S.some((s) => s.k === 'back') && (!ir.back.length || near(S[0].have, ir.low)), `make room, ${t}: with the IR players back as in the Trade Finder`); }
+    ok(near(Y1.have, DP.auctionMoney(t).space / 100), `make room, ${t}: next season's space is the Offseason Planner's`);
+    S.forEach((s) => {
+      const steps = M.steps(t, s), where = `make room, ${t} ${s.l}`;
+      steps.forEach((x) => {
+        const sal = typeof x.p.cy[s.y] === 'number' ? x.p.cy[s.y] : null, dead = E.deadCap(x.p);
+        ok(E.rosters[t].includes(x.p) && x.free > 0, `${where}: ${x.p.n} is theirs and frees something`);
+        if (!s.y && !(s.back || []).includes(x.p)) ok(!E.offCap(x.p), `${where}: ${x.p.n} is on this season's cap`);
+        if (x.how === 'drop') {
+          nDrop++; const after = E.teamCap(t, E.rosters[t].filter((p) => p !== x.p), [{ amt: dead }])[s.y].space, was = s.back && E.offCap(x.p) ? E.teamCap(t)[0].space - sal : E.teamCap(t)[s.y].space;
+          ok(near(after - was, x.free), `${where}: dropping ${x.p.n} frees ${x.free.toFixed(3)}, as the cap counts it (${(after - was).toFixed(3)})`);
+          ok(x.dead.every((v, y) => near(v, y < s.y ? 0 : dead[y])) && (s.y || near(x.v, E.dropCost(x.p))), `${where}: ${x.p.n}'s dead cap and cost`);
+        } else if (x.how === 'IR') { nIR++; ok(near(x.free, sal) && DP.irCheck(t).toIR.some((o) => o.p === x.p), `${where}: ${x.p.n} to IR, as the IR card says`); }
+        else if (x.how === 'minors') ok(!s.y && x.p.ct !== 'MNR' && (x.p.cgp || 0) < x.p.gradThr, `${where}: ${x.p.n} may fit a Minors slot`);
+        else { nCall++; ok(sal === null && s.y > 0, `${where}: ${x.p.n} has no contract yet`); }
+      });
+      const s0 = steps.filter((x) => x.lu !== null).slice(0, 3); s0.forEach((x) => { x.lu = M.lineup(t, [x.p]); ok(near(x.lu, Math.max(0, -E.gain(t, [], [x.p]).total)), `${where}: ${x.p.n}'s lineup cost`); });
+      steps.filter((x) => x.how === 'drop').slice(0, 2).forEach((x) => {
+        const d = M.deal(t, x.p); if (!d) return; nDeal++; x.d0 = d;
+        ok(d.to !== t && DP.tradeCap(d.to, [x.p], []).ok && d.theirs >= DP.DEAL_MIN - 1e-9 && !(U.ageNow(x.p) < 23), `${where}: ${d.to} has the room for ${x.p.n} and gains from him`);
+        ok(d.get.every((k) => k.owner === d.to), `${where}: ${d.to} owns the picks named`);
+        const u = E.tradeUse([{ from: t, to: d.to, asset: { kind: 'player', p: x.p } }].concat(d.get.map((k) => ({ from: d.to, to: t, asset: { kind: 'pick', pk: k } }))), E.LENS_MODEL);
+        ok(Math.abs(u[t].total - d.mine) < 1e-6 && Math.abs(u[d.to].total - d.theirs) < 1e-6, `${where}: ${x.p.n} to ${d.to} is worth to both what the Trade Finder says`);
+      });
+      [1, 6, 14, 40].forEach((short) => {
+        const R = M.pick(steps, short), all = R.one.concat(R.two, R.many ? [R.many] : []);
+        all.forEach((z) => ok(z.free >= short - 0.001 && near(z.free, E.sum(z.parts.map((x) => x.free))) && new Set(z.parts.map((x) => x.p.id)).size === z.parts.length, `${where}: a set named for ${short} frees it, each player once`));
+        ok(R.one.every((z, i) => !i || E.cmpKeys(R.one[i - 1].key, z.key) <= 0) && R.two.every((z) => !R.one.length || z.key[0] < R.one[0].key[0]), `${where}: best first, and a pair only when it costs less than one move`);
+        const most = {}; steps.forEach((x) => { most[x.p.id] = Math.max(most[x.p.id] || 0, x.free); });
+        if (!all.length) ok(E.sum(Object.values(most)) < short + 0.2, `${where}: nothing named for ${short} only when it can't be done`);
+        nPair += R.two.length ? 1 : 0; nMany += R.many ? 1 : 0;
+      });
+    });
+  });
+  ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
+  const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
+}
+
+// ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
+{
+  const M = DP.callUp, seen = {}; let n0 = 0;
+  E.teams.forEach((t) => {
+    const L = M.list(t); if (!L || !L.chk) return;
+    const up = L.chk.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR'), before = E.rosters[t];
+    L.rows.forEach((r) => { r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); n0++; seen[r.v.k] = 1; });
+    ok(E.rosters[t] === before, `call him up, ${t}: the roster is put back`);
+    ok(up.every((p) => L.rows.some((r) => r.p === p && r.v.k === 'up')) && L.rows.every((r) => r.v.k !== 'up' || up.includes(r.p)), `call him up, ${t}: the ones to call up are the lineup check's`);
+    L.rows.forEach((r) => {
+      const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
+      if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
+      if (r.up) ok(g.week !== null && r.v.k === (r.use >= M.KEEP * r.of ? 'keep' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
+    });
+    L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
+  });
+  ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
 }
 
 console.log(`${n - fails}/${n} checks passed`);

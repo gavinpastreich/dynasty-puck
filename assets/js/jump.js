@@ -238,7 +238,9 @@
       });
     };
     run(false); if (n < 2) run(true);
-    var cmds = orders(q), out = DP.answers ? DP.answers(q) : [];
+    // a page's whole name, or the one it had, is no question ("Record Book" gave the record of a team called Book ...)
+    var named = (G.page || []).some(function (x) { return (ws.full.indexOf(' ') > 0 && norm(x.label || '') === ws.full) || (x.was || []).some(function (o) { return o[0] === ws.full; }); });
+    var cmds = orders(q), out = DP.answers && !named ? DP.answers(q) : [];
     Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return a.s - b.s || a.i - b.i; }); G[k] = G[k].slice(0, MAX[k]); });
     if (cmds.length) G.act = cmds.concat(G.act).slice(0, 5);
     // whole points only between groups, so pages stay above players with an equal match (as the search always had it)

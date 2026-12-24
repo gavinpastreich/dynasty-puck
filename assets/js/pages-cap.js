@@ -68,10 +68,11 @@
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, t = hsh.q.team || me || E.teams[0];
       var h = '<div class="page-head"><h1>' + ui.icon('cap') + 'Contracts & Cap</h1><p class="sub">What every team is committed to, season by season, against a cap of ' + E.YEARS.slice(0, 3).map(function (y, i) { return '<b>$' + E.capY(i) + 'M</b> in ' + y; }).join(', ') + '.</p></div>';
-      var V = ui.views([['cap', 'Cap space'], ['tools', 'Calculators & dead cap']], hsh.q.view, 'capView', 'Contracts & Cap views');
+      var V = ui.views([['cap', 'Cap space'], ['room', 'Make room'], ['tools', 'Calculators & dead cap']], hsh.q.view, 'capView', 'Contracts & Cap views');
       h += V.html;
       // the reader's own team first (errand test: its row was the last of the 14, with next season cut off on a phone, and the contracts themselves are on another page)
-      if (me) h += '<div class="u-mb callout" data-tv="cap" id="cap-me"><b>' + esc(U.teamName(me)) + ':</b> ' + E.teamCap(me).slice(0, 3).map(function (c, i) { return '<span class="nw"><b' + (c.space < 0 ? ' class="bad"' : '') + '>' + U.m(c.space) + '</b> left in ' + E.YEARS[i] + '</span>'; }).join(' · ') + ', with the contracts signed today. <a class="nw" href="' + U.hash('team', me, { view: 'roster', at: 'tj-roster' }) + '">All your contracts →</a> · <a class="nw" href="#/offseason">Plan next summer →</a></div>';
+      if (me) h += '<div class="u-mb callout" data-tv="cap" id="cap-me"><b>' + esc(U.teamName(me)) + ':</b> ' + E.teamCap(me).slice(0, 3).map(function (c, i) { return '<span class="nw"><b' + (c.space < 0 ? ' class="bad"' : '') + '>' + U.m(c.space) + '</b> left in ' + E.YEARS[i] + '</span>'; }).join(' · ') + ', with the contracts signed today. <a class="nw" href="' + U.hash('team', me, { view: 'roster', at: 'tj-roster' }) + '">All your contracts →</a> · <a class="nw" href="#/cap?view=room">Make room →</a> · <a class="nw" href="#/offseason">Plan next summer →</a></div>';
+      h += '<div id="cap-room-box" data-tv="room"></div>';   // (pages-makeroom.js, worked out when it is shown)
       h += '<div class="card flush" data-tv="cap"><h2>League cap table</h2><div class="hint">Committed salary, and what is left under the cap in the column\'s heading. Red = over it. IR and Minors slots don\'t count this season (the amount is under it). ⇄ = a team that traded cap space, so its own cap differs. Click a team for its chart.</div><div id="cap-league" class="u-pad"></div>' +
         '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 (' + U.rule('elc') + '), MNR ($0), FA. A dropped ' + U.rule('drop') + ' contract leaves ' + U.rule('dead') + ' dead cap for each remaining year; dropping an FA contract is free.</p></details></div>';
       h += '<div class="u-mt grid g2"><div class="card span2" data-tv="cap"><h2>Team cap by season</h2><div class="controls"><label>Team ' + ui.teamSelect('cap-team', t) + '</label></div><div id="cap-chart"></div></div>';
@@ -84,7 +85,15 @@
       h += '<div class="card span2" data-tv="tools"><h2>Cap hit penalties</h2><div class="hint">Dead cap already on the books: dropped ' + U.rule('drop').replace(' or ', ' and ') + ' contracts keep ' + U.rule('dead') + ' of each remaining season (dropping an FA contract is free). From the contract sheet (deals no longer on that roster), drops seen in Fantrax, and the commissioner\'s <code>cap_penalties.csv</code> (edit it to match Fantrax\'s "Cap hit penalties"). Included in every cap-space number.</div><div id="cap-pen"></div></div>';
       h += '</div>' + DP.sheetLink('cap');
       el.innerHTML = h;
-      V.wire(el);
+      var roomQ = { team: hsh.q.team, need: hsh.q.need, for: hsh.q.for }, roomOn = false;
+      var room = function (o) {
+        if (o) { Object.assign(roomQ, o); U.setQuery(Object.assign({ view: 'room' }, roomQ)); }
+        var rt = E.rosters[roomQ.team] ? roomQ.team : me, box = U.qs('#cap-room-box', el), was = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null, C;
+        if (!rt) { box.innerHTML = ui.teamAsk('the cheapest ways to free cap space'); return; }
+        C = DP.makeRoom.card(rt, roomQ, rt === me); box.innerHTML = C.html; DP.makeRoom.wire(box, rt, C, rt === me, room);
+        if (was) (was = was.id ? U.qs('#' + was.id, box) : was.dataset.mr ? U.qs('[data-mr="' + was.dataset.mr + '"]', box) : null) && was.focus({ preventScroll: true });
+      };
+      V.wire(el, function (v) { if (v === 'room' && !roomOn) { roomOn = true; room(); } });
 
       // league table
       // (on a phone narrower cells, so next season is on the screen too: a tester didn't know it was there)

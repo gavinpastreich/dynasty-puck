@@ -99,8 +99,8 @@ the next refresh.
 ```
 
 (These days are made up.) With a time it is Eastern; without one it's the whole day. Each goes into every team's calendar feed and the league's within a
-few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, and from three days before under "What needs me
-today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
+few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, in "The league's year" on Start Here (with "calls", "auction" or "draft"
+in its name it is the day of that step there), on the Dashboard when it is the next one, and from three days before under "What needs me today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
 A date that can't be read is left out, never the others, and Commissioner Checks says which.
 
 ### A rule changes
@@ -177,8 +177,8 @@ Check those players' dates in Fantrax's transaction log before the auction. Trad
 
 ## Past seasons
 
-Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final. The
-Record Book then has a view "Past seasons".
+Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final.
+League History then has "Past seasons" in its list under Records.
 
 **The season before this site** (2025-26) can be typed in: on GitHub, **Add file** → **Create new file**, name it `raw/seasons/2025-26.json`:
 
