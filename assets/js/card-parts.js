@@ -77,7 +77,7 @@
   function worth(p, y) { var E = DP.E; return y === 0 && p.r ? p.mkt : num((p.yWar || [])[y]) ? E.RULES.minSalary + Math.max(0, p.yWar[y]) * E.dpwY(y) : null; }
   function cost(p) {
     if (!p.r) return '';
-    var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, w = p.mkt, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.m(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here)
+    var c = (p.gm ? p.sal26 : DP.E.RULES.minSalary) || 0, w = p.mkt || 0, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.m(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here)
     return '<section class="cp cp-cost"><h3 class="cp-h">' + (Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
   }
   function years(p) {

@@ -90,7 +90,7 @@
   };
   function bars(p, S) {
     var R = DP.catRank(p); if (!R) return '';
-    return '<div class="cl-bars">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><b class="num">' + x.v + '</b><span class="small muted">' + (x.top ? 'the best of all' : 'better than ' + Math.min(99, x.q) + '%') + '</span></div>'; }).join('') + '</div><p class="small muted">' + (S ? S[0][1] + ' games. ' : '') + 'Per game this season, among ' + R.n + ' ' + DP.slotText(p) + ' with ' + R.need + ' or more.</p>';
+    return '<div class="cl-bars">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><b class="num">' + x.v + '</b><span class="small muted">' + (x.top ? 'the best of all' : x.q < 1 ? 'nobody below him' : 'better than ' + Math.min(99, x.q) + '%') + '</span></div>'; }).join('') + '</div><p class="small muted">' + (S ? S[0][1] + ' games. ' : '') + 'Per game this season, among ' + R.n + ' ' + DP.slotText(p) + ' with ' + R.need + ' or more.</p>';
   }
   function best(p) {
     var R = DP.catRank(p); if (!R) return ''; var T = R.by.slice().sort(function (a, b) { return b.q - a.q; }), k = p.slot === 'G' ? 1 : 3, lo = T.slice(-Math.min(2, k)).filter(function (x) { return x.q < 50; }), hi = T.slice(0, k).filter(function (x) { return x.q >= 50; }), names = function (L) { return '<b>' + L.map(function (x) { return esc(x.l); }).join(', ') + '</b>'; };
