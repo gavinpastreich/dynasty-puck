@@ -72,7 +72,7 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
         });
         const tv = document.fullscreenElement && document.querySelector('#aur-bd');
         if (tv) { words(tv, (word, R, e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (R.length && !e.closest('.tbadge, .sr-only') && f < innerWidth * 0.011) say('"' + word + '" on the TV board is ' + Math.round(f) + ' px'); }); if (tv.getBoundingClientRect().bottom > innerHeight + 1) say('the TV board is taller than the screen'); }
-        if (document.documentElement.scrollWidth > innerWidth + 1) say('the page scrolls sideways');
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) say('the page scrolls sideways');
         document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
         return out;
       })).forEach((f) => add(f, h + at));
