@@ -306,15 +306,22 @@
   // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
   U.glide = function () { return document.documentElement.dataset.calm || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   // a phone's keyboard lies over the foot of the page, where the message is, and a question's buttons: they go above the
-  // keyboard while one is up
+  // keyboard while one is up. The keyboard makes only the visual viewport smaller (iOS Safari, Android's Chrome since 108), so
+  // how much it covers is measured on the thing itself: an iPhone's innerHeight is no use meanwhile (WebKit bug 191204)
   function aboveKeys() {
-    var t = U.qs('#toast'), q = U.qs('dialog.ask'), vv = window.visualViewport;
-    var under = vv && vv.scale < 1.05 ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
-    if (q && window.innerWidth <= 560) { q.style.marginBottom = under > 100 ? under + 'px' : ''; q.style.maxHeight = under > 100 ? Math.round(vv.height - 12) + 'px' : ''; }
+    var t = U.qs('#toast'), q = U.qs('dialog.ask'), vv = window.visualViewport, free = vv && vv.scale < 1.05 ? vv.offsetTop + vv.height : Infinity;
+    if (q) {
+      q.style.marginBottom = q.style.maxHeight = '';
+      var c = window.innerWidth <= 560 ? Math.round(q.getBoundingClientRect().bottom - free) : 0;
+      if (c > 100) { q.style.marginBottom = c + 'px'; q.style.maxHeight = Math.round(vv.height - 12) + 'px'; }
+    }
     if (!t) return;
-    t.style.bottom = under > 100 ? under + 10 + 'px' : ''; t.style.top = under > 100 ? 'auto' : '';
+    t.style.bottom = t.style.top = '';
+    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0;
+    if (up > 0) { t.style.bottom = (parseFloat(getComputedStyle(t).bottom) || 0) + up + 10 + 'px'; t.style.top = 'auto'; }
   }
-  if (window.visualViewport) visualViewport.addEventListener('resize', aboveKeys);
+  // (scroll: an iPhone moves the visual viewport to the field after the keyboard is up)
+  if (window.visualViewport) ['resize', 'scroll'].forEach(function (k) { visualViewport.addEventListener(k, aboveKeys); });
   // for a screen reader only: a region that is in the page from the start (the message box itself is hidden between two
   // messages, and what comes up together with its text is often not read)
   var saying = [];
