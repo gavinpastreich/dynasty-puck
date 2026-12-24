@@ -74,6 +74,13 @@ GUIDES.forEach((f) => {
   for (const m of s.matchAll(/(?:[Pp]ress|[Tt]ap|→) <b>([^<{]+)<\/b>/g)) { const t = plain(m[1]).replace(/[.,:]$/, ''); ok(shown(t), f + ' nothing on the screen says "' + t + '"'); }
 });
 
+// ---- the news: every page loads the newest ones (pages-info.js), Data & Updates the older ones too (pages-about.js). Over 39 in the
+// first file? Move its oldest to the top of the second
+{
+  const s = read('assets/js/pages-info.js'), n = (s.slice(s.indexOf('DP.NEWS = ['), s.indexOf('\n  ];', s.indexOf('DP.NEWS = ['))).match(/^\s+\['20/gm) || []).length;
+  ok(n >= 10 && n < 40, 'assets/js/pages-info.js has ' + n + ' news entries (10 to 39 belong there)');
+}
+
 // ---- docs/README.md says which document is for whom: every file of the folder is in it (or its other format is)
 {
   const idx = read('docs/README.md');
