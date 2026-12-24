@@ -70,6 +70,16 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     return { n: document.querySelectorAll('#f-t tbody tr').length, mix, bad }; });
   ok(GV.n > 5 && GV.mix > 0 && !GV.bad.length, 'Trade away: a player with a pick is on the list, and every row is worth what the Trade Machine says of it', GV);
 
+  // both lists: even by the league's own prices as well (its trades price a first-round pick far above the model). Five such or more: only those; fewer: the others say so
+  const usual = () => page.evaluate(() => { const E = DP.E, LL = E.tradeL(E.fitLeagueLens()), L = E.LENS_MODEL, me = DP.state.team, w = (k) => (k[0] === 'p' ? E.dvWith(E.byId[k.slice(2)], LL) : E.pickValue(E.pickByKey(k.slice(2)), LL)), bad = []; let even = 0, said = 0, n = 0;
+    const x = E.byId[document.querySelector('#f-p').value], on = E.dvWith(x, LL) >= 1.5 && E.dvWith(x, L) >= 1.5;
+    [...document.querySelectorAll('#f-out tbody tr')].forEach((r) => { n++; const mv = new URLSearchParams(r.querySelector('a.btn').getAttribute('href').split('?')[1]).get('a').split('|').map((m) => m.split('>')), vx = w('p:' + x.id), v = mv.filter((m) => m[0] !== 'p:' + x.id).reduce((s, m) => s + w(m[0]), 0), ok = !on || Math.abs(v - vx) <= 0.25 * Math.max(v, vx) + 1e-9, b = r.querySelector('.f-us');
+      if (ok) even++; if (b) said++; if (ok === !!b || (b && (v > vx) !== /^more than usual/.test(b.textContent))) bad.push([r.cells[0].innerText, v, vx]); });
+    return { who: x.n, n, even, said, on, text: /about even by what this league's own \d+ trades paid too/.test(document.querySelector('#f-out').innerText), bad }; });
+  const pick = await page.evaluate(() => { const E = DP.E, me = DP.state.team, by = (l) => l.sort((a, b) => b.DV - a.DV); return { give: by(E.rosters[me].filter((p) => p.DV > 3)).filter((p, i) => i % 3 === 0).slice(0, 4).map((p) => p.id), get: by(E.P.filter((p) => p.gm && p.gm !== me && p.DV > 3 && p.DV < 18)).filter((p, i) => i % 17 === 0).slice(0, 4).map((p) => p.id) }; }), US = [];
+  for (const m of ['give', 'get']) for (const id of pick[m]) { await go('finder?mode=' + m + '&p=' + encodeURIComponent(id)); await page.waitForSelector('#f-out .card, #f-out table, #f-out .muted:not(:empty)'); await page.waitForFunction(() => !/^(Searching the league|Building packages)/.test(document.querySelector('#f-out').innerText)); US.push(Object.assign({ m }, await usual())); }
+  ok(US.every((u) => !u.bad.length && u.text === u.on && (u.even < 5 || !u.on || !u.said)) && US.filter((u) => u.n && !u.said).length >= 4, 'Trade away and Acquire: returns this league\'s own trades call uneven are left out, or say so', US.filter((u) => u.bad.length || (u.even >= 5 && u.said)).concat(US.map((u) => [u.m, u.who, u.n, u.even, u.said])));
+
   // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
   const R = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');

@@ -5020,3 +5020,6 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
   Not when looking for help in one category (there the most help comes first) or for picks. Test: `check_deals.js`.
   "Trade away" got the same league's most common deal, a player for a lesser player and a pick (10 of the 28): of the other team's picks the one that suits both best, the two together within 15% of his
   value. Each player is on the list once, alone or with the pick. Test: `tradepages_check.js` works every row out again with `E.tradeUse` from its Open button's link.
+  "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
+  resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
+  top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".
