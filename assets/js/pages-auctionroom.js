@@ -2628,7 +2628,7 @@
         else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true }), clockNow(d.clockl);
         else if (d.bidfor) bidForModal(d.bidfor);
         else if (d.fixs) fixSaleModal(d.fixs);
-        else if (d.unsell) sure(d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.', d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, WHY);
+        else if (d.unsell) sure((d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.') + shortTxt(d.unsell, d.how), d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, Object.assign({ careful: !!shortTxt(d.unsell) }, WHY));
         else if (d.tsave) saveTeam(d.tsave, b);
         else if (d.tpw) newTeamPassword(d.tpw, b);
         else if (d.tcap) capSheetModal(d.tcap);
@@ -2825,6 +2825,13 @@
     var v = AU.v, d = v.done.filter(function (x) { return x.id === id && !x.ret && !x.void; })[0], s = v.settings;
     return ' He starts at his winning bid' + (d ? ', ' + fm(d.bid) + ', with ' + tname(d.by) + ' in the lead' : '') + ' and ' + A.secsTxt(s.extSecs || s.openSecs) + ' on his clock. Every team is told.';
   }
+  // the team he goes from has spent on others what his sale left it (A.backShort: a hometown player won for less than the minimum bid):
+  // it couldn't bid any more, so the question says so before the answer, and what puts it right
+  function shortTxt(id, how) {
+    var S = AU.state(), x = S && A.backShort(S, id); if (!x) return '';
+    return '\n\n' + (how === 'reopen' && x.spots === 1 ? 'If ' + x.name + ' is outbid on him, it will be ' : x.name + ' will then be ') + fm(x.short) + ' short of the ' + fm(x.min) + ' the room keeps for ' + (x.spots === 1 ? 'its open spot' : 'each of its ' + x.spots + ' open spots' + (how === 'reopen' ? ', his included' : '')) +
+      ', so it can\'t bid (on a hometown player at most). To put that right, add ' + fm(x.short) + ' to its budget under Teams, or take an open spot away.';
+  }
   // a row of the Teams table with something typed in it that isn't saved yet: its Save button stands out
   function unsaved(i) {
     var row = i.closest('.aur-tadm tr'), b = row && U.qs('[data-tsave]', row); if (!b) return;
@@ -2960,7 +2967,8 @@
         if (r.ok) { shut(b); return; }
         if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, said, b).then(function (q) { if (q.ok) shut(b); }); }, { careful: 'anyway' });
       }); };
-      if (a.amt !== d.bid) sureBid(d.pid, a.amt, 'Enter', go); else go();
+      var sh = a.team !== d.by ? shortTxt(id) : '', on = !sh ? go : function () { sure('Move ' + pn(d.pid) + ' to ' + tname(a.team) + '?' + sh, 'Save it', go, { careful: true }); };
+      if (a.amt !== d.bid) sureBid(d.pid, a.amt, 'Enter', on); else on();
     });
   }
   // the commissioner acts for a team: what each can bid (on this player), beside its name in the list

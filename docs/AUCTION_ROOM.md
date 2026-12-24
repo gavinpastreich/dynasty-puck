@@ -258,6 +258,8 @@ the box they reported it in. The reports aren't part of the auction's public his
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
+- When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
+  says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still

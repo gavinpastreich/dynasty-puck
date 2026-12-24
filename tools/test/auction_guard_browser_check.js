@@ -132,6 +132,21 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await until(a, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1]), [p1[1].id, T3]); await a.waitForTimeout(300); ta = await toasts(a);
   ok(ta.some((x) => /The commissioner corrected the sale of/.test(x)), 'the team that lost him is told: ' + JSON.stringify(ta));
 
+  // ---- a hometown player won for $0.9M, his team's money down to what is kept for its open spots: without him it can't bid. Each way he can go says so first, by how much and what helps, and does it all the same
+  const hm = await cm.evaluate(async () => {
+    const S = DP.AU.state(), p = Object.values(DP.AU.pool).find((x) => x.htd && window.DPA.available(S, x.id) && window.DPA.capFor(S, x.htd, x.id) >= 100 && window.DPA.room(S, x.htd).spotsLeft >= 3), t = p.htd, b0 = DP.AU.v.teams.find((x) => x.t === t).budget, r1 = await DP.AU.act({ type: 'cm.assign', pid: p.id, team: t, amt: 100 });
+    const d = DP.AU.v.done.find((x) => x.pid === p.id && !x.ret), r = window.DPA.room(DP.AU.state(), t), r2 = await DP.AU.act({ type: 'cm.team', team: t, budget: b0 - r.money + r.spotsLeft * 100 }); return { pid: p.id, n: p.n, t, name: DP.AU.v.teams.find((x) => x.t === t).name, pay: d.pay, id: d.id, left: r.spotsLeft, b0, ok: r1.ok && r2.ok, other: DP.AU.v.teams.find((x) => x.t !== t && window.DPA.capFor(DP.AU.state(), x.t, p.id) >= 100).t };
+  });
+  const short = (n) => hm.name + ' will then be $0.1M short of the $1.0M the room keeps for each of its ' + (hm.left + 1) + ' open spots' + n + ', so it can\'t bid (on a hometown player at most). To put that right, add $0.1M to its budget under Teams, or take an open spot away.', sale = (f) => cm.evaluate(([p, x]) => { const d = DP.AU.v.done.filter((y) => y.pid === p && !y.ret); return x ? d.some((y) => y.by === x) : d.length; }, [hm.pid, f]), press = async (how) => { dialogs.length = 0; await cm.click('[data-unsell="' + (await cm.evaluate((p) => DP.AU.v.done.find((d) => d.pid === p && !d.ret).id, hm.pid)) + '"][data-how=' + how + ']'); await cm.waitForTimeout(400); };
+  await cm.waitForSelector('[data-fixs="' + hm.id + '"]'); cm._no = 1; await press('reopen');
+  ok(hm.ok && hm.pay === 90 && dialogs.length === 1 && dialogs[0].endsWith(short(', his included')) && await sale(), 'back up for bids: the question says his team would be short, by how much and what helps; Cancel leaves the sale: ' + (dialogs[0] || '').slice(-260));
+  cm._no = 1; await press('pool'); ok(dialogs.length === 1 && dialogs[0].endsWith(short('')) && await sale(), 'given back: the same');
+  dialogs.length = 0; cm._no = 1; await cm.click('[data-fixs="' + hm.id + '"]'); await cm.selectOption('#aur-fxt', hm.other); await cm.click('#aur-fxk'); await cm.waitForTimeout(400);
+  ok(dialogs.length === 1 && /^Move .+ to .+\?/.test(dialogs[0]) && dialogs[0].endsWith(short('')) && await sale(hm.t), 'another team in "Correct the sale": the same, and Cancel leaves the window as it was');
+  await cm.click('#aur-fxk'); ok(await until(cm, ([p, t]) => DP.AU.v.done.some((d) => d.pid === p && !d.ret && d.by === t), [hm.pid, hm.other]), '... and with "Save it" he moves: nothing is refused');
+  await cm.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open')); await press('pool'); ok(dialogs.length === 1 && !/short of/.test(dialogs[0]) && !(await sale()), 'a team that isn\'t left short: the question as it was');
+  await act(cm, { type: 'cm.team', team: hm.t, budget: hm.b0 }); await toasts(a); await toasts(b);
+
   // ---- the view-only link: said to be one, and not replaced by accident
   await cm.click('[data-srv=watch]'); await cm.waitForFunction(() => /No link is on/.test(document.querySelector('#aur-wls').textContent)); await cm.click('[data-srv=watchnew]'); await cm.waitForSelector('#aur-wl input');
   const link = await cm.inputValue('#aur-wl input'), tv = await mk('tv');

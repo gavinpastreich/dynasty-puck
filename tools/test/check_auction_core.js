@@ -1162,6 +1162,25 @@ function mkCalls(o) {
   no(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] } }, 1), 'low cap: a cap under B\'s commitments is asked about', /Team B/); must(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] }, force: 1 }, 1), 'low cap: anyway');
 })();
 
+// a hometown player won for less than the minimum bid, and the rest of what was kept for his spot spent since: the sale going (back up and lost, given
+// back, moved to another team) leaves his team short, and it can't bid. The commissioner's question says how much; it is never refused
+(function () {
+  const mkS = (p2, set, o) => {
+    const S = mk(Object.assign({ budget: 500, spots: 3, htd: { 1: 'A' }, settings: Object.assign({ openSecs: 600, extSecs: 60, nomPerTeam: 5 }, set || {}) }, o || {})), cm = (at, a) => go(S, at, null, a, 1); must(cm(T0, { type: 'cm.start' }), 'short: started');
+    must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'short: A opens p1'); A.tick(S, T0 + 11 * M); if (p2) must(go(S, T0 + 12 * M, 'A', { type: 'nominate', pid: 'p2', amt: p2 }), 'short: A on p2 at ' + p2); return S;
+  };
+  const S = mkS(310); eq([A.room(S, 'A').money, A.capFor(S, 'A', 'p3'), A.backShort(S, 'L1')], [100, 100, { t: 'A', name: 'Team A', short: 10, spots: 2, min: 100 }], 'short: p1 cost $0.9M, the $0.1M went to p2: without him A is $0.1M short for its two spots');
+  for (const [what, a] of [['back up', { type: 'cm.unsell', lot: 'L1', how: 'reopen' }], ['given back', { type: 'cm.unsell', lot: 'L1', how: 'pool' }], ['moved to B', { type: 'cm.fixsale', lot: 'L1', team: 'B' }]]) {
+    const X = JSON.parse(JSON.stringify(S)); must(go(X, T0 + 13 * M, null, a, 1), 'short: ' + what + ': not refused'); eq([A.capFor(X, 'A', 'p3'), A.audit(X)], [90, []], 'short: ' + what + ': A can\'t bid the minimum on anybody else');
+    if (what === 'back up') must(go(X, T0 + 13 * M, 'B', { type: 'bid', lot: 'L1', amt: 110 }), 'short: B outbids A'); if (what !== 'moved to B') eq(A.capFor(X, 'A', 'p3'), 90, 'short: ' + what + ', without him: $0.9M at most');
+    must(go(X, T0 + 14 * M, null, { type: 'cm.team', team: 'A', budget: 510 }, 1), 'short: $0.1M more budget'); eq(A.capFor(X, 'A', 'p3'), 100, 'short: ' + what + ': that puts it right');
+    const Y = JSON.parse(JSON.stringify(X)); must(go(Y, T0 + 15 * M, null, { type: 'cm.team', team: 'A', budget: 500, spots: 2 }, 1), 'short: or a spot less'); eq(A.capFor(Y, 'A', 'p3'), 190, 'short: ' + what + ': that does too');
+  }
+  eq([A.backShort(mkS(0), 'L1'), A.backShort(mkS(300), 'L1'), A.backShort(mkS(305), 'L1').short], [null, null, 5], 'short: nothing spent, or nothing that was kept: no word of it; half of it: half');
+  eq([A.backShort(mkS(300, { htdPct: 0 }), 'L1'), A.backShort(mkS(310, { reserve: false }), 'L1'), A.backShort(S, 'L2'), A.backShort(S, 'nobody')], [null, null, null, null], 'short: a player at the full price, no money kept for spots, a player who is up, no such sale: nothing');
+  const D = JSON.parse(JSON.stringify(S)); A.tick(D, T0 + 30 * M); must(go(D, T0 + 31 * M, null, { type: 'cm.end' }, 1), 'short: over'); eq(A.backShort(D, 'L1'), null, 'short: with the auction over nobody bids any more: nothing');
+})();
+
 // the bid unit changed while a lot is up at a price between two units: the next bid shown is one that's taken
 (function () {
   const S = mk({ settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'unit change: started');

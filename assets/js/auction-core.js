@@ -484,6 +484,14 @@
     S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; if (S.settings.outbid) low += Math.max(0, S.settings.minBid - p); } });
     return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads, low: low };
   };
+  // a sale that goes (given back, corrected to another team, or reopened and lost to a higher bid): its team gets back what it paid and an
+  // open spot. For a player won for less than the minimum bid (a hometown one at $0.9M) that is too little for the spot, once the rest
+  // was spent on others. {t, name, short, spots, min} when it would be short and wasn't, or not by as much; null else
+  A.backShort = function (S, id) {
+    var set = S.settings, d = S.done.filter(function (x) { return x.id === id && !x.ret && !x.void; })[0]; if (!d || d.to || !set.reserve || S.status === 'done' || !teamOf(S, d.by)) return null;
+    var need = function (r) { return Math.max(0, Math.max(0, r.spotsLeft) * set.minBid + r.low - r.money); }, was = A.room(S, d.by), now = Object.assign({}, was, { money: was.money + d.pay, spotsLeft: was.spotsLeft + 1 }), n = need(now);
+    return n > need(was) ? { t: d.by, name: nameOf(S, d.by), short: n, spots: now.spotsLeft, min: set.minBid } : null;
+  };
   // the most team t can bid on player pid right now (bid terms): money left, less the minimum bid for every other open
   // spot, with the player's own lot freed if t leads it; a hometown-discount team can bid up to what it can pay
   A.capFor = function (S, t, pid) { return capInfo(S, t, pid).cap; };

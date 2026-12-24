@@ -5213,3 +5213,13 @@ Found with a real one (nebsnave and Bethesda Bullies, seen in the live roster fe
 
 With collapsed borders a column that stays put (`position: sticky`) draws its row lines double, or not at all, depending on the browser and the screen's density, and gets no shadow. Every cell of `table.t` now has
 its own line (`border-spacing: 0`). The line beside the name column shows only on tables that scroll sideways (`.tbl-wrap.wide`).
+
+## Auction room: a sale going that leaves its team short (2026-12-24, staging)
+
+A hometown player won for $1.0M costs $0.9M, and the $0.1M that was kept for his spot is free to spend. When it has been spent and that sale goes (back up for bids and lost, given back, moved to another team),
+the team has $0.9M for a spot that needs $1.0M, and `A.capFor` leaves it nothing to bid.
+
+- `A.backShort(S, id)` works it out: `{t, name, short, spots, min}`, or null when the sale going leaves its team no worse off. The question before "Back up for bids", "Back to the pool" and another team in "Correct the sale"
+  says it (`shortTxt()` in pages-auctionroom.js), with what helps: that much more budget, or an open spot less.
+- **It is only said, never refused.** Old auctions are replayed through `A.apply`: a refusal there would change them.
+- A corrected price, and the team a player moves to, were covered already (`assignBad()`: "over ...'s max bid"). Undoing a bid from before such a spend is refused, as before.
