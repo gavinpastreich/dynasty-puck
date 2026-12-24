@@ -156,6 +156,18 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
         got.append(r.stdout.strip().splitlines()[-1:])
     ok(got == [["KEYS ['checks:check_dfo']"], ["KEYS ['checks:check_dfo', 'checks:check_trade']"]], f"after the last regular week's lock only the data checks run ({got}, {r.stderr[-300:]})")
+    # what compares two sources is told in the run, never by email, and not after the season; a check that failed is named with its line
+    for x, say in (("check_facts.py", "✗ cap: payroll (615 facts, 1 different)\\n    ✗ BHHC: 1.5"), ("check_sheetfeeds.js", "✗ rosters: a team is missing\\n❌ 171/172 ok")):
+        with open(os.path.join(tmp, "tools", "test", x), "w", encoding="utf-8") as f:
+            f.write(f"print('{say}'); raise SystemExit(1)" if x.endswith("py") else f"console.log('{say}'); process.exit(1)")
+    code2 = code.replace("('check_trade.js', 'check_dfo.py')", "('check_sheetfeeds.js',) + H.REPORTS").replace("if k[:3] == 'che'))", "if 'fact' in k or 'sheet' in k), H.notes()['problems'].get('checks:check_sheetfeeds'))")
+    got = []
+    for t in ("2027-03-16T00:00+00:00", "2027-03-14T00:00+00:00"):
+        os.remove(os.path.join(tmp, "tools", "cache", "nightly_notes.json"))
+        r = subprocess.run([sys.executable, "-c", code2, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True, encoding="utf-8")
+        got.append((r.stdout.strip().splitlines()[-1:], [x for x in r.stdout.splitlines() if x.startswith("::warning")]))
+    ok(got == [(["KEYS [] None"], []), (["KEYS ['checks:check_sheetfeeds'] check_sheetfeeds.js: ✗ rosters: a team is missing"], ["::warning title=check_facts.py::✗ cap: payroll (615 facts, 1 different) | ✗ BHHC: 1.5"])],
+       f"a fact that differs is a line in the run, not a problem for the next job ({got}, {r.stderr[-300:]})")
     with open(os.path.join(tmp, "data", "league.js"), "w") as f:
         f.write(",".join('{"n":%d,"po":0,"start":"2027-10-01","end":"2027-10-07","lock":"%s"}' % (i + 1, x) for i, x in enumerate(
             ("2027-09-28T19:00:00-04:00", "2027-10-04T19:00:00-04:00", "2027-10-11T19:00:00-04:00", "2027-10-18T19:00:00-04:00", "2027-10-25T19:00:00-04:00", "2028-03-20T19:00:00-04:00"))))

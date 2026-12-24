@@ -29,6 +29,7 @@ const CASES = [
   ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['draft?tab=c27', 'draft', '#dc-mine', 'Your picks'], ['draft?tab=b2027', 'draft', '#dc-mine', 'Your picks'], ['draft?tab=nhl26', 'draft?tab=league&d=nhl', '#pd-w', 'NHL draft'], ['draft?tab=b2028', 'draft?tab=later&y=2028', '#lc-y', '2028'], ['draft?tab=b2029', 'draft?tab=later&y=2029', '#lc-y', '2029'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };
@@ -36,10 +37,10 @@ module.exports = { CASES };
 if (require.main === module) (async () => {
   const S = await K.open({ team: 'ROO', first: 'rules' });
   const { page, errs, browser } = S;
-  if (!only) { // the league guide (tools/guide/guide.html) names pages as [[route|name]]: each has to be there under that name
-    const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
-    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || !DP.pageNames(r).concat(DP.PAGE_WAS[r] || []).includes(t); }), L);   // (or by the name it had, until the guide's own rewrite is in)
-    ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
+  if (!only) { // the league guide (tools/guide/guide.html) links pages, some with the name it gives them: each has to be there under that name
+    const N = require('../guide/names'), L = N.links(fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8')), W = await page.evaluate(N.where, L.map((x) => x.a));
+    const bad = L.filter((x) => !W.where[x.a] || (x.name && !W.names[x.a].includes(x.name))).map((x) => [x.a, x.name || '']);
+    ok(L.length > 15 && !bad.length, `the league guide's ${L.length} links are pages of the site, under the names it gives them`, bad);
   }
   if (!only) { // the names of pages that are a button of another page now: the search opens the right one, and "Where did it go?" has them
     const G = { 'Weekly Calendar': 'calendar', 'Schedule Tools': 'schedule', 'Season Grid': 'fixtures', 'Pickup Planner': 'pickup', 'Player Rater': 'rater', 'Hot & Cold': 'form', 'Buy Low / Sell High': 'luck', 'Breakout Watch': 'breakout', 'Injuries & Depth': 'injuries', 'Lines & Ice Time': 'lines', 'Line & PP Changes': 'lines',

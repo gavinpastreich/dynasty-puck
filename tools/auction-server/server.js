@@ -1006,7 +1006,7 @@ const routes = {
     if (limited('remind', 10, 60000)) return send(res, 429, { ok: false, err: 'Too many tries: wait a minute' });
     const r = AL.remind(); if (r.err) return send(res, r.code, { ok: false, err: r.err });
     streams.forEach((c) => { if (c.c) { try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } } });   // (the commissioner's own pages: when each was reminded)
-    send(res, 200, { ok: true, teams: r.teams, free: AL.free() });
+    send(res, 200, { ok: true, teams: r.teams, miss: r.miss, free: AL.free() });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {

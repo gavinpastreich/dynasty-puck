@@ -676,6 +676,7 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   their last day, from a job that can.
 - **The checks after the deploy** (`CHECKS` in nightly_health.py): the ones in `IN_SEASON` stop with the last regular week's lock. Tried on data moved
   to February, March, April and July (`tools/test/day_kit.js`), they failed or stopped: title odds, "worth more this season", the next lock.
+  `REPORTS` (check_facts.py) run after them, and what they find is a warning in the run, never an email.
 - **`actions/checkout` in the refresh takes `ref: main`**: a run that waited behind another one used to check out the commit it was queued with, build on
   the older data and then couldn't push. `tools/push_main.sh` rebases only when no file changed on both sides.
 - **GitHub's timer is three to seven hours late** in this repository. Nothing may count on the minute: the deadline's refresh waits inside its job, the
@@ -1472,8 +1473,9 @@ Prospect Radar (2026-11-10):
 - tools/prospect_radar.js: runs the real engine in a vm context on data/league.js + data/prospects.js, appends tonight
   to raw/<season>/prospects/history.json (v, g, s, c, e, k per player per date; nightly for 21 days, Mondays before),
   writes data/radar.js (value + rank at every kept date; games/points/NHL GP/projection/model read at now, -7, -14,
-  -30 days and the first night). `--backfill` re-scores every nightly data commit in git with today's engine (needs a
-  full clone). When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
+  -30 days and the first night). `--backfill` re-scores this season's nightly data commits in git with today's engine (needs a
+  full clone), the kept nights only and the newest first. The nightly does the same by itself when engine.js changed, for 240 seconds
+  (`SECS`; it is stopped after 300): what isn't done by then goes on the next night from `"from"` in history.json. When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
   check_radar.js fails in the nightly sanity step if the models differ.
 - Model changes made while building it: goalie "if he makes it" value was a flat 5 WAR (a top-ten starter; a goalie
   picked 40th was worth ~8x a forward picked 40th). Now E.gPeak = mean of max(0, WAR) over the 64 NHL goalies with the
@@ -1508,7 +1510,7 @@ Prospect Radar (2026-11-10):
     P/GP vs last season, NHLe, preseason consensus, Central Scouting, projected league pick, curated profile, 📰),
     risers and fallers with the reason, a report per player (#/draft?p=<key>[&y=2028]), a news wire across the
     2026-2029 classes, the 2026 NHL draft with this season and Radar rank/stock, league drafts with each pick's stock
-    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class.
+    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class (the tabs' addresses since December 24: `DP.MOVED_PART.draft`).
   - Mock Draft moved here from pages-warroom.js. Queue (localStorage dp_mockq_<team>), odds = 500 drafts from the
     current point for each of your later picks, DP.mockProjection() = 300 all-AI drafts (~0.4 s, cached per engine
     version) for the Draft Center's "League pick". The mock's internals are on DP._mock for check_draft.js.
@@ -2351,7 +2353,7 @@ the league's 40 most valuable players.
   - Tables: "Show all N" next to "Show more" when more than one page is left.
   - Dashboard "New on the site" card from DP.NEWS in pages-info.js (dismissed per device: dp_newsSeen); full list on
     Data & Updates. Add an entry at the top of DP.NEWS when something worth announcing ships.
-  - Trade Finder opens on the player picked last on this device, or in "Acquire a target" on the best player two of
+  - Trade Finder opens on the player picked last on this device, or in "Acquire" on the best player two of
     the team's assets could match (it used to open on the league's most valuable player, which never returns a
     package). The data build time is shown in the reader's time zone ("data updated Nov 12, 8:33 PM").
 
@@ -3282,20 +3284,22 @@ needs. Something that shouldn't print gets the class `noprint`; a list folded on
 # 11. Alerts, offline copy, preview, going live and guides
 
 ## League guide PDF (assets/Dynasty-Puck-HQ-Guide.pdf)
-Rewritten 2026-12-23 for the new menu: seven tall pages (6 x 13.3 in, like the auction guide) that read on a phone, in place of
-32 Letter pages. Rebuild it after a change to the menu, the rules or the look: `python3 tools/guide/build_guide.py` (about a
-minute; `--work DIR --no-shots` for the text only).
-- Text: `tools/guide/guide.html`. `[[race|Playoff Race]]` is a link to that page. The build stops if the site has no page of
-  that name there, and `moved_check.js` checks the same on every push.
-- Pictures: `tools/guide/shoot.js`, one card of the site each, at a phone's width, cut to `h` pixels from `y` down. After a change
-  of a card's layout look at the bottom edges once and move `h` to the end of a row. `node tools/guide/shoot.js <dir> race cap`
-  takes only those.
-- Rules, dates and the list of moved pages come from the site (`facts.json`), so a change in config/league.json reaches the guide
-  with the next build.
+Rewritten 2026-12-24 for a manager who has never opened the site and gets the PDF in the group chat: eight tall pages (6 x 14 in,
+the same look as the auction guides), by what somebody wants to do, not by page. Rebuild it after a change to the menu, the rules or
+the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR --no-shots` for the text only, `--draft --out FILE` to try).
+- Text: `tools/guide/guide.html`. `{{go:pickup}}` writes the way there in the menu, in the site's own words, as a link;
+  `[[weekly|The Weekly]]` is a link in a sentence. The build stops if a link, a name or a button isn't there (`tools/guide/names.js`),
+  and `moved_check.js` checks the links on every push.
+- Pictures: `tools/guide/shoot.js`, a part of the site each, 360 px wide, up to `h` pixels and cut where no line is cut through, with an orange
+  ring around the thing to tap (`mark`; the build stops if it isn't there). `node tools/guide/shoot.js <dir> space drop` takes only those.
+- "Before and now" (page 7) takes its old pictures from the site before the new menu: the tag `before-new-site`, or main while that is
+  still the old one (`--old REF` for another).
+- Rules, dates, the number of pages in the menu and the list of moved pages come from the site (`facts.json`), so a change in
+  config/league.json reaches the guide with the next build.
 
 ## Guide PDF, the first version (2026-11-10)
 
-**Replaced on 2026-12-23: see "League guide PDF".**
+**Replaced: see "League guide PDF".**
 
 - Guide PDF (tools/guide): 15 pages, new Category Insights and Prospect Radar pages, the Live Scoreboard shot is the
   real week in progress (the demo hack in shoot.js is gone). Needs Pillow built for the running Python
@@ -4721,10 +4725,14 @@ and its address, and only the one that is open runs. The page is one entry in `H
 - One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
   address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
   a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- Buttons that don't fit on a phone (Schedule, League History, Rules & Methods at 360 px): an arrow at the end of the row says there are more and
+  brings them (`.famnext`, shown while the row has `more-r`). It is for fingers only: the keyboard and a screen reader have the buttons.
 - `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
   place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
-- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
+- On a phone a row that doesn't fit fades at the side where it goes on (`rowFade()` in app.js: `.more-l`, `.more-r`) and has an arrow at its end that brings the next buttons (`.famnext`). A page's own row
+  gets the same from `ui.moreRow(row)`: `ui.views()`, the Offseason Planner, Draft day, the chips of a player's page. A choice of a few (`.seg`) should fit 360 px: short labels; when it doesn't, it fades.
+- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone, and taps the arrows at 360 px. `look_check.js` names a row that goes on without saying so.
 
 ## The league's year (2026-12-24, staging)
 
@@ -4758,6 +4766,10 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 | W: last week, my result | 1 → 1 | 0.9 → 0.8 | the shorter pages |
 | W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
 
+- Counted a third time on December 24, with the joined pages (base1 at 4181e132 and the two changes named here). Fewer: the two free agents
+  **10 → 4 taps, 0.3 screens**: "Free Agents, For next week" has a link that puts the best two and the one who would go side by side (`#pk-cmp`), so nobody has to
+  collect them. Picked by hand from "For good" it is 11 now, one more than before, for the button. Who is hurt: no sideways swipe any more. A little further down: the best pickup 0.8 → 0.9,
+  what changed since the last visit 1.1 → 1.2 (longer lines on the Dashboard), who would trade for my veteran 0.7 → 0.8 (the Team Hub's roster). Everything else as in the table.
 - Counted in between, before the shorter pages: 0.5 for the score, 0.6 for the lineup, 0.2 for the two free agents, 0.5 for the opponent and 1.2 for
   what changed. The rest of those five is the shorter pages' doing; no card that starts closed on a phone costs one of these jobs a tap.
 - The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
@@ -4842,3 +4854,22 @@ Three cards that answer a question other pages only raised. None of them has a n
 - **Your picks** (`assets/js/pages-yourpicks.js`, on top of the Draft Center's class). `DP.mockProjection()` keeps each prospect's slots in its 300 drafts now (`by[key].at`, sorted), so the share still
   there at any pick is a count and needs no run of its own.
 - **Checks**: `check_season.js` (every move against `E.teamCap`, every trade against `E.tradeUse`, all teams and seasons), `check_draft.js`, `makeroom_check.js` (in a browser).
+
+## Prospects, the Draft Center, Contracts & Cap and the Team Hub after the cuts (2026-12-24, staging)
+- **Prospects** is the Prospect Radar and Prospects & MNR in one row of buttons (HUBS): Stock watch, Rankings, News and Watchlist are `pages-radar.js` (`radar`, `?tab=`), Graduation and Teams
+  `pages-prospects.js` (`prospects`, `?tab=pipes`). Neither draws tabs of its own. The name "Radar" is gone from the pages; the code, the data file and the addresses keep it. `prospects?tab=rank` goes to
+  `radar?tab=rank` (`DP.MOVED_PART`).
+- **Draft Center**: five buttons in the row (HUBS). "Past drafts" holds our own drafts (`?tab=league&d=<year>`) and the NHL's last one (`&d=nhl`), "Later classes" the two after the next (`?tab=later&y=<year>`),
+  each with a choice on top. No button's address names a year; the old ones (`c27`, `nhl26`, `b2028`) go to these (`DP.MOVED_PART.draft`). Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
+- **Contracts & Cap**: the chart "Salary vs value" is gone with `C.scatter` (Players has the best and the toughest contracts); the contract option calculator is a closed card. A graduate worth a little less
+  than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
+- **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
+  the same rows as on Aging Curves (`DP.agingVets()`), fetched when it is opened.
+
+## Guides as PDFs: when a build stops (2026-12-24)
+
+- Every guide's build ends in `tools/guide/pdf.js`. It writes nothing and stops with an error when text, a picture or a box on a page (`section.page`) reaches below the top of
+  the page's foot line (`.foot`) or past its right edge, or when a picture didn't load. It names the page, how far, and what. Cut words or crop a picture; the type size stays.
+- An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
+- The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
+  PDF's number: `check_docs.js` compares the two lists.

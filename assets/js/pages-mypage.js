@@ -193,7 +193,7 @@
   reg('luck', { name: 'Buy low / sell high', ic: '🎰', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Players scoring (or stopping pucks) far above or below their normal rate.', link: function () { return '#/luck'; },
     render: function (box, o, t) {
       var R = DP.luck ? DP.luck().rows.filter(function (r) { return r.sig && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); }) : [];
-      box.innerHTML = list(R.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + ' ' + (r.sig === 'sell' ? '<span class="badge warn">sell high</span>' : '<span class="badge good">buy low</span>'), (r.kind === 'S' ? r.G + ' G on ' + r.S + ' SOG' : U.rate(r.sv) + ' SV%') + ' · ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1)); }), 'No strong signals.');
+      box.innerHTML = list(R.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + ' ' + DP.luckBadge(r), (r.kind === 'S' ? r.G + ' G on ' + r.S + ' SOG' : U.rate(r.sv) + ' SV%') + ' · ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1)); }), 'No strong signals.');
     } });
   reg('tracker', { name: 'Players I follow', ic: '👀', cat: 'players', size: 2, desc: 'Any players you pick: value, last 14 days, owner and games this week. Add them in its settings.', link: function () { return '#/players'; }, ids: 1,
     render: function (box, o) {

@@ -171,7 +171,7 @@
   DP.gradeChip = function (l) { return '<span class="gr gr-' + esc(String(l).charAt(0)) + '">' + esc(l) + '</span>'; };
 
   DP.pages.grades = {
-    title: 'GM Report Cards',
+    title: 'Report cards',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
       var h = '<div class="page-head"><h1>' + DP.pageHead('grades') + '</h1><p class="sub">Every GM graded against the other ' + U.rule('others') + ' on five things the site measures: results, lineup calls, the waiver wire, trades and the change in roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
@@ -198,7 +198,7 @@
           var txt = function () { return 'Dynasty Puck GM report cards (' + G.weeks + ' weeks)\n' + G.rows.map(function (r) { return r.rank + '. ' + U.teamName(r.t) + ': ' + r.overall + ' (' + KEYS.map(function (k) { return k[1] + ' ' + (r.g[k[0]] ? r.g[k[0]].l : '–'); }).join(', ') + ')'; }).join('\n') + '\n' + location.href; };
           U.qs('#gr-copy', el).addEventListener('click', function () { U.copy(txt(), 'Report cards copied. Paste them in the league chat.'); });
           U.qs('#gr-img', el).addEventListener('click', function () {
-            DP.shareCard({ title: 'GM Report Cards', sub: 'results · lineup calls · waiver wire · trades · value change', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');
+            DP.shareCard({ title: 'Report cards', sub: 'results · lineup calls · waiver wire · trades · value change', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');
           });
         }, function () { return !!U.qs('.lz', el); });
       });

@@ -21,7 +21,7 @@
     var E = DP.E, L = [], ir, y;
     if (E.lockWeek() !== null) {   // (after the last lock nothing more is played for: this season's cap has no use left)
       ir = E.capWithIR(t);
-      if (ir.back.length) L.push({ k: 'back', y: 0, l: DP.sy(0) + ', ' + (ir.back.length === 1 ? 'IR player' : 'IR players') + ' back', have: ir.low, back: ir.back.map(function (x) { return x.p; }), today: ir.space });
+      if (ir.back.length) L.push({ k: 'back', y: 0, l: DP.sy(0) + ', ' + 'IR back', have: ir.low, back: ir.back.map(function (x) { return x.p; }), today: ir.space });
       L.push({ k: 'now', y: 0, l: DP.sy(0) + (ir.back.length ? ', today' : ''), have: ir.space });
     }
     // later seasons as the Offseason Planner has them: signed contracts, dead cap and the contract calls (yours, else HQ's)
@@ -132,18 +132,27 @@
     var same = on.every(function (x) { return Math.abs(x.v - on[0].v) < 0.005; }), last = on[on.length - 1];
     return same ? U.m(on[0].v) + ' dead cap ' + (on.length === 1 ? 'in ' + E.YEARS[on[0].y] : 'a season, ' + E.YEARS[on[0].y] + ' to ' + E.YEARS[last.y]) : 'dead cap ' + on.map(function (x) { return U.m(x.v) + ' in ' + E.YEARS[x.y]; }).join(', ');
   };
+  // who else could go to IR, when the season is counted with the IR players back (nobody: nothing, not "are injured ... frees $0.00M")
+  M.toIR = function (ir) {
+    return !ir.length ? '' : '<p class="small muted">' + ir.map(function (o) { return ui.plink(o.p); }).join(', ') + (ir.length === 1 ? ' is' : ' are') + ' injured and could go to an IR slot: that frees ' + U.m(DP.E.sum(ir.map(function (o) { return o.free; }))) + ', but only until ' + (ir.length === 1 ? 'the return' : 'they are back') + '. <button type="button" class="btn sm" data-mrnow="1">Count today only</button></p>';
+  };
+  // from when a drop is counted: for a later season, in the summer before it
+  M.when = function (y, over) {
+    return y === 1 && over ? 'A drop now leaves dead cap from ' + DP.sy(1) + ' on.' :
+      'Nothing has to happen before the summer of ' + DP.yr(y) + ': a drop then ' + (over ? '' : 'costs nothing this season and ') + 'leaves dead cap only from ' + DP.sy(y) + ' on, so that is how it is counted here.';
+  };
   var DOES = { IR: 'IR slot', minors: 'Minors slot', drop: 'Drop', trade: 'Trade' };
   function does(x) { return x.how === 'call' ? (/^ELC$/.test(x.call) ? 'Don\'t sign his ELC' : 'Don\'t re-sign') : DOES[x.how]; }
   function wins(v) { return v < 0.05 ? 'lineup unchanged' : U.fmt(v, 1) + ' category wins lost this season'; }
   function costs(x) {
-    var o = [], b = function (h, bad) { o.push('<span class="nw' + (bad ? ' bad' : '') + '">' + h + '</span>'); };
+    var o = [], b = function (h, bad) { o.push(bad ? '<span class="bad">' + h + '</span>' : h); };
     if (x.how === 'IR') return 'nothing lost' + (x.back === null || x.back === undefined ? '' : ', until he is back (about week ' + DP.E.weeks[x.back].n + ')');
-    if (x.how === 'minors') return 'if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games) · ' + (x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down'));
-    if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return o.concat(['no dead cap']).join(' · '); }
+    if (x.how === 'minors') return ui.facts(['if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games)', x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down')]);
+    if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return ui.facts(o.concat(['no dead cap'])); }
     b(x.v < 0.05 ? 'no dynasty value lost' : U.fmt(x.v, 1) + ' dynasty value lost', x.v >= 1);
     if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5);
     if (x.how === 'drop') b(M.deadWords(x.dead));
-    return o.join(' · ');
+    return ui.facts(o);
   }
   function line(x, own) {
     var d = x.d, h = '<div class="mr-x"><b>' + does(x) + '</b> <span class="mr-f">frees ' + U.m(x.free) + '</span><div class="small">';
@@ -161,7 +170,7 @@
     if (isNaN(n)) n = s.have < -EPS ? 0 : chips[0]; n = Math.max(0, Math.min(200, n));
     if (s.have < -EPS) chips = [0].concat(chips.slice(0, 3));
     return { s: s, need: n, html: '<div class="card" id="cap-room" data-tv="room"><h2>Make room</h2><div class="hint">How much cap space ' + (own ? 'do you' : 'does this team') + ' want, and in which season? The cheapest ways to get there come first.</div>' +
-      '<div class="controls"><label>Team ' + ui.teamSelect('mr-team', t) + '</label><label>Season <select id="mr-for">' + S.map(function (x) { return '<option value="' + x.k + '"' + (x === s ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></label><label>Space $M <input type="number" id="mr-need" inputmode="decimal" min="0" max="200" step="0.5" value="' + n + '"></label></div>' +
+      '<div class="controls"><label>Team ' + ui.teamSelect('mr-team', t) + '</label><label class="mr-sp">Space $M <input type="number" id="mr-need" inputmode="decimal" min="0" max="200" step="0.5" value="' + n + '"></label><label class="mr-se">Season <select id="mr-for">' + S.map(function (x) { return '<option value="' + x.k + '"' + (x === s ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="nb-r" role="group" aria-label="Amounts to tap">' + chips.map(function (v) { return '<button type="button" class="chip' + (v === n ? ' on' : '') + '" data-mr="' + v + '" aria-pressed="' + (v === n) + '">' + (v ? '$' + v + 'M' : 'Back under the cap') + '</button>'; }).join('') + '</div><div id="mr-out"></div></div>' };
   };
 
@@ -193,12 +202,13 @@
       }
       if (!done && cand.length) h += '<p class="muted small">Searching for trades…</p>';
       if (done && y === 0 && open) h += capTrade(short);
-      if (y) h += '<p class="small muted">Nothing has to happen before the summer of ' + DP.yr(y) + ': a drop then costs ' + (E.seasonOver() ? '' : 'nothing this season and ') + 'leaves dead cap only from ' + DP.sy(y) + ' on, so that is how it is counted here.' + (y > 1 ? ' The ' + DP.sy(y) + ' cap is a projection.' : '') + '</p>';
+      if (y) h += '<p class="small muted">' + M.when(y, E.seasonOver()) + (y > 1 ? ' The ' + DP.sy(y) + ' cap is a projection.' : '') + '</p>';
       else if (!open) h += '<p class="small muted">Trades are closed until the season is over, so none are listed.</p>';
       if (y === 0 && DP.early(0)) h += '<p class="small muted">What a move costs the lineup can be told once the ' + DP.sy(0) + ' auction has filled the rosters.</p>';
       steps.forEach(function (x) { if (x.how === 'IR') ir = 0; });
-      if (back && ir) h += '<p class="small muted">' + ir.map(function (o) { return ui.plink(o.p); }).join(', ') + (ir.length === 1 ? ' is' : ' are') + ' injured and could go to an IR slot: that frees ' + U.m(E.sum(ir.map(function (o) { return o.free; }))) + ', but only until ' + (ir.length === 1 ? 'the return' : 'they are back') + '. <button type="button" class="btn sm" data-mrnow="1">Count today only</button></p>';
+      if (back && ir) h += M.toIR(ir);
       if (off) h += '<p>' + DP.notes.leftOut(off, 'untouchable') + '</p>';
+      if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
       box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
         'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. Whether that team says yes is up to it.</p></details>';
     }

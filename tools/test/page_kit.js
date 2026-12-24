@@ -60,6 +60,7 @@ async function go(page, route, max) {
 async function routes(page) {
   return page.evaluate(() => {
     const own = Object.keys(DP.pages).filter((r) => !/^app(-|$)|^auction-/.test(r)), at = Object.keys(DP.MOVED || {}).map((r) => DP.linkNow(r).replace(/^#\//, ''));
+    (DP.JOINED || []).forEach((J) => J.b.forEach((b) => at.push(b[0])));   // the buttons of a page made of several ("radar?tab=rank")
     return own.concat(at.filter((h, i) => at.indexOf(h) === i && own.indexOf(h) < 0));
   });
 }

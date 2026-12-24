@@ -64,12 +64,14 @@ T.rosters.forEach((p) => { const v = YM.map((y) => p[y]), end = v.findIndex((x) 
 ok(T.rosters.every((p) => p.Slot && /^[FDG]$/.test(p.Pos)), 'a roster slot and a position for everybody', T.rosters.filter((p) => !p.Slot)[0]);
 const tot = {}; T.schedule.forEach((g) => { if (g.W === '') return; [[g.Team, 'W', 'L'], [g.Opponent, 'L', 'W']].forEach((x) => { const o = tot[x[0]] = tot[x[0]] || { W: 0, L: 0, T: 0 }; o.W += +g[x[1]]; o.L += +g[x[2]]; o.T += +g.T; }); });
 ok(T.schedule.length === DP.meta.h2h.length && T.schedule.every((g) => g.Starts < g.Ends && names.includes(g.Team) && names.includes(g.Opponent)), 'every matchup with its dates');
-if (E.history().nFx === T.schedule.filter((g) => g.W !== '').length) T.standings.forEach((s) => ok(['W', 'L', 'T'].every((k) => !tot[s.Team] && +s[k] === 0 || tot[s.Team][k] === +s[k]), s.Team + ': the weeks add up to the standings', [tot[s.Team], s]));
+const nFx = E.history().nFx;   // (0: no week with Fantrax's own score yet, nothing to add up)
+if (nFx && nFx === T.schedule.filter((g) => g.W !== '').length) T.standings.forEach((s) => ok(['W', 'L', 'T'].every((k) => !tot[s.Team] && +s[k] === 0 || tot[s.Team][k] === +s[k]), s.Team + ': the weeks add up to the standings', [tot[s.Team], s]));
 ok(T.standings.every((s, i) => +s.Rank === i + 1), 'the standings in order');
 
 // the statistics against the players' own lines
 const id = {}; DP.players.forEach((p) => { (id[p.n] = id[p.n] || []).push(p); });
-T.skaters.forEach((s) => { const p = (id[s.Player] || []).filter((x) => x.pos !== 'G' && x.ytd && x.ytd[0] === +s.GP && x.ytd[2] === +s.G)[0]; if (!p || p.ytd[3] !== +s.A || +s['2G+A'] !== 2 * s.G + +s.A || p.ytd[7] !== +s.Hit || p.ytd[10] !== +s['Cor (counted here)'] || (s.Pos === 'D') !== (s['Pt-D'] !== '')) ok(false, s.Player + ': his line', s); });
+// (there are two Elias Petterssons, who once had the same games and goals: any one of the name whose whole line it is)
+T.skaters.forEach((s) => { const his = (p) => p.pos !== 'G' && p.ytd && [[0, 'GP'], [2, 'G'], [3, 'A'], [7, 'Hit'], [10, 'Cor (counted here)']].every((c) => p.ytd[c[0]] === +s[c[1]]); if (!(id[s.Player] || []).some(his) || +s['2G+A'] !== 2 * s.G + +s.A || (s.Pos === 'D') !== (s['Pt-D'] !== '')) ok(false, s.Player + ': his line', s); });
 ok(T.skaters.length > 300 && T.goalies.length > 30 || !E.dayIndex || E.dayIndex() < 14, 'skaters and goalies with games', [T.skaters.length, T.goalies.length]);
 T.goalies.forEach((g) => { if (!(+g['SV%'] >= 0 && +g['SV%'] <= 1 && +g.GP > 0 && +g.W <= +g.GP)) ok(false, g.Player + ': his line', g); });
 ok(T.picks.every((k) => +k.Draft > E.Y0 && names.includes(k.Owner) && names.includes(k['Pick of'])), 'only picks still to come');
