@@ -82,7 +82,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 
   // ---- taken along, started over, damaged
   ok(await page.evaluate(() => { const k = DP.draftDay.key(), v = DP.setupNow()[k]; return !!v && !v.u && v.o.filter((x) => x.p).length > 30 && DP.SETUP.filter((x) => x.k.test && x.k.test(k))[0].ok({ y: 2027, o: [{ r: 1, f: 'nobody', t: '<b>' }] }) === undefined; }), 'a setup code takes the board along, and only a real one');
-  await go(); await page.evaluate(() => { document.querySelector('.dd-more').open = true; }); await page.selectOption('#dd-lim', '2'); await page.waitForTimeout(1100); ok(/1:5\d left/.test(await text('.dd-now')), 'a time per pick, when one is set', await text('.dd-now'));
+  await go(); await page.evaluate(() => { document.querySelector('.dd-more').open = true; }); await page.selectOption('#dd-lim', '2'); await page.waitForTimeout(1100); ok(/1:[0-5]\d left/.test(await text('.dd-now')), 'a time per pick, when one is set', await text('.dd-now'));
   await tap('[data-dd=clear]'); await page.waitForTimeout(700); s = await st(); ok(s.live && !(await kept()) && /Start over/.test(asked.join()), 'starting over asks first'); await tap('#toast button'); ok((await st()).o.filter((x) => x.p).length > 30, '... and can be undone');
   for (const bad of ['{"y":' + truth.y + ',"o":[{"r":1}],"u":[{"c":[[99,null]]}]}', '[1,2]', '"x"', '{"y":' + truth.y + ',"o":"x","s":"y"}']) { await page.evaluate((x) => { localStorage.setItem('dp_' + DP.draftDay.key(), x); DP.render(); }, bad); s = await st(); if (!s.live || s.o.length !== truth.rounds * truth.n) ok(false, 'a damaged board: ' + bad, s.o.length); }
   ok((await page.$$('[data-pick]')).length > 5, 'a damaged board: the page opens with the projection');

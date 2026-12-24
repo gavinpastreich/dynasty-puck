@@ -137,6 +137,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
       var h = '<div class="page-head"><h1>' + ui.icon('race') + 'Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
+      if (DP.early(0)) { el.innerHTML = h + DP.earlyHtml(0, me); return; }
       var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? '' : ' data-fold="Pick winners and see every team\'s playoff and title odds"') + '>' + DP.whatIfHead() + '</div>' : '';
       var whatIf = function () { var c = U.qs('#rc-whatif', el); if (c) DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); };
       if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }
@@ -152,7 +153,7 @@
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });
       setTimeout(function () { var b = U.qs('#rc-set', el); if (b && alive()) b.innerHTML = settled(me); }, 30);
-      DP.getSim(function (sim) {
+      DP.getSim(function (sim) { DP.warmOdds(function () {
         if (!alive()) return;
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         U.qs('#po-stakes', el).innerHTML = DP.stakesTable(sim, me);
@@ -191,7 +192,7 @@
             return '<tr' + (r.d < 0.01 ? ' class="faint"' : '') + '><td>' + U.teamChip(r.want, { link: 1, b: 1 }) + '<div class="ph-only small muted po-over">over ' + esc(U.teamName(r.over)) + '</div></td><td class="num nowrap">' + (none ? 'nothing' : '<b>+' + U.fmt(r.d * 100, 1) + '</b>') + '</td><td class="fxc-ph">' + U.teamChip(r.over, { link: 1 }) + '</td><td class="num">' + DP.poPct(r.hi) + ' / ' + DP.poPct(r.lo) + '</td><td class="num">' + (r.done ? '<b>' + r.done + '</b>' : U.odds(r.pw) + (r.live ? ' <span class="faint">live</span>' : '')) + '</td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">Each matchup is re-decided both ways in ' + N.toLocaleString('en-US') + ' simulated seasons with everything else the same. Differences under about half a point are noise.' + (rows.some(function (r) { return r.live && !r.done; }) ? ' "Live" is the chance with this week\'s score so far; the odds play the week from the nightly projection.' : '') + '</p>' : '');
         });
-      });
+      }, alive); });
     }
   };
 })();

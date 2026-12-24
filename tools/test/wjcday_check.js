@@ -69,7 +69,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     if (only.length && !only.includes(day)) continue;
     for (const [vn, view] of [['desk', DESK], ['phone', PHONE]]) {
       S = await open(view, day, info.me); P = S.page;
-      await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wj-t tbody tr'); await P.waitForTimeout(150);
+      await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wj-t tbody tr', { state: 'attached' }); await P.waitForTimeout(150);
       const t = await card(P), wide = await P.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       const el = await P.$('.wjd-c');
       if (process.env.SHOTS && el) { await P.evaluate(() => document.querySelectorAll('.toast,#toast').forEach((x) => { x.style.display = 'none'; })); await el.screenshot({ path: path.join(process.env.SHOTS, day + '-' + vn + '.png') }); }

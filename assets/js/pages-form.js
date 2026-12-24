@@ -103,7 +103,7 @@
       var E = DP.E, me = DP.state.team, F = DP.league.form, q = hsh.q, k = q.k === 'G' ? 'G' : 'S';
       var h = '<div class="page-head"><h1>' + ui.icon('form') + 'Hot & Cold</h1><p class="sub">Every player\'s last 14 days of NHL games against his own projection, in our 15 categories. What already happened, not a forecast: so far this season, a hot two weeks said no more about the next week than the season-long projection does.</p></div>';
       if (!F) { el.innerHTML = h + '<div class="callout">No recent games published yet. This fills in every night once games are played.</div>'; return; }
-      h += '<div class="callout small">Window: <b>' + esc(U.date(new Date(F.from + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(F.to + 'T12:00:00Z'))) + '</b> (' + F.n + ' players with games). Two weeks is a small sample: most streaks fade. For whether a scoring run is shooting luck, see <a href="#/luck">Buy Low / Sell High</a>; for next week\'s adds, the <a href="#/pickup">Pickup Planner</a>.</div>';
+      h += '<p class="small muted"><b>' + esc(U.date(new Date(F.from + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(F.to + 'T12:00:00Z'))) + '</b>, ' + F.n + ' players with games. Is a scoring run luck? <a href="#/luck">Buy Low / Sell High</a>. Who to add: <a href="#/pickup">Pickup Planner</a>.</p>';
       h += '<div class="controls"><div class="seg" role="group"><button data-k="S" class="' + (k === 'S' ? 'on' : '') + '">Skaters</button><button data-k="G" class="' + (k === 'G' ? 'on' : '') + '">Goalies</button></div></div>';
       var rows = E.P.map(function (p) { var f = DP.formOf(p); return f && f.kind === k ? { p: p, f: f } : null; }).filter(Boolean);
       var line = function (r) {
@@ -126,7 +126,7 @@
       }
       h += card('Hottest', k === 'G' ? 'Goals saved above what his projected save % would allow on the shots he faced.' : 'Most category value above his own projection over the stretch (rate gap × games).', hot.slice(0, 10));
       h += card('Coldest', k === 'G' ? 'Goals allowed above his projected save %.' : 'Furthest below his projection, among regulars (4+ games).', cold.slice(0, 10));
-      h += '</div><div id="fm-st"></div><div class="u-mt card flush"><h2>Everyone</h2><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" class="u-pad u-padb"></div></div>';
+      h += '</div><div id="fm-st"></div><div class="u-mt card flush" data-fold="All ' + rows.length + ' ' + (k === 'G' ? 'goalies' : 'skaters') + ', to search, filter and sort"><h2>Everyone</h2><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" class="u-pad u-padb"></div></div>';
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('form', null, { k: b.dataset.k === 'G' ? 'G' : undefined }); }); });
       var ST = null, tbl, run = function (r) { var v = ST && ST.sk[r.p.id]; return !v ? null : v[1] >= 2 ? v[1] : v[6] >= 2 ? -v[6] : 0; };   // games in a row with a point (+) or without one (-)

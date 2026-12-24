@@ -99,7 +99,8 @@ function books(S, t, skip) {
 function canPay(S, t, pid, amt) {
   const set = S.settings, L = S.lots.find((l) => l.pid === pid), b = books(S, t, L && L.by === t ? L : null), pay = payOf(S, t, pid, amt);
   if (b.spots < 1 || (set.maxBid && amt > set.maxBid) || amt % (set.unit || 1)) return false;
-  if (pay > b.money - (set.reserve ? (b.spots - 1) * set.minBid : 0)) return false;
+  const low = S.lots.reduce((x, l) => x + (l.by === t && l !== L ? Math.max(0, set.minBid - payOf(S, t, l.pid, l.bid)) : 0), 0);   // (his spot needs the whole minimum again if t is outbid)
+  if (pay > b.money - (set.reserve ? (b.spots - 1) * set.minBid + low : 0)) return false;
   if (set.futureCap === 'block' && b.later) for (let k = 1; k < Math.min(yearsOf(set, amt), b.later.length); k++) if (pay > b.later[k]) return false;
   return true;
 }
@@ -309,7 +310,7 @@ function run(cfg, seed, opt) {
   const rs = csv(A.resultsCsv(S)), cs = A.contractRows(S), hs = csv(A.historyCsv(S)), en = A.entries(S), kept = (S.calls || []).filter((c) => c.pick > 0);
   if (rs.length !== sold.length + 1) say('the results have ' + (rs.length - 1) + ' rows for ' + sold.length + ' sales');
   sold.forEach((d, i) => {
-    const w = rs[i + 1] || [], c = cs[i + 1] || [], e = en[i] || {}, want = [i + 1, S.pool[d.pid].n, null, null, name(d.by), money(d.bid), d.pay !== d.bid ? 'yes' : '', money(d.pay), yearsOf(S.settings, d.bid), 'BID', ssn(y0), ssn(y0 + d.term - 1)];
+    const w = rs[i + 1] || [], c = cs[i + 1] || [], e = en[i] || {}, want = [i + 1, S.pool[d.pid].n, null, null, name(d.by), money(d.bid), d.pay !== d.bid ? 'yes' : '', money(d.pay), 'BID', yearsOf(S.settings, d.bid), ssn(y0), ssn(y0 + d.term - 1)];
     want.forEach((x, k) => { if (x !== null && String(x) !== w[k] && !cmDid.fixsale) say('results row ' + (i + 1) + ': ' + rs[0][k] + ' is ' + w[k] + ', not ' + x); });
     if (c[0] !== S.pool[d.pid].n || c[3] !== d.by || c[5] !== d.pay * 10000 || c[8] !== d.term || c.slice(10).filter((x) => x === +money(d.pay)).length !== d.term) say('contract-sheet row ' + (i + 1) + ' is wrong: ' + c.join());
     if (e.pid !== d.pid || e.sal !== d.pay || e.y !== d.term || e.t !== d.by) say('the list to enter on Fantrax is wrong at ' + (i + 1));

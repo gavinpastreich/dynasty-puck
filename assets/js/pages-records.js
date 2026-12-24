@@ -186,7 +186,7 @@
       var cc = []; R.weeks.forEach(function (w) { cc = cc.concat(DP.closeCalls ? DP.closeCalls(w) : []); });
       cc.sort(function (a, b) { return a.z - b.z; });
       var perCat = {}; cc = cc.filter(function (x) { perCat[x.c] = (perCat[x.c] || 0) + 1; return perCat[x.c] <= 2; });   // at most two per category
-      if (cc.length) h += '<div class="u-mt card" data-tv="teams" data-fold="Categories decided by the smallest margins"><h2>Closest calls</h2><div class="hint">Categories won by the smallest margins of the season, measured against how spread out the league was in that category that week. Ties not included.</div><ul class="list-plain">' +
+      if (cc.length) h += '<div class="u-mt card" data-tv="teams" data-fold="Categories decided by the smallest margins"><h2>Closest calls</h2><div class="hint">Categories won by the smallest margins of the season, measured against how spread out the league was in that category that week. Ties not included.</div><ul class="list-plain two">' +
         cc.slice(0, 8).map(function (x) { return '<li><span class="small">' + DP.closeTxt(x) + '</span><span class="u-right small muted">' + wk(x.n) + '</span></li>'; }).join('') + '</ul></div>';
       var CS = DP.catStreaks(), cl = function (c) { return esc(E.CATS[c].l || E.CATS[c].k); };
       var csW = CS.cur.filter(function (x) { return x.k === 'W' && x.n >= 3; }), csL = CS.cur.filter(function (x) { return x.k === 'L' && x.n >= 3; });

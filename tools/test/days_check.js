@@ -24,6 +24,9 @@ const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'matchup?view=
 // what must not be said (no) and what must be (yes) in each state; by page, or on every page
 const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
 const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over[^]*(contract calls?|Pick who to go after|auction)[^]*Trades are open again[^]*Cap space \d{4}-\d\d/, team: /(won the title|went out in|finished \d+\w\w and missed)[^]*Cap space \d{4}-\d\d[^]*Trade strategy/i };
+// an auction still to come (next season's in the summer, this season's in September): one sentence in the place of the odds
+const EARLY = /Too early for odds or projected standings: the \d{4}-\d\d auction is still to come/, SOON = /Too early to buy or sell on title odds/;
+const ODDS = /(?<!\d)(?:[<>]?\d+(?:\.\d+)?%)\s+(?:to make the playoffs|playoffs?\b|title\b(?! share on this roster))|(?:Playoff|Title) odds\s*\n\s*[<>]?\d|title odds [<>]?\d|Projected finish\s*\n?\s*\d/i;
 const DEAL = (() => { const own = (t) => D.players.find((p) => p.gm === t && p.sal > 2e6), u = D.players.find((p) => p.gm && p.gm !== ME && own(p.gm)).gm; return 'trade?t=' + ME + ',' + u + '&a=p:' + own(ME).id + '>' + u + '|p:' + own(u).id + '>' + ME; })();
 const DAYS = {
   lock: [{ n: 'an hour before the lineups lock', at: L(next) - H, yes: { home: /locks .*\(in (1h 0m|59m)\)/ } },
@@ -40,8 +43,8 @@ const DAYS = {
   playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp((i < po.length - 1 ? 'Playoffs round ' + (i + 1) : 'Playoff final') + ' .*in progress'), playoffs: /being played[^]*start from its score so far/i, standings: /Still in[^]*Missed/, fa: /still in the playoffs|no games left this season/, power: /What counts now is the bracket/, tape: /Final standing/ }, more: ['power', 'tape'] })),
   after: [{ n: 'the day after the final', at: end + 12 * H, no: SET, yes: Object.assign({ standings: /Champions[^]*Missed/, fa: /The season is over, so they are ranked by next season/, playoffs: /How every team finished[^]*Champions/i, power: /season in review/, tape: /Final standing/ }, OVER), more: ['power', 'tape'] }],
   draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'offseason?tab=try', 'cap'] }],
-  summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: SET, yes: OVER, more: ['offseason?tab=try', 'cap', 'offseason?tab=auction'] }],
-  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/ } }],
+  summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: new RegExp(SET.source + '|is under way'), yes: Object.assign({}, OVER, { team: new RegExp(OVER.team.source + '[^]*' + SOON.source, 'i'), windows: EARLY }), none: /title share \d|[<>]?\d%? title share/i, more: ['windows', 'offseason?tab=try', 'cap', 'offseason?tab=auction'] }],
+  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['windows', 'team?view=strat', 'fixtures', 'cats', 'cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: EARLY, playoffs: EARLY, race: EARLY, windows: EARLY, picks: EARLY, team: /odds and projected standings come after the auction/, 'team?view=strat': SOON, matchup: /players signed so far/ }, none: ODDS, no: { home: /Final standing|season over|expected [\d.]+ of 15|Best pickup for|starting spots? (?:is|are) empty/i } }],
   clocks: [{ n: 'the night the clocks go forward, before 2 AM', at: Date.parse(sun2 + 'T06:30:00Z') }, { n: 'the same night, after 3 AM', at: Date.parse(sun2 + 'T07:30:00Z') }],
   zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'weekly?w=next', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
 };
@@ -83,6 +86,7 @@ async function run(key, c, browser) {
       const no = c.no instanceof RegExp ? (/^(rules|alerts|tour|player)/.test(r) ? null : c.no) : (c.no || {})[r], yes = (c.yes || {})[r];
       if (no && no.test(t)) say(where, 'says "' + t.match(no)[0].slice(0, 100) + '"');
       if (yes && !yes.test(t)) say(where, 'does not say ' + yes);
+      if (c.none && !/^(rules|alerts|tour|whatsnew|player)/.test(r) && c.none.test(t)) say(where, 'has odds before the auction: "' + t.match(c.none)[0].replace(/\s+/g, ' ').slice(0, 100) + '"');
       // the same countdowns whatever the time zone (clock times without "ET" are the reader's own, so only these are compared)
       if (c.tz) { const k = (t.match(/\(in [\ddhm ]+\)|Trade deadline (?:in \d+ days?|today)|\d+\s*(?:days?|hours?|minutes?)\s*\d*\s*(?:hours?|minutes?)?\s*until the deadline/g) || []).join(' · ').replace(/\d+m\b/g, 'm').replace(/\d+\s*minutes?/g, 'm'); texts[r] = texts[r] === undefined ? k : texts[r] === k ? k : (say(where, 'counts "' + k.slice(0, 120) + '", another time zone "' + texts[r].slice(0, 120) + '"'), texts[r]); }
     }

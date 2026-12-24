@@ -1,7 +1,7 @@
 /* Loaded into the auction server with `node -r` by check_auction_crash.js: a machine having a bad day. The test sends
    messages: {kill: n, half: 0|1} stops the process dead (SIGKILL) at the n-th file operation from now in the data folder
    (half: after writing half of it); {full: 1} every write runs out of space part way (a short write first, then ENOSPC,
-   the way a disk fills up); {ro: 1} a read-only folder; {skew: ms} the machine's clock jumps; {ops: 1} answers with the
+   the way a disk fills up); {fail: n} only the n-th file operation from now fails; {ro: 1} a read-only folder; {skew: ms} the machine's clock jumps; {ops: 1} answers with the
    file operations counted since the last arm. FAULT_AT_START takes the same object from the first line on. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -19,6 +19,7 @@ function op(name, f, full, half) {
   n++; list.push(name + ' ' + path.basename(f)); if (list.length > 500) list.shift();
   if (st.kill && n >= st.kill) { if (st.half && half) { inside = 1; try { half(); } finally { inside = 0; } } die(); for (;;) { /* the signal is on its way */ } }
   if (st.ro && name !== 'fsync') throw err('EROFS', f);
+  if (st.fail && n === st.fail) throw err('ENOSPC', f);
   if (st.full && half) { inside = 1; let r; try { r = half(); } finally { inside = 0; } st.short = !st.short; if (name === 'write' && st.short && r > 0) return r; throw err('ENOSPC', f); }
   inside = 1; try { return full(); } finally { inside = 0; }
 }

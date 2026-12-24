@@ -143,17 +143,12 @@
       // whose prospects: the address says, else (stock watch, news) what was picked under Show the last time
       var tab = q.tab || 'stock', keep = tab === 'stock' || tab === 'news' ? U.store.get('radarShow', '') : '', w = REF[q.w] ? q.w : '7';
       var scope = q.scope !== undefined ? q.scope : q.team || (showOk(keep) && (keep !== 'mine' || me) ? keep : '');
-      var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
-      var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
-      var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
+      var rows = V.rows, own = rows.filter(function (r) { return r.x.owned; }).length;
+      var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: ' + own + ' rostered (MNR) and ' + (rows.length - own) + ' unowned (22 or under, or a ' + DP.yr(0) + ' NHL draft pick Fantrax hasn\'t added yet). ' +
         'Scored again every night from this season\'s games in every league.' +
         (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
-      if (tab !== 'watch') h += '<div class="stats">' + DP.statTile('Prospects tracked', String(rows.length), rows.filter(function (r) { return r.x.owned; }).length + ' rostered · ' + rows.filter(function (r) { return !r.x.owned; }).length + ' unowned') +
-        DP.statTile('In the NHL right now', R ? String(rows.filter(function (r) { return r.nhlNow; }).length) : '–', 'played there in the last 14 days, not sent down since') +
-        DP.statTile('Moved 10+ spots this week', R ? String(rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dr) >= 10 && r.rank <= 200; }).length) : '–', 'inside the top 200') +
-        DP.statTile('Headlines this week', R ? String(n7) : '–', R ? okSrc + ' of ' + R.sources.length + ' sources read' : 'not built yet') + '</div>';
       var nw = DP.watch ? Object.keys(DP.watch.all()).length : 0, TB = [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire']];
       TB.splice(nw ? 1 : 3, 0, ['watch', 'Watchlist' + (nw ? ' (' + nw + ')' : '')]);   // with somebody on it, second: a phone cut it off at the end
       h += '<div class="tabs" role="tablist">' + TB.map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
@@ -191,7 +186,7 @@
       var d = r.d[w], lg = split(r, d).nhl > 0 ? 'NHL' : (r.lines.filter(function (l) { return l[0] !== 'NHL'; })[0] || [])[0], f = E.nhleFactor(lg);
       return { r: r, lg: lg, pace: f === null || f === undefined ? null : d.s / d.g * f * 82 };
     }).filter(function (x) { return x.pace !== null; }).sort(function (a, b) { return b.pace - a.pace; }).slice(0, 8);
-    h += '<div class="card"><h2>Hot hands</h2><div class="hint">Best scoring pace over the window, translated to NHL points per 82 (NHLe) so leagues compare. Skaters with 3+ games in one league. Small samples: a pace, not a projection.</div>' +
+    h += '<div class="card"' + (hot.length ? ' data-fold="' + esc('Best scoring pace: ' + hot.slice(0, 3).map(function (x) { return x.r.p.n; }).join(', ')) + '"' : '') + '><h2>Hot hands</h2><div class="hint">Best scoring pace over the window, translated to NHL points per 82 (NHLe) so leagues compare. Skaters with 3+ games in one league. Small samples: a pace, not a projection.</div>' +
       (hot.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="num" title="NHL-equivalent points per 82 games over the window">NHLe pace</th><th>Owner</th><th>League</th><th class="num">GP</th><th class="num">P</th></tr></thead><tbody>' +
         hot.map(function (x, i) { var d = x.r.d[w]; return '<tr class="' + (x.r.p.gm === me && me ? 'mine' : '') + ui.xm(i, 5) + '"><td class="cw-s">' + nameHtml(x.r) + '</td><td class="num"><b>' + Math.round(x.pace) + '</b></td><td>' + ownerHtml(x.r) + '</td><td>' + esc(x.lg) + '</td><td class="num">' + d.g + '</td><td class="num">' + d.s + '</td></tr>'; }).join('') + '</tbody></table></div>' + ui.xmore(hot.length, 5) : '<p class="muted small">No one qualifies in this window.</p>') + '</div>';
     var un = V.rows.filter(function (r) { return inScope(r, 'fa'); }).slice(0, 8), ny = V.rows.filter(function (r) { return !r.x.owned && !r.x.inPool; }).slice(0, 5);
@@ -201,7 +196,7 @@
       '</tbody></table></div>' + ui.xmore(un.length, 5) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: 'fa' }) + '">All free-agent prospects →</a></p>' +
       (ny.length ? '<p class="small u-mb0" id="rd-ny"><b>Not in Fantrax yet</b>, so nobody can add them (' + DP.yr(0) + ' NHL draft picks, names for the next rookie draft): ' + ny.map(function (r) { return nameHtml(r, 1) + ' <span class="faint">#' + r.rank + '</span>'; }).join(', ') + '. <a href="' + U.hash('radar', null, { tab: 'rank', scope: 'un' }) + '">All unowned →</a></p>' : '') + '</div>';
     var latest = wire(rows).slice(0, 8);
-    h += '<div class="card span2"><h2>Latest headlines</h2>' + (latest.length ? '<ul class="list-plain">' + latest.map(function (g, i) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(i, 4)); }).join('') + '</ul>' + ui.xmore(latest.length, 4) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'news', scope: scope }) + '">News wire →</a></p>' : '<p class="muted small">No headlines for this group in the last 45 days.</p>') + '</div></div>';
+    h += '<div class="card span2"' + (latest.length ? ' data-fold="' + esc('The newest: ' + U.uniq([].concat.apply([], latest.map(function (g) { return g.rows.map(function (r) { return r.p.n; }); }))).slice(0, 3).join(', ')) + '"' : '') + '><h2>Latest headlines</h2>' + (latest.length ? '<ul class="list-plain">' + latest.map(function (g, i) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(i, 4)); }).join('') + '</ul>' + ui.xmore(latest.length, 4) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'news', scope: scope }) + '">News wire →</a></p>' : '<p class="muted small">No headlines for this group in the last 45 days.</p>') + '</div></div>';
     body.innerHTML = h;
     U.qsa('[data-w]', body).forEach(function (b) { b.addEventListener('click', function () { set({ w: b.dataset.w }); }); });
     U.qs('#rd-scope', body).addEventListener('change', function (e) { U.store.set('radarShow', e.target.value); set({ scope: e.target.value }); });

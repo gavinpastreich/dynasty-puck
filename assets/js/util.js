@@ -50,7 +50,23 @@
     return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;
   };
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
-  DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // (no chance at all while the season's auction is to come: DP.early)
+  DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // A season whose auction is still to come (E.auctionDue; y: 0 = this one, 1 = the next, once this one is over): every page
+  // leaves its odds, projected standings and power ranking out and says this instead. '' / null in a season under way
+  DP.early = function (y) { return DP.E.auctionDue(y); };
+  // t: a team's own count after it
+  DP.earlyText = function (y, t) {
+    var D = DP.early(y); if (!D) return '';
+    return 'Too early for odds or projected standings: the ' + DP.sy(D.y) + ' auction is still to come, and the ' + DP.E.teams.length + ' teams have players signed for only ' + D.have + ' of their ' + D.need + ' starting places' + (t && D.by[t] !== undefined ? ' (' + U.teamName(t) + ': ' + D.by[t] + ' of ' + D.one + ')' : '') + '.';
+  };
+  // the tile in the place of "Projected finish" and "Playoff odds"
+  DP.earlyTile = function (t) { var D = DP.early(0); return DP.statTile('Starters signed', D.by[t] + ' of ' + D.one, 'odds and projected standings come after the auction'); };
+  // over matchups, lineups and category ranks, which are shown and go by what is signed; what: the word for what changes
+  DP.earlyNote = function (what) {
+    var D = DP.early(0); return D ? '<div class="callout">This goes by the players signed so far, for ' + D.have + ' of the league\'s ' + D.need + ' starting places. The ' + DP.sy(0) + ' auction is still to come and changes every ' + what + '.</div>' : '';
+  };
+  DP.earlyHtml = function (y, t) { var x = DP.earlyText(y, t); return x && '<div class="callout">' + U.esc(x) + '</div>'; };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
   // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give
@@ -94,8 +110,7 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
-    var job = { m: U.page, alive: alive }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
-    jobs.push(job);
+    var over = U.hold(alive);
     (function step() {
       if (alive && !alive()) return over();
       var t0 = Date.now();
@@ -106,7 +121,9 @@
   };
   // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one
   // to keep for Back. (Work for something that has gone from the page stops at its next turn: it doesn't count)
-  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
+  // U.hold: the page is waiting for something, until what it gives back is called
+  var jobs = []; U.hold = function (alive) { var job = { m: U.page, alive: alive }; jobs.push(job); return function () { jobs = jobs.filter(function (x) { return x !== job; }); }; };
+  U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
@@ -166,11 +183,15 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
-  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
-  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  // a player's age today, from his birth date: a year older on his birthday, and the same all day (Eastern time; it counted
+  // hours in years of 365.2425 days until 2026-12-23, so two pages opened minutes apart could say 25.2 and 25.3, and some
+  // birthdays came a day late). p.age is his age on Sep 16 (the models' season-start age), which read "18y" for a player who
+  // had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
   U.ageNow = function (p) {
-    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
-    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+    var b = p && p.dob && /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.dob); if (!b) return p ? p.age : null;
+    var d = new Date((DP.E ? DP.E.now() : new Date()).getTime() - 5 * 36e5), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
+    return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
   };
   // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
   var back = null;

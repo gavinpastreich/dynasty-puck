@@ -139,10 +139,12 @@
     var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
     el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
-    // a long row scrolls sideways on a phone: bring the current tab (and page) into view
-    U.qsa('.tabs1, .subtabs', el).forEach(function (row) {
-      var on = U.qs('a.on', row); if (!on || row.scrollWidth <= row.clientWidth) return;
-      row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+    // a long row scrolls sideways on a phone: bring the current tab (and page) into view. With the page's first frame: measured here,
+    // the browser had to lay the whole site out once more, for a page that was about to go
+    var rows = U.qsa('.tabs1, .subtabs', el); requestAnimationFrame(function () {
+      rows.map(function (row) {
+        var on = U.qs('a.on', row); return !on || row.scrollWidth <= row.clientWidth ? null : Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+      }).forEach(function (x, i) { if (x !== null) rows[i].scrollLeft = x; });
     });
   }
   DP.NAV = NAV;
@@ -472,6 +474,15 @@
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
+  // a row of tabs or choices wider than a phone starts at its left end: the chosen one comes into view (read once the page is painted)
+  function showChosen(main) {
+    if (vw() <= 860) setTimeout(function () {
+      U.qsa('.tabs > .on, .seg > .on', main).forEach(function (on) {
+        var row = on.parentNode, past = row.scrollLeft || row.scrollWidth <= row.clientWidth ? 0 : on.getBoundingClientRect().right - row.getBoundingClientRect().right;
+        if (past > 0) row.scrollLeft = past + 20;
+      });
+    }, 0);
+  }
   // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
   function headIcon() {
     var h = U.qs('#main .page-head h1'); if (h && current !== 'home' && !U.qs('#main .pg-star')) DP.starMark();   // (a page that drew itself again lost its star)
@@ -644,7 +655,7 @@
       if (k.focus) { try { k.focus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
       return;
     }
-    clampIntro(main); headIcon();
+    clampIntro(main); headIcon(); showChosen(main);
     DP.starMark(true);
     if (DP.newLook) DP.newLook(main, route);   // what's different, once, for somebody who knew the old menu (pages-tour.js)
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
@@ -657,7 +668,7 @@
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
-    main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page: what the short names mean</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
+    main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
     if (top) window.scrollTo(0, 0);
     if (at) goAt(at);
     if (mv && was0 && DP.sayMoved) DP.sayMoved(was0, route);

@@ -18,11 +18,13 @@ test is kept, the address is a new one.
 **B. On your own computer.** You need [Node 22 or newer](https://nodejs.org), a copy of the branch `claude/happy-lamport-cxojhx`, and Cloudflare's free `cloudflared` (no account):
 `winget install --id Cloudflare.cloudflared` on Windows, `brew install cloudflared` on a Mac. Then, in the project's folder:
 `node tools/auction-server/test-night.js`. It prints the setup link. The computer has to stay on and awake, with that window open.
+Only a look around by yourself first? Add `--no-tunnel` to that line: no `cloudflared` needed, but then nothing except this computer gets in, your phone neither.
 
 ## Set it up and invite people
 
 1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
-   at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too. Press **Create the auction**.
+   at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too. To try contract calls as well, tick **Contract calls first**;
+   everyone then makes theirs before you start. Press **Create the auction**.
 2. In the box that opens, press **Copy a message for the group chat** and send it, with the time you'll start. It has the link, the three steps to
    get in, a link to the quick guide and every team's password. A picture to go before it: `docs/TEST_NIGHT_FOR_THE_CHAT.png`.
    And for whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4), a short film without sound of a manager signing in, bidding, setting a
@@ -51,9 +53,9 @@ is at the top of every auction page; the reports come to your Commissioner page 
 | take back a bid | **Undo last bid**, next to the player |
 | fix a wrong winner or price | **Correct the sale**, under Sales |
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
-| help someone who lost their password | **New password**, next to the team. Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
+| help someone who lost their password | **New password**, next to the team (under Teams). Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
 | end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. You can also set a time for it ("At a set time"), and it happens without you. |
-| do it again | **Start the test over**: every player and budget is back, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
+| do it again | **Start the test over**: every player and budget is back, contract calls are open again, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
 
 With teams taking turns, a team that doesn't put a player up within 2 minutes loses that turn. A player in its **Nomination queue** can go up by himself instead.
 Somebody who signs in to a team the computer was playing takes it over as it stands.
@@ -69,10 +71,12 @@ The real auction isn't this one started over: it's set up new, on a server that 
 
 ## Good to know
 
-- **The address changes each time you start it.** Send the new link; the passwords stay the same.
+- **The computer restarted, or the window got closed?** Start it again with the same line (way A: open the codespace again). The test goes on where it was: after
+  more than a minute away it's **paused**, so tell everyone, then press **Resume**. If the time it should open by itself went by meanwhile, it opens as soon as it's back.
+- **The address changes each time you start it.** Send everyone the new link, and open it yourself too: the passwords stay the same, yours is in the file you saved.
 - The room may say **Connected (checking every few seconds)** instead of **Live** (on a phone, just a green dot). These free addresses hold live updates back, so bids show up to four seconds
   late. Nothing else is different.
 - **Not tried yet**: a real `trycloudflare.com` address (that's why you go first, alone), and the sounds on an iPhone or an Android phone. Try those with the phone on
   silent and off it, and after locking it for a minute.
 - Alerts with the room closed work in a test too (**Alerts**, "Turn on", then "Send a test"). On an iPhone the site has to be on the Home Screen first; the room says how.
-- The quick guide in the message is about the real auction: longer clocks, and a part on contract calls, which a test skips.
+- The quick guide in the message is about the real auction: longer clocks, and a part on contract calls, which a test skips unless you ticked **Contract calls first**.

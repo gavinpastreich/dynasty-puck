@@ -88,10 +88,13 @@ async function testAuction() {
   await until(() => heard.length, 5000);
   // start over
   ok((await act(cm, { type: 'cm.settings', patch: { extSecs: 30 } })).ok, 'a setting changed during the test');
+  const L1 = Date.now() + 5 * 36e5; ok((await act(cm, { type: 'cm.lastat', to: L1, end: 0 })).ok, 'and a time for the last players');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
   const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
   v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
+  ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
+  ok((await act(cm, { type: 'cm.lastat', off: 1 })).ok && (await call('POST', '/api/test-reset', cm, {})).ok && !(await view(cm)).lastAt, 'taken back, it doesn\'t return with the next start'); v = await view(aa);
   ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
   ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
   ok(!!await until(() => heard.some((x) => x.created === v.created && x.log.includes('start')), 5000), 'a room open all along hears the new auction\'s news line by line'); ctl.abort();
@@ -144,7 +147,8 @@ async function starter() {
   ok(!!await until(() => /Nobody has had the room open/.test(p.out), 9000), 'nobody in the room for long: it says so once'); const q0 = p.out.length; await new Promise((r) => setTimeout(r, 3600)); ok(p.out.length === q0, '... and then writes nothing');
   const sid = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token; await call('POST', '/api/since', sid, { v: 0 }); ok(!!sid && !!await until(() => /running, .* 1 rooms? open/.test(p.out.slice(q0)), 6000), '... until somebody opens it again');
   const two = go(['--cloudflared', cf]); await new Promise((r) => two.once('exit', r)); ok(/already running on port/.test(two.out), 'a second one on the same port says so');
+  for (const type of ['cm.start', 'cm.pause']) await call('POST', '/api/act', su.token, { a: { type } });   // (as after an outage of more than a minute)
   p.kill('SIGINT'); await new Promise((r) => p.once('exit', r)); ok(/The test is kept/.test(p.out) && !await fetch('http://127.0.0.1:' + port + '/api/hello').then(() => 1, () => 0), 'Ctrl+C stops the server too');
-  const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
+  const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); ok(/is still here \(paused: .*press Resume/.test(l2 || ''), '... and a paused one says to press Resume'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
 }
 Promise.all([testAuction(), realAuction(), starter()]).catch((e) => { fail++; console.log('FAIL', e.stack); }).then(() => { console.log((fail ? '❌' : '✅') + ' auction test night: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });

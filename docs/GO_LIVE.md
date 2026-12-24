@@ -92,10 +92,12 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **A new menu**: about 50 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** ([four changes to the model](wip/model-changes.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
+- **Player values move a little** ([changes to the model](wip/model-changes.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
   on average, more than 2 for 33 of 622 owned players. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+7), Jamie Drysdale (+6). Down
-  most: Porter Martone (-9), Victor Eklund, Jesper Wallstedt and Jake Oettinger (-4 each). Playoff and title odds move by 4 points at most. Measured on December 23, both
+  most: Porter Martone (-9), Victor Eklund, Jesper Wallstedt and Jake Oettinger (-4 each). Measured on December 23, both
   versions built from the same night's data.
+- **Playoff and title odds are a little less sure**, the fifth change to the model: on the same night's data Wags8210's playoff odds go from 35% to 42%, Kalamazoo
+  Kangaroo's from 90% to 88%, everybody else's by 3 points at most. The title favorites give up as many as 3 points (South Philly Gravy 19% to 16%).
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 

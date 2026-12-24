@@ -94,6 +94,7 @@
         var box = U.qs('#fa-ctx', el), c = E.contention()[me], ch = sim.filter(function (r) { return r.t === me; })[0].champ, S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
         if (E.seasonOver()) { box.innerHTML = ''; return; }
         if (S && S.out) { box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' ' + esc(S.text) + ': a pickup now is only worth what he brings in later seasons.</div>'; return; }
+        if (DP.early(0)) { box.innerHTML = DP.earlyHtml(0, me); return; }
         // in the playoffs a pickup counts from the next round on, if the team gets there
         if (S && S.made && !S.champ) { var nx = E.lockWeek(); box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' is still in the playoffs (' + DP.poPct(ch, 1) + ' title odds). ' + (nx === null ? 'No lineup locks are left, so a pickup now is for later seasons.' : 'A pickup now can play from ' + esc(U.wk(E.weeks[nx], 'in')) + ' on' + (E.weeks[nx].po > 1 && !E.poWeeks()[nx - 1] ? ', if you go through' : '') + '.') + '</div>'; return; }
         box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so use your pickups.</div>'

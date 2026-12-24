@@ -67,6 +67,7 @@ function setupDoc() {
 
 (async function main() {
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
   ok(!!key, 'the setup key is printed at the first start');
   let h = await call('GET', '/api/hello');
@@ -351,7 +352,7 @@ function setupDoc() {
   ok(np.ok && np.password && np.signedOut >= 1, 'commissioner gives nbracken a new password (' + np.signedOut + ' device signed out)');
   const old401 = await call('GET', '/api/state', tok.nbracken);
   ok(old401.status === 401, 'nbracken\'s old sign-in ended');
-  ok(/new password for your team/.test(old401.err || ''), 'the signed-out device is told why (' + old401.err + ')');
+  ok(/new password for your team\. Sign in again with the new password the commissioner sends you/.test(old401.err || ''), 'the signed-out device is told why, and that the old password is no good ('  + old401.err + ')');
   // locked out after wrong guesses, then a new password from the commissioner: it works at once
   let lk = null;
   for (let i = 0; i < 9; i++) lk = await call('POST', '/api/login', null, { team: 'T13', password: 'guess' + i });
@@ -392,6 +393,13 @@ function setupDoc() {
   const kept = await call('POST', '/api/act', tok.ROO, sentB); ok(kept.ok && (await call('GET', '/api/log?after=0', CM)).log.filter((e) => e.x === 'in the backup').length === 1, 'a move the backup has is still answered ok, once');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after the restore');
   ok((await call('POST', '/api/restore', CM, { file: '../access.json' })).status === 400, 'restore only takes a backup by its name');
+  {   // the last 300 backups are kept: none goes before that, then the oldest do
+    const B = path.join(DIR, 'backups'), all = () => fs.readdirSync(B).filter((x) => /^auction-/.test(x)).sort(), own = all(), old = (n) => 'auction-2020-01-01T00-00-00-' + String(n).padStart(3, '0') + 'Z-v1.json', put = (a0, b0) => { for (let i = a0; i < b0; i++) fs.writeFileSync(path.join(B, old(i)), '{}'); };
+    put(0, 200); await call('POST', '/api/backup-now', CM); const n1 = all().filter((x) => /2020/.test(x)).length;
+    put(200, 320); await call('POST', '/api/backup-now', CM); const now = all();
+    ok(n1 === 200 && now.length === 300 && own.every((x) => now.indexOf(x) >= 0) && now.indexOf(old(319)) >= 0 && now.indexOf(old(0)) < 0, 'the last 300 backups are kept, the oldest go first (' + n1 + ' of 200 old ones there, then ' + now.length + ' in all)');
+    now.filter((x) => /2020/.test(x)).forEach((x) => fs.unlinkSync(path.join(B, x)));
+  }
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
   ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out (running or over: they stay private)');
 

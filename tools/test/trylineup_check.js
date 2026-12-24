@@ -30,7 +30,7 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   const go = async (q) => { await K.go(page, 'matchup?view=try' + (q || ''), 20000); await done(); };
   const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('dp_trylu') || 'null'));
   const clear = () => page.evaluate(() => { DP.U.store.del('trylu'); DP.U.store.del('mycats'); });
-  const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   // what the page says: the two numbers, what they were, the categories, the chips, who starts
   const read = () => page.evaluate(() => {
     const t = (s) => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(), rows = [...document.querySelectorAll('#tl-cats tbody tr')].map((r) => [...r.cells].map((c) => c.textContent.trim())), ch = rows[0].length > 4;

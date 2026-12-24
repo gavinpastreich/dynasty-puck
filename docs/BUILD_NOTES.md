@@ -42,7 +42,7 @@
   [Backtests with more than our 84 matchups](#backtests-with-more-than-our-84-matchups-2026-12-23)
 - **[5. Week odds, season simulation and playoffs](#5-week-odds-season-simulation-and-playoffs)**
   [Stakes, odds history, scorecard and the precomputed season sim](#stakes-odds-history-scorecard-and-the-precomputed-season-sim-2026-11-20) · [Weekly matchup calibration](#weekly-matchup-calibration-2026-12-12) ·
-  [Mid-week odds](#mid-week-odds-2026-12-12) · [Season totals, odds after a result, projected records](#season-totals-odds-after-a-result-projected-records-2026-12-23) ·
+  [Mid-week odds](#mid-week-odds-2026-12-12) · [No odds before the auction](#no-odds-before-the-auction-2026-12-23) · [Season totals, odds after a result, projected records](#season-totals-odds-after-a-result-projected-records-2026-12-23) ·
   [Shutouts are counts, and an MNR graduate can be released](#shutouts-are-counts-and-an-mnr-graduate-can-be-released-2026-12-23)
 - **[6. Prospects, the draft and World Juniors](#6-prospects-the-draft-and-world-juniors)**
   [Prospect model](#prospect-model-2026-11-10) · [Prospect Radar](#prospect-radar-2026-11-10) · [Draft Center and Mock Draft](#draft-center-and-mock-draft-2026-11-14) ·
@@ -597,6 +597,15 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
   Since later that day one floor for every page (`E.upFloor`: the lineup check, the lineup to beat the opponent, the Pickup
   Planner), with room or without: 0.05, or 0.1 (`E.DROP_WORTH`, set by hand) for each player who has to be dropped.
+  Then per change, not for all of them as one (`E.earned`): each start or call-up has to bring that in with the others in
+  place, or it is left out, the one furthest from its floor first; players who only pay together stay together. A call-up is
+  measured against everybody in an Active or Bench slot, a bench player against the starters he replaces; for a place nobody
+  healthy holds he only has to be better than nobody. (Week 14 before: "start Crouse, Hanifin and Hyman", Crouse -0.01.) `E.toSet` picks the
+  lineup, tuned to this week's opponent, for the lineup check, the alerts and the Weekly Matchup alike; they each had their
+  own, and named different players for 2 of 28 team-weeks on Dec 23 and 4 of 28 at the deadline. The Pickup Planner (and its
+  way into Try a lineup) starts from it too since that evening: it had kept a choice of its own, "5.5 expected cats now"
+  where the Team Hub said 5.57. A free agent's gain is that lineup against the one `E.toSet` picks with him on the roster;
+  when that one doesn't start him or gets no more, the lineup stays as it was and he adds 0.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
@@ -1363,6 +1372,24 @@ after each day against the final result (70 matchups, 413 mid-week points).
   above are within that noise, so no extra tempering. By category only Blk (1.43, 1.11-1.83) and 2G+A (1.29,
   1.04-1.65) sit clear of 1; with 15 categories one or two at that level is about what chance gives. Recheck when
   more weeks are in: calib_days.js prints these slopes and ranges at the end.
+
+## No odds before the auction (2026-12-23)
+
+- With last season's deals run out, September's rosters have 10 to 17 of 20 starting places signed, and the season sim read
+  that as strength: on a made-up September 10 (tools/test/newseason_kit.js, today's contracts) four teams were above 99% to make
+  the playoffs, and one with 17 places filled was a 50% title favorite. The same in the summer for next season's title share
+  (a 65% favorite in July).
+- `E.auctionDue(y)` in engine.js says whether a season's auction is still to come: y = 0, this season, only until its first
+  lineups lock; y = 1, the next, only once this one is over. It counts the league's starting places (12F/6D/2G a team) with a
+  salary signed for that season, MNR players left out, and the auction is to come while that is under `E.AUCTION_FULL` (90%).
+  On 2026-12-23 no team had fewer than 19 of 20; for next season the league stood at 162 of 280.
+- Pages ask `DP.early(y)` (util.js) and say one of its sentences instead: `DP.earlyText`/`earlyHtml` where odds, projected standings
+  or a status would be, `DP.earlyNote` over what is still shown (matchups, category ranks, pickups), `DP.earlyTile` in the
+  tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
+  their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
+- The nightly history (tools/value_history.js) keeps no odds for those nights either, or October's odds chart and "30 days ago" would
+  start from them.
+- A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
 
@@ -2632,10 +2659,14 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   functions. In step.js such a prospect's id is `radar:<key>` or `draft:<key>`. Watch lists of later drafts (links with `&y=`) go to the report. Test: `quick_check.js pros`.
 - **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
   that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
+  iOS 15 doesn't know `clip`: the same two are `overflow: hidden` in the block "Phones without overflow: clip". Which element makes a page too wide, and
+  what would cure it, is worked out by `tooWide()` in tools/test/page_kit.js (monkey_check.js and oldphone_check.js print it).
 - **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
   somebody opens is kept in `dp_folds` (page and heading without its badges and small print, or the card's id; the last 40), so a card opened on one player's page is open on the next one's. A card
   that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
-  should be the card's answer where there is one. Test: `folds_check.js`.
+  should be the card's answer where there is one. Test: `folds_check.js`. Before adding a card, a tile or a paragraph to a page: `docs/STAGING_REVIEW.md`
+  "Inside the pages" says what was taken out and why. Closed on a phone is whatever isn't the page's own question; a row of tiles that only counts the
+  lists under it isn't worth its place; how something is worked out goes behind a `details.fine` line; a table with something under it starts short (`phPage`).
 - **assets/js/deals.js**: trades somebody keeps on the Trade Machine (plan 19.1), in `dp_deals` on this device only: the address's own `t` and `a`, who
   had each piece, the day and what it was worth to the team then. `DP.deals.now(x)` says what is still to be made of it and what has happened since;
   `DP.deals.news(team)` gives the to-do list its line when one can't be made any more. Worth is `E.tradeUse` under the model lens, worked out one deal
@@ -2857,7 +2888,7 @@ browser's storage), after that on the tab last used.
   weeks, or the champion, is never replaced by one that doesn't.
 - What is in it: the review's own cards as rows (`pack()`: players as id + name, teams as code + name, week links as words, "4.3 now"
   as "4.3 at the end"), all 14 team years, names / colors / letters as they were, table, playoff teams, champion, final, and each
-  category's best week. 43 KB for a whole season, built in half a second without a browser.
+  category's best week; and the auction price line (`auction`), which the next season's prices go by until its own auction is on file. 43 KB for a whole season, built in half a second without a browser.
 - `data/seasons.js` = a few lines per season (loaded by the Record Book's "Past seasons" view); `data/seasons/<season>.js` = the
   cards (loaded when a season is opened, `DP.bookView`). `DP.meta.past` (build_data.py, from the file names) says whether there is a
   season to show, so nothing is asked for that isn't there. The data gate has them as their own group.
@@ -3483,6 +3514,7 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - At a set time: move `cm.lastat {to: ms, end}`, changed by sending it again, taken back with `{off: 1}`; before the start too. State `S.lastAt = {at, end, told}`, in the view
   `lastAt: {at, end}`, absent when none is set. `A.tick` does it (sales up to that moment first, then the call, then turns and queues) and logs `{k: 'last', auto: 1}` with the set time as
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
+  The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 # 13. Tests and tools
@@ -3612,6 +3644,10 @@ What they found, fixed at the cause:
 - `node tools/test/mutate.js engine|auction` plants one small bug at a time in a copy of `engine.js` or `auction-core.js` (a `<` for a `<=`, a dropped
   term, the next season's index, a missing roster test), runs the quick node checks and lists the bugs every one of them let through. By hand, not in
   `all.js`: 1 to 30 seconds a bug. After a bigger change in either file: `--fn='^E\.theFunction$' --n=0` tries every bug it can think of there.
+- `mutate.js server|alerts` does the same to the auction server (`server.js`, `alerts.js`): each try starts real servers, so 10 seconds to 4 minutes a bug.
+  Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
+  in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
+  what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
@@ -3662,7 +3698,8 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   defensemen. It is now the top N plus the best max(10, N/4) defensemen and goalies, said in the table's hint.
 - **Opponent Scouting start/sit.** It compared the tuned lineup against the best lineup for the whole league, so it could
   tell an owner to start a player already in their set lineup. It now compares against the lineup as set in Fantrax (the
-  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league.
+  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league. (Since
+  2026-12-23 both are the same lineup, `E.toSet`.)
 - Also: graduated MNR players are counted with the projected ones in the ELC notes (Team Hub, Prospects); Needs never
   shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
   players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the
@@ -4512,6 +4549,36 @@ what the team records x what its opponents record against it x the arena).
   2G+A +0.002, SOG +0.001, Blk -0.001, GAA -0.001. A back-to-back moves a player's week by about 2%, under the
   noise of 70 matchups. Left out, like home ice ("Home ice and arena counting").
 
+## How sure the season odds are (2026-12-24, staging)
+`E.SEASON_NOISE` (engine.js) is how far a team can be from its projection for the rest of the season: each simulated season draws one push
+per team that lasts. **0.06, was 0.035.** The Season Sim's played-out season (fx-season.js) and the "medium" of "Run it again" read the same
+setting. A single week's odds (`E.simWeek`, `DP.weekSim`) have never used it and don't move. Playoff, title and draft-pick odds do.
+
+- **Our 12 weeks** (`season_sure.py`: every lock's rosters with today's model against every later week). A week's luck runs 1.3x the
+  simulation's variance and the lasting part fits a noise of 0.105 (90% 0.060-0.175); without any one team 0.065-0.125, so two teams (one far
+  over its projection, one far under) carry much of it. Between a lock and a week's own lock a team's expected points move 0.6 a week two weeks
+  ahead and 1.2 eight weeks ahead, about half of it rosters.
+- **Practice leagues** (`practice_leagues.py`, 120 leagues, five past seasons and this one). Without roster moves 0.035 is best and
+  0.06 is worse (that was the first test, and why it stayed at 0.035 on December 23). But rosters do change. With swaps set so that expected points move as much as
+  they did in our league (3.5 a week, up to the trade deadline; not fitted on the odds), 0.06 is best, whichever season is held out:
+
+| 0.06 against 0.035 (90% range, below 0 is better) | Log loss | Brier |
+|---|---|---|
+| Practice: who finishes ahead of whom, 6 of 6 seasons better | -0.0087 (-0.0126 to -0.0051) | -0.0013 (-0.0020 to -0.0006) |
+| Practice: a top-8 place, 4 of 6 seasons better | -0.0101 (-0.0177 to -0.0034) | -0.0015 (-0.0030 to -0.0002) |
+| Practice: each later week's matchups | -0.0016 (-0.0023 to -0.0008) | -0.0005 (-0.0008 to -0.0002) |
+| Our weeks (not used to choose): who finishes ahead of whom | -0.037 (-0.070 to -0.008) | -0.0063 (-0.0116 to -0.0007) |
+| Our weeks: a top-8 place after week 12 | -0.024 (-0.064 to +0.013) | -0.0075 (-0.018 to +0.002) |
+| Our weeks: each later week's matchups | +0.001 (-0.005 to +0.006) | 0.000 (-0.002 to +0.002) |
+
+- What came true in practice when the odds of a top-8 place said 12 / 30 / 50 / 70 / 88 / 99%: with 0.035 19 / 34 / 50 / 68 / 84 / 97%, with 0.06
+  15 / 29 / 48 / 71 / 88 / 98%. Finishes inside the simulation's middle 80%: 72% and 82%.
+- **A size that follows the weeks left: no.** The fitted size hardly moves (0.062 before week 1, 0.055 after week 12, 0.047 after week 20: what is known
+  better by then is made up for by what can still change), and a size per number of weeks played did no better on held-out seasons (-0.0086 against
+  -0.0087; top-8 place -0.0070 against -0.0089).
+- Our own weeks alone would ask for 0.10. On practice leagues that is worse than 0.06, and it rests on 14 teams. Look again when the regular season
+  is over: steps at the top of `season_sure.py`, about 15 minutes.
+
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
@@ -4565,34 +4632,26 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
 - Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
 - The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
   the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
+- **A contract sheet without the auction** (2026-12-24). A new season's sheet with no contract won at that summer's auction (`auction_deals()`: BID, a team, signed in the
+  season's first year, as the price model counts) stops the build; when 95% of its rows are the season before's it is named as that sheet saved again. With 1 to 27 the
+  build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
+  half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
+  line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
+- **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
+  goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
+  summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
+  `E.auction.none` is set, `E.auctionPrice()` returns null and the pages say there are no price estimates yet.
 - Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
-
-## How sure the season odds are (2026-12-24, staging)
-`E.SEASON_NOISE` (engine.js) is how far a team can be from its projection for the rest of the season: each simulated season draws one push
-per team that lasts. **0.06, was 0.035.** The Season Sim's played-out season (fx-season.js) and the "medium" of "Run it again" read the same
-setting. A single week's odds (`E.simWeek`, `DP.weekSim`) have never used it and don't move. Playoff, title and draft-pick odds do.
-
-- **Our 12 weeks** (`season_sure.py`: every lock's rosters with today's model against every later week). A week's luck runs 1.3x the
-  simulation's variance and the lasting part fits a noise of 0.105 (90% 0.060-0.175); without any one team 0.065-0.125, so two teams (one far
-  over its projection, one far under) carry much of it. Between a lock and a week's own lock a team's expected points move 0.6 a week two weeks
-  ahead and 1.2 eight weeks ahead, about half of it rosters.
-- **Practice leagues** (`practice_leagues.py`, 120 leagues, five past seasons and this one). Without roster moves 0.035 is best and
-  0.06 is worse (that was the first test, and why it stayed at 0.035 on December 23). But rosters do change. With swaps set so that expected points move as much as
-  they did in our league (3.5 a week, up to the trade deadline; not fitted on the odds), 0.06 is best, whichever season is held out:
-
-| 0.06 against 0.035 (90% range, below 0 is better) | Log loss | Brier |
-|---|---|---|
-| Practice: who finishes ahead of whom, 6 of 6 seasons better | -0.0087 (-0.0126 to -0.0051) | -0.0013 (-0.0020 to -0.0006) |
-| Practice: a top-8 place, 4 of 6 seasons better | -0.0101 (-0.0177 to -0.0034) | -0.0015 (-0.0030 to -0.0002) |
-| Practice: each later week's matchups | -0.0016 (-0.0023 to -0.0008) | -0.0005 (-0.0008 to -0.0002) |
-| Our weeks (not used to choose): who finishes ahead of whom | -0.037 (-0.070 to -0.008) | -0.0063 (-0.0116 to -0.0007) |
-| Our weeks: a top-8 place after week 12 | -0.024 (-0.064 to +0.013) | -0.0075 (-0.018 to +0.002) |
-| Our weeks: each later week's matchups | +0.001 (-0.005 to +0.006) | 0.000 (-0.002 to +0.002) |
-
-- What came true in practice when the odds of a top-8 place said 12 / 30 / 50 / 70 / 88 / 99%: with 0.035 19 / 34 / 50 / 68 / 84 / 97%, with 0.06
-  15 / 29 / 48 / 71 / 88 / 98%. Finishes inside the simulation's middle 80%: 72% and 82%.
-- **A size that follows the weeks left: no.** The fitted size hardly moves (0.062 before week 1, 0.055 after week 12, 0.047 after week 20: what is known
-  better by then is made up for by what can still change), and a size per number of weeks played did no better on held-out seasons (-0.0086 against
-  -0.0087; top-8 place -0.0070 against -0.0089).
-- Our own weeks alone would ask for 0.10. On practice leagues that is worse than 0.06, and it rests on 14 teams. Look again when the regular season
-  is over: steps at the top of `season_sure.py`, about 15 minutes.
+- Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
+  same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.
+  If one table comes out empty or broken, none is written. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
+  gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
+  open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
+  Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
+- Auction, money for one of two maxes (2026-12-24): `settings.outbid`. 'same' (the default): after a bid, the player just bid on settles before the others
+  (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
+  'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
+  bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.
+- Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
+  other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
+  `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).

@@ -26,14 +26,15 @@
       };
     };
     var A = side(a), B = side(b), Y = E.YEARS, pa = DP.poStatus && DP.poStatus(a), pb = pa && DP.poStatus(b), done = !!(pa && pb);   // done: the regular season is over
+    var early = DP.early(0);   // this season's auction is to come: no odds
     var champ = function (t) { return sim ? sim.filter(function (r) { return r.t === t; })[0].champ : C[t].champ; };
     var rows = [
       { g: 'This season' },
       act && act.done ? { l: 'Category record', a: A.rec ? (A.rec.W + A.rec.T / 2) / Math.max(1, A.rec.W + A.rec.L + A.rec.T) : null, b: B.rec ? (B.rec.W + B.rec.T / 2) / Math.max(1, B.rec.W + B.rec.L + B.rec.T) : null, better: 'hi',
         f: function (v, X) { return X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' <span class="faint">' + U.ord(X.place) + '</span>' : '–'; } } : null,
-      done ? { l: 'Final standing', a: pa.seed, b: pb.seed, better: 'lo', f: function (v) { return U.ord(v); } } : { l: 'Projected finish', a: A.s.exp.rank, b: B.s.exp.rank, better: 'lo', f: function (v, X) { return U.ord(v) + ' <span class="faint">' + U.fmt(X.s.exp.pct * 100, 1) + '%</span>'; } },
-      done ? { l: 'Playoffs', a: +pa.made, b: +pb.made, better: 'hi', f: function (v, X) { return (X === A ? pa : pb).short; } } : { l: 'Playoff odds', a: A.c.po, b: B.c.po, better: 'hi', f: function (v) { return DP.poPct(v, 0); } },
-      { l: 'Title odds', a: champ(a), b: champ(b), better: 'hi', f: function (v) { return DP.poPct(v, 1); } },
+      early ? null : done ? { l: 'Final standing', a: pa.seed, b: pb.seed, better: 'lo', f: function (v) { return U.ord(v); } } : { l: 'Projected finish', a: A.s.exp.rank, b: B.s.exp.rank, better: 'lo', f: function (v, X) { return U.ord(v) + ' <span class="faint">' + U.fmt(X.s.exp.pct * 100, 1) + '%</span>'; } },
+      early ? null : done ? { l: 'Playoffs', a: +pa.made, b: +pb.made, better: 'hi', f: function (v, X) { return (X === A ? pa : pb).short; } } : { l: 'Playoff odds', a: A.c.po, b: B.c.po, better: 'hi', f: function (v) { return DP.poPct(v, 0); } },
+      early ? null : { l: 'Title odds', a: champ(a), b: champ(b), better: 'hi', f: function (v) { return DP.poPct(v, 1); } },
       { l: 'Starters\' ' + Y[0] + ' WAR', a: A.s.war, b: B.s.war, better: 'hi', f: function (v) { return U.fmt(v, 1); } },
       { l: 'Dynasty power rank', a: A.s.prank, b: B.s.prank, better: 'lo', f: function (v) { return U.ord(v); } },
       { g: 'Dynasty' },
@@ -121,7 +122,7 @@
     // the tale
     h += '<div class="u-mt grid g2"><div class="card tp-card"><h2>Side by side</h2><div class="hint">The highlighted side is better on that line (age, roster size and next season\'s commitments have no better side). The edge count above adds them up.</div><div class="tp-rows">' + D.rows.map(function (r) {
       if (r.g) return '<div class="tp-g">' + esc(r.g) + '</div>';
-      return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l) + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
+      return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l).replace(/\d{4}-\d\d/, '<span class="nw">$&</span>') + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
     }).join('') + '</div></div>';
     // categories
     var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];

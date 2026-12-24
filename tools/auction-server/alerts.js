@@ -10,7 +10,8 @@
      turn   its turn to nominate (turns), a nomination back (tokens), a player its nomination queue put up for it
      calls  before the auction: contract calls it hasn't made, a day before they close
      home   a player it has the hometown discount on put up by another team
-     room   the auction starts, pauses (and why), runs again, ends
+     room   the auction starts, pauses (and why), runs again, ends; the last players (called, or the time set for them,
+            moved, taken back, and once more about 15 minutes before)
 
    Web Push: the page subscribes with the browser's push service (Chrome and Android: Google; Firefox: Mozilla; Safari
    and iPhone home-screen apps: Apple) and the server sends each message encrypted for that device only (RFC 8291,
@@ -27,7 +28,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
 const DEF = { bids: true, want: true, won: true, turn: true, calls: true, home: true, room: true };
 const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
@@ -76,15 +77,15 @@ function make(o) {
   const fm = (x) => o.A.fmtM(x);
   // a time in the league's own zone (the overnight pause's): the server doesn't know each manager's
   function when(ms) {
-    const tz = ((S().settings || {}).sleep || {}).tz || 'America/New_York';
-    try { return new Date(ms).toLocaleString('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).replace(',', ''); }
+    const tz = ((S().settings || {}).sleep || {}).tz || 'America/New_York', far = Math.abs(ms - Date.now()) > 6 * 864e5 ? { month: 'short', day: 'numeric' } : {};   // (over six days off "Wed" could be either)
+    try { return new Date(ms).toLocaleString('en-US', Object.assign({ timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }, far)).replace(',', ''); }
     catch (e) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
   }
 
   // ---------------------------------------------------------------- what changed: compared with the last look
   let prev = null;
   function snap(X) {
-    return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
+    return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, lastAt: X.lastAt ? X.lastAt.at : 0, told: X.lastAt ? X.lastAt.told : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
@@ -174,13 +175,20 @@ function make(o) {
       if (q && q.on === 'late' && q.items.length) ev.push([x.t, 'turn', { k: 'late', form: 'late', ic: '📋', t: 'Nominations aren\'t by turns any more, so your queue (set for "only if my turn runs out") puts nobody up. Open the room and choose again under Nomination queue' }]);
     });
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
-    if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
+    if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' + (cur.lastAt ? '. Last players ' + when(cur.lastAt) + ': nobody new goes up after that' : '') });
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
     else if (cur.paused && !P.paused) { D.paused = pauseKey(X); save(); all(pauseItem(X)); }
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
     // (with nobody up it's over within the second: that alert says it)
     if (cur.status === 'live' && P.status === 'live' && cur.last && cur.last !== P.last && (cur.lots.size || cur.last === 1)) all({ k: 'last', ic: '🏁', t: 'Last players: nobody new goes up' + (cur.last > 1 ? ', and the auction ends when the ' + (cur.lots.size === 1 ? 'one who\'s up is' : cur.lots.size + ' who are up are') + ' sold' : ' for now') });
     else if (cur.status === 'live' && !cur.last && P.last) all({ k: 'last', ic: '🔨', t: 'Teams can put players up again' });
+    // a time set for them: told when it's set or moved, taken back, and once more shortly before (the auction's own reminder: a
+    // manager with the room closed has until then to put somebody up). One notification and one line in an email, the newest
+    else if (cur.status !== 'done' && !cur.last && P.status === cur.status) {
+      if (cur.lastAt && cur.lastAt !== P.lastAt) all({ k: 'last', form: 'lastat', to: cur.lastAt, ic: '🏁', t: 'Last players ' + when(cur.lastAt) + (P.lastAt ? ' (it was ' + when(P.lastAt) + ')' : '') + ': nobody new goes up after that' });
+      else if (cur.lastAt && cur.told && !P.told) all({ k: 'last', form: 'lastat', to: cur.lastAt, ic: '🏁', t: 'Soon: last players ' + when(cur.lastAt) + '. Put up anybody you still want before then' });
+      else if (P.lastAt && !cur.lastAt) all({ k: 'last', ic: '🔨', t: 'There\'s no set time for the last players any more: teams can go on putting players up' });
+    }
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }
   // contract calls a team hasn't made, told once in the last day before they close (again if the deadline moves later)
@@ -241,6 +249,7 @@ function make(o) {
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
     }
+    if (it.form === 'lastat') return X.lastAt && X.lastAt.at === it.to ? it : null;   // moved, taken back or come: another alert says so
     if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
     if (it.form === 'tok') return X.status === 'live' && !X.last && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
     if (it.form === 'late') { const q = o.A.queue(X, t); return X.settings.nomMode === 'tokens' && q && q.on === 'late' && q.items.length ? it : null; }   // chosen again already

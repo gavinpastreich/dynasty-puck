@@ -34,7 +34,8 @@
   }
   DP.auctionPlan = function (el, me) {
     var E = DP.E, A = E.auction, paths = me ? DP.planPaths(me) : {}, pool = auctionPool(paths), base = E.leagueSpace(1), M = me ? DP.auctionMoney(me) : null, MP = me ? DP.myPlan : null;
-    var price = function (p) { var ap = E.auctionPrice(p, 1); return { mid: Math.max(1, ap.mid), lo: Math.max(1, ap.lo), hi: Math.max(1, ap.hi) }; };
+    var none = !!A.none, by = A.y || E.Y0;   // none: no price level yet (engine.js calibrateAuction); by: the auction the prices go by
+    var price = function (p) { var ap = E.auctionPrice(p, 1); return none ? { mid: 0 } : { mid: Math.max(1, ap.mid), lo: Math.max(1, ap.lo), hi: Math.max(1, ap.hi) }; };
     var count27 = function (t) { return E.rosters[t].filter(function (p) { return typeof p.yCost[1] === 'number' && p.yStatus[1] !== 'MNR'; }).length; };
     var rosterMax = E.rosterLimit();
     var budgets = E.teams.map(function (t) {
@@ -44,9 +45,9 @@
     });
     var h = me ? DP.auctionTiles(me, M) + '<div class="card"><h2>Plan for ' + esc(U.teamName(me)) + '</h2><div id="au-mine"></div><div id="au-plan"></div></div>' : '<div class="callout">Choose your team for targets, the most you can bid and who to put up first.</div>';
     h += '<h2 class="sec u-mt">The auction as it looks today</h2><div class="stats">' + DP.statTile('League cap space', U.m(base.total, 0), DP.sy(1) + ' at $' + E.capY(1) + 'M, after modeled ELC/RFA calls') + DP.statTile('Players in the pool', pool.length, pool.filter(function (p) { return p.gm; }).length + ' coming off contracts') +
-      DP.statTile('Price level vs ' + DP.yr(0), '×' + U.fmt(A.scale27, 2), 'space ÷ supply, calibrated on the ' + DP.yr(0) + ' auction') + '</div>';
+      DP.statTile('Price level' + (none ? '' : ' vs ' + by), none ? '–' : '×' + U.fmt(A.scale27, 2), none ? 'no price estimates yet' : 'space ÷ supply, calibrated on the ' + by + ' auction') + '</div>';
     h += '<div class="card" data-fold="What each team can spend and its max bid"><h2>Budgets</h2><div class="hint">Max bid = cap space minus $' + E.RULES.minSalary + 'M for every other open spot (' + rosterMax + ' active + bench). ' + (me && Object.keys(paths).length ? 'Yours follows your calls on the roster planner; the others are' : 'Each team is') + ' at HQ\'s calls.</div><div id="au-bud"></div></div>';
-    h += '<div class="u-mt card" data-fold="' + pool.length + ' players: projected price, contract length and value"><h2>Player pool</h2><div class="hint">Everyone whose rights end next summer, and the unowned players worth more than ' + U.rule('min') + '. Projected price (middle half of outcomes) · contract length that price buys · value over the next 3 seasons · surplus at the projected price. The hometown team pays ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of its winning bid. ' + esc(E.auctionOff()) + '</div><div id="ap-pool"></div></div>';
+    h += '<div class="u-mt card" data-fold="' + pool.length + ' players' + (none ? ' and their value' : ': projected price, contract length and value') + '"><h2>Player pool</h2><div class="hint">Everyone whose rights end next summer, and the unowned players worth more than ' + U.rule('min') + '. ' + (none ? 'With their value over the next 3 seasons.' : 'Projected price (middle half of outcomes) · contract length that price buys · value over the next 3 seasons · surplus at the projected price.') + ' The hometown team pays ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of its winning bid. ' + esc(E.auctionOff()) + '</div><div id="ap-pool"></div></div>';
     h += '<div class="u-mt grid g2"><details class="card fold"><summary><h2>What a bid buys: contract lengths</h2></summary><div class="hint">The winning bid sets the length of the contract (' + DP.yr(0) + ' and ' + DP.yr(1) + ' auctions).</div>' + DP.bandsTable(1) + '</details><details class="card fold"><summary><h2>How the prices are worked out</h2></summary>' + DP.priceNote() + '</details></div>';
     el.innerHTML = h;
     ui.table(U.qs('#au-bud', el), {
@@ -83,8 +84,8 @@
     function draw() {
       var htd = {}, htdT = function (p) { return p.id in htd ? htd[p.id] : (htd[p.id] = E.htdTeam(p)); };   // asked several times per player
       var rows = pool.map(function (p) {
-        var pr = price(p), term = E.bandTerm(pr.mid, 1);
-        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me && p.r ? fitFor(me, p) : 0 };
+        var pr = price(p), term = none ? 0 : E.bandTerm(pr.mid, 1);
+        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: none ? 0 : surplusAt(p, pr.mid, term), fit: me && p.r ? fitFor(me, p) : 0 };
       });
       // why his rights end: too old for RFA rights, the model would let him go, or a deal that ends in the auction
       var why = function (p) {
@@ -93,7 +94,8 @@
         return ['deal ends', p.ct === 'FA' ? 'An FA contract ends in the auction' : 'No RFA rights at any age on this deal (the contract sheet)'];
       };
       // plan
-      if (me) {
+      if (me && none) U.qs('#au-plan', el).innerHTML = '<p class="small muted">Who fits at the right price, what your hometown players would cost and who to put up early need price estimates. ' + esc(E.auctionOff()) + '</p>';
+      else if (me) {
         var myB = budgets.find(function (b) { return b.t === me; }), open = rows;
         var on = {}; if (MP) MP.of(me).all.forEach(function (x) { on[x.id] = 1; });   // (on the plan already: in the list above)
         var targets = open.filter(function (r) { return !on[r.p.id] && r.pr.mid <= myB.max && r.sur > 0; }).sort(function (a, b) { return (b.sur + b.fit * 3) - (a.sur + a.fit * 3); }).slice(0, 8);
@@ -104,12 +106,12 @@
         var li = function (r, right, no) { return '<li>' + ui.pcell(r.p, { pos: 1, more: '~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') }) + '<span class="u-right num small" style="text-align:right">' + right + '</span>' + (MP && !no ? MP.btn(r.p.id, me) : '') + '</li>'; };
         var homeAll = open.filter(function (r) { return !on[r.p.id] && htdT(r.p) === me; }).sort(function (a, b) { return b.val - a.val; }), home = homeAll.slice(0, 8);
         U.qs('#au-plan', el).innerHTML =
-          '<h3 class="small u-mt">Who fits (good value, a fit for your lineup, within your max bid)</h3><ul class="list-plain">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
-          (home.length ? '<h3 class="small u-mt">Your hometown players (you pay ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of your winning bid' + U.htdIf(1) + ')</h3><ul class="list-plain">' + home.map(function (r) { return li(r, 'you pay<br><b>' + U.m(E.htdPrice(r.pr.mid)) + '</b>' + U.htdQ(r.p)); }).join('') + '</ul>' + (homeAll.length > home.length ? '<p class="small muted">' + (homeAll.length - home.length) + ' more, by value: ' + homeAll.slice(8).map(function (r) { return esc(r.p.n) + ' ' + U.m(E.htdPrice(r.pr.mid)); }).join(', ') + '.</p>' : '') : '') +
-          '<details class="fold-in"><summary class="small"><b>Who to put up early</b> (pricey, little help to you)</summary><p class="small muted">Put these up first so the biggest budgets (' + rich.map(function (t) { return esc(U.teamName(t)); }).join(', ') + ') spend on them before your targets come up.</p><ul class="list-plain">' + nominate.map(function (r) { return li(r, U.m(r.pr.mid), 1); }).join('') + '</ul></details>';
+          '<h3 class="small u-mt">Who fits (good value, a fit for your lineup, within your max bid)</h3><ul class="list-plain twow">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
+          (home.length ? '<h3 class="small u-mt">Your hometown players (you pay ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of your winning bid' + U.htdIf(1) + ')</h3><ul class="list-plain twow">' + home.map(function (r) { return li(r, 'you pay<br><b>' + U.m(E.htdPrice(r.pr.mid)) + '</b>' + U.htdQ(r.p)); }).join('') + '</ul>' + (homeAll.length > home.length ? '<p class="small muted">' + (homeAll.length - home.length) + ' more, by value: ' + homeAll.slice(8).map(function (r) { return esc(r.p.n) + ' ' + U.m(E.htdPrice(r.pr.mid)); }).join(', ') + '.</p>' : '') : '') +
+          '<details class="fold-in"><summary class="small"><b>Who to put up early</b> (pricey, little help to you)</summary><p class="small muted">Put these up first so the biggest budgets (' + rich.map(function (t) { return esc(U.teamName(t)); }).join(', ') + ') spend on them before your targets come up.</p><ul class="list-plain twow">' + nominate.map(function (r) { return li(r, U.m(r.pr.mid), 1); }).join('') + '</ul></details>';
       }
       ui.table(U.qs('#ap-pool', el), {
-        rows: rows, sort: 'price', page: 60, csv: 'auction-' + DP.yr(1) + '-pool.csv', search: function (r) { return r.p.n + ' ' + (r.p.gm || '') + ' ' + r.p.t; },
+        rows: rows, sort: none ? 'val' : 'price', page: 60, csv: 'auction-' + DP.yr(1) + '-pool.csv', search: function (r) { return r.p.n + ' ' + (r.p.gm || '') + ' ' + r.p.t; },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v; } },
           { l: 'From', opts: [['', 'All'], ['mine', 'My team'], ['own', 'Any team'], ['fa', 'Unowned now']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'own' ? !!r.p.gm : !r.p.gm; } }],
@@ -118,10 +120,10 @@
           { k: 'from', l: 'From', v: function (r) { return r.p.gm || 'FA'; }, f: function (r) { return U.teamLabel(r.p.gm) + (r.p.gm ? '<br><span class="faint small nw" title="' + why(r.p)[1] + '">' + why(r.p)[0] + '</span>' : ''); } },
           { k: 'age', l: 'Age', cls: 'num', v: function (r) { return E.ageJune30(r.p, 1); }, f: function (r) { return U.fmt(E.ageJune30(r.p, 1), 1); }, title: 'Age on June 30, ' + DP.yr(1) + ', just before the auction' },
           { k: 'val', l: '3-yr value', cls: 'num', v: function (r) { return r.val; }, f: function (r) { return U.fmt(r.val, 1); }, title: 'Discounted WAR over ' + DP.sy(1) + ' to ' + DP.sy(3) },
-          { k: 'price', ph: 1, l: 'Proj price', cls: 'num', v: function (r) { return r.pr.mid; }, f: function (r) { return '<b>' + U.m(r.pr.mid) + '</b><br><span class="faint small nw">' + U.m(r.pr.lo).replace('M', '') + '–' + U.m(r.pr.hi).slice(1) + '</span>'; } },
-          { k: 'term', l: 'Band', cls: 'num', v: function (r) { return r.term; }, f: function (r) { return r.term + ' yr'; } },
-          { k: 'htd', l: 'Hometown', v: function (r) { return htdT(r.p) || ''; }, f: function (r) { var t = htdT(r.p); return t ? '<span class="small">' + U.teamLabel(t) + ' pays ' + U.m(E.htdPrice(r.pr.mid)) + '</span>' + U.htdQ(r.p) : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (has him from the trade deadline until he becomes a free agent; before the deadline, his current team if it keeps him) and what it would pay for the projected winning bid' },
-          { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return r.sur; }, f: function (r) { return ui.delta(r.sur, 1); } },
+          { k: 'price', ph: 1, l: 'Proj price', cls: 'num', v: function (r) { return none ? null : r.pr.mid; }, f: function (r) { return none ? '–' : '<b>' + U.m(r.pr.mid) + '</b><br><span class="faint small nw">' + U.m(r.pr.lo).replace('M', '') + '–' + U.m(r.pr.hi).slice(1) + '</span>'; } },
+          { k: 'term', l: 'Band', cls: 'num', v: function (r) { return none ? null : r.term; }, f: function (r) { return none ? '–' : r.term + ' yr'; } },
+          { k: 'htd', l: 'Hometown', v: function (r) { return htdT(r.p) || ''; }, f: function (r) { var t = htdT(r.p); return t ? '<span class="small">' + U.teamLabel(t) + (none ? '' : ' pays ' + U.m(E.htdPrice(r.pr.mid))) + '</span>' + U.htdQ(r.p) : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (has him from the trade deadline until he becomes a free agent; before the deadline, his current team if it keeps him) and what it would pay for the projected winning bid' },
+          { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return none ? null : r.sur; }, f: function (r) { return none ? '–' : ui.delta(r.sur, 1); } },
           MP ? { k: 'plan', ph: 1, l: 'Plan', v: null, f: function (r) { return MP.btn(r.p.id, me); } } : null,
           me ? { k: 'fit', l: 'Fit for ' + U.teamAbbr(me), cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return ui.delta(r.fit, 1); }, title: 'Change in your expected ' + DP.sy(0) + ' category wins if he were in your lineup now (the lineup re-optimized every week, replacing whoever he beats out): this season\'s rates, as a guide to how he fits next season. For your own players: what your lineup would lose without him.' } : null]
       });

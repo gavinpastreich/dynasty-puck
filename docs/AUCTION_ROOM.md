@@ -42,7 +42,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
-   turn, and when the auction starts, pauses, runs again or ends.
+   turn, when the auction starts, pauses, runs again or ends, and when the commissioner sets a time for the last players.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -120,7 +120,8 @@ can't bid on anyone, and Start names them before it asks you to go on), the size
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
 own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
-changed teams has to be made again (the page names them).
+changed teams has to be made again (the page names them). If you've entered a sale and HQ
+now has a contract call on that player, it brings nothing in until you give the sale back.
 
 - **A budget you set by hand is a difference from HQ's number.** Set $18.5M where HQ said $20.0M and a player on $2.0M is
   then traded away: the team has $20.5M ($22.0M less your $1.5M). The page shows it before you bring anything in and the
@@ -197,10 +198,11 @@ Commissioner page; they aren't part of the auction's public history.
 - **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
   the last one sold the auction is over by itself; or pick that the room stays open. Every team is told. It can be taken back (**Let teams nominate
   again**): with turns, the team that was on the clock is on it again. The commissioner can still put a player up for a team.
-- **At a set time**: the same window takes a day and a time instead ("no new players after 10:00 PM"), also before the auction opens. At that moment
+- **At a set time**: the same window takes a day and a time instead ("no new players after 10:00 PM"), also before the auction opens. The setup form has it too, right after
+  the opening time (leave it empty for none); a setup you save to a file keeps it, and a test started over does as long as the time is still ahead. At that moment
   the room does exactly what the button does, by itself, whether or not anybody has it open. Until then you can change the time or take it back.
   It's at the top of every page, in each reader's own time zone. The room says it when you set it, once more about 15 minutes before, and when it
-  happens; phone and email alerts come only when it happens.
+  happens, and so do phone and email alerts (also when you move it or take it back).
 - After **Reopen**, to put a sale right, teams still can't put anybody up until you let them.
 - Only a break, or going on tomorrow with the same players up: **Pause**.
 
@@ -223,8 +225,9 @@ Commissioner page; they aren't part of the auction's public history.
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
-- Nominate or bid for a team (a manager with no signal). While that window is open the price, who leads and the clock run on, and
-  the amount stays the next bid until you type your own. Not while the auction is paused.
+- Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
+  the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
+  leads. Not while the auction is paused.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
@@ -258,8 +261,12 @@ player 24 h → 2 h").
 What the room does where the rules above don't say. The league can want any of these another way: say which.
 
 - **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
-  money. The player whose clock ends first gets it, so the max on the player it was just outbid on may not answer.
+  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The setting under
+  "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
+  before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
 - **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
+- **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
+  you on him, his open spot needs the whole $1.0M again.
 - **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
@@ -320,8 +327,11 @@ who nominated him and how many bids. A team filter, three orders, and a by-team 
 deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
 straight to them), so a phone shows the sales first. Exports:
 
+Every file has the player first, then his team, the salary, the contract and the years, in that order. In a spreadsheet program money and years are
+numbers, times are dates (UTC), and a name or a message that starts like a formula stays text (read back in LibreOffice by `check_auction_files.js`).
+
 - **Results CSV**: one row a sale (sale #, player, position, NHL team, fantasy team, winning bid, hometown discount,
-  pays, years, contract, first and last season, time sold, nominated by, bids).
+  pays, contract, years, first and last season, time sold, nominated by, bids).
 - **Contract sheet rows (CSV)** and **Copy for Google Sheets**: the league contract sheet's own columns (Player,
   Team, Position, GM, Age, Salary in dollars, Contract = BID, Contract Signed, Term Length, Offseason Action Required,
   then eight season columns in $M: blank before the deal, the salary for its years, then RFA or UFA | BID), as the
@@ -616,7 +626,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
-   - Set an automatic start time, or plan to press Start.
+   - **Set a start time** (next to the Start button), or plan to press Start.
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
@@ -641,6 +651,7 @@ One folder, one server: a second one started on the same folder stops itself wit
      answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
      Announce, then resume.
+   - If the start time went by while it was down, the auction opens as soon as the server is back, not paused: every clock starts then.
    - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
      itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
      history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
@@ -763,6 +774,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
+| `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |

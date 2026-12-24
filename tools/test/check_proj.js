@@ -127,7 +127,7 @@ cmp.forEach((four) => {
     const p = r.p, want = val(rates, 'G', p) / val(rates, 'SOG', p), dg = season(p, 'G') - p.ytd[2], ds = season(p, 'SOG') - p.ytd[5];
     ok(near(r.ros, want, 1e-9), `buy low: ${p.n} the projection assumes ${(100 * r.ros).toFixed(1)}%, his per-game projection says ${(100 * want).toFixed(1)}%`);
     if (ds > 5) ok(near(r.ros, dg / ds, 0.004), `buy low: ${p.n} ${(100 * r.ros).toFixed(1)}% = the goals over the shots still to come (${(100 * dg / ds).toFixed(1)}%)`);
-    ok(DP.luckWhy(r).includes('the projection assumes ' + U.pct(want, 1) + ' from here'), `buy low: ${p.n}'s line on the Team Hub and The Weekly`);
+    ok(DP.luckWhy(r).includes('projected at ' + U.pct(want, 1) + ' from here'), `buy low: ${p.n}'s line on the Team Hub and The Weekly`);
   });
 }
 

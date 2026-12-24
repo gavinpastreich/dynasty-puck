@@ -22,7 +22,7 @@
   function pathOf(p, pl, tg) {
     var E = DP.E, cp = pl && (pl.elc !== undefined || pl.dec) ? E.costPath(p, p.yWar, pl) : { cost: p.yCost, status: p.yStatus };
     var cost = cp.cost.slice(), status = cp.status.slice();
-    if (!tg && pl && pl.rebuy) { var a = E.auctionPrice(p, 1); tg = { pay: Math.round((E.htdTeam(p) ? E.htdPrice(a.mid) : a.mid) * 100) / 100, term: a.term }; } // (hometown discount if he qualifies)
+    var a = !tg && pl && pl.rebuy && E.auctionPrice(p, 1); if (a) { tg = { pay: Math.round((E.htdTeam(p) ? E.htdPrice(a.mid) : a.mid) * 100) / 100, term: a.term }; } // (hometown discount if he qualifies)
     if (tg && status[1] === 'UFA') for (var k = 0; k < tg.term && 1 + k < 7; k++) { cost[1 + k] = tg.pay; status[1 + k] = 'Auction'; }
     return { cost: cost, status: status };
   }
@@ -45,9 +45,9 @@
           .concat([['0', 'Let him go']]) };
     }
     if (p.yStatus && p.yStatus[1] === 'UFA' && p.yStatus[0] !== 'UFA') { // contract up (or 27+): back to the auction next summer
-      var a = E.auctionPrice(p, 1), price = E.htdTeam(p) ? E.htdPrice(a.mid) : a.mid;
-      return { kind: 'rebuy', y: 1, model: '', cur: pl && pl.rebuy ? '1' : '',
-        opts: [['', 'Leaves: UFA auction'], ['1', 'Win him back ~' + U.m(price) + ' × ' + a.term + ' yr' + (a.term > 1 ? 's' : '') + (E.htdTeam(p) ? ' (hometown' + U.htdIf(1) + (E.htdUnsure(p) ? ', unconfirmed' : '') + ')' : '')]] };
+      var a = E.auctionPrice(p, 1), price = a && (E.htdTeam(p) ? E.htdPrice(a.mid) : a.mid);   // (no price level yet: E.auction.none)
+      return { kind: 'rebuy', y: 1, model: '', cur: a && pl && pl.rebuy ? '1' : '',
+        opts: !a ? [['', 'Leaves: UFA auction']] : [['', 'Leaves: UFA auction'], ['1', 'Win him back ~' + U.m(price) + ' × ' + a.term + ' yr' + (a.term > 1 ? 's' : '') + (E.htdTeam(p) ? ' (hometown' + U.htdIf(1) + (E.htdUnsure(p) ? ', unconfirmed' : '') + ')' : '')]] };
     }
     return null;
   }
@@ -305,7 +305,7 @@
     var few = function (s) { return String(s).replace('Sign ELC: ', 'ELC ').replace(' @ ', ', '); };   // (short words: seven seasons stand next to it)
     var next = function (r) {
       var p = r.p, ch = r.ch, on = MP && r.cost[1] !== null && r.status[1] === 'Auction', at = '<span class="faint small">' + (ch ? yr(ch.y) : yr(1)) + '</span> '; if (!ch && !r.tg) return '';
-      if (r.tg || (MP && ch.kind === 'rebuy') || on) return at + '<span class="small">' + (r.tg || on ? 'to win' + (r.tg ? '' : ' back') : 'leaves, ~' + U.m(E.auctionPrice(p, 1).mid)) + '</span> ' + MP.btn(p.id, t);
+      if (r.tg || (MP && ch.kind === 'rebuy') || on) return at + '<span class="small">' + (r.tg || on ? 'to win' + (r.tg ? '' : ' back') : 'leaves' + (E.auction.none ? '' : ', ~' + U.m(E.auctionPrice(p, 1).mid))) + '</span> ' + MP.btn(p.id, t);
       if (ch.y === 1 && ch.kind !== 'rebuy') return at + '<button type="button" class="linkbtn small" data-tocall="' + esc(p.id) + '" title="Change it under the calls above">' + esc(few(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(function (o) { return o[1]; })[0] || '')) + (ch.made ? '' : ' ★') + '</button>';
       return at + '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="' + ch.y + '" data-model="' + esc(ch.model) + '" aria-label="Decision for ' + esc(p.n) + '">' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === ch.cur ? ' selected' : '') + '>' + esc(few(o[1])) + (o[0] === ch.model && ch.kind !== 'rebuy' ? ' ★' : '') + '</option>'; }).join('') + '</select>';
     };
@@ -408,7 +408,7 @@
     var call = function (x) {
       var e = x.e, p = x.p;
       if (e.type === 'sign') return 'ELC ' + U.m(E.RULES.elcSalary) + ' (1 or 2 yrs)';
-      if (e.type === 'ufa') { if (e.y !== 1) return '–'; var a = E.auctionPrice(p, 1); return 'auction ~' + U.m(a.mid) + ' · ' + a.term + ' yr' + (a.term > 1 ? 's' : ''); }
+      if (e.type === 'ufa') { if (e.y !== 1) return '–'; var a = E.auctionPrice(p, 1); return !a ? 'auction, no price yet' : 'auction ~' + U.m(a.mid) + ' · ' + a.term + ' yr' + (a.term > 1 ? 's' : ''); }
       var pk = e.d && e.d.pick; return pk ? (e.d.kind === 'elcUp' && pk.L === 1 ? '1-yr ELC ext' : 'Re-sign ' + pk.L + ' yr' + (pk.L > 1 ? 's' : '')) + ' @ ' + U.m(pk.price) : 'Let go';
     };
     ui.table(U.qs('#lg-ev', box), {

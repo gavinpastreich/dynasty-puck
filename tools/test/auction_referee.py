@@ -169,7 +169,12 @@ class Referee:
 
     def pay(self, t, pid, bid):
         """the hometown team pays 10% less than its bid, never under the lowest salary after the discount"""
-        if self.set['htdPct'] and self.pool[pid].get('htd') == t:
+        if self.pool[pid].get('htd') == t:
+            return self.less(bid)
+        return bid
+
+    def less(self, bid):
+        if self.set['htdPct']:
             less = (bid * (100 - self.set['htdPct']) * 2 + 100) // 200          # to the nearest $0.01M
             return min(bid, max(less, self.set['minSalary']))
         return bid
@@ -209,7 +214,9 @@ class Referee:
         """t's open spots, what it can pay for one more (the minimum kept for each other spot), and the room in the later seasons that bind"""
         s, left = self.set, self.left(t, skip)
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
-        return left, self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
+        # (a hometown player t leads for less than the minimum bid: outbid on him, his spot needs the whole minimum again)
+        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip)
+        return left, self.money(t, skip) - (s['minBid'] * (left - 1) + back if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
     def fits(self, t, pid, bid, skip=None, books=None, rules=True):
         """may t bid this much on him? (skip: the player himself, when t leads him already; rules off: it only has to be able to pay)"""
@@ -318,14 +325,15 @@ class Referee:
                 # the challenger is beaten: nobody else can go higher than he did
                 return moved
 
-    def settle(self, now):
-        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again)"""
+    def settle(self, now, just=None):
+        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again).
+        just: the player somebody just bid on. By the setting, the maxes on him answer before any other, or the clock that ends first decides"""
         self.wait = self.nights.asleep(now) and not self.set['sleepBids']       # "bids closed overnight": the maxes answer in the morning
         if self.wait or self.status != 'live' or self.paused:
             return
         for _ in range(200):
             any_ = False
-            for l in sorted(self.lots, key=lambda l: (l.ends, l.id)):       # (OPEN: the one that ends first has first call on the money)
+            for l in sorted(self.lots, key=lambda l: (not (l is just and self.set.get('outbid') == 'same'), l.ends, l.id)):       # (the one that ends first has first call on the money)
                 snap = (l.bid, l.by, l.since)
                 if self.fight(l, now):
                     any_ = True
@@ -687,7 +695,7 @@ class Referee:
         elif (t, l.pid) in self.maxes and (amt > self.maxes[(t, l.pid)][0] or (mx and mx < self.maxes[(t, l.pid)][0])):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
             self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
-        self.settle(now)
+        self.settle(now, l)
 
     def do_bid(self, a, by, now):
         self.open_now(now)
@@ -854,9 +862,10 @@ class Referee:
             self.closes = None
             return
         to, new = a.get('to'), {'at': a.get('to'), 'end': 0 if a.get('end') == 0 else 1}
-        if not isinstance(to, int) or to <= now or to > now + 90 * 86400000:
-            raise No('not a time in the next 90 days')
-        if self.status == 'setup' and self.set['startAt'] and to <= self.set['startAt']:
+        opens = self.set['startAt'] if self.status == 'setup' else 0
+        if not isinstance(to, int) or to <= now or to > max(now, opens) + 90 * 86400000:
+            raise No('not a time in the next 90 days (or in the 90 after it opens)')
+        if opens and to <= opens:
             raise No('before the auction opens')
         if self.closes == new:
             raise No('nothing changed')
@@ -957,7 +966,7 @@ class Referee:
                 if self.tok[who] > 0:
                     self.tok[who] -= 1
                     l.tok = l.nom or who
-                else:
+                elif self.set['nomMode'] == 'tokens':
                     l.tok, l.spent = None, True         # (its team has spent it since: this sale gives none back, however often it closes)
         s['off'] = True
         self.pool[s['pid']].pop('out', None)
@@ -1169,6 +1178,7 @@ class Referee:
         """HQ's numbers as they are now; what the commissioner changed by hand stays on top of them, and so do the calls made"""
         if self.status != 'setup':
             raise No('the auction has started')
+        was_all = self.keep()
         def books(t):       # what the calls made add to HQ's own numbers
             com, sp = [0] * 12, 0
             for c in self.calls.values():
@@ -1213,6 +1223,9 @@ class Referee:
                 self.pool[i] = p
         for c in self.calls.values():
             self.in_pool(c)
+        if any(self.sale_of(i) and i not in old for i in self.calls) or any(not x['off'] and x['pid'] not in self.pool for x in self.sales):
+            self.back_to(was_all)
+            raise No('sold here, and HQ now has a contract call on him: the sale is given back first')
 
     # ---- what the room shows
     def keep(self):
@@ -1476,7 +1489,8 @@ def referee_file(path):
     paused = closing = closes = None
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in R.pool}      # (his hometown team was set by hand at some point, or HQ's
+    # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
         k, at_, l = e['k'], e['at'], lots.get(e.get('l'))
@@ -1546,11 +1560,10 @@ def referee_file(path):
             sold[e['l']] = e
             n['sales'] += 1
             who, price = e['t'], e['a']
-            pay = [price] if not R.set['htdPct'] else sorted({price, R.pay(who, e['p'], price)}) if e['p'] in R.pool else [price]
+            pay = sorted({price, R.less(price)}) if e['p'] in byhand else [R.pay(who, e['p'], price)]
             if R.years(price) != e['term']:
                 bad(e, 'sold for %s: %d years by the rules, the room says %d' % (say.m(price), R.years(price), e['term']))
-            htd = (R.pool.get(e['p']) or {}).get('htd') == who and e['p'] not in byhand
-            if (e['pay'] not in pay and e['p'] not in byhand) or (htd and e['pay'] != pay[0]):
+            if e['pay'] not in pay:
                 bad(e, '%s pays %s for a bid of %s: by the rules %s' % (say.team.get(who), say.m(e['pay']), say.m(price), say.m(pay[0])))
             if l and not e.get('cm'):
                 if (l.bid, l.by) != (price, who):

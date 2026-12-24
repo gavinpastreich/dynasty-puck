@@ -45,9 +45,10 @@ function score(leagueSrc, prospectsSrc, pinNow, simN, engineSrc) {
   if (pinNow) ctx.DP.nowOverride = built + ':00Z';
   const E = ctx.DP.E; E.init();
   const rows = {};
-  // the season simulation as of that night (today's engine): playoff and title odds per team
+  // the season simulation as of that night (today's engine): playoff and title odds per team. None before this season's auction, as
+  // on the pages (E.auctionDue): the odds chart would start at 99% for whoever has the most players signed in August
   const odds = {};
-  if (simN !== 0) try { (simN ? E.simSeason({ n: simN }) : E.baseSim()).forEach((r) => { odds[r.t] = [Math.round(r.po * 1000) / 1000, Math.round(r.champ * 1000) / 1000]; }); } catch (e) { /* a night the sim can't run: no odds */ }
+  if (simN !== 0 && !(E.auctionDue && E.auctionDue(0))) try { (simN ? E.simSeason({ n: simN }) : E.baseSim()).forEach((r) => { odds[r.t] = [Math.round(r.po * 1000) / 1000, Math.round(r.champ * 1000) / 1000]; }); } catch (e) { /* a night the sim can't run: no odds */ }
   // the model's call for the next lineup lock (Model Scorecard): every matchup of that week as the site showed it that
   // night (optimal lineups, injured players benched, the pages' own draw: DP.bestWeekSim in pages-season.js, 3,000 weeks
   // seeded by the week and the game's place in it): win and tie chance, expected categories
@@ -345,4 +346,4 @@ function main() {
   console.log('Market Movers: ' + Object.keys(P).length + ' players, ' + n + ' dates (' + hist.dates[0] + ' to ' + hist.dates[n - 1] + '), ' + Math.round(js.length / 1024) + ' KB');
 }
 if (require.main === module) main();
-else module.exports = { nightFiles, whyMoved, ENGINE };   // tools/test/check_why.js
+else module.exports = { nightFiles, whyMoved, score, ENGINE };   // tools/test/check_why.js

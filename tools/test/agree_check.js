@@ -199,7 +199,7 @@ function install() {
     await as(t); const T0 = 'team ' + t + ' | ';
     await go('home');
     let s = await text(), h = await page.evaluate(() => __AG.txt(document.querySelector('#main .yw')));
-    let m = h.match(/(\d+-\d+-\d+) · (\d+)\w\w of 14 · dynasty power #(\d+)/); if (m) { add('home', T0 + 'record', m[1], 'text'); add('home', T0 + 'place', m[2]); add('home', T0 + 'dynasty power place', m[3]); }
+    let m = h.match(/(\d+-\d+-\d+) · (\d+)\w\w of 14/); if (m) { add('home', T0 + 'record', m[1], 'text'); add('home', T0 + 'place', m[2]); }
     if ((m = h.match(re('· vs TEAM \\(expected ([\\d.]+) of 15')))) { add('home', wk(t, L.lock, 'opponent'), NAME[m[1]], 'text'); add('home', wk(t, L.lock, 'expected cats, both best lineups'), m[2]); }
     one('home', T0 + 'live win chance', h, /(\S+%) to win the week/);
     if ((m = h.match(/Stakes: win → (\S+%) playoff odds, lose → (\S+%)/))) { add('home', T0 + 'playoff odds with a win this week', m[1]); add('home', T0 + 'playoff odds with a loss this week', m[2]); }
@@ -242,8 +242,8 @@ function install() {
     const mine1 = m && NAME[m[1]] === t; MU[t] = {};
     (await page.evaluate(() => [...document.querySelectorAll('#main .probrow')].map((r) => { const d = document.createElement('div'); d.innerHTML = r.dataset.tip || ''; return [__AG.txt(r.querySelector('b')), __AG.txt(d)]; }))).forEach(([c, tip]) => { const x = tip.match(re('^TEAM (\\d+)% · tie (\\d+)% · TEAM (\\d+)%.*?: (\\S+) vs (\\S+)$')); if (!x) return; MU[t][c] = { p: +(mine1 ? x[2] : x[5]) + x[3] / 2 }; add('matchup', wk(NAME[x[1]], L.lock, c + ' chance'), x[2]); add('matchup', wk(NAME[x[4]], L.lock, c + ' chance'), x[5]); add('matchup', wk(NAME[x[1]], L.lock, c + ' projected'), x[6].replace(/^\./, '0.')); add('matchup', wk(NAME[x[4]], L.lock, c + ' projected'), x[7].replace(/^\./, '0.')); });
 
-    if ((m = s.match(/(\S+%) with your best lineup against their Fantrax/))) add('matchup', wk(t, L.lock, 'win chance, your best against their set lineup'), m[1]);
-    if ((m = s.match(/it is worth ([\d.]+) of 15 categories(?:, ([\d.]+) with the best lineup against the whole league)?(?: and ([\d.]+) with the one set|, (about the same))?/))) { add('matchup', T0 + 'expected cats, tuned lineup', m[1]); add('matchup', T0 + 'best lineup, expected cats', m[2] || m[1]); if (m[3] || m[4]) add('matchup', T0 + 'lineup as set, expected cats', m[3] || m[1]); }
+    if ((m = s.match(/(\S+%) with (?:your best|that) lineup against their Fantrax/))) add('matchup', wk(t, L.lock, 'win chance, your best against their set lineup'), m[1]);
+    if ((m = s.match(/it is worth ([\d.]+) of 15 categories(?:, ([\d.]+) with the best lineup against the whole league)?(?: and ([\d.]+) with the one set|, (about the same))?/))) { add('matchup', T0 + 'best lineup, expected cats', m[1]); if (m[2]) add('matchup', T0 + 'best lineup against the league, expected cats', m[2]); if (m[3] || m[4]) add('matchup', T0 + 'lineup as set, expected cats', m[3] || m[1]); }
     { const o = await page.evaluate(() => { const e = document.querySelector('#m-them .card h2'); return e ? __AG.team(e) : null; }), x = s.slice(s.indexOf('season so far Rank of'));
       if (o && o !== t) { if ((m = x.match(/ (\d+-\d+-\d+) · (Contender|Bubble|Not contending) ·/))) { add('matchup', 'team ' + o + ' | record', m[1], 'text'); add('matchup', 'team ' + o + ' | title window', m[2], 'text'); }
         L.cats.forEach((c) => { const q = x.match(new RegExp('(?:^|[\\d.] )' + c.replace(/[+%]/g, '\\$&') + ' (\\d+)\\w\\w (\\d+-\\d+(?:-\\d+)?)(?= |$)')); if (q) { add('matchup', 'team ' + o + ' | ' + c + ' rank so far', q[1]); add('matchup', 'team ' + o + ' | ' + c + ' record', q[2].replace(/^(\d+-\d+)$/, '$1-0'), 'text'); } }); } }

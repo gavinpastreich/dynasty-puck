@@ -17,7 +17,7 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
   // (a pick that has been used goes on as the player taken with it: the function may know more than the pick alone)
   Object.keys(want).forEach((k) => ok(got[k] && (got[k].a === want[k] || (want[k] === null && got[k].used)), 'trade ' + k, [want[k], got[k]]));
   await page.evaluate(() => { const b = document.querySelector('#h-more'); if (b) b.click(); });
-  const nLines = Object.keys(got).filter((k) => got[k].a).length, P = await page.evaluate(() => ({ li: document.querySelectorAll('.th-next li').length, dead: [...document.querySelectorAll('.th-next a[href*="trade="]')].map((a) => a.getAttribute('href')), txt: document.querySelector('#main').innerText, over: document.documentElement.scrollWidth - innerWidth }));
+  const nLines = Object.keys(got).filter((k) => got[k].a).length, P = await page.evaluate(() => ({ li: document.querySelectorAll('.th-next li').length, dead: [...document.querySelectorAll('.th-next a[href*="trade="]')].map((a) => a.getAttribute('href')), txt: document.querySelector('#main').innerText, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
   ok(P.li === nLines && nLines > 5, 'a line on the page for each piece that moved again', [P.li, nLines]); ok(!/undefined|NaN|\bnull\b/.test(P.txt) && P.over <= 0, 'readable, and as wide as the phone', P.over);
   await page.evaluate((h) => { location.hash = h; }, P.dead[0]); await page.waitForTimeout(500); ok(await page.evaluate(() => !!document.querySelector('#h-one .card')), 'its link opens the later trade');
   ok(!o.errs.length, 'no errors', o.errs); await o.browser.close();

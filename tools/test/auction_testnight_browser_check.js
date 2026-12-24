@@ -27,8 +27,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const at = await low('#aur-sf button.btn.primary'); ok(at <= 900, '"Create the auction" is on the first screen (' + at + ' px down)');
   const sees = (sel) => cm.locator(sel).isVisible();
   await cm.click('#aur-sf [name=why][value=real]'); const r1 = [await sees('.aur-sbots'), await cm.isChecked('#aur-scalls')]; await cm.click('#aur-srules > summary'); const r2 = [await sees('#aur-sf [name=tz]'), await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]')];
-  await cm.click('#aur-sf [name=why][value=test]'); const r3 = [await sees('.aur-sbots'), await sees('#aur-sf [name=tz]')]; await cm.selectOption('#aur-sf [name=nomMode]', 'turns'); r3.push(await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]')); await cm.selectOption('#aur-sf [name=nomMode]', 'tokens'); await cm.click('#aur-srules > summary');
-  ok(r1.join() === 'false,true' && r2.join() === 'true,true,false' && r3.join() === 'true,false,false,true', 'the form shows only the boxes that apply: no computer players in the real auction, no overnight times without the pause, no turn clock without turns');
+  await cm.click('#aur-sf [name=why][value=test]'); const r3 = [await sees('.aur-sbots'), await sees('#aur-sf [name=tz]')]; await cm.selectOption('#aur-sf [name=nomMode]', 'turns'); r3.push(await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]'), await sees('#aur-sf [name=sleepBids]')); await cm.selectOption('#aur-sf [name=nomMode]', 'tokens'); await cm.click('#aur-srules > summary');
+  ok(r1.join() === 'false,true' && r2.join() === 'true,true,false' && r3.join() === 'true,false,false,true,false', 'the form shows only the boxes that apply: no computer players in the real auction, no overnight times without the pause, no turn clock without turns');
   const mine = await cm.$eval('#aur-smine', (e) => e.options[8].value); await cm.selectOption('#aur-smine', mine);
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('#aur-pwgc');
   await snap(cm, 'tn-passwords');
@@ -41,6 +41,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const msg = await cm.evaluate(() => navigator.clipboard.readText()); console.log('    ' + msg.split('\n').slice(0, 6).join('\n    '));
   const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
   ok(pws.length === 14 && !/ommissioner/.test(msg) && /auction-setup\?server=/.test(msg), 'the group message has the link and 14 passwords, not the commissioner\'s (' + pws.length + ')');
+  // set up with contract calls, the same message asks for them (it said a test has none)
+  await cm.evaluate(() => { DP.AU.pw.calls = true; }); await cm.click('#aur-pwgc'); const msg2 = await cm.evaluate(() => { DP.AU.pw.calls = false; return navigator.clipboard.readText(); });
+  ok(/no contract calls/.test(msg) && !/no contract calls/.test(msg2) && /say which of your players you keep/.test(msg2), 'the group message says whether this test has contract calls');
   const gl = (/http\S+\.pdf/.exec(msg) || [])[0], gp = gl ? await fetch(gl).then(async (r) => [r.status, (await r.arrayBuffer()).byteLength], () => [0, 0]) : [0, 0]; ok(gp[0] === 200 && gp[1] > 1e5, 'the group message links to the quick guide, and it opens (' + gp + ')');
   await cm.click('#aur-pwcp'); const all = await cm.evaluate(() => navigator.clipboard.readText()); ok(leave && /Commissioner: \S+/.test(all) && await cm.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !e.defaultPrevented; }), 'leaving the page asks until the commissioner\'s password is copied too');
   // the same page as a QR code, for a room full of phones: what's drawn is the link in the message
@@ -91,7 +94,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   ok(await m.evaluate(() => { const v = DP.AU.v, r = document.querySelector('table.aur-res tbody tr'), d = v.done.filter((x) => !x.ret && !x.void)[0]; return r.innerText.includes(v.teams.find((x) => x.t === d.by).name); }), '... and name the team in full');
   await m.evaluate(() => { location.hash = '#/auction-calls'; }); await m.waitForSelector('#aur-cxs .card'); ok(/^Nothing to do here in this auction/.test(await m.innerText('#aur-cxs .card')), 'Contract calls in a test without them says there is nothing to do');
   // elsewhere on the site while it runs: a way back that says what's up
-  await m.evaluate(() => { location.hash = '#/players'; }); await m.waitForSelector('#aur-back', { timeout: 8000 }).catch(() => {}); ok(/Back to the auction/.test(await m.innerText('#aur-back').catch(() => '')) && await m.evaluate(() => { const r = document.querySelector('#aur-back').getBoundingClientRect(), t = document.querySelector('#tabbar').getBoundingClientRect(); return r.bottom <= t.top && r.left >= 0 && r.right <= innerWidth; }), 'on another page of the site: a button back to the auction, above the phone\'s bar'); await snap(m, 'tn-back-phone');
+  await m.evaluate(() => { location.hash = '#/players'; }); await m.waitForSelector('#aur-back', { timeout: 8000 }).catch(() => {}); ok(/Back to the auction/.test(await m.innerText('#aur-back').catch(() => '')) && await m.evaluate(() => { const r = document.querySelector('#aur-back').getBoundingClientRect(), t = document.querySelector('#tabbar').getBoundingClientRect(); return r.bottom <= t.top && r.left >= 0 && r.right <= document.documentElement.clientWidth; }), 'on another page of the site: a button back to the auction, above the phone\'s bar'); await snap(m, 'tn-back-phone');
   await m.click('#aur-back'); await m.waitForSelector('.aur-lot'); ok(!(await m.$('#aur-back')), '... gone in the room');
   await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
@@ -115,7 +118,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   ok(/From the commissioner: Break at nine/.test(await m.textContent('#aur-bar')) && !(await cm.$('.aur-ann')), 'an announcement is at the top of a manager\'s page'); await snap(m, 'tn-announce-phone');
   await m.click('[data-annok]'); await m.reload(); await m.waitForSelector('.aur-lots'); await m.waitForTimeout(500); ok(!(await m.$('.aur-ann')), '... until it\'s been read, and stays away after a reload');
   cm.dlg.length = 0; await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'Paused by the commissioner' })); await m.waitForFunction(() => DP.AU.v.paused); await m.waitForTimeout(300);
-  const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped/.test(pz), 'the pause is said once');
+  const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped, and nobody can bid/.test(pz), 'the pause is said once');
   // (a pause longer than a player had left: his card said "closingâ€¦" and lost its buttons, with nothing closing)
   await m.evaluate(() => { window._now = DP.AU.now; DP.AU.now = () => window._now() + 36e5; DP.AU.redraw(); }); await m.waitForTimeout(300);
   const lg = await m.evaluate(() => Array.from(document.querySelectorAll('.aur-lot')).map((x) => /closing/.test(x.innerText) || !/paused/.test(x.innerText) || !x.querySelector('.aur-act button'))); ok(lg.length && !lg.some(Boolean), 'an hour into a pause every player is still "paused", with his buttons (' + lg.length + ')'); await snap(m, 'tn-pause-phone');
@@ -156,5 +159,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   ok(!(await pr.$('[data-try="alert"]')) && !(await pr.$('.aur-test')) && !(await pr.$('[data-report]')), 'practice room: a checklist without the server\'s items, no test bar or reports');
   await pr.waitForFunction(() => DP.AU.v && DP.AU.v.lots.length >= 2, null, { timeout: 40000 }).catch(() => {}); ok(await pr.evaluate(() => DP.AU.v.lots.length) >= 2, 'and its bots still play');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  // the real auction, set up after the test on the same server: the phone is told the old password is done with, and the test's line about starting over stays behind
+  const doc = JSON.parse(fs.readFileSync(path.join(DIR, 'data', 'setup.json'), 'utf8')); Object.assign(doc.settings, { test: false, bots: false, name: 'The real one' });
+  const re = await cm.evaluate((x) => DP.AU.api('POST', '/api/setup', x), { key: decodeURIComponent((/[?&]key=([^&]+)/.exec(link) || [])[1] || ''), setup: doc, confirm: 'START OVER' }); ok(re.ok, 'the real auction replaces the test: ' + (re.err || 'set up'));
+  await m.waitForSelector('.aur-door .warn', { timeout: 20000 }).catch(() => {}); const bye = await m.innerText('.aur-door .warn').catch(() => ''); ok(/new password the commissioner sends you/.test(bye), 'the phone signed out by it is told to use the new password: ' + bye);
+  await m.evaluate(() => { location.hash = '#/auction-setup'; }); await m.waitForSelector('#aur-lp'); await m.selectOption('#aur-lt', team); await m.fill('#aur-lp', (re.passwords || {})[team] || ''); await m.click('#aur-lf2 button');
+  ok(await m.waitForFunction(() => DP.AU.v && DP.AU.v.settings.name === 'The real one' && document.querySelector('#aur-bar .aur-me'), null, { timeout: 15000 }).then(() => 1, () => 0) && !/started the test over/.test(await m.innerText('body')), '... and in the real auction nothing says a test was started over');
   await b.close(); console.log((fail ? 'âŒ ' : 'âœ… ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
