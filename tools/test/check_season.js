@@ -442,6 +442,10 @@ if (lw !== null) E.teams.forEach((t) => {
     ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && h.indexOf(U.esc(x.p.n)) < h.indexOf('dropping him frees')), `${t}: the IR card says who can go to the minors before who to drop`);
     ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
 }
+{ // the Dashboard's tile with the picks of a team that is out of it: the two best, and how many more it has (two of three stood there as if they were all)
+  E.teams.forEach((t) => { const m = E.picksOf(t).filter((p) => p.year === E.Y0 + 1), h = DP.picksTile(t, 0).replace(/<[^>]+>/g, ' '), said = +((/and (\d+) more/.exec(h) || [])[1] || 0), shown = (h.match(/\b\d\.\d\d\b/g) || []).length;
+    ok(m.length ? shown === Math.min(2, m.length) && said === Math.max(0, m.length - 2) : !h, `${t}: picks tile, ${shown} shown and ${said} more of ${m.length}`); });
+}
 { // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
   const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= DP\.DEAL_MIN/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
 }

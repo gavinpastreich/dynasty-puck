@@ -5344,3 +5344,5 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 **The first page asks before it uses later code (2026-12-24).** `check_names.js` reads `index.html`'s `part:` blocks and fails when a first-page file calls something only a later part defines without asking whether it is there. Two such
 calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP.pendingUFA`/`DP.makeRoom.href` left five teams without "What needs me today" on the published site (its files come in parts; a local copy has everything at once).
 What is fine without asking is listed there with its file (`OK`).
+
+**The tile with the picks of a team that is out of it** shows the two best and says how many more there are ("and 1 more"). Test: `check_season.js` ("picks tile").
