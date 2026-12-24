@@ -109,6 +109,8 @@
     var x = DP.leagueYear().filter(function (y) { return !y.over && y.t !== null && !y.every && y.k !== 'wjc'; })[0];
     return x ? { k: x.k, name: x.name, text: when(x), away: away({ on: dayOf(x) }), href: x.href } : null;
   };
+  /** The day the commissioner has set for a step of the summer ('calls', 'auction', 'draft'), in words, or null while there is none. */
+  DP.leagueDay = function (k) { var x = DP.leagueYear().filter(function (y) { return y.k === k; })[0]; return x && x.x ? DP.leagueDateText(x.x) : null; };
   DP.leagueYearHtml = function () {
     var L = DP.leagueYear(); if (!L.length) return '';
     var next = null, past = L.filter(function (x) { return x.over; }), todo = L.filter(function (x) { return !x.over; }), row = function (x, i) {

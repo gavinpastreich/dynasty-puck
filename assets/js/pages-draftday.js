@@ -168,6 +168,8 @@
 
   // ------------------------------------------------------------ small pieces
   function lab(i) { return DP.pickLabel(i + 1); }
+  // while the order is a projection: the place the other pages give this pick, when it isn't the one it has in line here
+  function avg(s, i) { var a = s.live && !over() ? DP.pickAvg(s.o[i].f, i) : ''; return a ? ' <span class="faint small nw">(' + a + ')</span>' : ''; }
   function from(s) { return s.t !== s.f ? ' <span class="faint small">from ' + esc(U.teamName(s.f)) + '</span>' : ''; }
   function dur(ms) {
     var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60);
@@ -188,7 +190,7 @@
     else if (!L.length) h = 'You have made your picks.';
     else if (next.length) {
       var i0 = next[0], n = 0; for (var j = at; j < i0; j++) if (!o[j].p && !o[j].x) n++;
-      h = (i0 === at ? '<b>You\'re on the clock</b> with ' + lab(i0) : 'You pick <b>' + U.ord(i0 + 1) + '</b>, in ' + many(n, 'pick') + ' <span class="muted">(' + lab(i0) + ')</span>') + (next.length > 1 ? '. <span class="muted">After that ' + next.slice(1).map(lab).join(', ') + '.</span>' : '.');
+      h = (i0 === at ? '<b>You\'re on the clock</b> with ' + lab(i0) : 'You pick <b>' + U.ord(i0 + 1) + '</b>, in ' + many(n, 'pick') + ' <span class="muted">(' + lab(i0) + (s.live && !over() && DP.pickAvg(o[i0].f, i0) ? ', ' + DP.pickAvg(o[i0].f, i0) : '') + ')</span>') + (next.length > 1 ? '. <span class="muted">After that ' + next.slice(1).map(lab).join(', ') + '.</span>' : '.');
     }
     if (skip.length) h += ' <span class="warn">Still to make: ' + skip.map(lab).join(', ') + ' (skipped).</span>';
     return '<p class="dd-mine' + (next[0] === at && at >= 0 ? ' on' : '') + '">' + h + '</p>';
@@ -213,12 +215,12 @@
 
   // ------------------------------------------------------------ entering the picks
   function statusHtml(s) {
-    var E = DP.E, end = over(), made = s.o.some(function (x) { return x.p || x.x; }), b = function (a, l) { return ' <button type="button" class="btn sm" data-dd="' + a + '">' + l + '</button>'; }, h = '';
+    var E = DP.E, end = over(), made = s.o.some(function (x) { return x.p || x.x; }), day = end ? '' : DP.leagueDay('draft'), b = function (a, l) { return ' <button type="button" class="btn sm" data-dd="' + a + '">' + l + '</button>'; }, h = '';
     if (s.live && moved()) h = 'The site is on the new season and no longer has last season\'s finish, so this isn\'t the order yet.' + b('order', 'Set the order');
-    else if (s.live) h = end ? 'The order comes from the final standings and playoffs as this site has them. Check it with the commissioner\'s.' + b('order', 'Set the order') : 'The order is a projection until the season is over: the simulated standings, worst team first. It moves every night.' + b('order', 'Set the final order') + ' <a class="btn sm" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a>';
+    else if (s.live) h = end ? 'The order comes from the final standings and playoffs as this site has them. Check it with the commissioner\'s.' + b('order', 'Set the order') : '<span><b>The draft is ' + (day ? esc(day) : 'in the summer, after the season') + '</b>' + (day ? '' : ' (no day set yet)') + '. Until then this page is a try-out: the order is a projection until the season is over (the simulated standings, worst team first) and moves every night.</span>' + b('order', 'Set the final order') + ' <a class="btn sm" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a>';
     else if (end && !moved() && (s.fin || s.on || '') < E.seasonEnd().toISOString().slice(0, 10)) return '<div class="callout warn dd-st">' + ui.icon('alert') + ' This board was started on ' + esc(dayText(s.on || s.fin)) + ', before the season was over.' + b('clear', 'Start over') + b('order', 'Keep it and set the order') + '</div>';
     else if (s.fin) h = 'Order set by hand on ' + esc(dayText(s.fin)) + '.' + b('order', 'Change it');
-    else h = (end ? 'The order is the one this site had on ' : 'A trial: the season isn\'t over. The order is the projection of ') + esc(dayText(s.on || today())) + '.' + b('order', 'Set the order') + (made ? '' : b('fresh', 'Use today\'s'));
+    else h = (end ? 'The order is the one this site had on ' : 'A try-out: the draft is ' + (day ? esc(day) : 'in the summer, after the season') + '. The order is the projection of ') + esc(dayText(s.on || today())) + '.' + b('order', 'Set the order') + (made ? '' : b('fresh', 'Use today\'s'));
     h = '<div class="' + (s.fin ? 'small muted dd-st' : 'callout dd-st') + '">' + h + '</div>';
     if (!s.live) {   // Fantrax's owners, once this order is kept
       var own = owners(), diff = []; s.o.forEach(function (x, i) { var t = own[x.r + '-' + x.f]; if (t && t !== x.t && !x.h && !x.p && team(t)) diff.push([i, t]); });
@@ -242,7 +244,7 @@
       if (at < 0) h = '<h2>' + ui.icon('trophy') + 'The draft is over</h2><p>' + many(done, 'player') + ' picked. <a href="' + U.hash('draft', null, { tab: 'day', v: 'results', team: q.team }) + '">See the results</a></p>';
       else {
         var x = o[at], nx = []; for (var j = at + 1; j < n && nx.length < 4; j++) if (!o[j].p && !o[j].x) nx.push(j);
-        h = '<p class="dd-k">On the clock <span>Pick ' + (at + 1) + ' of ' + n + '</span></p><div class="dd-now">' + U.teamBadge(x.t, 'lg') + '<div><b>' + esc(U.teamName(x.t)) + '</b><span class="small muted">' + lab(at) + (x.t !== x.f ? ', from ' + esc(U.teamName(x.f)) : '') + (x.x === 1 ? ', skipped earlier' : '') + '<span class="num dd-clk" data-ddclk="1">' + clockText(s) + '</span></span></div></div>' +
+        h = '<p class="dd-k">On the clock' + (over() ? '' : ' in this try-out') + ' <span>Pick ' + (at + 1) + ' of ' + n + '</span></p><div class="dd-now">' + U.teamBadge(x.t, 'lg') + '<div><b>' + esc(U.teamName(x.t)) + '</b><span class="small muted">' + lab(at) + (x.t !== x.f ? ', from ' + esc(U.teamName(x.f)) : '') + (x.x === 1 ? ', skipped earlier' : '') + '<span class="num dd-clk" data-ddclk="1">' + clockText(s) + '</span></span></div></div>' +
           depthHtml(T, x.t, x.t === me) + (nx.length ? '<p class="small dd-nx"><span class="muted">Next:</span> ' + nx.map(function (i) { return '<span class="nw' + (o[i].t === me ? ' dd-me' : '') + '">' + lab(i) + ' ' + esc(U.teamName(o[i].t)) + '</span>'; }).join(' · ') + '</p>' : '');
       }
       var u = s.u[s.u.length - 1];
@@ -267,7 +269,7 @@
     function drawAv(s, at, T) {
       var P = pool(), to = spot(s), me = look.me, Q = queue(), h = '', w = words(look.q);
       var gone1 = taken(s.o), open = function (x) { return gone1(x) < 0; }, free = P.L.filter(open);
-      U.qs('#dd-avh', box).innerHTML = to < 0 ? 'Best available' : look.to !== null ? lab(to) + ': who did ' + esc(U.teamName(s.o[to].t)) + ' take? <button type="button" class="btn sm u-right" data-dd="back">Never mind</button>' : 'Who did ' + esc(U.teamName(s.o[to].t)) + ' take?';
+      U.qs('#dd-avh', box).innerHTML = to < 0 ? 'Best available' : look.to !== null ? lab(to) + ': who did ' + esc(U.teamName(s.o[to].t)) + ' take? <button type="button" class="btn sm u-right" data-dd="back">Never mind</button>' : 'Who ' + (over() ? 'did ' : 'would ') + esc(U.teamName(s.o[to].t)) + ' take?';
       if (look.pos === 'Q' && !me) look.pos = '';
       ps.innerHTML = [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']].concat(me ? [['Q', '★ Mine' + (Q.length ? ' (' + Q.length + ')' : '')]] : []).map(function (x) { return '<button type="button" data-pos="' + x[0] + '" aria-pressed="' + (look.pos === x[0]) + '" class="' + (look.pos === x[0] ? 'on' : '') + '"' + (POS[x[0]] ? ' aria-label="' + POS[x[0]] + '"' : '') + '>' + x[1] + '</button>'; }).join('');
       var L = look.pos === 'Q' ? Q.map(function (k) { return free.filter(function (x) { return x.key === k; })[0]; }).filter(Boolean) : free.filter(function (x) { return !look.pos || x.pos === look.pos; });
@@ -294,7 +296,7 @@
       var h = '', r = 0, me = look.me;
       s.o.forEach(function (x, i) {
         if (x.r !== r) { h += (r ? '</ol>' : '') + '<h3 class="dd-h3">Round ' + x.r + '</h3><ol class="dd-or">'; r = x.r; }
-        h += '<li class="' + (x.t === me ? 'mine' : '') + (i === at ? ' now' : '') + '"' + (i === at ? ' aria-current="step"' : '') + '><span class="num dd-i">' + lab(i) + '</span><div class="dd-w"><span class="dd-t">' + U.teamBadge(x.t, 'sm') + ' ' + esc(U.teamName(x.t)) + from(x) + '</span>' +
+        h += '<li class="' + (x.t === me ? 'mine' : '') + (i === at ? ' now' : '') + '"' + (i === at ? ' aria-current="step"' : '') + '><span class="num dd-i">' + lab(i) + '</span><div class="dd-w"><span class="dd-t">' + U.teamBadge(x.t, 'sm') + ' ' + esc(U.teamName(x.t)) + from(x) + avg(s, i) + '</span>' +
           (x.p ? '<span class="dd-g">' + nameOf(x.p) + (x.p.m ? ' <span class="faint small">' + esc(x.p.m) + '</span>' : '') + '</span>' : i === at ? '<b class="dd-g">On the clock</b>' : x.x ? '<span class="dd-g muted">' + (x.x === 1 ? 'Skipped, still to pick' : 'Forfeited') + '</span>' : '') + '</div>' +
           '<button type="button" class="btn ghost dd-ed" data-ed="' + i + '" aria-label="Change pick ' + lab(i) + '">' + ui.icon('pen') + '</button></li>';
       });

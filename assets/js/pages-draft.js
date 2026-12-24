@@ -559,8 +559,8 @@
     var range = function (orig, i) {
       var d = E.slotDist(orig); if (!d) return '';
       var c = 0, lo = null, hi = null; d.forEach(function (p, k) { c += p; if (lo === null && c >= 0.1) lo = k + 1; if (hi === null && c >= 0.9) hi = k + 1; });
-      var n = E.teams.length, avg = Math.round(E.expSlot(orig, E.Y0 + 1)), rd = Math.floor(i / n) + 1;   // (the teams stand in order here, so the 6th worst picks 6th; Draft Center and Draft Picks say where the pick lands on average)
-      return lo === hi ? '' : ' <span class="faint small">(' + (avg === i % n + 1 ? '' : DP.pickLabel((rd - 1) * n + avg) + ' on average, ') + 'slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
+      var avg = DP.pickAvg(orig, i);
+      return lo === hi ? '' : ' <span class="faint small">(' + (avg ? avg + ', ' : '') + 'slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
     };
     var h = '<div class="u-mb card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': picks and needs</h2><p class="small">' + (mine.length ? mine.map(function (i) {
       var o = st.order[i], l = st.log[i];
