@@ -284,6 +284,77 @@ their 🔔 Alerts, never as "Outbid".
 Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
 player 24 h → 2 h").
 
+### A trade while the auction is on
+
+The summer auction lasts about a week, and teams go on trading. **Enter a trade** (a closed line in the Teams card) changes both teams in
+one move: nobody looks over the cap in between, the history has one line everybody can read, and one button takes all of it back.
+Below is the whole rule.
+
+**What can be in it.** Two different teams. Each gives any mix of these, up to 30 players a side:
+
+- **a contract from its cap sheet**: any row there that belongs to a player (dead cap isn't one);
+- **a player it has from this auction**: won here, sold to it by the commissioner, or come to it in an earlier trade;
+- **cap space**: an amount for each season the auction has a cap for. With no caps set, or a team without a cap sheet, only the first
+  season, and it's money off one budget and onto the other;
+- **a note** of up to 120 characters for everything that doesn't touch the cap here: picks, prospects at $0 in the minors who aren't on
+  the cap sheet. It's only words.
+
+At least one player or one amount has to move. A trade of picks and prospects alone doesn't have to be entered.
+
+**What it does**, both ways at once:
+
+- **A contract from the cap sheet** goes to the other team's sheet. Season by season, the amount in his row comes off what the one team has on
+  the books and goes onto the other's; the first season's amount moves the two budgets. He takes a roster spot along if his row has an
+  amount for the first season ($0 counts, an empty season doesn't) and his contract isn't MNR: one more open spot for the team that gives
+  him, one fewer for the other. A row that's MNR, or empty in the first season, moves its amounts and no spot.
+- **A player from the auction** counts from then on for the team that has him now: his salary in every season of his contract, as he was
+  sold (a hometown discount his buyer had stays in it), and his roster spot. The two budgets and the open spots each team went in with
+  don't change; the money and the spots left do. The sale itself doesn't change: it stays the sale of the team that won him.
+- **Cap space** comes off the giver's adjustment for that season and goes onto the other's; the first season's moves the two budgets.
+- Nothing else moves. The hometown discount on players still in the pool stays where it was, and so do nominations.
+
+**When it's refused.** Both teams are looked at as they'd be after the whole trade, players they lead now included, and it's refused when one of
+them would then have
+
+- less than no money left (its budget, less the players it has from the auction and the ones it leads), or
+- less than no open spots, or
+- less than no room under a later season's cap, where the settings refuse that,
+
+and less than before the trade. So a team that's over already can make any trade that doesn't take it further over. The commissioner
+can do it anyway. The minimum bid kept for a team's other open spots isn't looked at: a trade may leave a team with too little to fill them.
+
+It's also refused, with no "anyway", when
+
+- the auction hasn't opened yet: make it on Fantrax and use **Bring in HQ's changes**. Entered here too, it would count twice;
+- a player isn't that team's to give: not on its cap sheet and not with it from the auction, up for bids at the moment, or already with another team.
+  (No contract call can be open: the start settles them all.)
+- a player is in it twice, or the team he'd go to has no list of contracts to put his row on.
+
+It can be entered during a pause, overnight, and after the auction is over.
+
+**Right after it** the max bids that can bid again do, once, for all the money and spots it set free. The clock that ends first goes first, as
+after any change to a budget. A leader never loses a player by a trade. With turns, a team on the clock that can't nominate any more is passed over.
+
+**Traded on.** A player can be traded again by the team that has him now. While he's with another team than the one that won or kept him, his
+sale can't be corrected or given back and his contract call can't be changed: take the trade back first. A player back with the team that won him
+is as if he'd never left.
+
+**Take it back** undoes the whole trade: the contracts, the players and the cap space go back where they came from, and the max bids
+answer once. The trades don't have to be taken back in order, but it's refused when
+
+- one of its players was in a later trade that still counts: take that one back first;
+- a team doesn't have a player it got in it any more (his sale was corrected or given back after he had returned to the team that won him, say);
+- one of the teams would end with less than nothing, by the same three checks as above. The commissioner can do it anyway.
+
+**What everybody sees.**
+
+- The history has it in words: "Trade: Kalamazoo Kangaroo gives … to Upper Darby Rats for …", each player with his salary in the first season.
+  Taken back, that line is struck out and a new one says so.
+- **Teams & cap** has each contract and player with the team that has him now. **Results** keeps the team that won him, with "then traded to …"
+  (the last column of the results file, **Traded to**). The rows for the contract sheet have the team that has him now under GM.
+- **Enter on Fantrax** has each contract with the team that won or kept him, for typing it in, and then the trades, each with its own box, to
+  enter after them. Once the list checks itself, a traded player is right when he's with his new team.
+
 ### The fine print (when two rules meet)
 
 What the room does where the rules above don't say. The league can want any of these another way: say which.
