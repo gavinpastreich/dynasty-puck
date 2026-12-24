@@ -851,6 +851,19 @@
   };
 
   // ------------------------------------------------------------------ actions
+  // a team's queue changed on two devices, one of them behind (a phone that was offline, a laptop just woken up). now: the
+  // queue as it stands; was: as that device had it before its change; mine: after it. What each side added or took out counts, and
+  // the order and an opening bid are the one's that changed them
+  function mergeQ(now, was, mine) {
+    var by = function (l) { var m = {}; l.forEach(function (x) { if (x) m[String(x.pid)] = x; }); return m; }, N = by(now.items), W = by(was.items), M = by(mine.items), amt = function (x) { return (x && x.amt) || 0; };
+    var its = mine.items.filter(function (x) { return N[x.pid] || !W[x.pid]; }).map(function (x) { return N[x.pid] && W[x.pid] && amt(x) === amt(W[x.pid]) ? N[x.pid] : x; });
+    now.items.forEach(function (x) { if (!W[x.pid] && !M[x.pid]) its.push(x); });
+    // (this side only changed other things: the order is the other's)
+    var seq = function (l, m) { return l.map(function (x) { return String(x && x.pid); }).filter(function (p) { return m[p]; }).join('|'); };
+    if (seq(mine.items, W) === seq(was.items, M)) { var I = by(its), o = now.items.filter(function (x) { return I[x.pid]; }).map(function (x) { return I[x.pid]; }); its = o.concat(its.filter(function (x) { return !N[x.pid]; })); }
+    var w = was.on === 'late' ? 'late' : was.on ? 'now' : '';
+    return { on: mine.on === w ? now.on : mine.on, items: its };
+  }
   var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1, call: 1, queue: 1 };
   function money(x) { return isInt(x) ? x : NaN; }
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
@@ -990,7 +1003,7 @@
     if (MGR[a.type] && a.type !== 'chat' && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
     if (!MGR[a.type] && !cm) return { ok: false, err: 'Only the commissioner can do that' };
     if (a.type === 'chat' && !cm && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
-    if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player or team in this auction' };
+    if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks, a.was && a.was.items].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player or team in this auction' };
     var seq0 = S.seq, r = act(S, at, t, cm, a);
     if (r) return { ok: false, err: r };
     // a max bid that didn't bid, or a change to a team's own queue, is that team's business: the version everybody sees
@@ -1069,7 +1082,8 @@
           if (I.amt != null) { amt = money(I.amt); if (!isInt(amt) || amt < set.minBid || amt > 1e6) return 'The opening bid on ' + pp0.n + ' is at least ' + A.fmtM(set.minBid); if (amt % (set.unit || 1)) return unitWhy(set); if (set.maxBid && amt > set.maxBid) return topWhy(set); if (amt !== set.minBid) one.amt = amt; }
           qi.push(one);
         }
-        S.nq = S.nq || {}; S.nq[t] = { on: on, items: qi };
+        S.nq = S.nq || {}; if (a.was && Array.isArray(a.was.items)) { var qm = mergeQ(S.nq[t] || { on: '', items: [] }, a.was, { on: on, items: qi }); if (qm.items.length > 100) return 'A nomination queue holds up to 100 players'; on = qm.on; qi = qm.items; }
+        S.nq[t] = { on: on, items: qi };
         return '';
       }
       case 'call': {

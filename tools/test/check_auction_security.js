@@ -82,6 +82,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(big.code === 413, 'a team\'s move with 40 KB of junk in it: refused (' + big.code + ')');
     const q = await act(tok.T3, { type: 'queue', on: '', items: Array.from({ length: 100 }, (x, i) => ({ pid: 'p' + (i + 11), amt: 1000, n: 'x'.repeat(60) })) });
     ok(q.code === 200, 'a full nomination queue of 100 still goes through (' + q.code + ')');
+    const long = Array.from({ length: 100 }, (x, i) => ({ pid: 'p' + (i + 11), amt: 1000 })), q2 = await act(tok.T3, { type: 'queue', on: '', items: long, was: { on: '', items: long } }); ok(q2.code === 200, '... and with the one it had, as a page sends it (' + q2.code + ')');
     const rec = fs.readFileSync(path.join(DIR, 'records.jsonl'), 'utf8').trim().split('\n');
     ok(rec.every((l) => l.length < 20000), 'no record is over 20 KB');
     const more = []; for (let i = 0; i < 6; i++) more.push((await call('POST', '/api/login', null, { team: 'T3', password: su.passwords.T3 }, '198.51.100.9')).j.token);
