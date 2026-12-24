@@ -12,7 +12,7 @@
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-alerts-'));
+let DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-alerts-'));
 const PORT = +process.env.PORT || 8740 + Math.floor(Math.random() * 50), URL0 = 'http://127.0.0.1:' + PORT;
 const FP = PORT + 60, MP = PORT + 61;
 let pass = 0, fail = 0, proc = null, out = '';
@@ -156,6 +156,22 @@ async function unused() {
   await c.end();
 }
 
+// a server that stops and starts, in a folder of its own each time: nothing told twice, nothing a team did itself, nothing lost
+async function stops() {
+  const dead = (sig) => new Promise((r) => { proc.once('exit', r); proc.kill(sig || 'SIGKILL'); }), one = async (x, set) => {
+    await kill(); DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-stops-')); await start(); const doc = setupDoc(); doc.teams = doc.teams.slice(0, 4); doc.pool = doc.pool.slice(10, 50); Object.assign(doc.settings, set);
+    const su = await call('POST', '/api/setup', null, { key: /SETUP KEY: (\S+)/.exec(out)[1], setup: doc }), k = { cm: su.token }; for (const t of ['ROO', 'TommyG10', 'BULLIES']) k[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;
+    if (x) await al(k.ROO, { sub: device(x).sub }); await act(k.cm, { type: 'cm.start' }); k.n0 = got.length; return k;
+  };
+  const up = async (tok, pid) => (await act(tok, { type: 'nominate', pid, amt: 100 })).view.lots.find((l) => l.pid === pid).id, rec = (by, a) => fs.appendFileSync(path.join(DIR, 'records.jsonl'), JSON.stringify({ at: Date.now(), by, a }) + '\n');   // (a change on the disk, and then the power goes)
+  const quiet = async () => { for (let n = -1, i = 0; n !== got.length && i < 20; i++) { n = got.length; await sleep(250); } };
+  let k = await one(''), L, m0 = mails.length; await al(k.ROO, { email: 'stops@example.test' }); await al(k.ROO, { code: /code (\d{6})/.exec(subj(mails[m0]))[1] }); L = await up(k.ROO, 'p11'); await act(k.cm, { type: 'cm.clock', lot: L, secs: 0 });
+  const won = () => mails.filter((m) => m.to === 'stops@example.test' && /You won Player 11/.test(textOf(m))).length; await until(won, 6000); await dead('SIGTERM'); await start(); await sleep(2600); ok(won() === 1, 'a team with only email: a win is told once, a restart later too (' + won() + ')');
+  k = await one('stop1'); L = await up(k.TommyG10, 'p11'); await act(k.ROO, { type: 'bid', lot: L, amt: 110 }); await quiet(); let k0 = got.length; await dead('SIGTERM'); await start(); await quiet();
+  ok(!bodies('stop1', k0).length, 'a bid a team made itself is no news to it after a restart: ' + bodies('stop1', k0).join(' | ')); await dead(); rec({ t: 'BULLIES', c: 0 }, { type: 'bid', lot: L, amt: 120 }); await start(); await until(() => bodies('stop1', k0).length); await quiet();
+  ok(/^⚠️ Outbid on Player 11: Team BULLIES leads at \$1\.2M/.test(bodies('stop1', k0).join()) && bodies('stop1', k0).length === 1, 'a lead taken with nobody to tell, and lost as the server went: told: ' + bodies('stop1', k0).join(' | '));
+  k0 = got.length; await dead(); rec({ t: null, c: 1 }, { type: 'cm.pause', why: 'The server was away', auto: 1 }); await start(); await until(() => bodies('stop1', k0).length); await quiet(); ok(bodies('stop1', k0).length === 1, 'a pause the server made as it went: told once: ' + bodies('stop1', k0).join(' | '));
+}
 (async function main() {
   await PS.listen(); await MS.listen();
   await hourLeft(); await quietHours(); await unused(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
@@ -667,6 +683,7 @@ async function unused() {
   await kill(); fs.writeFileSync(AF, '{'); fs.writeFileSync(CP, '{'); await start(); v = await al(roo4);
   ok(v.status === 200 && v.web.avail && v.web.key !== keyOld && bads().length === 2 && /No copy of the alerts either/.test(out), 'the copy can\'t be read either: alerts work, with a new key (devices turn alerts on again)');
   ok(!got.some((x) => x.why.length), 'every push the server sent passed the push service\'s checks' + (got.filter((x) => x.why.length).map((x) => ' ' + x.name + ': ' + x.why.join(',')).join('')));
+  await stops();
   await kill(); PS.close(); MS.close();
   console.log((fail ? '❌' : '✅') + ' auction alerts: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
