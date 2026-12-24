@@ -570,6 +570,12 @@ PARTS.once = async (open) => {
   ok(mv.n > 0 && !mv.dumb.length, 'once: a prospect who moved with his projected games says so', mv);
   // the address a page changes by itself is still the same page's: drawn again, its tables come back as they were left
   for (const h of ['live?flow=1', 'trade?p=' + encodeURIComponent(await p.evaluate(() => DP.E.rosters[DP.E.teams.find((t) => t !== 'ROO')][0].id))]) { await go(h); const a = await p.evaluate(() => [location.hash, DP.ui._at]); ok(!/[?&](flow|p)=/.test(a[0]) && a[0] === a[1], 'once: ' + h.split('?')[0] + ' changes its own address and stays the same page', a); }
+  // rosters newer than the nightly run: the pages that read the season odds while they draw have them worked out first, a slice at a time, never in one piece (a slow phone stood still for eight seconds)
+  await p.evaluate(() => { const E = DP.E, f = E.simSeason; window.oneGo = []; E.simSeason = function (o) { if (!(o || {}).then) oneGo.push(location.hash + ' ' + new Error().stack.split('\n').slice(3, 9).map((l) => l.replace(/^.*\/js\//, '')).join(' < ')); return f.apply(this, arguments); }; });
+  for (const h of ('trade finder history picks draft mock rivals values windows grades cats matchup deadline cap?view=room team?view=strat player/' + await p.evaluate(() => DP.E.rosters[DP.E.teams[0]][0].id)).split(' ')) {
+    await p.evaluate((h) => { DP.E.version++; location.hash = '#/' + h; }, h); await p.waitForFunction(() => DP.oddsReady() && !DP.simDue() && document.querySelector('#main .foot'), null, { timeout: 20000 }).catch(() => 0); await idle(200);
+    const g = await p.evaluate(() => [oneGo.splice(0), document.querySelector('#main').innerText.length]); ok(!g[0].length && g[1] > 400, 'once: ' + h + ' waits for the season odds instead of standing still', g);
+  }
   // My Page: a layout kept with the old blocks still has them, under names that say what they show
   await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
   ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));

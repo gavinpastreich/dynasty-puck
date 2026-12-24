@@ -5425,3 +5425,13 @@ decides has no version: `live.js` clears `DP._ts` by hand.
 - **A browser that loses everything.** Once or twice, on a machine doing far too much, everything Chromium had kept for the site was gone after a reload, which reads like a choice the site didn't save. It saves in the press itself
   (`U.store.set`); `quick_check.js notes` reads it back right after the press. `keepsStorage(page, lost)` in page_kit.js leaves a mark of its own before every reload: gone as well, and the check (in quick_check.js, the part) starts once more.
 - **"1 games".** `quick_check.js ones` draws the pages with one trade in the log, one prospect a team, a week with one game and one game left. A count next to a word needs its "one" form even where today's number is 295.
+
+## The season odds before the pages that read them (2026-12-24, staging)
+
+`data/sim.js` fits only while the rosters are last night's. After a live roster change, with data older than three days or with What-if edits the season is simulated on the device. Most pages did
+that a slice at a time (`DP.getSim`); the ones that read `E.contention()`, `E.pickValue()` or `E.expSlot()` while they draw did it in one piece: 1.7 to 2.6 s on a slowed phone, 8 s in the Trade Finder.
+
+- `ODDS` in app.js lists those pages. `partsOf()` names 'odds' for them like a part of the code, so the page waits the same way ("Working out the season odds with the newest rosters…"), and `DP.simFirst`
+  runs both simulations they may need (`E._bsim`; from the first finished playoff week also `E._osim`). It joins a run that is under way, and after one try per `E.version` nobody waits again.
+- A part of a page that comes a moment later: `DP.withOdds(fn)` (the player page's "worth to each team").
+- Test: `quick_check.js once` raises `E.version` before each of 16 pages and fails when `E.simSeason` runs without `then`. A new page that reads the odds while it draws belongs in `ODDS`.

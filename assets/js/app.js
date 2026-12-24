@@ -370,9 +370,12 @@
     var since = U.store.get('visitSince', null), W = DP.E.weeks || [], b = String(DP.meta.built).slice(0, 10), d = since && !isNaN(new Date(since)) ? new Date(since).toISOString().slice(0, 10) : null;
     return DP.E.seasonOver() || !!(DP.deals && DP.deals.list().length) || !!d && W.some(function (w) { return w.end >= d && w.end <= b; });
   }
-  function partsOf(route, all) {
+  // these read the season odds while they draw. When a move came in since the nightly run, those are worked out first, a slice at a time
+  // (DP.simFirst), and the page waits for them as it does for its code ('odds')
+  var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|cap \?room|team \?strat)( |$)/;
+  function partsOf(route, all, noOdds) {
     return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
-      .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; });
+      .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; }).concat(!noOdds && ODDS.test(route + ' ?' + (U.parseHash().q.view || '')) && DP.simDue && DP.simDue() ? 'odds' : []);
   }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
   // what a click asks for before its parts have come (a second after the first page, at most): false when they're here
@@ -398,6 +401,7 @@
   // of its own: Safari never answered a second request for one that had failed
   DP.partWait = 25e3;
   DP.loadPart = function (k, done) {
+    if (k === 'odds') { DP.simFirst(done); return; }
     var P = CODE[k]; if (!P || P.here) { if (done) done(true); return; }
     P.wait = (P.wait || []).concat(done || []); if (P.busy && Date.now() - P.busy < DP.partWait) return;
     var s = document.createElement('script'), end = function (ok) {
@@ -421,7 +425,7 @@
     if (current !== null && f && f !== document.body) box.focus({ preventScroll: true });
     if (current !== null) current = '';
     U.qs('#nav').innerHTML = navHtml(route); menu(false); DP._navCur = route; famTabs(route); tabbar(route);
-    t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">Loading the page…</p>'; }, 250);
+    t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">' + (parts.join() === 'odds' ? 'Working out the season odds with the newest rosters…' : 'Loading the page…') + '</p>'; }, 250);
     waits = still;
     var draw = function () {
       clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
@@ -431,12 +435,12 @@
       if (was0 && DP.sayMoved) DP.sayMoved(was0);
     }, no = function () {
       clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
-      if (!partsOf(route, U.parseHash().q.arrange).length) { draw(); homeAgain(); return; }   // the Dashboard, without the few lines that needed it
+      if (!partsOf(route, U.parseHash().q.arrange, true).length) { off = true; draw(); homeAgain(); return; }   // the Dashboard, without the few lines that needed it
       box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
       U.qs('#part-again', box).addEventListener('click', function () { fetchPart(parts, route, k, at, was0); });
       // online and the file isn't on the site any more: another version was published under this page (one without it, when the
       // site goes a version back), so asking again never helps. The site is opened anew, once per version
-      var x = parts.filter(function (n) { return !CODE[n].here; })[0], once = null; try { once = sessionStorage.getItem('dp_gone'); } catch (e) { return; }
+      var x = parts.filter(function (n) { return CODE[n] && !CODE[n].here; })[0], once = null; try { once = sessionStorage.getItem('dp_gone'); } catch (e) { return; }
       if (x && window.fetch && navigator.onLine !== false && once !== String(window.dpApp)) fetch(CODE[x].src, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
         if (res.status !== 404 || !still()) return; try { sessionStorage.setItem('dp_gone', String(window.dpApp)); } catch (e) { return; } location.reload();
       }).catch(function () { /* no connection: the button */ });

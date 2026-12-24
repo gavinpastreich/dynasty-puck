@@ -74,6 +74,27 @@
     }, 20);
   };
 
+  // what the trade and pick pages read while they draw (E.baseSim, and once a playoff week is over E.openSim), worked out before they
+  // do (app.js, partsOf): in one piece a slow phone stood still for two seconds, eight in the Trade Finder (December 24)
+  var simTried = null;
+  DP.simDue = function () {
+    var E = DP.E, v = E.version; if (DP.early(0) || simTried === v) return false;
+    return !DP.oddsReady() || !(E._osim && E._osim.v === v) && Object.keys(E.poWeeks()).length > 0;
+  };
+  DP.withOdds = function (fn) { if (DP.simDue()) DP.simFirst(fn); else fn(); };   // the same for a part of a page that comes a moment later
+  DP.simFirst = function (done) {
+    var E = DP.E, v = E.version, over = false, again = function () { if (!over) { over = true; setTimeout(function () { DP.simFirst(done); }, 0); } }, end = function () { simTried = v; done(true); },
+      run = function (o, put, then) { o.n = 1500; o.alive = function () { if (E.version === v) return true; again(); return false; }; o.then = function (r) { put(r); then(); }; E.simSeason(o); },
+      open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); run({ poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, end); };
+    setTimeout(function () {
+      try {
+        if (DP.oddsReady()) open();
+        else if (!DP.liveRound()) DP.getSim(open);   // (the run the newer rosters asked for, if it's under way)
+        else run({}, function (r) { E._bsim = { v: v, n: 1500, res: r }; }, open);
+      } catch (e) { end(); }
+    }, 20);
+  };
+
   // team summaries (payroll, DV, prospects, age) - cached per engine version
   // a recommended starter in a Fantrax Minors slot has to be moved up first, and an MNR player on the active roster when
   // he graduates can't go back down (eighth HQ usability test: "start Gridin" with neither said on the Dashboard or Scouting)
