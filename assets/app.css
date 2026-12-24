@@ -2631,3 +2631,4 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* League Feed: two results under each other, each with two team names to tap */
 @media (max-width: 700px) { .feed a.teamchip { min-height: 24px; } }
 @media (max-width: 700px) { #v-t th.hw { white-space: normal; min-width: 5em; } }   /* Trade Values on a phone: both prices and "Worth to you" next to the name */
+@media (max-width: 600px) { #pk-best .pk-say { white-space: normal; } }   /* "4 games · SOG +4% · +0.05 cats · costs $1.00M · 1 drop · 97%" was 6 px wider than a phone */

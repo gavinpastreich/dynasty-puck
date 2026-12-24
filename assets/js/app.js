@@ -842,7 +842,8 @@
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av, [data-ahead]') && !(m.addedNodes[0] && (m.addedNodes[0].className === 'noimg' || (m.addedNodes[0].dataset || {}).ahead)); })) nav.moved = performance.now(); } })
       .observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('resize', focusScrollersSoon);
+    // (a table that no longer fits gets its scroll box back at the next frame: for half a second it hung out of the page)
+    window.addEventListener('resize', function () { requestAnimationFrame(function () { U.qsa('#main .tbl-wrap.fits, #modal-body .tbl-wrap.fits').forEach(edgeFade); }); focusScrollersSoon(); });
   }
   // an error in a page's delayed work (a simulation, lazily loaded data) would leave its "Loading…" text up for good:
   // replace it with a message and a reload button instead
