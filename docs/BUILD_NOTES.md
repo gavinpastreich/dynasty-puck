@@ -5006,4 +5006,35 @@ over 200 ms on the slowed phone) and with the phone slowed to an eighth; the slo
   decided by them.
 
 Looked at and left: the other rules with `:has()` on `body`, `main` or `html` (without them a change costs 1 to 2 ms less). Each change still sends the whole auction to each room, 62 to 83 KB in that auction, of which some 60 KB
-are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone.
+are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone. (Not any more: next section.)
+
+## A bid on a weak phone signal (2026-12-24, staging)
+
+The room sent the whole auction to every phone at every change. Measured on a recorded full-size auction (1,042 changes, 71.5 KB each): the cap sheets were 42.6 KB of it and never changed, the contract calls 15.9 KB and never
+changed, the sales 6.6 KB and changed 104 times. Now a page says which of those three it has, each by a hash of its text, and the server leaves out the ones that are the same, puts a 0 where they were and names them
+(`left`). The page works its hashes out itself, from the text it keeps, compares again before it puts a part back, and takes over nothing of an answer that doesn't fit: it asks for the whole auction. After the third time it
+only asks for whole ones until it is reloaded, and a problem report says how often it happened. The code: `A.fromServer`, `A.leave` in `assets/js/auction-core.js`; `push`, `newsFor` in the server; `HAVE` in `pages-auctionroom.js`.
+
+| | before | now |
+| --- | --- | --- |
+| a change, sent to one phone (soak check, 988 changes) | 73.1 KB | 7.6 KB |
+| that auction, sent to one phone | 70.5 MB | 7.3 MB |
+| a change is on the phone after, at 400 kbit/s (median of 25) | 1.54 s | 0.23 s |
+| at 1,000 kbit/s | 0.65 s | 0.13 s |
+| at 1,600 kbit/s | 0.44 s | 0.11 s |
+| processor time a change, phone at a quarter of its speed (40 changes) | 86 ms (±16) | 78 ms (±19): no difference to speak of |
+
+The weak signal was made by letting the stream's bytes out at that pace, plus 75 ms on the way. (Chromium's own network throttle does nothing to a stream that is already open: it gave 19 ms for 60 KB.)
+
+**A wrong number can't come of it.** `tools/test/view_kit.js` holds every auction a page takes over against the whole one at the same number, letter for letter:
+
+- `check_auction_random.js` (no browser; messages lost, doubled, held up, reconnects), `check_auction_server.js` (14 teams and the commissioner through a crash, a restore and sales taken back: 6,453 compared),
+  `auction_soak.js` (17,723, of them 2,907 in four browsers) and `auction_network_check.js` (2,200 to 2,700 on 19 phones a run, four runs, with streams held, cut, late, mute, doubled, a message swallowed and a hash spoiled): none wrong.
+- Each has to notice a planted fault, a page that keeps an old part under the new hash: the first two do it in every run, the soak check with `SOAK_STALE=1` (1,604 wrong) and the network check with `STALE=1` (1,333 wrong).
+- A page from before says nothing and is sent everything; a server from before doesn't look at what the page says and leaves nothing out. Both pairs were run for real with the version before this one, two phones each.
+- What a team may not see is taken out of its auction before anything is left out, and the hashes are of that team's own auction.
+
+**The stream still isn't compressed.** Caddy's documentation says it passes a compressed event stream on as it is written, but whether Safari and Firefox hand over each message at once couldn't be tried here (only Chromium can),
+and a bid that sits in a buffer is worse than 7 KB. The Caddyfile keeps the stream out of `encode`.
+
+Looked at and left: the players up now (2.4 KB) change with nearly every bid, so they are always sent.

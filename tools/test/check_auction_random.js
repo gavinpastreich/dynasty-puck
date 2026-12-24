@@ -13,6 +13,8 @@
        say, a pause costs nobody clock time, the team on the clock can nominate;
      - no team's view has anything of another's max bids or queue, a private move changes nothing anyone else can see, and
        the page's own sums (from its view) are the server's;
+     - a page that is sent its view with the parts it has left out, on a line that loses, doubles and holds messages back, puts
+       together the whole view or notices that it can't (view_kit.js); one planted wrong has to be caught (--stale: all of them are);
      - replaying the moves that counted rebuilds the same auction to the letter, a save and a reload in the middle included.
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
@@ -26,6 +28,7 @@ const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'asse
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
 const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), TRADES = !PLAIN && (!process.argv.includes('--dump') || process.argv.includes('--trades')), V = process.argv.indexOf('-v') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
+const VK = require('./view_kit.js'); let stale = process.argv.includes('--stale');
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 function rng(seed) { let s = (seed * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   return { r, n: (k) => Math.floor(r() * k), p: (x) => r() < x, pick: (a) => a[Math.floor(r() * a.length)] }; }
@@ -311,9 +314,13 @@ function after(C, rec, pre, room0, bad) {
   const v = J(A.view(S, t)); if (J(A.view(X, t)) !== v) bad('Team ' + t + '\'s view has something of another team\'s');
   // the page works its own sums out from that view: they're the engine's
   const P = A.fromView(JSON.parse(v), S.pool); S.lots.slice(0, 4).map((l) => l.pid).concat(['']).forEach((pid) => { if (A.capFor(P, t, pid) !== A.capFor(S, t, pid)) bad('the page\'s most-you-can-bid isn\'t the engine\'s'); });
+  const kept = C.lines.length && J(S); C.lines.forEach((l) => { const e = l.go(S); if (e) throw Object.assign(new Error(e), { rule: 'a page with parts left out' }); }); if (C.lines.length && J(S) !== kept) bad('leaving parts out of a view changed the auction itself');
   if (a.type === 'cm.sync') { const own = (Y) => J(A.view(Y, null).teams.map((x) => x.own || [0, 0, 0])); if (own(pre) !== own(S)) bad('bringing HQ\'s changes in lost the commissioner\'s own: ' + own(pre) + ' → ' + own(S)); }
 }
-function start(setup) { return { S: A.create(cp(setup), T0), setup, hq: cp(setup), kept: [], n: {} }; }
+// two pages, the first team's and a guest's, in one auction of four (it doubles the time one takes). The line's luck is its own dice
+let lined = true;
+const lines = () => { if (!lined) return []; const D = rng(4711); return [0, 1].map((i) => { const l = VK.link(A, stale ? VK.staleCore() : null); return { l, go: (S) => l.change(() => A.view(S, i ? null : S.teams[0].t), D.r) }; }); };
+function start(setup) { return { lines: lines(), S: A.create(cp(setup), T0), setup, hq: cp(setup), kept: [], n: {} }; }
 // at the end: everything out of the engine works, and the moves that counted rebuild it
 function finish(C) {
   const S = C.S, bad = (m) => { throw Object.assign(new Error(m), { rule: m.slice(0, 60) }); };
@@ -337,6 +344,7 @@ function shrink(setup, recs, rule) {
   return L;
 }
 function run(seed) {
+  lined = stale || seed % 4 === 1;
   const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), recs = []; let now = T0;
   // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
   const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8), Q4 = rng(seed + 11e8), swaps = TRADES ? Q4.pick([0, 0.03, 0.08]) : 0;
@@ -372,9 +380,10 @@ if (DUMP > 0) {
   for (let seed = ONE || FROM, k = 0; k < n; k++, seed++) { const x = run(seed), base = A.create(cp((x.C || {}).setup || x.setup), T0); T.write(path.join(dir, 'random-' + seed + '.jsonl'), base, x.recs); }
   process.exit(0);
 }
-const t1 = Date.now(), seen = {}, tot = {}; let runs = 0, moves = 0, refused = 0, fails = 0, sales = 0;
+const t1 = Date.now(), seen = {}, tot = {}; let runs = 0, moves = 0, refused = 0, fails = 0, sales = 0; const pv = { put: 0, whole: 0, miss: 0, lost: 0 };
 for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000 && fails < 6); seed++) {
   const x = run(seed); runs++; moves += x.C.kept.length; refused += x.recs.length - x.C.kept.length; sales += x.C.S.log.filter((e) => e.k === 'sold').length;
+  x.C.lines.forEach((l) => Object.keys(pv).forEach((k) => { pv[k] += l.l.n[k]; }));
   Object.keys(x.C.n).forEach((k) => { tot[k] = (tot[k] || 0) + x.C.n[k]; });
   if (!x.e) continue;
   const rule = x.e.rule || x.e.message.slice(0, 60);
@@ -386,6 +395,11 @@ for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000
   L.slice(-14).forEach((r) => console.log('    +' + ((r.at - T0) / 1000 || 0) + ' s ' + (r.reload ? 'saved and loaded' : r.tick ? 'tick' : (r.by.t || '') + (r.by.c ? '*' : '') + ' ' + J(r.a).slice(0, 260))));
 }
 if (V) console.log(J(tot));
+if (!ONE && !stale) {   // the same with a page that keeps an old list of sales under the new one's hash: it has to be noticed
+  stale = true; let k = 0, got = null; while (k < 30 && !got) { const x = run(FROM + k++); if (x.e && x.e.rule === 'a page with parts left out') got = x.e.message; } stale = false;
+  console.log('  views put together from parts: ' + pv.put + ', whole ones: ' + pv.whole + '; messages lost on the way: ' + pv.lost + ', parts found missing and asked for again: ' + pv.miss + '. Planted wrong: ' + (got ? 'caught in auction ' + k + ' (' + got + ')' : 'NOT caught'));
+  if (!got || pv.put < 1000 || !pv.miss) { fails++; console.log('FAIL the parts of a view were not put to the test'); }
+}
 const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered', 'cm.trade', 'cm.untrade'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
