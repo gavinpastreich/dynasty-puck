@@ -174,8 +174,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     }
   }
   // ---- 10. an errand test on the other pages: the answer is where the question is asked
-  await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]) }));
-  ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons, on the first screen', C9);
+  await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]).concat(DP.U.m(DP.E.capWithIR('CGN').low) + ' with IR back') }));
+  ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons and with IR back, on the first screen', C9);
   await go('cap?view=tools'); const F9 = await page.evaluate(() => { const E = DP.E, f = document.querySelector('#dc-free'), l = E.rosters.CGN.filter((p) => p.ct !== 'MNR' && p.sal26 > 0 && !E.sum(E.deadCap(p))).map((p) => p.n).sort(); return { l, s: f ? [...f.querySelectorAll('a')].map((a) => a.textContent).sort() : [] }; });
   ok(F9.l.join() === F9.s.join(), 'and who can go without dead cap: ' + F9.l.length, F9);
   const P9 = await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), X = wi === null ? null : DP.pickupData('CGN', wi), c = X ? E.CATS.map((_, i) => i).filter((i) => X.rows.some((r) => r.by[i] >= 0.005))[0] : undefined; return c === undefined ? null : { c, n: E.CATS[c].name, l: X.rows.filter((r) => r.by[c] >= 0.005).sort((a, b) => b.by[c] - a.by[c]).slice(0, 5).map((r) => r.p.n) }; });
