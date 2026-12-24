@@ -858,7 +858,8 @@
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
   DP.simPreFor = function (SP) {
     var Eb = DP.E;
-    if (!SP || !SP.res || SP.built !== DP.meta.built || DP.overrideInfo) return null;
+    // (the preview reads the live site's data files: its seasons were drawn with the live site's formulas, not the ones being previewed)
+    if (!SP || !SP.res || SP.built !== DP.meta.built || DP.overrideInfo || DP.STAGING) return null;
     var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Eb.now());
     var lw = Eb.lockWeek(), nw = Eb.nowWeek();
     var hit = [SP].concat(SP.alt || []).filter(function (x) { return x.day === day && x.lw === lw && x.nw === nw; })[0];

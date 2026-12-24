@@ -1440,6 +1440,9 @@ after each day against the final result (70 matchups, 413 mid-week points).
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
+  The precomputed season simulation (data/sim.js) is main's too, so the preview leaves it alone and simulates on the device (`DP.simPreFor`): until December 24 its
+  playoff odds were the live site's. What `tools/build_data.py` works out can't be shown there at all: model changes 1, 2 and 6 (docs/MODEL_CHANGES.md) come with
+  the first refresh after the switch.
 
 # 6. Prospects, the draft and World Juniors
 
