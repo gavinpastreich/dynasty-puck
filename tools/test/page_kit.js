@@ -58,9 +58,9 @@ async function settle(page, max, quiet) {
       const b = box(), h = b ? b.innerHTML.length + '|' + (b.textContent || '').length + '|' + location.hash : '';
       if (h !== last) { last = h; since = Date.now(); }
       else if (Date.now() - since >= quiet) {
-        const m = b && (b.textContent || '').match(R); load = m ? m[0] : null;
-        // a message of that kind in a part that isn't shown, or in the page's own wording, isn't a page still loading
-        if (load && ![...b.querySelectorAll('*')].some((e) => !e.children.length && R.test(e.textContent) && e.getClientRects().length)) load = null;
+        // looked for in each piece of text by itself: in the page's whole text the word before it can stick to it ("signedSizing up…").
+        // A message of that kind in a part that isn't shown, or in the page's own wording, isn't a page still loading
+        const e = b && [...b.querySelectorAll('*')].find((x) => !x.children.length && R.test(x.textContent) && x.getClientRects().length); load = e ? e.textContent.match(R)[0] : null;
         if (!load) return null;
       }
       if (Date.now() - t0 > max) return load || 'the page keeps changing';

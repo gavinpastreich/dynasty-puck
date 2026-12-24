@@ -27,7 +27,7 @@ CARDS = {
         "top": ("Try our own auction room", "A test night. Nothing counts, so bid like it\u2019s not your money."),
         "screens": [
             ("signin", "Easy to get in", "Pick your team, type your password. Your phone remembers it"),
-            ("nominate", "Put a player up", "With HQ\u2019s price for him, and what you can pay"),
+            ("nominate", "Put a player up", "Find him, open the bidding, and set your most if you like"),
             ("lotbid", "Bid from the couch", "Type your most and it bids for you, or go up a step at a time"),
             ("refused", "Can\u2019t overbid by accident", "It knows your cap space and your open spots"),
         ],
