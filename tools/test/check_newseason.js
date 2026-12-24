@@ -159,6 +159,19 @@ print(read({8: lambda v: dt.datetime(int(v), 8, 28) if v > 1999 else v}) == base
     [[REPO, `${Y1}-08-28T12:00:00Z`], [dir, `${Y1}-09-01T15:00:00Z`]].forEach(([d, t]) => { ['league', 'prospects'].forEach((f) => fs.copyFileSync(path.join(d, `data/${f}.js`), path.join(old, `data/${f}.js`))); g(t, 'add', 'data'); g(t, 'commit', '-qm', 'night'); });
     const bf = spawnSync('node', ['tools/value_history.js', '--backfill'], { cwd: old, encoding: 'utf8' }), hf = path.join(old, RN, 'values/history.json'), dates = fs.existsSync(hf) ? JSON.parse(get(hf)).dates : [];
     ok(dates.length === 1 && dates[0] === M.built.slice(0, 10), `an engine change in the new season: only its own nights are scored again (${dates.join(', ')}) ${bf.stderr.slice(-200)}`);
+    // ... the Prospect Radar too, the newest night first; when the nightly's time runs out it keeps what it has and goes on from there
+    // the next night (here: one night each time), to the same history as in one go
+    const RH = path.join(old, RN, 'prospects/history.json'), lg = get(path.join(old, 'data/league.js')), mon = new Date(Date.UTC(Y1, 9, 1)); while (mon.getUTCDay() !== 1) mon.setUTCDate(mon.getUTCDate() + 1);
+    const nights = [0, 2, 9, 23, 37, 38].map((n) => new Date(+mon + n * 864e5).toISOString().slice(0, 10)), want = [M.built.slice(0, 10), nights[0], nights[3], nights[4], nights[5]];   // three weeks back, Mondays and the first one
+    nights.forEach((d) => { put(path.join(old, 'data/league.js'), lg.replace(/"built":"[^"]*"/, `"built":"${d}T12:00"`)); g(d + 'T13:00:00Z', 'add', 'data'); g(d + 'T13:00:00Z', 'commit', '-qm', 'night'); });
+    const radar = (secs, ...a) => { const r = spawnSync('node', ['tools/prospect_radar.js', ...a], { cwd: old, encoding: 'utf8', env: Object.assign({}, process.env, { DP_RADAR_SECS: secs }) }), h = fs.existsSync(RH) ? JSON.parse(get(RH)) : { dates: [] }; return { h, log: h.dates.join(' ') + ' | ' + (r.stdout + r.stderr).slice(-300) }; };
+    const all = radar('', '--backfill'), whole = fs.existsSync(RH) ? get(RH) : ''; ok(all.h.dates.join() === want.join() && !all.h.from, 'the Radar: this season\'s nights are scored again: ' + all.log);
+    // (the nightly's checkout has the last commit only: the first run fetches the others)
+    const far = path.join(SP, 'far.git'); fs.renameSync(path.join(old, '.git'), far); g('', 'clone', '-q', '--depth', '1', '--no-checkout', 'file://' + far, path.join(SP, 'near')); fs.renameSync(path.join(SP, 'near/.git'), path.join(old, '.git'));
+    ok(String(g('', 'rev-parse', '--is-shallow-repository').stdout).trim() === 'true', 'a checkout like the nightly\'s');
+    put(RH, JSON.stringify({ model: 0, engine: 'before', dates: [`${Y1}-09-01`], p: {} })); const runs = want.concat(0).map(() => radar('0.001'));   // (the last one finds nothing left of this season)
+    ok(runs.every((r, i) => r.h.engine === all.h.engine && r.h.dates.join() === want.slice(-1 - i).join() && !r.h.from === (i === want.length)), 'out of time after one night: it is kept, and the next run goes on: ' + runs.map((r) => r.h.dates.length + (r.h.from ? ' from ' + r.h.from : '')).join(', ') + ' | ' + runs[0].log);
+    ok(whole && get(RH) === whole, 'and ends at the same history as in one go');
     ok(Object.keys(D.nhl.sched).length === 32 && Object.values(D.nhl.sched).every((g) => g.length > 70), 'the NHL\'s new schedule');
     // the auction: a full one gives this season's prices and no note
     const x = prices(); ok(!M.fewSales && !M.lastAuction && x.A.n === SALES && x.A.y === Y1 && x.priced > 500 && x.top > 3 && x.note === '' && x.min === MIN, `${SALES} sales on the sheet: prices of the ${Y1} auction, no note: ${JSON.stringify(x).slice(0, 300)}`);

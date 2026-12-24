@@ -42,7 +42,7 @@
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', [['values', 'Values'], ['movers', 'What moved'], ['history', 'Past trades']], 'Trade Values'], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', [['standings', 'Table'], ['race', 'This week\'s race'], ['playoffs', 'Playoff odds']]], ['Power', [['power', 'Ranking'], ['windows', 'This year or later']], 'Power Rankings'], ['Categories', ['cats']],
       ['History', [['records?view=review', 'This season'], ['records', 'Records'], ['rivals', 'Rivalries'], ['grades', 'Report cards']], 'League History']]],
-    ['prospects', '🌱', 'Prospects', [['Prospects', [['radar', 'Stock watch'], ['radar?tab=rank', 'Rankings'], ['prospects', 'Graduation'], ['prospects?tab=pipes', 'Teams'], ['radar?tab=news', 'News'], ['radar?tab=watch', 'Watchlist']]], ['Draft', ['draft']], ['Mock Draft', ['mock']], ['World Juniors', ['wjc']]]],
+    ['prospects', '🌱', 'Prospects', [['Prospects', [['radar', 'Stock watch'], ['radar?tab=rank', 'Rankings'], ['prospects', 'Graduation'], ['prospects?tab=pipes', 'Teams'], ['radar?tab=news', 'News'], ['radar?tab=watch', 'Watchlist']]], ['Draft', [['draft', 'Next class'], ['draft?tab=day', 'Draft day'], ['draft?tab=news', 'News'], ['draft?tab=league', 'Past drafts'], ['draft?tab=later', 'Later classes']], 'Draft Center'], ['Mock Draft', ['mock']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings & Alerts', [['settings', 'Settings'], ['alerts', 'Alerts']]],
       ['Rules & Methods', [['rules', 'League rules'], ['rules?view=methods', 'How the numbers are made'], ['data', 'Data & updates'], ['scorecard', 'How good are the odds?'], ['aging', 'Aging curves']]], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
@@ -84,6 +84,11 @@
     rules: function (q) { return q.view === 'sources' ? ['data', { at: 'data-sources' }] : null; },
     prospects: function (q) { return q.tab === 'rank' ? ['radar', { tab: 'rank', scope: q.team }] : null; },
     records: function (q) { return q.view === 'badges' ? ['records', { view: 'review', at: 'rb-badges' }] : null; },
+    // (its tabs were the classes by year: c27, b2028, nhl26. No address names one now, so a saved one lasts)
+    draft: function (q) {
+      var t = q.tab || '', y = /^b\d{4}$/.test(t) ? +t.slice(1) : 0, n = DP.E.Y0 + 1, past = /^nhl/.test(t) || y && y < n;
+      return past ? ['draft', { tab: 'league', d: 'nhl' }] : t === 'c27' || y === n ? ['draft', { w: q.w }] : y ? ['draft', { tab: 'later', y: y }] : null;
+    },
     cap: function (q) { return q.view === 'summer' ? ['offseason', { tab: 'dec', team: q.team }] : null; },
     schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
   };
@@ -203,7 +208,7 @@
     var J = joined(route), bs = J ? buttons(J, route) : [], b0 = nav.btn = J && button(route, U.parseHash().q), had = el.contains(document.activeElement);
     var sub = J ? (bs.length > 1 ? '<div class="subtabs" role="group" aria-label="' + esc(J.name) + '">' + bs.map(function (b) { return '<a href="#/' + esc(b[0]) + '"' + (b === b0 ? ' class="on" aria-current="page"' : '') + '>' + esc(b[1]) + '</a>'; }).join('') + '</div>' : '') : cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
     var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
-    el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + esc(t.J ? front(t.J) : t[1][0]) + '"' + (on ? ' class="on"' + ((t.J ? bs.length < 2 : t[1].length === 1 && t[1][0] === route) ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
+    el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + esc(t.J ? front(t.J) : t[1][0]) + '"' + (on ? ' class="on"' + ((t.J ? bs.length < 2 : t[1].length === 1 && t[1][0] === route) ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub + (sub ? '<button type="button" class="famnext" tabindex="-1" aria-hidden="true" title="More buttons">›</button>' : '');
     el.hidden = false; if (had) { var on1 = U.qs('.subtabs a.on', el) || U.qs('a.on', el); if (on1) on1.focus({ preventScroll: true }); }   // (another view of the same page: the keyboard stays on its button)
     // a long row scrolls sideways on a phone: bring the current tab (and page) into view. With the page's first frame: measured here,
     // the browser had to lay the whole site out once more, for a page that was about to go
@@ -218,6 +223,9 @@
   function rowFade(w) { var d = w.scrollWidth - w.clientWidth; w.classList.toggle('more-r', d > 1 && w.scrollLeft < d - 1); w.classList.toggle('more-l', d > 1 && w.scrollLeft > 1); }
   document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.parentNode && t.parentNode.id === 'famtabs') rowFade(t); }, true);
   window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); });
+  // an arrow at the end of the buttons while there are more of them, for whoever doesn't guess that the row scrolls (a finger, a mouse: the
+  // keyboard and a screen reader have the buttons themselves). A tap brings the next ones
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling; if (row) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); });
   DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
   DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;

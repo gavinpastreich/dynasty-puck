@@ -77,7 +77,7 @@
     if (m.back) return '<span class="good" title="Back on the board">back</span>';
     return m.dr > 0 ? '<span class="good">▲' + m.dr + '</span>' : m.dr < 0 ? '<span class="bad">▼' + (-m.dr) + '</span>' : '<span class="faint">–</span>';
   }
-  function reportHref(k, y) { return U.hash('draft', null, { p: k, y: y && y !== DP.E.Y0 + 1 ? y : undefined }); }
+  function reportHref(k, y) { var l = y && y !== DP.E.Y0 + 1; return U.hash('draft', null, { tab: l ? 'later' : undefined, p: k, y: l ? y : undefined }); }
   function nameHtml(x) { return '<a class="plink" href="' + reportHref(x.k) + '">' + esc(x.n) + '</a>' + (x.gm ? ' <span class="badge info" title="' + esc('On ' + U.poss(U.teamName(x.gm)) + ' roster') + '">' + esc(U.teamAbbr(x.gm)) + '</span>' : x.p ? ' <span class="badge" title="In Fantrax\'s player pool already">in Fantrax</span>' : ''); }
   function bioTxt(x) { return [x.pos, x.nat, x.dob ? 'b. ' + new Date(x.dob + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '', x.ht, x.wt ? x.wt + ' lb' : ''].filter(Boolean).join(' · '); }
   function newsLi(it, who) {
@@ -100,18 +100,15 @@
     render: function (el, hsh) {
       var q = hsh.q, V = DP.draftView(), D = V.D;
       if (q.p) { report(el, V, q.p, +q.y || DP.E.Y0 + 1); return; }
-      // five buttons; "Past drafts" is our own (which one: league, d=) and the NHL's (nhl26), "Later classes" the two after the next
-      var tab = q.tab === 'b' + DP.yr(1) ? 'c27' : q.tab || 'c27', at = tab === 'nhl26' ? 'league' : tab === 'b' + DP.yr(3) ? 'b' + DP.yr(2) : tab;
-      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">' + (tab === 'day' ? 'The league\'s ' + DP.draftDay.year() + ' prospect draft, pick by pick: who is on the clock, who is left, and who took whom. The draft itself runs on Fantrax.</p></div>' : 'The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', this season\'s stats, who is rising and falling, and headlines. Plus the ' + DP.yr(0) + ' class, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards.</p></div>');
-      h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['day', 'Draft day'], ['news', 'News'], ['league', 'Past drafts'], ['b' + DP.yr(2), 'Later classes']].map(function (t) {
-        return '<button role="tab" aria-selected="' + (t[0] === at) + '" class="' + (t[0] === at ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="dc-body"></div>';
-      el.innerHTML = h;
-      U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: b.dataset.tab === 'c27' ? undefined : b.dataset.tab }); }); });
+      // its five buttons are in the row under the tabs (HUBS in app.js); "Past drafts" is our own and the NHL's last one (d=nhl), "Later classes" the two after the next (y=)
+      var tab = q.tab || '';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('draft') + '</h1><p class="sub">' + (tab === 'day' ? 'The league\'s ' + DP.draftDay.year() + ' prospect draft, pick by pick: who is on the clock, who is left, and who took whom. The draft itself runs on Fantrax.</p></div>' : 'The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', this season\'s stats, who is rising and falling, and headlines. Plus the ' + DP.yr(0) + ' class, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards.</p></div>');
+      el.innerHTML = h + '<div id="dc-body"></div>';
       var body = U.qs('#dc-body', el);
       if (tab === 'day') DP.draftDay.render(body, q);   // pages-draftday.js
       else if (tab === 'news') newsTab(body, V, q);
-      else if (at === 'league') pastDrafts(body, q, tab);
-      else if (tab === 'b' + DP.yr(2) || tab === 'b' + DP.yr(3)) laterClasses(body, +tab.slice(1));
+      else if (tab === 'league') pastDrafts(body, q);
+      else if (tab === 'later') laterClasses(body, +q.y === DP.E.Y0 + 3 ? +q.y : DP.E.Y0 + 2);
       else classTab(body, V, q);
     }
   };
@@ -223,7 +220,7 @@
     if (!x && !b) { el.innerHTML = '<p><a href="#/draft">← Draft Center</a></p><div class="callout bad">That player isn\'t on the ' + y + ' board.</div>'; return; }
     var name = x ? x.n : b.name, news = x ? x.news : ((D && D.news && D.news['d' + (y % 100) + ':' + k]) || []);
     document.title = name + ' · Draft Center · Dynasty Puck HQ';
-    var h = '<p><a href="' + U.hash('draft', null, { tab: y === DP.E.Y0 + 1 ? undefined : 'b' + y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
+    var h = '<p><a href="' + U.hash('draft', null, y === DP.E.Y0 + 1 ? {} : { tab: 'later', y: y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
       (x ? ' · ' + esc(bioTxt(x)) + ' · ' + esc(inLg(x)) : ' · ' + esc([b.pos, b.team, b.league].filter(Boolean).join(' · '))) +
       (x && x.gm ? ' · <span class="badge info">on ' + esc(U.teamName(x.gm)) + '</span>' : x && x.p ? ' · already in Fantrax\'s player pool' : '') + '</p></div>';
     if (x) {
@@ -283,13 +280,13 @@
     U.qs('#' + id, box).addEventListener('change', function (e) { go(e.target.value); });
     return U.qs('#' + id + '-in', box);
   }
-  function pastDrafts(box, q, tab) {
-    var D = (DP.league && DP.league.drafts) || {}, L = Object.keys(D).sort().reverse(), nhl = tab === 'nhl26', which = q.d && D[q.d] ? q.d : D[DP.yr(0)] ? DP.yr(0) : String(DP.E.curveYear());
-    var b = pick1(box, 'Draft', 'pd-w', L.map(function (k) { return [k, D[k].name]; }).concat([['nhl', DP.yr(0) + ' NHL draft']]), nhl ? 'nhl' : which, function (v) { DP.go('draft', null, v === 'nhl' ? { tab: 'nhl26' } : { tab: 'league', d: v }); });
+  function pastDrafts(box, q) {
+    var D = (DP.league && DP.league.drafts) || {}, L = Object.keys(D).sort().reverse(), nhl = q.d === 'nhl', which = q.d && D[q.d] ? q.d : D[DP.yr(0)] ? DP.yr(0) : String(DP.E.curveYear());
+    var b = pick1(box, 'Draft', 'pd-w', L.map(function (k) { return [k, D[k].name]; }).concat([['nhl', DP.yr(0) + ' NHL draft']]), nhl ? 'nhl' : which, function (v) { DP.go('draft', null, { tab: 'league', d: v }); });
     if (nhl) nhl26Tab(b); else leagueDrafts(b, which);
   }
   function laterClasses(box, y) {
-    boardTab(pick1(box, 'Class', 'lc-y', [2, 3].map(function (k) { return [DP.yr(k), DP.yr(k) + ' NHL draft']; }), String(y), function (v) { DP.go('draft', null, { tab: 'b' + v }); }), y);
+    boardTab(pick1(box, 'Class', 'lc-y', [2, 3].map(function (k) { return [DP.yr(k), DP.yr(k) + ' NHL draft']; }), String(y), function (v) { DP.go('draft', null, { tab: 'later', y: v }); }), y);
   }
 
   // ---------------------------------------------------------------- 2026 NHL draft: the class this season

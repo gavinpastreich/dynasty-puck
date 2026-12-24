@@ -29,6 +29,7 @@ const CASES = [
   ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['draft?tab=c27', 'draft', '#c27', ''], ['draft?tab=b2027', 'draft', '#c27', ''], ['draft?tab=nhl26', 'draft?tab=league&d=nhl', '#pd-w', 'NHL draft'], ['draft?tab=b2028', 'draft?tab=later&y=2028', '#lc-y', '2028'], ['draft?tab=b2029', 'draft?tab=later&y=2029', '#lc-y', '2029'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };
@@ -44,7 +45,7 @@ if (require.main === module) (async () => {
   if (!only) { // the names of pages that are a button of another page now: the search opens the right one, and "Where did it go?" has them
     const G = { 'Weekly Calendar': 'calendar', 'Schedule Tools': 'schedule', 'Season Grid': 'fixtures', 'Pickup Planner': 'pickup', 'Player Rater': 'rater', 'Hot & Cold': 'form', 'Buy Low / Sell High': 'luck', 'Breakout Watch': 'breakout', 'Injuries & Depth': 'injuries', 'Lines & Ice Time': 'lines', 'Line & PP Changes': 'lines',
       'Trade Value Chart': 'values', 'Market Movers': 'movers', 'Trade History': 'history', 'Playoff Race': 'race', 'Playoff Picture': 'playoffs', 'Contention Windows': 'windows', 'Record Book': 'records', 'Rivalries': 'rivals', 'GM Report Cards': 'grades', 'Data & Updates': 'data', 'Model Scorecard': 'scorecard', 'Aging Curves': 'aging', 'Alerts': 'alerts', 'Compare': 'compare' };
-    const bad = await page.evaluate((G) => { const L = DP.tourWent(); return Object.keys(G).filter((n) => { const f = DP.jumpFind(n)[0] || {}; return f.route !== G[n]; }).map((n) => n + ': ' + (DP.jumpFind(n)[0] || {}).label).concat(Object.keys(DP.PAGE_WAS).filter((r) => !/^auction-|^settings$/.test(r) && !L.some((x) => x[0] === r)).map((r) => 'not in the list: ' + r)).concat(L.filter((x) => { const l = DP.U.parseHash(DP.linkNow(x[0])); return !DP.pages[l.route] || !DP.pageInfo(l.route); }).map((x) => 'leads nowhere: ' + x[1])); }, G);
+    const bad = await page.evaluate((G) => { const L = DP.tourWent(); return Object.keys(G).filter((n) => { const f = DP.jumpFind(n)[0] || {}; return f.route !== G[n]; }).map((n) => n + ': ' + (DP.jumpFind(n)[0] || {}).label).concat(Object.keys(DP.PAGE_WAS).filter((r) => !/^auction-/.test(r) && DP.pageName(r).indexOf(DP.PAGE_WAS[r]) && !L.some((x) => x[0] === r)).map((r) => 'not in the list: ' + r)).concat(L.filter((x) => { const l = DP.U.parseHash(DP.linkNow(x[0])); return !DP.pages[l.route] || !DP.pageInfo(l.route); }).map((x) => 'leads nowhere: ' + x[1])); }, G);
     ok(!bad.length, Object.keys(G).length + ' names of pages that joined another are found, and each has its line in "Where did it go?"', bad);
   }
   if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named

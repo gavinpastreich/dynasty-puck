@@ -1472,8 +1472,9 @@ Prospect Radar (2026-11-10):
 - tools/prospect_radar.js: runs the real engine in a vm context on data/league.js + data/prospects.js, appends tonight
   to raw/<season>/prospects/history.json (v, g, s, c, e, k per player per date; nightly for 21 days, Mondays before),
   writes data/radar.js (value + rank at every kept date; games/points/NHL GP/projection/model read at now, -7, -14,
-  -30 days and the first night). `--backfill` re-scores every nightly data commit in git with today's engine (needs a
-  full clone). When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
+  -30 days and the first night). `--backfill` re-scores this season's nightly data commits in git with today's engine (needs a
+  full clone), the kept nights only and the newest first. The nightly does the same by itself when engine.js changed, for 240 seconds
+  (`SECS`; it is stopped after 300): what isn't done by then goes on the next night from `"from"` in history.json. When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
   check_radar.js fails in the nightly sanity step if the models differ.
 - Model changes made while building it: goalie "if he makes it" value was a flat 5 WAR (a top-ten starter; a goalie
   picked 40th was worth ~8x a forward picked 40th). Now E.gPeak = mean of max(0, WAR) over the 64 NHL goalies with the
@@ -1508,7 +1509,7 @@ Prospect Radar (2026-11-10):
     P/GP vs last season, NHLe, preseason consensus, Central Scouting, projected league pick, curated profile, 📰),
     risers and fallers with the reason, a report per player (#/draft?p=<key>[&y=2028]), a news wire across the
     2026-2029 classes, the 2026 NHL draft with this season and Radar rank/stock, league drafts with each pick's stock
-    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class.
+    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class (the tabs' addresses since December 24: `DP.MOVED_PART.draft`).
   - Mock Draft moved here from pages-warroom.js. Queue (localStorage dp_mockq_<team>), odds = 500 drafts from the
     current point for each of your later picks, DP.mockProjection() = 300 all-AI drafts (~0.4 s, cached per engine
     version) for the Draft Center's "League pick". The mock's internals are on DP._mock for check_draft.js.
@@ -4721,6 +4722,8 @@ and its address, and only the one that is open runs. The page is one entry in `H
 - One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
   address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
   a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- Buttons that don't fit on a phone (Schedule, League History, Rules & Methods at 360 px): an arrow at the end of the row says there are more and
+  brings them (`.famnext`, shown while the row has `more-r`). It is for fingers only: the keyboard and a screen reader have the buttons.
 - `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
   place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
@@ -4847,8 +4850,8 @@ Three cards that answer a question other pages only raised. None of them has a n
 - **Prospects** is the Prospect Radar and Prospects & MNR in one row of buttons (HUBS): Stock watch, Rankings, News and Watchlist are `pages-radar.js` (`radar`, `?tab=`), Graduation and Teams
   `pages-prospects.js` (`prospects`, `?tab=pipes`). Neither draws tabs of its own. The name "Radar" is gone from the pages; the code, the data file and the addresses keep it. `prospects?tab=rank` goes to
   `radar?tab=rank` (`DP.MOVED_PART`).
-- **Draft Center**: five buttons. "Past drafts" holds our own drafts (`?tab=league&d=`) and the NHL's last one (`?tab=nhl26`), "Later classes" the two after the next (`?tab=b<year>`), each with a choice on top;
-  the old addresses are the ones it uses. Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
+- **Draft Center**: five buttons in the row (HUBS). "Past drafts" holds our own drafts (`?tab=league&d=<year>`) and the NHL's last one (`&d=nhl`), "Later classes" the two after the next (`?tab=later&y=<year>`),
+  each with a choice on top. No button's address names a year; the old ones (`c27`, `nhl26`, `b2028`) go to these (`DP.MOVED_PART.draft`). Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
 - **Contracts & Cap**: the chart "Salary vs value" is gone with `C.scatter` (Players has the best and the toughest contracts); the contract option calculator is a closed card. A graduate worth a little less
   than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
 - **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
