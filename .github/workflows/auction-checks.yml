@@ -37,7 +37,7 @@ jobs:
           node-version: '22'
       - run: >-
           node tools/test/all.js check_auction_core check_auction_random check_auction_mocks check_auction_days check_auction_server
-          check_auction_crash check_auction_alerts check_auction_testnight check_auction_referee --jobs=2 --retry --status=result.txt | tee out.txt || true
+          check_auction_crash check_auction_alerts check_auction_testnight check_auction_referee --jobs=2 --retry --minutes=15 --status=result.txt | tee out.txt || true
         # five minutes of random auctions, other ones with every push (the usual 40 seconds are always the same 170), and 80 of
         # them played again by the referee, who knows the rules from the documents only
         env:
@@ -76,7 +76,7 @@ jobs:
       # (check_auction_files: every file the room hands out, read back; check_auction_roundtrip: the results pasted into the next contract sheet, HQ built on the new season;
       #  auction_soak: a whole auction at full size, 14 bot managers, 4 browsers, a server restart;
       #  auction_monkey_check: a minute of random taps on every auction page, by six people signed in at once, other ones every day)
-      - run: node tools/test/all.js room check_auction_files check_auction_roundtrip auction_soak auction_monkey_check --jobs=2 --retry --status=result.txt | tee out.txt || true
+      - run: node tools/test/all.js room check_auction_files check_auction_roundtrip auction_soak auction_monkey_check --jobs=2 --retry --minutes=24 --status=result.txt | tee out.txt || true
       - name: Say how it went
         if: always()
         uses: ./.github/actions/say
@@ -111,9 +111,9 @@ jobs:
       - name: The container, HTTPS, setup-vps.sh (run twice as root) and a mock auction over HTTPS
         run: |
           sudo git config --global --add safe.directory '*'
-          node tools/test/all.js check_auction_container check_auction_https --jobs=1 --retry --status=r1.txt | tee out.txt || true
-          sudo -E env "PATH=$PATH" node tools/test/all.js check_auction_setup_script --jobs=1 --status=r2.txt | tee -a out.txt || true
-          node tools/test/all.js auction_https_rehearsal --jobs=1 --retry --status=r3.txt | tee -a out.txt || true
+          node tools/test/all.js check_auction_container check_auction_https --jobs=1 --retry --minutes=14 --status=r1.txt | tee out.txt || true
+          sudo -E env "PATH=$PATH" node tools/test/all.js check_auction_setup_script --jobs=1 --minutes=9 --status=r2.txt | tee -a out.txt || true
+          node tools/test/all.js auction_https_rehearsal --jobs=1 --retry --minutes=9 --status=r3.txt | tee -a out.txt || true
           sudo chmod -R a+rX /tmp/dp-checks-* || true
           if [ "$(cat r1.txt r2.txt r3.txt)" = successsuccesssuccess ]; then echo success > result.txt; else echo failure > result.txt; fi
         env:

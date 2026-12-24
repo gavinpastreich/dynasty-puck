@@ -543,7 +543,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.45 | A permanent check: whatever changes while a page is open (a trade, an IR move, cap space, the lineup lock, another team chosen), every number is the one a fresh start would give | The reviewer compared 1,900 results by hand that way and found the old cap space | Under way: `check_warm.js` |
 | 31.46 | Trade ideas leave alone who came by trade in the last three weeks, send nobody back where he came from, and give up a player the team is built around only for an offer it can't refuse | The Trade Finder's first three deals for nebsnave gave up Hagel, who had come that morning | Done, staging |
 | 31.47 | Win chances on the live site never read 100% or 0% while the week can still turn | This week's scoreboard said "100% to win" with two game days left; staging has said ">99%" since yesterday | Done, live |
-| 31.48 | The go-live steps rehearsed once more in a copy, with today's version and data, there and back | About 150 changes since the last rehearsal | Next |
+| 31.48 | The go-live steps rehearsed once more in a copy, with today's version and data, there and back | About 150 changes since the last rehearsal | Done (13:53 on the 24th): live, back, and live again; going back left the old code exactly as it was |
 
 ## Ready for New Year's?
 

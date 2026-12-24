@@ -6,6 +6,7 @@
 //   --list     only says what would run (with --port, on which port)
 //   --port=20000    the first check's port; each one after it starts 100 further on (a check may use the 99 in between)
 //   --retry    a failed check gets a second try, alone, when the rest are done; it counts as failed when that fails too
+//   --minutes=N  the whole run ends after N minutes: what still runs is stopped, and that and what never got its turn count as failed, by name
 //   --part=1/2      only the first half (every second check), for sharing the work between two machines
 //   --status=FILE   also writes "success" or "failure" there (GitHub's runs put it on the commit: no email, unlike a failed run)
 //   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
@@ -150,7 +151,12 @@ const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE
 if (opt('browser')) { env.DP_BROWSER = opt('browser'); env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require=' + path.join(__dirname, 'other_browser.js')).trim(); }
 let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notRun = 0, started = 0, live = new Set();
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
+// --minutes=30: the whole run ends then, whatever hangs. What is running is stopped, and that and what never got its turn count as failed, by name (on
+// GitHub the job itself has a limit too, and one cut off by it says nothing at all: on 2026-12-24 a mark stayed away for 45 minutes)
+let over = false; if (+opt('minutes', 0)) setTimeout(() => { over = true; live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); if (!busy) next(); }, +opt('minutes') * 60e3).unref();
 function next() {
+  if (over && !busy) { const L = jobs.slice(at).concat(again || []); again = null; at = jobs.length; if (L.length) { bad += L.length; console.log('✗ no time left after ' + opt('minutes') + ' minutes: ' + L.map((j) => j.say).join(', ')); } }
+  else if (over) return;
   while (at < jobs.length && (!busy || busy + jobs[at].w <= MAX)) run(jobs[at++]);
   if (!busy && again && again.length) return run(Object.assign(again.shift(), { second: true, w: MAX }));
   if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ ' + (notRun ? (jobs.length - notRun) + ' of ' + jobs.length + ' checks passed, ' + notRun + ' not run on this machine' : 'all ' + jobs.length + ' checks passed')) + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
@@ -163,7 +169,7 @@ function run(j) {
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); if (c.f) try { fs.unlinkSync(c.f); } catch (e) { /* gone */ } fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
     if (code === 77) { notRun++; console.log('– ' + j.say + ' (' + secs(t) + ')  ' + last); } else if (code !== 0) {   // (77: this machine can't run it; null: killed, by the ten minutes or for memory)
-      const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
+      const later = again && !j.second && !over; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : over && code === null ? ' stopped: the run\'s ' + opt('minutes') + ' minutes are over' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
     next();
   });
 }

@@ -64,7 +64,7 @@ jobs:
         if: matrix.what != 'numbers' && steps.browser.outcome != 'success'
         timeout-minutes: 8
         run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --status=result.txt | tee out.txt || true
+      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --minutes=30 --status=result.txt | tee out.txt || true
       - name: Say how it went
         if: always()
         uses: ./.github/actions/say
