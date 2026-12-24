@@ -831,7 +831,8 @@ One folder, one server: a second one started on the same folder stops itself wit
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device: until then that page isn't in the
+  menu there, and the sign-in page and the foot of **My team** say where it is. If it's
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
   with the server stopped; the commands are under [Hosting](#a-server-of-your-own-recommended)).
 - **View-only link** (Commissioner → Server → **View-only link**): for a TV, a co-owner or a friend. Whoever opens it
