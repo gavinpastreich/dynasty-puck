@@ -180,6 +180,7 @@
     var a = function () { return U.store.get('aur_menu', null) || {}; };   // { in: an auction is open here, on: signed in to it, cm: as the commissioner, calls: 0 once closed }
     var on = function () { return !!(a().in || a().on || a().cm); };
     ['room', 'market', 'teams', 'results', 'recap', 'log', 'rules'].forEach(function (r) { W['auction-' + r] = on; });
+    var rec = W['auction-recap']; W['auction-recap'] = function () { return rec() || ((DP.league || {}).auctions || []).length > 0; };   // (and for everybody once the site keeps a finished auction: it needs no sign-in)
     W['auction-board'] = function () { return false; };
     W['auction-calls'] = function () { return on() && a().calls !== 0; };
     W['auction-admin'] = function () { return !!a().cm; };

@@ -490,7 +490,7 @@ highest bids, who spent the most. Then, before you switch the server off:
    every bid. No chat, no max bids, no queues, no sign-ins.
 2. Put it in the repository's [`raw/auctions/`](../raw/auctions) folder (open it on GitHub, then **Add file** → **Upload files**). The next build gives the auction its own
    page, `#/auction-recap?year=2027`, with the same cards, the bid histories and the CSV. It needs no server and stays for good; How it went
-   lists every year the site has. **Look at a record** shows a file before you upload it.
+   lists every year the site has, opens on the latest one on a device that is in no auction, and is in everybody's menu from then on. **Look at a record** shows a file before you upload it.
 
 The build (`auction_records()` in tools/build_data.py) leaves out a test auction, one that isn't over, and any other file, and says so in its output.
 
