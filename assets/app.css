@@ -552,7 +552,7 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 @media (max-width: 600px) { .controls > label.f-who:has(> select) { flex-basis: 100%; } .deal-h > .d-with { flex: 1 1 60%; } }
 .tradecol h3.th-h { display: flex; align-items: center; gap: 6px; } .th-h > .u-right { margin-left: auto; flex: none; }
 .fair-t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.tr-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } .tr-acts > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } .tr-acts > div { display: flex; flex-wrap: wrap; gap: 8px; } @media (max-width: 560px) { .tr-acts { gap: 8px; } .tr-acts > div { width: 100%; gap: 6px; } .tr-acts .btn { flex: 1 1 auto; justify-content: center; padding-left: 6px; padding-right: 6px; } } @media (max-width: 400px) { .tr-acts > div + div .btn svg { display: none; } }
 .grid:has(> .tr-short) { align-items: start; } .tr-short .list-plain li > .gi { flex: none; } .tr-short .callout { margin: 8px 0; } .tr-short .callout .btn { margin-top: 4px; } .tr-px { margin-left: auto; }
 @media (max-width: 600px) { .tr-px { margin-left: 0; } .tr-short.many :is(td, th) { padding-inline: 4px; } }
 .fair { position: relative; height: 14px; border-radius: var(--r-md); background: linear-gradient(90deg, var(--bad), var(--warn) 30%, var(--good) 45%, var(--good) 55%, var(--warn) 70%, var(--bad)); }

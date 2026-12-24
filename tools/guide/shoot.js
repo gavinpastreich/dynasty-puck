@@ -38,7 +38,7 @@ const SHOTS = [
   ['news', 'CGN', 'feed', el('#main'), { h: 480, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
   ['deal', 'BHHC', fair, el('.tr-short'), { h: 700, mark: [[el('#tr-share')]] }],
   ['ideas', 'CGN', 'finder', el('#main .card.deal'), { h: 400, wait: '#main .card.deal', mark: [[tap('Open')]] }],
-  ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 345 }],
+  ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 285 }],
   ['space', 'CGN', 'cap?view=cap', card('Team cap by season'), { h: 430 }],
   ['drop', 'CGN', 'cap?view=tools', card('Dead-cap calculator'), { h: 400, mark: [[el('#dc-p')]], act: async (p) => { // the biggest contract of the team with at least two seasons after this one
     const id = await p.evaluate(() => DP.E.rosters.CGN.filter((x) => ['BID', 'RFA1'].includes(x.ct) && !DP.E.offCap(x) && x.cy[1] > 0 && x.cy[2] > 0).sort((a, b) => b.sal26 - a.sal26)[0].id);
@@ -49,10 +49,10 @@ const SHOTS = [
   ['picks', 'CGN', 'draft', el('#dc-mine'), { h: 345 }],
   ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 425 }],
   // before and now: the old site's folder, and this one
-  ['old_home', 'ROO', 'home', null, { vh: 360, old: 1 }],
-  ['old_menu', 'ROO', 'standings', null, { vh: 360, old: 1, act: (p) => p.tap('#menubtn') }],
-  ['now_home', 'ROO', 'home', null, { vh: 360 }],
-  ['now_menu', 'ROO', 'standings', null, { vh: 360, act: (p) => p.tap('#menubtn') }],
+  ['old_home', 'ROO', 'home', null, { vh: 330, old: 1 }],
+  ['old_menu', 'ROO', 'standings', null, { vh: 330, old: 1, act: (p) => p.tap('#menubtn') }],
+  ['now_home', 'ROO', 'home', null, { vh: 330 }],
+  ['now_menu', 'ROO', 'standings', null, { vh: 330, act: (p) => p.tap('#menubtn') }],
   // only for the picture for the group chat (build_news_card.py), taken when asked for by name
   ['today', 'BULLIES', 'home', card('What needs me today'), { h: 397, chat: 390 }],
   ['live', 'CGN', 'live', el('#main .card'), { h: 352, chat: 390 }],

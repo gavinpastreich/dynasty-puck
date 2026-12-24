@@ -457,7 +457,7 @@
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Trade value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (at the prices chosen above)') +
         (late ? '' : line('Category wins this season', function (x) { return ui.delta(x.cats, 1); }, 'Change in expected category wins over the weeks still to lock') +
-          (DP.early(0) ? '' : line('Projected finish', function (x) { return U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; }))) +
+          (DP.early(0) ? '' : line('Projected finish', function (x) { return x.fin[0] === x.fin[1] ? '<span class="faint">stays</span> <b>' + U.ord(x.fin[1]) + '</b>' : U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; }))) +
         line(y0 ? 'Cap space ' + E.YEARS[1] : 'Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }, y0 ? 'After the deal, with the contracts already signed for ' + E.YEARS[1] : '') +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
         (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, with everybody in the slot they have now, and the most a team may have') : '') +
