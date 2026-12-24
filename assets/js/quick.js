@@ -34,9 +34,10 @@
   DP.quickCells = cells;
   function cells(L) { return '<dl class="qv-s">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; }
 
-  DP.quickHtml = function (p) {
+  // the card's parts, and his season as [label, value] pairs (null without an NHL game)
+  DP.cardKit = function (p) {
     var E = DP.E, me = DP.state.team, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
-    // the card's parts, put together below as the classic card; card-looks.js has the other looks
+    // (put together below as the classic card; card-looks.js and card-parts.js have the other looks)
     var C = { grab: '<div class="qv-grab" aria-hidden="true"></div>' }, h;
     C.head = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
     C.own = '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.m(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
@@ -57,13 +58,17 @@
       (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
     C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
     C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>'; C.foot = C.notes + C.set;
-    var look = DP.CARDS && DP.CARDS[DP.cardLook()];
-    return look ? look(p, C, S) : C.grab + C.head + C.own + C.inj + C.tiles + C.why + C.season + C.form + C.games + C.btns + C.foot;
+    return [C, S];
+  };
+  // k: another look than the one chosen
+  DP.quickHtml = function (p, k) {
+    var X = DP.cardKit(p), C = X[0], look = DP.CARDS && DP.CARDS[k || DP.cardLook()];
+    return look ? look(p, C, X[1]) : C.grab + C.head + C.own + C.inj + C.tiles + C.why + C.season + C.form + C.games + C.btns + C.foot;
   };
 
-  // how the card looks: one of card-looks.js, or 'classic' as built here; kept on this device (dp_cardLook). Who never chose one gets the
+  // how the card looks: one of card-looks.js or card-parts.js, or 'classic' as built here; kept on this device (dp_cardLook). Who never chose one gets the
   // first (until December 24, 2026 that was the classic one, kept as '' by those who had gone back to it: it stays theirs)
-  var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet']];
+  var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet'], ['own', 'My own card']];
   if (U.store.get('cardLook', null) === '') U.store.set('cardLook', 'classic');
   DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : LOOKS[0][0]; };
   DP.quickSettingsHtml = function () {
@@ -99,6 +104,7 @@
     if (DP.waitParts && DP.waitParts(['rest'], function () { DP.quickView(id); })) return;   // why his value moved, his form and ice time: a second after the Dashboard, at most
     cur = id; var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
     if (DP.fillWhy) DP.fillWhy(m);
+    if (DP.fillCard) DP.fillCard(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };
   // a prospect's name leads to his report on the Radar (#/radar?p=...) or in the Draft Center (#/draft?p=...): the same panel,
