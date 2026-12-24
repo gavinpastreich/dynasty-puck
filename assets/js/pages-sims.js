@@ -214,11 +214,13 @@
     var E = DP.E, h = '<p class="small muted">Try signings and drops now, and see what they do to your cap, your roster and your rank in every category. Free agents and your own MNR and ELC players are in separate lists, and every signing takes the salary you type.</p>';
     var st = U.store.get('sign_' + t, { adds: [], drops: [] });
     var ros = E.rosters[t];
-    var fas = E.P.filter(function (p) { return !p.gm; }).sort(U.by(function (p) { return p.WAR; }, true));
+    // the ones with NHL games to come, best first; the others (no NHL team, WAR 0.0) stood between them, a few hundred: by name only
+    var free = E.P.filter(function (p) { return !p.gm; }).sort(U.by(function (p) { return p.WAR; }, true)), fas = free.filter(function (p) { return p.r && p.projGP > 0; });
     var own = ros.filter(function (p) { return p.ct === 'MNR' || p.ct === 'ELC1'; }).sort(U.by(function (p) { return p.DV; }, true));
-    var opt = function (p, extra) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + p.slot + ', ' + (p.t || '') + ') · WAR ' + U.fmt(p.WAR, 1) + (extra ? ' · ' + extra : '')) + '</option>'; };
+    var opt = function (p, extra) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + p.slot + ', ' + (p.t || 'no NHL team') + ')' + (p.r && p.projGP > 0 ? ' · WAR ' + U.fmt(p.WAR, 1) : '') + (extra ? ' · ' + extra : '')) + '</option>'; };
+    var faOpts = function (L) { return L.slice(0, 600).map(function (p) { return opt(p, U.m(p.mkt)); }).join(''); };
     h += '<div class="grid g3">';
-    h += '<div class="card"><h2>1 · Sign a free agent</h2><div class="hint">All unowned players (incl. waivers), best first. Default salary = model market value.</div><select id="g-fa" class="u-full" aria-label="Free agent to sign">' + fas.slice(0, 600).map(function (p) { return opt(p, U.m(p.mkt)); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-fa-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-fa-add">Add</button></div></div>';
+    h += '<div class="card"><h2>1 · Sign a free agent</h2><div class="hint">The ' + fas.length + ' unowned players with a projection (incl. waivers), best first. Type a name for any of the ' + free.length + '. Default salary = model market value.</div><input type="search" id="g-fa-q" class="u-full" placeholder="Find by name…" aria-label="Find a free agent by name" autocomplete="off"><select id="g-fa" class="u-full" aria-label="Free agent to sign">' + faOpts(fas) + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-fa-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-fa-add">Add</button></div></div>';
     h += '<div class="card"><h2>2 · Sign / re-sign your MNR & ELC players</h2><div class="hint">MNR players who graduated (' + E.RULES.gradSkater + ' career GP skaters / ' + E.RULES.gradGoalie + ' goalies) sign an ELC at ' + U.rule('elc') + ' in the offseason or are dropped; non-graduated MNR stay at $0.</div><select id="g-own" class="u-full" aria-label="Your player to sign">' + own.map(function (p) { var g = E.graduation(p); return opt(p, p.ct === 'MNR' ? (p.cgp || 0) + '/' + p.gradThr + ' GP' + (g.status === 'graduated' ? ' GRADUATED' : g.week !== null ? ' grad ~wk ' + (g.week + 1) : '') : 'ELC'); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-own-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-own-add">Set salary</button></div></div>';
     h += '<div class="card"><h2>3 · Drop a player</h2><div class="hint">Dead cap: ' + U.rule('dead') + ' of each remaining contract year for a ' + U.rule('drop') + ' deal; dropping an FA contract is free.</div><select id="g-drop" class="u-full" aria-label="Player to drop">' + ros.slice().sort(U.by(function (p) { return p.surplus; })).map(function (p) { return opt(p, ui.pill ? p.ct + ' ' + U.m(p.sal26) : ''); }).join('') + '</select><div class="u-mts controls"><button class="btn" id="g-drop-add">Drop</button><button class="btn ghost" id="g-reset">Reset plan</button></div></div>';
     h += '</div><div id="g-out" class="u-mt"></div>';
@@ -228,9 +230,13 @@
       var p = E.byId[faSel.value]; if (p) U.qs('#g-fa-sal', el).value = Math.max(1, Math.round(p.mkt * 10) / 10).toFixed(1);
       var o = E.byId[ownSel.value]; if (o) { var g = E.graduation(o); U.qs('#g-own-sal', el).value = (o.ct === 'ELC1' ? o.sal26 : (g.status === 'graduated' || g.week !== null ? 1.5 : 0)).toFixed(1); }
     };
+    U.qs('#g-fa-q', el).addEventListener('input', function (e) {
+      var q = DP.jumpNorm(e.target.value.trim()), L = q ? free.filter(function (p) { return DP.jumpNorm(p.n).indexOf(q) >= 0; }) : fas, was = faSel.value;
+      faSel.innerHTML = L.length ? faOpts(L) : '<option value="">Nobody of that name is unowned</option>'; if (L.some(function (p) { return p.id === was; })) faSel.value = was; else setDef();
+    });
     faSel.addEventListener('change', setDef); ownSel.addEventListener('change', setDef); setDef();
     var save = function () { U.store.set('sign_' + t, st); out(); };
-    U.qs('#g-fa-add', el).addEventListener('click', function () { if (!st.adds.some(function (a) { return a.id === faSel.value; })) st.adds.push({ id: faSel.value, sal: +U.qs('#g-fa-sal', el).value || 0, kind: 'fa' }); save(); });
+    U.qs('#g-fa-add', el).addEventListener('click', function () { if (!faSel.value) return; if (!st.adds.some(function (a) { return a.id === faSel.value; })) st.adds.push({ id: faSel.value, sal: +U.qs('#g-fa-sal', el).value || 0, kind: 'fa' }); save(); });
     U.qs('#g-own-add', el).addEventListener('click', function () { st.adds = st.adds.filter(function (a) { return a.id !== ownSel.value; }); st.drops = st.drops.filter(function (d) { return d !== ownSel.value; }); st.adds.push({ id: ownSel.value, sal: +U.qs('#g-own-sal', el).value || 0, kind: 'own' }); save(); });
     U.qs('#g-drop-add', el).addEventListener('click', function () { var id = U.qs('#g-drop', el).value; st.adds = st.adds.filter(function (a) { return a.id !== id; }); if (st.drops.indexOf(id) < 0) st.drops.push(id); save(); });
     U.qs('#g-reset', el).addEventListener('click', function () {
