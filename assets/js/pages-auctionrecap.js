@@ -339,7 +339,10 @@
         else if (k === 'stop') { ex = false; EX = null; U.setQuery({ example: '', team: '' }); draw(); }
         else if (k === 'go' && !busyEx) {
           busyEx = true; if (!ex) draw(); else { b.disabled = true; b.textContent = 'Bidding…'; }
-          setTimeout(function () { example(alive, function (S) { busyEx = false; EX = S; ex = true; U.setQuery({ example: '1', team: t }); draw(); }); }, 30);
+          // (the address says so once no player's card is open: a card has a place of its own in the browser's history, and closing it took an address
+          // written there away again, the example with it)
+          var addr = function () { if (!alive()) return; if (history.state && history.state.dpModal) setTimeout(addr, 300); else U.setQuery({ example: '1', team: t }); };
+          setTimeout(function () { example(alive, function (S) { busyEx = false; EX = S; ex = true; addr(); draw(); }); }, 30);
         }
       });
       if (ex && !EX) { busyEx = true; draw(); setTimeout(function () { example(alive, function (S) { busyEx = false; EX = S; draw(); }); }, 60); }
