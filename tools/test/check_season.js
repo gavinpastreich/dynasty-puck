@@ -224,12 +224,10 @@ if (lw !== null) E.teams.forEach((t) => {
 // what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
 // has to be dropped for them or can't go back to the minors after it. Players who can go to IR or down to the minors make room
 // without a drop. big, small = starters (ids)
-// slots: count the IR slots too, as the pages do (DP.roomMoves); the engine's floor for a call-up (E.upFloor) takes it that there is one for everybody
-const dropsFor = (t, wi, l, slots) => {
-  if (slots) { const off = E.rosters[t].filter((p) => (p.fs === 'A' || p.fs === 'R') && !l.includes(p.id)), kid = off.filter((p) => p.ct === 'MNR' && E.graduation(p).status !== 'graduated'), hurt = off.filter((p) => !kid.includes(p) && E.injuredOut(p, wi)), n = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), open = Math.max(0, (E.RULES.irSlots || 3) - E.rosters[t].filter((p) => p.fs === 'IR' && !l.includes(p.id)).length);
-    return Math.max(0, n.length + l.filter((id) => !n.some((p) => p.id === id)).length - E.rosterLimit() - kid.length - Math.min(open, hurt.length)); }
-  const on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R');
-  return Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
+// One of them goes to IR only while the team has an IR slot open: one more for each player l brings back from IR (as DP.roomMoves has it)
+const dropsFor = (t, wi, l) => {
+  const off = E.rosters[t].filter((p) => (p.fs === 'A' || p.fs === 'R') && !l.includes(p.id)), kid = off.filter((p) => p.ct === 'MNR' && E.graduation(p).status !== 'graduated'), hurt = off.filter((p) => !kid.includes(p) && E.injuredOut(p, wi)), n = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), open = Math.max(0, (E.RULES.irSlots || 3) - E.rosters[t].filter((p) => p.fs === 'IR' && !l.includes(p.id)).length);
+  return Math.max(0, n.length + l.filter((id) => !n.some((p) => p.id === id)).length - E.rosterLimit() - kid.length - Math.min(open, hurt.length));
 };
 const forGood = (t, wi, l) => E.rosters[t].filter((p) => { const g = E.graduation(p); return p.fs === 'M' && p.ct === 'MNR' && l.includes(p.id) && (p.cgp >= p.gradThr || (g.week !== null && g.week <= wi)); }).length;
 const upFloor = (t, wi, big, small) => Math.max(0.05, 0.1 * (dropsFor(t, wi, big) + forGood(t, wi, big) - dropsFor(t, wi, small) - forGood(t, wi, small)));
@@ -270,6 +268,10 @@ if (lw !== null) { // one floor for every page: the numbers behind it, on made-u
       const f = [E.upFloor(t, lw, st, st), E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0]))]; all[20].inj = ['OUT', '', 'Season', '', false]; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));
       const g = E.byId[up[0]]; g.ct = 'MNR'; g.cgp = g.gradThr; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));   // he has graduated: up for good
       ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10,0.10,0.20', 'call-ups: a wash is the least, a tenth of a category for each player dropped or up for good, nothing more for a move to IR (' + f.join() + ')');
+      // the same call-up with the IR slots taken by others: the injured one has nowhere to go. Two of them called up instead, one leaving IR for it: his slot takes the injured one
+      g.cgp = 0; const ir = ros.filter((p) => p.fs === 'M' && up.indexOf(p.id) < 0).slice(0, DP.irSlots() - 1), h = E.byId[up[1]], full = [E.upFloor(t, lw, st.concat(up[0]), st)]; h.fs = 'IR'; full.push(E.upFloor(t, lw, st.concat(up[0]), st));
+      ir.forEach((p) => { p.fs = 'IR'; }); full.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0])));
+      ok(ir.length === DP.irSlots() - 1 && full.map((x) => x.toFixed(2)).join() === '0.05,0.05,0.10,0.10,0.05', 'call-ups: with the IR slots taken an injured player on the bench makes no room, unless one of them comes back (' + full.join() + ')');
     }
   } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct, p.cgp] = was[i]; }); }
 }
@@ -398,7 +400,7 @@ const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs
   const A = X.best(r), W = { ups: nUp(A) }, inn = (x) => { const l = pkIds(x); return l.includes(r.p.id) ? l : l.concat(r.p.id); };
   ok(near(r.gain, val(A) - base, 1e-9) && r.starts === pkIds(A).includes(r.p.id) && (r.starts ? r.gain > 0 : key(A) === key(X.A0)), `${m || t}: ${r.p.n}: ${r.starts ? 'starts and adds' : 'would not start, so nothing changes'} (${r.gain}, ${val(A) - base})`);
   // how many have to be dropped for him alone, and what he is worth with 0.1 for each of them off
-  const go = Math.max(0, dropsFor(t, wk, inn(A), true) - dropsFor(t, wk, pkIds(X.A0), true)); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
+  const go = Math.max(0, dropsFor(t, wk, inn(A)) - dropsFor(t, wk, pkIds(X.A0))); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
   // the other way, when there is one: what it adds, its spots and its cap; without the call-ups nobody is called up and fewer have to go
   ok(r.small ? !W.ups : !!r.alt === W.ups > 0, `${m || t}: ${r.p.n}: the other way is shown when the lineup calls somebody up`);
   if (r.alt) { pkAlt++; const v = pkRoom(t, r, r.alt.A), few = r.small ? r : r.alt, more = r.small ? r.alt : r, floor = upFloor(t, wk, inn(r.small ? r.alt.A : A), inn(r.small ? A : r.alt.A));

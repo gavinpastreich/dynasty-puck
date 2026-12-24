@@ -5312,7 +5312,8 @@ on the Dashboard and "Room for any of them: Brandon Hagel to IR" in the Pickup P
 - `DP.irOpen(team, keep)` (util.js) = the slots open once the players in `keep` have left theirs (called up, or traded away). `DP.roomMoves` and `DP.lineupRoom` send no more players to IR than that, the highest salary first;
   one without a slot goes to the minors if he can, or is a drop like anybody else.
 - `DP.irCheck`: `toIR` = the ones there is a slot for, `noSlot` = the others, `swaps` = who could make way for whom (a healthy or day-to-day player in a slot). "What needs me today" has one line for the two of them.
-- Still without the limit, in the engine: `E.roomMoves`, `E.lineupCheck(...).room` (`DP.lineupChk` puts the right moves in) and `E.upFloor`, which counts an injured player on the bench as a free spot when it weighs a call-up.
+- `E.upFloor` counts it as well since later that day: an injured player on the bench makes room for a call-up only while an IR slot is open, or when the call-up is himself coming back from IR. For the 14 teams that changed one lineup
+  (Upper Darby Rats, week 14: activate Kuemper, whose slot Rakell takes) and the order of a few pickups for two teams. Still without the limit: `E.roomMoves` and `E.lineupCheck(...).room` (`DP.lineupChk` puts the right moves in).
 
 `E.lineupCheck` also lists everybody who has to leave an Active slot when those hold more players at a position than a lineup has places (see "A lineup that doesn't fit its spots").
 Test: `check_season.js` ("full IR").
