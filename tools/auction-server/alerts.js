@@ -132,7 +132,8 @@ function make(o) {
     const inLeague = (t) => !!t && X.teams.some((x) => x.t === t);
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back is said as that
     const did = {};
-    for (let i = X.log.length - 1; i >= 0 && X.log[i].s > P.seq; i--) { const e = X.log[i]; if (e.l && /^(undo|void|unsold|reopen)$/.test(e.k) && !did[e.l]) did[e.l] = e.k; }
+    for (let i = X.log.length - 1; i >= 0 && X.log[i].s > P.seq; i--) { const e = X.log[i]; if (e.l && /^(undo|void|unsold|reopen)$/.test(e.k) && !did[e.l]) did[e.l] = e.k;
+      if (e.k === 'trade' || e.k === 'untrade') [e.t, e.t2].filter(inLeague).forEach((t) => ev.unshift([t, 'won', { k: 'trade:' + e.s, ic: '🔁', t: 'The commissioner ' + (e.k === 'trade' ? 'entered your trade: ' : 'took back your trade: ') + e.x }])); }
     cur.lots.forEach((c, id) => {
       const p = P.lots.get(id), L = X.lots.find((x) => x.id === id);
       if (!p) {

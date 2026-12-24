@@ -35,12 +35,18 @@ def facts(s):
     if off or not s["sleep"]["on"]:
         raise SystemExit("The room's defaults changed (%s): reword pages 5 and 6 of auction_commissioner.html first." % (", ".join(off) or "sleep"))
     sl, b = s["sleep"], s["bands"]
-    # question 21: what one of these players costs at every length, by both price lists of config/league.json
-    rules = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))["initialAuctionRfa"]
+    # the auctions so far: the first one, whose players are RFAs after it, and the last one (config/league.json, auctionBands)
+    cfg = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))
+    held = sorted(y for y in cfg["auctionBands"] if y.isdigit() and int(y) < int(d["year"]))
+    if len(held) != 2:
+        raise SystemExit("Auctions held: %s. Page 5's question 2 compares the first two: reword it first." % ", ".join(held))
+    # decision 21: what one of these players costs at every length, by both price lists of config/league.json
+    rules = cfg["initialAuctionRfa"]
     prices = lambda k: "".join(f"<td>{money(round((m * s['rfa21']['salary'] + a) * 100))}</td>" for a, m in zip(rules[k]["base"], rules[k]["mult"]))
     tz = "Eastern" if sl["tz"] == "America/New_York" else sl["tz"]
     d.update(link=LINK, linktext="".join(f'<span class="nb">{x}</span><wbr>' for x in re.findall(r"[^/#?]*[/#]|[?]?[^/#?]+", LINK.replace("https://", ""))), band1=money(b[0][0]), bandtop=money(b[-1][0]), topyears=f"{b[-1][2]} years",
              popen=hours(s["practice"][0]), pext=f"{s['practice'][1]} seconds",
+             auction1=held[0], auction2=held[1], rfamore=str(len(s["rfa21"]["names"]) - 3),
              rfaname=s["rfa21"]["n"], rfasalary=money(s["rfa21"]["salary"] * 100), rfayears="".join(f"<td>{i} year{'s' if i > 1 else ''}</td>" for i in range(1, 7)),
              rfaformula=prices("formula"), rfatab=prices("sheet2027Tab"),
              sleepsay=f"yes, {clock(sl['from'])} to {clock(sl['to'])} {tz}".replace(":00", ""))

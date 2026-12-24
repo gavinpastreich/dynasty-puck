@@ -33,6 +33,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // help in a category: weakest first, by the ranks the Team Hub uses; the gain on the card is the Trade Machine's own
   const O = await page.$$eval('#ds-want optgroup option', (l) => l.map((x) => [x.value, x.textContent])), rk = await page.evaluate(() => DP.E.CATS.map((c, i) => [c.k, c.name.replace(/ \(.*?\)/, ''), DP.teamSummary().CGN.rank[i], c.l]));
   ok(O.length === 15 && O.every((o, i) => { const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], num = +/\((\d+)/.exec(o[1])[1]; return c && num === c[2] && o[1].indexOf(c[1] + ' (') === 0 && (!i || num <= +/\((\d+)/.exec(O[i - 1][1])[1]); }), 'Looking for: all 15 categories, the weakest first', O.slice(0, 4));
+  const RS = await page.evaluate(() => { const r = DP.E.catStrength('proj').rank; return DP.E.teams.filter((t) => DP.teamSummary()[t].rank.join() !== r[t].join()); }); ok(!RS.length, 'and they are Category Insights\' ranks for the rest of the season', RS);
+  await page.selectOption('#ds-want', 'cat:' + rk[13][0]); await K.settle(page, 8000); const W = await page.evaluate(() => { const E = DP.E, b = document.querySelector('#ds-cat'), n = [...b.querySelectorAll('b')].map((x) => parseInt(x.textContent, 10)); return { n, want: [E.catStrength('proj').rank.CGN[13]].concat(E.history().nReg ? [E.history().rankT.CGN[13]] : []), a: b.querySelector('a').getAttribute('href') }; });
+  ok(W.n.join() === W.want.join() && /^#\/cats\?/.test(W.a) && /cat=13/.test(W.a) && /v=proj/.test(W.a) && /view=drill/.test(W.a), 'a category picked: where you stand in it, projected and so far, and who has it', W);
   let hit = null, none = null;
   for (const o of O) {
     if (hit && none) break;
@@ -108,9 +111,16 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(H.score.length === 14 && H.score.every((r) => { const L = S0.filter((x) => x.t === r[0]); return L.length === r[1] && Math.abs(L.reduce((a, x) => a + x.net, 0) - r[2]) < 0.1 * L.length + 0.06; }), 'the scoreboard adds up the same numbers', H.score.filter((r) => Math.abs(S0.filter((x) => x.t === r[0]).reduce((a, x) => a + x.net, 0) - r[2]) > 1));
   ok(!(await wide()), 'nothing runs off the side');
 
+  // the biggest first, one season's: the order is the value it says, and a season's list has only its own
+  await page.selectOption('#h-sort', 'big'); await K.settle(page, 8000); const B1 = await page.$$eval('#h-list > .card > h3 b.num', (l) => l.map((x) => +x.textContent)), SE = await page.$$eval('#h-season option', (l) => l.map((x) => x.value).filter(Boolean));
+  ok(B1.length === H.cards.length && B1.every((v, i) => !i || v <= B1[i - 1]) && Math.abs(B1[0] - Math.max(...H.cards.map((c) => c.reduce((a, x) => a + x.got, 0)))) < 0.21, 'past trades, biggest first: in the order of the value that moved', B1.slice(0, 4));
+  await page.selectOption('#h-season', SE[SE.length - 1]); await K.settle(page, 8000); const B2 = await page.evaluate((s) => [[...document.querySelectorAll('#h-list > .card > h3')].map((x) => x.innerText.includes(s)), location.hash, DP.league.trades.filter((t) => t.season === s).length], SE[SE.length - 1]);
+  ok(SE.length > 1 && B2[0].length === B2[2] && B2[0].every(Boolean) && /sort=big/.test(B2[1]) && /season=/.test(B2[1]), 'and one season of them, both in the address', B2); ok(!(await wide()), 'nothing runs off the side');
+
   // ---- 6. what the Trade Machine offers on its own: never a player tagged Untouchable, never cap space a team only has while somebody is on IR
   const Z = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), R = { deals: 0, cap: 0, short: [], tag: null }, top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => b.DV - a.DV), box = document.createElement('div');
+
     E.teams.forEach((a, i) => { for (let k = 1; k < E.teams.length; k++) { const b = E.teams[(i + k) % E.teams.length]; [[1, 6], [3, 9], [6, 14]].forEach((s) => {
       const x = top(a)[s[0]], y = top(b)[s[1]]; if (!x || !y) return; const mv = [{ asset: { kind: 'player', p: x }, from: a, to: b }, { asset: { kind: 'player', p: y }, from: b, to: a }], v = E.tradeValue(mv, L); R.deals++;
       box.innerHTML = DP._balancer([a, b], mv, L, v[a].in, v[b].in);

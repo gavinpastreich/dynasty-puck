@@ -106,6 +106,7 @@ class Referee:
         self.paused, self.wait = None, False
         self.closing = None     # "Last players": {'end': does the auction end with the last one sold, 'on': the team that was on the clock}
         self.closes = None      # "Last players" at a time set before: {'at': when, 'end': as above}
+        self.trades = []        # between two teams, while the auction is on
         self.g = 0              # counts the moves: an undo takes back one move on a player, with every bid it set off there
         self.set_in = {}        # (team, player) -> the max it replaced, in this move
         self.way = {}           # player up -> the bids on the way to where he stands: (price, team), each max as far as it could go
@@ -128,7 +129,12 @@ class Referee:
             self.lots.append(x)
         for d in b['done']:
             self.sales.append({'id': d['id'], 'pid': d['pid'], 'by': d['by'], 'bid': d['bid'], 'pay': d['pay'], 'term': d['term'],
-                               'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy')})
+                               'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy'), 'to': d.get('to')})
+        for x in b.get('trades') or []:
+            one, two = x['t']
+            sale = lambda p: ([None] + [(s['id'], s['at']) for s in self.sales if s['pid'] == p and s['at'] <= x['at']])[-1]
+            self.trades.append({'id': x['id'], 't': x['t'], 'cap': x['cap'], 'on': not x.get('u'),
+                                'moves': [(m['p'], t, to, sale(m['p']) if m.get('w') else None) for t, to, ms in ((one, two, x['mv'][0]), (two, one, x['mv'][1])) for m in ms]})
         if b.get('lastAt'):
             self.closes = {'at': b['lastAt']['at'], 'end': b['lastAt']['end']}
         if b['status'] == 'setup':
@@ -180,8 +186,8 @@ class Referee:
         return bid
 
     def deals(self, t, skip=None):
-        """(what a season, years) of everyone t has won or leads"""
-        return ([(s['pay'], s['term']) for s in self.sales if s['by'] == t and not s['off']] +
+        """(what a season, years) of everyone t has from the auction (won, or come to it in a trade) or leads"""
+        return ([(s['pay'], s['term']) for s in self.sales if holder(s) == t and not s['off']] +
                 [(self.pay(t, l.pid, l.bid), self.years(l.bid)) for l in self.lots if l.by == t and l is not skip])
 
     def money(self, t, skip=None):
@@ -608,6 +614,9 @@ class Referee:
         if not self.caps_on(c['t']):
             x['budget'] -= at(new[0], 0) - at(old[0], 0)
         x['spots'] += old[1] - new[1]
+        rows = (x.get('cap') or {}).get('sheet')
+        if rows is not None and y is not None:      # on his team's cap sheet with the years he's kept for, off it when he's let go or not graduated ($0 in the minors)
+            rows[:] = [r for r in rows if r.get('id') != c['id']] + ([{'id': c['id'], 'c': list(new[0]), 'ct': ''}] if y > 0 else [])
         c['pick'], c['own'] = y, own
         self.in_pool(c)
 
@@ -906,6 +915,8 @@ class Referee:
             self.next_turn(self.last, now)
 
     def do_cm_undo(self, a, by, now):
+        if a.get('trade') is not None:
+            return self.take_back(a['trade'], a.get('force'))
         l = self.lot(a['lot'])
         if not l.back:
             raise No('nothing to undo')
@@ -966,6 +977,8 @@ class Referee:
 
     def do_cm_unsell(self, a, by, now):
         s = self.sale(a['lot'])
+        if holder(s) != s['by']:
+            raise No('traded away: the trade is taken back first')
         if a.get('how') == 'reopen':
             if self.status != 'live':
                 raise No('not running')
@@ -997,6 +1010,8 @@ class Referee:
 
     def do_cm_fixsale(self, a, by, now):
         s = self.sale(a['lot'])
+        if holder(s) != s['by']:
+            raise No('traded away: the trade is taken back first')
         t, amt = a.get('team') or s['by'], s['bid'] if a.get('amt') is None else a['amt']
         if t == s['by'] and amt == s['bid']:
             raise No('nothing changed')
@@ -1113,7 +1128,7 @@ class Referee:
         lefts['turn'] = self.nights.between(now, self.turn['ends']) if self.turn and self.turn['ends'] else 0
         lefts['empty'] = max(0, self.nights.between(now, self.empty)) if self.empty else 0
         # (a team over this season's cap by its own contracts alone hasn't won or doesn't lead anybody yet: nothing to ask about)
-        idle = {t for t in self.teams if not any(l.by == t for l in self.lots) and not any(not x['off'] and x['by'] == t for x in self.sales)}
+        idle = {t for t in self.teams if not any(l.by == t for l in self.lots) and not any(not x['off'] and holder(x) == t for x in self.sales)}
         was = {t: self.over(t) for t in self.teams}
         self.set = new
         if not a.get('force') and any(self.over(t) - was[t] - ({0} if t in idle else set()) for t in self.teams):
@@ -1175,6 +1190,8 @@ class Referee:
         price = lambda n, x: (x if x is not None else dict(map(tuple, c['opts'])).get(n)) if n and n > 0 else None
         if y == c.get('pick') and price(y, own) == price(c.get('pick'), c.get('own')):      # (the rules' own price typed by hand is the same call)
             return False
+        if any(t != c['t'] and self.row(t, c['id']) for t in self.teams):
+            raise No('traded away: the trade is taken back first')
         self.set_call(c, y, own)
         return True
 
@@ -1236,6 +1253,8 @@ class Referee:
                 first = e - d if k == 0 else first
             if not self.caps_on(h['t']):
                 x['budget'] += first
+            if new.get('sheet') is not None and x.get('cap'):
+                x['cap']['sheet'] = json.loads(json.dumps(new['sheet']))
             x['hq'] = {'com': list(new.get('com') or []), 'adj': list(new.get('adj') or []), 'spots': h['spots']}
         if a.get('caps') and self.set['caps']:
             self.set = dict(self.set, caps=a['caps'])
@@ -1251,6 +1270,109 @@ class Referee:
         if any(self.sale_of(i) and i not in old for i in self.calls) or any(not x['off'] and x['pid'] not in self.pool for x in self.sales):
             self.back_to(was_all)
             raise No('sold here, and HQ now has a contract call on him: the sale is given back first')
+        for c in self.calls.values():       # the calls made stay on the new cap sheets
+            if c.get('pick') is not None:
+                self.set_call(c, c['pick'], c.get('own'))
+
+    # ---- trades between two teams
+    def row(self, t, pid):
+        """his contract on t's cap sheet"""
+        return next((r for r in (self.teams[t].get('cap') or {}).get('sheet') or [] if r.get('id') == pid), None)
+
+    def seasons(self, ts):
+        """how many seasons cap space can move for between these teams"""
+        return len(self.set['caps']) if all(self.caps_on(t) for t in ts) else 1
+
+    def hand_over(self, pid, t, to, sale=None):
+        """one player from t to the other team: with his sale, or with his row on the cap sheet"""
+        if sale:
+            s = self.sale(sale[0])
+            s['to'] = to if to != s['by'] else None
+            return
+        r = self.row(t, pid)
+        self.teams[t]['cap']['sheet'].remove(r)
+        self.teams[to]['cap']['sheet'].append(r)
+        c = r.get('c') or []
+        spot = 1 if len(c) and c[0] is not None and r.get('ct') != 'MNR' else 0
+        for x, way in ((self.teams[t], -1), (self.teams[to], 1)):
+            if not self.caps_on(x['t']):
+                x['budget'] -= way * at(c, 0)
+            for k in range(len(c)):
+                put(x['cap']['com'], k, way * at(c, k))
+            x['spots'] -= way * spot
+
+    def cap_over(self, t, to, amounts):
+        for k, d in enumerate(amounts):
+            for x, way in ((self.teams[t], -1), (self.teams[to], 1)):
+                if x.get('cap'):
+                    put(x['cap']['adj'], k, way * d)
+                if k == 0 and not self.caps_on(x['t']):
+                    x['budget'] += way * d
+
+    def deal(self, ts, moves, caps, force):
+        """all of it at once; refused when it leaves one of the two with less than nothing, and less than before"""
+        was, tos = json.dumps(self.teams), [(s, s.get('to')) for s in self.sales]
+        had = {t: self.rooms(t) + [self.left(t)] for t in ts}
+        for m in moves:
+            self.hand_over(*m)
+        for (t, to), c in zip((ts, ts[::-1]), caps):
+            self.cap_over(t, to, c)
+        if not force and any(x < min(0, y) for t in ts for x, y in zip(self.rooms(t) + [self.left(t)], had[t])):
+            self.teams = json.loads(was)
+            for s, to in tos:
+                s['to'] = to
+            raise No('one of them would have less than nothing')
+
+    def do_cm_trade(self, a, by, now):
+        if self.status == 'setup':
+            raise No('not opened yet')
+        two = a.get('sides') or []
+        ts = [x.get('t') for x in two]
+        if len(a.get('note') or '') > 120:
+            raise No('a note over 120 characters')
+        if len(two) != 2 or ts[0] == ts[1] or any(t not in self.teams for t in ts):
+            raise No('two different teams')
+        moves, caps, n = [], [], self.seasons(ts)
+        for x, to in zip(two, ts[::-1]):
+            pids, cap = [str(p) for p in x.get('pids') or []], x.get('cap') or []
+            if len(pids) > 30:
+                raise No('over 30 players')
+            for p in pids:
+                s = self.sale_of(p)
+                if p in [m[0] for m in moves]:
+                    raise No('in it twice')
+                if self.lot_of(p):
+                    raise No('up for bids')
+                if s and holder(s) == x['t']:
+                    moves.append((p, x['t'], to, (s['id'], s['at'])))      # (that sale: one corrected or reopened since is another)
+                elif not s and self.row(x['t'], p):
+                    if (self.teams[to].get('cap') or {}).get('sheet') is None:
+                        raise No('no cap sheet to put his row on')
+                    moves.append((p, x['t'], to, None))
+                else:
+                    raise No('not its player')
+            if any(not isinstance(v or 0, int) or (v or 0) < 0 for v in cap):
+                raise No('not an amount')
+            if any(cap[n:]):
+                raise No('no cap for that season')
+            caps.append([v or 0 for v in cap[:n]])
+        if not moves and not any(map(any, caps)):
+            raise No('nothing moves')
+        self.deal(ts, moves, caps, a.get('force'))
+        self.trades.append({'id': 'T%d' % (len(self.trades) + 1), 't': ts, 'moves': moves, 'cap': caps, 'on': True})
+
+    def take_back(self, id, force):
+        k = next((i for i, x in enumerate(self.trades) if x['id'] == id and x['on']), None)
+        if k is None:
+            raise No('no such trade')
+        x = self.trades[k]
+        for p, t, to, sale in x['moves']:
+            if any(y['on'] and p in [m[0] for m in y['moves']] for y in self.trades[k + 1:]):
+                raise No('in a later trade: that one is taken back first')
+            if not any((s['id'], s['at']) == sale and not s['off'] and holder(s) == to for s in self.sales) if sale else not self.row(to, p):
+                raise No('the team doesn\'t have him any more')
+        self.deal(x['t'], [(p, to, t, sale) for p, t, to, sale in x['moves']], [x['cap'][1], x['cap'][0]], force)
+        x['on'] = False
 
     # ---- what the room shows
     def keep(self):
@@ -1283,8 +1405,13 @@ class Referee:
                 o[t]['on ' + l.id] = same[k]
         for s in self.sales:
             if not s['off']:
-                o['sale ' + s['id']] = {'player': s['pid'], 'to': s['by'], 'bid': s['bid'], 'pays': s['pay'], 'years': s['term'], 'at': s['at']}
+                o['sale ' + s['id']] = {'player': s['pid'], 'to': s['by'], 'bid': s['bid'], 'pays': s['pay'], 'years': s['term'], 'at': s['at'], 'with': holder(s)}
         return o
+
+
+def holder(s):
+    """the team that has a sold player now: the one that won him, until he's traded"""
+    return s.get('to') or s['by']
 
 
 def put(xs, k, d):
@@ -1318,7 +1445,7 @@ def room_answers(s):
             o[x['t']]['on ' + l['id']] = max(0, m)
     for d in s['done']:
         if not d['off']:
-            o['sale ' + d['id']] = {'player': d['pid'], 'to': d['by'], 'bid': d['bid'], 'pays': d['pay'], 'years': d['term'], 'at': d['at']}
+            o['sale ' + d['id']] = {'player': d['pid'], 'to': d['by'], 'bid': d['bid'], 'pays': d['pay'], 'years': d['term'], 'at': d['at'], 'with': d.get('now') or d['by']}
     return o
 
 
@@ -1353,7 +1480,7 @@ def results(R, text, names=None):
     left = list(got)
     for s in want:
         row = {'Fantasy team': team(s['by']), 'Winning bid ($M)': money(s['bid']), 'Hometown discount': 'yes' if s['pay'] != s['bid'] else '',
-               'Pays ($M)': money(s['pay']), 'Years': str(s['term']), 'First season': year(0), 'Last season': year(s['term'] - 1),
+               'Traded to': team(s.get('to')), 'Pays ($M)': money(s['pay']), 'Years': str(s['term']), 'First season': year(0), 'Last season': year(s['term'] - 1),
                'Sold at (UTC)': dt.datetime.fromtimestamp(s['at'] / 1000, dt.timezone.utc).strftime('%Y-%m-%d %H:%M')}
         name = (names or {}).get(s['pid']) or R.pool.get(s['pid'], {}).get('n')
         mine = next((r for r in left if r[head['Player']].lstrip("'") == name), None)
@@ -1363,6 +1490,17 @@ def results(R, text, names=None):
         left.remove(mine)
         out += ['%s, %s: referee %s, the results export %s' % (name, k, v, mine[head[k]]) for k, v in row.items() if mine[head[k]].lstrip("'") != v]
     return out
+
+
+def sheets(R, S, say):
+    """whose cap sheet each contract is on at the end, and the trades that count"""
+    out = []
+    for x in S['teams']:
+        rows = lambda cap: sorted((say.who(r['id']), [say.m(v) for v in r['c']]) for r in (cap or {}).get('sheet') or [] if r.get('id'))
+        a, b = rows(R.teams[x['t']].get('cap')), rows(x.get('cap'))
+        out += ['%s\'s cap sheet has %s here, not in the room' % (say.team[x['t']], r) for r in a if r not in b] + ['%s\'s cap sheet has %s in the room, not here' % (say.team[x['t']], r) for r in b if r not in a]
+    a, b = [x['id'] for x in R.trades if x['on']], [x['id'] for x in S.get('trades') or [] if not x.get('u')]
+    return out + ([] if a == b else ['the trades that count: referee %s, room %s' % (a, b)])
 
 
 def referee_trace(path):
@@ -1381,7 +1519,7 @@ def referee_trace(path):
         d += differences(R.answers(), room)
         if d:
             return i - 1, len(lines) - 2, ['move %d, %s' % (i, 'the clock' if r.get('tick') else json.dumps(r['by']) + ' ' + json.dumps(r['a'])[:300])] + d
-    return len(lines) - 2, len(lines) - 2, bad + results(R, lines[-1]['results'])
+    return len(lines) - 2, len(lines) - 2, bad + results(R, lines[-1]['results']) + sheets(R, lines[-1]['end'], Say(lines[-1]['end']))
 
 
 # ---------------------------------------------------------------------------------------------- the real auction, afterwards
@@ -1492,7 +1630,9 @@ def the_end(R, S, say):
     for x in S['teams']:
         eq(say.team[x['t']] + ', cap space for the auction and open spots', (say.m(R.budget(x['t'])), R.teams[x['t']]['spots']), (say.m(x['budget']), x['spots']))
         eq(say.team[x['t']] + ', nominations left', R.tok[x['t']], S['tok'][x['t']])
-    return out
+    for i in sorted(set(a) & set(b), key=lambda i: int(i[1:])):
+        eq(say.who(a[i]['pid']) + ' is with', say.team.get(holder(a[i])), say.team.get(holder(b[i])))
+    return out + sheets(R, S, say)
 
 
 def referee_file(path):
@@ -1500,7 +1640,8 @@ def referee_file(path):
     bid a legal step over the last, every player sold to the last bidder standing, for its price, at the end of his clock, for the
     years and pay the rules say. What a line can't prove (a clock the commissioner set by hand) is left out and counted."""
     S = json.load(open(path, encoding='utf-8'))
-    if isinstance(S, dict) and 'view' in S:         # "Keep this auction": the record in raw/auctions/
+    short = isinstance(S, dict) and 'view' in S     # "Keep this auction": the record in raw/auctions/, without the lines on contract calls, the pool and the last players' time
+    if short:
         S = dict(S['view'], pool=S['pool'], log=S['log'])
     if not isinstance(S, dict) or not all(k in S for k in ('settings', 'teams', 'log', 'done', 'pool')):
         sys.exit('%s isn\'t a backup, a download or a record of an auction' % path)
@@ -1509,13 +1650,14 @@ def referee_file(path):
     for e in reversed(log):                 # the rules as they were at the start; each change comes back at its own moment
         for k, was, _ in reversed(e.get('ch') or []):
             rules[k] = was
-    R = Referee(dict(S, settings=rules, lots=[], done=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
+    R = Referee(dict(S, settings=rules, lots=[], done=[], trades=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
     lots, sold, n, sure = {}, {}, {'bids': 0, 'sales': 0, 'clocks': 0}, True
     paused = closing = closes = None
+    trades, counts, has, kept = {x['id']: x for x in S.get('trades') or []}, set(), {}, {}      # has: sale -> the team a trade took him to; kept: contract -> the same
     known = set(R.pool)
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known}      # (his hometown team was set by hand at some point, or HQ's
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known or R.pool[e['p']].get('hh')}      # (his hometown team was set by hand at some point, or HQ's
     # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
@@ -1563,7 +1705,7 @@ def referee_file(path):
         elif k == 'clock' and l:
             l.sure = False
         elif k == 'last':
-            if e.get('auto') and (not closes or at_ < closes):
+            if e.get('auto') and not short and (not closes or at_ < closes):
                 bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
             closing, closes = not e.get('off'), None
         elif k == 'lastat' and e.get('soon'):       # (a reminder sets nothing: it says the time that was set)
@@ -1575,15 +1717,45 @@ def referee_file(path):
             closes = None
             if lots:
                 bad(e, 'over with %d still up' % len(lots))
+        elif k in ('trade', 'untrade'):
+            x, back = trades.get(e.get('tr')), k == 'untrade'
+            if not x or back != (x['id'] in counts):
+                bad(e, 'trade %s was %s' % (e.get('tr'), 'taken back and didn\'t count' if back else 'entered twice, or isn\'t in the file'))
+                continue
+            (counts.discard if back else counts.add)(x['id'])
+            one, two = x['t']
+            if not any(y['k'] == 'start' for y in log[:i]):
+                bad(e, 'a trade before the auction had opened')
+            if sorted(e.get('ps') or []) != sorted(m['p'] for ms in x['mv'] for m in ms):
+                bad(e, 'trade %s: the history and the trade don\'t have the same players' % x['id'])
+            for t, to, m in [(one, two, m) for m in x['mv'][0]] + [(two, one, m) for m in x['mv'][1]]:
+                t, to = (to, t) if back else (t, to)
+                y = next((y for y in sold.values() if y['p'] == m['p']), None)
+                if (has.get(y['l'], y['t']) if y else None if m.get('w') else kept.get(m['p'], t)) != t:
+                    bad(dict(e, p=m['p']), 'traded by %s, which didn\'t have him' % say.team.get(t))
+                elif y and m['a'] != y['pay']:
+                    bad(dict(e, p=m['p']), 'traded at %s, sold for %s' % (say.m(m['a']), say.m(y['pay'])))
+                if y:
+                    has[y['l']] = to
+                else:
+                    kept[m['p']] = to
         elif k in ('void', 'unsold'):
+            if k == 'unsold' and has.get(e['l'], e['t']) != e['t']:
+                bad(e, 'the sale was given back while %s had him from a trade' % say.team.get(has[e['l']]))
             lots.pop(e['l'], None)
             sold.pop(e['l'], None)
         elif k == 'reopen':
+            if has.get(e['l'], e['t']) != e['t']:
+                bad(e, 'the sale was reopened while %s had him from a trade' % say.team.get(has[e['l']]))
             sold.pop(e['l'], None)
             l = lots[e['l']] = Lot(e['l'], e['p'], None, e['t'], e['a'], 0)
             l.sure, l.left, l.moved = False, 0, (at_, e.get('g'))
+        elif k == 'call':
+            if kept.pop(e['p'], e.get('t')) != e.get('t'):
+                bad(e, 'his contract call was changed while another team had him from a trade')
         elif k == 'sold':
             sold[e['l']] = e
+            has.pop(e['l'], None)       # (a sale reopened keeps its number)
             n['sales'] += 1
             who, price = e['t'], e['a']
             pay = sorted({price, R.less(price)}) if e['p'] in byhand else [R.pay(who, e['p'], price)]
@@ -1604,8 +1776,16 @@ def referee_file(path):
         a, b = sold.get(i), end.get(i)
         if not a or not b or (a['t'], a['a'], a['pay'], a['term']) != (b['by'], b['bid'], b['pay'], b['term']):
             out.append('%s: the history and the list of sales don\'t agree' % say.who((a or b).get('p') or b.get('pid')))
+        elif has.get(i, a['t']) != holder(b):
+            out.append('%s: by the trades in the history he is with %s, by the list of sales with %s' % (say.who(a['p']), say.team.get(has.get(i, a['t'])), say.team.get(holder(b))))
+    calls = {c['id'] for c in S.get('calls') or []} if short else ()
+    for p, t in kept.items():
+        if p not in calls and not any(r.get('id') == p for x in S['teams'] if x['t'] == t for r in (x.get('cap') or {}).get('sheet') or []):
+            out.append('%s: by the trades in the history he is with %s, but not on its cap sheet' % (say.who(p), say.team.get(t)))
+    if counts != {x['id'] for x in trades.values() if not x.get('u')}:
+        out.append('the history and the list of trades don\'t agree on which ones count')
     over = []
-    R.sales = [{'id': d['id'], 'pid': d['pid'], 'by': d['by'], 'bid': d['bid'], 'pay': d['pay'], 'term': d['term'], 'at': d['soldAt'], 'off': False} for d in end.values()]
+    R.sales = [{'id': d['id'], 'pid': d['pid'], 'by': d['by'], 'bid': d['bid'], 'pay': d['pay'], 'term': d['term'], 'at': d['soldAt'], 'off': False, 'to': d.get('to')} for d in end.values()]
     R.set = S['settings']
     for t in R.teams:
         if R.money(t) < 0 or R.left(t) < 0:

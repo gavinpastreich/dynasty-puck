@@ -277,6 +277,11 @@ async function unused() {
   k0 = got.length;
   await act(cm, { type: 'cm.unsell', lot: await sale2(), how: 'pool' }); await until(() => bodies('t10', k0).length);
   ok(bodies('t10', k0).some((b) => /The commissioner took back the sale of Player 2: he's in the pool again/.test(b)), 'a sale taken back: ' + bodies('t10', k0).join(' | '));
+  k0 = got.length;   // a trade: both teams, and taken back again
+  r = await act(cm, { type: 'cm.trade', sides: [{ t: 'ROO', cap: [100] }, { t: 'Wags8210' }], note: 'a 2nd' }); await until(() => bodies('roo1', k0).length && bodies('wags', k0).length);
+  ok(r.ok && ['roo1', 'wags'].every((n) => bodies(n, k0).filter((b) => /^🔁 The commissioner entered your trade: .+ gives \$1\.0M of .+ to .+ \(also: a 2nd\)$/.test(b)).length === 1) && !bodies('t10', k0).length, 'a trade: both teams are told, once, and nobody else: ' + (r.err || bodies('roo1', k0).join(' | ')));
+  k0 = got.length; await act(cm, { type: 'cm.undo', trade: 'T1' }); await until(() => bodies('roo1', k0).length && bodies('wags', k0).length);
+  ok(bodies('wags', k0).some((b) => /took back your trade: /.test(b)), '... and when it\'s taken back');
   k0 = got.length;
   r = await act(tok.ROO, { type: 'nominate', pid: 'p28', amt: 100 }); if (!r.ok) console.log('nominate p28: ' + r.err);
   const L28 = r.view.lots.find((l) => l.pid === 'p28').id;

@@ -34,6 +34,7 @@ section > .b { border-top: 1px solid var(--line); padding: 10px 0 8px; } section
 table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; } tr:first-child td { border-top: 0; } td:first-child { font-weight: 700; width: 1.42in; }
 .foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; }
 .ck { list-style: none; padding: 0; } .ck li { position: relative; padding-left: 25px; margin-bottom: 7px; }
+ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
 .ck.two { display: grid; grid-template-columns: 1fr 1fr; }
 .ck li::before, .q span::before { content: ""; width: 13px; height: 13px; border: 1.6px solid var(--orange2); border-radius: 3px; display: inline-block; background: #fff; } .ck li::before { position: absolute; left: 0; top: 2px; }
 .rfa { font-size: 9.6pt; margin: 5px 0 0; } .rfa td { padding: 3px 0 3px 4px; text-align: right; font-weight: 500; } .rfa td:first-child { text-align: left; width: 1.55in; padding-left: 0; } .rfa tr:first-child td { color: var(--muted); font-size: 8.8pt; }
@@ -67,7 +68,7 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
     <p>Our own rules, which somebody otherwise has to check by hand:</p>
     <table>
       <tr><td>Contract years</td><td>The winning bid sets them, by our own table: {{band1}} is 1 year, {{bandtop}} and up is {{topyears}}. You see the years before you bid.</td></tr>
-      <tr><td>The cap</td><td>Each team's space for {{season}}, after the contracts it already has, dead cap and traded cap space. A bid that doesn't fit is refused, and the room says why.</td></tr>
+      <tr><td>The cap</td><td>Each team's space for {{season}}, after the contracts it already has, dead cap and traded cap space. A bid that doesn't fit is refused. Two teams trade that week? You enter it once, and both teams' cap space follows.</td></tr>
       <tr><td>Open spots</td><td>{{min}} stays set aside for each other open spot, so nobody ends up unable to fill a roster.</td></tr>
       <tr><td>Hometown discount</td><td>It knows whose player he was, and takes {{htd}}% off for that team. The full bid still sets the years.</td></tr>
       <tr><td>Keep or let go</td><td>Before it opens, each team decides on its entry-level and RFA deals in the same place, with the price of every length shown.</td></tr>
@@ -99,7 +100,7 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
   <div class="b">
     <div class="go"><div style="flex:1"><a class="btn" href="{{link}}">Open the practice auction</a><p style="font-size:9.6pt" class="pc">Or type it in:</p><a href="{{link}}">{{linktext}}</a></div>
       <div style="text-align:center">{{qr}}<div class="pc" style="margin:0;font-size:8.6pt">for your phone</div></div></div>
-    <p class="pc">Clocks are short here: {{popen}} for a new player, and at least {{pext}} after each bid. The real ones are longer. Called away? Press Pause first (step 5): the clocks run on without you.</p>
+    <p class="pc">Clocks are short here: {{popen}} for a new player, and at least {{pext}} after each bid. Called away? It waits: press <b>Go on</b> when you're back.</p>
   </div>
 
   <div class="b"><div class="row"><div>
@@ -111,21 +112,21 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
 
   <div class="b"><div class="row"><div>
     <h2><i>2</i>Put up one of your own</h2>
-    <p>Tap <b>Nominate</b> (on a laptop it's the box on the right). Type the name of a free agent from your own team: a green line says <i>Hometown discount</i>. Nobody in mind? Any player will do.</p>
+    <p>Tap <b>Nominate</b> (on a laptop it's the box on the right), then <b>Yours</b>: the free agents from your own team. Their green line says <i>Hometown discount</i>.</p>
     <p>Press <b>Nominate</b> by his name. Leave the opening bid. Under <b>Your max</b>, type about a million more than the <i>HQ estimate</i>, the site's guess of his price.</p>
     <p>Below it are his years, what <b>you</b> pay after the discount, and your cap space. Press <b>Put him up</b>.</p>
   </div><div><img class="shot" src="{{img:nominate}}"></div></div></div>
 
   <div class="b">
     <h2><i>3</i>Watch your max work</h2>
-    <p>On a phone, tap <b>Players</b> at the bottom. When another team bids on him, the room answers for you, {{step}} at a time, up to your max. Nobody else sees it. While you lead, his card looks like the green one on page 1.</p>
+    <p>On a phone, tap <b>Players</b> at the bottom and scroll down to him. When another team bids, the room answers for you, {{step}} at a time, up to your max. Only you see it. While you lead, his card is green, as on page 1.</p>
     <p>Did they go past it? The card says <b>Outbid</b>. Bid again, or let him go.</p>
   </div>
 
   <div class="b"><div class="row"><div>
     <h2><i>4</i>Bid too much</h2>
-    <p>Tap <b>Max or other bid</b> on another player and type 60. The room says what your limit is and why, and the bid button is off. Close it with the ✕.</p>
-    <p class="pc">On a laptop, type 60 into the <i>bid $M</i> box on his card.</p>
+    <p>Tap <b>Max or other bid</b> on another player and type 60. The room says what your limit is, and why. A bid over it is refused. A max over it is allowed, but stops at your limit. Close it with the ✕.</p>
+    <p class="pc">On a laptop, type 60 into the <i>bid $M</i> box on his card and press <b>Bid</b>.</p>
   </div><div class="n"><img class="shot" src="{{img:refused}}"></div></div></div>
   <div class="foot"><span>Dynasty Puck auction room · test version</span><span>2 of 6</span></div>
 </section>
@@ -138,9 +139,9 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
   <div class="b"><div class="row"><div>
     <h2><i>5</i>Pause</h2>
     <p>On a phone, tap <b>More</b> at the bottom, scroll that menu down and tap <b>Commissioner</b>. On a laptop it's in the menu on the left.</p>
-    <p>Press <b>Pause</b>, and <b>Pause</b> again in the box that opens. Every clock stops for everyone. Now you have all the time you want.</p>
-    <p class="pc">On a phone, Pause stays in sight. The buttons at the top of the page jump to each part.</p>
-  </div><div class="w"><img class="shot" src="{{img:pause}}"></div></div></div>
+    <p>Press <b>Pause</b>, and <b>Pause</b> again in the box that opens. Every clock stops, for everyone.</p>
+  </div><div class="n"><img class="shot" src="{{img:pause}}"></div></div>
+    <p class="pc" style="margin-top:6px">On a phone, Pause stays in sight. The buttons at the top of the page jump to each part.</p></div>
 
   <div class="b">
     <h2><i>6</i>Change a clock</h2>
@@ -149,18 +150,20 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
 
   <div class="b"><div class="row"><div>
     <h2><i>7</i>Take back a bid</h2>
-    <p>Go to <b>Players up</b> and find a player with a few bids. Press <b>Undo last bid</b>, then <b>Undo it</b>. The price goes back, and the history says you did it.</p>
-  </div><div class="w"><img class="shot" src="{{img:undo}}"></div></div></div>
+    <p>Go to <b>Players up</b>. Pick a player who is past {{min}}, press <b>Undo last bid</b>, then <b>Undo it</b>. His price goes back.</p>
+  </div><div class="w"><img class="shot" src="{{img:undo}}"></div></div>
+    <p class="pc" style="margin-top:6px">Every bid stays on record, this one too: tap the number of bids on his card in the Room ("5 bids"), or go to <b>Results</b>, <b>Every bid</b>.</p></div>
 
   <div class="b">
     <h2><i>8</i>Enter a sale by hand</h2>
     <p>For a sale made outside the room. Go to <b>Enter a sale</b>, type a free agent's name, pick a team, type 4 as the price and press <b>Enter the sale</b>.</p>
     <p>Wrong team or price? Go to <b>Sales</b>, press <b>Correct the sale</b>, change it and press <b>Save</b>. Years, discount and cap space follow.</p>
+    <p><b>Two teams trade that week?</b> Go to <b>Teams</b>, open <b>Enter a trade</b> and pick both teams and what each gives. You see both teams' cap space before and after, then press <b>Enter the trade</b>.</p>
   </div>
 
   <div class="b">
     <h2><i>9</i>Finish it</h2>
-    <p>Back at the top, press <b>Last players</b>, then <b>Call the last players</b>: nobody new goes up. Then <b>▶ Resume</b>, and <b>Resume</b> once more. The players who are up get sold one by one, and the auction ends by itself after a few minutes.</p>
+    <p>Back at the top, press <b>Last players</b>, then <b>Call the last players</b>: nobody new goes up. Then <b>▶ Resume</b>, and <b>Resume</b> once more. The players still up are sold one by one, and in a few minutes it's over.</p>
   </div>
 
   <div class="b"><div class="row"><div>
@@ -168,7 +171,7 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
     <p>Go to <b>Results</b> (on a phone under <b>More</b>). Each sale has the bid, what the team <b>pays</b> (a little house marks a hometown discount) and the years.</p>
     <p>At the top, <b>How it went</b> has the auction in numbers, and <b>Every bid</b> who bid what, and when.</p>
   </div><div><img class="shot" src="{{img:results}}"></div></div>
-    <p style="margin-top:8px">The button <b>Enter on Fantrax</b> goes to a list to tick off while you type the contracts in. <b>Downloads and the sheet copy</b> goes to <b>Results CSV</b>, a file for Excel. <b>Leave Fantrax alone this time:</b> these sales are made up.</p>
+    <p style="margin-top:8px"><b>Enter on Fantrax</b> goes to the list to tick off while you type the contracts in. It counts the players bought and the ones kept before the auction apart: those have a new deal to type in too. <b>Downloads and the sheet copy</b> goes to <b>Results CSV</b>, a file for Excel. <b>Leave Fantrax alone this time:</b> these sales are made up.</p>
   </div>
   <div class="foot"><span>Dynasty Puck auction room · test version</span><span>3 of 6</span></div>
 </section>
@@ -202,15 +205,15 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
 
   <div class="b">
     <h2>With a few managers</h2>
-    <p>The next step would be a test evening: the same room, but shared, with real people bidding against each other. Two or three managers are enough. The computer plays every team nobody has signed in to.</p>
-    <table>
-      <tr><td>Whoever sent you this</td><td>starts the room that evening, sends everybody the link and their team's password, and sends you the commissioner's password.</td></tr>
-      <tr><td>You</td><td>sign in as <b>Commissioner (no team)</b> and press <b>Start the auction now</b> when people are in. You pause, fix and end it. Want to bid too? Sign in as your team on a second device.</td></tr>
-      <tr><td>The managers</td><td>open the link, pick their team, type the password and bid. A phone is enough.</td></tr>
-    </table>
-    <p class="pc" style="margin-top:6px">All in one house? <b>Board for a TV</b>, a button in the Room, puts the players, prices and clocks on the big screen.</p>
-    <p style="margin-top:8px"><b>An hour is plenty:</b> 10 minutes to sign in and look around, 30 to bid with quick clocks until you press <b>Last players</b>, and 10 for a second round, with other rules if you like.</p>
-    <div class="tip"><b>Only in a shared room, not in the practice auction:</b> passwords, bids from other people, alerts on a locked phone, and a <b>Report</b> button at the top of every page for anything odd.</div>
+    <p>The next step would be a test evening: the same room, but shared, with real people bidding against each other. Two or three managers are enough: the computer plays the other teams. An hour is plenty.</p>
+    <p><b>Whoever sent you this starts it,</b> and has the steps for that. They set the quick clocks, send everybody the link and their team's password, and send you the commissioner's password. <b>You only do this:</b></p>
+    <ol class="do">
+      <li>Open that link. Under <b>Your team</b>, pick <b>Commissioner (no team)</b>, the last in the list, type your password and press <b>Sign in</b>. Want to bid too? Sign in as your own team instead: the <b>Commissioner</b> page then asks for the commissioner's password.</li>
+      <li>When people are in, go to <b>Commissioner</b> and press <b>Start the auction now</b>. Pause, fix and finish it as on page 3.</li>
+      <li>Another round? On the same page, press <b>Start the test over</b>. For other clocks or rules, open <b>Bid rules and settings</b> there, change them and press <b>Save settings</b> before you start.</li>
+    </ol>
+    <p class="pc" style="margin-top:6px"><b>They have to leave?</b> You can run it to the end alone. Only if the room stops answering do you need them: they start it again and send a new link. Nothing is lost: sign in and press <b>Resume</b>.</p>
+    <div class="tip"><b>Only in a shared room, not in the practice auction:</b> passwords, alerts on a locked phone, and a <b>Report</b> button at the top of every page.</div>
   </div>
 
   <div class="b">
@@ -235,21 +238,20 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
     <p>The room can do any of these. Which one is right isn't ours to say.</p></div>
 
   <div class="b">
-    <p><b>How to answer:</b> tick the boxes and send a photo of this page and the next, or reply with the numbers: "2 refused, 3 RFA rights". The answer in <b>bold</b> is what the room does now, and what counts if you skip a question. There's time until April {{year}}.</p>
+    <p><b>How to answer:</b> tick the boxes and send a photo of this page and the next, or reply with the numbers: "2 RFAs, 3 refused". The answer in <b>bold</b> is what the room does now, and what counts if you skip a question. There's time until April {{year}}.</p>
   </div>
   <div class="five">
-    <div class="q" data-q="1" data-decision="21"><i>1</i><p>A player was first won in an auction, and now he's a restricted free agent. What does his team pay to keep him? In {{year}} that's Edvinsson, Byram, Kasper and 15 more.</p>
+    <div class="q" data-q="1" data-decision="21"><i>1</i><p>Players won in the first auction, in {{auction1}}, are RFAs if they're under 27 when that deal ends. What does it cost to keep one? In {{year}} that's Edvinsson, Byram, Kasper and {{rfamore}} more.</p>
       <span class="d">The same formula as last summer</span>
       <span>The {{year}} tab of the contract sheet: $0.5M to $1M more per season</span>
-      <table class="rfa"><tr><td>{{rfaname}}, {{rfasalary}} now, per season</td>{{rfayears}}</tr><tr><td>Last summer's formula</td>{{rfaformula}}</tr><tr><td>{{year}} tab</td>{{rfatab}}</tr></table>
-      <p class="pc" style="margin:4px 0 0;font-weight:400;font-size:9.4pt">The tab also prices Silovs and Savoie this way. The room gives them the entry-level prices.</p></div>
-    <div class="q" data-q="2" data-decision="5"><i>2</i><p>A bid fits the {{season}} cap, but his contract puts the team over the cap in a later season. What then? (Over the {{season}} cap is refused, unless you allow it.)</p>
+      <table class="rfa"><tr><td>{{rfaname}}, {{rfasalary}} now, per season</td>{{rfayears}}</tr><tr><td>Last summer's formula</td>{{rfaformula}}</tr><tr><td>{{year}} tab</td>{{rfatab}}</tr></table></div>
+    <div class="q" data-q="2" data-decision="13"><i>2</i><p>On the contract sheet, last summer's auction ({{auction2}}) works the other way: all 15 such players go back to the auction when their deal ends. Which way for players won from {{year}} on?</p>
+      <span class="d">Like {{auction2}}: back to the auction</span>
+      <span>Like {{auction1}}: RFAs, so their team can keep them</span></div>
+    <div class="q" data-q="3" data-decision="5"><i>3</i><p>A bid fits the {{season}} cap, but his contract puts the team over the cap in a later season. What then? (Over the {{season}} cap is refused, unless you allow it.)</p>
       <span class="d">Allowed, with a warning. The team has time to trade before that season</span>
       <span>Refused</span>
       <span>Not checked at all</span></div>
-    <div class="q" data-q="3" data-decision="13"><i>3</i><p>A player won in the auction is still under 27 when that deal ends. What then?</p>
-      <span class="d">Back to the auction. That's how this year's contract sheet has all 15 such players from last summer</span>
-      <span>His team has RFA rights</span></div>
     <div class="q" data-q="4" data-decision="15"><i>4</i><p>A team drops a player in the summer with years left on his deal, then wins him back in the auction. Does it get the hometown discount?</p>
       <span class="d">Yes, and it still pays his dead cap</span>
       <span>No</span></div>
@@ -280,7 +282,7 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
     <div class="q" data-q="6" data-decision="1"><i>6</i><p>How long is a player up for bids?</p><span class="d">{{open}}</span><span>another time: ______</span></div>
     <div class="q" data-q="7" data-decision="2"><i>7</i><p>What does a new high bid do to his clock?</p><span class="d">leaves at least {{ext}}</span><span>another time: ______</span><span>adds time instead</span></div>
     <div class="q" data-q="8" data-decision="3"><i>8</i><p>Do the clocks stop overnight?</p><span class="d">{{sleepsay}}</span><span>other hours: ______</span><span>never</span></div>
-    <div class="q" data-q="9" data-decision="4"><i>9</i><p>Can people bid while the clocks are stopped?</p><span class="d">yes, and the clock waits for morning</span><span>no</span></div>
+    <div class="q" data-q="9" data-decision="4"><i>9</i><p>Can people bid overnight, while the clocks rest?</p><span class="d">yes, and the clock waits for morning</span><span>no</span></div>
     <div class="q" data-q="10" data-decision="6"><i>10</i><p>How many players can a team have up at a time?</p><span class="d">{{noms}}</span><span>another number: ____</span><span>teams take turns (for one live evening)</span></div>
     <div class="q" data-q="11" data-decision="7"><i>11</i><p>Must a team keep {{min}} for each open roster spot?</p><span class="d">yes</span><span>no</span></div>
     <div class="q" data-q="12" data-decision="8"><i>12</i><p>What is the smallest raise?</p><span class="d">{{step}} at any price</span><span>bigger steps for expensive players</span></div>
@@ -290,15 +292,13 @@ table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { paddin
     <div class="q" data-q="16" data-decision="12"><i>16</i><p>A team never makes those decisions. What happens?</p><span class="d">the choice the site expects counts</span><span>its player goes to the auction</span></div>
     <div class="q" data-q="17" data-decision="14"><i>17</i><p>A {{min}} win with a hometown discount pays:</p><span class="d">{{floor}}, as last summer</span><span>{{min}}, never under the minimum</span></div>
     <div class="q" data-q="18" data-decision="17"><i>18</i><p>A bid arrives just after the clock ran out. Does it count?</p><span class="d">no; you can still correct the sale</span><span>yes, within a few seconds *</span></div>
-    <div class="q" data-q="19" data-decision="18"><i>19</i><p>The room was down for a moment. How long does each clock have?</p><span class="d">what was left, at least 15 seconds</span><span>longer *</span></div>
-    <div class="q" data-q="20" data-decision="19"><i>20</i><p>Only when teams take turns: one misses its turn.</p><span class="d">it waits for its next one</span><span>second chance in the same round *</span></div>
-    <div class="q" data-q="21" data-decision="20"><i>21</i><p>A manager can't get in. May somebody bid for that team?</p><span class="d">only you, if they ask you to; the history shows it</span><span>nobody</span></div>
-    <div class="q" data-q="22" data-decision="22"><i>22</i><p>A team has a max on two players but money for one. It's outbid. Which max answers first?</p><span class="d">the one on the player it was just outbid on</span><span>the one whose clock ends first</span></div>
-    <div class="q" data-q="23" data-decision="23"><i>23</i><p>Should you be able to remind teams that haven't put anybody up?</p><span class="d">no</span><span>yes, with one button</span></div>
+    <div class="q" data-q="19" data-decision="20"><i>19</i><p>A manager can't get in. May somebody bid for that team?</p><span class="d">only you, if they ask you to; the history shows it</span><span>nobody</span></div>
+    <div class="q" data-q="20" data-decision="23"><i>20</i><p>Should you be able to remind teams that haven't put anybody up?</p><span class="d">no</span><span>yes, with one button</span></div>
   </div>
   <p class="pc" style="margin:7px 0 0">* The room can't do this yet. Say so if you want it, and it gets built.</p>
+  <p class="pc" style="margin:7px 0 0" data-smaller="18 19 22"><b>Smaller ones, as they are unless you say otherwise.</b> The room was down for a moment: each clock has what was left, and at least 15 seconds. A team misses its turn to put a player up: it waits for the next one. A team is outbid and has two maxes but money for one: the max on that same player answers first.</p>
   <div style="margin-top:8px"><p style="margin-bottom:3px"><b>Anything else you'd want to settle first?</b></p><div style="border-bottom:1px solid #c5ccd4;height:26px"></div><div style="border-bottom:1px solid #c5ccd4;height:28px"></div><div style="border-bottom:1px solid #c5ccd4;height:28px"></div></div>
-  <div class="tip" style="margin-top:14px"><b>That's all. Thank you!</b> Send a photo of pages 5 and 6 to whoever sent you this, or reply with the numbers: "2 refused, 3 RFA rights, the rest is fine".</div>
+  <div class="tip" style="margin-top:14px"><b>That's all. Thank you!</b> Send a photo of pages 5 and 6 to whoever sent you this, or reply with the numbers: "2 RFAs, 3 refused, the rest is fine".</div>
   <div class="foot"><span>Dynasty Puck auction room · test version</span><span>6 of 6</span></div>
 </section>
 </body>

@@ -16,7 +16,7 @@ function answers(S) {
     lots: v.lots.map((l) => ({ id: l.id, pid: l.pid, bid: l.bid, by: l.by, nomBy: l.nomBy, ends: l.ends, next: A.nextBid(S, l) })),
     teams: v.teams.map((x) => { const o = { t: x.t, budget: x.budget, spots: x.spots, won: x.won, paid: x.paid, leads: x.leads, lead: x.lead, money: x.money, left: x.spotsLeft, most: x.maxNow, on: up.map((p) => A.capFor(S, x.t, p)) };
       if (x.cap && S.settings.caps.length) o.rooms = S.settings.caps.map((c, k) => A.seasonRoom(S, x.t, k)); return o; }),
-    done: v.done.map((d) => ({ id: d.id, pid: d.pid, by: d.by, bid: d.bid, pay: d.pay, term: d.term, at: d.soldAt, off: d.ret || d.void ? 1 : 0 })) };
+    done: v.done.map((d) => ({ id: d.id, pid: d.pid, by: d.by, bid: d.bid, pay: d.pay, term: d.term, at: d.soldAt, off: d.ret || d.void ? 1 : 0, now: A.holder(d) })) };
 }
 function write(file, base, recs) {
   const S = cp(base), out = [J({ base })]; let last = '';

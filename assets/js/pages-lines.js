@@ -121,7 +121,7 @@
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, days = +q.days || 7;
       var V = ui.views([['moves', 'Line changes'], ['ice', 'Ice time']], q.view || (q.days || q.all ? 'moves' : q.sort || q.owner || q.age ? 'ice' : ''), 'linesView', 'Injuries & Lines views');
-      var h = '<div class="page-head"><h1>' + DP.pageHead('lines') + '</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. Lines from Daily Faceoff, minutes from the NHL, both nightly.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('lines') + '</h1>' + '<p class="sub" data-tv="moves">Who moved up or down in the lineup, on the power play and in net. From Daily Faceoff, every night.</p><p class="sub" data-tv="ice">Who is getting more minutes and who fewer, on the power play too. From the NHL, every night.</p></div>';
       el.innerHTML = h + V.html + '<div class="lz" data-tv="moves"><p class="muted small">Loading the depth-chart log…</p></div><div data-tv="ice" id="ln-ice"></div>';
       var ice = 0;
       V.wire(el, function (v) { if (v === 'ice' && !ice++) DP.iceView(U.qs('#ln-ice', el), q); });

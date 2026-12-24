@@ -130,7 +130,7 @@
     } });
   reg('oddschart', { name: 'Playoff odds through the season', ic: '📉', cat: 'league', team: 1, size: 2, desc: 'Every team\'s playoff odds night by night, your team highlighted.', link: function () { return '#/playoffs'; },
     render: function (box, o, t) { if (early(box)) return; box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { DP.getSim(function (sim) { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0, sim) || '<p class="small muted">No history yet.</p>'; }); }); } });
-  reg('race', { name: 'Standings race', ic: '🏁', cat: 'league', team: 1, size: 2, desc: 'Every team\'s place after each week (bump chart).', link: function () { return '#/rivals'; },
+  reg('race', { name: 'Standings race', ic: '🏁', cat: 'league', team: 1, size: 2, desc: 'Every team\'s place after each week (bump chart).', link: function () { return '#/standings?at=st-race'; },
     render: function (box, o, t) { box.innerHTML = DP.bumpChart ? DP.bumpChart(t, box.clientWidth || 0) : ''; } });
   reg('results', { name: 'Last week\'s results', ic: '🗞️', cat: 'league', desc: 'Every matchup of the last finished week.', link: function () { var lw = lastPlayed(); return '#/weekly' + (lw ? '?w=' + lw.n : ''); },
     render: function (box) {
@@ -168,7 +168,7 @@
       var R = E0().P.filter(function (p) { return !p.gm && !DP.notes.off(p); }).map(function (p) { return { p: p, f: DP.formOf ? DP.formOf(p) : null }; }).filter(function (x) { return x.f && x.f.kind === 'S' && x.f.extra > 0; }).sort(function (a, b) { return b.f.extra - a.f.extra; });
       box.innerHTML = list(R.slice(0, o.n || 6).map(function (x) { var l = x.p.l14; return li(ui.plink(x.p) + ' <span class="faint small">' + esc(x.p.nt || '') + '</span>', l[0] + ' GP · ' + l[2] + ' G ' + l[3] + ' A · ' + (x.f.pct >= 0 ? '+' : '') + Math.round(x.f.pct * 100) + '%'); }));
     } });
-  reg('movers', { name: 'Market movers', ic: '📈', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Biggest dynasty value changes in the last 7 days, for your roster or the whole league.', link: function () { return '#/movers'; },
+  reg('movers', { name: 'What moved in value', ic: '📈', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Biggest dynasty value changes in the last 7 days, for your roster or the whole league.', link: function () { return '#/movers'; },
     render: function (box, o, t) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
       DP.loadValues(function (V) {
@@ -190,7 +190,7 @@
         box.innerHTML = '<h3 class="mw-h">' + esc(U.teamName(t)) + '</h3>' + list(my.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'No moves for your players.') + '<h3 class="mw-h">Free agents moving up</h3>' + list(fa.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'None this week.');
       });
     } });
-  reg('luck', { name: 'Buy low / sell high', ic: '🎰', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Players scoring (or stopping pucks) far above or below their normal rate.', link: function () { return '#/luck'; },
+  reg('luck', { name: 'Buy low, sell high', ic: '🎰', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Players scoring (or stopping pucks) far above or below their normal rate.', link: function () { return '#/luck'; },
     render: function (box, o, t) {
       var R = DP.luck ? DP.luck().rows.filter(function (r) { return r.sig && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); }) : [];
       box.innerHTML = list(R.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + ' ' + DP.luckBadge(r), (r.kind === 'S' ? r.G + ' G on ' + r.S + ' SOG' : U.rate(r.sv) + ' SV%') + ' · ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1)); }), 'No strong signals.');
@@ -289,7 +289,7 @@
     render: function (box) { if (DP.notesList) DP.notesList(box, { page: 8 }); } });
 
   // ------------------------------------------------------------ model & site
-  reg('scorecard', { name: 'Model scorecard', ic: '🧮', cat: 'model', desc: 'How the site\'s matchup odds have done against the real results.', link: function () { return '#/scorecard'; },
+  reg('scorecard', { name: 'How good are the odds?', ic: '🧮', cat: 'model', desc: 'How the site\'s matchup odds have done against the real results.', link: function () { return '#/scorecard'; },
     render: function (box) {
       DP.loadValues(function () {
         if (!alive(box)) return;

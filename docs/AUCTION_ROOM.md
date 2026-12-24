@@ -76,10 +76,12 @@ The quick guide has what they need. This is how each thing works, for when someb
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
-   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
+   Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).
+   Once you've signed in or started a practice the rest is there: contract calls until they're closed, Practice & sign in until you're signed in (then your team's name in the bar and **My team** in
+   the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
-To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
+To learn the buttons alone: Practice & sign in → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
 page is closed or out of sight, and **Go on** starts it again. **Back to the auction** in
 the bar brings you back, still signed in.
 
@@ -264,6 +266,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
   money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
+- **Enter a trade** (Teams): two teams, what each gives, and both teams' cap space and open spots before and after. It moves contracts,
+  players won here and cap space in one step, with **Take it back** next to each trade entered. The rule is [below](#a-trade-while-the-auction-is-on).
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
@@ -286,6 +290,78 @@ their 🔔 Alerts, never as "Outbid".
 
 Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
 player 24 h → 2 h").
+
+### A trade while the auction is on
+
+The summer auction lasts about a week, and teams go on trading. **Enter a trade** (a closed line in the Teams card) changes both teams in
+one move: nobody looks over the cap in between, the history has one line everybody can read, and one button takes all of it back.
+Below is the whole rule.
+
+**What can be in it.** Two different teams. Each gives any mix of these, up to 30 players a side:
+
+- **a contract from its cap sheet**: any row there that belongs to a player (dead cap isn't one);
+- **a player it has from this auction**: won here, sold to it by the commissioner, or come to it in an earlier trade;
+- **cap space**: an amount for each season the auction has a cap for. With no caps set, or a team without a cap sheet, only the first
+  season, and it's money off one budget and onto the other;
+- **a note** of up to 120 characters for everything that doesn't touch the cap here: picks, prospects at $0 in the minors who aren't on
+  the cap sheet (one you said didn't graduate is one of them). It's only words.
+
+At least one player or one amount has to move. A trade of picks and prospects alone doesn't have to be entered.
+
+**What it does**, both ways at once:
+
+- **A contract from the cap sheet** goes to the other team's sheet. Season by season, the amount in his row comes off what the one team has on
+  the books and goes onto the other's; the first season's amount moves the two budgets. He takes a roster spot along if his row has an
+  amount for the first season ($0 counts, an empty season doesn't) and his contract isn't MNR: one more open spot for the team that gives
+  him, one fewer for the other. A row that's MNR, or empty in the first season, moves its amounts and no spot.
+- **A player from the auction** counts from then on for the team that has him now: his salary in every season of his contract, as he was
+  sold (a hometown discount his buyer had stays in it), and his roster spot. The two budgets and the open spots each team went in with
+  don't change; the money and the spots left do. The sale itself doesn't change: it stays the sale of the team that won him.
+- **Cap space** comes off the giver's adjustment for that season and goes onto the other's; the first season's moves the two budgets.
+- Nothing else moves. The hometown discount on players still in the pool stays where it was, and so do nominations.
+
+**When it's refused.** Both teams are looked at as they'd be after the whole trade, players they lead now included, and it's refused when one of
+them would then have
+
+- less than no money left (its budget, less the players it has from the auction and the ones it leads), or
+- less than no open spots, or
+- less than no room under a later season's cap, where the settings refuse that,
+
+and less than before the trade. So a team that's over already can make any trade that doesn't take it further over. The commissioner
+can do it anyway. The minimum bid kept for a team's other open spots isn't looked at: a trade may leave a team with too little to fill them.
+
+It's also refused, with no "anyway", when
+
+- the auction hasn't opened yet: make it on Fantrax and use **Bring in HQ's changes**. Entered here too, it would count twice;
+- a player isn't that team's to give: not on its cap sheet and not with it from the auction, up for bids at the moment, or already with another team.
+  (No contract call can be open: the start settles them all.)
+- a player is in it twice, or the team he'd go to has no list of contracts to put his row on;
+- there's cap space in it for a season that can't have any (no cap set that far, or not the first season where only that one counts).
+
+It can be entered during a pause, overnight, and after the auction is over.
+
+**Right after it** the max bids that can bid again do, once, for all the money and spots it set free. The clock that ends first goes first, as
+after any change to a budget. A leader never loses a player by a trade. With turns, a team on the clock that can't nominate any more is passed over.
+
+**Traded on.** A player can be traded again by the team that has him now. While he's with another team than the one that won or kept him, his
+sale can't be corrected or given back and his contract call can't be changed: take the trade back first. A player back with the team that won him
+is as if he'd never left.
+
+**Take it back** undoes the whole trade: the contracts, the players and the cap space go back where they came from, and the max bids
+answer once. The trades don't have to be taken back in order, but it's refused when
+
+- one of its players was in a later trade that still counts: take that one back first;
+- a team doesn't have a player it got in it any more (his sale was corrected or given back after he had returned to the team that won him, say);
+- one of the teams would end with less than nothing, by the same three checks as above. The commissioner can do it anyway.
+
+**What everybody sees.**
+
+- The history has it in words: "Trade: Kalamazoo Kangaroo gives … to Upper Darby Rats for …", each player with his salary in the first season.
+  Taken back, that line is struck out and a new one says so. The two teams are told as well, in the room and in their 🔔 Alerts.
+- **Teams & cap** has each contract and player with the team that has him now. **Results** keeps the team that won him, with "then traded to …"
+  (the last column of the results file, **Traded to**). The rows for the contract sheet have the team that has him now under GM.
+- **Enter on Fantrax** has each contract with the team that won or kept him, for typing it in, and then the trades, each with its own box, to
+  enter after them. Once the list checks itself, a traded player is right when he's with his new team.
 
 ### The fine print (when two rules meet)
 
@@ -457,7 +533,7 @@ About 20 minutes, once, and a few dollars a month while it runs. If you get stuc
    sudo bash setup-vps.sh auction.example.com
    ```
    It installs Docker if it isn't there, gets the code, starts the server with HTTPS in front (Caddy gets the certificate and renews it by itself), and waits until it answers.
-4. **Open the link it prints at the end.** It's only for you: it holds the setup key. The setup form is filled in: check it and press **Create the auction**. (By hand: Sign in & setup →
+4. **Open the link it prints at the end.** It's only for you: it holds the setup key. The setup form is filled in: check it and press **Create the auction**. (By hand: Practice & sign in →
    **Commissioner: set up the auction** → **Server**: the address `https://<name>` and the setup key.)
    Keep the link: the same one sets up the next auction on this server, the real one after a test (signed in as the commissioner; it asks you to type START OVER).
 
@@ -806,10 +882,12 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
+| `auction_practice_browser_check.js` | the practice auction as somebody from outside meets it: its own link, "Yours", number boxes on a phone, away and back, results that say they are made up | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
+| `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |

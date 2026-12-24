@@ -35,7 +35,7 @@
   // filters), csv(all), row (the place of the views' chips)
   var onPage = {};   // the table drawn last under each name
   TS.attach = function (el, o, all, lead) {
-    if (!el.id || all.length < MIN || !(o.search || o.filters || o.csv || o.extra)) return null;
+    if (!el.id || all.length < MIN || !(o.search || o.filters || o.csv)) return null;
     var h = U.parseHash(), t = { el: el, o: o, all: all, lead: lead, page: h, base: h.route + '|' + el.id, view: null, c: null };
     t.key = t.base + (o.variant ? ':' + o.variant : '');
     t.c = tidy(allCols()[t.key]);
@@ -278,10 +278,14 @@
   TS.headOff = function () { headOff(); wraps = []; };
   function copy() {
     if (!cur) return; var w = cur, tb = w.querySelector('table'), th = tb && tb.tHead; if (!th || !th.rows.length) return headOff();
-    var last = th.rows[th.rows.length - 1].cells, ws = Array.prototype.map.call(last, function (c) { return c.getBoundingClientRect().width; }), r = w.getBoundingClientRect(), tw = tb.getBoundingClientRect().width, hs = Array.prototype.map.call(th.rows, function (x) { return x.getBoundingClientRect().height; });
+    // the columns' widths come from the row with the most cells of one column each: the heading's own, or one under it when a
+    // heading spans several. Only cells that are shown count (a phone hides some: their column moved every heading after it)
+    var arr = function (x) { return Array.prototype.slice.call(x); }, seen = function (c) { return c.getClientRects().length > 0; }, cols = [];
+    arr(th.rows).concat(tb.tBodies[0] ? arr(tb.tBodies[0].rows).slice(0, 6) : []).forEach(function (x) { var L = arr(x.cells).filter(seen); if (L.length > cols.length && L.every(function (c) { return c.colSpan === 1; })) cols = L; });
+    var ws = cols.map(function (c) { return c.getBoundingClientRect().width; }), r = w.getBoundingClientRect(), tw = tb.getBoundingClientRect().width, hs = Array.prototype.map.call(th.rows, function (x) { return x.getBoundingClientRect().height; });
     var c = th.cloneNode(true); U.qsa('[id], [tabindex]', c).forEach(function (x) { x.removeAttribute('id'); x.removeAttribute('tabindex'); }); U.qsa('a, button', c).forEach(function (x) { x.tabIndex = -1; });
-    hs.forEach(function (h, i) { c.rows[i].style.height = h + 'px'; });
-    box.innerHTML = '<table class="' + esc(tb.className) + '" style="table-layout:fixed;width:' + tw + 'px"><colgroup>' + (last.length === th.rows[0].cells.length && !U.qs('[colspan]', th) ? ws.map(function (x) { return '<col style="width:' + x + 'px">'; }).join('') : '') + '</colgroup></table>';
+    hs.forEach(function (h, i) { c.rows[i].style.height = h + 'px'; arr(th.rows[i].cells).forEach(function (x, j) { if (!seen(x)) c.rows[i].cells[j].style.display = 'none'; }); });
+    box.innerHTML = '<table class="' + esc(tb.className) + '" style="table-layout:fixed;width:' + tw + 'px"><colgroup>' + ws.map(function (x) { return '<col style="width:' + x + 'px">'; }).join('') + '</colgroup></table>';
     box.firstChild.appendChild(c); box.style.left = r.left + 'px'; box.style.width = r.width + 'px'; box._h = hs.reduce(function (a, b) { return a + b; }, 0);
     box.scrollLeft = w.scrollLeft;
   }
