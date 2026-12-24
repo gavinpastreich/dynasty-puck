@@ -1327,6 +1327,11 @@
   // UFA auction price model, calibrated on the 2026 offseason auction (the BID contracts signed in 2026, E.auction.n):
   // price = $1M + k x (value over the next 3 seasons) x (league cap space at that auction / space at the 2026 auction).
   // The 2026 market paid far more per win for young players, which the 3-season value captures.
+  // A new season has its own auction to fit. With fewer than two sales a team on file (E.minSales; the contract sheet without the
+  // results) a line fitted to them says nothing (12 sales at $1M priced every player at $1.0M): the last auction's line goes on,
+  // from that season's book (DP.meta.lastAuction, A.y = its summer), measured against that summer's space and supply as ever.
+  // None on file: A.none, and E.auctionPrice has no price for anybody (docs/BUILD_NOTES.md "The change to a new season")
+  E.minSales = function () { return 2 * E.teams.length; };
   E.auctionValue = function (p, y) {
     var w = p.yWar || [], v = 0;
     for (var k = 0; k < 3 && y + k < 7; k++) v += Math.pow(E.DISCOUNT, k) * Math.max(0, w[y + k] || 0);
@@ -1357,9 +1362,11 @@
     // 2027: rostered players whose rights end entering 2027-28 (contract up, released or aged out) + the unowned pool
     var hit27 = E.P.filter(function (p) { return p.gm && p.yStatus && p.yStatus[1] === 'UFA'; });
     var supply27 = sum(hit27.map(function (p) { return E.auctionValue(p, 1); })) + unowned(1);
-    var sp = E.leagueSpace(1), raw = (sp.total / Math.max(1, space26)) / (supply27 / Math.max(1, supply26));
-    E.auction = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), lo10: q(0.1), hi90: q(0.9), space27: sp.total, spaceByTeam27: sp.byTeam,
-      supply26: supply26, supply27: supply27, n27: hit27.length, scale27: Math.max(0.6, Math.min(2, raw)), scaleRaw: raw };
+    var sp = E.leagueSpace(1), A = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), lo10: q(0.1), hi90: q(0.9), supply26: supply26, y: E.Y0 };
+    if (sold.length < E.minSales() || !(k > 0)) A = Object.assign({}, (DP.meta || {}).lastAuction || { none: true, n: 0 });
+    A.sold = sold.length; A.space27 = sp.total; A.spaceByTeam27 = sp.byTeam; A.supply27 = supply27; A.n27 = hit27.length;
+    if (!A.none) { A.scaleRaw = (sp.total / Math.max(1, A.space26)) / (supply27 / Math.max(1, A.supply26)); A.scale27 = Math.max(0.6, Math.min(2, A.scaleRaw)); }
+    E.auction = A;
   }
   // projected league cap space entering the auction before season y (committed + modeled ELC/RFA costs)
   E.leagueSpace = function (y) {
@@ -1495,7 +1502,7 @@
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
   E.auctionPrice = function (p, y) {
-    var A = E.auction; if (!A) return null;
+    var A = E.auction; if (!A || A.none) return null;
     y = y === undefined ? 1 : Math.min(1, y);
     var scale = y === 0 ? 1 : A.scale27, mid = Math.max(1, 1 + A.k * E.auctionValue(p, y) * scale);
     return { mid: mid, lo: Math.max(1, mid * A.lo), hi: Math.max(1, mid * A.hi), term: E.bandTerm(mid, y), scale: scale };
@@ -1505,8 +1512,8 @@
   // every price: measured on the 2026 auction and checked on the 2025 one, which it hadn't seen: half of those contracts
   // landed inside the range (tools/research/auction_range.js, docs/BUILD_NOTES.md "How far off is an auction estimate?")
   E.auctionOff = function () {
-    var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (!A || A.n < 20) return '';
-    return 'An estimate is a rough guide: at the ' + E.Y0 + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
+    var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (A && A.none) return 'No price estimates yet: too few contracts from the ' + E.Y0 + ' auction are on file to work out a price level.'; if (!A || A.n < 20) return '';
+    return (A.y && A.y !== E.Y0 ? 'Too few contracts from the ' + E.Y0 + ' auction are on file to work out its price level, so the estimates go by the ' + A.y + ' auction\'s. ' : '') + 'An estimate is a rough guide: at the ' + (A.y || E.Y0) + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
   };
 
   // season index (0 = 2026-27) in which an MNR player reaches the career-GP threshold; null if not in the window

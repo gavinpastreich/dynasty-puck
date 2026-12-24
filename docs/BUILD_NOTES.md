@@ -2888,7 +2888,7 @@ browser's storage), after that on the tab last used.
   weeks, or the champion, is never replaced by one that doesn't.
 - What is in it: the review's own cards as rows (`pack()`: players as id + name, teams as code + name, week links as words, "4.3 now"
   as "4.3 at the end"), all 14 team years, names / colors / letters as they were, table, playoff teams, champion, final, and each
-  category's best week. 43 KB for a whole season, built in half a second without a browser.
+  category's best week; and the auction price line (`auction`), which the next season's prices go by until its own auction is on file. 43 KB for a whole season, built in half a second without a browser.
 - `data/seasons.js` = a few lines per season (loaded by the Record Book's "Past seasons" view); `data/seasons/<season>.js` = the
   cards (loaded when a season is opened, `DP.bookView`). `DP.meta.past` (build_data.py, from the file names) says whether there is a
   season to show, so nothing is asked for that isn't there. The data gate has them as their own group.
@@ -4602,6 +4602,15 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
 - Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
 - The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
   the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
+- **A contract sheet without the auction** (2026-12-24). A new season's sheet with no contract won at that summer's auction (`auction_deals()`: BID, a team, signed in the
+  season's first year, as the price model counts) stops the build; when 95% of its rows are the season before's it is named as that sheet saved again. With 1 to 27 the
+  build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
+  half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
+  line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
+- **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
+  goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
+  summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
+  `E.auction.none` is set, `E.auctionPrice()` returns null and the pages say there are no price estimates yet.
 - Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
 - Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
   same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.

@@ -43,6 +43,16 @@
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.filter(function (t) { return !isOut(t); }).map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, clash: DP.typeClash ? DP.typeClash() : [], lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
+  // hardly any contract of this summer's auction is on the contract sheet (from the build: L.meta.fewSales = [how many, the fewest
+  // expected]): what's missing, what it does to the site and what to do. '' when there are enough. Data & Updates says it too
+  DP.fewSales = function () {
+    var E = DP.E, f = DP.meta.fewSales; if (!f) return '';
+    var y = E.Y0, off = E.P.filter(function (p) { return p.gm && p.ct === 'BID' && p.c && p.c.src === 'fantrax'; }).length, A = E.auction || {};
+    return '<b>The ' + y + ' auction is mostly missing from the contract sheet:</b> it has ' + f[0] + (f[0] === 1 ? ' contract' : ' contracts') + ' won there (BID, with ' + y + ' under Contract Signed), and the site expects at least ' + f[1] + ', two a team.' +
+      (off ? ' Fantrax has ' + off + ' more, whose length the site can only work out from the salary.' : '') +
+      (A.none ? ' Until the rest is there, the site has no projected auction prices.' : A.y && A.y !== y ? ' Until the rest is there, projected auction prices go by the ' + A.y + ' auction.' : '') +
+      ' To fix it, paste the auction\'s results into the sheet and upload it again under the same name.';
+  };
   // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,
   // say: a message to the manager, to: the team }
   var andList = function (a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; };
@@ -90,6 +100,7 @@
     var ren = (L.fantrax || {}).renamed || {}; E.teams.filter(function (t) { return ren[t]; }).forEach(function (t) {
       add(1, null, team(t) + ' is called <b>' + esc(ren[t]) + '</b> in Fantrax. If that is the new name, change the team\'s <code>name</code> in the <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/config/league.json" target="_blank" rel="noopener">settings file</a>, and the next morning it\'s everywhere. If it\'s the old one, it still has to be changed in Fantrax.');
     });
+    if (DP.fewSales()) add(1, null, DP.fewSales());
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
     var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};
     (L.penalties || []).forEach(function (x) { pen[x.gm + '|' + x.n] = x; });
