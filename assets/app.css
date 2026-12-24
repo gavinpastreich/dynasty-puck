@@ -485,6 +485,11 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+/* Make room: a player and the ways to free his salary, beside each other where there is room */
+.list-plain.mr li { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 4px 16px; align-items: start; } .mr-t { grid-column: 1 / -1; margin: 0; } .mr-p { grid-column: 1; } .mr-x [data-pk] { min-height: 3em; } .mr-x { grid-column: 2; }
+.mr-x + .mr-x { margin-top: 6px; } .mr-f { font-variant-numeric: tabular-nums; } .mr-have { margin: 12px 0 8px; } #cap-room h3 { margin-top: 14px; }
+@media (max-width: 600px) { #cap-room .controls > label { flex: 1 1 100%; } #cap-room .controls > .mr-sp { flex: 0 0 96px; min-width: 0; } #cap-room .controls > .mr-se { flex: 1 1 180px; } }
+@media (max-width: 700px) { .list-plain.mr li { grid-template-columns: minmax(0, 1fr); } .mr-x { grid-column: 1; } }
 .list-plain li:has(> :is(.good, .bad):first-child) { align-items: baseline; }   /* a check's ✓ or ✗ beside its first line */
 @media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
 @media (min-width: 1350px) { .list-plain.twow { columns: 2; column-gap: 32px; } .list-plain.twow li { break-inside: avoid; } }   /* the same for rows with a button: they need more room */
@@ -904,6 +909,8 @@ table.t th { font-size: var(--fs-xs); }
   .tp-l { font-size: var(--fs-xs); }
 }
 /* Start Here tour */
+.ly li { display: grid; grid-template-columns: 170px 1fr; gap: 2px 14px; align-items: start; padding: 8px 0; } .ly li.on .ly-w { color: var(--ink); font-weight: 600; } .ly .ly-w .muted { font-weight: 400; }
+@media (max-width: 600px) { .ly li { grid-template-columns: 104px 1fr; gap: 2px 10px; } }
 .tour-step { margin-top: 14px; }
 .tour-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-md); margin-right: 10px; vertical-align: 2px; }
 .tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 24%), 1fr)); gap: 10px; margin-top: 10px; }   /* (four in a row at most) */
@@ -911,7 +918,7 @@ table.t th { font-size: var(--fs-xs); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
 .cmp-h { min-width: 150px; } @media (max-width: 700px) { table.t th.cmp-h { min-width: 122px; white-space: normal; } }   /* two players side by side fit a phone */
-.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } } @media (max-width: 350px) { .went li > span { white-space: normal; } }
+.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } } @media (max-width: 600px) { .went li > span, .went li > .u-right a { white-space: normal; } .went li > .u-right { text-align: right; } }
 .tour-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); color: var(--ink); text-align: left; font: inherit; cursor: default; }
 a.tour-item, button.tour-item { cursor: pointer; }
 a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color: var(--accent); }

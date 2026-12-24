@@ -76,7 +76,7 @@
     { k: /^draftday_\d{4}$/, g: 'mine', d: {}, say: function (v, k) { return 'the ' + k.slice(-4) + ' draft day board, ' + many((v.o || []).filter(function (x) { return x.p; }).length, 'pick', 'picks'); }, ok: function (v) { var b = DP.draftDay && DP.draftDay.clean(v); if (b) delete b.u; return b && b.o ? b : undefined; } },
     { k: /^dealkeep:/, g: 'mine', d: [], say: function (v, k) { return many(v.length, 'player or pick', 'players or picks') + ' you won\'t offer' + whose(k); }, ok: function (v, k) { return ofTeam(k) ? list(word, 80)(v) : undefined; } },
     { k: 'tradeWith', g: 'mine', d: '', say: function (v) { return 'the team you last built a trade with (' + U.teamName(v) + ')'; }, ok: function (v) { return team(v) ? v : undefined; } },
-    { k: 'radarShow', g: 'how', d: '', say: function () { return 'whose prospects the Radar shows'; }, ok: function (v) { return DP.radarShowOk && DP.radarShowOk(v) ? v : undefined; } },
+    { k: 'radarShow', g: 'how', d: '', say: function () { return 'whose prospects Stock watch and News show'; }, ok: function (v) { return DP.radarShowOk && DP.radarShowOk(v) ? v : undefined; } },
     { k: /^finder_(give|get)$/, g: 'mine', d: '', say: function () { return 'the last player in the Trade Finder'; }, ok: function (v) { return word(v) ? v : undefined; } }
   ];
   var spec = function (k) { return DP.SETUP.filter(function (x) { return typeof x.k === 'string' ? x.k === k : x.k.test(k); })[0] || null; };
@@ -195,6 +195,7 @@
         return line(P.name, (hub && !me ? '<span class="small muted">Pick a team first.</span>' : '<a class="btn" href="' + P.href + '">Arrange its cards</a>') + (P.arranged() ? ' <button type="button" class="btn ghost" data-dz="reset" data-p="' + P.route + '">Back to normal</button>' : ''),
           off.length ? 'Hidden: ' + esc(off.join(', ')) + '.' : hub ? 'Move or hide the cards of its four views. It counts for every team\'s page.' : 'Move its cards, or hide the ones you never read.', 'set-' + P.key);
       }).join('') +
+      line('My Page', '<a class="btn" href="#/mypage' + (DP.inSeason('mypage') ? '">Open it' : '?edit=1">Build one') + '</a>', 'A page of your own from small cards: your matchup, your watchlist, a rival, the standings. ' + (DP.inSeason('mypage') ? 'It is in the menu under Home.' : 'Once you have one it is in the menu under Home.'), 'set-mypage') +
       line('Favorites', DP.starRows() + '<select id="set-fav" aria-label="Add a page to favorites"><option value="">Add a page…</option>' + pages('') + '</select>', 'They stand at the top of the menu. The ☆ next to a page\'s title does the same, and on a tab or a filtered table it keeps that view, under a name of yours. A star can also go in the bar above.', 'set-favs') + '</div>';
   }
   function look() {
@@ -218,11 +219,6 @@
       line('Live rosters', '<label class="tog"><input type="checkbox" id="set-live"' + (S.get('liveOff', false) ? '' : ' checked') + '>Follow Fantrax on game days</label>', 'Off, the site shows the rosters and standings of its last nightly refresh. The live scores aren\'t affected.') +
       line('Lineup locks, deadlines and World Juniors games', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Other times, like when the data was updated, are in your own zone already.')) + '</div>';
   }
-  function alertsCard() {
-    return '<div class="card"><h2>' + ui.icon('bell') + 'Alerts on this device</h2><div class="hint">Alerts are signed up for where they come from, so they aren\'t part of a setup: do it again on a new phone.</div><ul class="list-plain">' +
-      '<li><span>Lineup reminders by push, calendar and email</span><a class="btn sm u-right" href="' + U.hash('alerts', null, { team: DP.state.team }) + '">Alerts</a></li>' +
-      '<li><span>Outbid, sold and your turn, from the auction room (the ' + ui.icon('bell') + ' at its top)</span><a class="btn sm u-right" href="#/auction-room">Auction room</a></li></ul></div>';
-  }
   function moveCard() {
     var prev = S.get(PREV, null), old = prev && prev.was && Date.now() - prev.at < KEEP_DAYS * DAY, has = Object.keys(DP.setupNow());
     var names = has.map(function (k) { return spec(k).say(here(k), k); });
@@ -245,7 +241,7 @@
     render: function (el, hsh) {
       var given = hsh.q.c; if (given) U.setQuery({ c: '' });   // out of the address bar at once: a reload doesn't ask again
       el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('settings') + '</h1><p class="sub">Every choice acts at once and is kept on this device' + (DP.STAGING ? ', for this preview only' : '') + '.</p></div>' +
-        '<div class="grid g2 set-g"><div class="grid">' + you() + look() + '</div><div class="grid">' + how() + moveCard() + alertsCard() + resetCard() + '</div></div>';
+        '<div class="grid g2 set-g"><div class="grid">' + you() + look() + '</div><div class="grid">' + how() + moveCard() + resetCard() + '</div></div>';
       var on = function (sel, ev, fn) { U.qsa(sel, el).forEach(function (x) { x.addEventListener(ev, function (e) { fn(x, e); if ((ev === 'change' || x.dataset.set) && !U.keeps()) U.notKept(); }); }); };   // (nothing is said to be so when the browser didn't take it)
       on('#set-team', 'change', function (x) { DP.setTeam(x.value || null); });
       on('#set-start', 'change', function (x) { DP.startPut(x.value); U.toast('The site opens on ' + DP.starItem(DP.startStar()).n + ' now'); });

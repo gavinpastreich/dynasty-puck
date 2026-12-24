@@ -15,8 +15,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 // [old address, new address, what must be on screen (a selector) or null, words on it]
 const CASES = [
   ['auction', 'offseason?tab=auction', '#au-plan', 'Who fits'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-plan', 'Who fits'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
-  ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
-  ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
+  ['rules?view=sources', 'data', '#data-sources', 'Fantrax'], ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
+  ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Free Agents'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
   ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
   ['scout', 'matchup', '#m-beat', 'Lineup to beat'], ['scout?team=CGN&w=15', 'matchup?a=CGN&w=15', '#main .stats', 'Colganites'],
@@ -24,11 +24,11 @@ const CASES = [
   ['outlook', 'cats?v=next', '#ct-next', 'by category'], ['outlook?w=16', 'cats?v=next&w=16', '#ct-next', 'Week 16 by category'],
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['moves', 'feed?view=moves', '#fd-moves', 'got away'], ['moves?team=SPG', 'feed?view=moves&team=SPG', '#fd-moves', 'got away'], ['preview', 'weekly?w=next', '#pv-out', ''], ['preview?w=2', 'weekly?w=2', '.page-head', 'The Weekly'],
-  ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
-  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
-  ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
+  ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy or Sell'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy or Sell'],
+  ['trophies', 'records?view=review', '#rb-badges[open]', 'badge'], ['records?view=badges', 'records?view=review', '#rb-badges[open]', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
+  ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
-  ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };
@@ -40,6 +40,12 @@ if (require.main === module) (async () => {
     const N = require('../guide/names'), L = N.links(fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8')), W = await page.evaluate(N.where, L.map((x) => x.a));
     const bad = L.filter((x) => !W.where[x.a] || (x.name && !W.names[x.a].includes(x.name))).map((x) => [x.a, x.name || '']);
     ok(L.length > 15 && !bad.length, `the league guide's ${L.length} links are pages of the site, under the names it gives them`, bad);
+  }
+  if (!only) { // the names of pages that are a button of another page now: the search opens the right one, and "Where did it go?" has them
+    const G = { 'Weekly Calendar': 'calendar', 'Schedule Tools': 'schedule', 'Season Grid': 'fixtures', 'Pickup Planner': 'pickup', 'Player Rater': 'rater', 'Hot & Cold': 'form', 'Buy Low / Sell High': 'luck', 'Breakout Watch': 'breakout', 'Injuries & Depth': 'injuries', 'Lines & Ice Time': 'lines', 'Line & PP Changes': 'lines',
+      'Trade Value Chart': 'values', 'Market Movers': 'movers', 'Trade History': 'history', 'Playoff Race': 'race', 'Playoff Picture': 'playoffs', 'Contention Windows': 'windows', 'Record Book': 'records', 'Rivalries': 'rivals', 'GM Report Cards': 'grades', 'Data & Updates': 'data', 'Model Scorecard': 'scorecard', 'Aging Curves': 'aging', 'Alerts': 'alerts', 'Compare': 'compare' };
+    const bad = await page.evaluate((G) => { const L = DP.tourWent(); return Object.keys(G).filter((n) => { const f = DP.jumpFind(n)[0] || {}; return f.route !== G[n]; }).map((n) => n + ': ' + (DP.jumpFind(n)[0] || {}).label).concat(Object.keys(DP.PAGE_WAS).filter((r) => !/^auction-|^settings$/.test(r) && !L.some((x) => x[0] === r)).map((r) => 'not in the list: ' + r)).concat(L.filter((x) => { const l = DP.U.parseHash(DP.linkNow(x[0])); return !DP.pages[l.route] || !DP.pageInfo(l.route); }).map((x) => 'leads nowhere: ' + x[1])); }, G);
+    ok(!bad.length, Object.keys(G).length + ' names of pages that joined another are found, and each has its line in "Where did it go?"', bad);
   }
   if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named
     const broke = []; for (const a of ['trade?team=constructor', 'alerts?team=nobody', 'cap?team=constructor', 'schedule?tab=opp&w=99', 'schedule?tab=opp&w=x', 'pickup?w=0', 'matchup?w=99', 'fa?view=constructor', 'radar?view=constructor', 'radar?tab=constructor', 'draft?tab=constructor', 'records?view=constructor']) { errs.length = 0; await K.go(page, a, 15000); if (errs.length || /Something went wrong/.test(await page.innerText('#main'))) broke.push([a, errs[0]]); }

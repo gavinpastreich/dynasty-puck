@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } };
 const haveDraft = fs.existsSync(path.join(ROOT, 'data', 'draft.js')), haveRadar = fs.existsSync(path.join(ROOT, 'data', 'radar.js'));
 load(['data/league.js', 'data/prospects.js'].concat(haveRadar ? ['data/radar.js'] : [], haveDraft ? ['data/draft.js'] : [])
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js']));
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js', 'assets/js/pages-yourpicks.js']));
 const E = DP.E; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -105,6 +105,27 @@ ok(top && top.r1 > 0.9, `the top of the board goes in round 1 almost always (${t
   global.setTimeout = st;
   ok(P2 && P2.N === P.N && JSON.stringify(P2.by) === keep && DP.mockProjectionReady(), 'projection: in slices = in one go');
   let P3 = null; DP.mockProjection((x) => { P3 = x; }); ok(P3 === P2, 'projection: kept after the first run');
+}
+
+// ---- "Your picks" (pages-yourpicks.js): the picks, their place and worth, and the share of the mock drafts in which a player is still there
+{
+  const M = DP.yourPicks, P = DP.mockProjection(), O = DP._mock.order(), all = [];
+  E.teams.forEach((t) => {
+    const L = M.list(t), own = E.picksOf(t).filter((k) => k.year === E.Y0 + 1); all.push(...L);
+    ok(L.length === own.length && L.every((x) => own.includes(x.pk) && O[x.i].owner === t && O[x.i].orig === x.pk.orig && O[x.i].r === x.pk.round), `your picks, ${t}: the ones it owns, at their place in the mock draft`);
+    L.forEach((x) => {
+      const d = E.slotDist(x.pk.orig); ok(x.v === E.pickValue(x.pk), `your picks, ${t}: worth as on Draft Picks`); if (!d) { ok(x.lo === undefined, 'your picks: no range before the order can be told'); return; }
+      ok(x.lo >= 1 && x.hi >= x.lo && x.hi <= E.teams.length && E.sum(d.slice(x.lo - 1, x.hi)) >= 0.8 - 1e-9, `your picks, ${t}: the range holds 80% of the simulated seasons (${x.lo}-${x.hi})`);
+    });
+  });
+  // the average place is the "~#9" of trades and My Page, and one pick left is "1 pick"
+  DP.state = DP.state || { team: null }; const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), t0 = E.teams.find((t) => M.list(t).some((x) => x.lo !== undefined && x.lo !== x.hi));
+  if (t0) { const h = plain(M.html(t0)), x = M.list(t0).find((y) => y.lo !== undefined && y.lo !== y.hi); ok(h.includes(`on average ${DP.pickLabel(E.pickOverall(x.pk))}.`), `your picks, ${t0}: the average place trades show`); }
+  { const t = E.teams.find((u) => E.picksOf(u).some((k) => k.year > E.Y0 + 1)), P0 = DP.league.picks, one = E.picksOf(t).find((k) => k.year > E.Y0 + 1); DP.league.picks = P0.filter((k) => k.owner !== t || k.year === E.Y0 + 1 || k === one); const h = plain(M.html(t)); DP.league.picks = P0; ok(/Later years: 1 pick, worth [\d.]+ /.test(h), 'your picks: one pick left in the later years'); }
+  ok(all.length === O.length && new Set(all.map((x) => x.i)).size === O.length, 'your picks: every pick of the draft belongs to one team');
+  // still there at a pick = not taken before it, counted another way: every pick before it took exactly one of the pool
+  [0, 1, 7, 20, O.length - 1].forEach((i) => { const gone = E.sum(M.there(P, i).map((o) => 1 - o.s)); ok(Math.abs(gone - i) < 1e-6, `your picks: ${i} prospects are gone before pick ${i + 1} (${gone.toFixed(3)})`); });
+  const L = M.there(P, 5); ok(L.every((o) => o.s >= 0 && o.s <= 1) && L.every((o, k) => !k || o.x.v <= L[k - 1].x.v) && L.every((o, k) => M.there(P, 9)[k].s <= o.s + 1e-9), 'your picks: shares from 0 to 1, fewer left at a later pick, best value first');
 }
 
 console.log(`${n - fails}/${n} checks passed`);

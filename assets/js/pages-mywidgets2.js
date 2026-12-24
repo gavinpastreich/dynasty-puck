@@ -47,7 +47,7 @@
       box.innerHTML = H.list(D.rows.slice(0, o.n || 8).map(function (r) { return H.li(r.rank + '. ' + U.teamChip(r.t, { link: 1 }), '<b>' + Math.round(r.r) + '</b> ' + (r.d1 >= 0.5 ? '<span class="good">▲' + Math.round(r.d1) + '</span>' : r.d1 <= -0.5 ? '<span class="bad">▼' + Math.round(-r.d1) + '</span>' : ''), r.t === (DP.state || {}).team ? 'mine' : ''); }));
     } });
 
-  reg('rater', { name: 'Top producers', ic: '⭐', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Who has actually produced most in our categories this season (Player Rater, real NHL stats).', link: function () { return '#/rater'; },
+  reg('rater', { name: 'Top producers', ic: '⭐', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Who has actually produced most in our categories this season (real NHL stats, as on Players, Best so far).', link: function () { return '#/rater'; },
     render: function (box, o, t) {
       var R = DP.raterData ? DP.raterData() : null; if (!R) { box.innerHTML = H.list([]); return; }
       var rows = R.rows.filter(function (r) { return o.team === '*' ? true : r.p.gm === t; }).sort(function (a, b) { return b.tot - a.tot; });
@@ -65,7 +65,7 @@
         H.list(R.slice(0, o.n || 12).map(function (r) { var g = r.by[d]; return H.li(ui.plink(r.p) + (r.start ? '' : ' <span class="faint small">bench</span>'), esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' <span title="Second night of a back-to-back">' + DP.ui.icon('bolt') + '</span>' : '')); }), 'Nobody on this roster plays today.');
     } });
 
-  reg('agedrift', { name: 'Age drift', ic: '⏳', cat: 'team', team: 1, desc: 'Your roster one year older: the change in each category from age alone (Aging Curves).', link: function () { return '#/aging'; },
+  reg('agedrift', { name: 'Age drift', ic: '⏳', cat: 'team', team: 1, desc: 'Your roster one year older: the change in each category from age alone (Aging curves).', link: function () { return '#/aging'; },
     render: function (box, o, t) {
       if (!DP.loadAging || !DP.ageDrift) { box.innerHTML = H.list([]); return; }
       DP.loadAging(function (A) {

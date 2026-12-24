@@ -12,7 +12,7 @@
     ['week', 'This week', [['lineup', 'Fantrax lineup check'], ['slots', 'Roster by slot'], ['ir', 'IR slots and the cap']]],
     ['season', 'Season', [['season', 'Season so far'], ['regret', 'Lineup regrets'], ['carry', 'Category carriers'], ['cats', 'Category profile'], ['usage', 'Lineup usage by week']]],
     ['strat', 'Strategy', [['strat', 'Trade strategy'], ['cats', 'Category profile'], ['recs', 'Strengths and contract notes']]],
-    ['roster', 'Roster', [['new', 'New to this team?'], ['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar']]]
+    ['roster', 'Roster', [['new', 'New to this team?'], ['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospects this week'], ['age', 'Veterans and age']]]
   ] });
   DP.pages.team = {
     title: 'Team Hub',
@@ -42,7 +42,7 @@
           return '<div class="card" id="tj-cats' + (v === 'strat' ? '' : '-' + v) + '"><h2>Category profile</h2><div class="hint">Projected, not this season\'s results: the average weekly totals of your best lineup each regular-season week (today\'s roster and projections) vs the other teams\' (rank of ' + E.teams.length + '). Blue = strength, orange = weakness. This season\'s actual results by category are on <a href="#/cats">Category Insights</a>.</div>' + C.catProfile(s.z, s.rank) + (function () {
             if (!DP.catStreaks) return '';
             var cs = DP.catStreaks().cur.filter(function (x) { return x.t === t && x.n >= 3; }).slice(0, 5);
-            return cs.length ? '<p class="u-mts small">' + ui.icon('sliders') + ' Streaks: ' + cs.map(function (x) { return (x.k === 'W' ? '<span class="good">won ' : '<span class="bad">lost ') + esc(E.CATS[x.c].l) + ' ' + x.n + ' straight</span>'; }).join(' · ') + ' <a href="#/records">Record Book →</a></p>' : '';
+            return cs.length ? '<p class="u-mts small">' + ui.icon('sliders') + ' Streaks: ' + cs.map(function (x) { return (x.k === 'W' ? '<span class="good">won ' : '<span class="bad">lost ') + esc(E.CATS[x.c].l) + ' ' + x.n + ' straight</span>'; }).join(' · ') + ' <a href="#/records">The league\'s records →</a></p>' : '';
           })() + '</div>';
         },
         recs: function () { return '<div class="card" id="tj-recs"><h2>Strengths and contract notes</h2><div id="recs"></div></div>'; },
@@ -50,6 +50,7 @@
         pipe: function () { return '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div>' + DP.picksSummary(t) + '</div>'; },
         ir: function () { return DP.irCard ? DP.irCard(t) : ''; },
         new: function () { return DP.newTeamCard ? DP.newTeamCard(t) : ''; },   // pages-newteam.js
+        age: function () { return DP.agingCard ? DP.agingCard(t) : ''; },   // pages-aging.js
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)
         radar: function () { return !DP.radarTeamCard ? '' : edit ? DP.radarTeamCard(t) : '<div id="t-radar" hidden></div>'; },
         usage: function () { return '<div class="card" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>'; },
@@ -97,16 +98,9 @@
         setTimeout(function () { recs(t, s, rb, function () { setTimeout(function () { strategyCard(t, s, sb); }, 0); }); }, 30);
       };
       var FILL = {
-        regret: weeks, carry: weeks, recs: market, strat: market, new: function () { if (DP.newTeamFill) DP.newTeamFill(t, U.qs('#t-new', el)); },
+        regret: weeks, carry: weeks, recs: market, strat: market, new: function () { if (DP.newTeamFill) DP.newTeamFill(t, U.qs('#t-new', el)); }, age: function () { if (DP.agingFill) DP.agingFill(t, U.qs('#t-vets', el)); },
         season: function () {
           var sc = U.qs('#tj-season', el); if (DP.fillWeekFlows) DP.fillWeekFlows(sc); weeks();
-          // the season's line under the season strip, from the nightly odds history (Playoff Picture chart); not once this team's playoffs are over
-          if (DP.loadValues && U.qs('#t-champ', el)) DP.loadValues(function (V) {
-            var o = V && V.odds && V.odds[t]; if (!o || !here(sc) || V.dates.length <= 2) return;
-            sc.insertAdjacentHTML('beforeend', '<h3 class="u-mt small">Playoff odds through the season</h3>' +
-              C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), [{ name: 'Playoff odds', values: o.po.map(function (p) { return p === null ? null : Math.round(p * 1000) / 10; }), color: U.teamColor(t), area: true, dots: false }], { height: 150, width: DP.C.full(), min: 0, max: 100, maxLabels: 8, tickFmt: function (v) { return v + '%'; }, title: 'Playoff odds through the season' }) +
-              '<p class="small muted">The season simulation re-run on each night\'s standings, rosters and projections. <a href="#/playoffs">Every team</a></p>');
-          });
         },
         slots: function () { lineup(wk0); U.qs('#t-week', el).addEventListener('change', function (e) { lineup(+e.target.value); }); },
         radar: function () {   // (its lists are in the part of the data that comes after the first page)
@@ -125,7 +119,7 @@
             '<h3 class="u-mt">Top MNR prospects</h3><ul class="list-plain">' + pipe.slice(0, 8).map(function (p) {
               var g = E.graduation(p);
               return '<li>' + ui.pcell(p, { pos: 1, more: (p.cgp || 0) + '/' + p.gradThr + ' GP · ' + (g.week !== null ? 'grad ~wk ' + (g.week + 1) : g.status) }) + '<span class="u-right num">DV <b>' + U.fmt(p.DV, 1) + '</b></span></li>';
-            }).join('') + '</ul><p><a href="' + U.hash('prospects', null, { team: t }) + '">Graduation tracker (' + pipe.length + ' MNR) →</a> · <a href="' + U.hash('radar', null, { tab: 'rank', scope: t }) + '">Prospect Radar →</a></p>';
+            }).join('') + '</ul><p><a href="' + U.hash('prospects', null, { team: t }) + '">Call-ups and graduation (' + pipe.length + ' MNR) →</a> · <a href="' + U.hash('radar', null, { tab: 'rank', scope: t }) + '">Prospect rankings →</a></p>';
         },
         roster: function () { DP.rosterTable(U.qs('#t-roster', el), ros, { csv: 'roster-' + t + '.csv', owner: false, team: true }); },
         usage: function () {
@@ -255,7 +249,7 @@
         if (a) a.textContent = DP.poPct(r.po); if (b) b.textContent = 'title odds ' + DP.poPct(r.champ, 1) + (a ? ' · avg seed ' + U.fmt(r.avgSeed, 1) : '');
         // why the title odds sit where they do: ~30 ms (a playoff-week all-play and one simulated final), after this draw
         var why = U.qs('#t-why', el);
-        if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { U.qs('span', why).innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
+        if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { U.qs('span', why).innerHTML = wt + ' <a href="#/playoffs">Playoff odds →</a>'; why.hidden = false; } }, 0);
         // mid-week: the same odds with this week's live score (the sim plays the week out from the nightly whole-week projection);
         // after the first draw, since it simulates the rest of the matchup
         // (el._live: a new score came in while the page is open; the line is worked out again and nothing else moves)
@@ -295,7 +289,7 @@
     var flags = [];
     var ros = E.rosters[t];
     var nextYr = s.cap[1];
-    if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span>');
+    if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span> <a class="nw" href="' + DP.makeRoom.href(t, -s.space) + '">Cheapest ways to make room →</a>');
     // next season's space and the contract calls, as the Offseason Planner counts them (DP.callsIn): this card gave the space under
     // the deals signed today ($41.0M) and the contract sheet's list (2 players) where the planner had $37.95M and 4 calls. The
     // sheet's list against the planner's is Commissioner Checks' business (DP.sheetCalls)

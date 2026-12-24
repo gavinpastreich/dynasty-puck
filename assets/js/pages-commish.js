@@ -166,7 +166,7 @@
       var sc = DP.sheetCalls ? DP.sheetCalls() : null, nm = function (a) { return a.map(function (p) { return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + ')'; }).join(', '); };
       if (sc && (sc.sheetOnly.length || sc.planOnly.length)) h += '<div class="u-mt callout warn"><b>Next summer\'s decisions:</b> ' + (sc.sheetOnly.length ? 'on the contract sheet\'s list, but not among the Offseason Planner\'s decisions: ' + nm(sc.sheetOnly) + '. ' : '') + (sc.planOnly.length ? 'in the planner, but not on the sheet\'s list: ' + nm(sc.planOnly) + '. ' : '') + 'Check the contract: type, last season, age.</div>';
       if (X.late.length) h += '<div class="u-mt callout bad"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(U.moveDay(tr)) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
-      if (DP.dataTools) h += '<details class="u-mt card fold" id="cm-tools"><summary><h2>Files, export and rebuild</h2></summary><div class="hint">Changes you make here stay in <b>this browser only</b>; the note on top of <a href="#/data">Data & Updates</a> takes them back. For everyone else the nightly build does it.</div>' + DP.dataTools.html() + '</details>';
+      if (DP.dataTools) h += '<details class="u-mt card fold" id="cm-tools"><summary><h2>Files, export and rebuild</h2></summary><div class="hint">Changes you make here stay in <b>this browser only</b>; the note on top of <a href="#/data">Data & updates</a> takes them back. For everyone else the nightly build does it.</div>' + DP.dataTools.html() + '</details>';
       el.innerHTML = h;
       if (DP.dataTools) DP.dataTools.wire(el);
       ui.table(U.qs('#cm-cap', el), {

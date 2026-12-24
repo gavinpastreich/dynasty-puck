@@ -133,14 +133,19 @@
   }
 
   DP.pages.race = {
-    title: 'Playoff Race',
+    title: 'This week\'s race',
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
-      var h = '<div class="page-head"><h1>' + ui.icon('race') + 'Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('race') + '</h1><p class="sub">Where the line is, which other results help you, and who can be settled this week.</p></div>';
       if (DP.early(0)) { el.innerHTML = h + DP.earlyHtml(0, me); return; }
-      var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? '' : ' data-fold="Pick winners and see every team\'s playoff and title odds"') + '>' + DP.whatIfHead() + '</div>' : '';
-      var whatIf = function () { var c = U.qs('#rc-whatif', el); if (c) DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); };
-      if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }
+      var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<details class="u-mt card fold" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? ' open' : '') + '><summary>' + DP.whatIfHead() + '</summary></details>' : '';
+      // closed, and its odds are only worked out once somebody opens it (every matchup of the next weeks)
+      var whatIf = function () {
+        var c = U.qs('#rc-whatif', el), done = false; if (!c) return;
+        var run = function () { if (c.open && !done) { done = true; DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); } };
+        c.addEventListener('toggle', run); run();
+      };
+      if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the bracket is under <a href="#/playoffs">Playoff odds</a>.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }
       // a week that is over and not in the standings yet: nobody is left to cheer for, and what "can" be settled has been
       var sc = DP.league.score, over = !!(sc && sc.final && sc.teams && sc.week === wk);
       if (over) h += '<div class="callout"><b>Week ' + wk + ' is over</b> and its results are on the <a href="#/live">Live Scoreboard</a>, but they aren\'t in the standings yet. This page moves on to the next week as soon as they are.</div>';
@@ -184,7 +189,7 @@
             '<p>Playoff odds <b>' + DP.poPct(by[me].po) + '</b>' + (x && x.sure ? '. The matchup with ' + esc(U.teamName(opp[me])) + ' ends the same way in every simulated season, so these odds already count it.' : x ? ': <b>' + DP.poPct(x.poW) + '</b> with a win over ' + esc(U.teamName(opp[me])) + ', <b>' + DP.poPct(x.poL) + '</b> with a loss.' + (own < 0.01 ? ' It hardly changes either way.' : !big.length || own >= big[0].d ? ' That matters most.' : '') : '.') + (big.length ? (own < 0.01 ? ' The other results, in order:' : ' Then, in order:') : ' None of the other results moves them by a full point.') + '</p>';
           // settled either way: a table of "nothing" helps nobody
           if ((by[me].po > 0.995 || by[me].po < 0.005) && !rows.some(function (r) { return r.d >= 0.005; })) {
-            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('picks', null, { at: 'p-race' }) : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Picks' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: Playoff Picture') + '</a></p>';
+            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('picks', null, { at: 'p-race' }) : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Picks' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: the bracket') + '</a></p>';
             return;
           }
           box.innerHTML = head + (rows.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cheer for</th><th class="num" title="Your playoff odds if they win minus if they lose, in points">Worth</th><th class="fxc-ph">Against</th><th class="num po-od">Your odds: win / lose</th><th class="num">Chance they win</th></tr></thead><tbody>' + rows.map(function (r) {

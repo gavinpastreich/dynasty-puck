@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - the season in review (the Record Book's "The season so far" view, records?view=review): the league's
+/* Dynasty Puck HQ - the season in review (League History, "This season": records?view=review): the league's
    year as a story in cards, each of which can go to the group chat as a picture.
    A card is one list of rows. rows() draws it on the page and DP.drawCard (share.js) draws the same list as the picture, so
    the two can't say different things. A row's words are a string, or parts: 'text', { p: player }, { t: team code } and
@@ -70,7 +70,7 @@
     });
     return by;
   }
-  // the most category impact from locked starters (the Record Book's MVP race), for one team or the league
+  // the most category impact from locked starters (the MVP race of League History), for one team or the league
   function mvp(y, only) {
     var d = only ? y.details.map(function (x) { var o = { n: x.n, teams: {} }; if ((x.teams || {})[only]) o.teams[only] = x.teams[only]; return o; }) : y.details;
     return DP.mvpRace(y.W, d);
@@ -110,7 +110,7 @@
         rows.push({ kind: 'game', a: m[0], b: m[1], sa: sc[0], sb: sc[1], win: win, note: sc[0] === sc[1] ? 'level: seed ' + a + ' goes through' : 'seeds ' + a + ' and ' + b });
       });
     });
-    return { id: 'playoffs', title: y.champ ? 'The road to the title' : 'The playoffs so far', sub: DP.sy(0) + ' · categories won in each matchup', rows: rows, links: [['playoffs', 'Playoff Picture']] };
+    return { id: 'playoffs', title: y.champ ? 'The road to the title' : 'The playoffs so far', sub: DP.sy(0) + ' · categories won in each matchup', rows: rows, links: [['playoffs', 'The bracket']] };
   };
   CARD.months = function (y) {
     var E = y.E, G = [], M = DP.league.moves || [], TR = DP.league.trades || [], mid = function (from) { var d = new Date(from + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 3); return d.toISOString().slice(0, 7); };
@@ -255,7 +255,7 @@
     var up = (E.rosters[t] || []).map(function (p) { return { p: p, x: then(y, p.id) }; }).filter(function (o) { return o.x && o.x.d >= 0.5; }).sort(function (a, b) { return b.x.d - a.x.d; })[0];
     if (up) rows.push({ kind: 'item', top: 'Biggest riser on the roster', text: [{ p: up.p }], sub: 'Dynasty value ' + U.fmt(up.x.a, 1) + ' on ' + day(y.V.dates[0]) + ', ' + U.fmt(up.x.b, 1) + ' now.' });
     var a = pickup(y, t); if (a) rows.push({ kind: 'item', top: 'Best pickup', text: [{ p: a.p }], sub: 'Added ' + U.moveDate(a.m) + (a.st.wk ? ', in the lineup for ' + n1(a.st.wk, 'week') : '') + (a.d !== null ? '. Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '.') });
-    return { id: 'team', t: t, title: tn(t), sub: y.span, rows: rows, accent: U.teamColor(t), note: 'Of the league beaten: the share of the other teams each week\'s 15 category totals would have beaten. Skater and goalie: the most category impact in this team\'s locked lineups, as in the MVP race. Best pickup: the dynasty value gained since the add plus 0.6 for each week in the lineup. Dynasty values are model estimates; the first night on file is ' + (y.V ? day(y.V.dates[0]) : 'in September') + '.', links: [['team/' + encodeURIComponent(t), 'Team Hub'], ['grades', 'GM Report Cards'], ['records?view=badges', 'Badges']] };
+    return { id: 'team', t: t, title: tn(t), sub: y.span, rows: rows, accent: U.teamColor(t), note: 'Of the league beaten: the share of the other teams each week\'s 15 category totals would have beaten. Skater and goalie: the most category impact in this team\'s locked lineups, as in the MVP race. Best pickup: the dynasty value gained since the add plus 0.6 for each week in the lineup. Dynasty values are model estimates; the first night on file is ' + (y.V ? day(y.V.dates[0]) : 'in September') + '.', links: [['team/' + encodeURIComponent(t), 'Team Hub'], ['grades', 'Report cards'], ['records?view=review&at=rb-badges', 'Badges']] };
   }
 
   // ------------------------------------------------------------ on the page

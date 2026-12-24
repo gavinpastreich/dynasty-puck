@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - badges (the Record Book's "Badges" view): what each team has earned this season, every one from a real result on the site
+/* Dynasty Puck HQ - badges (a card of League History, "This season"): what each team has earned this season, every one from a real result on the site
    (the weekly category results, the Fantrax logs, the value history and the pre-lock odds). Nothing is voted on or
    made up: each badge says what earned it and when. */
 (function () {
@@ -78,7 +78,7 @@
     DP.loadValues(function () { DP.loadWeeks(ns, function (details) { done(DP.trophies(details)); }); });
   };
 
-  // the Record Book's "Badges" view: a card per team, then how often each badge has been earned
+  // the card of League History: a card per team, then how often each badge has been earned
   DP.badgesView = function (box) {
     var E = DP.E, me = DP.state.team;
     box.innerHTML = '<p class="muted small">Loading the season…</p>';
