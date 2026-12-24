@@ -5441,4 +5441,4 @@ amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5)
 
 **Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2) and `AV_PART = False` (6) in build_data.py,
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
-With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
+The three in build_data.py were each built once on December 24 with the line changed: every build ran through and moved the players it should. With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
