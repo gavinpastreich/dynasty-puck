@@ -25,8 +25,9 @@ walks through the main pages with screenshots. Main areas:
   cards), League Feed (with every pickup and drop).
 - **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, the cheapest way to make room, option calculator), Offseason Planner (your
   contract calls and the space each leaves, auction targets, decisions, Signing Sim).
-- **Prospects**: Prospects (who is rising, rankings remade nightly, who graduates and whom to call up, headlines, your
-  watchlist), Draft Center (your picks, the live board of the coming class, draft day), World Juniors and Mock Draft (each at its time of the year).
+- **Prospects**: Prospects (who is rising and falling, rankings remade nightly, who is about to graduate at 84 / 42 career NHL GP
+  and whom to call up, every team's group, headlines, your watchlist), Draft Center (your picks, the live board of the coming
+  class, draft day), World Juniors and Mock Draft (each at its time of the year).
 - **Rules & Methods**: the league's rules, how the numbers are made, data and updates, how good the odds have been, aging
   curves (ten NHL seasons, goalies included).
 - **Start Here**: the league's year (what is due, when, and the page for it), and what each page is for.

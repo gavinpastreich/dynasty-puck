@@ -414,7 +414,7 @@
       // what a reload, Back or an old address asked for happens now: its tables and its place as they were, and where the page went
       var to = nav.goal; ui.restore = again; try { render(k); } finally { ui.restore = false; }
       if (at) goAt(at); else if (to && to.token === nav.token) goTo(to.y);
-      if (was0 && DP.sayMoved) DP.sayMoved(was0, route);
+      if (was0 && DP.sayMoved) DP.sayMoved(was0);
     }, no = function () {
       clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
       if (!partsOf(route, U.parseHash().q.arrange).length) { draw(); homeAgain(); return; }   // the Dashboard, without the few lines that needed it
@@ -766,7 +766,7 @@
     main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="#/rules?view=methods">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
     if (top) window.scrollTo(0, 0);
     if (at) goAt(at);
-    if (mv && was0 && DP.sayMoved) DP.sayMoved(was0, route);
+    if (mv && was0 && DP.sayMoved) DP.sayMoved(was0);
   }
   DP.render = function () { render(); };
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)

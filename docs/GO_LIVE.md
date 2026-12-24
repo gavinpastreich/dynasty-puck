@@ -63,7 +63,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 - **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the old code; the file it writes is the same.
 - **The next morning**: the refresh ran twice without a red step, and its last step ("Was anything held back by the data gate?") is
   green. If it held something back, the site shows the last good files, and the run says which and why.
-- Look at Trade Values → What moved and the Prospect Radar: moves should look like hockey news, not like everybody jumping.
+- Look at Trade Values → What moved and Prospects → Stock watch: moves should look like hockey news, not like everybody jumping.
 
 ## Going back
 
