@@ -911,6 +911,7 @@ ok(FX.week_scores({"1": wk["1"], "2": {"at": "x", "st": {"A": [20, 9, 2], "B": [
 ok(sorted(FX.week_scores(st11)) == list(range(1, 12)) and FX.week_scores(st11)[10]["A"] == [8, 6, 1], "week_scores: weeks 9, 10 and 11 in their order, not the alphabet's")
 nt = {"m": [{"away": side("t1", 9, 6, 0), "home": side("t2", 6, 9, 0)}]}
 ok(FX.matchup_record(nt, cd, 2) == {"A": [9, 6, 0], "B": [6, 9, 0]}, "matchup_record: a matchup without a tie")
+ok(FX.matchup_record({"m": nt["m"] * 2}, cd, 2) == {"A": [9, 6, 0], "B": [6, 9, 0]}, "matchup_record: the same matchup listed twice")
 nt["m"].append({"away": side("t3", "?", 6, 0)})
 ok(FX.matchup_record(nt, cd, 2) is None, "matchup_record: a side that can't be read -> None, not the others alone")
 ok(FX.matchup_record({"m": [{"away": side("t1", 16, -1, 0), "home": side("t2", -1, 16, 0)}]}, cd, 2) is None, "matchup_record: 16 to -1 is no score")
@@ -925,8 +926,274 @@ try:
     _ur.urlopen = lambda req, timeout=0: _sent.append(1) or (_io2.BytesIO(b"[1]") if len(_sent) == 3 else (_ for _ in ()).throw(TimeoutError("timed out")))
     with contextlib.redirect_stdout(io.StringIO()):
         ok(FX._ask("getStandings?leagueId=x") == [1] and _naps == [5, 10], f"the nightly's Fantrax read: two time-outs, five and ten seconds' wait, then the answer ({_naps})")
+        _sent[:] = [9] * 9
+        try:
+            FX._ask("getStandings?leagueId=x"); _got = "no error"
+        except TimeoutError:
+            _got = "the last error"
+    ok(len(_sent) == 12 and _got == "the last error", f"the nightly's Fantrax read: three time-outs are a failure, not an empty answer ({len(_sent) - 9} requests, {_got})")
 finally:
     FX.time.sleep, _ur.urlopen = _sl, _pr
+
+# ---- contracts, caps, picks and trades worked out by hand (tools/build_data.py), with made-up players
+Y, C4 = BD._y0, [t["code"] for t in BD.CFG["teams"][:4]]
+
+
+def said_by(f, *a, **k):
+    """(what f gives back, what it wrote in the build report)"""
+    with contextlib.redirect_stdout(io.StringIO()) as t:
+        r = f(*a, **k)
+    return r, t.getvalue()
+
+
+# what a winning bid buys (the league's rule for the 2026 and 2027 auctions)
+ok([BD.band_term(x, BD.bands_for(2026)) for x in (1, 2.9, 3, 4.4, 4.5, 7.4, 7.5, 9.9, 10, 13.9, 14, 20)] == [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6], "a winning bid's years")
+_bs = BD.BAND_SETS
+try:
+    BD.BAND_SETS = {2026: {"bands": "a"}, 2029: {"bands": "b"}}
+    ok([BD.bands_for(y) for y in (2025, 2026, 2028, 2029, 2031)] == [BD.BANDS_2026, "a", "a", "b", "b"], "the bands of an auction: the newest set that isn't later")
+finally:
+    BD.BAND_SETS = _bs
+_t0c = BD.CFG["teams"][0]
+ok([BD.team_code(x) for x in (_t0c["name"], f" {_t0c['name']} ", _t0c["code"].upper(), _t0c["code"].lower(), "Nobody FC", "", None)] == [_t0c["code"]] * 4 + [None] * 3, "a team by its name or its code")
+
+# a cell of the contract sheet
+ok([BD.cell(x) for x in ("$4,500,000", " 2027 ", "4.5", "1,500", "1500", "RFA", "12,34", "", 3, None)] == [4500000, 2027, 4.5, 1500, 1500, "RFA", "12,34", "", 3, None], "sheet cell: a number kept as text is that number")
+ok([BD.year_cell(x) for x in (dt.datetime(2026, 8, 30), dt.datetime(2000, 1, 1), dt.datetime(1899, 12, 30) + dt.timedelta(days=2027), "2026", 2026, None)] == [2026, 2000, 2027, 2026, 2026, None], "sheet cell: the year signed, as a day or a badly formatted number")
+
+
+class Tab:
+    def __init__(self, *rows):
+        self.rows = rows
+
+    def iter_rows(self, values_only=False):
+        return iter(self.rows)
+
+
+class Book(dict):
+    sheetnames = property(lambda s: list(s))
+
+
+HEAD = ["Player", "Team", "Position", "GM", "Age", "Salary", "Contract", "Contract Signed", "Term Length", "Action", BD.sy(-1), *BD.YEARS]
+_main = Tab(HEAD, [" Al One ", "TOR", "C", C4[0], "24", "$4,500,000", "BID", str(Y), 3, None, None, 4.5, "4.5", 4.5, " UFA ", None, None, None],
+            ["Bo Two", "NYR", "D", C4[1], 30, 2e6, "BID", 66.92, 1, 0, None, 2, "UFA", None, None, None, None, None],   # won this summer, a wrong number in Contract Signed
+            ["Cy Three", "NYR", "D", C4[1], 30, 2e6, "BID", 66.92, 2, "x", 2, 2, "RFA", None, None, None, None, None],   # paid last season too: signed when, nobody knows
+            [None, "x"], ["Di Four", None, "G", None, None, 0, "MNR", None, None, None, 0, 0, None, None, None, None, None, None],
+            ["Ed Five", "BOS", "LW", C4[2], 25, 3e6, "RFA1", Y - 1, 2, None, 3, 3, "RFA", None, None, None, None, None],
+            ["Fay Six", "BOS", "LW", None, 25, 3e6, "RFA1", 2020.5, 2, None, None, 3, "RFA", None, None, None, None, None])
+_r = lambda name, team, pos, gm, age, sal, ct, signed, term, act, last, *yrs: {"name": name, "team": team, "pos": pos, "gm": gm, "age": age, "sal": sal, "ct": ct, "signed": signed, "term": term, "act27": act, "y2526": last, "yrs": list(yrs)}   # noqa: E731
+_N = [None] * 7
+_wanted = [_r("Al One", "TOR", "C", C4[0], 24, 4500000, "BID", Y, 3, False, None, 4.5, 4.5, 4.5, "UFA", None, None, None), _r("Bo Two", "NYR", "D", C4[1], 30, 2e6, "BID", Y, 1, False, None, 2, "UFA", *_N[:5]),
+           _r("Cy Three", "NYR", "D", C4[1], 30, 2e6, "BID", None, 2, True, 2, 2, "RFA", *_N[:5]), _r("Di Four", None, "G", None, None, 0, "MNR", None, None, False, 0, 0, *_N[:6]),
+           _r("Ed Five", "BOS", "LW", C4[2], 25, 3e6, "RFA1", Y - 1, 2, False, 3, 3, "RFA", *_N[:5]), _r("Fay Six", "BOS", "LW", None, 25, 3e6, "RFA1", None, 2, False, None, 3, "RFA", *_N[:5])]
+_rows, _notes = BD.sheet_rows(Book({"Contract Sheet": _main}))
+ok(_rows == _wanted, f"contract sheet by hand: {[(a, b) for a, b in zip(_rows, _wanted) if a != b]}")
+ok(len(_notes) == 3 and "Bo Two" in _notes[0] and f"{Y} (a BID deal" in _notes[0] and all("left unknown" in x for x in _notes[1:]), f"contract sheet by hand: what the build report says about odd years ({_notes})")
+ok([r["name"] for r in BD.auction_deals(_rows)] == ["Al One", "Bo Two"], "this summer's sales on the sheet")
+
+# the sheet with its extension tabs, and without them
+import openpyxl  # noqa: E402
+_lw = openpyxl.load_workbook
+_AH = ["Player", "Team", "Position", "GM", "Age (June 30)", "Salary", "Contract", "Contract Signed", "Term Length", BD.sy(1), "Decision", "1-Yr Extension Cap", "2-Yr", "3-Yr", "4-Yr", "5-Yr", "6-Yr"]
+_HH = ["Player", "Team", "Position", "GM", "Current Salary", "Current Contract", BD.SEASON_LABEL, "Decision", "1-Yr Extension Cap", "2-Yr", "3-Yr", "4-Yr", "5-Yr", "6-Yr"]
+try:
+    openpyxl.load_workbook = lambda path, data_only=False: Book({"Contract Sheet": _main, f"{Y + 1} Offseason Action": Tab(["title"], _AH, ["Ed Five", "BOS", "LW", C4[2], 25, 3e6, "RFA1", Y - 1, 2, "RFA", "4-Yr", 1, 2, 3, 4, 5, 6], [None]),
+                                                                 f"{Y} Offseason Action": Tab(["title"], _HH, ["Old One", "SEA", "D", C4[0], 1e6, "ELC1", 2.5, "2-Yr", 6, 5, 4, 3, 2, 1])})
+    (_s, _a, _h), _ = said_by(BD.load_contracts)
+    ok(_s == _wanted and _a == [{"name": "Ed Five", "team": "BOS", "pos": "LW", "gm": C4[2], "age": 25, "sal": 3e6, "ct": "RFA1", "signed": Y - 1, "term": 2, "y2728": "RFA", "decision": "4-Yr", "ext": [1, 2, 3, 4, 5, 6]}], f"extension tab by hand: {_a}")
+    ok(_h == [{"name": "Old One", "team": "SEA", "pos": "D", "gm": C4[0], "sal": 1e6, "ct": "ELC1", "to": 2.5, "decision": "2-Yr", "ext": [6, 5, 4, 3, 2, 1]}], f"last summer's extensions by hand: {_h}")
+    openpyxl.load_workbook = lambda path, data_only=False: Book({"Contract Sheet": _main, f"{Y + 1} Offseason Action": Tab(["title"])})
+    (_s, _a, _h), _t = said_by(BD.load_contracts)
+    ok([(x["name"], x["y2728"], x["ext"]) for x in _a] == [("Cy Three", "RFA", _N[:6]), ("Ed Five", "RFA", _N[:6])] and _h == [] and [r["name"] for r in _s if r["act27"]] == ["Cy Three", "Ed Five"] and "2 deals ending" in _t,
+       f"a new season's sheet without that tab: every team's deal ending in RFA rights next summer ({_a})")
+finally:
+    openpyxl.load_workbook = _lw
+
+# contracts pasted a season column off: the build stops when it is most of them, three at least
+_dl = lambda term, first, ct="BID", signed=Y: dict(_r("X", "", "C", C4[0], 25, 1, ct, signed, term, False, None, *_N), **{"y2526": 2 if first == 0 else None, "yrs": [2 if first <= k + 1 < first + term else None for k in range(7)]})   # noqa: E731
+
+
+def stops(*rows):
+    try:
+        return said_by(BD.check_columns, list(rows))[1].count("!")
+    except SystemExit:
+        return "stops"
+
+
+good, off, back = _dl(3, 1), _dl(3, 2), _dl(2, 0)
+ok(stops(good, _dl(1, 1), _dl(6, 1), good) == 0, "sheet columns: contracts that end when they should")
+ok([stops(off, back), stops(off, off, back), stops(*[off] * 3, *[good] * 3), stops(*[off] * 4, *[good] * 3), stops(*[off] * 3, *[_dl(3, 2, signed=Y - 1)] * 9, *[_dl(2, 2, "FA")] * 9)] == [2, "stops", 3, "stops", "stops"],
+   "sheet columns: two can be slips, three of three or four of seven are a paste; other summers' and other contracts don't count")
+ok(stops(_dl(1, 1), dict(_dl(1, 1), yrs=_N), dict(_dl(1, 1), yrs=[0, 0, 2] + _N[:4])) == 2, "sheet columns: a contract with no salary, and one that begins two years late")
+
+# which of a player's rows is his contract now
+_p = {"pos": "C", "gm": C4[0], "ct": "BID", "sal": 3000000}
+_c = lambda pos="C", first=3.0, ct="BID", signed=Y - 1, gm=C4[0]: {"pos": pos, "yrs": [first] + _N[:6], "ct": ct, "signed": signed, "gm": gm}   # noqa: E731
+ok(BD.pick_row(_p, []) is None and BD.pick_row(_p, [_c("D")]) == _c("D"), "his contract: no row, and an only one")
+for say, right, wrong in (("his position before everything", _c(first="UFA", ct="FA", signed=None, gm=None), _c("D")), ("one that pays this season", _c(first=9, ct="FA", signed=None, gm=None), _c(first="RFA", signed=Y)),
+                          ("the salary Fantrax has", _c(signed=Y - 3, gm=None), _c(first=3.1, signed=Y)), ("the type Fantrax has", _c(signed=Y - 3, gm=None), _c(ct="RFA1", signed=Y)),
+                          ("the latest signed", _c(first=9, signed=Y, gm=None), _c(first=8)), ("one signed some year before one nobody knows", _c(first=9, signed=2020, gm=None), _c(first=8, signed=None)), ("his team's", _c(first=9), _c(first=8, gm=C4[1]))):
+    for rows in ([right, wrong], [wrong, right]):
+        rows = [dict(r) for r in rows]
+        ok({k: v for k, v in BD.pick_row(_p, rows).items() if k != "old"} == right, f"his contract: {say}")
+_two = [_c(), _c()]
+ok(BD.pick_row(_p, _two) is _two[1] and not any("old" in r for r in _two), "his contract: two the same: the lower one, and neither is an older deal")
+_three = [_c(signed=Y - 3, first="UFA"), _c(signed=Y), _c("D", signed=Y - 3)]
+ok(BD.pick_row(_p, _three) is _three[1] and [bool(r.get("old")) for r in _three] == [True, False, False], "his contract: his earlier deal is marked, not a namesake's")
+
+# a trade's season, by its day
+ok([BD.trade_season(f"{Y + a}-{d}") for a, d in ((0, "06-30"), (0, "07-01"), (0, "09-30"), (0, "10-01"), (0, "12-31"), (1, "01-01"), (1, "06-30"), (1, "07-01"))]
+   == [BD.sy(-1), f"{Y} offseason", f"{Y} offseason"] + [BD.sy(0)] * 4 + [f"{Y + 1} offseason"], "a trade's season: the offseason is July to September")
+
+# the trade history from Fantrax's export, and who has which pick after it
+_nm = {c: next(t["name"] for t in BD.CFG["teams"] if t["code"] == c) for c in C4}
+_kw = {k: getattr(BD, k) for k in ("league_files", "PICK_YEARS", "RAW", "earlier", "GL_DIR")}
+_tr = lambda who, a, b, day, period=1, obj="0", pos="<b>C</b>": {"Player": who, "Team": "TOR", "Position": pos, "From": _nm[a], "To": _nm[b], "# Obj": obj, "Date (EDT)": day, "Period": str(period)}   # noqa: E731
+A4, B4, C5, D4 = C4
+_day = [f"Mon Oct 5, {Y}, 3:00AM", f"Tue Jan 12, {Y + 1}, 11:30PM", f"Wed Jul 8, {Y}, 3:00AM"]
+_file1 = [_tr("Al One", A4, B4, _day[0]), _tr(f"{Y + 1} Draft Pick, Round 1 ({_nm[B4]})", B4, A4, _day[0]), _tr("Twin Name", C5, D4, _day[0], pos="<b>D</b>"), _tr("Salary Cap: $2,500,000", D4, C5, _day[0]),
+          _tr("Gone Player", A4, C5, _day[0], obj="1"), _tr("Bo Two", C5, A4, _day[0], obj="1"), _tr(f"{Y + 1} Draft Pick, Round 1 ({_nm[B4]})", A4, C5, _day[1], 15), _tr("Twin Name", C5, A4, _day[1], 15, pos="F"),
+          _tr(f"{Y - 9} Draft Pick, Round 1 ({_nm[A4]})", A4, C5, _day[2], 0), _tr("Twin Name", C5, A4, _day[2], 0, pos="F")]
+_pp = {f"*{i}*": {"id": f"*{i}*", "n": nm, "pos": pos} for i, nm, pos in (("a", "Al One", "C"), ("b", "Bo Two", "LW"), ("t1", "Twin Name", "LW"), ("t2", "Twin Name", "D"))}
+with tempfile.TemporaryDirectory() as tmp:
+    import csv  # noqa: E402
+    for fn, rows in (("trades_a.csv", _file1), ("trades_b.csv", _file1[:3]), ("other.csv", [_tr("No", A4, B4, _day[0])]), ("trades.txt", [_tr("No", A4, B4, _day[0])])):
+        with open(os.path.join(tmp, fn), "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, list(_file1[0])); w.writeheader(); w.writerows(rows)
+    try:
+        BD.league_files, BD.PICK_YEARS = (lambda raw: {fn: os.path.join(tmp, fn) for fn in sorted(os.listdir(tmp))}), [Y + 1, Y + 2]
+        L, _t = said_by(BD.load_trades, _pp)
+    finally:
+        BD.league_files, BD.PICK_YEARS = _kw["league_files"], _kw["PICK_YEARS"]
+_short = [(t["id"], t["date"], t["period"], t["obj"], t["season"], t["teams"], sorted((m["from"], m["to"], m["kind"], m.get("id") or m.get("amt") or (m.get("year"), m.get("round"), m.get("orig")) if m["kind"] != "player" or m.get("id") else m["label"]) for m in t["moves"])) for t in L["trades"]]
+ok(_short[0] == (5, f"{Y + 1}-01-12", 15, 0, BD.sy(0), sorted([A4, C5]), sorted([(A4, C5, "pick", (Y + 1, 1, B4)), (C5, A4, "player", "*t1*")])) and _short[-1][1:5] == (f"{Y}-07-08", 0, 0, f"{Y} offseason") and [x[0] for x in _short] == [5, 4, 3, 2, 1],
+   f"trade history by hand: newest first, numbered from the oldest ({_short[0]}, {_short[-1]})")
+ok(sorted(x[2:] for x in _short[1:4]) == sorted([(1, 0, BD.sy(0), sorted([A4, B4]), sorted([(A4, B4, "player", "*a*"), (B4, A4, "pick", (Y + 1, 1, B4))])), (1, 0, BD.sy(0), sorted([C5, D4]), sorted([(C5, D4, "player", "*t2*"), (D4, C5, "cap", 2.5)])),
+   (1, 1, BD.sy(0), sorted([A4, C5]), sorted([(A4, C5, "player", "Gone Player"), (C5, A4, "player", "*b*")]))]), f"trade history by hand: three trades of one night, a row in two files counted once ({_short[1:4]})")
+_own = {(p["year"], p["round"], p["orig"]): p["owner"] for p in L["picks"]}
+ok(len(L["picks"]) == 2 * BD.PICK_ROUNDS * len(BD.GMS) and {k: v for k, v in _own.items() if v != k[2]} == {(Y + 1, 1, B4): C5} and "chain issues: 0" in _t and "outside tracked years" in _t, f"picks by hand: traded twice, the last one has it ({ {k: v for k, v in _own.items() if v != k[2]} })")
+
+# dead cap: half of every season left on a BID, RFA1 or ELC1 deal; none for the others
+_sh = lambda name, gm, ct, *y: {"name": name, "gm": gm, "ct": ct, "yrs": list(y) + [None] * (7 - len(y))}   # noqa: E731
+_pl = lambda name, gm, ct, sal, y=(): {"n": name, "gm": gm, "ct": ct, "sal": sal, "c": {"y": list(y) + [None] * (7 - len(y))}}   # noqa: E731
+_dp = lambda i, frm, sal, day=f"{Y}-11-21", ct="BID", **k: dict({"d": day, "id": i, "type": "drop", "from": frm, "ct": ct, "sal": sal}, **k)   # noqa: E731
+_wt = lambda gm, n_, *amt: (gm, n_, list(amt) + [0] * (7 - len(amt)))   # noqa: E731
+_shd = [_sh("Kept Player", A4, "BID", 5.0, 5.0, "RFA"), _sh("Cut Early", A4, "BID", 5.55, 5.55, "RFA"), _sh("Cut Elc", A4, "ELC1", 1.5, "RFA"), _sh("Cut Rfa", B4, "RFA1", 2.0), _sh("Cut Minor", A4, "MNR", 0.0), _sh("Cut Cheap", A4, "FA", 1.0),
+        _sh("Traded Whole", A4, "BID", 4.0, 4.0), _sh("Over Already", A4, "BID", "UFA"), _sh("No Team", None, "BID", 3.0)]
+_pls = {"*k*": _pl("Kept Player", A4, "BID", 5e6), "*w*": _pl("Traded Whole", B4, "BID", 4e6), "*m*": _pl("Cut Minor", None, "MNR", 0), "*e*": _pl("Cut Early", None, "BID", 5.55e6, (5.55, 5.55)), "*q*": _pl("Drop Only", None, "BID", 3e6, (3.0, 3.5, 0, 9.0)),
+        "*z*": _pl("Drop Type", None, "FA", 1e6, (1.0,)), "*u*": _pl("Undone Drop", C5, "RFA1", 2e6, (2.0, 2.0))}
+_mvs = [_dp("q", D4, 3e6), _dp("z", D4, 2e6), _dp("u", C5, 2e6, ct="RFA1"), _dp("gone", C5, 7e6, n="Gone From Fantrax"), _dp("y1", D4, 4e6, f"{Y}-06-30", n="Before Summer"), _dp("y2", D4, 4e6, f"{Y}-07-01", n="After Summer"), _dp("y3", D4, 6e6, f"{Y + 1}-07-01", n="Next Summer"),
+        _dp("fa", D4, 1e6, ct="FA", n="Free Agent"), _dp("e", A4, 5.55e6), _dp("n0", D4, 0, n="No Salary"), {"d": f"{Y}-11-21", "id": "ad", "type": "add", "to": D4, "ct": "BID", "sal": 5e6}]
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        BD.RAW, BD.league_files = tmp, lambda raw: {fn: os.path.join(raw, "league", fn) for fn in os.listdir(os.path.join(raw, "league"))} if os.path.isdir(os.path.join(raw, "league")) else {}
+        first, _ = said_by(BD.cap_penalties, _pls, _shd, _mvs)
+        _want = [_wt(D4, "Next Summer", 0, 3.0), _wt(C5, "Gone From Fantrax", 3.5), _wt(A4, "Cut Early", 2.775, 2.775), _wt(A4, "Cut Elc", 0.75), _wt(B4, "Cut Rfa", 1.0), _wt(D4, "After Summer", 2.0), _wt(D4, "Drop Only", 1.5, 1.75), _wt(D4, "Drop Type", 1.0)]
+        got = [(v["gm"], v["n"], v["amt"]) for v in first]
+        ok(sorted(got) == sorted(_want), f"dead cap by hand: missing {[x for x in _want if x not in got]}, extra {[x for x in got if x not in _want]}")
+        ok([(v["gm"], -v["amt"][0]) for v in first] == sorted((v["gm"], -v["amt"][0]) for v in first), "dead cap by hand: by team, the biggest first")
+        path = os.path.join(tmp, "league", "cap_penalties.csv")
+        rows = list(csv.DictReader(open(path, encoding="utf-8")))
+        ok(sorted((r["team"], r["player"], [float(r[y] or 0) for y in BD.YEARS]) for r in rows) == sorted(_want) and [r["team"] for r in rows] == sorted(r["team"] for r in rows), "dead cap by hand: the commissioner gets a file to correct")
+        again, _ = said_by(BD.cap_penalties, _pls, _shd, _mvs)
+        ok([(v["gm"], v["n"], v["amt"]) for v in again] == got and {v["src"] for v in again} == {"commissioner"}, "dead cap by hand: that file as it is changes nothing")
+        with open(path, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f); w.writerow(["team", "player", *BD.YEARS, "note"])
+            w.writerows([[_nm[A4], "Cut Early", "$1.25", "", *_N[:5], "agreed"], [B4, "Cut Rfa", 0, *_N[:6], ""], ["", "Nobody", 5, *_N[:6], ""], [D4, "", 5, *_N[:6], ""], [D4, "Written In", "", "2", *_N[:5], ""]])
+        last, _ = said_by(BD.cap_penalties, _pls, _shd, _mvs)
+        got = {(v["gm"], v["n"]): (v["amt"], v["src"], v["note"]) for v in last}
+        ok(got.get((A4, "Cut Early")) == ([1.25] + [0] * 6, "commissioner", "agreed") and (B4, "Cut Rfa") not in got and got.get((D4, "Written In")) == ([0, 2] + [0] * 5, "commissioner", "") and len(got) == len(_want), f"dead cap by hand: the commissioner's rows win, a row of zeros takes one away ({got})")
+    finally:
+        for k, v in _kw.items():
+            setattr(BD, k, v)
+
+# trades the nightly log saw: a player for a pick and cap space, one the export already lists, one it doesn't yet
+_when = lambda d: {"prev": f"{Y + 1}-01-{d - 1:02d}T10:00:00+00:00", "seen": f"{Y + 1}-01-{d:02d}T10:00:00+00:00", "d": f"{Y + 1}-01-{d:02d}"}   # noqa: E731
+_lg = lambda d, typ, a, b, **k: dict({"type": typ, "from": a, "to": b}, **_when(d), **k)   # noqa: E731
+_known = {"id": 1, "date": f"{Y + 1}-01-10", "moves": [{"kind": "player", "id": "*o1*", "from": A4, "to": B4, "date": f"{Y + 1}-01-10"}, {"kind": "pick", "year": Y + 1, "round": 2, "orig": B4, "from": B4, "to": A4, "date": f"{Y + 1}-01-10"},
+          {"kind": "cap", "amt": 1.5, "from": B4, "to": A4, "date": f"{Y + 1}-01-10"}]}
+_pk = lambda d, rd=2: _lg(d, "pick", B4, A4, id=f"pick-{Y + 1}-{rd}-{B4}", year=Y + 1, round=rd, orig=B4, n="x")   # noqa: E731
+_log = lambda *ev: (lambda L: (said_by(BD.add_logged_trades, L, list(ev)), L["trades"])[1])({"trades": [dict(_known)]})   # noqa: E731
+ok(len(_log(_lg(14, "move", A4, B4, id="*o1*", n="O"), _pk(14), _lg(14, "cap", B4, A4, id="c", amt=1500000, n="c"))) == 1, "logged trades: one the export lists, four days later, isn't added again")
+ok(len(_log(_lg(15, "move", A4, B4, id="*o1*", n="O"), _pk(15))) == 2, "logged trades: the same two assets again five days later are another trade")
+ok(len(_log(_lg(14, "cap", B4, A4, id="c", amt=1600000, n="c"))) == 2 and len(_log(_pk(14, 1))) == 2, "logged trades: other cap space or another pick isn't that trade")
+_T = _log(_lg(20, "move", C5, D4, id="*n1*", n="New One"), dict(_lg(20, "cap", D4, C5, id="c", amt=2250000, n="c"), prev=f"{Y + 1}-01-17T10:00:00+00:00"), _lg(20, "pick", D4, C5, id="p", year=Y + 2, round=3, orig=A4, n="x"), _lg(20, "add", None, A4, id="*z*", n="z"))
+_b = {"date": f"{Y + 1}-01-20", "obj": 0, "period": 0}
+ok(_T[0] == {"id": 2, "date": f"{Y + 1}-01-20", "period": 0, "teams": sorted([C5, D4]), "obj": 0, "season": BD.SEASON_LABEL, "prev": f"{Y + 1}-01-17T10:00:00+00:00", "seen": f"{Y + 1}-01-20T10:00:00+00:00",
+             "src": f"Fantrax nightly log (seen {Y + 1}-01-20, made some time after {Y + 1}-01-17)", "moves": [dict(_b, **{"from": C5}, to=D4, kind="player", id="*n1*", label="New One"),
+             dict(_b, **{"from": D4}, to=C5, kind="cap", amt=2.25, label="Cap space: $2,250,000"), dict(_b, **{"from": D4}, to=C5, kind="pick", year=Y + 2, round=3, orig=A4, label=f"{Y + 2} R3 ({A4})")]} and _T[1]["id"] == 1,
+   f"logged trades by hand: {_T[0]}")
+ok(_log(_lg(20, "pick", D4, C5, id="p", year=Y + 2, round=3, orig=A4, n="x"))[0]["src"].endswith("(date seen)"), "logged trades: a pick going one way is a trade, seen the night after")
+ok(_log(dict(_lg(20, "pick", D4, C5, id="p", year=Y + 2, round=3, orig=A4, n="x"), prev=None))[0].get("prev") is None, "logged trades: an old log entry without its two nights")
+
+# traded cap space
+_base = {c: BD.CAP for c, _ in BD.GMS}
+_cp = lambda d, a, b, amt: {"type": "cap", "d": d, "from": a, "to": b, "amt": amt, "id": "x"}   # noqa: E731
+_sn = {"caps": dict(_base, **{A4: BD.CAP + 2000000, B4: BD.CAP - 2000000}), "ahead": {"year": Y + 1, "caps": dict({c: 200000000 for c in _base}, **{B4: 201500000, C5: 198500000})}}
+got, _t = said_by(BD.team_caps, _sn, [_cp(f"{Y}-07-01", B4, A4, 1500000), _cp(f"{Y}-12-01", B4, A4, 500000), _cp(f"{Y}-06-30", C5, A4, 9000000)])
+_z = lambda *a: list(a) + [0] * (7 - len(a))   # noqa: E731
+ok(got == {A4: _z(2.0), B4: _z(-2.0, 1.5), C5: _z(0, -1.5)} and "!" not in _t, f"traded cap by hand: this season's, and next season's from the renewed league ({got}; {_t})")
+ok("the move log adds up to" in said_by(BD.team_caps, _sn, [_cp(f"{Y}-12-01", B4, A4, 500000)])[1] and "don't net to zero" in said_by(BD.team_caps, {"caps": dict(_base, **{A4: BD.CAP + 1})}, [])[1] + said_by(BD.team_caps, {"caps": dict(_base, **{A4: BD.CAP + 5000})}, [])[1],
+   "traded cap: the build report says when the log or the total disagree")
+ok(said_by(BD.team_caps, {"caps": {}}, [])[0] == {} and said_by(BD.team_caps, {"caps": _base}, []) == ({}, ""), "traded cap: none")
+ok("Fantrax's league cap is" in said_by(BD.team_caps, {"caps": {c: v + 5000000 for c, v in _base.items()}}, [])[1], "traded cap: another league cap than the settings' is in the build report")
+
+# Fantrax's rosters over the exports
+_x = lambda i, **k: dict({"id": f"*{i}*", "n": i, "pos": "C", "gm": A4, "ct": "BID", "sal": 5, "wv": 0, "fd": 0}, **k)   # noqa: E731
+_P = {f"*{i}*": _x(i, **k) for i, k in (("same", {}), ("moved", {}), ("paid", {}), ("gone", {"fd": 1}), ("free", {"gm": None, "wv": 1}), ("wire", {"gm": None}), ("both", {}), ("goalie", {"pos": "G"}))}
+_S = {"fetched": "t", "rosters": {"same": _ros(A4, "BID", 5, "A"), "moved": _ros(B4, "BID", 5, "R"), "paid": dict(_ros(A4, "RFA1", 6, "IR"), cy=[6.0, "RFA"], term=1, signed=Y), "both": _ros(A4, "BID", 5, "A"), "goalie": _ros(A4, "BID", 5, "A"),
+      "new": _ros(C5, "MNR", 0, "M", "G"), "last": _ros(C5, "BID", 1, "A", "D"), "ghost": _ros(C5, "BID", 1, "A")}, "names": {"new": {"n": "Goalie, New", "t": "TOR"}, "last": {"n": "", "t": None}}, "waivers": ["wire", "same"],
+      "elig": {"gone": "F", "both": "D,F", "goalie": "D,F", "nobody": "D,F"}}
+said_by(BD.apply_fantrax, _P, _S)
+_all = {"same": _x("same", fs="A"), "moved": _x("moved", gm=B4, fs="R"), "paid": _x("paid", ct="RFA1", sal=6, fs="IR", lc={"y": [6.0, "RFA"], "term": 1, "signed": Y}), "gone": _x("gone", gm=None), "free": _x("free", gm=None), "wire": _x("wire", gm=None, wv=1),
+        "both": _x("both", fd=1, fs="A"), "goalie": _x("goalie", pos="G", fs="A")}
+ok({k.strip("*"): v for k, v in _P.items() if k in ("*%s*" % i for i in _all)} == _all, f"rosters by hand: {[(v, _P.get(f'*{k}*')) for k, v in _all.items() if _P.get(f'*{k}*') != v]}")
+ok({k: _P["*new*"][k] for k in ("n", "t", "pos", "gm", "ct", "sal", "fs", "kind", "s25", "p26", "fxnew")} == {"n": "New Goalie", "t": "TOR", "pos": "G", "gm": C5, "ct": "MNR", "sal": 0, "fs": "M", "kind": "G", "s25": [0] * 5, "p26": [0] * 5, "fxnew": 1}
+   and [_P["*last*"][k] for k in ("n", "t", "pos", "kind")] == ["last", "", "D", "S"] and len(_P["*last*"]["p26"]) == 11 and "*ghost*" not in _P, f"rosters by hand: players the exports don't have ({_P['*new*']})")
+
+# ADP: Fantrax's list, or the last good one
+_was = FX.ADP_FILE, FX.DIR, FX.cached
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        FX.DIR, FX.ADP_FILE = os.path.join(tmp, "new"), os.path.join(tmp, "new", "adp.json")
+        FX.cached = lambda ep, key, max_age_days=1: [{"id": f"a{i}", "ADP": i + 1} for i in range(_len[0])] if _len[0] else None
+        adp = lambda **k: (lambda P: (said_by(BD.apply_adp, P, **k), [p.get("adp") for p in P.values()])[1])({"*a0*": {}, "*a7*": {}, "*zz*": {}})   # noqa: E731
+        _len = [0]
+        ok(adp() == [None] * 3 and not os.path.exists(FX.ADP_FILE), "ADP: none at all")
+        _len = [50]
+        ok(adp() == [1, 8, None] and len(json.load(open(FX.ADP_FILE))["adp"]) == 50, "ADP: Fantrax's list, kept for later")
+        _len = [0]
+        ok(adp() == [1, 8, None] and adp(offline=True) == [1, 8, None], "ADP: no answer: the list kept")
+        _len = [49]
+        ok(adp() == [1, 8, None] and len(json.load(open(FX.ADP_FILE))["adp"]) == 50, "ADP: a short list doesn't replace it")
+    finally:
+        FX.ADP_FILE, FX.DIR, FX.cached = _was
+
+# Fantrax's word on picks, the moves log and the league's details
+_mk = lambda y, rd, o, w: {"year": y, "round": rd, "orig": o, "owner": w}   # noqa: E731
+_L = {"trades": [], "picks": [_mk(Y, 1, A4, A4), _mk(Y + 1, 1, A4, A4), _mk(Y + 1, 1, B4, B4)], "pickYears": [Y, Y + 1]}
+_ld = BD.CFG.get("hometownDiscount")
+_mvl = [dict(_lg(20, "add", None, A4, id=f"i{k}", ct="FA", sal=1), d=f"{Y + 1}-01-{'10' if k < 5 else '25' if k < 10 else '28'}") for k in range(410)]
+_mvl[-1] = _lg(28, "cap", A4, B4, id="cap-x", amt=2500000); _mvl[-2] = _lg(28, "pick", A4, B4, id="pick-x", year=Y + 1, round=1, orig=A4); _mvl[-3] = _lg(28, "drop", A4, None, id="gonep", n="Old Name", ct="FA", sal=1)
+_SN = {"fetched": f"{Y + 1}-01-28T10:00:00+00:00", "picks": [_mk(Y + 1, 1, A4, B4), _mk(Y + 1, 1, B4, B4), _mk(Y + 2, 1, A4, C5)], "standings": [{"t": A4}], "names": {"i405": {"n": "From Fantrax"}}, "caps": {}, "keyed": True, "period": 17, "periods": [],
+       "league": {"id": "lid", "url": "lurl", "roster": {"r": 1}, "playoffs": {"p": 1}}, "teams": {"t1": {"code": A4, "name": _nm[A4], "div": "E"}, "t2": {"code": B4, "name": "Brand New Name", "div": "W"}}, "newer": {"year": Y + 1, "leagueId": "n"}}
+try:
+    BD.earlier = lambda raw: []
+    BD.CFG["hometownDiscount"] = dict(_ld or {}, tradeDeadline=f"{Y + 1}-01-29T23:59:00-05:00")
+    said_by(BD.apply_fantrax_league, _L, [], {"*i404*": {"id": "*i404*", "n": "On File"}}, _SN, _mvl)
+finally:
+    BD.earlier = _kw["earlier"]
+    if _ld is None:
+        del BD.CFG["hometownDiscount"]
+    else:
+        BD.CFG["hometownDiscount"] = _ld
+ok(_L["picks"] == [_mk(Y, 1, A4, A4), _mk(Y + 1, 1, A4, B4), _mk(Y + 1, 1, B4, B4), _mk(Y + 2, 1, A4, C5)] and _L["pickYears"] == [Y, Y + 1, Y + 2] and "in 2 of 3 picks" in _L["note"], f"Fantrax's picks over the replay, a new year's added ({_L['picks']}, {_L['note']})")
+ok([m["id"] for m in _L["moves"]][:6] == ["*i5*", "*i6*", "*i7*", "*i8*", "*i9*", "*i10*"] and len(_L["moves"]) == 405, f"the moves log: the last 400, and all since the week before the trade deadline ({len(_L['moves'])})")
+ok([m["n"] for m in _L["moves"][-7:]] == ["i403", "On File", "From Fantrax", "i406", "Old Name", f"{Y + 1} R1 pick ({A4})", "Cap space $2.50M"], f"the moves log: every line has a name ({[m['n'] for m in _L['moves'][-7:]]})")
+ok(_L["fantrax"] == {"id": "lid", "url": "lurl", "fetched": _SN["fetched"], "period": 17, "teamIds": {"t1": A4, "t2": B4}, "divisions": {A4: "E", B4: "W"}, "roster": {"r": 1}, "playoffs": {"p": 1}, "source": "fantrax", "keyed": True, "newer": {"year": Y + 1, "leagueId": "n"},
+                     "renamed": _L["fantrax"].get("renamed")} and B4 in json.dumps(_L["fantrax"]["renamed"]) and A4 not in json.dumps(_L["fantrax"]["renamed"]) and _L["standings"] == [{"t": A4}] and _L["capAdj"] == {}, f"the league's details from Fantrax ({_L['fantrax']})")
+_L2 = {"trades": []}
+ok(BD.apply_fantrax_league(_L2, [], {}, None, []) is None and _L2 == {"trades": []}, "no snapshot: the exports stand")
 
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

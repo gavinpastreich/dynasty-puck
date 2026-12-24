@@ -128,6 +128,17 @@ names.forEach((n) => (G[n] || [n]).forEach((j) => {
 if (opt('browser') && opt('browser') !== 'chromium') for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].name === 'speed_check') { jobs.splice(i, 1); console.log('– speed_check left out: Chromium only'); }
 if (opt('part')) { const [i, n] = opt('part').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, k) => k % n === i - 1)); }
 const portOf = (i) => +opt('port', 20000) + 100 * i;   // the i-th check started, from 0: the first one gets the port that was asked for
+// two runs at once on one machine (two checkouts, two people) never use one port: each check's hundred ports are claimed in a small file
+// with this run's number, and a claim whose run is gone counts for nothing. (A check met another run's auction server on its port, December 24.)
+const PORTS = path.join(os.tmpdir(), 'dp-ports'), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function claim(i) {
+  for (; ; i++) {
+    const port = portOf(i), block = Math.floor(port / 100), f = path.join(PORTS, String(block));
+    try { fs.mkdirSync(PORTS, { recursive: true }); if (fs.existsSync(f) && !alive(+fs.readFileSync(f, 'utf8') || 0)) fs.unlinkSync(f); fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return { i, port, f }; }
+    catch (e) { if (e.code !== 'EEXIST') return { i, port, f: '' }; }   // (a folder that can't be written: as before)
+    if (i > 400) return { i, port, f: '' };
+  }
+}
 if (arg.includes('--list')) { jobs.forEach((j, i) => console.log(j.say + (opt('port') ? '  ' + portOf(i) : ''))); process.exit(0); }
 if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
@@ -141,12 +152,12 @@ function next() {
   if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ ' + (notRun ? (jobs.length - notRun) + ' of ' + jobs.length + ' checks passed, ' + notRun + ' not run on this machine' : 'all ' + jobs.length + ' checks passed')) + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
 }
 function run(j) {
-  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name), port = portOf(started++);
+  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name), c = claim(started), port = c.port; started = c.i + 1;
   // (its own process group: a check that hangs is stopped with the browsers and servers it started)
   const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
   let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
   p.on('close', (code) => {
-    clearTimeout(tm); live.delete(p.pid); fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
+    clearTimeout(tm); live.delete(p.pid); if (c.f) try { fs.unlinkSync(c.f); } catch (e) { /* gone */ } fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
     if (code === 77) { notRun++; console.log('– ' + j.say + ' (' + secs(t) + ')  ' + last); } else if (code !== 0) {   // (77: this machine can't run it; null: killed, by the ten minutes or for memory)
       const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
     next();
