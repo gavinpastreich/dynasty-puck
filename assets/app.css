@@ -2497,6 +2497,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
    gets here): long buttons, tags and addresses wrap instead of pushing the page sideways. tools/test/a11y_check.js looks at 200% */
 @media (max-width: 17em) {
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
+  .ly li { grid-template-columns: minmax(0, 1fr); }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
   .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
