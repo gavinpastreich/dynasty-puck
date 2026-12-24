@@ -65,7 +65,7 @@
     title: 'Power Rankings',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, H = E.history(), done = H.weeks.filter(function (w) { return w.games && w.games.length; });
-      var h = '<div class="page-head"><h1>' + DP.pageHead('power') + '</h1><p class="sub">Every team ranked after each week, with movement and a line on each. A model, not an opinion: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% rest-of-season projected strength of today\'s roster.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('power') + '</h1><p class="sub">Every team ranked after each week, with movement and a line on each. A model, not an opinion: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% the rest-of-season projection: how today\'s roster ranks in the 15 categories over the weeks left (not the WAR of Contention Windows).</p></div>';
       var col = hsh.q.col; if (col) U.setQuery({ col: '' });
       if (!done.length) { el.innerHTML = h + '<div class="callout">Power rankings start after week 1.</div>' + (DP.dynastyTable ? DP.dynastyTable(me) : ''); return; }
       var n = +hsh.q.w || done[done.length - 1].n; if (!done.some(function (w) { return w.n === n; })) n = done[done.length - 1].n;
@@ -78,7 +78,7 @@
         var rec = DP._weekly && DP._weekly.standingsAfter ? DP._weekly.standingsAfter(H, n).by[r.t] : null;
         return '<li class="' + (r.t === me ? 'mine' : '') + '" style="--tc:' + U.teamColor(r.t) + '"><span class="pw-rk num">' + r.rank + '</span><span class="pw-mv small">' + mv + '</span>' +
           '<div class="pw-body"><div class="pw-top">' + U.teamChip(r.t, { link: 1, b: 1 }) + (rec ? '<span class="small muted num">' + rec.W + '-' + rec.L + '-' + rec.T + '</span>' : '') +
-          '<span class="u-right small muted" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' <span class="no-ph">weeks </span>' + U.pct(r.recent) + ' · <span class="no-ph">strength </span>ahead ' + U.ord(r.projRank) + '</span></div>' +
+          '<span class="u-right small muted" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' <span class="no-ph">weeks </span>' + U.pct(r.recent) + ' · <span class="no-ph">projection for the weeks </span>ahead ' + U.ord(r.projRank) + '</span></div>' +
           '<div class="pw-blurb small" data-blurb="' + esc(r.t) + '">' + DP.powerBlurb(r.t, n, P, prev, null) + '</div></div></li>';
       }).join('') + '</ol></div>';
       h += '<div class="u-mt card flush" id="pw-all" data-fold="Standings, playoff odds, report card, dynasty value, luck and the schedule left"><h2>Every ranking side by side</h2><div class="hint">Where each team ranks today by everything the site keeps. Consensus = the average of the standings, power and playoff-odds ranks. The report card, dynasty power and value, luck and the schedule left are there for context.</div><div class="pw-all" style="--n:' + E.teams.length + '"><p class="muted small u-pad">Working out the odds and loading the weeks…</p></div></div>';

@@ -35,7 +35,7 @@
       early ? null : done ? { l: 'Final standing', a: pa.seed, b: pb.seed, better: 'lo', f: function (v) { return U.ord(v); } } : { l: 'Projected finish', a: A.s.exp.rank, b: B.s.exp.rank, better: 'lo', f: function (v, X) { return U.ord(v) + ' <span class="faint">' + U.fmt(X.s.exp.pct * 100, 1) + '%</span>'; } },
       early ? null : done ? { l: 'Playoffs', a: +pa.made, b: +pb.made, better: 'hi', f: function (v, X) { return (X === A ? pa : pb).short; } } : { l: 'Playoff odds', a: A.c.po, b: B.c.po, better: 'hi', f: function (v) { return DP.poPct(v, 0); } },
       early ? null : { l: 'Title odds', a: champ(a), b: champ(b), better: 'hi', f: function (v) { return DP.poPct(v, 1); } },
-      { l: 'Starters\' ' + Y[0] + ' WAR', a: A.s.war, b: B.s.war, better: 'hi', f: function (v) { return U.fmt(v, 1); } },
+      { l: 'Week ' + (DP.planWeek ? DP.planWeek() : 1) + ' lineup, ' + Y[0] + ' WAR', a: A.s.war, b: B.s.war, better: 'hi', f: function (v) { return U.fmt(v, 1); } },
       { l: 'Dynasty power rank', a: A.s.prank, b: B.s.prank, better: 'lo', f: function (v) { return U.ord(v); } },
       { g: 'Dynasty' },
       { l: 'Dynasty value (roster)', a: A.s.dv, b: B.s.dv, better: 'hi', f: function (v) { return U.fmt(v, 0); } },

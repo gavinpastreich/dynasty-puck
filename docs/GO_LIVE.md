@@ -104,7 +104,8 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **Playoff and title odds are a little less sure**, the fifth change to the model: on the same night's data Wags8210's playoff odds go from 35% to 46%, Kalamazoo
   Kangaroo's from 90% to 83%, everybody else's by 4 points at most. Title odds move by 2 points at most (nebsnave 12% to 10%).
 - **A note on What moved**: on the night the new version goes live it says "Projection update" and leaves that night's step out of everybody's change. It isn't
-  hockey news.
+  hockey news. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new
+  week yet), so the 7- and 30-day changes of a few of them are off by up to about 4 points until those nights are out of the window. Saturday to Monday there is next to none.
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 

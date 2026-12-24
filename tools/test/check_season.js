@@ -2261,6 +2261,44 @@ if (!DP.liveRound()) {
   });
 }
 
+// ---- the reader's second round (December 24), one line per decision
+{
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), tx = (h) => String(h).replace(/<[^>]+>/g, ''), C = E.contention(), keep = {};
+  // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
+  E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
+  if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
+    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t); [C[t].tier, C[t].po] = keep[t];
+    ok(s.key === key && (key === 'in' ? s.short === 'In, but not a title favorite' && /Small upgrades/.test(s.text) && /isn't worth a first-round pick or one of your best prospects/.test(s.text) && !/A big move/.test(s.text) : /Pick a lane/.test(s.short)), `strategy: a bubble team at ${po} of the playoffs: ${s.short}`);
+  });
+  // odds after a deal: a change only beyond the noise of the seasons drawn, which the same seed's other draws keep to
+  const one = (a, b) => tx(DP.dealOdds({ po: a[0], champ: a[1] }, { po: b[0], champ: b[1] }, 1500));
+  ok(one([0.99, 0.123], [0.989, 0.131]) === 'Playoffs 99% (about the same) · Title 12.3% (about the same)' && /^Playoffs 71% \(\+?.?6\.0\) · Title 15\.3% \(\+?.?3\.0\)$/.test(one([0.65, 0.123], [0.71, 0.153])), 'deal odds: about the same within the noise', [one([0.99, 0.123], [0.989, 0.131]), one([0.65, 0.123], [0.71, 0.153])]);
+  ok(near(DP.oddsNoise('champ', 0.12, 0.12, 6000), DP.oddsNoise('champ', 0.12, 0.12, 1500) / 2) && DP.oddsNoise('po', 0, 0, 1500) > 0, 'deal odds: four times the seasons, half the noise');
+  if (!DP.early(0) && !E.nextOnly()) {
+    const rk = E.expStandings.map((r) => r.t), a = rk[2], b = rk[5], best = (t) => E.rosters[t].filter((p) => p.r && !p.G).sort((x, y) => y.WAR - x.WAR)[4], p = best(a), q = best(b), R = {}, n = 400, S = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => k * 104729);
+    R[a] = E.rosters[a].filter((x) => x !== p).concat([q]); R[b] = E.rosters[b].filter((x) => x !== q).concat([p]);
+    const wk = E.weeksFor(R, [a, b]), d = S.map((seed) => { const at = (o) => E.simSeason(Object.assign({ n, seed, stakes: false }, o)).find((r) => r.t === a), x = at({}), y = at({ weeks: wk }); return [x.champ, y.champ]; });
+    const m = (f) => E.sum(d.map(f)) / d.length, D = m((x) => x[1] - x[0]), sd = Math.sqrt(E.sum(d.map((x) => Math.pow(x[1] - x[0] - D, 2))) / (d.length - 1)), N = DP.oddsNoise('champ', m((x) => x[0]), m((x) => x[1]), n);
+    ok(2 * sd < N * 1.6 && 2 * sd > N * 0.25, `deal odds: the noise as measured (${(200 * sd).toFixed(1)} points for two standard errors) is about what the page takes it for (${(100 * N).toFixed(1)})`);
+  }
+  // best pickup: worth more now than when he was added, by the numbers beside him; none, no line
+  const X = DP.transactions(Object.values(DP.weekDetail || {})), Y = DP.goodPickups(X.adds), Z = DP.goodPickups(X.adds.map((a) => Object.assign({}, a, { v1: a.v0, d: a.v0 === null ? null : 0 })));
+  ok(Y.every((a) => +U.fmt(a.v1, 1) > +U.fmt(a.v0, 1)) && Z.length === 0, 'best pickups: only those worth more since');
+  DP.gmReport(Object.values(DP.weekDetail || {})).rows.forEach((r) => { const m = Y.find((a) => a.m.to === r.t), l = r.notes.filter((x) => /^Best pickup/.test(x)); ok(m ? l.length === 1 && l[0].includes(`value ${U.fmt(m.v0, 1)} then and ${U.fmt(m.v1, 1)} now`) : !l.length, `report card, ${r.t}: best pickup`, l); });
+  // two strengths, two names
+  ok(!/Starters\\' ' \+|statTile\('Starters'/.test(src('assets/js/pages-tape.js') + src('assets/js/pages-team.js')) && /so its number is higher/.test(src('assets/js/pages-team.js')) && /higher than a week\\'s lineup on the Team Hub/.test(src('assets/js/pages-extras.js')) && !/projected strength|strength <\/span>ahead/.test(src('assets/js/pages-power.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'a week\'s lineup, the best of the whole roster and the power rankings\' projection have names of their own');
+  // past trades: the grade and the league lens on different sides is explained, once, and only then
+  ok(/don't agree here/.test(DP.lensNote([{ m: 21, gm: 3, l: 5, gl: 9 }, { m: 3, gm: 21, l: 9, gl: 5 }])) && !DP.lensNote([{ m: 21, gm: 3, l: 9, gl: 5 }, { m: 3, gm: 21, l: 5, gl: 9 }]) && !DP.lensNote([{ m: 5.2, gm: 5, l: 5, gl: 5.2 }]), 'past trades: why the two lenses disagree');
+  // player page: the injury list's two shares only when they differ to the eye, and one game is a game
+  const wi = E.lockWeek(); if (wi !== null) E.P.filter((p) => p.inj && p.r).forEach((p) => {
+    const iw = E.injWeek(p, wi), s = tx(DP.injWeekLine(p)); if (!iw) { ok(!s, `${p.n}: no week line without a listing for the week`); return; }
+    const v = s.match(/about (\d+\.\d)/g) || []; ok(new Set(v).size === v.length && v.length >= 1 && !/\(1 games\)|\([^1]\d* game\)/.test(s), `${p.n}: ${s}`);
+  });
+  // Trade Deadline: "weakest" are three at most, and only categories in the league's bottom half
+  const TS = DP.teamSummary(); E.teams.forEach((t) => { const w = DP.weakCats(TS[t], 3); ok(w.length <= 3 && w.every((c) => TS[t].rank[c] > E.teams.length / 2), `${t}: weakest categories ${w.map((c) => E.CATS[c].l + ' ' + TS[t].rank[c])}`); });
+  ok(/three at most, only those in the bottom half of/.test(src('assets/js/pages-deadline.js')) && !/its three weakest/.test(src('assets/js/pages-deadline.js')), 'Trade Deadline says so');
+}
+
 // ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
 {
   const M = DP.callUp, seen = {}; let n0 = 0, nTwo = 0;

@@ -156,8 +156,7 @@
   function game(w, t) { var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; return g ? { me: g.a === t ? g.sa : g.sb, opp: g.a === t ? g.b : g.a } : null; }
   // value gained since the pickup plus 0.6 for each week in the lineup: the order of the Moves view of the League Feed
   function pickup(y, t) {
-    var sc = function (a) { return (a.d || 0) + 0.6 * a.st.wk; };
-    return y.X.adds.filter(function (a) { return a.p && (!t || a.m.to === t) && sc(a) > 0; }).sort(function (a, b) { return sc(b) - sc(a); })[0] || null;
+    return DP.goodPickups(y.X.adds.filter(function (a) { return !t || a.m.to === t; }))[0] || null;
   }
   // what each side of a trade received, by dynasty value on the night of the trade (or the first night on file) and now:
   // players, and the players taken with picks that have been used. Picks still to come and cap space have no value history
