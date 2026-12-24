@@ -1472,8 +1472,9 @@ Prospect Radar (2026-11-10):
 - tools/prospect_radar.js: runs the real engine in a vm context on data/league.js + data/prospects.js, appends tonight
   to raw/<season>/prospects/history.json (v, g, s, c, e, k per player per date; nightly for 21 days, Mondays before),
   writes data/radar.js (value + rank at every kept date; games/points/NHL GP/projection/model read at now, -7, -14,
-  -30 days and the first night). `--backfill` re-scores every nightly data commit in git with today's engine (needs a
-  full clone). When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
+  -30 days and the first night). `--backfill` re-scores this season's nightly data commits in git with today's engine (needs a
+  full clone), the kept nights only and the newest first. The nightly does the same by itself when engine.js changed, for 240 seconds
+  (`SECS`; it is stopped after 300): what isn't done by then goes on the next night from `"from"` in history.json. When the prospect model changes: bump E.PROSPECT_MODEL, run --backfill, commit history.json;
   check_radar.js fails in the nightly sanity step if the models differ.
 - Model changes made while building it: goalie "if he makes it" value was a flat 5 WAR (a top-ten starter; a goalie
   picked 40th was worth ~8x a forward picked 40th). Now E.gPeak = mean of max(0, WAR) over the 64 NHL goalies with the

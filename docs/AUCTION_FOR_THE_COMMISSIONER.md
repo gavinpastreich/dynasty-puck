@@ -8,6 +8,7 @@ They need nothing else: no account, no password, and nothing to start on your si
 > I've been working on an auction room for our league, for next summer's free agents, in place of CouchManagers. It knows our contracts, the cap and hometown discounts, and
 > you'd run it. Could you try it for ten minutes? The PDF takes you through it step by step, on your phone or a laptop. It's only practice against the computer: nothing in
 > it touches Fantrax or the real league. The last two pages are rule questions, with five that only you and the league can answer. No hurry, there's time until April.
+> For those, tick the boxes and send me a photo, or just reply with the numbers.
 > If something is odd, a photo of the screen and three words are enough.
 
 ## What's in it
@@ -20,7 +21,8 @@ They need nothing else: no account, no password, and nothing to start on your si
 | 5 | The five questions only your league can answer |
 | 6 | The other 18, with the answer the room has now |
 
-The numbers on pages 5 and 6 are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md). When the answers come back, send Claude just the numbers that change, for example "5: refuse, 13: RFA".
+The questions are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md), numbered from 1 here; its second column says which is which. The answers come back as a photo of
+pages 5 and 6 or as numbers. Send Claude the photo, or the numbers with "from the PDF" in front: "from the PDF, 2: refused, 3: RFA rights".
 
 Do they want to try it with managers next? That part is yours to start: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).
 

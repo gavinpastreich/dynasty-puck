@@ -78,11 +78,13 @@ GUIDES.forEach((f) => {
 // league's five, then the rest), with the same names and measured lengths; its link opens a page; no step number is missing
 {
   const f = 'tools/guide/auction_commissioner.html', s = read(f), d = read('docs/AUCTION_DECISIONS.md'), five = d.indexOf('## Five only'), rest = d.indexOf('## The rest'), end = d.indexOf('## How long');
-  const nums = (t) => [...t.matchAll(/^\| (\d+) \|/gm)].map((m) => +m[1]).sort((a, b) => a - b).join(), asked = (t) => [...t.matchAll(/data-q="(\d+)"><i>(\d+)<\/i>/g)].map((m) => (m[1] === m[2] ? +m[1] : NaN)).sort((a, b) => a - b).join(), cut = s.indexOf('6  THE DEFAULTS');
+  // (the PDF counts from 1; the document's second column has the PDF's number next to its own)
+  const said = (t) => [...t.matchAll(/^\| (\d+) \| (\d+) \|/gm)].map((m) => m[2] + '=' + m[1]).join(), asked = (t) => [...t.matchAll(/data-q="(\d+)" data-decision="(\d+)"><i>(\d+)<\/i>/g)].map((m) => (m[1] === m[3] ? m[1] : '?') + '=' + m[2]).join(), cut = s.indexOf('6  THE DEFAULTS');
   ok(five > 0 && rest > five && end > rest && cut > 0, f + ' and docs/AUCTION_DECISIONS.md have their two lists of questions');
-  ok(asked(s.slice(0, cut)) === nums(d.slice(five, rest)), f + ', page 5: the questions are ' + asked(s.slice(0, cut)) + ', in docs/AUCTION_DECISIONS.md ' + nums(d.slice(five, rest)));
-  ok(asked(s.slice(cut)) === nums(d.slice(rest, end)), f + ', page 6: the questions are ' + asked(s.slice(cut)) + ', in docs/AUCTION_DECISIONS.md ' + nums(d.slice(rest, end)));
-  for (const m of s.matchAll(/data-q="(\d+)">(.*?)<\/div>/gs)) ok((m[2].match(/class="d"/g) || []).length === 1 && (m[2].match(/<span/g) || []).length > 1, f + ' question ' + m[1] + ': one answer in bold (what the room does now) and at least one other');
+  ok(asked(s.slice(0, cut)) === said(d.slice(five, rest)), f + ', page 5: the questions are (PDF = document) ' + asked(s.slice(0, cut)) + ', in docs/AUCTION_DECISIONS.md ' + said(d.slice(five, rest)));
+  ok(asked(s.slice(cut)) === said(d.slice(rest, end)), f + ', page 6: the questions are ' + asked(s.slice(cut)) + ', in docs/AUCTION_DECISIONS.md ' + said(d.slice(rest, end)));
+  ok([...s.matchAll(/data-q="(\d+)"/g)].every((m, i) => +m[1] === i + 1), f + ': the questions are numbered 1, 2, 3 ... in order');
+  for (const m of s.matchAll(/data-q="(\d+)" data-decision="\d+">(.*?)<\/div>/gs)) ok((m[2].match(/class="d"/g) || []).length === 1 && (m[2].match(/<span/g) || []).length > 1, f + ' question ' + m[1] + ': one answer in bold (what the room does now) and at least one other');
   ['Edvinsson, Byram, Kasper', '7.2 days', '9.9 days', '3.5 days', '5.0 days', '2.0 hours', 'all 15 such players'].forEach((x) => { const t = x === '9.9 days' ? 'the slowest 9.9' : x; ok(s.includes(t) && d.includes(x), 'the same in ' + f + ' and docs/AUCTION_DECISIONS.md: ' + x); });
   // (question 21's prices are worked out from config/league.json when the PDF is built; the words around them are these)
   const F = cfg.initialAuctionRfa, more = F.sheet2027Tab.base.map((x, i) => x - F.formula.base[i]); ok(Math.min(...more) === 0.5 && Math.max(...more) === 1 && F.formula.mult.join() === F.sheet2027Tab.mult.join() && s.includes('$0.5M to $1M more per season'), f + ', question 21: the 2027 tab is $0.5M to $1M dearer');
