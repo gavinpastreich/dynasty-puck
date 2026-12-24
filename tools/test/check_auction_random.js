@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Random auctions against the auction room's rules engine (assets/js/auction-core.js): every kind of move, legal and not, in odd
    orders (pause, undo, a sale corrected or given back, rules and clocks changed while it runs, contract calls, HQ's changes,
-   tokens and turns, queues, private maxes, an outage's restart), with small leagues, tight budgets and few spots, so the
+   tokens and turns, queues, private maxes, trades between teams, an outage's restart), with small leagues, tight budgets and few spots, so the
    corners come up often. After every move it checks what must always hold:
      - a refused move changes nothing, and nothing throws;
      - no team goes over its spots, its cap or (where they bind) a later season's cap, or further over, unless the
@@ -16,14 +16,15 @@
      - replaying the moves that counted rebuilds the same auction to the letter, a save and a reload in the middle included.
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
-     --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py)
+     --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py);
+       trades are left out of those unless --trades is given
      --plain                         without the moves added since (the seldom ones, rare below; the last players at a set time): an auction kept by its number
    (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
 const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
-const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), V = process.argv.indexOf('-v') > 0;
+const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), TRADES = !PLAIN && (!process.argv.includes('--dump') || process.argv.includes('--trades')), V = process.argv.indexOf('-v') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 function rng(seed) { let s = (seed * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -49,6 +50,20 @@ function makeSetup(R) {
   const teams = T.map((t) => { const own = calls.filter((c) => c.t === t), com = [0, 1, 2, 3].map((k) => 600 + 50 * R.n(20) + own.reduce((s, c) => s + (c.base.c[k] || 0), 0));
     return { t, name: 'Team ' + t, budget: 500 + 50 * R.n(30), spots: 1 + R.n(5), cap: caps || R.p(0.5) ? { com, adj: R.p(0.3) ? [50 * (R.n(5) - 2)] : [], sheet: own.filter((c) => c.proj).map((c) => ({ id: c.id, n: c.n, c: c.base.c })) } : undefined }; });
   return { id: 'rnd', settings: set, teams, pool, calls: calls.length ? calls : undefined, asof: '2027-06-20' };
+}
+// the contracts behind what a team has on the books (its own dice): for more than one season, none in the first, in the minors at $0
+function contracts(Q, setup) {
+  setup.teams.forEach((x) => { if (!x.cap) return; const left = [0, 1, 2, 3].map((k) => x.cap.com[k] - x.cap.sheet.reduce((n, r) => n + (r.c[k] || 0), 0));
+    for (let i = 1 + Q.n(4); i > 0; i--) { const kind = Q.pick(['BID', 'BID', 'RFA1', 'MNR', 'late']), y = 1 + Q.n(4), c = Array.from({ length: y }, (_, k) => (k === 0 && kind === 'MNR' ? 0 : k === 0 && kind === 'late' ? null : Math.min(left[k], 50 * (1 + Q.n(8)))));
+      c.forEach((v, k) => { left[k] -= v || 0; }); x.cap.sheet.push({ id: 'k' + x.t + i, n: 'Contract ' + x.t + i, pos: 'F', ct: kind === 'late' ? 'ELC' : kind, c }); } });
+}
+// a trade (or one taken back), from its own dice: mostly what two teams really have, now and then what they don't
+function deal(Q, S) {
+  const on = A.tradesOn(S), cm = (a) => ({ by: { t: null, c: 1 }, a: Q.p(0.15) ? Object.assign({ force: 1 }, a) : a });
+  if (on.length && Q.p(0.3)) return cm({ type: 'cm.undo', trade: Q.p(0.05) ? 'T99' : Q.p(0.5) ? on[on.length - 1].id : Q.pick(on).id });
+  const T = S.teams.map((x) => x.t), a = Q.pick(T), b = Q.p(0.03) ? a : Q.pick(T.filter((t) => t !== a)), n = S.settings.caps.length || 1;
+  const side = (t) => { const L = A.tradable(S, t).map((x) => x.p), o = { t, pids: L.filter(() => Q.p(1.2 / Math.max(2, L.length))) }; if (Q.p(0.04)) o.pids.push(Q.pick(Object.keys(S.pool).concat(A.tradable(S, Q.pick(T)).map((x) => x.p)))); if (Q.p(0.35)) o.cap = Array.from({ length: Q.p(0.1) ? 5 : 1 + Q.n(n) }, () => (Q.p(0.5) ? 0 : 10 * Q.n(40))); return o; };
+  return cm({ type: 'cm.trade', sides: [side(a), Q.p(0.2) ? { t: b } : side(b)], note: Q.p(0.2) ? 'a 2028 2nd' : undefined });
 }
 // HQ a few days later: salaries on and off, cap traded, a call's player traded or gone, players in and out of the pool
 function hqNext(R, hq) {
@@ -93,7 +108,7 @@ function move(R, S, C) {
   if (r < 0.57) return mgr(behind(S, t, { type: 'queue', on: R.pick(['', 'now', 'now', 'late']), items: Array.from({ length: R.n(5) }, () => ({ pid: pid(), amt: R.p(0.3) ? m(20) : undefined })) }));
   if (r < 0.6) return mgr({ type: 'pass' });
   if (r < 0.605) return mgr({ type: 'chat', text: 'hi' });
-  if (r < 0.61) { const E = A.entries(S), pick = E.filter(() => R.p(0.3)).concat(R.p(0.2) ? [{ pid: pid(), sig: 'x' }] : []); return cm({ type: 'cm.entered', pids: pick.map((x) => x.pid), on: R.p(0.6), sigs: R.p(0.5) ? pick.map((x) => (R.p(0.1) ? 'old' : x.sig)) : undefined }); }
+  if (r < 0.61) { const E = A.entries(S).concat(A.tradeEntries(S)), pick = E.filter(() => R.p(0.3)).concat(R.p(0.2) ? [{ pid: pid(), sig: 'x' }] : []); return cm({ type: 'cm.entered', pids: pick.map((x) => x.pid), on: R.p(0.6), sigs: R.p(0.5) ? pick.map((x) => (R.p(0.1) ? 'old' : x.sig)) : undefined }); }
   if (r < 0.65) return cm(S.paused ? { type: 'cm.resume', minSecs: R.p(0.2) ? 600 : undefined } : { type: 'cm.pause', why: 'x' });
   if (r < 0.7 && L) return cm({ type: 'cm.undo', lot: L.id });
   if (r < 0.72 && L) return cm({ type: 'cm.void', lot: L.id });
@@ -161,7 +176,7 @@ function step(C, rec) {
   if (!rec.tick && !res.ok && !(typeof res.err === 'string' && res.err)) bad('refused without a reason');
   if (rec.tick && J(S) === was && res.ok) bad('the clock says something changed, and nothing did');
   if (!res.ok) { if (J(S) !== was) bad(rec.tick ? 'the clock says nothing changed, and something did' : 'refused (' + res.err + ') but it changed something'); if (rec.tick) after(C, rec, pre, room0, bad); return res; }
-  C.kept.push(rec); C.n[rec.tick ? 'tick' : a.type] = (C.n[rec.tick ? 'tick' : a.type] || 0) + 1;
+  const kind = rec.tick ? 'tick' : a.trade != null ? 'cm.untrade' : a.type; C.kept.push(rec); C.n[kind] = (C.n[kind] || 0) + 1;
   if (S.v !== pre.v + (res.own ? 0 : 1)) bad('the version went from ' + pre.v + ' to ' + S.v);
   // a private move: no other team, and no guest, sees anything change
   if (priv) {
@@ -174,7 +189,7 @@ function step(C, rec) {
   return res;
 }
 function after(C, rec, pre, room0, bad) {
-  const S = C.S, a = rec.a || {}, at = rec.at, st = S.settings;
+  const S = C.S, a = rec.a && rec.a.trade != null ? Object.assign({}, rec.a, { type: 'cm.untrade' }) : rec.a || {}, at = rec.at, st = S.settings;
   // the engine's own sums, but for a team over: that is judged against what it was before (below)
   A.audit(S).filter((x) => !/over its budget|over the .* cap|more players than open spots/.test(x)).forEach((x) => bad('sums: ' + x));
   const startNow = pre.status === 'setup' && S.status === 'live';
@@ -197,7 +212,17 @@ function after(C, rec, pre, room0, bad) {
     const G = startNow ? S : pre, pay = A.payFor(Object.assign({}, G, { pool: S.pool }), d.by, d.pid, d.bid);
     if (d.pay !== pay || d.term !== A.term(G, d.bid)) bad('sale ' + d.id + ' at ' + d.bid + ' pays ' + d.pay + ' for ' + d.term + ', the rules say ' + pay + ' for ' + A.term(G, d.bid));
   });
-  S.teams.forEach((x) => { const r = A.room(S, x.t), sum = A.results(S).filter((y) => y.t === x.t).reduce((s, y) => s + y.pay, 0); if (sum !== r.paid || r.money !== x.budget - r.paid - r.lead) bad('Team ' + x.t + '\'s sums: results ' + sum + ', paid ' + r.paid); });
+  S.teams.forEach((x) => { const r = A.room(S, x.t), sum = A.results(S).filter((y) => y.now === x.t).reduce((s, y) => s + y.pay, 0); if (sum !== r.paid || r.money !== x.budget - r.paid - r.lead) bad('Team ' + x.t + '\'s sums: results ' + sum + ', paid ' + r.paid); });
+  // a trade: what the two teams have together stays the same, nobody else's changes, and taking it back at once gives both what they had
+  const has = (Z, t) => { const x = A.team(Z, t), r = A.room(Z, t), cap = x.cap || { com: [], adj: [], sheet: [] }; return [x.budget, x.spots, r.won, r.paid].concat([0, 1, 2, 3, 4].flatMap((k) => [cap.com[k] || 0, cap.adj[k] || 0, Z.done.reduce((n, d) => n + (!d.ret && !d.void && A.holder(d) === t && d.term > k ? d.pay : 0), 0)])); }, books = (Z, t) => ((A.team(Z, t).cap || {}).sheet || []).map((r) => J(r)).sort();
+  if (/^cm\.(un)?trade$/.test(a.type)) {
+    const X = a.type === 'cm.trade' ? S.trades[S.trades.length - 1] : S.trades.find((x) => x.id === a.trade), add = (Z) => { const p = has(Z, X.t[0]), q = has(Z, X.t[1]); return J(p.map((v, k) => (k === 5 && !X.t.every((t) => A.team(Z, t).cap) ? 0 : v + q[k]))); };   // (5: this season's adjustment, which a team without a cap sheet has only in its budget)
+    if (add(S) !== add(pre)) bad('a trade made or lost something: ' + add(pre) + ' → ' + add(S));
+    if (J(X.t.flatMap((t) => books(S, t)).sort()) !== J(X.t.flatMap((t) => books(pre, t)).sort())) bad('a trade lost a contract, or changed one');
+    S.teams.forEach((x) => { if (X.t.indexOf(x.t) < 0 && (J(has(S, x.t)) !== J(has(pre, x.t)) || J(books(S, x.t)) !== J(books(pre, x.t)))) bad('a trade changed Team ' + x.t + ', which isn\'t in it'); });
+    if (a.type === 'cm.trade') { const Z = JSON.parse(J(S)), r = A.apply(Z, { at, by: { c: 1 }, a: { type: 'cm.undo', trade: X.id, force: 1 } }); if (!r.ok) bad('a trade just made can\'t be taken back: ' + r.err); X.t.forEach((t) => { if (J(has(Z, t)) !== J(has(pre, t)) || J(books(Z, t)) !== J(books(pre, t))) bad('a trade taken back at once left Team ' + t + ' with something else: ' + has(pre, t) + ' → ' + has(Z, t)); }); }
+  }
+  S.done.forEach((d, i) => { const o = pre.done[i]; if (o && o.id === d.id && o.soldAt === d.soldAt && (o.by !== d.by || (o.to !== d.to && !/^cm\.(un)?trade$/.test(a.type)))) bad('sale ' + d.id + ' changed teams without a trade or a correction'); });
   // nominations by tokens: only the commissioner's changes make or lose any
   // (or, when they go to the winner, a board empty for a while: each team with room and none left gets exactly one)
   const more = tokens(S) - tokens(pre), given = S.teams.filter((x) => S.tok[x.t] !== pre.tok[x.t]);
@@ -251,7 +276,7 @@ function after(C, rec, pre, room0, bad) {
     if (o && a.type === 'bid' && a.lot === L.id && o.ends <= at) bad('a bid counted after time was up on ' + L.id);
   });
   // whoever took the lead or went higher still has the minimum bid for each other open spot
-  if (st.reserve && !/^cm\.(settings|team|sync|undo|unsell|fixsale|assign|calls?|start)$/.test(a.type || '')) S.teams.forEach((x) => {
+  if (st.reserve && !/^cm\.(settings|team|trade|untrade|sync|undo|unsell|fixsale|assign|calls?|start)$/.test(a.type || '')) S.teams.forEach((x) => {
     const led = pre.lots.filter((o) => o.by === x.t && !S.lots.some((L) => L.id === o.id && L.by === x.t) && S.lots.some((L) => L.id === o.id)), up = S.lots.filter((L) => L.by === x.t && !pre.lots.some((o) => o.id === L.id && o.by === x.t && o.bid === L.bid));
     const r = A.room(S, x.t); if (up.length && !led.length && r.money < r.spotsLeft * st.minBid) bad('Team ' + x.t + ' bid money it needs for its other spots: ' + r.money + ' left for ' + r.spotsLeft);
   });
@@ -314,7 +339,8 @@ function shrink(setup, recs, rule) {
 function run(seed) {
   const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), recs = []; let now = T0;
   // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
-  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8);
+  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8), Q4 = rng(seed + 11e8), swaps = TRADES ? Q4.pick([0, 0.03, 0.08]) : 0;
+  contracts(rng(seed + 13e8), setup);
   if (!PLAIN && Q3.p(0.2)) setup.lastAt = { at: Math.max(T0, setup.settings.startAt || 0) + Q3.pick([1, 2 * M, 3 * H, 2 * DAY, 89 * DAY]) + Q3.n(900), end: Q3.p(0.5) ? 0 : 1 };   // (already in the setup)
   const C = start(setup);
   const timed = (S) => (S.lastAt && Q.p(0.3) ? { type: 'cm.lastat', off: 1 } : { type: 'cm.lastat', to: Q.p(0.06) ? now - Q.n(3) : Q.p(0.15) && S.lots.length ? Q.pick(S.lots).ends : Q.p(0.15) && S.turn && S.turn.ends ? S.turn.ends : now + Q.pick([1000, 5000, 60e3, 16 * M, 40 * M, 3 * H, 9 * H, 2 * DAY]) + Q.n(900), end: Q.p(0.5) ? 0 : undefined });
@@ -327,6 +353,7 @@ function run(seed) {
       if (L && L.at - 10 * M > was && L.at - 10 * M < now) go({ at: L.at - 10 * M, tick: 1 });   // (and in the minutes before, when it's said again)
       if (L && L.at > was && L.at < now && Q.p(0.5)) { if (Q.p(0.5)) go({ at: L.at, tick: 1 }); go({ at: L.at, by: { t: C.S.turn ? C.S.order[C.S.turn.i] : Q.pick(C.S.teams).t }, a: { type: 'nominate', pid: Q.pick(Object.keys(C.S.pool)) || 'p1', amt: 200 } }); }
       go({ at: now, tick: 1 }); if (Q.p(often)) go({ at: now, by: { t: null, c: 1 }, a: timed(C.S) });
+      if (Q4.p(swaps)) go(Object.assign({ at: now }, deal(Q4, C.S)));
       const m = (!PLAIN && Q2.p(0.12) && rare(Q2, C.S)) || move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
     }
     // to the end: queues off, running, every clock down
@@ -359,7 +386,7 @@ for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000
   L.slice(-14).forEach((r) => console.log('    +' + ((r.at - T0) / 1000 || 0) + ' s ' + (r.reload ? 'saved and loaded' : r.tick ? 'tick' : (r.by.t || '') + (r.by.c ? '*' : '') + ' ' + J(r.a).slice(0, 260))));
 }
 if (V) console.log(J(tot));
-const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
+const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered', 'cm.trade', 'cm.untrade'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
 console.log((fails ? '❌' : '✅') + ' random auctions: ' + runs + ' auctions from seed ' + (ONE || FROM) + ', ' + moves + ' moves counted, ' + refused + ' refused, ' + sales + ' sales, ' + fails + ' problem' + (fails === 1 ? '' : 's') + ' (' + Math.round((Date.now() - t1) / 1000) + ' s)');
