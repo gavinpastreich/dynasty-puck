@@ -608,7 +608,7 @@
       }).join('') + '</div>';
       if ((W.status || []).length) h += '<details class="fine small"><summary>Roster news (' + W.status.length + ')</summary>' + W.status.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
       h += '<div class="u-mt card flush" data-fold="' + owned.length + ' of ours by name and country, and ' + (rows.length - owned.length) + ' unowned"><h2>Everyone young enough</h2><div class="hint">' + rows.length + ' prospects on the site were born in ' + W.born + ' or later, ' + owned.length + ' of them on our teams. ' + named.length + ' are on a list (' + fin + ' on final rosters). The ' + owned.filter(function (r) { return r.nhl; }).length + ' already in the NHL usually stay with their teams. Prospect value = as under Prospects.</div><div id="wj-t" class="u-pad u-padb"></div></div>';
-      h += '<details class="fine small muted"><summary>Sources (checked ' + esc(W.checked || '') + ')</summary><p>' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p></details>';
+      h += '<details class="fine small muted"><summary>Sources (checked ' + U.date(W.checked ? new Date(W.checked) : null) + ')</summary><p>' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p></details>';
       el.innerHTML = h;
       if (DP.wjcDraw) DP.wjcDraw(U.qs('#wj-day', el));
       var natOpts = [['', 'All']].concat(Object.keys(D.teams).map(function (c) { return [c, (NATION[c] || c)]; })).concat([['other', 'Not playing']]);
