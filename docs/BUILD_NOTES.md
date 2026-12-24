@@ -4719,7 +4719,9 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
   with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
 - **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
 - **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
-  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  Trade Deadline, Free Agents, the finder's categories, and Category Insights and the two teams side by side unless you pick something else: `DP.catMode()`)
+  and so far. Category Insights used to open with both weighed together: a team's goals, 2nd so far and 8th from here on, were its strength there and a weakness
+  everywhere else (66 of the 210 verdicts differed in week 13). Until December 24 `teamSummary` counted all 24 weeks, the played ones
   too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)

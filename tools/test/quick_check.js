@@ -553,6 +553,16 @@ PARTS.oneway = async (open) => {
     rows.forEach((r) => { const id = r.querySelector('[data-pid]').dataset.pid, x = X.rows.find((y) => y.p.id === id); if (x && x.ir.back.length && __tx(r).indexOf(DP.U.m(x.ir.low) + ' with IR back') < 0) bad.push(x.p.n); });
     return bad.slice(0, 3).join('; ');
   });
+  if (wi !== null) await each('a weak category is the same one on Category Insights, Free Agents, the Trade Deadline and the Team Hub', (t) => {
+    const E = DP.E, c = __as(t, 'cats', { view: 'mine' }), f = __as(t, 'fa'), g = __as(t, 'deadline'), h = __as(t, 'team', { view: 'strat' }), R = {}, bad = [];
+    const T = [...c.querySelectorAll('table')].find((x) => /Verdict/.test(x.textContent)); [...T.querySelectorAll('tbody tr')].forEach((r) => { R[__tx(r.querySelector('b'))] = +(__tx(r.cells[1]).match(/ (\d+)(st|nd|rd|th)/) || [])[1]; });
+    const low = E.CATS.map((x) => x.l).filter((l) => R[l] > E.teams.length / 2).sort((x, y) => R[y] - R[x]), say = [...f.querySelectorAll('.callout')].map(__tx).find((x) => /^Weakest categories/.test(x)) || '', hub = (__tx(h).match(/Projected weaknesses: (.*?)(Giving up|The best lineup)/) || [])[1] || '';
+    const read = (s) => [...s.matchAll(/(\S+) \((\d+)(?:st|nd|rd|th)\)/g)].map((m) => [m[1], +m[2]]), F = read(say), H = read(hub);
+    if (F.length !== Math.min(5, low.length) || F.concat(H).some((x) => R[x[0]] !== x[1]) || F.some((x) => R[x[0]] < R[low[F.length - 1]])) bad.push('Insights ' + low.map((l) => l + ' ' + R[l]) + ' / Free Agents ' + F.join(' ') + ' / Hub ' + H.join(' '));
+    const row = [...g.querySelectorAll('table')].filter((x) => /Weakest cats/.test(x.textContent)).flatMap((x) => { const i = [...x.querySelectorAll('thead th')].findIndex((y) => /Weakest cats/.test(y.textContent)); return [...x.querySelectorAll('tbody tr')].filter((r) => r.textContent.indexOf(DP.U.teamName(t)) >= 0).map((r) => __tx(r.cells[i])); })[0];
+    if (row !== undefined && row.split(', ').filter(Boolean).some((l) => !(R[l] > E.teams.length / 2))) bad.push('Trade Deadline ' + row);
+    [c, f, g, h].forEach((x) => x.remove()); return bad.join('; ');
+  });
 };
 
 (async () => {
