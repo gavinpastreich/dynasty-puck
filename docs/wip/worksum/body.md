@@ -20,8 +20,8 @@ phone:** no real phone has used it yet, and I can't test the public address from
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. Five model changes wait for the same yes,** each tested on past seasons. The main one compares players with others who get the same ice time: 1 to 2% closer
-this season, 3 to 10% in three past ones. The others: rookies' preseason numbers, shutouts, fringe prospects, and playoff odds that were too sure. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
+**3. Five model changes wait for your yes,** each tested on past seasons, and I'd say yes to all five. [One page: what changes, the test, who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)
+([PDF](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.pdf)). It also says how far the other numbers can be trusted.
 
 **4. Worth a look on staging:**
 
