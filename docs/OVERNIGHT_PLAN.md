@@ -562,8 +562,8 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.9 | A short list of advanced stats worth adding, tested, before anything is built | "am curious on advanced statistics" | Done: [the list](wip/advanced-stats.md). One clear win: all shot attempts, for shots on goal |
 | 32.10 | Everything waiting for the owner in one folder on GitHub | "put the potential decisions of things you need in a folder on the github" | Done, on `main`: `docs/2026-12-24-decisions-for-you`; new ones in `docs/2026-12-24-new-decisions` |
 | 32.11 | A large set of ready-made color looks | "I want a large amount of preset options" | Done, staging: 90 looks in groups, the 32 NHL clubs among them |
-| 32.12 | The auction room on a laptop: six across by time left, nominations on the left, any team's roster and money on the right, chat and activity that stay put | "thinking similar to an espn fantasy football draft room"; "42 players at once would mean a 6 column format would be perfect" | Built; its older tests are being brought along, then staging |
-| 32.13 | No projected prices or values in the auction room | "I don't want a ton of information influencing how much people spend" | Under way |
+| 32.12 | The auction room on a laptop: six across by time left, nominations on the left, any team's roster and money on the right, chat and activity that stay put | "thinking similar to an espn fantasy football draft room"; "42 players at once would mean a 6 column format would be perfect" | Built and tested, staging with the next push. Being polished: more players in sight, notices on one line |
+| 32.13 | No projected prices or values in the auction room | "I don't want a ton of information influencing how much people spend" | Done, staging with the next push: nothing in the auction says what a player is worth until it is over, and the server doesn't send it to anybody |
 | 32.14 | The time a bid adds, exact with 42 players up, and quickly on every device | "ensuring that that is updated rapidly to the rest of the league" | Under way |
 | 32.15 | Many auction rooms to click through, with a way to send opinions back, for the commissioner and a friend's Claude too | "build a ton of prospective formats and pages that I can have people look at" | Done, for staging: 13 rooms (`#/try-rooms`), `AUCTION_ROOMS_TO_TRY.md`, `AUCTION_REVIEW_BRIEF.md` |
 | 32.16 | A World Juniors page around our teams' prospects and the draft eligibles | "a lot of that information would have to center around already rostered players and the future draft eligibles" | Done, staging. The tournament starts December 26 |
@@ -582,6 +582,7 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | World Juniors page: who to watch, by our teams (32.16) | On staging, tested | A look from the owner | Yes, before the first game |
 | Advanced stats behind a closed "Advanced" line on a player's page (32.9) | Tested; on staging with the next push | Nothing | Yes |
 | Six looks for a player's card (32.17) | Tested; on staging with the next push | Which one everybody starts with | Yes: until somebody picks another, the card stays as it is |
+| The auction room as a draft room on a laptop, without estimated prices (32.12, 32.13) | Tested; on staging with the next push | People, on a test night | It can go along: it waits in its own part of the menu |
 | Rooms to try (32.15) | Tested; on staging with the next push | People's answers | It can go along: it's a page of its own |
 | Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
@@ -634,6 +635,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 19:14** (1:14 PM Central) *The auction room looks like a draft room now.* On a laptop: nominations on the left, up to 42 players in the middle, six across and the least time left first, any team's roster and money on the
+  right, activity and chat in a strip that stays put. No page of the auction shows an estimate, a projection or a suggested price until it is over. The 13 rooms to try are finished: on a phone less stands around them, and a player's card
+  opened over the bid window no longer stops the room (found by random clicking). Six looks for a player's card. A shorter CLAUDE.md. *Checked:* 109 site checks and 37 auction checks, what they found is fixed. *Next:* these on staging, then the links into
+  `docs/2026-12-24-new-decisions`. *On the side, waiting for the owner's answer to number 14:* the four trade-page changes, built and tested (`refs/keep/w-t14`, worktree w-t14).
+- **Dec 24, 17:59** *New decisions folder* on `main`: `docs/2026-12-24-new-decisions/`, numbers 12 to 15 (Saturday's push, the card's look, five small things on the trade pages, which auction room). The World Juniors page is on staging.
 - **Dec 24, 16:24** *The owner:* no building for the auction's hosting now, act as if it runs on their own PC; a document of the options to share (done, two pages); what changes between staging and live (answered); and all these documents in one
   dated folder on GitHub (`docs/2026-12-24-new-site-and-auction/` on main, made by `docs/wip/worksum/folder.py`). Staging has the last review's fixes: a page being read stays put while the season odds are worked out again, three more places
   wait for them, a reopened sale counts its nomination right. Checked: 46 of 46, the auction's referee 0 differences. *Next:* GitHub's twelve marks on this version, then the owner's yes.
