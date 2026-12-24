@@ -77,14 +77,16 @@
   // "Team context" card for a trade: use value (roster fit x window) for each team
   // the deal in a line for one team, in the parts Team context adds up: category wins this season (g0, the Δ of Impact by team), what
   // this season's salary and cap space add to that or take off it (the rest of u.now), and the later seasons with the picks (u.later).
-  // u = its part of E.tradeUse, f = what one category win this season is worth to it
+  // u = its part of E.tradeUse, f = what one category win this season is worth to it ("About even for Worcester Gators: more category wins
+  // this season, little change after" said why only to who knows that a team out of the race gains little by them: the Trade Finder's words)
   function inShort(t, u, f, late) {
     var sg = function (x, m) { return x >= m ? 1 : x <= -m ? -1 : 0; }, this0 = !late && typeof u.g0 === 'number';
     var n = this0 ? sg(u.g0, 0.3) : 0, m = this0 ? sg(u.now - f * u.g0, 0.5) : 0, l = sg(u.later, 0.5), T = sg(u.total, 0.5), you = t === DP.state.team;
-    var a = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value';
+    var a = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (n && f < 0.6 && T !== n ? ' that hardly count for ' + (you ? 'you' : 'them') : '') + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value';
     var why = late ? (l ? b : '') : n && l ? a + (n === l ? ' and ' + b : ', ' + b + (T ? '; the ' + (T === n ? 'first' : 'second') + ' counts for more' : '; the two about cancel out')) : l ? a + ', ' + b : n ? a + ', little change after' : m ? a : '';
     return '<li>' + U.teamBadge(t, 'sm') + ' <span><b' + (T ? ' class="' + (T > 0 ? 'good' : 'bad') + '"' : '') + '>' + (T > 0 ? 'Helps ' : T < 0 ? 'Costs ' : 'About even for ') + (you ? 'you' : esc(U.teamName(t))) + '</b>' + (why ? ': ' + why : '') + '.</span></li>';
   }
+  DP.tradeShort = inShort;
   // Active + Bench after a deal, everybody in the slot he is in now (a prospect in a Minors slot or a player on IR takes none), against the
   // most a team may hold: { n, was, lim, over: how many have to go }. null when Fantrax's slots aren't in the data,
   // or no lineup is left to lock, or trades are closed (a deal for the summer meets the summer's roster)

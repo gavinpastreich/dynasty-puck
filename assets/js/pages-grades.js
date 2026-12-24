@@ -151,7 +151,7 @@
   function notes(r) {
     var out = [];
     if (r.bestAdd) { var a = r.bestAdd.a; out.push('Best pickup: ' + (a.p ? ui.plink(a.p) : esc(a.m.n)) + ' (' + U.moveDate(a.m) + (a.kept && a.v1 !== null ? ', worth ' + U.fmt(a.v1, 1) + ' now' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
-    if (r.worstDrop) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + U.moveDate(r.worstDrop.m) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
+    if (r.worstDrop && r.worstDrop.d >= 0.5) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + U.moveDate(r.worstDrop.m) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
     if (r.bestTr && r.bestTr.v >= 0.5) out.push('Best trade: ' + U.moveDate(r.bestTr.tr) + ' with ' + others(r.bestTr.tr, r.t) + ' (+' + U.fmt(r.bestTr.v, 1) + ' in value today).');
     if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + U.moveDate(r.worstTr.tr) + ' with ' + others(r.worstTr.tr, r.t) + ' (' + U.fmt(r.worstTr.v, 1) + ').');
     if (r.linWorst) out.push('Costliest lineup call: week ' + r.linWorst.n + ', ' + DP.regretText(r.linWorst, { team: false }));
