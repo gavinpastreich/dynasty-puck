@@ -4714,6 +4714,8 @@ and its address, and only the one that is open runs. The page is one entry in `H
   same row for every part. The button that is on is the one that names most of what the address has (`button()`).
 - Heading: `'<h1>' + DP.pageHead('fa') + '</h1>'` (the name in the menu, and its picture). `DP.viewName(route, q)` is the
   long name, "Free Agents: for good": the window's title, favorites, the choices in Settings, the search.
+- In a text, `DP.pageName(route)` is the name in the menu, `DP.pageFront(route)` the address the menu opens, and
+  `DP.pageNames(route)` every name it may go by (the league guide is checked against it).
 - `PAGES` keeps the name a part had as a page of its own. It ends up in `DP.PAGE_WAS`: the search finds the part by it, and
   Start Here lists it under "Where did it go?". `DP.MOVED` is only for a page whose address is gone.
 - One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
