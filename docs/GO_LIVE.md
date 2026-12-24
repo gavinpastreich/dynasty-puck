@@ -101,18 +101,17 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
-**For the group chat** (with the picture `docs/NEW_SITE_FOR_THE_CHAT.png`; `python3 tools/guide/build_news_card.py site` makes it again from the
-newest screens; and with the film [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4), no sound: today's list, the search box, a trade, Try a lineup,
-the menu. It shows the day it was made; `node tools/guide/build_video.js site` makes a new one):
+**For the group chat:** send the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), by what somebody wants to do) and, if you like, the picture
+`docs/NEW_SITE_FOR_THE_CHAT.png` with these words. (`python3 tools/guide/build_news_card.py site` makes the picture again from the newest screens.)
 
 > The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
 > Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or
-> look under Start Here. New: a list of what needs you today, notes on players, a Settings page. Player values moved a bit, goalies and
+> look under Start Here. New: a list of what needs you today, the cheapest way to make cap space, who to call up from the minors, what your picks are worth, notes on players. Player values moved a bit, goalies and
 > rookies most, because the projections got better. If something looks wrong, send me a screenshot.
 
 ## What was rehearsed, and what couldn't be
 
-On December 23, 2026, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
+On December 23, 2026, and again on December 24 with the shorter menu, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
 second time. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.
