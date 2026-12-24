@@ -1007,7 +1007,24 @@
       L.push(pn(l.pid) + (o ? ': ' : ' is up: ') + fm(l.bid) + ', ' + tname(l.by));
     });
     if (v.lots.length <= 3) v.done.forEach(function (d) { if (d.by !== me && was[d.id] && !d.ret && !d.void && !(myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || wantTold()[d.pid])) L.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid)); });
-    if (L.length) U.say(L.slice(0, 3).join('. '));
+    // whose turn it is, when it goes on (your own is a message)
+    var S = v.settings, at = function (w) { return w.settings.nomMode === 'turns' && w.status === 'live' && !w.last && w.turn ? w.order[w.turn.i] : ''; }, t = at(v);
+    L = L.slice(0, 3); if (t && t !== at(pv) && t !== me) L.push((S.maxLots && v.lots.length >= S.maxLots ? 'Next to nominate: ' : 'On the clock to nominate: ') + tname(t));
+    if (L.length) U.say(L.join('. '));
+  }
+  // for a screen reader: what the line at the top shows and no message says. (Not the line itself: it is drawn again with every bid, and a pause was heard twice)
+  var STSAY = null;
+  function saySt(now) {
+    var v = AU.v, was = STSAY, me = (v && v.me) || {}; if (!U.qs('#aur-bar')) { STSAY = null; return; }
+    var s = STSAY = { id: v ? v.id : '', out: AU.live === 'out', net: !!v && v.net > A.NET, disk: !!v && !!v.disk, night: !!v && v.status === 'live' && !v.paused && !!A.asleep(v.settings, now),
+      stop: !!v && !!v.paused && !v.paused.away && !me.t && (!me.c || !!v.paused.auto) };   // (a team hears of a pause in its messages, and the commissioner pressed it)
+    if (!was) return;
+    if (s.out && !was.out) U.say((AU.err || 'Your sign-in ended') + '. Sign in again');
+    if (!s.id || s.id !== was.id) return;
+    if (s.net && !was.net) U.say('There\'s a newer version of this page. Reload it to go on');
+    if (s.disk !== was.disk) U.say(s.disk ? 'The auction server can\'t save right now: bids don\'t count until it can' : 'The auction server saves again: bids count');
+    if (s.night !== was.night && !v.paused && v.status === 'live') U.say(s.night ? 'Overnight pause: clocks are stopped until ' + clock(A.wakeAt(v.settings, now)) + (v.settings.sleepBids ? '. Bids still count' : ', and bidding is closed until then') : 'The overnight pause is over: the clocks run again');
+    if (s.stop !== was.stop) U.say(s.stop ? 'Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : '') : 'The auction is running again');
   }
   var CKSAY = 0;
   function sayClocks(now) {
@@ -1024,7 +1041,7 @@
   function setTxt(el, t) { var n = el.firstChild; if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else el.textContent = t; }
   setInterval(function () {
     var now = AU.now();
-    sayClocks(now);
+    sayClocks(now); saySt(now);
     U.qsa('.aur-clk[data-wake]').forEach(function (el) { if (now >= +el.getAttribute('data-wake')) { el.setAttribute('data-ends', el.getAttribute('data-e')); el.removeAttribute('data-wake'); el.classList.remove('paused'); } });
     U.qsa('.aur-clk[data-ends]').forEach(function (el) {
       var ms = +el.getAttribute('data-ends') - now;
@@ -1565,7 +1582,7 @@
     return L.length ? '<div class="callout info aur-ann">' + ui.icon('speaker') + ' <b>From the commissioner:</b> ' + L.map(function (e) { return esc(myTime(e.x)) + ' <span class="faint small">' + esc(clock(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-annok]'); if (b && AU.v) { U.store.set(annKey(AU.v), +b.dataset.annok); b.closest('.callout').remove(); emit(); } });
-  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar" aria-live="polite"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div><nav id="aur-tabs" class="tabbar aur-tabs" aria-label="The auction">' + tabsHtml() + '</nav>'; }
+  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div><nav id="aur-tabs" class="tabbar aur-tabs" aria-label="The auction">' + tabsHtml() + '</nav>'; }
 
   // ================================================================== Room: the lots, bidding, nominating, chat
   DP.pages['auction-room'] = {
