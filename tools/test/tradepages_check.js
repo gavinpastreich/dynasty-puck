@@ -80,6 +80,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   for (const m of ['give', 'get']) for (const id of pick[m]) { await go('finder?mode=' + m + '&p=' + encodeURIComponent(id)); await page.waitForSelector('#f-out .card, #f-out table, #f-out .muted:not(:empty)'); await page.waitForFunction(() => !/^(Searching the league|Building packages)/.test(document.querySelector('#f-out').innerText)); US.push(Object.assign({ m }, await usual())); }
   ok(US.every((u) => !u.bad.length && u.text === u.on && (u.even < 5 || !u.on || !u.said)) && US.filter((u) => u.n && !u.said).length >= 4, 'Trade away and Acquire: returns this league\'s own trades call uneven are left out, or say so', US.filter((u) => u.bad.length || (u.even >= 5 && u.said)).concat(US.map((u) => [u.m, u.who, u.n, u.even, u.said])));
 
+  { const vp = page.viewportSize(), cut = [];   // (the way into the Trade Machine was cut off at the edge, or a swipe away)
+    for (const w of [390, 360]) { await page.setViewportSize({ width: w, height: 800 }); for (const m of ['give', 'get']) for (const id of pick[m].slice(0, 2)) { await go('finder?mode=' + m + '&p=' + encodeURIComponent(id)); await page.waitForFunction(() => !/^(Searching the league|Building packages)/.test(document.querySelector('#f-out').innerText)); const b = await page.evaluate(() => { const W = document.documentElement.clientWidth, box = document.querySelector('#f-out .tbl-wrap'), R = box ? box.getBoundingClientRect().right : W; return [...document.querySelectorAll('#f-out a.btn')].filter((x) => x.getBoundingClientRect().right > Math.min(W, R) + 0.5).length; }); if (b) cut.push([w, m, id, b]); } }
+    await page.setViewportSize(vp); ok(!cut.length, 'Trade away and Acquire: Open is on a phone\'s screen, whole', cut); }
+
   // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
   const R = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');

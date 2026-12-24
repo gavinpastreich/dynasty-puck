@@ -2623,3 +2623,5 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .dl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
 .th-next ul { margin: 4px 0 0; padding-left: 18px; } .th-next li { margin: 3px 0; }
 .sheet-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sheet-l li[hidden] { display: none; } .sheet-l .btn { flex: none; }
+/* Trade Finder, one player's returns: Open was cut off at the edge of a phone */
+@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }
