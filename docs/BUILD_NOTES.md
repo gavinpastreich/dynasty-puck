@@ -5577,6 +5577,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
   side), a line (`r`, a word and what it says) or a block (`f`). They all stand on the hockey card's grid, so every order works; one with nothing to say about a player returns '' and leaves no hole. What
   a person chose is `dp_cardOwn` (`{ v, top, rows, lines, parts }`), made safe by `DP.cardOwnClean` wherever it comes from (this device, a setup code). Who never built one has the hockey
   card's pieces. A new piece is one row in the list; `cards_check.js` then tries it on every kind of player by itself.
+- Five more looks in the same file, each for one thing: `card` (a trading card with a back, in cream in both themes), `deal` (what he costs against what he's worth), `team` (would he start for you),
+  `board` (a scoreboard, dark in both themes), `glance` (three facts, the rest folded). The first and the fourth have colors of their own; the check measures that everything on them can be read.
 - A piece that needs the value history leaves a place as high as itself (`data-cpw`), filled by `DP.fillCard(root)`: call it wherever a card is put on a page.
 - `tools/test/cards_check.js`: eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
 

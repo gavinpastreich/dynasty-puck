@@ -18,8 +18,9 @@
   var day = function (iso) { return U.date(new Date(iso + 'T12:00:00Z')).replace(/,.*/, ''); };
   var NAMES = { F: 'forwards', D: 'defensemen', G: 'goalies' };
   function clubName(p) { var k = String(p.nt || p.t || '').toLowerCase(), X = P && P.CLUB.test(k) && P.PRESETS[k]; return X ? X[0] : 'No NHL club'; }
+  function rank(p) { var r = DP.dvRank(p); return r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + B.one[p.slot] : 'Value ' + U.fmt(p.DV, 1); }
   function nameTwo(p, cls) { var n = p.n.split(' '), l = n.slice(1).join(' ') || n[0]; return '<h2' + (cls ? ' class="' + cls + '"' : '') + '>' + (n.length > 1 ? '<small>' + esc(n[0]) + '</small> ' : '') + esc(l) + '</h2>'; }
-  function under(p) { return esc([clubName(p), p.fd ? 'Forward and defenseman' : cap(B.one[p.slot] || ''), p.age ? 'age ' + U.fmt(U.ageNow(p), 1) : ''].filter(Boolean).join(' · ')); }
+  function under(p) { return esc([clubName(p), p.fd ? 'Forward and defenseman' : cap(B.one[p.slot] || ''), p.age ? 'age\u00a0' + U.fmt(U.ageNow(p), 1) : ''].filter(Boolean).join(' · ')); }
   // his NHL club's games count for him (not in the minors, not at a junior club)
   var playsHere = function (p) { return !!(p.nt26 && DP.nhl.sched[p.nt26]) && !DP.offNhl(p) && !DP.E.seasonOver(); };
   function nextGame(p) { var t = today(); return playsHere(p) ? DP.nhl.sched[p.nt26].filter(function (r) { return r[0] >= t; })[0] || null : null; }
@@ -76,7 +77,7 @@
   function worth(p, y) { var E = DP.E; return y === 0 && p.r ? p.mkt : num((p.yWar || [])[y]) ? E.RULES.minSalary + Math.max(0, p.yWar[y]) * E.dpwY(y) : null; }
   function cost(p) {
     if (!p.r) return '';
-    var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, w = p.mkt, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + U.m(v, 1) + '</b></div>'; };
+    var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, w = p.mkt, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (v ? U.m(v, 1) : '$0') + '</b></div>'; };
     return '<section class="cp cp-cost"><h3 class="cp-h">' + (Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
   }
   function years(p) {
@@ -112,7 +113,7 @@
     var say = !p.r ? 'Too early to help you' : f.out && !f.on ? (f.mine ? 'Hurt: he sits for now' : 'Hurt: he couldn\'t start now') : f.mine ? (f.on ? 'He starts for you' : 'He\'s on your bench') : f.on ? 'He\'d start for you' : 'He wouldn\'t start for you';
     var sub = !p.r ? 'No NHL games projected this season' : f.on ? (f.at === 1 ? 'The best' : U.ord(f.at) + ' best') + ' of your ' + f.of + ' ' + NAMES[f.g] + ' in week ' + f.wk : f.out ? '' : 'Your ' + f.of + ' ' + n + ' are worth more in week ' + f.wk;
     var h = '<div class="cp-hero" style="' + U.heroTc(me) + '">' + U.teamBadge(me, 'lg') + '<p><b class="cp-h">' + say + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</p></div>', G = f.gain;
-    if (f.on && f.other) h += '<div class="hc-rs">' + B.row(f.mine ? 'Without him' : 'He replaces', '<p>' + ui.plink(f.other) + (f.mine ? ' plays' : ', who\'d go to the bench') + '</p>') + '</div>';
+    if (f.on && f.other) h += '<div class="hc-rs">' + B.row(f.mine ? 'Without him' : 'He\'d replace', '<p>' + ui.plink(f.other) + (f.mine ? ' plays' : ', who\'d go to the bench') + '</p>') + '</div>';
     if (G) {
       var sg = f.mine ? -1 : 1, T = DP.teamSummary()[me], grp = p.G ? 'G' : 'S', his = E.CATS.map(function (_, i) { return i; }).filter(function (i) { return E.CATS[i].grp === grp && (E.CATS[i].k !== 'PtD' || p.D || p.fd); }), by = function (i) { return sg * G.byCat[i]; };
       var weak = DP.weakCats(T, E.NC).filter(function (i) { return his.indexOf(i) >= 0; }).slice(0, 4), helps = his.filter(function (i) { return weak.indexOf(i) < 0 && by(i) >= 0.05; }).sort(function (a, b) { return by(b) - by(a); }).slice(0, 3), mx = Math.max.apply(null, his.map(function (i) { return Math.abs(by(i)); }).concat([0.3]));
@@ -235,4 +236,60 @@
   DP.cardOwn = function () { return DP.cardOwnClean(U.store.get('cardOwn', null)) || DP.cardStart('hockey'); };
   DP.cardOwnHtml = function (p, o) { var X = DP.cardKit(p); return card('own', p, X[0], X[1], TOPS.filter(function (t) { return t[0] === o.top; })[0][2](p), o.parts, o); };
   DP.CARDS.own = function (p) { return DP.cardOwnHtml(p, DP.cardOwn()); };
+
+  // ------------------------------------------------------------ more looks, each made for one thing
+  // the season in three numbers: [what they cover, [[name, number] x 3]]
+  function three(p, S) {
+    var y = p.ytd, c = S ? null : DP.clubNow(p), d = p.dr || [];
+    if (S) return [many(y[0], 'game') + ' in ' + DP.sy(0), p.G ? [['Wins', y[1]], ['GAA', DP.catFmt('GAA', y[2])], ['Save %', DP.catFmt('SV%', y[3])]] : [['Goals', y[2]], ['Assists', y[3]], ['Points', y[2] + y[3]]]];
+    if (c) return [many(c[3], 'game') + ' for ' + c[2] + ' (' + c[1] + ')', p.G ? [['Wins', c[4]], ['GAA', DP.catFmt('GAA', c[5])], ['Save %', DP.catFmt('SV%', c[6])]] : [['Goals', c[4]], ['Assists', c[5]], ['Points', c[6]]]];
+    return ['No games in ' + DP.sy(0) + ' yet', [p.age ? ['Age', U.fmt(U.ageNow(p), 1)] : null, d[2] ? ['Drafted', U.ord(d[2])] : null, ['NHL games', p.cgp || 0], ['Dynasty value', U.fmt(p.DV, 1)]].filter(Boolean).slice(0, 3)];
+  }
+  var dl = function (L, cls) { return '<dl class="' + cls + '">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; };
+
+  // the trading card: a front like a printed one, and a back when it is turned over
+  function back(p) {
+    var R = DP.catRank(p); if (R) R = R.by.filter(function (x) { return x.q >= 50; }).sort(function (a, b) { return b.q - a.q; }).slice(0, 3);
+    var d = p.dr || [], c = cap(B.one[p.slot] || ''), bio = [p.sh ? (p.G ? 'catches ' : 'shoots ') + { L: 'left', R: 'right' }[p.sh] : '', p.ht ? Math.floor(p.ht / 12) + '\'' + p.ht % 12 + '"' : '', p.wt ? p.wt + '\u00a0lb' : ''].filter(Boolean).join(', ');
+    return '<div class="tcd-bh"><b>' + esc(p.n) + '</b><span>' + esc(clubName(p)) + '</span></div><div class="tcd-bb"><p>' + esc([c, p.age ? 'age ' + U.fmt(U.ageNow(p), 1) : '', bio].filter(Boolean).join(', ')) + '.' + (d[0] && d[2] ? ' Drafted ' + U.ord(d[2]) + ' in ' + d[0] + (d[3] ? ' by ' + esc(d[3]) : '') + '.' : '') + (p.cgp ? ' ' + many(p.cgp, 'NHL game') + '.' : '') + '</p>' + (careerTable(p) || '<p>No season on file.</p>') + (R ? '<p>' + (R.length ? 'Best at ' + R.map(function (x) { return '<b>' + esc(x.l) + '</b>'; }).join(', ') + ' this season.' : '') + '</p>' : '') + '</div><p class="tcd-z"><span>Dynasty Puck</span><span>' + DP.sy(0) + '</span></p>';
+  }
+  function tcard(p, S) {
+    var T = three(p, S), late = !!(DP.partDue && DP.partDue('more')), l = p.n.length;   // (his height and career lines come a second after the first page)
+    return '<div class="tcd" data-tcd="' + esc(p.id) + '" style="' + B.club(p) + '"><div class="tcd-in"><div class="tcd-f"><div class="tcd-w"><span class="tcd-c">' + esc(clubName(p)) + '</span><span class="tcd-p">' + esc(p.fd ? 'F/D' : p.pos) + '</span>' + DP.headshot(p, 224) + '</div><div class="tcd-n">' + nameTwo(p, l > 19 ? 'l' : '') + '</div>' +
+      dl(T[1], 'tcd-3') + '<p class="tcd-r">' + esc(T[0]) + '</p><p class="tcd-r"><b>' + esc(rank(p)) + '</b> in dynasty value</p></div><div class="tcd-b"' + (late ? ' data-late="1"' : '') + ' inert>' + (late ? '' : back(p)) + '</div></div></div>' +
+      '<button type="button" class="btn tcd-go" data-turn="1">' + ui.icon('swap') + '<span>Turn over</span></button>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-turn]'); if (!b) return;
+    var T = b.previousElementSibling, k = U.qs('.tcd-b', T);
+    var turn = function () {
+      if (k.dataset.late) { k.innerHTML = back(DP.E.byId[T.dataset.tcd]); delete k.dataset.late; }
+      var on = T.classList.toggle('on'); k.toggleAttribute('inert', !on); U.qs('.tcd-f', T).toggleAttribute('inert', on); b.lastElementChild.textContent = on ? 'Turn back' : 'Turn over'; U.say(on ? 'The back: ' + k.innerText : 'The front');
+    };
+    if (!(k.dataset.late && DP.waitParts && DP.waitParts(['more'], turn))) turn();
+  });
+
+  // the scoreboard: his season on dark plates, in both themes
+  function board(p, S) {
+    var T = three(p, S), g = nextGame(p), r = DP.dvRank(p), rest = S && !p.G ? S.filter(function (x) { return ['G', 'A', 'P', 'GP', 'Pt-D'].indexOf(x[0]) < 0; }) : [];
+    return '<div class="sb" style="' + B.club(p) + '"><div class="sb-t"><div class="cl-pic">' + DP.headshot(p, 104) + '</div><div>' + nameTwo(p) + '<p>' + under(p) + '</p></div></div>' + dl(T[1], 'sb-3') + '<p class="sb-n">' + esc(T[0]) + (S && p.G ? ', ' + many(p.ytd[4], 'shutout') : '') + '</p>' + (rest.length ? dl(rest, 'sb-r') : '') +
+      dl([['Value', U.fmt(p.DV, 1)], ['Rank', r ? U.ord(r.all) : '–'], g ? ['Next, ' + wday(g[0]), (g[2] ? 'vs ' : '@ ') + esc(g[1])] : ['Age', p.age ? U.fmt(U.ageNow(p), 1) : '–']], 'sb-f') + '</div>';
+  }
+
+  // one glance: whose he is, and three facts
+  function facts(p) {
+    var r = DP.dvRank(p), n = lastSigned(p), g = nextGame(p), c = DP.clubNow(p), L = [r ? [U.ord(r.all), 'in dynasty value'] : [U.fmt(p.DV, 1), 'dynasty value']];
+    L.push(!p.gm ? [U.usd(DP.E.RULES.minSalary), 'and up, to sign him'] : [p.ct === 'MNR' ? '$0' : U.m(p.sal26), p.ct === 'MNR' ? (DP.E.graduation(p).status === 'graduated' ? 'until the summer' : 'until he graduates') : n > 0 ? 'to ' + DP.sy(n) : 'this season only']);
+    L.push(g ? [(g[2] ? 'vs ' : '@ ') + g[1], 'next, on ' + wday(g[0])] : c && !p.ytd ? [p.G ? c[4] + ' W' : c[6] + ' P', 'in ' + many(c[3], c[1] + ' game')] : ['–', 'no NHL game ahead']);
+    return '<p class="cp-own">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>') + '</p><ul class="cp-3">' + L.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></li>'; }).join('') + '</ul>';
+  }
+
+  var X = DP.CARDS;
+  X.card = function (p, C, S) { return card('card', p, C, S, tcard(p, S), ['team', 'contract', 'btns']); };
+  X.deal = function (p, C, S) { return card('deal', p, C, S, B.banner(p), [p.r || p.gm ? '' : 'season', 'cost', 'team', 'contract', 'years', 'terms', 'dv', 'war', 'btns']); };
+  X.team = function (p, C, S) { return card('team', p, C, S, slim(p), ['mine', DP.state.team && p.gm ? 'place' : 'season', 'team', 'contract', 'dv', 'next', 'btns']); };
+  X.board = function (p, C, S) { return card('board', p, C, S, board(p, S), ['team', 'contract', 'form', 'btns']); };
+  X.glance = function (p, C, S) {
+    return C.grab + '<div class="hc hc-glance">' + slim(p) + B.row('Injury', C.inj, 'inj') + facts(p) + B.btns(C) + '<details class="fine cp-more"><summary>Season and notes</summary>' + build(p, C, S, ['season', 'form', 'games']) + '<div class="hc-f">' + C.notes + '</div></details>' + C.set + '</div>';
+  };
 })();

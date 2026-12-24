@@ -68,7 +68,7 @@
 
   // how the card looks: one of card-looks.js or card-parts.js, or 'classic' as built here; kept on this device (dp_cardLook). Who never chose one gets the
   // first (until December 24, 2026 that was the classic one, kept as '' by those who had gone back to it: it stays theirs)
-  var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet'], ['own', 'My own card']];
+  var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet'], ['card', 'Trading card'], ['deal', 'Contract first'], ['team', 'For my team'], ['board', 'Scoreboard'], ['glance', 'One glance'], ['own', 'My own card']];
   if (U.store.get('cardLook', null) === '') U.store.set('cardLook', 'classic');
   DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : LOOKS[0][0]; };
   DP.quickSettingsHtml = function () {
