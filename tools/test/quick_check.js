@@ -1,10 +1,11 @@
 // "What needs me today" (needs.js), the player quick view (quick.js) and Jump anywhere (jump.js), in a browser:
-//   PW_PATH=... node tools/test/quick_check.js            all six parts (about a minute)
-//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump, rules or notes)
+//   PW_PATH=... node tools/test/quick_check.js            all seven parts (about a minute)
+//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump, rules, notes or once)
 // rules: the league's rules by subject: findable, at their card, the numbers those of config/league.json
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
 // notes: what the commissioner writes in the settings (league-notes.js), made up here: the notice, shown and hidden; odd values show
 //        nothing. SHOTS=<folder>/ keeps a phone picture of each
+// once:  what stood on a page or on two pages twice, lines of a phone that didn't say what they mean, two tabs with two teams
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
@@ -491,6 +492,41 @@ PARTS.notes = async (open) => {
   await p.evaluate(() => { DP.state.team = null; DP.render(); }); ok((await D()).length === 4 + dl, 'notes: without a team too'); await p.evaluate(() => { DP.state.team = 'ROO'; DP.render(); });
   const near = await p.evaluate(() => { const N = DP.needs('ROO'); return { n: N.notes.filter((x) => x.k === 'date').map((x) => x.html), next: N.next }; }); ok(near.n.length === 1 && /<b>Meeting<\/b> is in 2 days \(.*\): Bring your picks\./.test(near.n[0]) && !/undefined/.test(near.next), 'notes: three days before it is in What needs me today', near);
   await go('alerts'); ok(await p.evaluate(() => /and the league's dates/.test(document.querySelector('#main').textContent)), 'notes: and the Alerts page says the feed has them');
+};
+
+PARTS.once = async (open) => {
+  const p = await open(PHONE, 'ROO'), T = (s) => p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), s), idle = (ms) => p.waitForTimeout(ms || 700);
+  const go = async (h, s) => { await p.goto(URL + h); await p.waitForSelector(s || '#main .foot', { state: 'attached', timeout: 20000 }); await idle(); };
+  await go('rules');
+  // when the lineups lock: once on a Team Hub, your own (What needs me today has it) and another's (the lineup check)
+  const when = await p.evaluate(() => { const wi = DP.E.lockWeek(); return wi === null ? '' : DP.lockText(wi).replace(/^locks | \(in .*/g, ''); });
+  if (when) for (const t of ['ROO', await p.evaluate(() => DP.E.teams.find((t) => t !== 'ROO'))]) { await go('team/' + encodeURIComponent(t) + '?view=week', '#tj-lineup'); const n = (await T('#main'))[0].split(when).length - 1; ok(n === 1 || n === 0 && !/expected cats/.test((await T('#tj-lineup'))[0]), 'once: ' + t + ', when the lineups lock', n); }
+  // why a lower team has the better odds: answered on Standings, asked on the race with a link to it
+  await go('standings', '#st-why'); await p.waitForFunction(() => DP.sim || !document.querySelector('#st-why').hidden, null, { timeout: 15000 }).catch(() => {}); await idle(1200); const why = (await T('#st-why'))[0];
+  await go('race'); await p.waitForFunction(() => document.querySelector('#rc-line table'), null, { timeout: 15000 }).catch(() => {}); await idle(); const ask = (await T('#rc-why'))[0] || '';
+  ok(why ? /^Why does .*\? The odds go by/.test(why) && ask === why.slice(0, why.indexOf('?') + 1) + ' →' : !ask, 'once: the odds of a lower team, explained on Standings and asked on the race', [why, ask]);
+  if (ask) { await p.click('#rc-why a'); await p.waitForFunction(() => { const e = document.querySelector('#st-why'), r = e && e.getBoundingClientRect(); return r && r.height && r.top > 40 && r.top < 500; }, null, { timeout: 8000 }).then(() => ok(true, 'once: the link goes to the answer'), () => ok(false, 'once: the link goes to the answer')); }
+  // injuries: what hurts is on a phone's first screen, not a swipe away; the column stays there to be chosen
+  await go('injuries', '#inj tbody tr'); const inj = await p.evaluate(() => { const R = DP.research.injuries.items, tr = [...document.querySelectorAll('#inj tbody tr')]; return { n: tr.length, cut: tr.filter((r) => { const x = R.find((q) => q.name === r.cells[0].innerText.trim() || q.p && q.p.n === r.cells[0].innerText.trim()), s = x && x.injury && [...r.cells].find((c) => c.innerText.includes(x.injury.replace('-', ' '))); return x && x.injury && !(s && s.getBoundingClientRect().right <= innerWidth); }).map((r) => r.innerText.replace(/\s+/g, ' ').slice(0, 60)) }; });
+  ok(inj.n > 5 && !inj.cut.length, 'once: injuries on a phone say what hurts, on the screen', inj);
+  // a trade on a phone: rising or falling, in an arrow
+  const deal = await p.evaluate(() => { const E = DP.E, o = E.teams.find((t) => t !== 'ROO'), top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV).slice(0, 2); return 'trade?t=ROO,' + encodeURIComponent(o) + '&a=' + encodeURIComponent(top('ROO').map((x) => 'p:' + x.id + '>' + o).concat(top(o).map((x) => 'p:' + x.id + '>ROO')).join('|')); });
+  await go(deal, '#tr-cols [data-vt]'); await p.waitForFunction(() => DP.values && [...document.querySelectorAll('#tr-cols [data-vt]')].some((x) => x.textContent), null, { timeout: 15000 }).catch(() => {}); const vt = (await T('#tr-cols [data-vt]')).filter(Boolean);
+  ok(vt.length && vt.every((x) => /\d+d [▲▼]\d|steady/.test(x) && !/\d+d [+−-]\d/.test(x)), 'once: how a value moved has an arrow on a phone', vt);
+  // a prospect who moved because he is expected in more or fewer games: the list says so, however few they are
+  await go('radar', '#main .mv'); const mv = await p.evaluate(() => { const V = DP.radarView().rows, L = [...document.querySelectorAll('#main .mv')], D = (l) => { const r = V.find((x) => x.p.n === l.querySelector('.plink').textContent), d = r && r.d['7']; return d && d.e0 !== null && Math.abs(d.e1 - d.e0) >= 3 && d.e1 > d.e0 === d.dv > 0; }; return { n: L.length, dumb: L.filter((l) => D(l) && !/projected|outlook|save %|graduated/.test(l.textContent) && !l.querySelector('.who > div:last-child .badge')).map((l) => l.textContent.slice(0, 90)) }; });
+  ok(mv.n > 0 && !mv.dumb.length, 'once: a prospect who moved with his projected games says so', mv);
+  // the address a page changes by itself is still the same page's: drawn again, its tables come back as they were left
+  for (const h of ['live?flow=1', 'trade?p=' + encodeURIComponent(await p.evaluate(() => DP.E.rosters[DP.E.teams.find((t) => t !== 'ROO')][0].id))]) { await go(h); const a = await p.evaluate(() => [location.hash, DP.ui._at]); ok(!/[?&](flow|p)=/.test(a[0]) && a[0] === a[1], 'once: ' + h.split('?')[0] + ' changes its own address and stays the same page', a); }
+  // My Page: a layout kept with the old blocks still has them, under names that say what they show
+  await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
+  ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));
+  // two tabs: another team picked in one; the other says so, changes nothing by itself, and goes along when asked
+  await go('players', '#main input[type=search]'); await p.fill('#main input[type=search]', 'mcd'); const q = await p.context().newPage(), B = await p.evaluate(() => DP.E.teams.find((t) => t !== 'ROO')), pick = async (t) => { await q.evaluate((t) => DP.setTeam(t), t); await idle(500); };
+  await q.goto(URL + 'home'); await q.waitForSelector('#main .foot'); await pick(B); const two = () => p.evaluate(() => { const b = document.querySelector('#two-tabs'), r = b && b.getBoundingClientRect(); return { t: DP.state.team, v: document.querySelector('#main input[type=search]').value, say: b ? b.innerText.replace(/\s+/g, ' ') : '', on: !!b && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }), name = (t) => p.evaluate((t) => DP.U.teamName(t), t);
+  let s = await two(); ok(s.t === 'ROO' && s.v === 'mcd' && s.on && s.say.includes('switched to ' + await name(B)) && s.say.includes('still about ' + await name('ROO')), 'once: two tabs: the other one says it, and keeps what was typed', s);
+  await p.click('#two-tabs [data-tt=stay]'); s = await two(); ok(s.t === 'ROO' && !s.say && s.v === 'mcd', 'once: two tabs: left alone', s); await pick('ROO'); await pick(B); s = await two(); ok(s.on, 'once: two tabs: the next switch says it again', s);
+  await p.click('#two-tabs [data-tt=go]'); await idle(); s = await two(); ok(s.t === B && !s.say, 'once: two tabs: goes along', s); await pick('ROO'); ok((await two()).on, 'once: two tabs: and back'); await pick(B); ok(!(await two()).say, 'once: two tabs: the same team again, nothing to say'); await q.close();
 };
 
 (async () => {
