@@ -1790,6 +1790,32 @@
     h += '<div class="small faint aur-foot"><button type="button" class="linkbtn" data-hist="' + esc(L.id) + '" title="Every bid on him, in order">' + plural(L.n, 'bid') + '</button>' + (hid ? '<button type="button" class="linkbtn" data-unhide="' + esc(L.pid) + '">Stop hiding him</button>' : '') + htdTag(p, me) + '</div>';
     return h + '</div>';
   }
+  // ---- a number box that has something in it (a clock, a price, a budget): the first tap takes hold of all of it, so what's
+  // typed replaces it, and the next tap puts the cursor where it lands. (A tester typed 5 into "2" and set the clock to 25
+  // minutes; 5 over 4.0 made a sale of $4.05M.) One place for every box on the auction's pages and in their windows.
+  // A page that redraws itself gives the focus back without a tap: that never selects, or half a number would be typed over
+  var numB = { el: null, k: '', used: 0, tap: 0, out: 0 };   // used: 1 tapped once, 2 typed in or tapped again
+  function isNum(x) { return !!x && x.matches && x.matches('input[inputmode="decimal"], input[type="number"]') && !x.readOnly && /^#\/auction-/.test(location.hash); }
+  function numAll(x) { if (document.activeElement !== x || !x.value) return; try { if (x.type === 'text') x.setSelectionRange(0, x.value.length); else x.select(); } catch (e) { /* a box that can't: as before */ } }
+  function numKey(x) { return x.id || x.dataset.keep || (x.form ? x.form.id + '/' + x.name : ''); }
+  document.addEventListener('pointerdown', function () { numB.tap = Date.now(); }, true);
+  document.addEventListener('focusin', function (e) {
+    var x = e.target; if (!isNum(x)) return;
+    var by = Date.now() - numB.tap < 1000, k = numKey(x); numB.tap = 0;
+    var again = !by && k && numB.k === k && (!numB.out || Date.now() - numB.out < 300);   // (drawn again under the cursor)
+    numB.el = x; numB.k = k; numB.out = 0; if (!again) numB.used = 0; if (by) numAll(x);
+  });
+  document.addEventListener('focusout', function (e) { if (e.target === numB.el) numB.out = Date.now(); });
+  document.addEventListener('input', function (e) { if (e.target === numB.el) numB.used = 2; }, true);
+  document.addEventListener('click', function (e) {
+    var x = e.target; if (!isNum(x)) return; numB.tap = 0;
+    if (numB.el !== x) { numB.el = x; numB.k = numKey(x); numB.used = 0; }
+    var part = x.type === 'text' && x.selectionStart !== x.selectionEnd;   // (dragged over a part of it)
+    if (numB.used || (part && x.selectionEnd - x.selectionStart < x.value.length)) { numB.used = 2; return; }
+    numB.used = 1; numAll(x); setTimeout(function () { if (numB.el === x && numB.used === 1) numAll(x); }, 60);   // (an iPhone puts the cursor after the tap)
+  });
+  // (a second tap, or a key, before that: the cursor stays where it was put)
+  ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target === numB.el && numB.used) numB.used = 2; }, true); });
   // ---- the big buttons, for a phone in one hand while the auction runs: one player at a time, with his price, who leads,
   // the seconds and one large button at the thumb. The choice is kept on this device. Its buttons are the cards' own
   // (data-quick, data-bidm), so every limit, question and refusal is the same

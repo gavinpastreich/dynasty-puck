@@ -3535,6 +3535,15 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
   A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
 
+## Auction: number boxes and the practice's own pause (2026-12-24)
+- **Number boxes** (`numB` in pages-auctionroom.js): on every `#/auction-` page and in its windows, the first tap in an `inputmode="decimal"` or
+  `type="number"` box selects what is in it, the next one places the cursor. A focus that comes from a redraw (`DP.keepFocus`) never selects: the
+  next digit would replace a half-typed number. New boxes get this by having one of the two attributes.
+- **Away in a practice auction** (`practiceAway`): `P.seen` is the last moment the page was in sight. Hidden for 4 s, or a gap of 15 s on opening and
+  30 s between two ticks (a computer that slept, not a slow phone), pauses it **as of `P.seen`** (`cm.pause` with that time, then `P.paused.away`), so no clock and no bot has moved. The
+  engine takes any time for an action and never sorts its log: always use the later of `P.seen` and the last log entry.
+- The practice's own numbers bring no warnings (`P.n0`, `cautHtml`), and no page of it names a file or a folder: `auction_practice_browser_check.js`.
+
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
   taken out on either side counts, and the order, an opening bid and the switch are the one's that changed them. Without `was` the list replaces the old one, as before.
