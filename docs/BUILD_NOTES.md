@@ -5492,6 +5492,10 @@ Tests: `check_auction_core.js` ("fewer nominations, same second"), a rule after 
 
 **A sale reopened "anyway"** (auction 1500143): the room takes `force` when he would cost his team more than it has now, the referee refused. No page sends it, only a move made by hand can; the referee allows it now.
 
+**Three players up per team, and teams with a full roster** (2026-12-24, the owner's answers): `A.defaults().nomPerTeam` is 3 (the practice room keeps 2: its clocks are two minutes). A team whose contracts alone fill its roster can't nominate or bid until it
+has a spot, as before; new is that it is told before the auction opens (`stuck()`/`fullIn()` in pages-auctionroom.js, "Who could go?" = `AU.spotHtml` in pages-auctionplan.js: dead cap only, nothing of what a player is worth), and so is the commissioner. A nomination without
+a bid would have needed a lot nobody leads, through the whole engine, for nothing: five full teams make it 5.4 days instead of 5.2 (the last three setups in `check_auction_mocks.js`). As the rosters stand on December 24 no team would be full, not even if it kept every call.
+
 ## The menu your way (2026-12-24, staging)
 
 The owner: "customizable sidebars for people … if they want to remove something they can as well. Anything that they may remove can just end up in a sidebar that mentions that it's there."

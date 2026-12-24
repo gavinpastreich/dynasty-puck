@@ -23,7 +23,7 @@ row in AUCTION_DECISIONS.md.
 | **The day before the auction** | You | **Bring in HQ's changes** (trades, drops, picks up to last night). It shows what changes before you agree. If the cap number changed, tick "Use HQ's caps too". | Commissioner |
 | | You | Go down the "Before you start" list. | Commissioner |
 | **July or August: the auction** (you set the date) | You | Start it. From here on, fix a team or a player by hand: HQ's changes no longer come in. | Commissioner |
-| | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks, 60 players take at least 4½ days: plan for a week or more. ⚖️ 1 to 10 | Room; Market |
+| | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks and 3 players up per team it takes five or six days: plan for a week. ⚖️ 1 to 10 | Room; Market |
 | **To end it** | You | Press **Last players**: nobody new goes up, and with the last one sold the auction is over. Or set a time for it there ("no new players after 10:00 PM"), and it happens by itself. (Everybody full, or nobody nominating any more, and no one up: **End the auction**.) | Commissioner |
 | | You | **Make the 2027-28 sheet**: read what the check says, then download it. It's the whole new contract sheet, ready for the site. Keep it safe, and make it again if a trade or drop follows. ⚖️ 13, 14 | Results, "2027-28 contract sheet" |
 | | You | **Keep this auction**, on Results too: download the record and upload it to [`raw/auctions/`](../raw/auctions) on GitHub. The auction then has a page on the site for good. Only then switch the server off. | AUCTION_ROOM.md, "Results" |

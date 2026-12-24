@@ -52,7 +52,7 @@
       sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' },   // clocks stop 12:00-8:00 AM Eastern
       sleepBids: true,             // bids still taken overnight (the clock waits for morning)
       nomMode: 'tokens',           // 'tokens' (slow auction) or 'turns' (live night)
-      nomPerTeam: 2,               // tokens: nominations each team holds at the start
+      nomPerTeam: 3,               // tokens: nominations each team holds at the start
       tokenTo: 'nominator',        // tokens: a closed lot gives one back to its 'nominator' or its 'winner'
       maxLots: 0,                  // most players up at once (0 = no limit)
       nomSecs: 0,                  // turns: time to nominate before the turn passes (0 = no limit)

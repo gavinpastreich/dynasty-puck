@@ -864,7 +864,7 @@ function mkCalls(o) {
   eq(c({ nomMode: 'turns', nomSecs: 60, openSecs: 60, extSecs: 15, maxLots: 1 }), [], 'cautions: none for one player at a time on a live evening');
   ok(/no time limit/.test(c({ nomMode: 'turns', nomSecs: 0, openSecs: 60, extSecs: 15, maxLots: 1 }).join()), 'cautions: turns with no time limit');
   ok(/60 players would take at least 90 days/.test(c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join()), 'cautions: one at a time on a day-long clock: ' + c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join());
-  ok(/28/.test(c({ openSecs: 180, extSecs: 45 }).join()), 'cautions: 28 players at once on a clock of minutes');
+  ok(/42/.test(c({ openSecs: 180, extSecs: 45 }).join()), 'cautions: 42 players at once on a clock of minutes');
   ok(/up for 45 min.*leaves only 12 sec.*right unit/.test(c({ openSecs: 2700, extSecs: 12, maxLots: 4, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } }).join()), 'cautions: minutes typed for seconds: ' + c({ openSecs: 2700, extSecs: 12, maxLots: 4 }).join());
   ok(/middle of the night/.test(c({ sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }).join()), 'cautions: a day-long clock with no overnight pause');
 })();
@@ -955,6 +955,22 @@ function mkCalls(o) {
   must(set(3, 2), 'per team: 3 now'); eq(S.tok, { A: 1, B: 3, C: 3 }, 'per team: one more each'); ok(/each team has 1 more to use now/.test(S.log[S.log.length - 1].x), 'per team: the history says so: ' + S.log[S.log.length - 1].x);
   must(go(S, T0 + 3 * M, 'A', { type: 'nominate', pid: 'p3', amt: 100 }), 'per team: A puts a third up'); must(set(1, 4), 'per team: 1 now'); eq(S.tok, { A: 0, B: 1, C: 1 }, 'per team: two fewer each, never under 0');
   ok(A.audit(S).length === 0, 'per team: sums');
+})();
+
+// a team that goes in with a full roster: it can't put up or bid on anyone, holds nobody up, and its nominations work once it has a spot
+(function () {
+  eq([A.defaults().nomPerTeam, A.defaults().openSecs], [3, 86400], 'the defaults: 3 players up per team, 24 hours each (as the league does it)');
+  [['tokens', 0], ['tokens', -2], ['turns', 0]].forEach(([mode, sp]) => {
+    const L = 'full (' + mode + ', ' + sp + ' spots): ', S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 3, settings: { nomMode: mode, nomPerTeam: 3, nomSecs: 60, openSecs: 3600, extSecs: 1800 } });
+    must(go(S, T0, null, { type: 'cm.team', team: 'A', spots: sp, force: true }, 1), L + 'set before the start'); must(go(S, T0, null, { type: 'cm.start' }, 1), L + 'it doesn\'t stop the start');
+    if (mode === 'turns') { eq(S.order[S.turn.i], 'B', L + 'its turn is skipped'); } else eq(S.tok.A, 3, L + 'its three nominations wait');
+    no(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), L + 'nominating', mode === 'turns' ? /turn|No open roster spots left/ : /No open roster spots left/);
+    must(go(S, T0 + 2, 'B', { type: 'nominate', pid: 'p2', amt: 100 }), L + 'the others go on'); no(go(S, T0 + 3, 'A', { type: 'bid', lot: 'L1', amt: 110 }), L + 'bidding', /no open roster spots left/i);
+    eq([A.capInfo(S, 'A', 'p2').why, A.capFor(S, 'A', 'p2'), A.capFor(S, 'C', 'p2')], ['spots', 0, 1800], L + 'the others can bid as much as ever');
+    must(go(S, T0 + 4, null, { type: 'cm.team', team: 'A', spots: 1 }, 1), L + 'the commissioner opens a spot');
+    if (mode === 'tokens') must(go(S, T0 + 5, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), L + 'then it puts one up at once'); else must(go(S, T0 + 5, 'A', { type: 'bid', lot: 'L1', amt: 110 }), L + 'then it bids at once');
+    eq(A.audit(S), [], L + 'the sums');
+  });
 })();
 
 // nominations to the winner can all end up with a team that's full: with nobody up the auction would stop for good
@@ -1393,7 +1409,7 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(go(S, T0, 'A', { type: 'queue', on: 'late', items: [{ pid: 'p1' }] }), 'late queue: set'); must(cm(T0, { type: 'cm.start' }), 'late queue: start');
   must(cm(T0 + 1e3, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: the league goes to tokens');
   ok(/only if my turn runs out/.test(S.log[S.log.length - 1].x), 'late queue: the history says what that does to such a queue');
-  A.tick(S, T0 + H); eq([S.lots.length, S.tok.A, A.queue(S, 'A').items.length], [0, 2, 1], 'late queue: nobody is put up, no nomination is spent, and the list is kept');
+  A.tick(S, T0 + H); eq([S.lots.length, S.tok.A, A.queue(S, 'A').items.length], [0, 3, 1], 'late queue: nobody is put up, no nomination is spent, and the list is kept');
   must(cm(T0 + H, { type: 'cm.settings', patch: { nomMode: 'turns' } }), 'late queue: back to turns'); A.tick(S, T0 + H + 61e3);
   eq(S.lots.map((l) => l.nomBy + ':' + l.pid), ['A:p1'], 'late queue: works again as it was set');
   must(go(S, T0 + 2 * H, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'late queue: B too'); must(cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: tokens');

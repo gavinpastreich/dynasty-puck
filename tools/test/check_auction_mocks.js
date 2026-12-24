@@ -29,7 +29,7 @@ const ET = 'America/New_York';
 const off = { on: false, from: 0, to: 480, tz: ET }, night = { on: true, from: 0, to: 480, tz: ET };
 const live = (o) => Object.assign({ sleep: off, nomMode: 'turns', openSecs: 120, extSecs: 30, nomSecs: 60 }, o);
 const SETUPS = [
-  { row: 'The defaults: 24-hour clock, a bid leaves at least 12, stopped overnight, 2 up per team', set: {} },
+  { row: 'The defaults: 24-hour clock, a bid leaves at least 12, stopped overnight, 3 up per team', set: {} },
   { row: '12-hour clock, a bid leaves at least 6', set: { openSecs: 12 * HOUR, extSecs: 6 * HOUR } },
   { row: '24-hour clock, a bid leaves at least 4', set: { extSecs: 4 * HOUR } },
   { row: 'The defaults, clocks never stop', set: { sleep: off } },
@@ -37,7 +37,7 @@ const SETUPS = [
   { row: '24-hour clock, a bid adds 2 hours (24 at most)', set: { extMode: 'add', extSecs: 2 * HOUR, extMax: 24 * HOUR } },
   { row: '12-hour clock, a bid adds 30 minutes (no limit)', set: { openSecs: 12 * HOUR, extMode: 'add', extSecs: HOUR / 2 } },
   { row: 'The defaults, 1 up per team', set: { nomPerTeam: 1 } },
-  { row: 'The defaults, 3 up per team', set: { nomPerTeam: 3 } },
+  { row: 'The defaults, 2 up per team', set: { nomPerTeam: 2 } },
   { row: 'The defaults, 5 up per team', set: { nomPerTeam: 5 } },
   { name: 'nominations go to the winner', set: { tokenTo: 'winner' } },
   { row: 'The defaults, at most 14 up in all', set: { maxLots: 14 } },
@@ -64,7 +64,11 @@ const SETUPS = [
   { name: 'the clocks go back an hour in the middle', set: { openSecs: 12 * HOUR, extSecs: 6 * HOUR }, start: 'fall' },
   { name: 'the clocks go forward an hour in the middle, nights of 11 PM to 7:30 AM, adding time', set: { sleep: { on: true, from: 1380, to: 450, tz: ET }, extMode: 'add', extSecs: HOUR, extMax: 12 * HOUR }, start: 'spring' },
   { name: 'every unowned player in the pool, Pacific nights', set: { sleep: { on: true, from: 60, to: 420, tz: 'America/Los_Angeles' }, openSecs: 8 * HOUR, extSecs: 2 * HOUR }, all: 1 },
-  { name: 'queues for everyone, a full board', set: { maxLots: 5, openSecs: 4 * HOUR, extSecs: HOUR, nomPerTeam: 4 }, queues: 1 }
+  { name: 'queues for everyone, a full board', set: { maxLots: 5, openSecs: 4 * HOUR, extSecs: HOUR, nomPerTeam: 4 }, queues: 1 },
+  // full: teams with no open spot, or two players over the limit, when it opens; room: the hour each lets somebody go (one spot, then a second)
+  { row: 'The defaults, 5 teams full all the way through', set: {}, full: 5 },
+  { row: 'The defaults, 5 teams full at the start, each with 2 spots by the second or third day', set: {}, full: 5, room: 30, queues: 0.6 },
+  { name: 'by turns, 5 teams full at the start', set: { nomMode: 'turns', nomSecs: 2 * HOUR, maxLots: 10, openSecs: 12 * HOUR, extSecs: 3 * HOUR }, full: 5, room: 20, queues: 0.8 }
 ];
 SETUPS.forEach((s, i) => { s.i = i + 1; s.name = s.name || s.row; });
 
@@ -114,6 +118,8 @@ function run(cfg, seed, opt) {
   const sunday = (m, n) => { const d = new Date(Date.UTC(year, m, 1)); return Date.UTC(year, m, 1 + ((7 - d.getUTCDay()) % 7) + 7 * (n - 1)); };
   const t0 = cfg.start === 'fall' ? sunday(10, 1) - 2 * DAY + 16 * H : cfg.start === 'spring' ? sunday(2, 2) - 2 * DAY + 17 * H : sunday(6, 2) + 2 * DAY + 16 * H;
   Object.assign(doc.settings, cfg.set);
+  const fullT = cfg.full ? doc.teams.slice().sort((x, y) => X.u01('full' + seed + x.t) - X.u01('full' + seed + y.t)).slice(0, cfg.full) : [];
+  fullT.forEach((x, i) => { x.spots = i % 2 ? -2 : 0; });
   let S = A.create(doc, t0 - 5 * DAY);
   const base = JSON.stringify(S), recs = [], sent = [], teams = S.teams.map((x) => x.t), mark = {};   // mark: teams the commissioner put past a rule on purpose
   let now = t0 - 5 * DAY, ticksDue = 0, moves = 0, refused = 0, badOk = 0, ext = 0, cmDid = {}, cmNo = 0;
@@ -225,6 +231,8 @@ function run(cfg, seed, opt) {
   teams.forEach((t) => { later0[t] = (books(S, t, null).later || []).slice(); if (cfg.queues && bots.B[t].queue && cfg.never) bots.B[t].q = 1; });
   const unit = cfg.live ? 1000 : H, nextAt = {}; teams.forEach((t, i) => { nextAt[t] = bots.next(t, t0 + i); });
   let cmAt = cfg.fix ? t0 + cfg.fix * unit * 2 : Infinity, todo = [], steps = 0, restarts = 2, quietFrom = 0;
+  // a full team lets somebody go on Fantrax: the commissioner gives it the spot, a day later another
+  if (cfg.room) fullT.forEach((x, i) => { [1, 2].forEach((n) => { todo.push({ at: t0 + (cfg.room + i * 2 + (n - 1) * 24) * H, a: { type: 'cm.team', team: x.t, spots: n } }); }); });
 
   // ---- the commissioner: one correction at a time, on something picked at random
   function correct(at) {

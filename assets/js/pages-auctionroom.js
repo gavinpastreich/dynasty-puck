@@ -790,7 +790,7 @@
     var s = opts.from || hqSetup({ all: opts.all }), S0 = s.settings; delete s.lastAt;
     S0.name = 'Practice auction';
     S0.openSecs = opts.openSecs || 120; S0.extSecs = opts.extSecs || 30; S0.sleep.on = false;
-    if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = 2;
+    if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = 2;   // (two each, not the slow auction's three: 28 clocks of two minutes are plenty to watch)
     s.id = 'practice-' + Date.now().toString(36);
     var P = A.create(s, Date.now()), t0 = myTeam || s.teams[0].t;
     if (opts.calls && A.callsOpen(P).some(function (c) { return c.t === t0; })) {
@@ -1246,13 +1246,15 @@
   // the rules say "this team" (the commissioner bids for teams too); to the team itself that's "you"
   function toYou(t) { return myTime(t).replace('Time is up on this player', 'Too late: his time ran out before your bid got there').replace('the most this team can bid', 'the most you can bid').replace('what this team can bid', 'what you can bid').replace('counting the players it leads', 'counting the players you lead').replace('(it has ', '(you have ').replace(' left and keeps ', ' left and keep ').replace(/\bits (\d+ other|other open spot)/g, 'your $1')
     .replace('in case it\'s outbid on a hometown player it leads', 'in case you\'re outbid on a hometown player you lead').replace(/\(it is (\S+) over its cap already/, '(you\'re $1 over your cap already'); }
-  // why a team can't put up or bid on anyone going in: over the cap, or over the roster limit ('' if it can)
+  // why a team can't put up or bid on anyone going in: no open spot, or over the cap ('' if it can)
   function stuck(x) {
-    var set = AU.v.settings;
-    if (x.spotsLeft < 0) return plural(-x.spotsLeft, 'player') + ' over the roster limit';
-    if (x.money < 0) return fm(-x.money) + ' over ' + (A.capsOn(AU.state()) ? 'the ' + set.firstSeason + ' cap' : 'its budget');
-    return x.spotsLeft > 0 && x.money < set.minBid ? 'only ' + fm(x.money) + ' of ' + (A.capsOn(AU.state()) ? 'cap space' : 'budget') + ', under the ' + fm(set.minBid) + ' minimum bid' : '';
+    var set = AU.v.settings, o = [];
+    if (x.spotsLeft < 0) o.push(plural(-x.spotsLeft, 'player') + ' over the roster limit'); else if (fullIn(x)) o.push('at the roster limit, with no open spot');
+    if (x.money < 0) o.push(fm(-x.money) + ' over ' + (A.capsOn(AU.state()) ? 'the ' + set.firstSeason + ' cap' : 'its budget'));
+    return o.length ? o.join(' and ') : x.spotsLeft > 0 && x.money < set.minBid ? 'only ' + fm(x.money) + ' of ' + (A.capsOn(AU.state()) ? 'cap space' : 'budget') + ', under the ' + fm(set.minBid) + ' minimum bid' : '';
   }
+  // no spot even before it has won or leads anybody: its contracts for the season fill the roster (not a team that bought itself full)
+  function fullIn(x) { return x.spots < 1 && x.spotsLeft < 1; }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   // a bid far over HQ's estimate (a typo like 55 for 5.5) asks first; years and pay are in the question. '' when it's fine
   function farOver(pid, amt) {
@@ -1525,9 +1527,10 @@
         var todo = v.calls.filter(function (c) { return c.t === me.t && c.pick == null; }), shutC = set.callsWho === 'cm' || (set.callsBy && now >= set.callsBy);
         if (todo.length && !shutC && location.hash.indexOf('#/auction-calls') !== 0) h += '<div class="callout warn">' + ui.icon('pen') + ' <b>' + todo.length + ' contract call' + (todo.length === 1 ? '' : 's') + ' to make</b>' + (set.callsBy ? ' by ' + esc(clock(set.callsBy)) : ' before the auction opens') + ': ' + todo.slice(0, 4).map(function (c) { return esc(c.n); }).join(', ') + (todo.length > 4 ? ' and ' + (todo.length - 4) + ' more' : '') + '. <a href="#/auction-calls">Keep or let go</a></div>';
       }
-      var st = T(me.t), sw = v.status === 'done' || (v.status === 'live' && !(st.money < 0 || st.spotsLeft < 0)) ? '' : stuck(st);
+      var st = T(me.t), sw = v.status === 'done' || (v.status === 'live' && !(st.money < 0 || st.spotsLeft < 0 || fullIn(st))) ? '' : stuck(st);
       if (sw) h += '<div class="callout bad"><b>' + (v.status === 'setup' ? 'As it stands you won\'t be able to bid on anyone' : 'You can\'t bid or nominate') + ':</b> you\'re ' + esc(sw.replace(/^only/, 'left with only').replace('its budget', 'your budget')) + '. ' +
-        (v.status === 'setup' ? (v.calls && v.calls.some(function (c) { return c.t === me.t; }) ? '<a href="#/auction-calls">Let someone go or pick a cheaper term</a>, or make' : 'Make') + ' room with a trade or a drop before the auction opens.' : 'Ask the commissioner: a contract call or your cap sheet can still be changed.') + '</div>';
+        (v.status === 'setup' ? (v.calls && v.calls.some(function (c) { return c.t === me.t; }) ? '<a href="#/auction-calls">Let someone go or pick a cheaper term</a>, or make' : 'Make') + ' room with a trade or a drop before the auction opens.' : fullIn(st) ? 'Once somebody is off your roster (a trade or a drop), the commissioner opens the spot here.' + (set.nomMode === 'tokens' ? ' Your nominations wait for you.' : ' Until then your turn is skipped.') : 'Ask the commissioner: a contract call or your cap sheet can still be changed.') +
+        (fullIn(st) && AU.spotHtml ? ' <button type="button" class="btn sm" data-spot="' + esc(me.t) + '">Who could go?</button>' : '') + '</div>';
       // calls the team never made: said once the calls are closed, until it's been read
       var nc = v.calls ? v.calls.filter(function (c) { return c.t === me.t && (c.by === 'd' || (v.status === 'setup' && c.pick == null && shutCalls(v, now))); }) : [];
       if (nc.length && v.status !== 'done' && !U.store.get('aur_nocall_' + v.id + '_' + me.t + v.status, false)) h += narrow() && v.status === 'live' && !/^#\/auction-calls/.test(location.hash) ? '<div class="callout warn aur-1l"><span><b>' + plural(nc.length, 'contract call') + ' you didn\'t make.</b> <a href="#/auction-calls">See them</a></span> <button type="button" class="btn sm" data-nocall="' + esc(v.id + '_' + me.t + v.status) + '">Got it</button></div>' : '<div class="callout warn"><b>' + plural(nc.length, 'contract call') + ' you didn\'t make' + (v.status === 'setup' ? ' in time' : '') + ':</b> ' + nc.map(function (c) { var y = c.pick != null ? c.pick : set.callsDef === 'pool' ? 0 : c.proj; return esc(c.n) + ' (' + (y > 0 ? 'kept, ' + years(y) : 'let go, into the pool') + ')'; }).join(', ') +
@@ -2755,7 +2758,7 @@
   function startNow(b, then) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
     var no = v.teams.map(function (x) { var w = stuck(x); return w ? x.name + ': ' + w : ''; }).filter(Boolean);
-    sure('Open the auction now? Nominations and bidding start immediately.' + (v.lastAt && v.lastAt.at > AU.now() ? ' Last players ' + atTxt(v.lastAt.at) + ': nobody new goes up after that.' : '') + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b).then(function (r) { if (r.ok && then) then(); }); });
+    sure('Open the auction now? Nominations and bidding start immediately.' + (v.lastAt && v.lastAt.at > AU.now() ? ' Last players ' + atTxt(v.lastAt.at) + ': nobody new goes up after that.' : '') + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a trade, a drop), or ' + (no.length === 1 ? 'it stays' : 'they stay') + ' out until you do. Nobody else has to wait for ' + (no.length === 1 ? 'it' : 'them') + '.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b).then(function (r) { if (r.ok && then) then(); }); });
   }
   AU.startNow = startNow;
   // the clocks on their own, from the Auction card: what changes most while it runs
@@ -3245,7 +3248,7 @@
     if (k === 'slow' || k === 'live' || k === 'test') {   // a starting point for each kind of auction; nothing is saved until the form is
       var put = function (n, x, u) { f.elements[n].value = x; if (u) f.elements[n + 'U'].value = u; }, lv = k === 'live', tst = k === 'test';
       put('openH', lv ? 60 : tst ? 3 : 24, lv ? 's' : tst ? 'm' : 'h'); put('extH', lv ? 15 : tst ? 45 : 12, lv || tst ? 's' : 'h'); f.elements.extMode.value = 'least'; put('extMax', '', 'h');
-      f.elements.sleepOn.checked = !lv && !tst; f.elements.nomMode.value = lv ? 'turns' : 'tokens'; put('maxLots', lv ? 1 : tst ? 8 : 0); put('nomPerTeam', tst ? 1 : 2); put('nomT', lv ? 2 : 0, 'm'); extFields(f);
+      f.elements.sleepOn.checked = !lv && !tst; f.elements.nomMode.value = lv ? 'turns' : 'tokens'; put('maxLots', lv ? 1 : tst ? 8 : 0); put('nomPerTeam', tst ? 1 : A.defaults().nomPerTeam); put('nomT', lv ? 2 : 0, 'm'); extFields(f);
       var fl = U.qs('.aur-filled', f); if (fl && !b.dataset.quiet) { fl.hidden = false; fl.innerHTML = '<b>Filled in below: ' + esc(b.textContent) + '.</b> Nothing changes until you press <b>' + (f.id === 'aur-set' ? 'Save settings' : 'Create the auction') + '</b>, at the bottom.'; }
       if (!b.dataset.quiet) U.toast((lv ? 'A live night: one player at a time, 60 seconds, at least 15 left after a bid, teams nominate in turn' : tst ? 'A quick test: 8 players up at once, 3 minutes each, at least 45 seconds left after a bid' : 'A slow auction: 24 hours a player, at least 12 left after a bid, clocks stop overnight') + '. Change anything, then save', 6000);
       return true;
@@ -3766,7 +3769,7 @@
     }
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
-  AU.h = { api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, nameKey: nameKey, inM: inM, left: left, setTxt: setTxt, when: when, clock: clock, atTxt: atTxt, clockS: clockS, years: years, clk: clk, live: live, paint: paint, paintRows: paintRows, act: act, shut: shut, pauseWhy: pauseWhy, annHtml: annHtml, quickBid: quickBid, shutTxt: shutTxt, stuck: stuck,
+  AU.h = { api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, nameKey: nameKey, inM: inM, left: left, setTxt: setTxt, when: when, clock: clock, atTxt: atTxt, clockS: clockS, years: years, clk: clk, live: live, paint: paint, paintRows: paintRows, act: act, shut: shut, pauseWhy: pauseWhy, annHtml: annHtml, quickBid: quickBid, shutTxt: shutTxt, stuck: stuck, fullIn: fullIn,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, sure: sure, poolByValue: poolByValue, matches: matches, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before

@@ -71,7 +71,7 @@ The quick guide has what they need. This is how each thing works, for when someb
 5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Tap
    **Let go** or the years; change it until the calls close. Cap space and open spots follow at once, and a player let go is in the pool (you keep his hometown discount if you have it).
    Calls tried on the Offseason Planner show as suggestions and are sent only when you tap. One nobody makes follows HQ's projection. If your calls leave you over the
-   cap or the roster limit, you can't bid until you make room, and the page says so in red.
+   cap, or without an open spot, you can't bid until you make room, and every page says so in red. **Full roster?** See "A team with a full roster" below.
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet. How much
@@ -137,11 +137,25 @@ On by default in the setup form. The **Contract calls** page is where they're ma
 
 The kept contracts are on **Results**, with a copy for the contract sheet.
 
+### A team with a full roster
+
+A team whose contracts for the new season already fill its roster (or go over the limit) when the auction opens. Players in the minors at $0 don't count. The league hasn't
+settled what such a team may do; this is how the room does it until it does:
+
+- **It can't nominate or bid until it has an open spot**, because here a nomination is a bid too: whoever puts a player up leads, and gets him if nobody else bids.
+- **It holds nobody up.** Its nominations wait and work the moment a spot opens; by turns it is skipped. In 20 mock auctions with five such teams it took 5.4 days instead of 5.2.
+- **It is told before the auction opens**, in red on every page of the room, with how many players have to go. **Who could go?** next to it lists what is free (a contract call let go,
+  a trade for picks) and then its other contracts, the least dead cap first, each with the cap space a drop frees and the dead cap it leaves, season by season.
+- **The commissioner sees it too**: "Before you start" names such teams (tap one for the same list), the reminder for the group does, and Start asks first.
+- **Other teams** see 0 open spots and "can bid $0" on Market and Teams & cap; its cap space isn't counted in the money left in the league.
+- **In the middle of the auction** the commissioner opens the spot: after a trade with **Enter a trade**, after a drop by hand (Commissioner → Teams: the **Cap sheet** with the dead cap,
+  one more open spot, and the player under **Player pool**). To let a team win first and make room later, give it the open spot early.
+
 ### Before you start: the checklist, and HQ's newer rosters
 
 The Commissioner page lists what's left before the start: teams that haven't signed in yet (and which have no alerts on for when the room is
-closed), with **Copy a reminder for the group**: when it opens, the sign-in link, who hasn't signed in and whose contract calls are still to make. Then calls not made, teams over the cap or the roster limit (they
-can't bid on anyone, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
+closed), with **Copy a reminder for the group**: when it opens, the sign-in link, who hasn't signed in and whose contract calls are still to make. Then calls not made, teams over the cap or without an open spot (they
+can't nominate or bid, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
 own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
