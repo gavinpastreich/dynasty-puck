@@ -124,8 +124,8 @@
   // one piece: drawn again only when something in it is another than before (the clocks run by themselves)
   function paint(l, body, w, h, e) {
     var K = PIECES[l.p], c = R.c; if (!K) return; if (K.box) return bidBox(c, l, body, e);
-    var html = K.draw(c, l, w, h), key = html.replace(/(data-end="\d+">)[^<]*/g, '$1'); if (e.html === key) return; e.html = key; var bot = l.p === 'p' ? U.qs('[data-chat]', body) : null, end = !bot || bot.scrollHeight - bot.scrollTop - bot.clientHeight < 40;
-    R.repaint(body, html); if (l.p === 'b' && h) shrink(body); if (l.p === 'p' && end && (bot = U.qs('[data-chat]', body))) bot.scrollTop = bot.scrollHeight;
+    var html = K.draw(c, l, w, h), key = html.replace(/(data-end="\d+">)[^<]*/g, '$1'); if (e.html === key) return; e.html = key; var bot = l.p === 'p' ? U.qs('[data-talk]', body) : null, end = !bot || bot.scrollHeight - bot.scrollTop - bot.clientHeight < 40;
+    R.repaint(body, html); if (l.p === 'b' && h) shrink(body); if (l.p === 'p' && end && (bot = U.qs('[data-talk]', body))) bot.scrollTop = bot.scrollHeight;
   }
   // the big card is planned for our font; a wider one (it hasn't come yet, or the device has another) gets a little less zoom
   function shrink(body) {

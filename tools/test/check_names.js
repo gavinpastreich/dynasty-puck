@@ -66,5 +66,14 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
   code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => new Set([...s.matchAll(/['"`}]([.#][a-z][\w-]*)\{[a-z-]+:/g)].map((m) => m[1])).forEach((c) => { own1++; if (has1.has(c)) fail(f + '  ' + c + ' is in the page\'s own <style> and in assets/app.css: give one of them another name'); }));
   if (has1.size < 1000 || own1 < 50) fail('app.css or the pages\' own styles could not be read');
 }
+// A tap that the whole document listens for goes by a mark on the button (data-…). The same mark written by another file sets it off as well: on
+// 2026-12-24 "your turn" in the auction room (data-turn) also turned over a player's card that wasn't there. Marks used from several files on purpose:
+{
+  const SHARED = ['data-myteam', 'data-act', 'data-pid', 'data-remind', 'data-spot', 'data-report', 'data-flowbtn', 'data-watch', 'data-cmp', 'data-wrong', 'data-tip', 'data-words'], live = code.filter(([f]) => !APP.test(f)); let marks = 0;
+  live.forEach(([f, s]) => { for (const m of s.matchAll(/document\.addEventListener\('(?:click|change|input|pointerdown|keydown|submit)', function \(\w*\) \{([\s\S]*?)\n {2}\}/g)) new Set([...m[1].matchAll(/(?:closest|matches)\('\[(data-[\w-]+)\]'\)/g)].map((x) => x[1])).forEach((d) => {
+    marks++; if (!SHARED.includes(d)) live.filter(([g, t]) => g !== f && new RegExp('[ \'"]' + d + '(?:=|")').test(t)).forEach(([g]) => fail(g + '  writes ' + d + ', which ' + f + ' listens for on the whole page: give it another name'));
+  }); });
+  if (marks < 12) fail('the marks the document listens for could not be read');
+}
 console.log(bad ? '❌ ' + bad + ' names or statements to fix (' + n + ' files read)' : '✅ ' + n + ' files: every name they use exists, ' + used + ' uses of DP, U, E and ui among them');
 process.exit(bad ? 1 : 0);

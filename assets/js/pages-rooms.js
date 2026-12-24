@@ -194,8 +194,8 @@
   var down = 0; window.addEventListener('pointerup', function () { down = 0; }, true); window.addEventListener('pointercancel', function () { down = 0; }, true);
   function paint() {
     seen = X.S.v; var r = X.room; if (r.paint) { r.paint(c); clocks(); if (sheet) sheetNow(); return; }
-    var talk = U.qs('[data-chat]', box), end = !talk || !talk.clientHeight || talk.scrollHeight - talk.scrollTop - talk.clientHeight < 40;   // (the newest message in sight, unless somebody is reading further up)
-    repaint(box, r.draw(c), function (scr) { if (end && (talk = U.qs('[data-chat]', box))) talk.scrollTop = talk.scrollHeight; if (r.after) r.after(box, c, scr); });
+    var talk = U.qs('[data-talk]', box), end = !talk || !talk.clientHeight || talk.scrollHeight - talk.scrollTop - talk.clientHeight < 40;   // (the newest message in sight, unless somebody is reading further up)
+    repaint(box, r.draw(c), function (scr) { if (end && (talk = U.qs('[data-talk]', box))) talk.scrollTop = talk.scrollHeight; if (r.after) r.after(box, c, scr); });
     clocks(); if (sheet) sheetNow();
   }
   // other HTML in an element: what somebody typed, where they scrolled and what the keyboard is on stay
@@ -213,7 +213,7 @@
     var n = now(); U.qsa('[data-end]', box).concat(sheet ? U.qsa('[data-end]', sheet.el) : []).forEach(function (e) { var ms = +e.getAttribute('data-end') - n, t = c.left(ms); if (e.textContent !== t) e.textContent = t; e.classList.toggle('hot', ms < X.S.settings.openSecs * 1000 / (X.kind === 'slow' ? 24 : 6)); });
     U.qsa('[data-pct]', box).forEach(function (e) { e.style.width = Math.max(0, Math.min(100, (+e.getAttribute('data-pct') - n) / (X.S.settings.openSecs * 10))) + '%'; });
     if (X.room.tick) X.room.tick(box, c);
-    var tk = U.qs('[data-chat]', box), q = tk && tk.clientHeight ? tk.getBoundingClientRect() : null; if (q && q.top < window.innerHeight - 40 && q.bottom > 90 && !document.hidden) X.read = n;
+    var tk = U.qs('[data-talk]', box), q = tk && tk.clientHeight ? tk.getBoundingClientRect() : null; if (q && q.top < window.innerHeight - 40 && q.bottom > 90 && !document.hidden) X.read = n;
     var k = c.unread(); U.qsa('[data-unread]', box).forEach(function (e) { var t = k ? k + ' new' : ''; if (e.textContent !== t) e.textContent = t; });
   }
 

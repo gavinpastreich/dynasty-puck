@@ -261,10 +261,10 @@
     var T = three(p, S), late = !!(DP.partDue && DP.partDue('more')), l = p.n.length;   // (his height and career lines come a second after the first page)
     return '<div class="tcd" data-tcd="' + esc(p.id) + '" style="' + B.club(p) + '"><div class="tcd-in"><div class="tcd-f"><div class="tcd-w"><span class="tcd-c">' + esc(clubName(p)) + '</span><span class="tcd-p">' + esc(p.fd ? 'F/D' : p.pos) + '</span>' + DP.headshot(p, 224) + '</div><div class="tcd-n">' + nameTwo(p, l > 19 ? 'l' : '') + '</div>' +
       dl(T[1], 'tcd-3') + '<p class="tcd-r">' + esc(T[0]) + '</p><p class="tcd-r"><b>' + esc(rank(p)) + '</b> in dynasty value</p></div><div class="tcd-b"' + (late ? ' data-late="1"' : '') + ' inert>' + (late ? '' : back(p)) + '</div></div></div>' +
-      '<button type="button" class="btn tcd-go" data-turn="1">' + ui.icon('swap') + '<span>Turn over</span></button>';
+      '<button type="button" class="btn tcd-go" data-flip="1">' + ui.icon('swap') + '<span>Turn over</span></button>';
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-turn]'); if (!b) return;
+    var b = e.target.closest && e.target.closest('[data-flip]'); if (!b) return;
     var T = b.previousElementSibling, k = U.qs('.tcd-b', T);
     var turn = function () {
       if (k.dataset.late) { k.innerHTML = back(DP.E.byId[T.dataset.tcd]); delete k.dataset.late; }
