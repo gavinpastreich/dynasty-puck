@@ -6,7 +6,6 @@
 
   function lastYear(p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i; }
   var KIND = { elcUp: 'ELC up', rfaInit: 'RFA (auction formula)', rfa: 'RFA (post-ELC)' };
-  DP.KIND = KIND;
   // the league's price lists in a sentence: "2y $2.5M, 3y $4M", "1.5x (2-4 yrs) or 1.75x (5-6 yrs)"
   function menuText(sep) { var M = DP.E.RULES.elcMenu; return Object.keys(M).map(function (n) { return n + 'y ' + U.usd(M[n]); }).join(sep); }
   function premText() {
