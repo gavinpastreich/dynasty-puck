@@ -221,6 +221,18 @@ const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
     ok(keeps({ abc: 0.09, ab: 0.06, ac: 0.06, bc: 0.06, a: 0.03, b: 0.03, c: 0.03 }) === 'nobody', 'call-ups: washes don\'t add up to a reason');
   } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 }
+if (lw !== null) { // the quick look at a free agent (no place for him in any lineup tried) never hides one who would help, also when a call-up was left out
+  const miss = []; let n = 0;
+  E.teams.forEach((t) => {
+    const o = E.opponent(t, lw); if (!o) return;
+    const oa = E.setLineupIds(o), B = E.teamWeek(E.rosters[o], lw, oa ? { only: oa, injuries: true } : { injuries: true }), val = (A) => E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2)), T0 = E.toSet(t, lw, B, val, []);
+    E.P.filter((p) => !p.gm && p.r && !E.injuredOut(p, lw) && E.games(p, lw).N).map((p) => [p, E.weeklyValue(p, lw)]).sort((a, b) => b[1] - a[1]).slice(0, 40).forEach(([p]) => {
+      n++; if (E.toSet(t, lw, B, val, [], p, T0) !== T0) return;
+      const F = E.toSet(t, lw, B, val, [], p), d = luIds(F.tuned).includes(p.id) ? F.eTuned - T0.eTuned : 0; if (d > 1e-6) miss.push(t + ' ' + p.n + ' +' + d.toFixed(3));
+    });
+  });
+  ok(!miss.length, 'the lineup to set: ' + n + ' free agents, none passed over who would add something ' + miss.slice(0, 6).join(', '));
+}
 if (lw !== null) { // one floor for every page: the numbers behind it, on made-up rosters (nothing to move but drops, then a player who can go to IR)
   const t = E.teams.find((x) => E.rosters[x].some((p) => p.fs === 'M' && p.r)), ros = E.rosters[t], was = ros.map((p) => [p.fs, p.inj, p.ct]), up = ros.filter((p) => p.fs === 'M').slice(0, 2).map((p) => p.id);
   try {

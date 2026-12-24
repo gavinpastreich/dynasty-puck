@@ -1937,6 +1937,7 @@
       var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; saw({}, base); (punt || []).forEach(function (k) { w[k] = 0; });
       for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); saw(m, cur); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
       var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val, fa && fa.id), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
+      if (L !== A) saw(w, L);   // (a call-up was left out: whoever starts instead can be easier to beat)
       if (set && eSet > T.eTuned) {
         mark++; set.lu.F.concat(set.lu.D, set.lu.G).forEach(function (x) { MARK[numOf(x.p)] = mark; });   // who has a place (taken)
         var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
