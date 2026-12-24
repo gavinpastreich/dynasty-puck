@@ -179,8 +179,8 @@ ok(B.career_games({}) == (0, 0), "a page with no season lines")
 # what a listing says
 ok([B._inj_out(x) for x in ("IR", "LTIR", "out", "Injured", "OUT - knee", "DTD", "Without", "", None)] == [True] * 5 + [False] * 4, "out: IR, LTIR, OUT, Injured")
 ok([B._inj_dtd(x) for x in ("DTD", "Day-to-Day", "Game-time decision", "IR", "", None)] == [True] * 3 + [False] * 3, "day-to-day")
-ok([B._inj_group(x) for x in (["IR", "", "Season"], ["IR", "", " Week-to-week "], ["ltir", "", "In camp"], ["OUT", "", None], ["DTD", "", ""], ["", "", ""], None, ["IR", "", "Season", "", True], ["IR", "", "Months", "", False])]
-   == ["Season", "Week-to-week", "IR (no estimate)", "OUT (no estimate)", "DTD (no estimate)", None, None, None, "Months"], "which return curve a listing gets; a contract holdout none")
+ok([B._inj_group(x) for x in (["IR", "", "Season"], ["IR", "", " Week-to-week "], ["ltir", "", "In camp"], ["OUT", "", None], ["DTD", "", ""], ["", "", ""], [None, "", ""], None, ["IR", "", "Season", "", True], ["IR", "", "Months", "", False])]
+   == ["Season", "Week-to-week", "IR (no estimate)", "OUT (no estimate)", "DTD (no estimate)", None, None, None, None, "Months"], "which return curve a listing gets; a contract holdout none")
 ok([B._missed_in([1, 1, 0.5, 0.25], x) for x in (-1, 0, 2, 3, 4, 6, 2.6)] == [0, 0, 2, 2.5, 2.75, 3.25, 2.5], "games missed out of the next n: the curve, then its last value")
 
 # worked out by hand on Oct 19, two weeks done (weights 1 and 0.5, the preseason share counts as 2 games, tonight's lineup as 1):

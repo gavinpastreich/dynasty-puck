@@ -705,6 +705,8 @@ Scoreboard + weekly history (2026-11-09):
   Fantrax's public API returns the locked lineup of any period (`getTeamRosters&period=N`), so a week = Active slots
   x NHL date-range stats. Pt-D counts points from players in D slots. Checked against the Fantrax standings after
   6 weeks: 26 of 1,260 team-category decisions differ (near-ties in estimated Cor).
+- 2026-12-24: a week (or a day of it) is only counted when every NHL report came with something in it (`all_reports()`). An empty hits or goalie report
+  used to make a week without hits, and three days after the week ended that would have stayed. The last count stays, not final, until the report is there.
 - A week whose locked lineups can't be read (Fantrax has refused requests without an API key since Dec 16, 2026):
   `scoreboard()` scores it with each team's last locked lineup the snapshot kept (`last_lineups()`, the snapshot's
   `current.active`) and flags score.json `est: {period, fetched}`. The Live Scoreboard says so at the top, Home's

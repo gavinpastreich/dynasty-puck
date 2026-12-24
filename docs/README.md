@@ -1,0 +1,37 @@
+# Which document is for what
+
+**Short on time?** Read page one of [WORK_SUMMARY.pdf](WORK_SUMMARY.pdf). It says what is new, what waits for your answer, and links to the rest.
+
+## To send to somebody
+
+| For whom | What | When |
+| --- | --- | --- |
+| The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, ten minutes to try it, the rule questions to tick | Now, once you have gone through it yourself |
+| The whole league | [Dynasty-Puck-HQ-Guide.pdf](../assets/Dynasty-Puck-HQ-Guide.pdf): the site, by what a manager wants to do | The day the new version is live |
+| The group chat, that day | [NEW_SITE_FOR_THE_CHAT.png](NEW_SITE_FOR_THE_CHAT.png), one picture, and [NEW_SITE_IN_40_SECONDS.mp4](NEW_SITE_IN_40_SECONDS.mp4), a short film | The day the new version is live |
+| Everybody in a test night | [TEST_NIGHT_FOR_THE_CHAT.png](TEST_NIGHT_FOR_THE_CHAT.png), [AUCTION_IN_40_SECONDS.mp4](AUCTION_IN_40_SECONDS.mp4), [AUCTION_QUICK_GUIDE.pdf](AUCTION_QUICK_GUIDE.pdf) | With the invitation |
+
+## For you to decide
+
+| Decision | Where | By when |
+| --- | --- | --- |
+| Does the new site go live? | [STAGING_REVIEW.md](STAGING_REVIEW.md) (what was kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side) | December 29 for a start on the 30th; any later day works too |
+| Six changes to the models | [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf), one line each | With the new site |
+| The auction's rules | [AUCTION_DECISIONS.md](AUCTION_DECISIONS.md); most are the commissioner's to answer in the PDF above | April 2027 |
+
+## When it is time
+
+| When | What |
+| --- | --- |
+| A normal week, a new season, something looks wrong | [COMMISSIONER.md](COMMISSIONER.md) |
+| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |
+| An evening to try the auction with people | [AUCTION_TEST_NIGHT.md](AUCTION_TEST_NIGHT.md) |
+| Summer 2027, from April to the first day of the new season | [AUCTION_SUMMER.md](AUCTION_SUMMER.md) |
+| How any part of the auction room works, and where to run it | [AUCTION_ROOM.md](AUCTION_ROOM.md) |
+| You want something new | [IDEAS.md](IDEAS.md) |
+
+## Not for reading, kept for the work
+
+[BUILD_NOTES.md](BUILD_NOTES.md) (how everything is built and tested), [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md), [OVERNIGHT_PLAN.md](OVERNIGHT_PLAN.md) and
+[NEXT_TIME.md](NEXT_TIME.md) (where the work stands), [REBUILD_PLAN.md](REBUILD_PLAN.md) (the first plan, September 2026), [APP_GOING_LIVE.md](APP_GOING_LIVE.md) (the hidden fantasy
+app), [MM_PICKS_CHECK.md](MM_PICKS_CHECK.md) (one team's picks, traced by hand) and `wip/`.
