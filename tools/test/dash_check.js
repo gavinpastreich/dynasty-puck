@@ -23,6 +23,13 @@ const foot = (P) => P.evaluate(() => document.querySelector('.dz-foot').textCont
 
   // ---- as it comes
   let c = await cards(P); const all = c.slice(); ok(eq(c, NORMAL.filter((k) => c.includes(k))) && ['needs', 'week', 'tiles', 'board', 'activity'].every((k) => c.includes(k)), 'the Dashboard as it comes', c); ok(await foot(P) === 'Arrange this page' && !(await kept(P)), 'one small link at its foot, nothing kept');
+  // ---- "Best pickup" comes after the first look, its place kept: what DP.pickupData names, or no line when nobody helps enough
+  for (const t of ['SPG', 'M.M', 'BULLIES', 'ROO']) {
+    const r = await P.evaluate((t) => { DP.setTeam(t); if (location.hash !== '#/home') location.hash = '#/home'; const l = document.querySelector('[data-pick]'), s = document.querySelector('#home-score'); return { at: l && !l.hidden ? l.innerText.trim() : null, y: s ? s.getBoundingClientRect().height : 0 }; }, t); await K.settle(P); await P.waitForTimeout(300);
+    const x = await P.evaluate(() => { const E = DP.E, me = DP.state.team, wi = E.lockWeek(), l = document.querySelector('[data-pick]'), due = wi !== null && E.opponent(me, wi) && !DP.early(0), k = due ? DP.pickupData(me, wi, 40).good[0] : null, w = k && k.gain >= 0.15 && k.net >= E.WASH ? k.p.n : null, s = document.querySelector('#home-score'); return { due: !!due, w, t: l && !l.hidden ? l.innerText.trim() : null, ul: l && !l.hidden ? !l.parentNode.hidden : true, y: s ? s.getBoundingClientRect().height : 0, s: s ? s.innerText : '' }; });
+    ok(x.due === (r.at !== null) && (x.w ? !!x.t && x.t.includes(': ' + x.w + ' (') && !/…/.test(x.t) && x.ul : x.t === null), t + ': the best pickup is filled in, or its line is gone', [r, x]);
+    ok(!/50% to win.*to win/.test(x.s) && (!r.y || Math.abs(x.y - r.y) < 30), t + ': the score line keeps the odds\' place', [r, x]);
+  }
   const week0 = await P.evaluate(() => document.querySelector('.hero.yw').innerText.replace(/\s+/g, ' ')), hist = await P.evaluate(() => history.length);
   await P.focus('[data-dz=in]'); await P.keyboard.press('Enter'); let r = await P.evaluate(() => ({ h: location.hash, y: scrollY, f: document.activeElement.dataset.dz, t: document.querySelector('.dz-top').textContent, n: document.querySelectorAll('.needs').length, inert: [...document.querySelectorAll('.dz-c')].every((x) => x.inert), clip: Math.max(...[...document.querySelectorAll('.dz > li')].map((x) => x.offsetHeight)) }));
   ok(r.h === '#/home?arrange=1' && r.y === 0 && r.f === 'out' && /always stays first/.test(r.t) && !r.n && r.inert && r.clip < 200, 'arranging: at the top, on Done, says what stays first, the cards cut short', r);

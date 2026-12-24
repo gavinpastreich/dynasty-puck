@@ -22,7 +22,7 @@
     // Start / Sit: the changes from the lineup as set in Fantrax (what to change there), as on the Team Hub; with no
     // lineup set, from the best lineup against the league. (Compared with the best-vs-league lineup it could say "start
     // X, sit Y" while the Team Hub said the opposite about the same near-tie. HQ usability test)
-    var ti = ids(T.tuned.lu), bi = ids(T.base.lu), ref = bi;
+    var best = DP.weekLu(me, wi), eBest = kept(E.matchupProbs(best, B), punt), ti = ids(T.tuned.lu), bi = ids(best.lu), ref = bi;   // best: the page's own lineup (its odds at the top)
     if (mySet) { ref = {}; E.rosters[me].forEach(function (p) { if (mySet[p.id]) ref[p.id] = p; }); }
     var start = Object.keys(ti).filter(function (k) { return !ref[k]; }).map(function (k) { return ti[k]; });
     var sit = Object.keys(ref).filter(function (k) { return !ti[k]; }).map(function (k) { return ref[k]; });
@@ -31,12 +31,12 @@
     // their lineup as set can leave good players out (benched, back from injury): the odds if they put their best one
     // in, and who that starts. With only "as set", this page read 74% while the sim said 60% (third HQ usability test)
     var oChk = oppSet ? DP.lineupChk(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
-    var X = { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, punt: punt, eSet: A ? kept(E.matchupProbs(A, B), punt) : null,
+    var X = { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, T: T, eBest: eBest, same: Object.keys(ti).sort().join() === Object.keys(bi).sort().join(), P: P, a: a, b: b, start: start, sit: sit, set: A, punt: punt, eSet: A ? kept(E.matchupProbs(A, B), punt) : null,
       gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
     // the win chances are 3,000 simulated weeks each: worked out when asked for, so the page can show the lineup first
     later(X, 'odds', function () { return DP.weekSim(me, opp, T.tuned, B, wi + 1); });
     later(X, 'best', function () { return DP.bestOdds ? DP.bestOdds(wi, me) : null; });
-    later(X, 'oddsFix', function () { return oFix.length ? DP.weekSim(me, opp, T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), wi + 1) : null; });
+    later(X, 'oddsFix', function () { return oFix.length ? DP.weekSim(me, opp, T.tuned, DP.weekLu(opp, wi), wi + 1) : null; });
     return X;
   };
 
@@ -52,24 +52,24 @@
   // read as two answers to one question. Worked out when it's opened (DP.scoutOdds): thousands of simulated weeks
   DP.scoutMore = function (X) { return X.oFix.length || X.T.eTuned - X.T.eBase > 0.005 ? '<details class="small mu-more"><summary>The chance with other lineups</summary><div></div></details>' : ''; };
   DP.scoutOdds = function (X) {
-    var them = esc(U.teamName(X.opp)), li = [], same = X.T.eTuned - X.T.eBase <= 0.005, mine = X.me === DP.state.team, who = mine ? 'your' : esc(U.poss(U.teamName(X.me))), set = esc(mine ? U.oppSetText() : U.oppSetText().replace('their', U.poss(U.teamName(X.opp))));
+    var them = esc(U.teamName(X.opp)), li = [], same = X.same || Math.abs(X.T.eTuned - X.eBest) <= 0.005, mine = X.me === DP.state.team, who = mine ? 'your' : esc(U.poss(U.teamName(X.me))), set = esc(mine ? U.oppSetText() : U.oppSetText().replace('their', U.poss(U.teamName(X.opp))));
     var tuned = same ? who + ' best lineup' : who + ' lineup tuned for ' + them + ' (below)', full = X.oddsFix || X.odds;
     if (!same && (X.oddsFix || !X.oFix.length)) li.push('<li><b>' + U.odds(full.win) + '</b> with ' + tuned + '</li>');
     if (X.oddsFix) li.push('<li><b>' + U.odds(X.odds.win) + '</b> with ' + (same ? tuned : 'that lineup') + ' against ' + set + ', which leaves out ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' and ' + (X.oFix.length - 3) + ' more' : '') + '</li>');
     return li.length ? '<ul class="list-plain small mu-alt">' + li.join('') + '</ul>' : '';
   };
   DP.scoutLineup = function (X) {
-    var E = DP.E, opp = X.opp, wi = X.wi, mine = X.me === DP.state.team, gain = X.T.eTuned - X.T.eBase, n1 = function (v) { return '<b>' + U.fmt(v, 1) + '</b>'; };
+    var E = DP.E, opp = X.opp, wi = X.wi, mine = X.me === DP.state.team, gain = X.T.eTuned - X.eBest, n1 = function (v) { return '<b>' + U.fmt(v, 1) + '</b>'; };
     var nm = function (p) { return '<li>' + ui.pcell(p, { pos: 1 }) + ' <span class="faint small">' + (E.games(p, wi).N || 0) + 'G</span></li>'; };
     var hurt = E.rosters[opp].filter(function (p) { return p.fs === 'A' && E.injuredOut(p, wi); });
     var h = '<h2>Lineup to beat ' + esc(U.teamName(opp)) + '</h2><div class="hint">The close categories count most here, and the ones ' + (mine ? 'you' : 'they') + '\'ll win or lose by a mile hardly at all. Injured players are left out. Lineups lock ' + esc(DP.lockText(wi).replace(/^locks /, '')) + '.</div>';
     if (DP.mycats) h += DP.mycats.line(X.me, { say: 'This lineup leaves them out; the odds count all ' + E.NC + '.' });
-    h += '<p class="small">Against ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + ' it is worth ' + n1(X.T.eTuned) + ' of ' + (X.punt.length ? 'the ' + (E.NC - X.punt.length) + ' categories you keep' : E.NC + ' categories') + (gain > 0.005 ? ', ' + n1(X.T.eBase) + ' with the best lineup against the whole league' : '') + (X.eSet === null ? '' : U.fmt(X.eSet, 1) === U.fmt(X.T.eTuned, 1) ? ', about the same as the one set in Fantrax now' : ' and ' + n1(X.eSet) + ' with the one set in Fantrax now') + '.</p>';
+    h += '<p class="small">Against ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + ' it is worth ' + n1(X.T.eTuned) + ' of ' + (X.punt.length ? 'the ' + (E.NC - X.punt.length) + ' categories you keep' : E.NC + ' categories') + (gain > 0.005 ? ', ' + n1(X.eBest) + (X.punt.length ? ' with the best lineup for all ' + E.NC : ' with the best lineup against the whole league') : '') + (X.eSet === null ? '' : U.fmt(X.eSet, 1) === U.fmt(X.T.eTuned, 1) ? ', about the same as the one set in Fantrax now' : ' and ' + n1(X.eSet) + ' with the one set in Fantrax now') + '.</p>';
     // changes that add up to a wash are no reason to touch the lineup, as in the lineup check (unless a starter can't play)
     if (X.start.length && X.eSet !== null && X.T.eTuned - X.eSet < E.WASH && !X.sit.some(function (p) { return E.injuredOut(p, wi) || !E.games(p, wi).N; })) h += '<div class="callout good">✓ The lineup set in Fantrax is as good: the changes below would be a wash (under ' + E.WASH + ' expected categories).</div>';
     if (X.start.length) h += '<p class="u-mbs small muted">' + (X.set ? 'Changes from the lineup set in Fantrax.' : 'No lineup set in Fantrax yet: changes from the best lineup against the league.') + (mine && X.punt.length ? ' The Team Hub\'s lineup check counts all ' + E.NC + ' categories, so it can prefer other players.' : '') + '</p><div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + X.start.map(nm).join('') + '</ul></div>' + (X.sit.length ? '<div><h3 class="small">Sit</h3><ul class="list-plain">' + X.sit.map(nm).join('') + '</ul></div>' : '') + '</div>';
     else h += '<div class="callout good">' + '✓ ' + (X.set ? 'No change to the lineup set in Fantrax gets more than a wash (' + E.WASH + ' expected categories) against this team.' : 'The best lineup against the league is also the best against this team.') + '</div>';
-    if (mine && DP.tryLu) h += '<p class="u-mts"><a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: gain > 0.005 || Object.keys(ids(X.T.tuned.lu)).sort().join() !== Object.keys(ids(E.baseline[X.me][wi].lu)).sort().join() ? 'beat' : 'best', vs: X.oppSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try your own changes to it</a></p>';
+    if (mine && DP.tryLu) h += '<p class="u-mts"><a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: X.same ? 'best' : 'beat', vs: X.oppSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try your own changes to it</a></p>';
     if (DP.minorsNote && DP.minorsNote(X.start)) h += '<p class="small warn">' + DP.minorsNote(X.start) + '</p>';
     var R = DP.lineupRoom(X.me, wi, Object.keys(ids(X.T.tuned.lu)), []);
     if (R.over && R.up.length) h += '<p class="small warn">That makes ' + R.n + ' players on Active + Bench, and ' + R.lim + ' is the most: ' + (R.over > 1 ? R.over + ' have' : 'one has') + ' to go. The <a href="' + U.hash('team', X.me, { view: 'week' }) + '">Team Hub</a> has the cheapest ways.</p>';

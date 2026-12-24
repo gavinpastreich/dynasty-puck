@@ -1,5 +1,6 @@
 // node tools/test/auction_soak.js   (needs Playwright; PORT=8836 by default; SOAK_SECS=20 for each new lot's clock;
 //   SOAK_CPU=4 slows the first phone's CPU that many times; SEED picks the bots' tastes; SOAK_LIMIT_MIN=25 caps the run;
+//   SOAK_STALE=1 plants a phone that shows an old list of sales: "every auction shown" must then fail;
 //   SOAK_SLOW=1 plants a room that does twice the work at each change: "no browser stuck for long" must then fail)
 // A whole auction, start to finish, at full size: the commissioner sets it up in a browser from HQ's real data (every
 // unowned player in the pool, each team's real cap space and open spots), then 14 bot managers nominate and bid
@@ -11,7 +12,7 @@
 // hometown discounts), every browser agrees with the server, the results export matches, and replaying the records
 // rebuilds the same auction (--verify).
 'use strict';
-const onAsk = require('./ask_kit'), WK = require('./work_kit');
+const onAsk = require('./ask_kit'), WK = require('./work_kit'), VK = require('./view_kit');
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -71,11 +72,14 @@ async function call(method, p, tok, body) {
   const key = /SETUP KEY: (\S+)/.exec(out)[1];
   const browser = await chromium.launch();
   const errs = [];
+  // every auction a browser or a bot's stream puts together from the parts it has, held against the whole one at the same number (view_kit.js)
+  const LG = VK.ledger(), LB = VK.ledger(), readers = [];
   const mk = async (name, vp) => {
     const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 } });
     const pg = await ctx.newPage();
     pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|assets\.nhle|ERR_CONNECTION_REFUSED|net::ERR/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    await VK.watch(pg, (tag, h) => LG.seen('browser ' + name, (name === 'commish' ? 'commissioner' : name) + ' ' + tag, h), !!process.env.SOAK_STALE && name !== 'commish');
     if (process.env.SOAK_SLOW) await pg.route('**/pages-auctionroom.js*', async (q) => {
       const x = await q.fetch(), was = await x.text(), put = (s, a, b) => { if (!s.includes(a)) throw new Error('SOAK_SLOW: no place for it in the room (' + a + ')'); return s.replace(a, b); };
       let b = put(was, 'draw(); last = Date.now(); cost = last - t0;', 'draw(); var t9 = performance.now(); while (performance.now() - t9 < t9 - T9) {} last = Date.now(); cost = last - t0;');
@@ -140,6 +144,10 @@ async function call(method, p, tok, body) {
     bots[x.t] = { tok: lg.token, f: 0.75 + rnd() * 0.5, worth: {}, moves: 0, refused: 0 };
   }
   ok(Object.values(bots).every((b) => b.tok), '14 bot managers signed in through the API');
+  // each bot's team is read twice, whole and with the parts it has left out; so is the commissioner's page. One more reader is planted wrong
+  const reads = (t, tok) => { const w = VK.follow({ url: URL0, tok, on: (g, x) => { LG.whole(t + ' ' + g, x); if (t === teams[0].t) LB.whole(t + ' ' + g, x); } }), p = VK.follow({ url: URL0, tok, parts: 1, on: (g, x) => LG.seen('stream ' + t, t + ' ' + g, x) }); readers.push({ t, w, p }); };
+  teams.forEach((x) => reads(x.t, bots[x.t].tok)); reads('commissioner', CM);
+  const planted = VK.follow({ url: URL0, tok: bots[teams[0].t].tok, parts: 1, A: VK.staleCore(), on: (g, x) => LB.seen('planted', teams[0].t + ' ' + g, x) });
   const worth = (t, p) => {
     const b = bots[t];
     if (b.worth[p.id] == null) b.worth[p.id] = Math.max(100, Math.round(Math.max(100, p.v) * b.f * Math.exp(0.3 * gauss()) / 10) * 10);
@@ -224,10 +232,10 @@ async function call(method, p, tok, body) {
       paused = false;
     }
     // the busiest stretch: about twenty players up, and half the auction in the history. How long the rooms' pieces of work take
-    if (restarted && !traceT) { await browser.startTracing(null, { categories: WK.CATS }); traceT = Date.now(); }
+    if (restarted && !traceT) { await browser.startTracing(null, { categories: WK.CATS }); traceT = Date.now(); for (const r of rooms) await r[1].evaluate(() => { window.__saw = 0; }); }   // (the comparing isn't the room's work)
     if (traceT && !work) {
       if (Date.now() - unitT > 3500) { unitT = Date.now(); for (const r of rooms) await WK.unit(r[1], r[0]); }
-      if (Date.now() - traceT > 40000) work = WK.pieces(await browser.stopTracing());
+      if (Date.now() - traceT > 40000) { work = WK.pieces(await browser.stopTracing()); for (const r of rooms) await r[1].evaluate(() => { window.__saw = 1; }); }
     }
     // the end: nothing up and nobody able to put anyone up for 10 s
     const canNom = v.teams.some((x) => (v.tok[x.t] || 0) >= 1 && x.spotsLeft >= 1 && x.maxNow >= v.settings.minBid);
@@ -270,6 +278,14 @@ async function call(method, p, tok, body) {
   ok(bv.every((x) => x.v === fin.v && x.done === fin.done.length && x.status === 'done'), `all four browsers show the server's final auction (${bv.map((x) => x.v).join('/')} vs ${fin.v})`);
   bv.forEach((x, i) => console.log(`  browser ${i ? teams[[0, 5, 9][i - 1]].t + (i === 1 ? ' (phone, CPU at 1/' + CPU + ')' : i === 2 ? ' (phone)' : '') : 'commissioner'}: history ${x.log}, JS heap ${x.heap} MB, ${x.nodes} elements, ${x.long} long tasks (longest ${x.longMax} ms, ${x.long200} over 200 ms)`));
   ok(bv.every((x) => x.heap < 150), `browser memory stays small (largest heap ${Math.max(...bv.map((x) => x.heap))} MB)`);
+  await Promise.all(readers.map((r) => Promise.all([r.w.stop(), r.p.stop()])).concat(planted.stop())); const lg = LG.sum(), lb = LB.sum(), br = {}, kb = (n) => (n / 1024).toFixed(1), one = readers[0], add = (k, f) => readers.reduce((n, r) => n + r[k].n[f], 0);
+  for (const p of pages) { const n = await p.evaluate(() => window.__parts); Object.keys(n).forEach((k) => { br[k] = (br[k] || 0) + n[k]; }); }
+  const per = Object.keys(lg.who).filter((k) => /^browser/.test(k)).map((k) => k.slice(8) + ' ' + lg.who[k]).join(', ');
+  console.log(`  auctions put together from parts: ${add('p', 'put')} on the streams of 14 teams and the commissioner, ${br.put} in the browsers (whole ones ${br.whole}); held against the whole one at the same number: ${lg.same} the same, ${lg.wrong} not, ${lg.alone} with none to compare (in the browsers: ${per}). Parts found missing: ${add('p', 'miss') + br.miss}`);
+  console.log(`  sent to one phone: ${kb(one.p.n.bytes / one.p.n.msgs)} KB a change, ${(one.p.n.bytes / 1048576).toFixed(1)} MB for the ${one.p.n.msgs} changes; whole it was ${kb(one.w.n.bytes / one.w.n.msgs)} KB and ${(one.w.n.bytes / 1048576).toFixed(1)} MB`);
+  ok(!lg.wrong && lg.same > 5000 && lg.alone < lg.same / 20 && br.put > 500 && Object.keys(lg.who).length === 19, `every auction shown is the one the server means, letter for letter (${lg.same} compared${lg.wrong ? '; WRONG ' + lg.wrong + ', first ' + lg.first.join(', ') : ''})`);
+  ok(add('p', 'miss') + br.miss === 0, 'and no part was ever missing');
+  ok(lb.wrong > 20, `a reader planted with old sales is noticed (${lb.wrong} of ${lb.wrong + lb.same} wrong)`);
   const at = (o, i) => (o && o.list[i]) || 0;
   rooms.forEach(([who, , kind]) => { const o = work && work[who]; console.log(o ? `  ${who}: longest pieces of work ${[0, 2, 5, 10, 20].map((i) => at(o, i).toFixed(2)).join(' / ')} units (1st / 3rd / 6th / 11th / 21st; the 21st up to ${MOST[kind]}); a unit is ${o.ms.toFixed(1)} ms here (${o.n} times)` : `  ${who}: no work measured`); });
   ok(work && rooms.every(([who, , kind]) => work[who] && work[who].n > 4 && work[who].list.length > 50 && at(work[who], 20) <= MOST[kind] && at(work[who], 0) <= LONGEST), 'no browser stuck for long: in the busiest 40 seconds at most twenty pieces of work over the limit, none over ' + LONGEST + ' units');

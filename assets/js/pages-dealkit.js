@@ -2,7 +2,7 @@
    (Trade Finder, "Search every team"; linked from the Trade Deadline page).
    1. What each piece is worth to each side: E.useValue (roster fit x window) of my pieces leaving me and joining each
       team, and of each team's pieces leaving it and joining me. Picks count at their lens value on both sides.
-   2. Every one-for-one, two-for-one and one-for-two deal is screened by adding those up; it must be fair by market value
+   2. Every one-for-one, two-for-one and one-for-two deal is screened by adding those up; it must be fair by trade value
       (model lens and the league's own, fitted to its trades) and help both sides.
    3. All of those that leave both caps legal (DP.tradeCap, the Trade Finder's rule) are worked out exactly (E.tradeUse: pieces interact).
       Kept for the data and team: every choice on the page only picks from them, so "Anything" has whatever a narrower one has.
@@ -16,7 +16,15 @@
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
   function gap(a, b) { var m = Math.max(a, b); return m > 0 ? Math.abs(a - b) / m : 1; }
 
-  // the pieces a team could move: its best players (and prospects) by market value and its best picks
+  // get, give: players. A healthy player for nothing but injured ones (still out the week after the next lock) is even on paper and nobody says
+  // yes to it: Seth Jarvis for a hurt goalie and a hurt prospect was called "fair" (dynasty veteran, 2026-12-24). With a pick or somebody who plays, fine
+  DP.hurtOnly = function (get, give) {
+    var E = DP.E, lw = E.lockWeek(); if (lw === null || !get.length) return false;
+    var out = function (p) { return E.injuredOut(p, lw + 1); };
+    return get.every(out) && !give.every(out);
+  };
+
+  // the pieces a team could move: its best players (and prospects) by trade value and its best picks
   function pieces(t, L, LL) {
     var E = DP.E;
     var pl = E.rosters[t].filter(function (p) { return p.r || p.ct === 'MNR'; }).map(function (p) { return { k: 'p:' + p.id, kind: 'player', p: p, asset: { kind: 'player', p: p }, v: E.dvWith(p, L), vl: E.dvWith(p, LL) }; })
@@ -57,6 +65,8 @@
   };
   function pls(list) { return list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; }); }
 
+  function hurt(get, give) { return !get.some(function (a) { return a.kind === 'pick'; }) && DP.hurtOnly(pls(get), pls(give)); }
+
   // every deal of these sizes that is fair, helps both by its pieces' own worth and leaves both caps legal, worked out exactly: S.all.
   // (Only each team's best 14 used to be, before the caps were looked at: for a team short of room all of them could fail there, and
   // "Anything" said there was no deal where "Draft picks" had two. 73 to 370 deals a team, about 1 ms each)
@@ -69,6 +79,7 @@
         var vg = sum(g, 'v'), vr = sum(r, 'v'); if (gap(vg, vr) > FAIR || Math.max(vg, vr) < 1.5) return;
         if (gap(sum(g, 'vl'), sum(r, 'vl')) > FAIR_LG) return;
         if (!g.concat(r).some(function (a) { return a.kind === 'player'; })) return;
+        if (hurt(r, g) || hurt(g, r)) return;
         var m = sum(g, 'out') + sum(r, 'in'), h = sum(r, 'out'); g.forEach(function (a) { h += B.into[a.k]; });
         if (m >= DP.DEAL_MIN && h >= 0.1) all.push({ t: t, g: g, r: r });
       };
@@ -117,12 +128,18 @@
     return '<span class="muted small d-with" title="' + esc('Of the ' + o.of + ' trades on file since ' + new Date(o.from + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) + ', ' + U.teamName(t) + ' made ' + (o.all || 'none') + (o.all ? ', ' + (o.us || 'none') + ' of them with you' : '')) + '">' +
       (o.us ? o.us + ' trade' + (o.us > 1 ? 's' : '') + ' with you' : o.all ? (o.all > 1 ? o.all + ' trades, none with you' : '1 trade, not with you') : 'no trade on file') + '</span>';
   };
-  // what this league's own trades paid for a pick next to a player, as times the model's price of one: the lens fitted to them weighs picks ×4,
-  // but this season's production ×2 as well, so ×4 alone says too much (2026-12-24: 2.2 times). null with too few trades to say
-  DP.pickPremium = function () {
-    var E = DP.E, f = E.fitLeagueLens(), LL = E.tradeL(f), L = E.tradeL(E.LENS_MODEL), k = E.pickByKey && (DP.league.picks || []).filter(function (p) { return p.year > E.Y0; })[0]; if (!k || f.n < 10) return null;
+  // what this league's own trades paid, on the model's scale: L = the lens fitted to them, k = times this it reads like dynasty value (the
+  // typical owned player is worth the same at both prices), n = trades. null with too few trades to say
+  DP.ourPrices = function () {
+    var E = DP.E, f = E.fitLeagueLens(), LL = E.tradeL(f), L = E.tradeL(E.LENS_MODEL); if (f.n < 10) return null;
     var a = E.P.filter(function (p) { return p.gm && E.dvWith(p, L) >= 3; }).map(function (p) { return E.dvWith(p, LL) / E.dvWith(p, L); }).sort(function (x, y) { return x - y; }); if (a.length < 20) return null;
-    return { x: E.pickValue(k, LL) / E.pickValue(k, L) / a[a.length >> 1], n: f.n };
+    return { L: LL, k: 1 / a[a.length >> 1], n: f.n };
+  };
+  // ... and for a pick next to a player, as times the model's price of one: the lens weighs picks x4, but this season's production x2 as
+  // well, so x4 alone says too much (2026-12-24: 2.2 times)
+  DP.pickPremium = function () {
+    var E = DP.E, o = DP.ourPrices(), k = E.pickByKey && (DP.league.picks || []).filter(function (p) { return p.year > E.Y0; })[0]; if (!k || !o) return null;
+    return { x: E.pickValue(k, o.L) / E.pickValue(k, E.tradeL(E.LENS_MODEL)) * o.k, n: o.n };
   };
 
   /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | 'cat:Hit' (a category:
@@ -200,7 +217,7 @@
     // help in one category, my weakest first, by the ranks the Team Hub's weaknesses and Category Insights' "Rest of season" go by (not the ones I'm giving up)
     var rank = DP.teamSummary()[me].rank, cats = E.nextOnly() ? '' : '<optgroup label="Help in a category (your rank, rest of the season)">' + E.CATS.map(function (c, i) { return i; }).filter(function (i) { return punt.indexOf(E.CATS[i].k) < 0; }).sort(function (a, b) { return rank[b] - rank[a]; })
       .map(function (i) { return '<option value="cat:' + E.CATS[i].k + '">' + esc(catName(E.CATS[i])) + ' (' + U.ord(rank[i]) + ')</option>'; }).join('') + '</optgroup>';
-    box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by market value, fit both caps and help <b>both</b> teams for their own situation. Your team: ' + DP.tierBadge(me, 1) + '.</p>' +
+    box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by trade value, fit both caps and help <b>both</b> teams for their own situation. Your team: ' + DP.tierBadge(me, 1) + '.</p>' +
       '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + cats + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
       '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><p class="small" id="ds-cat" hidden></p><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
     if (first) { U.qs('#ds-want', box).value = first; want = U.qs('#ds-want', box).value; if (!want) U.qs('#ds-want', box).value = ''; }   // (one that isn't in the list: anything)
@@ -229,7 +246,7 @@
           '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
           '<div class="deal-n small">' + (C ? '<span title="Expected category wins in ' + esc(C.name) + ' over the weeks still to lock, with the best lineups after the deal">' + esc(C.l) + ' <b>' + ui.delta(catGain(d, cat), 1) + '</b> wins</span>' : '') + '<span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="' + (d.capMe.y ? 'Cap space in ' + DP.sy(1) + ' after the deal, with the contracts already signed for it' : 'Cap space left this season after the deal, once injured players the projection brings back return') + '">Your ' + (d.capMe.y ? DP.sy(1) + ' ' : '') + 'cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +
           capStill(d) + (sp.length ? '<p class="small muted">' + sp.map(function (x) { return x[0] + ' would have ' + x[1].n + ' on Active + Bench (' + x[1].lim + ' at most): ' + (x[1].over > 1 ? x[1].over + ' have' : 'one has') + ' to go.'; }).join(' ') + '</p>' : '') + '</div>';
-      }).join('') + '</div><p class="small muted">' + (C ? 'The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes". ' : '') + '"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. ' + (H.usual && nPk && !C && want !== 'pick' ? (nPk === D.length ? 'All' : nPk) + ' of these have a draft pick in them, as ' + H.n + ' of the league\'s ' + H.of + ' trades on file did. ' : '') + 'It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
+      }).join('') + '</div><p class="small muted">' + (C ? 'The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes". ' : '') + '"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = trade values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% by what this league\'s own trades paid. ' + (H.usual && nPk && !C && want !== 'pick' ? (nPk === D.length ? 'All' : nPk) + ' of these have a draft pick in them, as ' + H.n + ' of the league\'s ' + H.of + ' trades on file did. ' : '') + 'It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor
       if (E.nextOnly() || DP.early(0)) return;   // no odds for a deal that can't touch this season, or before its auction

@@ -344,9 +344,8 @@
     gs.forEach(function (g, i) { if (gi < 0 && (g[1] === team || g[2] === team)) gi = i; });
     if (gi < 0) return null;
     var g = gs[gi], ck = E.version + '|' + w + '|' + gi;   // kept while the data stands: the Season Grid asks for every week left
-    // a week still open: the baseline is that same best lineup with the injured benched, already worked out
-    var lu = function (t) { var b = wi >= E.openFrom() && E.baseline[t] && E.baseline[t][wi]; return b || E.teamWeek(E.rosters[t], wi, { injuries: true }); };
-    var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
+    var A = DP.weekLu(g[1], wi), B = DP.weekLu(g[2], wi), who = [A, B].map(function (X) { return X.lu.F.concat(X.lu.D, X.lu.G).map(function (x) { return x.p.id; }).join(); }).join('|');   // (a slot changed in Fantrax during the day can change the lineup)
+    var mc = BO[ck] && BO[ck].who === who ? BO[ck].mc : (BO[ck] = { who: who, mc: DP.bestWeekSim(A, B, w, gi) }).mc;
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
   DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. Free Agents, For next week, pits your lineup against the one they have set in Fantrax.';
@@ -391,9 +390,12 @@
   // a country's list is the tournament roster (W.final) or a camp / preliminary list that can still be cut (fourth HQ usability test)
   DP.wjcFinal = function (W, c) { return (W.final || []).indexOf(c) >= 0; };
   DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 && n[0].indexOf('.') < 0 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
-  DP.wjcRows = function () {
-    var W = (DP.research || {}).wjc; if (!W || W.end < DP.yr(0) + '-07') return null;   // (last season's tournament, until the new one's file is in)
-    var E = DP.E, cut = (W.born || 2007) + '-01-01', teams = {}, named = {};
+  DP.wjcOf = function () { var W = (DP.research || {}).wjc; return !W || W.end < DP.yr(0) + '-07' ? null : W; };   // (last season's tournament, until the new one's file is in: none)
+  // the lists, read once: {cut: born from this day on, teams: country -> group, row: a player's line of DP.wjcRows}
+  var lists = null;
+  function listsOf(W) {
+    if (lists && lists.W === W) return lists;
+    var teams = {}, named = {};
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
@@ -405,6 +407,11 @@
       var k = norm(p.n), nc = named[k] || null, o = nc ? null : out[k] || null, nat = nc || (o && o.c) || p.nat;
       return { p: p, r: r, nat: nat, onFile: nat !== p.nat ? p.nat : null, g: teams[nat] || null, owned: owned, nhl: nhl, named: nc, out: o };
     };
+    return (lists = { W: W, cut: (W.born || 2007) + '-01-01', teams: teams, row: row });
+  }
+  DP.wjcRows = function () {
+    var W = DP.wjcOf(); if (!W) return null;
+    var E = DP.E, X = listsOf(W), cut = X.cut, row = X.row;
     var V = DP.radarView ? DP.radarView() : null, seen = {}, rows = [];
     (V ? V.rows : []).forEach(function (r) {
       var p = r.p; if (!p.dob || p.dob < cut) return;
@@ -412,7 +419,15 @@
     });
     // young players already past prospect status (ELCs in the NHL) are eligible by age too
     E.P.forEach(function (p) { if (p.gm && !seen[p.id] && p.dob && p.dob >= cut) rows.push(row(p, null, true, true)); });
-    return { W: W, rows: rows, teams: teams };
+    return { W: W, rows: rows, teams: X.teams };
+  };
+  // one team's own of them, in the same order (its MNR players, best first, then the others), without r and nhl: those need every
+  // prospect there is valued (DP.radarView), and the first card of the Dashboard asks before the site shows anything
+  DP.wjcMine = function (team) {
+    var W = DP.wjcOf(); if (!W) return null;
+    var E = DP.E, X = listsOf(W), own = E.P.filter(function (p) { return p.gm === team && p.dob && p.dob >= X.cut; }), mnr = function (p) { return p.ct === 'MNR'; };
+    return { W: W, rows: own.filter(mnr).map(function (p) { return { p: p, v: E.stockOf(p) }; }).sort(function (a, b) { return b.v - a.v; }).map(function (x) { return x.p; })
+      .concat(own.filter(function (p) { return !mnr(p); })).map(function (p) { return X.row(p, null, true, null); }) };
   };
   // a player's line at this World Juniors: the NHL's player pages list international games as a season line of their
   // own ("WJC-20" in this season; the build reads young players' pages nightly while the tournament is on)
@@ -535,7 +550,7 @@
   // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did
   // last night (DP.wjcNews, once its file is loaded) and today's games for them
   DP.wjcTodo = function (me) {
-    var D = me ? DP.wjcRows() : null; if (!D || !(D.W.games || []).length) return null;
+    var D = me ? DP.wjcMine(me) : null; if (!D || !(D.W.games || []).length) return null;
     var W = D.W, E = DP.E, now = E.now(), st = etDate(W.games[0]), en = new Date(W.end + 'T23:59:00-07:00');
     if (st - now > 14 * 864e5) return null;
     var mine = D.rows.filter(function (r) { return r.p.gm === me && r.named; }), out = D.rows.filter(function (r) { return r.p.gm === me && r.out; });
@@ -545,7 +560,7 @@
     var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     var news = DP.wjcNews ? DP.wjcNews(me) : '';
-    if (now > en || (DP.wjcDay && (DP.wjcDay() || {}).over)) return news && now - new Date(W.end + 'T00:00:00-05:00') < 2 * 864e5 ? ['', '🌍', news, '#/wjc'] : null;
+    if (now > en || (DP.wjcOn && (DP.wjcOn() || {}).over)) return news && now - new Date(W.end + 'T00:00:00-05:00') < 2 * 864e5 ? ['', '🌍', news, '#/wjc'] : null;
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
       return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects on a roster or camp list (' + names(mine, 4) + ')' : 'none of your prospects on a roster or camp list') + outTxt, '#/wjc'];

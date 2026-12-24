@@ -54,7 +54,7 @@
 - **[7. Player values, aging, auction prices and trades](#7-player-values-aging-auction-prices-and-trades)**
   [Trade Machine counteroffer and the finder's punt lens](#trade-machine-counteroffer-and-the-finders-punt-lens-2026-11-19-and-2026-12-12) · [Market Movers and value trends](#market-movers-and-value-trends-2026-11-20) ·
   [Aging curves, comps, floors and Market Check](#aging-curves-comps-floors-and-market-check-2026-11-21) · [Future seasons: this season's missed games carry over only in part](#future-seasons-this-seasons-missed-games-carry-over-only-in-part-2026-12-12) ·
-  [Future seasons: the age curve scales part of the production](#future-seasons-the-age-curve-scales-part-of-the-production-2026-12-12) · [Goalie aging, backtested](#goalie-aging-backtested-2026-12-12) ·
+  [Future seasons: the age curve scales part of the production](#future-seasons-the-age-curve-scales-part-of-the-production-2026-12-12) · [Later seasons: one missed game is one missed game](#later-seasons-one-missed-game-is-one-missed-game-2026-12-24) · [Goalie aging, backtested](#goalie-aging-backtested-2026-12-12) ·
   [Dynasty floor and ceiling, calibrated](#dynasty-floor-and-ceiling-calibrated-2026-12-12) · [Auction prices, backtested: kept as they are](#auction-prices-backtested-2026-12-12-kept-as-they-are) ·
   [Do the dynasty values overreact?](#do-the-dynasty-values-overreact-2026-12-13) · [The trade lens on trades it hasn't seen](#the-trade-lens-on-trades-it-hasnt-seen) ·
   [How far off is an auction estimate?](#how-far-off-is-an-auction-estimate) · [Why a value moved](#why-a-value-moved-2026-12-23) · [What became of it](#what-became-of-it-2026-12-23-staging) ·
@@ -1912,6 +1912,7 @@ Market Check is put away).**
 
 ## Future seasons: this season's missed games carry over only in part (2026-12-12)
 
+**Replaced for skaters on 2026-12-24: see "Later seasons: one missed game is one missed game".** Goalies, and what is left of this season, still go by what follows.
 **Added to on 2026-12-12: see "Future seasons: the age curve scales part of the production".** What the last lines leave open is done there.
 
 - `E.projectYears` and `scenarioWar` (dynasty values, the low/high range, next season's WAR for the Offseason Planner,
@@ -1994,6 +1995,40 @@ Market Check is put away).**
   Draisaitl 17.9 -> 15.7, Kucherov 1.8 -> -1.6). E.PROSPECT_MODEL 5 -> 6 (prospects with NHL games take the larger of
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
+
+## Later seasons: one missed game is one missed game (2026-12-24)
+- **The fault.** Healthy players' dynasty values jumped when they missed a game: Jake Neighbours 7.0 -> 2.8 -> 7.4 on December 13-18 (one game missed of 35), Victor Eklund between 7.7 and 18.9 in ten days
+  (he has played every game). `E.futureWar` took his games in the six later seasons from `p.avail` and the games still projected: numbers made for the next few
+  weeks, where the last week counts most. One missed game was 5 games off each later season and 8 off his normal season, whose rest nobody filled.
+- **Test** (`tools/research/next_share.py`; `--fetch` reads the NHL's weekly reports once, 820 requests): the skaters of 2016-17 to 2024-25, cut after about 20, 36 and 55 team games, 19,182
+  player-cuts of 1,575 players. Asked for the share of the next season's games, 0 if he left the NHL; errors after the same age factor for every rule. 90% ranges over players:
+
+| Rule for the next season's games | Error (games of 82) | Squared error against the old rule |
+| --- | --- | --- |
+| Old: `p.avail` and the games still projected | 24.34 | |
+| Season to date alone | 25.62 | +10.8% (+9.1 to +12.5) |
+| Season to date + 40 team games at the preseason share | 24.50 | +1.3% (+0.2 to +2.5) |
+| **Now**: 0.2 x `p.avail` + 0.8 x that, with a floor under the preseason share | 24.00 | **-2.8% (-3.6 to -2.0)**; the rule picked on the other eight seasons: -2.8% (-3.5 to -2.2) |
+
+  Better in all nine seasons, and for the players who had missed one or two games of the last two weeks by 4.0% (1.4 to 6.5). Hurt earlier and back: level (-0.8%, -2.0 to +0.7).
+- **Newcomers.** Fantrax had 1 game for Eklund, which held him down. Skaters with under half a season of NHL in three years who scored more than a replacement (0.42 points a game F, 0.30 D) played 72% to
+  94% of the next season, the others 40% to 49%. So the preseason share is at least 0.3, and for a skater who gives more a game than a replacement at least his share of this season so far, up to 0.9.
+- **The weeks he misses** go to a replacement (IR, or the bench). His own games plus the weeks he misses whole came to 0.94 of the next season's games for everybody, however often he had played: 0.95 for
+  all has an error of 0.071, the old "normal season" 0.157. On the value of the spot (his games x his points + the weeks filled at a replacement's) the two together have 21% less squared error held out
+  (18 to 24%; 20 to 22% with the replacement a fifth better or worse). 0.95 alone: 12.5%.
+- `E.GP_NEXT`, `E.nextShare`, `E.laterGames`, `E.futureWar`. The age curve moves only his own part of the spot (`part` in `E.ageWar`): the replacement doesn't grow with a 20-year-old.
+- **What the test can't show.** Past seasons have no injury lists: a week without a game of a player who had played most of them stands for a week out hurt, so the old rule is a little worse there than with real
+  lists, and the 0.2 for the last weeks a little low if anything. Past preseason projections don't exist either: the stand-in from the three seasons before is 14 games off Fantrax's on average.
+- **Goalies unchanged.** The same mix is level for them (-0.9%, -4.1 to +2.3). With a floor of 0.3 it won 3.6% held out (1.2 to 6.1), but the old rule can't be built fairly there: it lives on the injury
+  weeks (`p.ig`), which no past season has. And no goalie's value jumped.
+- **Not changed: the games left this season** (`AV_SK`, `ros_games.py`). Eklund's 74% after 37 of 37 games looks low, but skaters without a preseason projection who had played 80% or more went on to play 81% this
+  season (91 player-cuts of 16 players; the model said 73%) and 74% in nine past ones (356 of 157; the model says 70%). A shorter memory of the preseason number (k 1) or a longer one of the weeks (0.7) won neither.
+- Effect on December 24: 25 of 622 owned players move by more than 2 (Eklund 15.0 -> 25.5, Bedard -10.9 -> -2.5, Silayev 2.3 -> 8.7, Rantanen -2.5 -> 3.1, Faber 11.2 -> 6.4), the average by -0.1. Regulars
+  who play every game lose a little (82.6 games a season were expected, now about 80). On the re-scored nights from December 13 on, jumps of more than 25% in a night (values of 5 and up): 24 before, 7 now, four
+  of them an injury, a return or a player missing from one night's data. `value_momentum.py`: no overreaction, as before (next week r +0.11, 0.06 to 0.16; a week later +0.08). Prospects not in the NHL and goalies
+  don't move; the auction's price per point of value goes from 0.151 to 0.155.
+- Tried and left out: a cap at 0.95 for the ones who never miss a game (2.0% better without the age factor, 1.4% worse with it); 0.9 for every newcomer who outscores a replacement, however few games he has played
+  (too high for those in under half the games: 0.60 against 0.46 played); no weight at all for the last weeks (level on the value, 1.2% worse on the games, some 8% worse for players back from an injury).
 
 ## Goalie aging, backtested (2026-12-12)
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
@@ -4703,8 +4738,7 @@ Tried or looked at, and left:
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
 - Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
   the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
-- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
-  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
+- The Dashboard's first draw was still one piece (about 70 ms on December 24, 0.3 s on a slow phone), most of it the World Juniors line and "Best pickup". Done the same day: "The Dashboard's first look".
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
@@ -4721,7 +4755,9 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
   with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
 - **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
 - **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
-  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  Trade Deadline, Free Agents, the finder's categories, and Category Insights and the two teams side by side unless you pick something else: `DP.catMode()`)
+  and so far. Category Insights used to open with both weighed together: a team's goals, 2nd so far and 8th from here on, were its strength there and a weakness
+  everywhere else (66 of the 210 verdicts differed in week 13). Until December 24 `teamSummary` counted all 24 weeks, the played ones
   too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)
@@ -5027,6 +5063,83 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
   "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
   resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
   top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".
+- **One price for a player on every trade page (2026-12-24, after a dynasty veteran read the site).** Trade Values opened on the prices fitted to our own trades, on a scale of
+  its own (100 = the most valuable), the Trade Machine and the Trade Finder on the site's model: Bedard was 9.7 on one page and -10.9 on the next. Now all three open on the
+  model, the number on the player's own page. Trade Values has no menu any more: `DP.ourPrices()` (pages-dealkit.js) puts the prices our trades paid on the model's scale (the
+  typical owned player worth 3 or more is the same at both), and the column "Our trades paid" shows them next to his value; `DP.pickPremium()` is the same scale for a pick
+  (2.2 times). `?lens=league` in an old link opens the page sorted by that column. Why the model and not the trades by default: each of the 28 trades left out in turn, the
+  fitted prices came closer to calling it even on 14 and were further off on 13 (17 to 11 before model change 7), and the gap of the typical trade was no smaller (0.31
+  against 0.27 of the deal). Repricing only the picks was no better (12 to 10). The Trade Machine still judges a deal by either; the names are "The site's model" and "What our
+  28 trades paid" (`DP.lenses`), and "market value" is "trade value" on these pages, because Players has a market value in dollars.
+- **League Feed: other teams' line changes of a day are one line that opens** (`DP.feedFold`), when the whole league and every kind is shown. 19 of the 25 newest lines were
+  those. The own team's and free agents' lines stay open.
+- **"What needs me today": red and orange lines first**, then the rest, each by its old order.
+- **The Trade Finder names no deal that gives a healthy player for nothing but injured ones** (`DP.hurtOnly`: every player of a side still out the week after the next lock, no pick
+  with them): even on paper, and nobody says yes to it. In all three lists. 76 of the 2,334 possible deals over the 14 teams were that, 2 of the 112 shown.
+- **The auction's rules can be read before signing in** (`#/auction-rules`): below the sign-in card, from the league's settings as they would be set up today (`AU.hqSetup`), and
+  the card says they can still change. Test: `auction_testnight_browser_check.js`.
+- **The test night's setup link opened a second time lost its "set up already" note** a moment later, on any evening Fantrax's rosters were newer than the night's data: the setup
+  form is drawn again for them (`AU.fresh`), and the note was in the old one. A commissioner who then pressed "Create" would have replaced the test. `auction_testnight_browser_check.js` failed on it.
+
+are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone. (Not any more: next section.)
+
+## A bid on a weak phone signal (2026-12-24, staging)
+
+The room sent the whole auction to every phone at every change. Measured on a recorded full-size auction (1,042 changes, 71.5 KB each): the cap sheets were 42.6 KB of it and never changed, the contract calls 15.9 KB and never
+changed, the sales 6.6 KB and changed 104 times. Now a page says which of those three it has, each by a hash of its text, and the server leaves out the ones that are the same, puts a 0 where they were and names them
+(`left`). The page works its hashes out itself, from the text it keeps, compares again before it puts a part back, and takes over nothing of an answer that doesn't fit: it asks for the whole auction. After the third time it
+only asks for whole ones until it is reloaded, and a problem report says how often it happened. The code: `A.fromServer`, `A.leave` in `assets/js/auction-core.js`; `push`, `newsFor` in the server; `HAVE` in `pages-auctionroom.js`.
+
+| | before | now |
+| --- | --- | --- |
+| a change, sent to one phone (soak check, 988 changes) | 73.1 KB | 7.6 KB |
+| that auction, sent to one phone | 70.5 MB | 7.3 MB |
+| a change is on the phone after, at 400 kbit/s (median of 25) | 1.54 s | 0.23 s |
+| at 1,000 kbit/s | 0.65 s | 0.13 s |
+| at 1,600 kbit/s | 0.44 s | 0.11 s |
+| processor time a change, phone at a quarter of its speed (40 changes) | 86 ms (±16) | 78 ms (±19): no difference to speak of |
+
+The weak signal was made by letting the stream's bytes out at that pace, plus 75 ms on the way. (Chromium's own network throttle does nothing to a stream that is already open: it gave 19 ms for 60 KB.)
+
+**A wrong number can't come of it.** `tools/test/view_kit.js` holds every auction a page takes over against the whole one at the same number, letter for letter:
+
+- `check_auction_random.js` (no browser; messages lost, doubled, held up, reconnects), `check_auction_server.js` (14 teams and the commissioner through a crash, a restore and sales taken back: 6,453 compared),
+  `auction_soak.js` (17,723, of them 2,907 in four browsers) and `auction_network_check.js` (2,200 to 2,700 on 19 phones a run, four runs, with streams held, cut, late, mute, doubled, a message swallowed and a hash spoiled): none wrong.
+- Each has to notice a planted fault, a page that keeps an old part under the new hash: the first two do it in every run, the soak check with `SOAK_STALE=1` (1,604 wrong) and the network check with `STALE=1` (1,333 wrong).
+- A page from before says nothing and is sent everything; a server from before doesn't look at what the page says and leaves nothing out. Both pairs were run for real with the version before this one, two phones each.
+- What a team may not see is taken out of its auction before anything is left out, and the hashes are of that team's own auction.
+
+**The stream still isn't compressed.** Caddy's documentation says it passes a compressed event stream on as it is written, but whether Safari and Firefox hand over each message at once couldn't be tried here (only Chromium can),
+and a bid that sits in a buffer is worse than 7 KB. The Caddyfile keeps the stream out of `encode`.
+
+Looked at and left: the players up now (2.4 KB) change with nearly every bid, so they are always sent.
+
+## The Dashboard's first look (2026-12-24, staging)
+
+What runs before the site shows anything when it is opened on the Dashboard (phone, a team chosen). A trace says it isn't the 98 script files: reading and running those is about a quarter of it with separate files and a
+sixth in the published bundle. `boot()` is the rest: `E.init` (150 ms) and drawing the page (113 ms), where two lines took half:
+
+- **The World Juniors line** valued every prospect there is (`DP.radarView`) to list one team's own, and did it even before the tournament, only to find that it hadn't begun. `DP.wjcMine(team)` values that team's players and
+  gives the same rows in the same order; `DP.wjcOn()` says whether the tournament is on without any rows.
+- **"Best pickup"** tries some sixty free agents. It comes after the first look now (`U.afterLook`: a frame, then a turn), in a place kept for it: two lines, or the last answer. When nobody helps enough the line goes.
+
+The score line under the title keeps the place of its odds too: when they came it went from one line to two on a phone, and the first card down 21 px (four of five teams tried; one of five now).
+
+| Before the first look, in turns | before | after |
+| --- | --- | --- |
+| the published bundle, 25 loads | 270 ms, 7.2 units | 240 ms, 6.6 units |
+| separate files, 30 loads (a quieter machine) | 272 ms, 8.7 units | 220 ms, 7.2 units |
+| `speed_check.js`, Dashboard, five runs | 7.3 to 7.5 | 6.0 to 6.3 |
+| `speed_check.js`, Team Hub, five runs | 6.8 to 7.1 | 5.9 to 6.4 |
+
+The text is the same, letter for letter: 14 teams, Dashboard and Team Hub, on four dates (now, in the group games, at the semifinals, after the final).
+
+**`speed_check.js` opens the site fresh three times and the lowest work counts**, for the budget as for the check. A single load of one version read 6.1 to 7.9; three read within 5% of each other, and told these two versions apart
+in every run. It prints the number when it passes too: GitHub's machine had never said what it measured. The limit is the budget times 1.3 times 1.12. 1.3: GitHub's machine read 9.6 and 10.0 for a commit (a5b53988) that takes
+7.2 to 7.6 here. 1.12: room to grow. That is 8.9 for the Dashboard (it was 9.1) and 9.2 for the Team Hub (11.1). Whether 1.3 holds is one commit's word: compare the numbers it prints there.
+
+Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
+Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.
 
 ## Less on each page: a league veteran's read (2026-12-24, staging)
 

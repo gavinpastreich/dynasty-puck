@@ -29,8 +29,8 @@ const ME = 'BHHC', L = ['PIM', 'Hit'], near = (a, b, d) => Math.abs(a - b) <= (d
 
   // the Value Chart: every column but "Worth to you" as text, and that column's first 60 numbers against the engine's own (with, and without the list)
   const chart = async () => { await go('values'); await page.waitForFunction(() => !/…/.test([...document.querySelectorAll('#v-t tbody td')].map((x) => x.textContent).join('')), null, { timeout: 60000 }); return page.evaluate(() => {
-    const E = DP.E, T = document.querySelector('#v-t table'), at = [...T.querySelectorAll('thead th')].findIndex((x) => /Worth to you/.test(x.textContent)), L = DP.lenses({}, true).league, me = DP.state.team, P = DP.mycats.on(me), top = Math.max(...E.P.filter((p) => p.gm || (p.r && p.projGP >= 20)).map((p) => E.dvWith(p, L)));
-    const v = (p, q) => Math.round((p.gm === me ? -E.useValue(me, [], [p], L, q).total : E.useValue(me, [p], [], L, q).total) / top * 1000) / 10, rows = [...T.querySelectorAll('tbody tr')];
+    const E = DP.E, T = document.querySelector('#v-t table'), at = [...T.querySelectorAll('thead th')].findIndex((x) => /Worth to you/.test(x.textContent)), L = DP.lenses({}, true).model, me = DP.state.team, P = DP.mycats.on(me);
+    const v = (p, q) => Math.round((p.gm === me ? -E.useValue(me, [], [p], L, q).total : E.useValue(me, [p], [], L, q).total) * 10) / 10, rows = [...T.querySelectorAll('tbody tr')];
     return { rest: rows.map((r) => [...r.cells].filter((c, i) => i !== at).map((c) => c.innerText.replace(/^([A-Z]{2,3})\n/, '').replace(/\s+/g, ' ')).join('|')).join('\n'), you: rows.slice(0, 60).map((r) => { const a = r.querySelector('a.plink'), p = a && E.byId[a.dataset.pid]; return p ? [+r.cells[at].textContent.replace('−', '-'), v(p, P), v(p, [])] : null; }).filter(Boolean), head: T.querySelectorAll('thead th')[at].title }; }); };
   // ---- with nothing given up: what the pages say
   const before = {}; for (const r of ['cats?view=mine', 'cats?view=league', 'pickup', 'matchup']) { await go(r); before[r] = await text(); } before.values = await chart(); await fit(); before.fa = await text();

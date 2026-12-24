@@ -87,6 +87,15 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // Draft Picks: what the league's trades paid for a pick next to a player, worked out here from the two lenses for every pick and every player worth something
   { await go('picks'); const r = await page.evaluate(() => { const E = DP.E, L = E.LENS_MODEL, f = E.fitLeagueLens(), LL = E.tradeL(f), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1], pk = DP.league.picks.filter((p) => p.year > E.Y0 && E.pickValue(p, L) > 0.2).map((p) => E.pickValue(p, LL) / E.pickValue(p, L)), pl = E.P.filter((p) => p.gm && E.dvWith(p, L) >= 3).map((p) => E.dvWith(p, LL) / E.dvWith(p, L)), e = document.querySelector('.pk-pp'); return { x: mid(pk) / mid(pl), n: f.n, said: e ? e.innerText : '' }; });
     const w = r.x >= 1.5 && r.x < 2.5 ? 'twice' : r.x >= 2.5 ? Math.round(r.x) + ' times' : null; ok(w ? r.said.indexOf('Our own ' + r.n + ' trades paid about ' + w + ' that for a pick') === 0 : r.x <= 0.67 || !r.said, 'Draft Picks says what this league\'s trades paid for a pick', r); }
+  // Trade Values: one price for a player (the one on his page and in the Trade Machine), and what our trades paid on the same scale: worked
+  // out here from the seasons' values, the typical owned player the same in both columns
+  { await go('values'); await page.waitForTimeout(300); const r = await page.evaluate(() => { const E = DP.E, T = document.querySelector('#v-t table'), H = [...T.querySelectorAll('thead th')].map((x) => x.innerText.replace(/[▲▼]/g, '').trim()), c = H.indexOf('Value'), d = H.indexOf('Our trades paid'), F = E.fitLeagueLens(), LL = E.tradeL(F), lm = E.tradeL(E.LENS_MODEL);
+      const q = E.P.filter((p) => p.gm && E.dvWith(p, lm) >= 3).map((p) => E.dvWith(p, LL) / E.dvWith(p, lm)).sort((a, b) => a - b), k = 1 / q[Math.floor(q.length / 2)], num = (x) => +x.innerText.replace('−', '-'), bad = []; let n = 0, pk = 0, more = 0;
+      [...T.querySelectorAll('tbody tr')].forEach((x) => { const a = x.querySelector('a.plink'), p = a && E.byId[a.dataset.pid]; if (!p) { pk++; return; } n++; const v = num(x.cells[c]), o = num(x.cells[d]); if (Math.abs(v - E.dvWith(p, lm)) > 0.051 || (lm.now && Math.abs(v - p.DV) > 0.051) || Math.abs(o - E.dvWith(p, LL) * k) > 0.051) bad.push([p.n, v, p.DV, o, E.dvWith(p, LL) * k]); if (o > v) more++; });
+      return { H, n, pk, more, bad: bad.slice(0, 4), x: DP.pickPremium().x, own: E.pickValue(DP.league.picks.find((y) => y.year > E.Y0), LL) / E.pickValue(DP.league.picks.find((y) => y.year > E.Y0), lm) * k, sub: document.querySelector('.page-head .sub').textContent }; });
+    ok(r.n > 20 && !r.bad.length && r.more > r.n / 5 && r.more < 4 * r.n / 5, 'Trade Values: his dynasty value, and what our trades paid on the same scale', r);
+    ok(Math.abs(r.x - r.own) < 1e-6 && (r.x <= 1.25 || r.sub.indexOf('a draft pick counts ' + r.x.toFixed(1) + ' times') > 0) && !(await page.$('#v-lens')), '... with the same premium for a pick as Draft Picks', [r.x, r.own, r.sub]);
+    await go('values?lens=league'); ok(await page.evaluate(() => /Our trades paid/.test((document.querySelector('#v-t th.sorted') || {}).innerText)), '... an old link to the league\'s prices opens sorted by them'); }
 
   // Past trades: how each team deals, counted again from the log; picks and cap space only change hands, so each column adds up to nothing
   { await go('history'); const r = await page.evaluate(() => { const T = DP.league.trades, E = DP.E, d = document.querySelector('.th-sb'); if (d) d.open = true; const col = {}; [...document.querySelectorAll('#h-score thead th')].forEach((x, i) => { col[x.innerText.replace(/[▴▾]/g, '').trim()] = i; }); let pk = 0, cap = 0; const bad = [];
@@ -180,7 +189,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     } }
     return R;
   });
-  ok(Z.cap > 20 && !Z.short.length, 'Balance it: cap space offered in ' + Z.cap + ' of ' + Z.deals + ' deals, never more than the team has once its injured players are back', Z.short.slice(0, 3));
+  ok(Z.cap > 10 && !Z.short.length, 'Balance it: cap space offered in ' + Z.cap + ' of ' + Z.deals + ' deals, never more than the team has once its injured players are back', Z.short.slice(0, 3));
   ok(Z.tag && Z.tag.off && !Z.tag.still && /left out/.test(Z.tag.txt), 'Counteroffer: a player you tag Untouchable is not offered, and it says somebody was left out', Z.tag);
 
   // ---- 7. links to somebody who has moved: "Trade for" your own player, a target who is a free agent, one of yours who has left

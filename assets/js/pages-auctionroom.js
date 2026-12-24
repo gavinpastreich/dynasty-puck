@@ -107,21 +107,30 @@
   // a test night's address (tools/auction-server/test-night.js): a free one, and another one every time the test is started
   function nightUrl(u) { return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u || ''); }
 
+  // the big parts of the auction that hardly ever change (A.fromServer): HAVE is what this page keeps of the last answer. It
+  // tells the server, which leaves those out. One that was left out and isn't here as the server means it: nothing of that
+  // answer is used and all of it is asked for, and after the third time this page only asks for whole ones
+  var HAVE = null, missed = 0;
+  function whole() { return missed > 2; }
+  function missing() { missed++; HAVE = null; AU.missed = missed; if (whole() && AU.es && AU.es._box) dropStream(gen, true); }   // (the stream that is open goes too: it was asked for with parts left out)
   function api(method, path, body, url, token, ms) {
     var c = AU.conn || {}, base = url || c.url, tok = token === undefined ? c.token : token, h = {};
     if (!base) return Promise.resolve({ ok: false, http: 0, err: 'No auction server address yet' });
     if (tok) h.Authorization = 'Bearer ' + tok;
     if (body !== undefined) h['Content-Type'] = 'application/json';
     var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, ms || 20000) : null, hello = path === '/api/hello', asked = mark();
+    var box = !url && !whole() && /^\/api\/(state|since|act)$/.test(path) ? { has: HAVE } : null;
+    if (box && body) body = Object.assign({ have: A.haveTxt(HAVE) }, body);
     return fetch(base + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.text().then(function (t) { return { r: r, t: t }; }); })   // (an answer cut off part way is no answer)
       .then(function (x) {
         clearTimeout(tm);
-        var j = null; try { j = A.fromServer(x.t); } catch (e) { /* not from the auction server */ }
+        var j = null; try { j = A.fromServer(x.t, box); } catch (e) { /* not from the auction server */ }
         // the auction server always says ok or not. Anything else came from something in between (a proxy's error page while
         // the server restarts, a Wi-Fi sign-in page): the move may or may not have got through, so it counts as no answer
         if (!j || typeof j !== 'object' || (typeof j.ok !== 'boolean' && !(x.r.ok && path === '/api/export'))) return { ok: false, http: 0, gate: x.r.status, err: hello ? 'That address answers, but it isn\'t an auction server' : 'The auction server isn\'t answering right now (' + (x.r.ok ? 'another page answered instead' : 'error ' + x.r.status) + ')' };
         j.http = x.r.status;
+        if (box && box.miss) { missing(); j.miss = 1; } else if (box && j.view && j.left && AU.conn === c) HAVE = box.has;
         if (!url && AU.conn === c) serverSays((j.view && j.view.now) || j.now, asked);
         if (x.r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
         return j;
@@ -236,7 +245,8 @@
   function ask(my, full) {
     if (my !== gen || asking) return;
     var id = asking = ++askN, v = AU.v, ms = [8000, 15000, 25000][Math.min(fails, 2)]; askedAt = mark();
-    (full || !v || AU.oldSrv ? refresh(my) : api('POST', '/api/since', { tag: v.tag || '', seq: AU.seq }, undefined, undefined, ms).then(function (j) {
+    var news = function () { return api('POST', '/api/since', { tag: v.tag || '', seq: AU.seq }, undefined, undefined, ms); };
+    (full || !v || AU.oldSrv ? refresh(my) : news().then(function (j) { return j.miss && my === gen ? news() : j; }).then(function (j) {   // (the second time nothing can be left out)
       if (my !== gen) return false;
       if (j.http === 404) { AU.oldSrv = true; return refresh(my); }   // a server from before this question
       if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
@@ -260,8 +270,8 @@
     api('POST', '/api/ticket', {}).then(function (j) {
       if (opening === my) opening = 0;
       if (my !== gen || !j.ok || (AU.es && AU.es.readyState !== 2)) return;
-      var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq);
-      AU.es = es;
+      var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq + (whole() ? '' : '&have=' + encodeURIComponent(A.haveTxt(HAVE))));
+      AU.es = es; es._box = whole() ? null : { has: HAVE };
       // _last: when it last said anything, a change or the server's heartbeat. _hb: how often this server sends those,
       // said in its first message (an older one doesn't, and its quiet stream is fine). _trial: the streams before it brought
       // nothing, so the page goes on asking until this one has kept up for two heartbeats
@@ -269,7 +279,9 @@
       es.addEventListener('hb', function (ev) { if (AU.es !== es) return; es._hb = es._hb || 10000; onTime(es, +ev.data); if (!es._late && ++es._beats > 1) esBad = 0; label(); if (AU.pulse) AU.pulse(); });
       es.addEventListener('s', function (ev) {
         if (my !== gen || AU.es !== es) { es.close(); return; }
-        var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
+        var d; try { d = A.fromServer(ev.data, es._box); } catch (e) { return; }
+        if (es._box && es._box.miss) { missing(); dropStream(my, true); asking = opening = 0; ask(my); return; }
+        if (es._box && d.left) HAVE = es._box.has;
         es._ok = true; if (d.hb) es._hb = d.hb;
         onTime(es, d.view && d.view.now);
         take(my, d); label();
@@ -334,7 +346,7 @@
   AU.start = function () {
     stop();
     var c = AU.conn, my = gen;
-    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0;
+    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0; HAVE = null;
     if (!c) { AU.v = null; AU.live = 'off'; emit(); return; }
     if (c.mode === 'practice') { practiceStart(); return; }
     if (!c.token) { AU.v = null; AU.live = 'out'; emit(); return; }
@@ -396,7 +408,7 @@
       clearTimeout(slow);
       // your own move's answer can be the first to say that someone outbid you elsewhere (a manager's move only: a
       // commissioner's own changes aren't news to them)
-      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); }
+      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); } else if (j.miss && my === gen) { asking = 0; ask(my); }
       // no answer at all: this page can't know if it counted. The server is asked once it's back (settleMoves)
       if (j.http === 0) { unsure.push({ id: id, what: what, tok: c.token, pid: /^(bid|max|nominate)$/.test(a.type) ? a.pid || (lotOf(a.lot) || {}).pid : '', amt: a.amt }); askedAt = null; j.err = 'No answer from the auction server yet, so it isn\'t sure your ' + what + ' got through. This page says so here as soon as it knows'; }
       return { ok: !!j.ok, err: j.err };
@@ -1313,7 +1325,7 @@
     results: ['Who won each player, and for how much', 'Every sale with its salary and years, from the first one on. When the auction is over, the whole list is here to download.'],
     recap: ['The story of the auction', 'The biggest fight, the best value and a card for every team. It starts with the first sale and is complete when the auction is over.'],
     teams: ['Every team\'s money and open spots', 'Your cap season by season, then what every other team can still spend. It\'s here as soon as you sign in, and moves with every bid.'],
-    rules: ['The rules of this auction', 'The clocks, the bid steps, how many years a price means and the hometown discount. They\'re here as soon as you sign in.'],
+    rules: ['The rules, as planned today', 'The clocks, the bid steps, the contract years and the hometown discount, below. The commissioner can still change them: once you\'re signed in, you see the ones in force.'],
     admin: ['For the commissioner', 'Start and pause the auction, fix a bid or a sale, make a team a new password. It takes the commissioner\'s password.']
   };
   // the dates still ahead, for the manager's own calendar: when the auction opens, and when contract calls close
@@ -2492,9 +2504,10 @@
     render: function (el) {
       ensureStarted();
       el.innerHTML = pageHead('📖 How the auction works', 'The rules below come from this auction\'s settings, so they\'re always the ones in force.') + '<div id="aur-rl"></div>';
+      var plan = null;   // (signed out: the league's own defaults, below the door)
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
-        var set = AU.v ? AU.v.settings : hqSetup({ noPool: 1 }).settings, S = AU.state(), sl = set.sleep;
+        var set = AU.v ? AU.v.settings : (plan = plan || hqSetup({ noPool: 1 }).settings), S = AU.state(), sl = set.sleep;
         var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + '</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
           '<li>A nomination opens a player at the nominator\'s opening bid (at least <b>' + fm(set.minBid) + '</b>). The nominator leads.</li>' +
           '<li>Each bid is at least <b>' + fm(set.step) + '</b> over the current one' + ((set.stepTiers || []).length ? ', and bigger from: ' + set.stepTiers.map(function (r) { return fm(r[0]) + ' (+' + fm(r[1]) + ')'; }).join(', ') : '') + '. You can\'t outbid yourself.</li>' +
@@ -2517,10 +2530,10 @@
           (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a player is sold.' + (set.tokenTo === 'winner' ? ' If no player is up and a team with an open spot has none left, it gets one.' : '') + (set.remind ? ' The commissioner can send a reminder to teams that haven\'t used one; you can switch that off under Alerts.' : '') + '</li>' : '<li>Teams nominate in turn, in this order: ' + AU.v.order.map(function (t) { return esc(tname(t)); }).join(', ') + '.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass. If every team lets its turn go by and no player is up, the auction pauses.</li>') +
           (set.maxLots ? '<li>' + (set.maxLots === 1 ? '<b>One player</b> is up at a time' : 'At most <b>' + set.maxLots + '</b> players are up at once') + '.</li>' : '') +
           '<li><b>Nomination queue:</b> list players in your own order and the room puts them up for you' + (set.nomMode === 'turns' ? ', when your turn comes or only if it\'s about to run out' : ' as soon as you can nominate') + ', with the room closed too. Private, like max bids.</li>' +
-          '</ul></div>' + (AU.v && AU.v.calls ? '<div class="card"><h2>Contract calls before it opens</h2><ul class="aur-rules"><li>Each player whose entry-level or RFA deal is up, and each graduated prospect, is <b>kept</b> (for how many years, at the league\'s price) or <b>let go</b>. A player let go is in the auction pool' + (set.htdPct ? ', with his team\'s hometown discount if it held him from the trade deadline on' : '') + '.</li>' +
+          '</ul></div>' + (!AU.v || AU.v.calls ? '<div class="card"><h2>Contract calls before it opens</h2><ul class="aur-rules"><li>Each player whose entry-level or RFA deal is up, and each graduated prospect, is <b>kept</b> (for how many years, at the league\'s price) or <b>let go</b>. A player let go is in the auction pool' + (set.htdPct ? ', with his team\'s hometown discount if it held him from the trade deadline on' : '') + '.</li>' +
             '<li>' + (set.callsWho === 'cm' ? 'The commissioner enters every team\'s calls.' : 'Each team makes its own on <a href="#/auction-calls">Contract calls</a>, and can change them until ' + (set.callsBy ? '<b>' + esc(when(set.callsBy)) + '</b>' : 'the auction opens') + '. Everyone sees them as they\'re made.') + '</li>' +
             '<li>A call nobody made by the start: ' + (set.callsDef === 'pool' ? 'he is <b>let go</b>.' : 'HQ\'s <b>projected call</b> stands (marked as such).') + '</li></ul></div>' : '') + '<div class="card"><h2>Contract length</h2><p class="small muted">The winning bid sets the years:</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th><th>Through</th></tr></thead><tbody>' +
-          set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + (S ? esc(A.thru(S, b[2])) : '') + '</td></tr>'; }).join('') +
+          set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + esc(A.thru(S || { settings: set }, b[2])) + '</td></tr>'; }).join('') +
           '</tbody></table></div><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', enter a trade between two teams, edit budgets, cap sheets and spots, undo a bid, take a player down, give a sale back, enter a sale by hand, bid or nominate for a team, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li></ul></div>' +
           '<div class="card"><h2>What only you see</h2><ul class="aur-rules">' + (AU.planLine ? '<li><b><a href="#/auction-plan">My plan</a>:</b> the players you want in order, with a target price and the price you stop at. Each one\'s card in the room shows both, in amber or red once the bidding passes them. It stays on your device.</li>' : '') +
           '<li><b>My list:</b> tap ☆ by a player to follow him under My team.</li><li><b>Alerts</b> (the bell): sounds when you\'re outbid, when it\'s your turn and in the last 10 seconds, and notifications or emails with the room closed.</li>' +
@@ -3574,7 +3587,7 @@
       draw(); live(el, draw);
       // newer rosters from HQ after the page opened (live.js): the setup form is worked out again, unless it's been touched
       U.qs('#aur-new', el).addEventListener('input', function () { this.dataset.touched = 1; });
-      AU.fresh = function () { var b = U.qs('#aur-new', el); if (!el.isConnected || !b || prac || b.dataset.touched || U.qs('#aur-surl', b) === document.activeElement) return; var op = U.qs('details', b).open; delete b.dataset.drawn; drawNew(); U.qs('details', b).open = op; };
+      AU.fresh = function () { var b = U.qs('#aur-new', el); if (!el.isConnected || !b || prac || b.dataset.touched || U.qs('#aur-surl', b) === document.activeElement) return; var op = U.qs('details', b).open, had = U.qs('#aur-already', b); delete b.dataset.drawn; drawNew(); U.qs('details', b).open = op; already(); if (had) U.qs('details', b).open = op; };   // ("set up already" was gone with the old form)
       if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && AU.me().t) api('GET', '/api/me').then(function (j) { devs = +j.devices || 0; if (devs) drawSignIn(); });
       // a link from the commissioner (…#/auction-setup?server=…) checks the server straight away
       // a view-only link (…&watch=…): straight in, unless this device is already signed in as a team or the commissioner

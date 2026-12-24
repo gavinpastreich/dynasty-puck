@@ -103,7 +103,7 @@
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var b = U.qs('button', f), t = U.qs('#aur-rt').value.trim(); if (!t) return;
       b.disabled = true;
-      AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: was.err || '', size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
+      AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: (was.err || '') + (AU.missed ? ' [parts missing: ' + AU.missed + ']' : ''), size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
         b.disabled = false; if (!j.ok) { U.toast(j.err || 'It didn\'t send: try again', 6000); return; }
         h.shut(f); U.toast('Sent to the commissioner. Thank you');
       });

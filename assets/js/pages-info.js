@@ -46,7 +46,7 @@
         gh += '<p class="small">Fewer than ' + E.RULES.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '. Each cell: his NHL team\'s games, then the starts to expect from him; ' + U.hue('green') + ' = the goalies in the best lineup that week.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Week</th>' + gs.map(function (p) { return '<th class="num">' + ui.plink(p) + '<br><span class="faint small">' + esc(p.nt || p.t) + ' · ' + U.pct(p.avail) + ' share</span></th>'; }).join('') + '<th class="num">Starts, both</th><th class="num">Chance of ' + E.RULES.goalieMinGP + '+</th></tr></thead><tbody>';
         W.forEach(function (w, wi) {
           if (wi < wk0) return;
-          var agg = E.baseline[t][wi], starters = agg.lu.G.map(function (x) { return x.p.id; });
+          var agg = DP.bestWeek(t, wi), starters = agg.lu.G.map(function (x) { return x.p.id; });
           gh += '<tr><td>' + U.wk(w, 'sh') + '</td>' + gs.map(function (p) {
             var g = E.games(p, wi), on = starters.indexOf(p.id) >= 0;
             return '<td class="num" style="' + (on ? 'background:var(--good-bg)' : '') + '">' + g.N + 'G · ' + g.m.toFixed(1) + (E.b2b[p.nt26] && E.b2b[p.nt26][wi] ? ' <span class="badge warn" title="Back-to-backs that week. In the second game NHL teams average about 8% fewer goals and 4% fewer shots, and their opponents about 8% more goals (2021-22 to 2025-26); not in the projection, which was no better with it">B2B×' + E.b2b[p.nt26][wi] + '</span>' : '') + '</td>';
@@ -226,6 +226,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-24', 'Less on each page', 'One chance to win up front on the Weekly Matchup, no clinch columns before the math can settle anything, prospects with no NHL games behind one line, the methods sorted by subject, and texts for the chat of a line or two. Columns say what they are: "Category wins added", "Auction estimate", "Prospect value". Nothing is gone: it is under Columns, or behind the line that says how many more there are.', 'matchup'],
     ['2026-12-24', 'The league\'s year on one card', 'Start Here opens with everything the season asks of you: the weekly lock, the trade deadline, the playoffs, and in summer the contract calls, the auction and the rookie draft, each with its day and the page for it. The Dashboard shows the next one.', 'tour?at=league-year'],
     ['2026-12-24', 'Three questions the site now answers', 'Make room, on Contracts & Cap: say how much cap space you need and see the cheapest ways to free it, with what each one costs you. Call him up or keep him down, with the prospects: a clear answer for each of your minor leaguers before the next lock. Your picks, on top of the Draft Center: where each one should fall, what it is worth and who is likely still there.', 'cap?view=room'],
     ['2026-12-24', 'Took over a team? Start with one card', 'The Team Hub has a closed card, "New to this team?", with the roster, the cap, who is up in the summer, the prospects closest to the NHL, the picks, and three things to do first.', 'team?at=tj-new'],

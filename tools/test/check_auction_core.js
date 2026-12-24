@@ -1956,5 +1956,37 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   eq(A.historyRows(S).filter((r) => /Trade/.test(r[2])).map((r) => [r[2], r[8]]), [['Trade', 'yes'], ['Trade', 'yes']], 'record: the history file'); ok(K.again(), 'record: replayed');
 })();
 
+// ---------------------------------------------------------------- a view with the big parts left out, and put together again (the
+// random auctions hold it against the whole view at every change; here, what should never come up)
+(function () {
+  const J = JSON.stringify, cap = (n) => ({ com: [n, 0], adj: [], sheet: [{ id: 'k' + n, n: 'Contract "' + n + '" <b>', c: [n] }] });
+  const mk2 = (caps, calls) => A.create({ id: 'x', settings: { caps: caps ? [10400, 11350] : [] }, teams: ['A', 'B', 'C'].map((t, i) => ({ t, name: 'Team ' + t, budget: 900, spots: 5, cap: caps && i !== 1 ? cap(100 * (i + 1)) : undefined })),
+    pool: [{ id: 'p1', n: 'One', v: 200 }], calls: calls ? [{ id: 'c1', t: 'A', n: 'Call', kind: 'elc', opts: [[1, 150]], proj: 1, base: { c: [150], sp: 1 } }] : undefined }, T0);
+  // what goes over the line, to a page with this in its box. edit: something done to it on the way
+  const send = (S, have, box, edit) => { const v = A.view(S, 'A'), x = A.leave(v, have), d = { view: v, left: x.left, log: [] }; if (edit) edit(d); return { d: A.fromServer(J(d), box), have: x.have, size: J(d).length }; };
+  const wholeOf = (S) => J(A.fromServer(J({ view: A.view(S, 'A') })).view), none = A.haveOf(A.haveTxt(null));
+  for (const [caps, calls, what] of [[1, 1, 'cap sheets and calls'], [1, 0, 'no calls'], [0, 1, 'no cap sheets'], [0, 0, 'neither']]) {
+    const S = mk2(caps, calls), was = J(S), box = { has: null }, a = send(S, none, box), b = send(S, a.have, box);
+    ok(J(a.d.view) === wholeOf(S) && !Object.keys(a.d.left).length && J(b.d.view) === wholeOf(S) && !box.miss, 'parts, ' + what + ': the first whole, the second put together, the same');
+    eq(Object.keys(b.d.left).sort(), ['calls', 'caps', 'done'].filter((k) => (k === 'caps' ? caps : k === 'calls' ? calls : 1)), 'parts, ' + what + ': what was left out'); ok(J(S) === was, 'parts, ' + what + ': the auction itself isn\'t touched');
+    ok((b.size < a.size || (!caps && !calls)) && a.d.view.teams[0].cap === undefined === !caps, 'parts, ' + what + ': smaller');
+    b.d.view.done.push('scribble'); if (caps) b.d.view.teams[0].cap.com[0] = 1; ok(J(send(S, b.have, box).d.view) === wholeOf(S), 'parts, ' + what + ': a page that writes in its copy doesn\'t spoil the next one');
+  }
+  // every way an answer can be wrong: no view, no lines, and the page is told
+  const S = mk2(1, 1), start = () => { const box = { has: null }, a = send(S, none, box); return [box, a.have]; };
+  [['a hash that isn\'t the page\'s', (d) => { d.left.caps = 'x.y.z'; }], ['a name this page doesn\'t know', (d) => { d.left.lots = '1'; }], ['a part left out and not named', (d) => { delete d.left.done; }], ['cap sheets left out and not named', (d) => { delete d.left.caps; }],
+    ['one team\'s sheet left out and not named', (d) => { delete d.left.caps; d.view.teams[2].cap = cap(300); }], ['a part named and there too', (d) => { d.view.done = []; }], ['another list of teams', (d) => { d.view.teams.reverse(); }], ['a team fewer', (d) => { d.view.teams.pop(); }],
+    ['a sheet for the team that has none', (d) => { d.view.teams[1].cap = 0; }]].forEach(([what, edit]) => {
+    const [box, have] = start(), r = send(S, have, box, edit); ok(box.miss === true && !r.d.view && !r.d.log, 'parts, ' + what + ': nothing of it is used');
+  });
+  { const [, have] = start(), box = { has: null }, r = send(S, have, box); ok(box.miss && !r.d.view, 'parts left out for a page that has nothing: nothing of it is used'); }
+  // a page from before (it says nothing), a server from before (it names nothing), and junk
+  ok(A.haveOf(undefined) === null && A.haveOf('') === null && A.haveOf({}) === null && A.haveOf('caps:' + 'x'.repeat(400)) === null, 'a page that doesn\'t say what it has');
+  eq(A.haveOf('caps:a.b,calls:,lots:1,__proto__:1,constructor:2,,:x'), { caps: 'a.b', calls: '' }, 'only the parts this server knows'); eq(A.haveTxt(null), 'calls:,done:,caps:', 'a page with nothing yet');
+  { const box = { has: null }, d = A.fromServer(J({ view: A.view(S, 'A') }), box); ok(J(d.view) === wholeOf(S) && !box.miss && box.has === null, 'a server from before: its answer as it is'); }
+  { const v = A.view(S, 'A'), x = A.leave(v, A.haveOf('caps:')); ok(!Object.keys(x.left).length && Object.keys(x.have).join() === 'caps', 'a page that knows only cap sheets is left without nothing else'); const w = A.view(S, 'A'); eq(Object.keys(A.leave(w, x.have).left), ['caps'], '... and then without those'); ok(w.calls.length === 1 && Array.isArray(w.done), '... the rest is there'); }
+  ok(A.partHash('ab') !== A.partHash('ba') && A.partHash('') !== A.partHash(' ') && A.partHash('é') === A.partHash('é'), 'hashes tell texts apart');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

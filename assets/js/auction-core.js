@@ -1827,7 +1827,67 @@
     if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (q) { if (q !== '__proto__') o[q.replace(/[<>"]/g, '')] = defuse(x[q], q); }); return o; }
     return x;
   }
-  A.fromServer = function (raw) { var d = JSON.parse(raw); return /[<>]|\\["u]/.test(raw) ? defuse(d, '') : d; };
+  var ODD = /[<>]|\\["u]/;
+  // box: what the page keeps of the parts below (box.has). box.miss: something was left out that the page doesn't have as the
+  // server means it. Then d comes without its view and its lines: nothing of it may be shown, the page asks for all of it
+  A.fromServer = function (raw, box) {
+    var d = JSON.parse(raw), odd = ODD.test(raw);
+    if (box) { box.miss = false; box.odd = false; if (d && d.view && d.left) { if (!join(d, box)) { box.miss = true; delete d.view; delete d.log; } } }
+    return odd || (box && box.odd) ? defuse(d, '') : d;
+  };
+  // ---- a view with parts left out. Nine tenths of a view hardly ever change (every team's cap sheet, the contract calls, the
+  // players sold), and it was sent whole at every bid: over a second on a weak phone signal. A page says which parts it has,
+  // each by a hash of its text (have: 'caps:h,calls:h,done:'), and the server leaves out only a part whose hash is the same,
+  // names it (left: {caps: h}) and puts a 0 where it was. The page works its hashes out itself, from the text it keeps, and
+  // compares again before it puts a part back: a message lost, doubled or late can't put an old part under a new number.
+  // A page from before says nothing and is sent everything; a server from before leaves nothing out.
+  // Each part: get it (undefined: the view has none), put a 0 in its place, put it back (false: it doesn't fit)
+  function onePart(k) { return { get: function (v) { return v[k]; }, cut: function (v) { v[k] = 0; }, put: function (v, x) { if (v[k] !== 0) return false; v[k] = x; return true; }, holes: function (v) { return v[k] === 0; } }; }
+  var PARTS = { calls: onePart('calls'), done: onePart('done'), caps: {
+    get: function (v) { return v.teams.some(function (x) { return x.cap; }) ? v.teams.map(function (x) { return [x.t, x.cap || null]; }) : undefined; },
+    cut: function (v) { v.teams.forEach(function (x) { if (x.cap) x.cap = 0; }); },
+    put: function (v, c) {
+      if (c.length !== v.teams.length) return false;
+      return v.teams.every(function (x, i) { if (c[i][0] !== x.t || (c[i][1] ? x.cap !== 0 : x.cap !== undefined)) return false; if (c[i][1]) x.cap = c[i][1]; return true; });
+    },
+    holes: function (v) { return v.teams.some(function (x) { return x.cap === 0; }); } } }, NAMES = Object.keys(PARTS);
+  // 64 bits of it and its length (cyrb53's mixing). The last text of each part is remembered with its hash: most are the same as a moment ago
+  var LASTH = {};
+  function hashOf(k, txt) {
+    var m = LASTH[k]; if (m && m[0] === txt) return m[1];
+    var a = 0xdeadbeef, b = 0x41c6ce57, i, c;
+    for (i = 0; i < txt.length; i++) { c = txt.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    var h = (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + txt.length.toString(36); LASTH[k] = [txt, h]; return h;
+  }
+  A.partHash = function (txt) { return hashOf('', txt); };
+  // the page's side: what it has, as it says it to the server, and a view put together again
+  A.haveTxt = function (has) { return NAMES.map(function (k) { return k + ':' + (has && has[k] ? has[k][0] : ''); }).join(); };
+  function join(d, box) {
+    var v = d.view, left = d.left, had = box.has || {}, now = {}, odd = false;
+    var ok = Object.keys(left).every(function (k) { return NAMES.indexOf(k) >= 0 && had[k] && had[k][0] === left[k]; }) && NAMES.every(function (k) {
+      if (left[k]) { now[k] = had[k]; odd = odd || had[k][2]; return PARTS[k].put(v, JSON.parse(had[k][1])); }
+      if (PARTS[k].holes(v)) return false;
+      var x = PARTS[k].get(v), txt; if (x !== undefined) { txt = JSON.stringify(x); now[k] = [hashOf(k, txt), txt, ODD.test(txt)]; }
+      return true;
+    });
+    if (ok) { box.has = now; box.odd = odd; }
+    return ok;
+  }
+  // the server's side: what a page said it has ({name: hash}, only names known here; null: it can't put parts back), and a view
+  // (this page's own, just made) with those taken out: {left, have: what the page has once it has read this}
+  A.haveOf = function (txt) {
+    if (typeof txt !== 'string' || !txt || txt.length > 300) return null;
+    var o = {}; txt.split(',').forEach(function (x) { var i = x.indexOf(':'), k = x.slice(0, i); if (i > 0 && NAMES.indexOf(k) >= 0) o[k] = x.slice(i + 1); }); return o;
+  };
+  A.leave = function (v, have) {
+    var left = {}, now = {};
+    Object.keys(have).forEach(function (k) {
+      var x = PARTS[k].get(v); now[k] = ''; if (x === undefined) return;
+      var h = now[k] = hashOf(k, JSON.stringify(x)); if (have[k] === h) { left[k] = h; PARTS[k].cut(v); }
+    });
+    return { left: left, have: now };
+  };
   // a view plus the pool is enough for the room's own sums (capFor, room, payFor) on the page
   A.fromView = function (v, pool) {
     var S = JSON.parse(JSON.stringify(v)); S.pool = pool || {}; S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = {}; });

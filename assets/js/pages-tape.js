@@ -68,7 +68,7 @@
       if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
     }
     if (next.length && !sim) {
-      var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
+      var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(DP.weekLu(a, wi), DP.weekLu(b, wi));
       sim = { n: next[0], win: s.win, loss: s.loss, tie: s.tie, cats: pr.map(function (x) { return x.w + x.t / 2; }) };
     }
     return { all: H ? H.M[a][b] : null, weeks: H ? H.weeks : 0, real: real, next: next, sim: sim };
@@ -115,7 +115,7 @@
       '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
       '<div class="small"><b>' + U.odds(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.odds(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live Scoreboard</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Matchup)') + '</span></div></div>';
     else h += '<p class="small muted">' + poMeet(a, b) + '</p>';
-    var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
+    var S = E.catStrength(DP.catMode()), fit = E.partnerFit(a, b, S), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
     h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks below).</div>' +
       '<p><b class="num">' + U.fmt(fit.score, 1) + '</b> <span class="small muted">fit score (Category Insights scale)</span></p>' +
       '<p class="small">' + esc(U.teamName(a)) + ' could get: <b>' + esc(cl(fit.get) || 'nothing obvious') + '</b><br>' + esc(U.teamName(b)) + ' could get: <b>' + esc(cl(fit.give) || 'nothing obvious') + '</b></p>' +
@@ -126,13 +126,14 @@
       return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l).replace(/\d{4}-\d\d/, '<span class="nw">$&</span>') + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
     }).join('') + '</div></div>';
     // categories
-    var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
-    h += '<div class="card tp-card" data-fold="Per week and league rank, all 15"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
-      var ra = S.rank[a][c], rb = S.rank[b][c], va = Hh.nReg ? Hh.avg[a][c] : P.avg[a][c], vb = Hh.nReg ? Hh.avg[b][c] : P.avg[b][c];
-      var na = Hh.nReg ? Hh.rankT[a][c] : ra, nb = Hh.nReg ? Hh.rankT[b][c] : rb;   // the rank that goes with the number shown (seventh data audit)
+    var Hh = S.hist, P = S.avg, done = S.mode === 'act', nT = T.length, catEdge = [0, 0];
+    h += '<div class="card tp-card" data-fold="Per week and league rank, all 15"><h2>Category by category</h2><div class="hint">' + (done ? 'Per week this season' : 'Projected per week ' + (E.openFrom() < E.REG_WEEKS ? 'for the rest of the season' : '(an average week)')) + ' and the league rank, as on Category Insights; the highlighted side ranks higher.' + (Hh.nReg && !done ? ' Tap a number for what the team has done so far.' : '') + '</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
+      var ra = S.rank[a][c], rb = S.rank[b][c], va = P[a][c], vb = P[b][c];
+      // one basis for the number, its rank, the bar and the highlight; what has happened is in the tip
+      var far = function (t) { return Hh.nReg && !done ? ' data-tip="' + esc(esc(cat.l) + ' so far: ' + catFmt(c, Hh.avg[t][c]) + (cat.ratio ? '' : '/wk') + ' (' + U.ord(Hh.rankT[t][c]) + ')') + '"' : ''; };
       if (ra < rb) catEdge[0]++; else if (rb < ra) catEdge[1]++;
-      var bar = function (r, side) { return '<span class="tp-bar ' + side + '" title="Strength rank (blend): ' + U.ord(r) + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
-      return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '">' + catFmt(c, va) + ' <span class="faint">' + U.ord(na) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"><span class="faint">' + U.ord(nb) + '</span> ' + catFmt(c, vb) + '</span></div>';
+      var bar = function (r, side) { return '<span class="tp-bar ' + side + '" title="Rank: ' + U.ord(r) + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
+      return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '"' + far(a) + '>' + catFmt(c, va) + ' <span class="faint">' + U.ord(ra) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"' + far(b) + '><span class="faint">' + U.ord(rb) + '</span> ' + catFmt(c, vb) + '</span></div>';
     }).join('') + '</div><p class="u-mts small muted">' + esc(U.teamName(a)) + ' ranks higher in <b>' + catEdge[0] + '</b>, ' + esc(U.teamName(b)) + ' in <b>' + catEdge[1] + '</b> of 15.</p></div></div>';
     // best players
     var top = function (t) { return E.rosters[t].slice().sort(function (x, y) { return y.DV - x.DV; }).slice(0, 10); };

@@ -8,6 +8,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const VK = require('./view_kit.js');
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-'));
 const PORT = +process.env.PORT || 8840 + Math.floor(Math.random() * 100), URL0 = 'http://127.0.0.1:' + PORT;
@@ -123,6 +124,10 @@ function setupDoc() {
 
   // live streams for all 14 teams plus the commissioner
   const S14 = TEAMS.map((t) => stream(tok[t])), SC = stream(CM);
+  // from here to the end, through the storm, the crash and the restore: each team also reads its auction twice, once whole (a page
+  // that doesn't say what it has) and once with the parts it has left out. One more is planted wrong (view_kit.js)
+  const LG = VK.ledger(), LB = VK.ledger(), FW = [], FP = [], reads = (t, tk) => { FW.push(VK.follow({ url: URL0, tok: tk, on: (g, x) => { LG.whole(t + ' ' + g, x); if (t === 'SPG') LB.whole(t + ' ' + g, x); } })); FP.push(VK.follow({ url: URL0, tok: tk, parts: 1, on: (g, x) => LG.seen(t, t + ' ' + g, x) })); };
+  TEAMS.forEach((t) => reads(t, tok[t])); reads('commissioner', CM); const FB = VK.follow({ url: URL0, tok: tok.SPG, parts: 1, A: VK.staleCore(), on: (g, x) => LB.seen('SPG', 'SPG ' + g, x) });
   await sleep(500);
   ok(S14.every((s) => s.views >= 1), 'every room got the auction on connecting');
   ok((await act(CM, { type: 'cm.start' })).ok, 'the commissioner starts the auction');
@@ -195,6 +200,13 @@ function setupDoc() {
     await call('POST', '/api/since', lone, {}); const dv2 = (await call('GET', '/api/devices', CM)).devices, n9 = await call('GET', '/api/status');
     ok(dv2.filter((d) => d.live).length === dv.filter((d) => d.live).length + 1 && n9.rooms === n0.rooms + 1 && n9.streams === n0.streams, 'a room without a live stream counts as open too (' + n9.rooms + ' rooms, ' + n9.streams + ' streams)');
     ok(n2.view.net === A.NET, 'the server says which version of the page it goes with');
+    // the big parts a page says it has are left out and named, in answers too. One it has otherwise, or doesn't name, comes
+    const has = (v, k) => A.partHash(JSON.stringify(v[k])), post = (p, b) => call('POST', p, tok[by2], b), q = { tag: 'x', seq: 0 }, wl0 = (await call('GET', '/api/state', tok[by2]));
+    const p0 = await post('/api/since', q), p1 = await post('/api/since', { ...q, have: 'done:' }), p2 = await post('/api/since', { ...q, have: 'done:' + has(p0.view, 'done') }), p3 = await post('/api/since', { ...q, have: 'done:1.2.3' }), p4 = await post('/api/since', { ...q, have: { done: 1 } }), p5 = await post('/api/act', { a: { type: 'chat', text: 'with parts' }, have: 'done:' + has(p0.view, 'done') }), p6 = await act(tok[by2], { type: 'chat', text: 'without' });
+    ok(p0.left === undefined && Array.isArray(p0.view.done) && p6.left === undefined && Array.isArray(p6.view.done) && p4.left === undefined && Array.isArray(p4.view.done), 'a page from before this, which says nothing of what it has, is sent all of it');
+    ok(p1.left && !Object.keys(p1.left).length && Array.isArray(p1.view.done) && !Object.keys(p3.left).length && Array.isArray(p3.view.done), 'nor is anything left out for one that has nothing, or something else');
+    ok(p2.left.done === has(p0.view, 'done') && p2.view.done === 0 && p5.ok && p5.left.done === p2.left.done && p5.view.done === 0 && p2.view.lots.length === p0.view.lots.length, 'what it has is left out and named, in the answer to a move too');
+    ok(Array.isArray(wl0.view.done) && wl0.left && !Object.keys(wl0.left).length, 'and "all of it" is always all of it');
   }
   await sleep(600);
   const lastV = (await call('GET', '/api/state', CM)).view.v;
@@ -395,6 +407,7 @@ function setupDoc() {
   const und = await act(CM, { type: 'cm.undo', trade: 'T1' }), tr2 = await two(), vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
   ok(rs.ok && rs.v > vNow, 'restored the backup under a newer version (' + rs.v + ' > ' + vNow + ')');
+  await sleep(400); ok(FP.every((f, i) => FW[i].last === FP[i].last || !FP[i].live()), 'every room has the restored auction, with parts or without');
   const rv = (await call('GET', '/api/state', CM)).view;
   ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
   const rlog = (await call('GET', '/api/log?after=0', CM)).log;
@@ -514,6 +527,20 @@ function setupDoc() {
   await raw('/api/act', CM, '{"a":{"type":"cm.team","team":"ROO","budget":2222,"force":1e999}}');
   const cp1 = await call('POST', '/api/commish-password', CM, { old: 'commish-secret-1', password: 'commish-secret-2' }), hp = await hist();
   ok(cp1.ok && /The commissioner password was changed/.test(hp) && hp.indexOf('commish-secret') < 0, 'and so does a changed commissioner password');
+  // nobody was sold for good so far, so the big parts never changed: now sales are made, corrected and taken back while all of them read, with a crash in the middle
+  { const v = (await call('GET', '/api/state', CM)).view, gone = v.lots.concat(v.done).map((l) => l.pid), free = setupDoc().pool.map((p) => p.id).filter((p) => !gone.includes(p)); let made = 0, back = 0;
+    for (const t of TEAMS) await act(CM, { type: 'cm.team', team: t, budget: 9000, spots: 12 });
+    for (let i = 0; i < 45; i++) {
+      const now = (await call('GET', '/api/state', CM)).view, t = now.teams.filter((x) => x.spotsLeft > 1).sort((x, y) => y.money - x.money)[0].t; if ((await act(CM, { type: 'cm.assign', pid: free[i], team: t, amt: 100 + 10 * (i % 4) })).ok) made++; if (tok[TEAMS[(i + 3) % 14]]) await act(tok[TEAMS[(i + 3) % 14]], { type: 'chat', text: 'sale ' + i });
+      if (i % 5 === 4) { const d = (await call('GET', '/api/state', CM)).view.done.filter((x) => !x.ret && !x.void); const r = await act(CM, i % 2 ? { type: 'cm.unsell', lot: d[d.length - 1].id, how: 'pool' } : { type: 'cm.fixsale', lot: d[d.length - 2].id, amt: 150 }); if (r.ok) back++; else console.log('  ' + r.err); }
+      if (i === 22) { await sleep(200); await kill('SIGKILL'); await start(); await sleep(700); }
+      await sleep(180);
+    }
+    ok(made > 35 && back > 6, 'sales made, corrected and taken back while every room reads (' + made + ', ' + back + ')'); }
+  await sleep(300); await Promise.all(FW.concat(FP, FB).map((f) => f.stop())); const seenAll = LG.sum(), seenBad = LB.sum(), sum = (k) => FP.reduce((x, f) => x + f.n[k], 0);
+  ok(!seenAll.wrong && seenAll.same > 2000 && seenAll.alone < seenAll.same / 50 && sum('put') > 2000 && !sum('miss'), 'views put together from parts are the whole ones, letter for letter: ' + JSON.stringify([seenAll, sum('put'), sum('miss')]));
+  ok(seenBad.wrong > 0, 'and a page planted wrong (old sales under the new hash) is noticed: ' + JSON.stringify(seenBad));
+  console.log('  ' + seenAll.same + ' views read by 14 teams and the commissioner are the whole ones (' + sum('put') + ' of them put together from parts, ' + seenAll.alone + ' with no whole one to compare); a page planted wrong: ' + seenBad.wrong + ' wrong of ' + (seenBad.wrong + seenBad.same));
   await kill('SIGTERM');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'and the records still rebuild the state');
   fs.rmSync(DIR, { recursive: true, force: true });

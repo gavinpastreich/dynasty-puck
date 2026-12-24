@@ -8,30 +8,31 @@
   DP.pages.values = {
     title: 'Trade Values',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = DP.state.team, LS = DP.lenses(q, true), lensKey = q.lens || 'league', L = LS[lensKey] || LS.league, punt = DP.mycats.on(me);
-      var assets = E.P.filter(function (p) { return p.gm || (p.r && p.projGP >= 20); }).map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L) }; })
-        .concat((DP.league.picks || []).filter(function (pk) { return pk.year > DP.E.Y0; }).map(function (pk) { return { kind: 'pick', pk: pk, v: E.pickValue(pk, L) }; }))
-        .filter(function (a) { return a.v > 0.2; }).sort(function (a, b) { return b.v - a.v; });
-      var top = assets.length ? assets[0].v : 1;
+      // One price for a player on every page: the site's model, as on his own page and in the Trade Machine. What this league's own trades paid
+      // stands in the column next to it, on the same scale (the typical player is worth the same at both prices), so more there than here = the
+      // league pays more than the model does. There was a menu for the two instead, opened on the league's prices on a
+      // scale of its own: Bedard was 9.7 here and -10.9 in the Trade Machine (dynasty veteran, 2026-12-24)
+      var E = DP.E, q = hsh.q, me = DP.state.team, L = E.tradeL(E.LENS_MODEL), OP = DP.ourPrices(), punt = DP.mycats.on(me);
+      var assets = E.P.filter(function (p) { return p.gm || (p.r && p.projGP >= 20); }).map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L), o: OP ? E.dvWith(p, OP.L) * OP.k : 0 }; })
+        .concat((DP.league.picks || []).filter(function (pk) { return pk.year > DP.E.Y0; }).map(function (pk) { return { kind: 'pick', pk: pk, v: E.pickValue(pk, L), o: OP ? E.pickValue(pk, OP.L) * OP.k : 0 }; }))
+        .sort(function (a, b) { return b.v - a.v; });
+      assets = assets.filter(function (a) { return a.v > 0.2 || a.o > 0.2; });
+      var top = assets.length ? assets[0].v : 1, pp = DP.pickPremium();
       // tiers: new tier when value drops more than 12% below the tier's first asset
       var tier = 1, head = assets.length ? assets[0].v : 0;
-      assets.forEach(function (a, i) { if (a.v < head * 0.88 && i > 0) { tier++; head = a.v; } a.tier = tier; a.pts = Math.round(a.v / top * 1000) / 10; a.rank = i + 1; });
-      // floor and ceiling (E.dvRangeWith: the bad-case and good-case paths valued on this lens), on the 100 scale. E.dvRange
+      assets.forEach(function (a, i) { if (a.v < head * 0.88 && head > 0.2 && i > 0) { tier++; head = a.v; } a.tier = tier; a.rank = i + 1; });
+      // floor and ceiling (E.dvRangeWith: the bad-case and good-case paths valued on this lens), on the same scale. E.dvRange
       // keeps each player's range (p._rng, until the model changes); a first visit works out ~600 of them (0.15 s on a
       // phone-speed CPU), so then they're filled in after the table is drawn, a few per turn
-      var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo / top * 100); a.hi = r.hi / top * 100; a.up = a.hi - a.pts; };
+      var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo); a.hi = r.hi; a.up = a.hi - a.v; };
       var rngLater = !!E.dvRange && assets.some(function (a) { return a.kind === 'player' && !(a.p._rng && a.p._rng.v === E.version); });
       assets.forEach(function (a) { if (rngLater && a.kind === 'player') a.up = -1; else rng(a); });
-      var h = '<div class="page-head"><h1>' + DP.pageHead('values') + '</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
-      h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div>' + (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('values') + '</h1><p class="sub">Every player and future pick by dynasty value, the number on his own page and in the Trade Machine. A new tier starts 12% below the top of the last one. ' + (OP ? '<b>Our trades paid</b>: the same asset at the prices that fit this league\'s own ' + OP.n + ' trades best' + (pp && pp.x > 1.25 ? ', where a draft pick counts ' + U.fmt(pp.x, 1) + ' times what the model says' : '') + '. More there than under Value: the league pays more than the model does.' : '') + '' + (me ? ' <b>Worth to you</b> is for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
+      h += (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
       el.innerHTML = h;
       var moLater = !!DP.loadValues;
-      // a new lens redraws the page; the table keeps its filters, search and sort (sixth HQ usability test: comparing your
-      // players across lenses meant setting Owner again every time)
-      var keep = DP._valuesKeep; DP._valuesKeep = null;
-      U.qs('#v-lens', el).addEventListener('change', function (e) { DP._valuesKeep = tbl.state(); DP.go('values', null, { lens: e.target.value }); });
       var tbl = ui.table(U.qs('#v-t', el), {
-        rows: assets, sort: 'rank', desc: false, page: 100, csv: 'trade-value-chart.csv', state: keep,
+        rows: assets, sort: OP && q.lens === 'league' ? 'o' : 'rank', desc: !!OP && q.lens === 'league', page: 100, csv: 'trade-value-chart.csv',
         search: function (a) { return a.kind === 'player' ? a.p.n + ' ' + (a.p.gm || 'FA') : E.pickLabel(a.pk) + ' pick ' + a.pk.owner; },
         filters: [{ l: 'Type', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies'], ['pick', 'Picks'], ['mnr', 'MNR prospects']], fn: function (a, v) { return v === 'pick' ? a.kind === 'pick' : a.kind === 'player' && (v === 'mnr' ? a.p.ct === 'MNR' : a.p.slot === v); } },
           { l: 'Owner', opts: [['', 'All'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: '', fn: function (a, v) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return v === '__fa' ? !o : o === v; } }],
@@ -44,16 +45,17 @@
           { k: 'owner', l: 'Owner', v: function (a) { return a.kind === 'pick' ? a.pk.owner : (a.p.gm || 'zz'); }, f: function (a) { return a.kind === 'pick' ? U.teamLabel(a.pk.owner) : ui.owner(a.p); } },
           { k: 'ct', l: 'Contract', v: function (a) { return a.kind === 'player' ? a.p.ct : 'pick'; }, f: function (a) { return a.kind === 'player' ? ui.pill(a.p.ct) + ' ' + (a.p.gm ? U.m(a.p.sal26) : '') : ''; } },
           { k: 'age', l: 'Age', cls: 'num', title: 'Age today', v: function (a) { return a.kind === 'player' && a.p.age ? U.ageNow(a.p) : null; }, f: function (a) { return a.kind === 'player' && a.p.age ? U.fmt(U.ageNow(a.p), 1) : ''; } },
-          { k: 'pts', ph: 1, l: 'Value (100 = top)', cls: 'num', v: function (a) { return a.pts; }, f: function (a) { return '<div class="pbar">' + ui.meter(a.pts / 100) + '<b class="num" style="width:40px" title="Dynasty value ' + U.fmt(a.v, 1) + ' on this lens">' + U.fmt(a.pts, 1) + '</b></div>'; } },
+          { k: 'pts', ph: 1, l: 'Value', cls: 'num', title: 'Dynasty value by the site\'s model, as on his own page', v: function (a) { return a.v; }, f: function (a) { return '<div class="pbar sh">' + ui.meter(Math.max(0, a.v) / top) + '<b class="num" style="width:40px">' + U.fmt(a.v, 1) + '</b></div>'; } },
+          OP ? { k: 'o', ph: 1, l: 'Our trades paid', cls: 'num', title: 'The same asset at the prices that fit this league\'s own ' + OP.n + ' trades best (' + DP.lensText(OP.L) + '), on the same scale: the typical player is worth the same in both columns', v: function (a) { return a.o; }, f: function (a) { return U.fmt(a.o, 1); } } : null,
           // the change of the last month, in percent: it reads the same on any lens and scale. The value history comes after the table is drawn
           DP.loadValues ? { k: 'mo', l: '30 days', cls: 'num', title: 'How much his dynasty value changed since the night on file nearest 30 days back. "What moved" has the reasons.', v: function (a) { return a.mo ? a.mo.pct : null; }, f: function (a) {
             if (a.kind !== 'player' || a.mo === undefined) return '<span class="faint">' + (a.kind === 'player' && moLater ? '…' : '–') + '</span>';
             return a.mo && a.mo.pct !== null ? '<span title="Dynasty value ' + U.fmt(a.mo.v0, 1) + ' → ' + U.fmt(a.mo.v1, 1) + ' in ' + DP.valueWin(3) + '">' + ui.delta(Math.round(a.mo.pct * 100), 0) + '<span class="faint">%</span></span>' : '<span class="faint">–</span>';
           } } : null,
-          { k: 'rng', l: 'Floor – ceiling', cls: 'num', title: 'The value in a bad case and a good case (10th and 90th percentile of the model\'s outcomes), valued on this lens, on the same 100 scale. Sort for the biggest upside.', v: function (a) { return a.up; }, f: function (a) { return a.kind === 'player' && a.lo !== undefined ? '<span class="small nw"><span class="muted">' + U.fmt(a.lo, 0) + '</span> – <b>' + U.fmt(a.hi, 0) + '</b></span>' : '<span class="faint">' + (a.kind === 'player' && rngLater ? '…' : '–') + '</span>'; } },
-          me ? { k: 'you', ph: 1, l: 'Worth to you', cls: 'num', title: 'Use value for ' + U.teamName(me) + ' on the same 100 scale: roster fit x your win-now weight (what you would lose, for your own players)' + (punt.length ? ', without the categories you are giving up (' + DP.mycats.names(punt) + ')' : '') + '. Colored against how you value assets overall.', v: function (a) { return a.you === undefined ? null : a.you; }, f: function (a) {
+          { k: 'rng', l: 'Floor – ceiling', cls: 'num', title: 'The value in a bad case and a good case (10th and 90th percentile of the model\'s outcomes), at the same prices. Sort for the biggest upside.', v: function (a) { return a.up; }, f: function (a) { return a.kind === 'player' && a.lo !== undefined ? '<span class="small nw"><span class="muted">' + U.fmt(a.lo, a.hi < 10 ? 1 : 0) + '</span> – <b>' + U.fmt(a.hi, a.hi < 10 ? 1 : 0) + '</b></span>' : '<span class="faint">' + (a.kind === 'player' && rngLater ? '…' : '–') + '</span>'; } },
+          me ? { k: 'you', ph: 1, l: 'Worth to you', cls: 'num', title: 'Use value for ' + U.teamName(me) + ' on the same scale: roster fit x your win-now weight (what you would lose, for your own players)' + (punt.length ? ', without the categories you are giving up (' + DP.mycats.names(punt) + ')' : '') + '. Colored against how you value assets overall.', v: function (a) { return a.you === undefined ? null : a.you; }, f: function (a) {
             if (a.you === undefined) return '<span class="faint">…</span>';
-            var r = rel && a.pts > 2 ? a.you / (a.pts * rel) : 1; // vs how this team values assets in general
+            var r = rel && a.v > top / 50 ? a.you / (a.v * rel) : 1; // vs how this team values assets in general
             return '<b class="' + (r > 1.12 ? 'good' : r < 0.88 ? 'bad' : '') + '">' + U.fmt(a.you, 1) + '</b>';
           } } : null]
       });
@@ -72,10 +74,10 @@
         setTimeout(function () {
           U.inTurns(assets, function (a, i) {
             var u = a.kind === 'pick' ? E.pickValue(a.pk, L) : a.p.gm === me ? -E.useValue(me, [], [a.p], L, punt).total : E.useValue(me, [a.p], [], L, punt).total;
-            a.you = Math.round(u / top * 1000) / 10;
+            a.you = Math.round(u * 10) / 10;
             if ((i + 1) % 200 === 0 && i + 1 < assets.length) tbl.update();
           }, function () {
-            var rs = assets.filter(function (a) { return a.pts > 2; }).map(function (a) { return a.you / a.pts; }).sort(function (x, y) { return x - y; });
+            var rs = assets.filter(function (a) { return a.v > top / 50; }).map(function (a) { return a.you / a.v; }).sort(function (x, y) { return x - y; });
             rel = rs.length ? rs[Math.floor(rs.length / 2)] : 1;
             tbl.update();
           }, alive);
@@ -253,7 +255,7 @@
       // a matchup a turn (all seven 3,000-run week simulations in one go froze a phone for 0.4 s; each is seeded by
       // its week and place, so the same numbers)
       U.inTurns(games, function (g, gi) {
-        var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
+        var A = DP.weekLu(g[1], wi), B = DP.weekLu(g[2], wi);
         var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
         var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
         var ES = DP.edgesText(pr, U.teamName(g[1]), U.teamName(g[2]));

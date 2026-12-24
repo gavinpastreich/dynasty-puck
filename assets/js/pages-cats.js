@@ -6,7 +6,11 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
 
-  var MODES = [['blend', 'So far and to come'], ['proj', 'Rest of season'], ['act', 'So far'], ['next', 'Next week']];
+  // it opens with the rest of the season: what is strong and weak on every other page (DP.weakCats: Free Agents, Trade Deadline, Team Hub,
+  // Trade Finder). It opened with the two together: a team's goals, 2nd so far and 8th from here on, were its strength here and a weakness there
+  var MODES = [['proj', 'Rest of season'], ['blend', 'So far and to come'], ['act', 'So far'], ['next', 'Next week']];
+  // what the ranks go by unless something else is picked; once the last lineups are locked, what happened
+  DP.catMode = function () { return DP.E.lockWeek() === null && DP.E.history().nReg > 0 ? 'act' : 'proj'; };
   function fmt(c, v) {
     if (v === null || v === undefined || isNaN(v)) return '–';
     if (c === 12) return v.toFixed(2);
@@ -73,11 +77,11 @@
   DP.pages.cats = {
     title: 'Category Insights',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = q.team || DP.state.team, mode = MODES.some(function (m) { return m[0] === q.v; }) ? q.v : 'blend', lw = E.lockWeek();
-      if (mode === 'next' && lw === null) mode = 'blend';
-      var ended = lw === null && E.history().nReg > 0; if (ended) mode = 'act';   // the last lineups are locked: nothing left to project
+      var E = DP.E, q = hsh.q, me = q.team || DP.state.team, mode = MODES.some(function (m) { return m[0] === q.v; }) ? q.v : DP.catMode(), lw = E.lockWeek();
+      if (mode === 'next' && lw === null) mode = 'proj';
+      var ended = DP.catMode() === 'act'; if (ended) mode = 'act';   // the last lineups are locked: nothing left to project
       var show = q.show === 'val' || q.show === 'rec' ? q.show : 'rank';
-      var S = E.catStrength(mode === 'next' ? 'blend' : mode), H = S.hist, P = S.proj, nT = E.teams.length;
+      var S = E.catStrength(mode === 'next' ? 'proj' : mode), H = S.hist, P = S.proj, nT = E.teams.length;
       if (mode === 'act' && !H.nReg) show = show === 'rec' ? 'rank' : show;
       // three views; a category picked (from the table head or "who to call") opens One category
       var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
@@ -149,7 +153,7 @@
   function myTeam(me, S) {
     var E = DP.E, H = S.hist, P = S.proj, nT = E.teams.length, strongN = Math.ceil(nT * 0.3), weakN = nT - strongN + 1;
     var rows = E.CATS.map(function (cat, c) { return { c: c, cat: cat, r: S.rank[me][c] }; }), gone = DP.mycats.on(me);
-    var h = '<div class="u-mt card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">The verdict goes by what is picked above. "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
+    var h = '<div class="u-mt card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">' + (S.mode === 'proj' ? 'The verdict goes by the projection' + (ahead() === 'Projected' ? '' : ' for the rest of the season') + ', as on Free Agents and the Trade Deadline' + (H.nReg ? '; how you have done so far is beside it' : '') + '.' : 'The verdict goes by what is picked above.') + ' "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Category</th><th>Verdict</th>' + (H.nReg ? '<th class="num">So far /wk</th><th class="num">Rank</th><th class="num">Record</th><th class="num" title="All-play: each week, the share of the other teams your number beat that same week, averaged over the weeks played (not the same as Category Thresholds\' column, which compares your average with every team-week)">All-play</th>' : '') + '<th class="num">' + ahead() + ' /wk</th><th class="num">Rank</th><th>Who to call</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'], up = gone.indexOf(x.cat.k) >= 0;
@@ -228,7 +232,7 @@
 
   // top partners for the Team Hub card
   DP.partnersBrief = function (me, n) {
-    var E = DP.E, S = mySide(me, E.catStrength('blend'));
+    var E = DP.E, S = mySide(me, E.catStrength(DP.catMode()));
     return E.teams.filter(function (t) { return t !== me; }).map(function (t) { return E.partnerFit(me, t, S); }).sort(function (a, b) { return b.score - a.score; }).slice(0, n || 3);
   };
 })();

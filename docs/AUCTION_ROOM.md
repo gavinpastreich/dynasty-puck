@@ -891,7 +891,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_alerts.js` | notifications and emails, against stand-ins | |
 | `check_auction_testnight.js`, `auction_testnight_browser_check.js` | a test evening, from the printed link to the second round | Playwright for the second |
 | `auction_browser_check.js` | 15 browsers on one server | Playwright |
-| `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
+| `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; every auction a phone shows held against the server's (`STALE=1` plants phones that show old sales: it must fail) | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
@@ -905,7 +905,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
-| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room) | Playwright; the first also Docker |
+| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room), and every auction shown held against the server's (`SOAK_STALE=1` plants an old one) | Playwright; the first also Docker |
 
 **Where things are:** the rules `assets/js/auction-core.js` (one auction is one state object, every move a record: the same records give the same auction), the server
 `tools/auction-server/server.js` (plain Node 22, no packages; every change is on the disk before it is answered), the pages `assets/js/pages-auction*.js`. The quick guide is rebuilt

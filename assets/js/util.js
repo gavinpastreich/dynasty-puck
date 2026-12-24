@@ -79,17 +79,41 @@
   };
   DP.earlyHtml = function (y, t) { var x = DP.earlyText(y, t); return x && '<div class="callout">' + U.esc(x) + '</div>'; };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
-  var chkMemo = {};
+  // for every team at once: the week's win chances ask for both sides' (DP.weekLu)
+  var chkMemo = { n: 0 };
   // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give
   DP.lineupGain = function (chk) { return Math.max(0, (Math.round(chk.eOpt * 100) - Math.round(chk.eSet * 100)) / 100); };
   DP.lineupChk = function (team, wi) {
     var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
-    if (chkMemo.k !== key) chkMemo = { k: key, v: E.lineupCheck(team, wi) };
-    var v = chkMemo.v, R = v && v.room, keep = {}, mv;
+    if (!(key in chkMemo)) { if (chkMemo.n >= 60) chkMemo = { n: 0 }; chkMemo[key] = E.lineupCheck(team, wi); chkMemo.n++; }
+    var v = chkMemo[key], R = v && v.room, keep = {}, mv;
     if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
     return v;
+  };
+  // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it
+  DP.bestWeek = function (t, wi) { var E = DP.E, chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; return chk ? chk.opt : E.baseline[t][wi] || E.baseline[t][0]; };   // (no check: no lineup set on Fantrax)
+  // The best lineup of a team's week, the one for every page that shows, compares or simulates a week's lineups: for the next
+  // lock the one the Team Hub says to set, whose call-ups from an IR or Minors slot are worth the roster spot they take (the
+  // Weekly Matchup, the Dashboard and Try a lineup started whoever projects best, a goalie in an IR slot with the roster
+  // full, and gave that lineup's chance: 54% beside 53% for the one to set. 2026-12-24); for the weeks after it the projection
+  // (E.baseline); for a week that has locked, today's best. out: players (ids) who don't play, for the next lock: the best
+  // healthy one left on Active or Bench takes each one's place, and the rest of the lineup stays
+  DP.weekLu = function (t, wi, out) {
+    var E = DP.E, ros = E.rosters[t], none = !out || !Object.keys(out).length, A = wi >= E.openFrom() && E.baseline[t][wi] ? DP.bestWeek(t, wi) : E.teamWeek(ros, wi, { injuries: true });
+    if (none) return A;
+    if (wi !== E.lockWeek() || A === E.baseline[t][wi]) return E.teamWeek(ros, wi, { injuries: true, exclude: out });
+    var on = {}, free = [];
+    ['F', 'D', 'G'].forEach(function (k) { A.lu[k].forEach(function (x) { if (out[x.p.id]) free.push(k); else on[x.p.id] = 1; }); });
+    free.forEach(function (k) {
+      var b = null; ros.forEach(function (p) {
+        if (on[p.id] || out[p.id] || !p.r || (p.fs !== 'A' && p.fs !== 'R') || E.injuredOut(p, wi) || !(k === 'G' ? p.G : !p.G && (k === 'D' ? p.D || p.fd : !p.D || p.fd))) return;
+        var v = E.weeklyValue(p, wi); if (v > 0 && (!b || v > b.v)) b = { p: p, v: v };
+      });
+      if (b) on[b.p.id] = 1;
+    });
+    return free.length ? E.teamWeek(ros, wi, { only: on, injuries: true }) : A;
   };
   // the ways to free a roster spot (E.roomMoves), a player you tagged Untouchable last (notes.js)
   DP.roomMoves = function (team, wi, keep) { var L = DP.E.roomMoves(team, wi, keep); return DP.notes ? DP.notes.last(L, team) : L; };
@@ -115,6 +139,8 @@
   U.qs = function (sel, root) { return (root || document).querySelector(sel); };
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
+  // fn once the page as it is now has been on the screen: for what may come a turn later (a page out of sight has no frames)
+  U.afterLook = function (fn) { if (document.visibilityState === 'hidden' || !window.requestAnimationFrame) setTimeout(fn, 0); else requestAnimationFrame(function () { setTimeout(fn, 0); }); };
   // fn(item, i) for each item in order, a slice at a time (about 40 ms, then the page gets a turn), then done(); stops
   // when alive() turns false (the page moved on). In one loop a phone-speed CPU froze for a third of a second or more
   // done runs in a turn of its own when the last slice took a while (it often draws the page)
