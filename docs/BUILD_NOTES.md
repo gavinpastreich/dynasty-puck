@@ -4989,6 +4989,17 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
 - **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
   still names the next one something is due on (`DP.nextLeagueDate`).
 
+## One thing, one answer (2026-12-24, staging)
+A dynasty veteran read the site from the screen as two teams and found the same thing said two ways on two pages. Each has one helper now; a page that says it goes through the helper,
+and the `oneway` part of quick_check.js reads the pages of all 14 teams against each other:
+- **The best lineup for a week**: `DP.weekLu(t, wi, out)`. For the week still to set it is the lineup check's (`DP.lineupChk(t, wi).opt`, the Team Hub's), IR and Minors players only where activating
+  them pays and fits; Weekly Matchup had started a goalie in an IR slot on the season projection's lineup (`E.baseline`). Later weeks still use `E.baseline`, as the season odds do.
+- **What is left with IR back**: `E.capWithIR` and `DP.irBackNote`; after a pickup's moves `DP.roomIR`; the week it takes a team over the cap `DP.irBackOver` ("What needs me today", four weeks ahead).
+- **A strong or weak category**: the rest of the season (`DP.catMode()`, `DP.weakCats`).
+- **The last day to send a graduating player down**: the lock of the week he gets there in, `DP.lockDay(week)`.
+- **Cheaper to win back at the auction**: `DP.cheaperBack(p, price, team)`, for an ELC, a re-signing and the ELC year alike.
+- **Luck** is the schedule's (Power Rankings). The report card's number is "Vs projections".
+
 ## Odds of a night on which Fantrax is a week behind (2026-12-24)
 
 The odds history (data/values.js, `odds`) takes the season sim of each night's last build. From December 16 to 22, 2026 Fantrax gave no answer, so on
