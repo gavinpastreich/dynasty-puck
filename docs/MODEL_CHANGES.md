@@ -2,7 +2,7 @@
 
 The new version of the site comes with seven changes to the numbers. All but the fourth were tested on games or seasons they hadn't seen,
 and on December 24 a second tester checked every line again with code of its own: all seven hold, and its corrections are in here. None is on the live site yet.
-**My advice is yes to all seven.** Your yes to the new site covers them. Don't want one? Add its number, "without model change 3", and it stays out.
+**You said yes to all seven on December 24.** They go live together with the new site. Changed your mind about one? Add its number to your yes for the site, "without model change 3", and it stays out.
 
 The preview shows changes 3, 4, 5 and 7. Changes 1, 2 and 6 are worked out when the night's data is built, so Schaefer, Martone and the others only move on the first refresh after the
 new site is live. Each line has what that change does alone.

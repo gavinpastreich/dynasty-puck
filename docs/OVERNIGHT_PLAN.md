@@ -553,7 +553,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 |---|---|---|---|
 | 32.1 | The World Juniors card on the live site | "something that can go to the live site" | Done, live |
 | 32.2 | Staging final today: last fixes in, every check green, then nothing but what the owner names | "Am i able to review staging today and potentially push it?" | Under way |
-| 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
+| 32.3 | The switch, when the owner says so | "potentially push it"; on December 24: "don't push to live yet" | Not yet. If it isn't live by January 15, the fixes the live site needs for deadline night (January 29) go there by themselves: 0e87e22, 015e122, 22eadb7 |
 | 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Done: [two pages to share](AUCTION_HOSTING_OPTIONS.pdf). The owner: no building for now, act as if it runs on their own PC; somebody else may take it over later |
 | 32.5 | What changes between staging and live, and what is needed from the owner | "give me an update on whats changing between the staging and live and what input is needed from me to continue on" | Answered in the chat |
 | 32.6 | Twelve color schemes, four for color blindness and high contrast, and colors of one's own for the background, the menu and the accent | "Need like 12 different potential options", "address different types of color blindness", "allow for customization of multiple parts" | Done, staging |
@@ -564,7 +564,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 
 ## Ready for New Year's?
 
-The owner decides; this is only a proposal. **December 24 and 25 are the best two days**: no NHL games until the 26th, no lineup lock until the 28th. After that, Wednesday, December 30.
+The owner decides; this is only a proposal. **December 24: "don't push to live yet."** So everything below stays on staging. Good days for the switch are quiet ones without a lineup lock, Wednesday, December 30, for example.
 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
@@ -580,7 +580,7 @@ The owner decides; this is only a proposal. **December 24 and 25 are the best tw
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Make room, Call him up or keep him down, Your picks, The league's year (30.4) | On staging, tested; pages of the site, no new menu lines | A look from the owner | Yes, with the menu |
 | Auction room | On staging, tested by scripts and by a tester who had only the PDF; the last review (December 24) found nothing that should stop a test night | A test night with people, a host by March, the 23 questions | Practice room and test nights now; the real one waits for summer |
-| **The seven model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | The owner's yes; 1, 2 and 6 show only after the first refresh on the live site | Yes, with the rest, never on a lock day |
+| **The seven model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | **The owner said yes to all seven on December 24.** 1, 2 and 6 show only after the first refresh on the live site | Yes, with the rest, never on a lock day |
 
 Together the seven move 40 of 622 owned players by more than 2 points of dynasty value; playoff odds move most for Wags8210 (34% to 46%) and Kalamazoo Kangaroo (90% to 84%).
 
