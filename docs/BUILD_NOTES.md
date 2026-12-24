@@ -4607,3 +4607,7 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
   gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
   open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
   Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
+- Auction, money for one of two maxes (2026-12-24): `settings.outbid`. 'same' (the default): after a bid, the player just bid on settles before the others
+  (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
+  'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
+  bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.

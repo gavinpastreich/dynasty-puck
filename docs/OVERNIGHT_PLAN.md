@@ -473,6 +473,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 29.1 | The league's numbers in a Google Sheet: a formula to copy for rosters and contracts, cap, standings, scores, stats, values, picks, dead cap | The commissioner's sheets are filled by hand today | Done, staging; the addresses work from the switch on |
+| 29.3 | Auction: a team is outbid on one player while its max on another waits for the same money. The max answers where it was just outbid (a setting) | The last answer on the decision sheet that needed building | Done, staging, in the rules, the referee and the random auctions |
 | 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
 
 ## Ready for New Year's?

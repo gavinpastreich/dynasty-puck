@@ -34,7 +34,8 @@ function makeSetup(R) {
   const T = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, 3 + R.n(6)), caps = R.p(0.6), np = 12 + R.n(30), unit = R.pick([1, 1, 1, 10, 5]);
   const set = { openSecs: R.pick([60, 600, 6 * 3600, 86400]), extSecs: R.pick([0, 15, 600, 7200, 43200]), extMode: R.pick(['least', 'least', 'add']), extMax: R.pick([0, 0, 3600, 86400]),
     sleep: { on: R.p(0.4), from: R.pick([0, 1320]), to: 480, tz: 'America/New_York' }, sleepBids: R.p(0.6), nomMode: R.pick(['tokens', 'turns']), nomPerTeam: 1 + R.n(3), tokenTo: R.pick(['nominator', 'winner']),
-    maxLots: R.pick([0, 0, 1, 3]), nomSecs: R.pick([0, 60, 1800]), reserve: R.p(0.7), htdPct: R.pick([10, 10, 0, 25]), step: R.pick([10, 10, 20]), unit, maxBid: R.pick([0, 0, 0, 500]),
+    maxLots: R.pick([0, 0, 1, 3]), nomSecs: R.pick([0, 60, 1800]), reserve: R.p(0.7), htdPct: R.pick([10, 10, 0, 25]), step: R.pick([10, 10, 20]), unit, maxBid: R.pick([0, 0, 0, 500]), outbid: np % 2 ? 'same' : 'clock',   // (not drawn: every seed keeps its auction)
+   
     stepTiers: R.p(0.3) ? [[300, 50]] : [], lockRules: R.p(0.2), callsDef: R.pick(['proj', 'pool']), futureCap: R.pick(['off', 'warn', 'block', 'block']), startAt: R.p(0.1) ? T0 + 3 * H : 0,
     caps: caps ? [2000, 2100, 2200, 2200].map((x) => x + 10 * R.n(10)) : [] };
   const pool = []; for (let i = 1; i <= np; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: 'F', v: 100 + 10 * R.n(60), htd: R.p(0.25) ? R.pick(T) : undefined });

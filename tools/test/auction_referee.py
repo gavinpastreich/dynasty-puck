@@ -323,14 +323,15 @@ class Referee:
                 # the challenger is beaten: nobody else can go higher than he did
                 return moved
 
-    def settle(self, now):
-        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again)"""
+    def settle(self, now, just=None):
+        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again).
+        just: the player somebody just bid on. By the setting, the maxes on him answer before any other, or the clock that ends first decides"""
         self.wait = self.nights.asleep(now) and not self.set['sleepBids']       # "bids closed overnight": the maxes answer in the morning
         if self.wait or self.status != 'live' or self.paused:
             return
         for _ in range(200):
             any_ = False
-            for l in sorted(self.lots, key=lambda l: (l.ends, l.id)):       # (OPEN: the one that ends first has first call on the money)
+            for l in sorted(self.lots, key=lambda l: (not (l is just and self.set.get('outbid') == 'same'), l.ends, l.id)):       # (the one that ends first has first call on the money)
                 snap = (l.bid, l.by, l.since)
                 if self.fight(l, now):
                     any_ = True
@@ -692,7 +693,7 @@ class Referee:
         elif (t, l.pid) in self.maxes and (amt > self.maxes[(t, l.pid)][0] or (mx and mx < self.maxes[(t, l.pid)][0])):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
             self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
-        self.settle(now)
+        self.settle(now, l)
 
     def do_bid(self, a, by, now):
         self.open_now(now)
