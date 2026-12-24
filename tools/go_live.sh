@@ -13,6 +13,11 @@ die() { echo "STOP: $*" >&2; exit 1; }
 NIGHTLY=(tools/build_report.txt tools/research/injuries.json tools/research/depth.json tools/research/wjc.json)
 clean() { [ -z "$(git status --porcelain --untracked-files=no)" ] || die "this checkout has changes that aren't committed (git status)"; }
 sync() { git fetch --quiet origin "+refs/heads/$LIVE:refs/remotes/origin/$LIVE" "+refs/heads/$PREVIEW:refs/remotes/origin/$PREVIEW"; }
+# were the saved histories (and with them data/sim.js) made with that commit's own engine? prepare takes the live site's, made with the old one
+scored() {
+  local v r f; v=$(git show "$1:assets/js/engine.js" | sha1sum | cut -c1-10); r=$(git show "$1:config/league.json" | sed -n 's/.*"rawFolder": *"\([^"]*\)".*/\1/p')
+  for f in values prospects; do [ "$(git show "$1:$r/$f/history.json" | sed -n '1,9s/.*"engine": *"\([0-9a-f]*\)".*/\1/p')" = "$v" ] || return 1; done
+}
 # be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away, except this script's own
 # from a push GitHub refused (the nightly job was faster): mine() notes them, and the step makes them again on top of the news
 mine() { git update-ref "refs/go-live/$1" "$1"; }
@@ -33,6 +38,7 @@ check)
   [ -z "$(git status --porcelain --untracked-files=no)" ] && r=0 || r=1; say $r "nothing uncommitted here"
   last=$(git log -1 --format=%ct "origin/$LIVE" -- data/league.js); age=$(( ($(date +%s) - last) / 3600 )); [ $age -lt 26 ] && r=0 || r=1; say $r "the live site's data is fresh ($age hours old)"
   git show "origin/$PREVIEW:tools/assemble_site.sh" | grep -q 'BUNDLE:-all' && r=0 || r=1; say $r "the live site will load one bundle"
+  scored "origin/$PREVIEW" && r=0 || r=1; say $r "the value history and the odds are the new formulas' (if not: tools/rescore_staging.sh, commit, push)"
   git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && r=1 || r=0; say $r "the tag $TAG isn't used yet"
   # (the "Site checks" run is green whatever it found: what failed is a mark on the commit)
   echo "By eye: the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")) has a green tick, https://github.com/gavinpastreich/dynasty-puck/commits/$PREVIEW, and no \"Nightly data refresh\" is running."
@@ -50,7 +56,9 @@ prepare)
   if [ "$(git rev-parse --is-shallow-repository)" = true ]; then echo "(a shallow clone: git fetch --unshallow, then prepare again, for the graduation check's history)"; else
     python3 tools/research/slot_history.py
     git add raw; git diff --cached --quiet || git commit --quiet -m "Graduation check: where each prospect was since September, from the saved rosters"; fi
-  echo "Prepared: $(git log --oneline -1). Next:"; echo "  git push origin $PREVIEW" ;;
+  echo "Prepared: $(git log --oneline -1). Next:"
+  scored HEAD || echo "  bash tools/rescore_staging.sh && git commit -qam \"Histories scored with the new site's formulas\""
+  echo "  git push origin $PREVIEW" ;;
 switch)
   clean; sync; git merge-base --is-ancestor "origin/$PREVIEW" "origin/$LIVE" && die "the preview is live already"
   git merge-base --is-ancestor "origin/$LIVE" "origin/$PREVIEW" || die "the live branch has commits the preview doesn't: prepare first"

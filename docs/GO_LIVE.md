@@ -1,8 +1,15 @@
 # The new site goes live
 
-**What to do now:** tell Claude "Follow docs/GO_LIVE.md. Yes, put the new site live." That is the whole job for you. The steps below are for
-Claude, or for anybody who knows git. Nothing here happens by itself. The auction room comes along as practice only; the fantasy app
-stays hidden.
+**What to do now:** tell Claude
+
+> Follow docs/GO_LIVE.md. Yes, put the new site live on December 30.
+
+That one yes covers the new pages and the six [model changes](MODEL_CHANGES.md). Want one of the six left out? Add "without model change 3", for example.
+Two small things are yours on the day: open the site once on your own phone, and send the league the message at the end of
+["What managers will notice"](#what-managers-will-notice).
+
+Nothing here happens by itself: if Claude isn't at work on this project that morning, send the sentence then. The steps below are for Claude, or for anybody
+who knows git. The auction room comes along as practice only; the fantasy app stays hidden.
 
 **Good moment:** Wednesday, December 30, in the morning (Eastern), when the night's refresh has finished and no games are on. Not
 on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch,
@@ -10,7 +17,9 @@ on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour
 
 ## Before (the day before, and again right before)
 
-1. The owner has said yes, and knows that a merged page is hard to bring back later ([STAGING_REVIEW.md](STAGING_REVIEW.md)).
+1. The owner has said yes, and knows that a merged page is hard to bring back later ([STAGING_REVIEW.md](STAGING_REVIEW.md)). A model change they
+   don't want is taken out on the preview branch first, with its checks: 1 is `ROS_ICE`, 2 `ROS_K_NEW` and 6 `AV_PART` in `tools/build_data.py`, 5 is `E.SEASON_NOISE` in
+   `assets/js/engine.js`; 3 and 4 have no switch ([`wip/model-changes.md`](wip/model-changes.md), 9 and 10, says what they changed).
 2. In a fresh, full clone of the repository (about 250 MB), with an account that may push to it:
 
    ```
@@ -37,14 +46,16 @@ git push --atomic origin main before-new-site         # this is the button
 
 The second line is the only one that changes the site. `before-new-site` marks the old version, to come back to.
 
-**GitHub refuses the push?** Something new reached `main` in the meantime, usually the night's data. Throw the two local copies away,
-then do `prepare`, its push and `switch` again:
+**GitHub refuses the push?** Something new reached `main` in the meantime, usually the night's data. Nothing has changed on the site. Throw the two local
+copies away with this line, then do the last three lines of step 2 again (all three: the new data has to be scored again) and `switch`:
 
 ```
 git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branch -D main claude/happy-lamport-cxojhx
 ```
 
 ## The first hour
+
+(Step 3 needs a real phone, so it's the owner's. The rest is Claude's.)
 
 1. **Actions**: "Deploy to GitHub Pages" goes green in a minute or two.
 2. Start **Nightly data refresh** by hand (its page, **Run workflow**, branch `main`) unless it is already in the list. GitHub may not start
@@ -61,8 +72,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 ## The first night
 
 - **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the old code; the file it writes is the same.
-- **The next morning**: the refresh ran twice without a red step, and its last step ("Was anything held back by the data gate?") is
-  green. If it held something back, the site shows the last good files, and the run says which and why.
+- **The next morning**: the refresh ran twice, and the second job of each run, "Does something need a look?", is green. A yellow note on a run says what the
+  data gate held back and why; the site then shows the last good files, and the next night usually puts it right.
 - Look at Trade Values → What moved and Prospects → Stock watch: moves should look like hockey news, not like everybody jumping.
 
 ## A week later
@@ -95,13 +106,14 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 ## What managers will notice
 
-- **A new menu**: 30 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
 - **Player values move a little** ([six changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun):
-  half a point on average, more than 2 for 30 of 622 owned players. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+8), Stian Solberg and Cole Hutson
+  half a point on average, more than 2 for 30 of 622 owned players, with all six together ([MODEL_CHANGES.md](MODEL_CHANGES.md) has what each does alone). The preview doesn't
+  show most of it: three of the six, the ice time, the rookies and the week just begun, are worked out in the nightly build. So they come with the first refresh. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+8), Stian Solberg and Cole Hutson
   (+6 each). Down most: Porter Martone (-9), Jesper Wallstedt and Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
-- **Playoff and title odds are a little less sure**, the fifth change to the model: on the same night's data Wags8210's playoff odds go from 35% to 46%, Kalamazoo
+- **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with all six, Wags8210's playoff odds go from 35% to 46%, Kalamazoo
   Kangaroo's from 90% to 83%, everybody else's by 4 points at most. Title odds move by 2 points at most (nebsnave 12% to 10%).
 - **A note on What moved**: on the night the new version goes live it says "Projection update" and leaves that night's step out of everybody's change. It isn't
   hockey news. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new

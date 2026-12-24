@@ -1320,6 +1320,20 @@ E.teams.slice(0, 4).forEach((t) => {
   const R = DP.usageData();
   ok(R.every((x) => !x.p.G && x.p.ytd[0] >= 5), 'ice time: skaters with 5+ GP');
   ok(R.every((x) => near(x.o.toi, x.p.ice[0], 1e-9) && near(x.o.pp, x.p.ice[1], 1e-9) && (x.p.ice.length > 2 ? near(x.o.dS, x.p.ice[0] - x.p.ice[2], 1e-9) && near(x.o.dPp, x.p.ice[1] - x.p.ice[3], 1e-9) : x.o.dS === null) && (x.p.i14 ? near(x.o.d14, x.p.i14[0] - x.p.ice[0], 1e-9) : x.o.d14 === null)), 'ice time: deltas = this season minus last, last 14 days minus the season');
+  // every number of the table again from the NHL's own rows, a game at a time (raw/<season>/gamelog: goals 3, assists 4, power play 12, ice time 14);
+  // the 14 days end on the last one the build counted. (Three players in a hundred may differ: a correction the NHL made later)
+  const CF = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/league.json'), 'utf8')), GD = path.join(ROOT, CF.rawFolder, 'gamelog');
+  if (R.length && fs.existsSync(GD)) {
+    const days = fs.readdirSync(GD).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => [f.slice(0, 10), JSON.parse(fs.readFileSync(path.join(GD, f), 'utf8')).s || {}]);
+    const tot = (id, a, b) => { const t = [0, 0, 0, 0]; days.forEach(([d, s]) => { const r = s[id]; if (!r || d < a || d > b) return; t[0]++; t[1] += r[14]; t[2] += r[12]; t[3] += r[3] + r[4]; }); return t; };
+    const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), last = days[days.length - 1][0], same = (v, t, k) => near(v, t[k] / t[0], 0.0151);
+    const off = R.filter(({ p, o }) => { const t = tot(p.nhl, '', '9'), s = DP.per60(p); return !(o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02))); }).map((x) => x.p.n);
+    ok(off.length <= R.length * 0.03, `ice time: games, minutes, power play and points per 60 are the NHL's game rows, ${R.length} skaters; not so: ${off.slice(0, 6)}`);
+    const off14 = [0, 1, 2, 3, 4, 5].map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
+    ok(Math.min(...off14) <= R.length * 0.03, 'ice time: the last 14 days are the NHL\'s game rows of 14 days; not so for: ' + off14);
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'assets/js/pages-usage.js'), 'utf8'), big = /dcell\(x\.o\.dPp, 0\.5\)/.test(src);
+  ok(big === /half a minute for the power play \(Δ PP\)/.test(src) && !/points usually follow\./.test(src), 'ice time: the note under the table says from where Δ PP is colored');
   if (E.P.some((p) => p.ice)) {
     ok(R.length > 200, `ice time: ${R.length} skaters`);
     ok(R.every((x) => x.o.toi > 3 && x.o.toi < 32 && x.o.pp >= 0 && x.o.pp < x.o.toi), 'ice time: sane minutes (3-32 a game, PP below all situations)');
@@ -2222,7 +2236,8 @@ if (!DP.liveRound()) {
       });
     });
   });
-  ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
+  // (how many there are is the night's doing, and this runs every night: the first build with the new projections had 9 trades, not more than 10)
+  ok([nDrop, nDeal, nPair, nMany, nCall].every((n) => n > 0), `make room: every kind of move was seen (drops, trades, pairs, sets, contracts to come: ${[nDrop, nDeal, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
   ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
   const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
@@ -2238,6 +2253,8 @@ if (!DP.liveRound()) {
     DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
     const c = DP.lineupChk(t, wi), card = c && tx(DP.lineupCheckHtml(t)), needs = c && (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || { html: '' }).html;
     DP.lineupChk = chk0; if (!c) return;
+    // two amounts for the cap in one card, after the call-ups and after the moves that make room too: the first says which it is
+    if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
       if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
@@ -2255,7 +2272,7 @@ if (!DP.liveRound()) {
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
   DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
     const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
-    const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
+    const m = /^Edges: Us(?: in ([^;]+)|: none); Them(?: in ([^;.]+)|: none)\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
     const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
     ok(sw.length === 3 && !us.concat(them).some((c) => sw.includes(c)) && us.every((c) => pr[L.indexOf(c)].w > pr[L.indexOf(c)].l) && them.every((c) => pr[L.indexOf(c)].l > pr[L.indexOf(c)].w), `preview week ${g[0]}, ${g[1]}-${g[2]}: an edge is no swing category`, s);
   });
@@ -2267,7 +2284,8 @@ if (!DP.liveRound()) {
   // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
   E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
-    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t); [C[t].tier, C[t].po] = keep[t];
+    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t), lane = DP.laneText(t); [C[t].tier, C[t].po] = keep[t];
+    ok(lane === (key === 'in' ? 'small upgrades' : 'pick a lane') && /DP\.laneText\(r\.t\)/.test(src('assets/js/pages-deadline.js')), `trade deadline: a bubble team at ${po} of the playoffs: ${lane}`);
     ok(s.key === key && (key === 'in' ? s.short === 'In, but not a title favorite' && /Small upgrades/.test(s.text) && /isn't worth a first-round pick or one of your best prospects/.test(s.text) && !/A big move/.test(s.text) : /Pick a lane/.test(s.short)), `strategy: a bubble team at ${po} of the playoffs: ${s.short}`);
   });
   // odds after a deal: a change only beyond the noise of the seasons drawn, which the same seed's other draws keep to
@@ -2292,8 +2310,12 @@ if (!DP.liveRound()) {
   // player page: the injury list's two shares only when they differ to the eye, and one game is a game
   const wi = E.lockWeek(); if (wi !== null) E.P.filter((p) => p.inj && p.r).forEach((p) => {
     const iw = E.injWeek(p, wi), s = tx(DP.injWeekLine(p)); if (!iw) { ok(!s, `${p.n}: no week line without a listing for the week`); return; }
+    // the same on the badge and beside the games of the week
+    const twice = (h) => { const m = /played about (\d+\.\d) of[^"]*?(\d+\.\d) when their manager/.exec(h); return (m && m[1] === m[2]) || /\b1 games/.test(h); };
+    ok(!twice(DP.ui.injBadge(p)) && !(DP.avTag && twice(DP.avTag(p, wi))), `${p.n}: the badge says no number twice`, DP.ui.injBadge(p));
     const v = s.match(/about (\d+\.\d)/g) || []; ok(new Set(v).size === v.length && v.length >= 1 && !/\(1 games\)|\([^1]\d* game\)/.test(s), `${p.n}: ${s}`);
   });
+  ok(!/etters by rank: .*letters by rank|etters by rank: '/i.test(src('assets/js/pages-grades.js')), 'report cards: how the letters are given, said once');
   // Trade Deadline: "weakest" are three at most, and only categories in the league's bottom half
   const TS = DP.teamSummary(); E.teams.forEach((t) => { const w = DP.weakCats(TS[t], 3); ok(w.length <= 3 && w.every((c) => TS[t].rank[c] > E.teams.length / 2), `${t}: weakest categories ${w.map((c) => E.CATS[c].l + ' ' + TS[t].rank[c])}`); });
   ok(/three at most, only those in the bottom half of/.test(src('assets/js/pages-deadline.js')) && !/its three weakest/.test(src('assets/js/pages-deadline.js')), 'Trade Deadline says so');

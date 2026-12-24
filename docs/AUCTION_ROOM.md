@@ -12,7 +12,7 @@ the summer of 2027.
 
 **For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
-**For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in ten minutes, then the rules to decide.
+**For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in fifteen minutes, then the rules to decide.
 
 **On this page:** [For the managers](#for-the-managers) · [For the commissioner](#for-the-commissioner) · [Fixing things](#fixing-things) ·
 [Results](#results) · [Hosting](#hosting-needed-before-the-real-auction) · [Auction-day runbook](#auction-day-runbook) (also: the server goes down, a big mistake) ·
@@ -241,7 +241,7 @@ the box they reported it in. The reports aren't part of the auction's public his
 ### Fixing things
 
 - On a phone the page is long: the buttons at its top go to each part (Players up, Sales, Teams, Server…), and **Pause** or **Resume**
-  stays on the screen all the way down.
+  stays on the screen all the way down, with **↑ Top** beside it to get back to them.
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
 - Undo the last bid on a player (the room asks for a reason; the history shows it). The price, the leader and the clock go
@@ -481,7 +481,7 @@ bidding, bids against HQ's estimates (said to be a model's guess), where the mon
 team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
 - Everything is counted from the public bid history and sales as they stand now: undone bids are out, a corrected sale has
-  its new price and team, a sale given back is gone. Max bids, queues and plans are never used, not even your own.
+  its new price and team, a sale given back is gone. Where two are level for a "most", both are named. Max bids, queues and plans are never used, not even your own.
 - "Under ten seconds left" is worked out by replaying each clock. A player whose clock was changed by hand or by an undo is
   left out, and the card says how many. With clocks over an hour it counts the last ten minutes instead.
 - Before there is anything to show (or signed out), **Show me an example** plays an auction between the computer's teams in the
@@ -897,8 +897,9 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
+| `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
-| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |
+| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room) | Playwright; the first also Docker |
 
 **Where things are:** the rules `assets/js/auction-core.js` (one auction is one state object, every move a record: the same records give the same auction), the server
 `tools/auction-server/server.js` (plain Node 22, no packages; every change is on the disk before it is answered), the pages `assets/js/pages-auction*.js`. The quick guide is rebuilt

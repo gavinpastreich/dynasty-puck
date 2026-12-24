@@ -1,16 +1,17 @@
 // node tools/test/auction_soak.js   (needs Playwright; PORT=8836 by default; SOAK_SECS=20 for each new lot's clock;
-//   SOAK_CPU=4 slows the first phone's CPU that many times; SEED picks the bots' tastes; SOAK_LIMIT_MIN=25 caps the run)
+//   SOAK_CPU=4 slows the first phone's CPU that many times; SEED picks the bots' tastes; SOAK_LIMIT_MIN=25 caps the run;
+//   SOAK_SLOW=1 plants a room that does twice the work at each change: "no browser stuck for long" must then fail)
 // A whole auction, start to finish, at full size: the commissioner sets it up in a browser from HQ's real data (every
 // unowned player in the pool, each team's real cap space and open spots), then 14 bot managers nominate and bid
 // through the server's API until no one can put anyone else up: bids, bids with a max, max bids set early, chat. Four
 // browsers (the commissioner and three managers, two of them on phones) keep the room open the whole time, one reloads
 // part way, and the server is killed and started again mid-auction. Measured: the server's memory and CPU, how long
 // each move takes to answer, the size of its files, how long a restart takes with the full record, and each browser's
-// memory, page size and long tasks with the full history. Checked: every rule held at the end (spots, money, terms,
+// memory, page size and the longest pieces of work with the full history (in units: work_kit.js). Checked: every rule held at the end (spots, money, terms,
 // hometown discounts), every browser agrees with the server, the results export matches, and replaying the records
 // rebuilds the same auction (--verify).
 'use strict';
-const onAsk = require('./ask_kit');
+const onAsk = require('./ask_kit'), WK = require('./work_kit');
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -21,6 +22,10 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-soak-'));
 const PORT = +(process.env.PORT || 8836), URL0 = 'http://localhost:' + PORT;
 const CPU = Math.max(1, +(process.env.SOAK_CPU || 4));
 const OPEN = +(process.env.SOAK_SECS || 20), EXT = Math.max(4, Math.round(OPEN / 3));
+// the 21st longest piece of a room's work in the busiest 40 seconds, in units (work_kit.js), at most. The phone is the one that tells: 0.5 to 0.8, and 1.2 to 1.4
+// with SOAK_SLOW. A wide screen and the slowed phone differ too much from run to run for that (a wide one 1.0 to 1.5, with SOAK_SLOW 1.0 to 1.9): their limits only
+// catch much worse. The very longest few say more about the run than about the room: they have to stay under LONGEST
+const MOST = { phone: 1, wide: 2, slowed: 2 }, LONGEST = 10;
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,6 +76,12 @@ async function call(method, p, tok, body) {
     const pg = await ctx.newPage();
     pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|assets\.nhle|ERR_CONNECTION_REFUSED|net::ERR/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    if (process.env.SOAK_SLOW) await pg.route('**/pages-auctionroom.js*', async (q) => {
+      const x = await q.fetch(), was = await x.text(), put = (s, a, b) => { if (!s.includes(a)) throw new Error('SOAK_SLOW: no place for it in the room (' + a + ')'); return s.replace(a, b); };
+      let b = put(was, 'draw(); last = Date.now(); cost = last - t0;', 'draw(); var t9 = performance.now(); while (performance.now() - t9 < t9 - T9) {} last = Date.now(); cost = last - t0;');
+      b = put(put(b, 'var t0 = Date.now(); draw();', 'var t0 = Date.now(), T9 = performance.now(); draw();'), 'if (AU.nightMark) AU.nightMark(); if (fresh', 'var T8 = performance.now(); if (AU.nightMark) AU.nightMark(); void document.body.offsetHeight; var t8 = performance.now(); while (performance.now() - t8 < t8 - T8) {} if (fresh');
+      await q.fulfill({ response: x, body: b });
+    });
     onAsk(pg, (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
     // long tasks (over 50 ms) while the room is open: what a manager feels as a stuck page
     await pg.addInitScript(() => {
@@ -180,7 +191,8 @@ async function call(method, p, tok, body) {
   };
   // ---- run it: sample the server every 2 s; part way, one phone reloads and the server is killed and restarted
   const samples = [], t0 = Date.now();
-  let cpu0 = procStat(srv.pid), cpuAcc = 0, restartMs = 0, restartLog = 0, reloadDone = false, restarted = false, quietSince = 0, lastSold = 0;
+  let cpu0 = procStat(srv.pid), cpuAcc = 0, restartMs = 0, restartLog = 0, reloadDone = false, restarted = false, quietSince = 0, lastSold = 0, traceT = 0, unitT = 0, work = null;
+  const rooms = [['the commissioner', cm, 'wide'], [teams[0].t + ', the slowed phone', W[0], 'slowed'], [teams[5].t + ', a phone', W[1], 'phone'], [teams[9].t, W[2], 'wide']];
   const running = Object.keys(bots).map((t) => bot(t));
   const LIMIT = +(process.env.SOAK_LIMIT_MIN || 25) * 60000;
   for (;;) {
@@ -210,6 +222,12 @@ async function call(method, p, tok, body) {
       ok(up && A1 && A1.seq >= B1.seq && !gone.length, `killed mid-auction and started again with ${restartLog} records: back in ${restartMs} ms with nothing lost (${B1.done.length} sales, ${B1.lots.length} up${gone.length ? '; LOST: ' + gone.slice(0, 5).join('; ') : ''})`);
       if (after.view && after.view.paused) { const rr = await call('POST', '/api/act', CM, { a: { type: 'cm.resume' } }); ok(rr.ok, 'the commissioner resumes after the restart'); }
       paused = false;
+    }
+    // the busiest stretch: about twenty players up, and half the auction in the history. How long the rooms' pieces of work take
+    if (restarted && !traceT) { await browser.startTracing(null, { categories: WK.CATS }); traceT = Date.now(); }
+    if (traceT && !work) {
+      if (Date.now() - unitT > 3500) { unitT = Date.now(); for (const r of rooms) await WK.unit(r[1], r[0]); }
+      if (Date.now() - traceT > 40000) work = WK.pieces(await browser.stopTracing());
     }
     // the end: nothing up and nobody able to put anyone up for 10 s
     const canNom = v.teams.some((x) => (v.tok[x.t] || 0) >= 1 && x.spotsLeft >= 1 && x.maxNow >= v.settings.minBid);
@@ -252,7 +270,9 @@ async function call(method, p, tok, body) {
   ok(bv.every((x) => x.v === fin.v && x.done === fin.done.length && x.status === 'done'), `all four browsers show the server's final auction (${bv.map((x) => x.v).join('/')} vs ${fin.v})`);
   bv.forEach((x, i) => console.log(`  browser ${i ? teams[[0, 5, 9][i - 1]].t + (i === 1 ? ' (phone, CPU at 1/' + CPU + ')' : i === 2 ? ' (phone)' : '') : 'commissioner'}: history ${x.log}, JS heap ${x.heap} MB, ${x.nodes} elements, ${x.long} long tasks (longest ${x.longMax} ms, ${x.long200} over 200 ms)`));
   ok(bv.every((x) => x.heap < 150), `browser memory stays small (largest heap ${Math.max(...bv.map((x) => x.heap))} MB)`);
-  ok(bv.every((x) => x.long200 <= 5), `no browser stuck for long: at most ${Math.max(...bv.map((x) => x.long200))} tasks over 200 ms each`);
+  const at = (o, i) => (o && o.list[i]) || 0;
+  rooms.forEach(([who, , kind]) => { const o = work && work[who]; console.log(o ? `  ${who}: longest pieces of work ${[0, 2, 5, 10, 20].map((i) => at(o, i).toFixed(2)).join(' / ')} units (1st / 3rd / 6th / 11th / 21st; the 21st up to ${MOST[kind]}); a unit is ${o.ms.toFixed(1)} ms here (${o.n} times)` : `  ${who}: no work measured`); });
+  ok(work && rooms.every(([who, , kind]) => work[who] && work[who].n > 4 && work[who].list.length > 50 && at(work[who], 20) <= MOST[kind] && at(work[who], 0) <= LONGEST), 'no browser stuck for long: in the busiest 40 seconds at most twenty pieces of work over the limit, none over ' + LONGEST + ' units');
   // the history and results pages with the whole auction, on a phone
   const phone = W[0], timings = [];
   for (const rt of ['auction-log', 'auction-results', 'auction-teams', 'auction-room']) {

@@ -55,7 +55,7 @@
   DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
   // How far playoff ('po') or title ('champ') odds can move by chance alone between the site's own n simulated seasons and the
   // same n, on the same random draws, with a deal made: two standard errors. Shared draws leave 0.33 of the error two separate
-  // runs would have in playoff odds and 0.55 in title odds (nine deals, 24 seeds each; 0.41 and 0.68 at most, 2026-12-24)
+  // runs would have in playoff odds and 0.55 in title odds (six deals, 24 seeds each; 0.41 and 0.68 at most, 2026-12-24)
   var SHARED = { po: 0.4, champ: 0.65 };
   DP.oddsNoise = function (k, a, b, n) {
     var v = function (p) { p = Math.min(1 - 2 / n, Math.max(2 / n, p)); return p * (1 - p); };
@@ -434,6 +434,8 @@
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
   // can't be read (score.json "est", tools/scoreboard.py last_lineups): the short tag and the full note
+  // the NHL's report of some categories came back empty (tools/scoreboard.py): the finished days stand without them for now
+  U.scGapText = function (sc) { return 'The NHL\'s ' + sc.gap.join(' and ') + ' of the finished days are missing right now, so they count as 0 here. They come back by themselves.'; };
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];

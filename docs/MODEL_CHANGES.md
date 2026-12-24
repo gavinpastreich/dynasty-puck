@@ -1,7 +1,10 @@
 # The models: six changes, yes or no
 
-The new version of the site comes with six changes to the numbers. Each one was tested on games, seasons or prices it hadn't seen, and is on the preview site only.
-**My advice is yes to all six.** Answer "models: yes", or name the number you don't want and it stays out.
+The new version of the site comes with six changes to the numbers. All but the fourth were tested on games or seasons they hadn't seen. None is on the live site yet.
+**My advice is yes to all six.** Your yes to the new site covers them. Don't want one? Add its number, "without model change 3", and it stays out.
+
+The preview shows changes 3, 4 and 5. Changes 1, 2 and 6 are worked out when the night's data is built, so Schaefer, Martone and the others only move on the first refresh after the
+new site is live. Each line has what that change does alone.
 
 | # | What changes | Why: the test | What you'd notice |
 |---|---|---|---|
@@ -12,7 +15,8 @@ The new version of the site comes with six changes to the numbers. Each one was 
 | 5 | **The playoff odds are less sure of themselves.** Trades, pickups and long injuries still come, and the old odds left too little room for them. | In practice leagues built from six real seasons, teams told 88% made it 84% of the time before and 88% now. Better in all six | Kalamazoo 90% → 87%, Wags8210 34% → 42%, nobody else by more than 4 points |
 | 6 | **A new week no longer pushes the old ones aside before it is played.** How often a player plays is read from the last weeks, the newest counting most. On Tuesdays the week that had just begun already counted as a whole one, also for teams that hadn't played in it, so values jumped without a game. | How many of the next 7 days' games he plays, asked on every morning from October 20 to December 16: 8% closer on Tuesdays, 4% on Wednesdays, 2% over all days | Fewer jumps early in the week: 20 of 100 skaters moved clearly on a Tuesday, now 3. On December 24: Solberg 10.5 → 14.9, Victor Eklund 10.6 → 14.4, T.J. Hughes 0.4 → 2.4, everybody else by less than 2 |
 
-With all six, 30 of the 622 players on our rosters move by more than 2 points of dynasty value (data of December 24).
+With all six together, 30 of the 622 players on our rosters move by more than 2 points of dynasty value, and the odds move a little further: Wags8210 35% → 46%, Kalamazoo 90% → 83%
+(data of December 24).
 
 ## Can you trust the rest?
 

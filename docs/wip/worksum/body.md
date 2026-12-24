@@ -8,31 +8,33 @@ staging, listed by date at the end.
 *Last updated at {{NOWC}} Central. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
+prospects did the day before, every morning from December 27 to January 6. It's tested and ready, and I'd say yes: answer "Yes to the World Juniors card". Without an answer
+the live site goes without it until the new version is live. Everything else can wait.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
-about ten minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. Every step was tried on a (simulated)
-phone and laptop. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
-The nudge is built and off. The commissioner can turn it on, and gets one button; nothing goes out by itself.
+about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. Somebody who had only the PDF got through all of it on a (simulated)
+phone; what they missed is in this newer copy, so **send this one**, not the one from the chat before 1 AM. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
 
-Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about ten minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
+Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about fifteen minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
 
 **2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It goes by what a manager wants to do, and shows the new version of the site, so send it when that is live.
 
-**3. Fewer tools, and the new version is ready for your yes.** I held every page against our own year on Fantrax. The menu goes from 69 pages to **30** (three of them only in their season), and the
-auction room's from 12 to 7. Every old link still works. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
+**3. Fewer tools, and the new version is ready for your yes.** The menu goes from 69 pages to **30** (three of them only in their season), and the
+auction room's from 12 to 7. Old links still work. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
 
 - **[Make room](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap?view=room):** say how much cap space you need, and see the cheapest ways to free it.
 - **[Call him up or keep him down](https://gavinpastreich.github.io/dynasty-puck/staging/#/prospects?at=callup):** a clear answer for each of your minor leaguers before the next lock.
 - **[Your picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft):** where each should fall, what it is worth, and who is likely still there.
 - **[The league's year](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?at=league-year):** what is due, when, and the page for it.
 
-Say yes by Tuesday, December 29, and it goes live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
+**To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* That is all you type; [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
+what your managers will notice and has the message for the chat. Nothing goes live without your yes, and one step takes it back.
 
-**4. Six model changes wait for your yes,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd say yes to all six.
+**4. Six model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd take all six. To leave one out, add "without model change 3" to your yes.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
-smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams. Last night's: The Weekly had Wags8210's playoff odds going up after a 3-10-2 loss.
+smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
@@ -118,7 +120,7 @@ smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap aft
 - **Your tags count:** a player you mark "untouchable" is the last one named to drop, and one you're not interested in isn't named as your best pickup. The tables still list everybody.
 - **Lineup advice** names only changes that are worth it one by one. It used to bring a pointless swap along with a good one.
 - **Shorter pages on a phone:** the 15 longest are a third shorter. Long cards start closed, with their answer in the title, and nothing is gone for good:
-  [what went where, and six more I'd drop if you agree](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md).
+  [what went where, and two more that could go](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md).
 - **One lineup on every page:** the Team Hub, Weekly Matchup, Pickup Planner and the alerts name the same players to start, and count the same chance to win.
 - **Smaller things:** a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 - **Type a trade** in the search box the way you'd write it in the chat ("Leonard and a 1st for Makar"), and it opens with both sides filled in.
@@ -156,14 +158,14 @@ site until you say so.
 
 | # | Piece | What to check |
 |---|---|---|
-| 9 | The **nine-hub menu** | Easier to find things than the live site's menu? |
+| 9 | The **shorter menu**, eight parts and the auction room | Easier to find things than the live site's menu? |
 | 10 | **Auction room** → Practice | Run a practice auction with bot teams: settings, bid rules, bid history, results export, hometown discount, cap view. |
 | 11 | **Contract calls** (tick "Make my contract calls first" when you start a practice) | **New.** Are the prices per length right for your own ELC and RFA players? Keep or let go, and watch your cap change. |
 | 12 | **Commissioner** → clocks | **New.** Set how long a nomination lasts and how much time a bid adds, as "leaves at least X" or "adds X". Which one does the league want? |
 | 13 | **Nomination queue**, **Market**, **Board** | **New.** Line players up; see prices against HQ's estimates; put the Board on a TV. Tap any name for his card. |
 | 14 | **Results** → Enter on Fantrax (after a practice auction, signed in as commissioner) | **New.** The list of contracts to type into Fantrax, by team, with ticks. Is it in the order you'd enter them? |
 | 15 | `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) | **New.** Read it as a manager would, on a phone. It says alerts can come by email, which needs mail set up on the host. |
-| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 22 questions to decide, and the hosting choice ("What needs you" #2-3). |
+| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 23 questions to decide, and the hosting choice ("What needs you" #2-3). |
 
 **Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
 left out. `docs/COMMISSIONER.md` is the upkeep guide.

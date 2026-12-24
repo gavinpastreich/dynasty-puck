@@ -98,7 +98,7 @@
         else if (d.cx === 'deadline') deadlineModal();
         else if (d.cx === 'close') { ui.ask('Close the teams\' contract calls now? You can still enter and change them, or open them again.', 'Close them').then(function (y) { if (y) h.act({ type: 'cm.settings', patch: { callsBy: Math.floor(AU.now()) } }, 'Closed: only you can change calls now', b); }); }
         else if (d.cx === 'open') h.act({ type: 'cm.settings', patch: { callsBy: 0, callsWho: 'teams' } }, 'Open to every team until the auction starts', b);
-        else if (d.cx === 'start') AU.startNow(b);
+        else if (d.cx === 'start') AU.startNow(b, function () { location.hash = '#/auction-room'; });   // (where the players are)
       });
     }
   };
@@ -148,9 +148,9 @@
   function teamsHtml(S, v, on) {
     var by = {}; v.calls.forEach(function (c) { (by[c.t] = by[c.t] || []).push(c); });
     return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Made</th><th class="num no-ph">Kept</th><th class="num fxc-ph">Salary kept</th><th class="num no-ph">Let go</th><th class="num">' + (A.capsOn(S) ? 'Cap space' : 'Budget') + '</th><th class="num">Open spots</th></tr></thead><tbody>' + v.teams.map(function (x) {
-      var L = by[x.t] || [], made = L.filter(function (c) { return c.pick != null; }), kept = made.filter(function (c) { return c.pick > 0; });
-      return '<tr class="' + (x.t === AU.me().t ? 'mine' : '') + '"><td><button type="button" class="linkbtn" data-cteam="' + esc(x.t) + '" aria-pressed="' + (on === x.t) + '">' + h.chip(x.t, on === x.t) + '</button></td><td class="num' + (made.length < L.length ? ' warn' : '') + '">' + (L.length ? made.length + '/' + L.length : '–') + '</td><td class="num no-ph">' + kept.length + '</td><td class="num fxc-ph">' + fm(kept.reduce(function (s, c) { return s + c.a; }, 0)) + '</td><td class="num no-ph">' + made.filter(function (c) { return c.pick === 0; }).length + '</td><td class="num' + (x.money < 0 ? ' bad' : '') + '">' + fm(x.money) + '</td><td class="num' + (x.spotsLeft < 0 ? ' bad' : '') + '">' + x.spotsLeft + '</td></tr>';
-    }).join('') + '</tbody></table></div><p class="small muted">Calls not made yet count at HQ\'s projection in each team\'s space and spots.</p>';
+      var L = by[x.t] || [], got = L.filter(function (c) { return c.pick != null; }), made = got.filter(function (c) { return c.by !== 'd'; }), kept = got.filter(function (c) { return c.pick > 0; });
+      return '<tr class="' + (x.t === AU.me().t ? 'mine' : '') + '"><td><button type="button" class="linkbtn" data-cteam="' + esc(x.t) + '" aria-pressed="' + (on === x.t) + '">' + h.chip(x.t, on === x.t) + '</button></td><td class="num' + (made.length < L.length ? ' warn' : '') + '">' + (L.length ? made.length + '/' + L.length : '–') + '</td><td class="num no-ph">' + kept.length + '</td><td class="num fxc-ph">' + fm(kept.reduce(function (s, c) { return s + c.a; }, 0)) + '</td><td class="num no-ph">' + got.filter(function (c) { return c.pick === 0; }).length + '</td><td class="num' + (x.money < 0 ? ' bad' : '') + '">' + fm(x.money) + '</td><td class="num' + (x.spotsLeft < 0 ? ' bad' : '') + '">' + x.spotsLeft + '</td></tr>';
+    }).join('') + '</tbody></table></div>' + (v.status === 'setup' ? '<p class="small muted">Calls not made yet count at HQ\'s projection in each team\'s space and spots.</p>' : '');
   }
   function listHtml(v, f) {
     var L = v.calls.filter(function (c) { return (!f.team || c.t === f.team) && (f.show === 'all' || (f.show === 'none' ? c.by === 'd' : f.show === 'todo' ? c.pick == null : f.show === 'kept' ? c.pick != null && c.pick !== 0 : c.pick === 0)); }), cm = AU.isCm();
@@ -226,10 +226,10 @@
     var P = AU.pool, min = v.settings.minBid, m = { sold: [], pos: {}, teams: {} };
     POS.forEach(function (k) { m.pos[k] = { n: 0, paid: 0, est: 0, left: [], up: 0 }; });
     v.teams.forEach(function (x) { m.teams[x.t] = { F: 0, D: 0, G: 0 }; });
-    A.results(S).forEach(function (r) {
+    A.results(S).forEach(function (r) {   // (a sale the commissioner entered without any bidding says nothing about prices: "How it went" leaves it out too)
       var p = P[r.pid] || {}, k = A.sheetPos(r.pos) || 'F'; r.v = p.v || 0; r.k = k; m.sold.push(r);
       if (m.teams[r.now]) m.teams[r.now][k]++;
-      if (r.v) { m.pos[k].n++; m.pos[k].paid += r.bid; m.pos[k].est += r.v; }
+      if (r.v && (r.bids || !r.cm)) { m.pos[k].n++; m.pos[k].paid += r.bid; m.pos[k].est += r.v; }
     });
     // on the roster next season: the cap sheet's players paid then, the calls kept, the players won
     v.teams.forEach(function (x) { ((x.cap || {}).sheet || []).forEach(function (r) { var k = A.sheetPos(r.pos); if (k && r.c[0] > 0 && !call(r.id)) m.teams[x.t][k]++; }); });
@@ -257,10 +257,10 @@
         var m = market(S, v), caps = A.capsOn(S), o = '';
         o += '<div class="card"><div class="stats" style="margin-bottom:0">' +
           tile('Sold', m.sold.length + '', m.sold.length ? 'for ' + fm(m.sold.reduce(function (s, r) { return s + r.bid; }, 0)) + ' in winning bids' : 'nobody yet') +
-          tile('Prices so far', m.ratio == null ? '–' : pct(m.ratio), m.ratio == null ? 'against HQ\'s estimates' : m.n < 8 ? 'against HQ\'s estimates; only ' + plural(m.n, 'sale') : m.ratio > 1 ? 'over HQ\'s estimates' : m.ratio < 1 ? 'under HQ\'s estimates' : 'right at HQ\'s estimates') +
-          tile(caps ? 'Cap space left' : 'Money left', fm(m.money), 'for ' + plural(m.spots, 'open spot') + ', league-wide') +
+          tile('Prices so far', m.ratio == null ? '–' : pct(m.ratio), m.ratio == null ? 'against HQ\'s estimates' : m.n < 8 ? 'against HQ\'s estimates; only ' + plural(m.n, 'sale') : Math.round(m.ratio * 100) === 100 ? 'right at HQ\'s estimates' : m.ratio > 1 ? 'over HQ\'s estimates' : 'under HQ\'s estimates') +
+          tile(caps ? 'Cap space left' : 'Money left', fm(m.money), 'for ' + plural(m.spots, 'open spot') + ', league-wide' + (v.teams.some(function (x) { return x.spotsLeft < 1 && x.money > 0; }) ? '; teams that are full don\'t count' : '')) +
           tile('Value left', fm(m.value), 'HQ\'s estimates for the best ' + Math.min(m.spots, m.left.length) + ' available') + '</div>' +
-          (m.value && m.spots && v.status !== 'done' ? '<p class="small muted" style="margin:10px 0 0">There is ' + (m.money / m.value).toFixed(1) + '× as much ' + (caps ? 'cap space' : 'money') + ' as estimated value for the open spots' + (m.money > 1.3 * m.value ? ': players run out before the money does.' : m.money < 0.9 * m.value ? ': the money runs out before the players do.' : '.') + '</p>' : '') + '</div>';
+          (m.value && m.spots && v.status !== 'done' ? '<p class="small muted" style="margin:10px 0 0">There is ' + (m.money / m.value).toFixed(1) + '× as much ' + (caps ? 'cap space' : 'money') + ' as estimated value for the open spots' + (m.money > 1.3 * m.value ? ': at those prices the spots fill up before the money is gone.' : m.money < 0.9 * m.value ? ': at those prices the money is gone before the spots are filled.' : '.') + '</p>' : '') + '</div>';
         // the players come first, then the prices by position; what the numbers are is at the end
         var byPos = '';
         byPos += '<div class="card"><h2>By position</h2><div class="tbl-wrap" tabindex="0" role="region" aria-label="Prices by position"><table class="t"><thead><tr><th>Position</th><th class="num">Sold</th><th class="num">Price vs estimate</th><th class="num">Up now</th><th class="num">Left worth $3M+</th><th class="fxc-ph">Best left</th></tr></thead><tbody>' + POS.map(function (k) {
@@ -276,7 +276,7 @@
           var r = m.teams[x.t], none = !(x.cap && x.cap.sheet) && !m.sold.length;
           return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td>' + h.chip(x.t) + '</td><td class="num no-ph">' + fm(x.money) + '</td><td class="num">' + x.spotsLeft + '</td><td class="num">' + fm(Math.max(0, x.maxNow)) + '</td><td class="num fxc-ph">' + (x.spotsLeft > 0 ? fm(Math.max(0, Math.round(x.money / x.spotsLeft))) : '–') + '</td>' + POS.map(function (k) { return '<td class="num' + (!none && r[k] < START[k] ? ' bad' : '') + '">' + (none ? '–' : r[k]) + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table></div></div>';
-        var R = m.sold.filter(function (r) { return r.v && !r.cm; }), dif = function (r) { return r.bid - r.v; };
+        var R = m.sold.filter(function (r) { return r.v && (r.bids || !r.cm); }), dif = function (r) { return r.bid - r.v; };
         if (R.length >= 4) {
           var row = function (r) { return '<li>' + h.pl(r.pid, r.n) + ' to ' + h.chip(r.t) + ' for ' + fm(r.bid) + ' <span class="faint">(estimate ' + fm(r.v) + ')</span></li>'; }, lo = R.filter(function (r) { return dif(r) < 0; }).sort(function (a, b) { return dif(a) - dif(b); }).slice(0, 5), hi = R.filter(function (r) { return dif(r) > 0; }).sort(function (a, b) { return dif(b) - dif(a); }).slice(0, 5);
           o += '<div class="grid g2"><div class="card"><h2>Furthest under the estimate</h2>' + (lo.length ? '<ul class="aur-rules small">' + lo.map(row).join('') + '</ul>' : '<p class="muted small">None yet.</p>') + '</div><div class="card"><h2>Furthest over</h2>' + (hi.length ? '<ul class="aur-rules small">' + hi.map(row).join('') + '</ul>' : '<p class="muted small">None yet.</p>') + '</div></div>';

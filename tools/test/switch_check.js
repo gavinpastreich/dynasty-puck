@@ -133,8 +133,13 @@ const server = http.createServer((q, r) => {
       run(); const root = fs.readFileSync(w + '/_site/index.html', 'utf8'), st = fs.readFileSync(w + '/_site/staging/index.html', 'utf8');
       ok(/app\.min\.js\?v=\w+/.test(root) && !/src="assets\/js\//.test(root) && /app\.css\?v=\w{10}/.test(root), 'the live site: one bundle and a style sheet, each with its version');
       ok(/location\.replace\('\.\.\/' \+ location\.search \+ location\.hash\)/.test(st) && /noindex/.test(st) && !fs.existsSync(w + '/_site/staging/data'), 'no changes to preview: /staging/ is one page that opens the live site');
-      g(w, 'checkout', '-q', 'preview'); fs.appendFileSync(w + '/assets/app.css', '\n/* x */\n'); g(w, 'commit', '-qam', 'two'); g(w, 'checkout', '-q', 'site'); run();
+      const st8 = (n) => fs.readFileSync(w + '/_site/staging/data/' + n + '.js', 'utf8'), two = (msg) => { g(w, 'add', 'data', 'tools', 'assets'); g(w, 'commit', '-qm', msg); g(w, 'checkout', '-q', 'site'); };
+      for (const n of ['sim', 'values', 'radar']) fs.writeFileSync(path.join(w, 'data', n + '.js'), 'live:{"dates":["a","b"],"n":"' + n + '"}'); two('stored');
+      g(w, 'checkout', '-q', 'preview'); fs.appendFileSync(w + '/assets/app.css', '\n/* x */\n'); fs.writeFileSync(w + '/tools/presim.js', 'require("fs").writeFileSync("data/sim.js", "preview:sim");'); fs.mkdirSync(w + '/data', { recursive: true });
+      fs.writeFileSync(w + '/data/values.js', 'preview:{"dates":["a","b"]}'); fs.writeFileSync(w + '/data/radar.js', 'preview:{"dates":["a"]}'); two('two'); run();
       ok(/app\.min\.js\?v=/.test(fs.readFileSync(w + '/_site/staging/index.html', 'utf8')) && fs.existsSync(w + '/_site/staging/data/x.js'), 'the next change on the preview branch: /staging/ is a preview again');
+      ok(st8('sim') === 'preview:sim' && /^preview/.test(st8('values')) && /^live/.test(st8('radar')) && !fs.existsSync(w + '/_site/staging/tools') && /^live/.test(fs.readFileSync(w + '/_site/data/sim.js', 'utf8')), 'the preview has its own odds, and its own histories when they go up to the same night', [st8('sim'), st8('values'), st8('radar')]);
+      g(w, 'checkout', '-q', 'preview'); fs.writeFileSync(w + '/tools/presim.js', 'process.exit(1)'); two('three'); run(); ok(st8('sim') === 'window.DP=window.DP||{};\n', 'odds that can\'t be worked out there: none, so each device does it, never the live site\'s', st8('sim'));
     } catch (e) { ok(false, 'the assembly runs', String(e.stderr || e.message).slice(0, 400)); } finally { fs.rmSync(T, { recursive: true, force: true }); } }
   console.log((n - bad) + '/' + n + ' checks of a release on devices that know the site passed (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   process.exit(bad ? 1 : 0);

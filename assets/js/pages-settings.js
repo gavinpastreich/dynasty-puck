@@ -184,7 +184,7 @@
   var qrOpen = false;
 
   function you() {
-    var bar = (U.qs('#tabbar') || {}).innerHTML || '', me = DP.state.team;
+    var bar = ((U.qs('#tabbar') || {}).innerHTML || '').replace(/<span class="tab-n">.*?<\/span><\/span>/g, ''), me = DP.state.team;   // (without the number on My team: in the picture it landed at the top of the page)
     return '<div class="card"><h2>' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
       line('<label for="set-team">Your team</label>', ui.teamSelect('set-team', DP.state.team, 'None: just browsing'), DP.state.team ? 'Your lineup, needs, matchups and cap follow ' + U.teamChip(DP.state.team) : 'Pick one and the site shows its lineup, needs, matchups and cap.') +
       line('Your categories', DP.state.team ? DP.mycats.line(DP.state.team, { always: true, bare: true }) : '<span class="small muted">Pick a team first.</span>', 'Giving some up on purpose? Pickups and trade ideas then go by the others.') +

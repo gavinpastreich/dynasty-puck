@@ -195,7 +195,7 @@
       var x = live[c.dataset.l], bd = c.classList.contains('bd-lot'), show = x && (x.s || bd), g = U.qs('.aur-go', c);
       c.classList.toggle('going', !!show); ['lead', 'out'].forEach(function (k) { c.classList.toggle('g-' + k, !!show && x.s === k); });
       if (!show) { if (g) g.remove(); return; }
-      U.qsa('.aur-clk[data-ends]', c).forEach(function (el) { el.textContent = h.left(x.ms); });
+      U.qsa('.aur-clk[data-ends]', c).forEach(function (el) { h.setTxt(el, h.left(x.ms)); });
       if (bd) return;
       if (!g) { g = document.createElement('div'); g.className = 'aur-go'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i></i><span></span>'; (U.qs('.aur-bmw', c) || U.qs('.aur-lh', c) || c).appendChild(g); }   // over a line that says nothing now: his position and closing time, or in the bid form the note on what a max is
       line(g, x, c.classList.contains('aur-big1'));
@@ -220,9 +220,10 @@
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.aur-goa'); if (!b) return;
-    var sel = '.aur-lot[data-l="' + b.dataset.l + '"]', c = U.qs(sel), n = 0, go = function () { var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) setTimeout(go, 60); };
+    // (no card for him with the players on the screen: left out by a filter. On another part of the room, on a phone, that's known once they're drawn)
+    var sel = '.aur-lot[data-l="' + b.dataset.l + '"]', c = U.qs(sel), n = 0, go = function () { var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) { if (!x && n === 6) AU.reveal(); setTimeout(go, 60); } };
     if (AU.bigShow && AU.bigShow(b.dataset.l)) { if (location.hash.indexOf('#/auction-room') !== 0) location.hash = '#/auction-room'; return; }
-    if (!c) AU.reveal();
+    if (!c && U.qs('.aur[data-sec=bids]')) AU.reveal();
     if (!(c && c.getClientRects().length) && location.hash !== '#/auction-room') location.hash = '#/auction-room';
     go();
   });

@@ -108,6 +108,32 @@ const FILES = /\bdocs\/|\braw\/|\bconfig\/|GitHub|\.md\b|\.json\b|repositor|cont
     ok(/A practice auction: these sales are made up\./.test(t) && /Leave Fantrax as it is/.test(t) && /After a real auction each contract is typed in there by hand/.test(t) && !/Keep this auction/.test(t), at + 'the results say they are made up and Fantrax stays as it is'); await P.evaluate(() => scrollTo(0, 0)); await shot('results');
     await P.evaluate(() => document.querySelector('#aur-ent').scrollIntoView()); await P.waitForTimeout(300); await shot('entries');
     await P.click('[data-nsheet=check]'); await P.waitForSelector('#modal-bg.open [data-nsheet=get]'); t = await P.innerText('#modal-body'); ok(/the sales in this file are made up/.test(t) && !FILES.test(t) && !/new season's folder/.test(t), at + 'so does the contract sheet', t.slice(0, 500)); await shot('sheet');
+    // ---- a second round, contract calls first (the commissioner's PDF, page 4), and what a commissioner on a phone stumbled over
+    if (phone) {
+      await shut(); await K.go(P, LINK); await P.check('#aur-pf input[type=checkbox] >> nth=0'); await P.click('#aur-pf button'); await P.waitForFunction(() => /auction-calls/.test(location.hash) && DP.AU.v && DP.AU.v.status === 'setup', null, { timeout: 15000 });
+      await P.click('[data-cx=start]'); await P.waitForFunction(() => DP.AU.v.status === 'live'); ok(await P.waitForFunction(() => /auction-room/.test(location.hash), null, { timeout: 4000 }).then(() => true, () => false), at + 'opened from Contract calls, it goes to the room, where the players are');
+      // a max over the leader's own max: the leader's answer is written first, but it's the other team's bid that is undone
+      await P.evaluate(() => { window.__asks = []; const f = DP.ui.ask; DP.ui.ask = function (m) { window.__asks.push(m); return f.apply(this, arguments); }; });
+      const L1 = await P.evaluate(async () => {
+        const AU = DP.AU, me = AU.me().t, T = AU.v.teams.filter((x) => x.t !== me && x.money > 2500 && x.spotsLeft > 3).map((x) => x.t), cm = (a) => AU.act(a), by = (t, a) => DPA.apply(AU.P, { at: Date.now(), by: { t }, a }), z = () => new Promise((f) => setTimeout(f, 20));
+        const ids = Object.values(AU.pool).filter((p) => DPA.available(AU.state(), p.id) && !p.htd).sort((a, b) => b.v - a.v).map((p) => p.id), nm = (t) => AU.v.teams.find((x) => x.t === t).name;
+        await cm({ type: 'cm.nominate', team: T[0], pid: ids[0], amt: 100 }); await z(); by(T[1], { type: 'max', pid: ids[0], amt: 590 }); await z(); by(T[2], { type: 'max', pid: ids[0], amt: 700 }); await z();
+        await cm({ type: 'cm.nominate', team: me, pid: ids[1], amt: 100 }); await cm({ type: 'max', pid: ids[1], amt: 500 }); await z(); by(T[0], { type: 'bid', lot: AU.P.lots.find((l) => l.pid === ids[1]).id, amt: 200 }); await cm({ type: 'cm.pause' });
+        return { id: AU.v.lots.find((l) => l.pid === ids[0]).id, was: nm(T[1]), top: nm(T[2]), mine: AU.v.lots.find((l) => l.pid === ids[1]).by === me, back: (DP.AU.tryHtml(AU.v), DP.U.store.get('aur_tried', {}).back) };
+      });
+      ok(L1.mine && !L1.back, at + 'a max that answered at once isn\'t "Get outbid, then bid again"', L1);
+      await K.go(P, 'auction-admin'); await P.tap('[data-undo="' + L1.id + '"]'); await P.waitForFunction((id) => DP.AU.v.lots.find((l) => l.id === id).bid === 110, L1.id); const q = await P.evaluate(() => window.__asks[0]);
+      ok(q.startsWith('Undo ' + L1.top) && /\$6\.0M bid/.test(q) && q.includes('answered it goes too (' + L1.was + ', $5.9M)'), at + 'the undo question names the team whose bid it was, not the max that answered it', q);
+      const wide = (sel) => P.evaluate((s) => { const w = document.querySelector(s); return w.scrollWidth - w.clientWidth; }, sel); await K.go(P, 'auction-room'); await P.tap('.aur-lot[data-l="' + L1.id + '"] [data-hist]'); await P.waitForSelector('#modal-bg.open table'); await P.waitForTimeout(300);
+      const w1 = await wide('#modal-body .tbl-wrap'); ok(w1 <= 1, at + 'with an undone bid the history still fits, its last column too', w1); await shot('history'); await shut();
+      // a sale entered by hand says what went in; the list to type into Fantrax has the years on the screen
+      const s1 = await P.evaluate(() => { const S = DP.AU.state(), p = Object.values(DP.AU.pool).filter((x) => DPA.available(S, x.id) && x.v > 150 && x.v < 400).sort((a, b) => b.n.length - a.n.length)[0], x = DP.AU.v.teams.filter((y) => y.money > 1500 && y.spotsLeft > 1)[0]; return { id: p.id, n: p.n, t: x.t, team: x.name }; });
+      await K.go(P, 'auction-admin'); await P.fill('#aur-aq', s1.n); await P.waitForFunction((id) => document.querySelector('#aur-assign [name=pid]').value === id, s1.id); await P.selectOption('#aur-assign [name=team]', s1.t); await P.fill('#aur-assign [name=amt]', '2.5'); await P.tap('#aur-assign button.primary'); await P.waitForFunction((id) => DP.AU.v.done.some((d) => d.pid === id), s1.id);
+      t = await P.innerText('#toast'); ok(t.includes('Sale entered: ' + s1.n + ', ' + s1.team + ', $2.5M'), at + 'a sale entered by hand says who went where, and for how much', t);
+      await K.go(P, 'auction-log'); await P.waitForTimeout(300); t = (await P.innerText('#aur-lt')).match(/(\d+) commissioner changes?/); const own = await P.evaluate(() => DP.AU.log.filter((e) => e.cm && /^(start|pause|resume|set)$/.test(e.k)).length); ok(t && +t[1] === own, at + 'Every bid counts what the commissioner changed, not every contract call', [t && t[1], own]);
+      await P.evaluate(async () => { for (const l of DP.AU.v.lots.slice()) await DP.AU.act({ type: 'cm.void', lot: l.id }); await DP.AU.act({ type: 'cm.end' }); }); await K.go(P, 'auction-results'); await P.waitForSelector('#aur-ent details'); await P.evaluate((x) => { document.querySelector('#aur-ent [data-entt="' + x + '"]').open = true; }, s1.t); await P.waitForTimeout(300);
+      const w2 = await wide('#aur-ent details[open] .tbl-wrap'), hd2 = await P.innerText('#aur-ent details[open] thead'); ok(w2 <= 1 && /Entered/.test(hd2) && /Years/.test(hd2), at + '"Enter on Fantrax" shows the years without a sideways scroll', [w2, hd2]); await P.evaluate(() => document.querySelector('#aur-ent').scrollIntoView()); await shot('entries2');
+    }
     ok(!S.errs.length, at + 'no errors in the console', S.errs); await S.ctx.close();
   }
   await browser.close(); console.log(fails ? fails + ' of ' + n + ' failed' : 'all ' + n + ' passed'); process.exit(fails ? 1 : 0);

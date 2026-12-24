@@ -93,9 +93,9 @@ const G = {
   ],
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_referee', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash', 'check_auction_files',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check',
-    'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'check_auction_roundtrip', 'auction_recap_check'],
+    'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'check_auction_roundtrip', 'auction_recap_check', 'auction_words_check'],
   room: [['auction_browser_check', [], 2], 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
-    'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_recap_check', 'check_auction_security'],
+    'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_recap_check', 'auction_words_check', 'check_auction_security'],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
 // a check that walks a list of pages, in n parts (the check itself knows the pages)
@@ -131,9 +131,12 @@ const portOf = (i) => +opt('port', 20000) + 100 * i;   // the i-th check started
 // two runs at once on one machine (two checkouts, two people) never use one port: each check's hundred ports are claimed in a small file
 // with this run's number, and a claim whose run is gone counts for nothing. (A check met another run's auction server on its port, December 24.)
 const PORTS = path.join(os.tmpdir(), 'dp-ports'), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// (and a port something still listens on is passed over: a server left behind by a run that was cut off answered for a check's own, twice)
+const taken = (port) => require('child_process').spawnSync(process.execPath, ['-e', "require('net').connect(" + port + ", '127.0.0.1').on('connect', () => process.exit(1)).on('error', () => process.exit(0))"], { timeout: 5000 }).status === 1;
 function claim(i) {
   for (; ; i++) {
     const port = portOf(i), block = Math.floor(port / 100), f = path.join(PORTS, String(block));
+    if (i <= 400 && taken(port)) { console.log('  (port ' + port + ' is in use by something else: the next hundred)'); continue; }
     try { fs.mkdirSync(PORTS, { recursive: true }); if (fs.existsSync(f) && !alive(+fs.readFileSync(f, 'utf8') || 0)) fs.unlinkSync(f); fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return { i, port, f }; }
     catch (e) { if (e.code !== 'EEXIST') return { i, port, f: '' }; }   // (a folder that can't be written: as before)
     if (i > 400) return { i, port, f: '' };

@@ -1440,6 +1440,10 @@ after each day against the final result (70 matchups, 413 mid-week points).
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
+  Until December 24 its season odds were the live site's too (data/sim.js). `own_numbers()` in tools/assemble_site.sh now works them out at each deploy, with
+  the preview's formulas on tonight's data, and takes the preview branch's own data/values.js and data/radar.js when they go up to the same night
+  (tools/rescore_staging.sh). What `tools/build_data.py` works out can't be shown there at all: model changes 1, 2 and 6 (docs/MODEL_CHANGES.md) come with
+  the first refresh after the switch.
 
 # 6. Prospects, the draft and World Juniors
 
@@ -2544,6 +2548,9 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
     same p.dep.pp unit from the Daily Faceoff depth chart; `DP.mateLine(p)` on the player page.
   - Ice Time per 60 (pages-usage.js): `DP.per60(p)` = {p60, g60, sog60, phys60} from p.ytd and p.ice[0] (10+ GP);
     `DP.underused()` = P/60 >= the group's 75th percentile (F or D) and TOI/gp < the group's median, by P/60.
+    The card said "if the minutes go up, the points usually follow" until 2026-12-24. They don't (tools/research/underused_after.js,
+    by hand): of 100 cases this season 79 scored fewer points per 60 in the next three weeks (2.52 -> 1.87), 28 of the 37 with a
+    minute a game more too, and 24 of those 37 fewer points a game. The numbers are in the models page, section 59.
   - Weekly Preview (pages-extras.js) waits for `DP.loadDepthLog` and adds a "Waiver watch" line (top three free
     agents by `DP.breakoutData(L, {maxAge: 99, fa: true})`, score > 1) for the current and next week only.
   - My Page widget registration: a file loaded before pages-mypage.js must not call `DP.regWidget` directly (it
@@ -3580,7 +3587,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
   `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
   every push to staging (.github/workflows/site-checks.yml).
-  Two runs at once on one machine never share a port: each check claims its hundred in /tmp/dp-ports for as long as it runs.
+  Two runs at once on one machine never share a port: each check claims its hundred in /tmp/dp-ports for as long as it runs. A port that something else still listens on is passed over too, and the run says so.
 - **A failed check never sends an email.** Both check workflows ("Site checks", "Auction room checks") always finish green; what failed is
   a mark on the commit ("checks: 2 of 21 failed"), a warning and a table on the run's page (.github/actions/say). Only the nightly
   refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
@@ -4960,3 +4967,50 @@ progress now ages the earlier ones by the share of the team's games played in it
 the next 7 days, players on the injury report left out: squared error 8% lower on Tuesdays (0.549 -> 0.504), 4% on Wednesdays, level from Friday to Monday,
 2% over all days; goalies 0.1%. A finished week weighs what it did. The nights on file before this (data/values.js) keep their bumps until the 7- and
 30-day windows have passed them.
+
+## The auction room on a slow phone (2026-12-24, staging)
+`auction_soak.js` had a red mark now and then on GitHub: the slowed phone's page stood still for over 200 ms more than five times. Measured with one recorded auction (the soak's own, 1,042
+changes as one team was sent them) played to each version in turn, the same change to every copy before the next one. Processor time in ms for each change, the median of 60 from the busiest part
+(± the median distance from it), on a machine that was busy with other work:
+
+| | December 24, 03:15 (81764a8f) | 04:11 (a71634d6) | before this | now |
+| --- | --- | --- | --- | --- |
+| a phone, the players | 48 ±7 | 52 ±10 | 40 to 51 ±3 to 10 | 14 to 21 ±2 to 4 |
+| a phone, Nominate / My team / Chat | | | 15 ±3 / 13 to 15 ±3 / 21 to 22 ±3 | 6 ±1 / 5 to 6 ±2 / 9 to 10 ±2 |
+| a wide screen | | | 49 to 65 ±7 to 11 | 21 to 29 ±3 to 5 |
+| other pages on a phone (24 changes): Commissioner / Market / Board / Every bid | 24 ±6 / 20 ±4 / 36 ±4 / 34 ±5 | | 23 ±5 / 19 ±3 / 32 ±3 / 36 ±6 | 16 ±2 / 16 ±2 / 17 ±2 / 30 ±3 |
+
+So nothing measurable that came after 81764a8f made it slow; the machine's day did. What took the time, and what was done:
+- **One CSS rule made the browser work out the style of every element again at every change to the page**, anywhere on the site: `main:has(.aur-door) #aur-bar ~ *`. With `:has()` high up and
+  "everything after it" at the end, any text that changed (a clock, each second) could matter to everything. `paint()` now puts the class `aur-shut` on `#aur-bar`. Four more
+  rules that ended in "+ *" or "~ *" did the same inside a list. 1,110 elements at each change became 70 to 300.
+  Every other page of the site gains too: one small change to Free Agents or Trade Values cost 2.1 and 2.5 ms, now 0.3 (Home 0.8 to 0.1). **A rule that ends in `~ *` or `+ *` needs a class on what comes before it.**
+- **All the cards were made again at each bid.** `paintRows()` makes only the rows that changed (the players up, the latest activity). A button that stays isn't replaced under a thumb either.
+- **A phone draws only the part of the room that shows** (`sees('bids' | 'nom' | 'team' | 'chat')`); the others when they're opened. A check that reads one of them on a phone has to open it first.
+- **The ring around a card in its last ten seconds** was an outline that faded: drawn again 60 times a second by the page's own thread. It is a box of its own whose opacity changes, which costs the page nothing.
+- What has to look where things stand on the screen (`AU.nightMark`, the arrow of the filter row) waits for the next frame (`soon()`), so the page is laid out once for a change and not in the middle
+  of it. `live()` counts that frame too when it works out how often this device can keep up.
+- A team's own bids are read from the history once for each new line (`bidsOf`), not a few times for every card. A clock's words change only when they are different (`setTxt`).
+
+The same after each of 70 changes, old and new side by side with the clock held still, letter for letter: the players, Nominate, My team and Chat on a phone, and a wide screen twice.
+
+**The check** no longer goes by the clock. Chromium's trace gives the processor time of each piece of work (`tools/test/work_kit.js`), and it is told in units: a fixed piece of work done on the same page every few
+seconds. So what else the machine is doing and its speed are mostly out of the number. Looked at: the 21st longest piece in the busiest 40 seconds (right after the restart).
+
+| the 21st longest piece, in units | limit | a good room | `SOAK_SLOW=1` |
+| --- | --- | --- | --- |
+| a phone | 1 | 0.79, 0.53, 0.69; then 0.80, 0.77, 0.78 | 1.24, 1.29; then 1.40, 1.19 |
+| a wide screen | 2 | 1.24, 1.23, 1.36; then 1.07, 1.52, 1.00 | 1.88, 0.96; then 1.58, 1.47 |
+| the phone slowed to a quarter | 2 | 1.05, 1.16, 0.84; then 1.07, 1.09, 1.18 (slowed to an eighth) | 1.15, 1.00; then 1.26, 1.50 |
+
+The first numbers of each set the limits; those after "then" are new runs with other seeds, and all five came out right: the good room passed as it was, with four busy programs beside it (the old count: 126 tasks
+over 200 ms on the slowed phone) and with the phone slowed to an eighth; the slow room failed twice.
+
+- **Only the phone that isn't slowed tells a room twice as slow from a good one.** The wide screen and the slowed phone overlap: their limits (2) only catch something much worse. The commissioner's page is the same.
+- The sixth longest was tried first, with 1.2 for the phone and 1.8 for the wide screen: a good room failed it (1.85 on the wide screen, which had read 1.48 and 1.63 before). The longest few change by a quarter
+  from run to run, so of them only the very longest is looked at: 10 units, about half a second on the slowed phone. (It was 6 in those five runs, and one piece on the wide screen came to 5.5 with the machine full.)
+- `SOAK_SLOW=1` plants a room that does its drawing twice; the check has to fail then. After a change to the check or to `live()`, run both. The long tasks by the clock are still printed, but nothing is
+  decided by them.
+
+Looked at and left: the other rules with `:has()` on `body`, `main` or `html` (without them a change costs 1 to 2 ms less). Each change still sends the whole auction to each room, 62 to 83 KB in that auction, of which some 60 KB
+are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone.

@@ -325,6 +325,25 @@ try:
     SB.period_lineups = lambda period, teams, snap=None: None
     sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, {"fetched": "x", "current": {"period": 13, "active": {"AAA": ["g1"]}}}, now=when, log=lambda *a: None)
     ok("est" not in sc and not sc["teams"], "a snapshot that isn't from an earlier week: no estimate")
+    # an NHL report that comes back empty in the middle of a week: what this run read earlier stays; without that, it says what is missing
+    SB.period_lineups = lambda period, teams, snap=None: {"AAA": [("g1", "G")]} if period == 13 else None
+    skw, gkw = {555: {"gp": 1, "hit": 1, "toi": 9.0}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}}
+    was_rs, was_cc = SB.range_stats, SB.count_cor
+    try:
+        SB.count_cor = lambda *a, **k: "model"
+        wk13 = [w for w in weeks if w["n"] == 13]
+        SB.range_stats = lambda *a, **k: (dict(skw), dict(gkw))
+        at = dt.datetime.fromisoformat(wk13[0]["end"] + "T15:00:00+00:00")
+        c = {}
+        full = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=c)
+        ok("gap" not in full and c["whole"]["v"] == (skw, gkw), "every report there: nothing missing, and the run keeps them")
+        for part, words in ((({555: {"gp": 1, "hit": 0, "toi": 9.0}}, dict(gkw)), ["hits, blocks and takeaways"]), ((dict(skw), {}), ["goalie numbers"])):
+            SB.range_stats = lambda *a, part=part, **k: part
+            ok(SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=dict(c))["teams"] == full["teams"], f"an empty report mid-week: the numbers read before stay ({words})")
+            j = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None)
+            ok(j.get("gap") == words and j["final"] is False, f"... and a run that never had them says so ({j.get('gap')})")
+    finally:
+        SB.range_stats, SB.count_cor = was_rs, was_cc
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         SB.period_bench = lambda *a, **k: None
@@ -714,6 +733,22 @@ try:
     ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=cache)["teams"] == sc["teams"], "... so Fantrax going down later in the night changes nothing")
     fx_down.clear()
     ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache={"kept": {"n": 12, "v": {"AAA": [("d3", None)]}}})["teams"] == sc["teams"], "... and Fantrax's own lineups go before the ones the last run kept")
+    # an NHL report that comes back empty in the middle of a week: asked for once more, then what this run read earlier, then without
+    # it, saying so (and such a week is nobody's result)
+    full, asked = SB.API.range_report, []
+    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", [])):
+        def holes(kind, report, *a, gone=gone, **k):
+            asked.append((kind, report, k.get("max_age_days")))
+            return [] if gone in (kind, report) else full(kind, report, *a, **k)
+        SB.API.range_report = holes
+        c2, said = dict(cache), []
+        del asked[:]
+        ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=c2)["teams"] == sc["teams"], f"an empty {gone} report on a Thursday night: the finished days stay as this run read them before")
+        ok(gone == "goalie" or [a for a in asked if a[1] == gone][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
+        j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=said.append)
+        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"], f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
+    SB.API.range_report = full
+    ok("gap" not in sc and "gap" not in SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet), "... and nothing of the kind when every report came")
     # any of the feeds without what it should have: no crash, the finished days stay, and what did come is counted
     thruA = dict(G=2, A=4, PtD=2, GA2=8, PIM=6, SOG=8, STP=3, Hit=5, Blk=7, Tk=4, Cor=5, SGP=4, W=1, GA=5, SA=50, GGP=2, GTOI=119, SVx=1)
     everything = dict(feed)
@@ -973,6 +1008,10 @@ try:
     FX._fetch, FX.LEAGUE_SERVER = was
     FX._fetch = lambda ep: {"rosters": None}
     ok(SB.period_bench(12, T2) is None, "the bench when Fantrax sends no rosters: none")
+    for ans in (None, [], "busy", {"rosters": []}, {"rosters": {"t1": None}}, {"rosters": {"t1": {"rosterItems": [{"status": "RESERVE"}]}}}):
+        FX._fetch = lambda ep, ans=ans: ans
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok(SB.period_bench(12, T2) is None, f"the bench when Fantrax answers {str(ans)[:50]}: none, and no crash")
     ok([SB.plan({"live": {"games": [{"st": "pre", "start": f"2026-12-18T{t}Z"}]}}, thu, 3600) for t in ("01:33:59", "01:34:30", "02:34:00", "02:34:01")] == [("poll", 0), ("wait", 30), ("wait", 3600), ("done", 0)], "plan: there four minutes before the puck drops")
 finally:
     SB.API.range_report, SB.API.get, SB.API.OFFLINE, SB.PC.day_cor, SB.PC.game_cor, SB.PC._text, FX._fetch = real
