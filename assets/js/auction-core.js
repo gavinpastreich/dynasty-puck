@@ -2213,9 +2213,11 @@
   A.historyCsv = function (S) { return A.toCsv(A.historyRows(S)); };
   // checks the state's own sums (tests and the server's self-check): [] or a list of problems
   A.audit = function (S) {
-    var bad = [];
+    var bad = [], said = {}, rules = -1;   // said: each sale as the history has it, rules: the last change after which the sum may come out differently
+    S.log.forEach(function (e, i) { if (e.k === 'sold') said[e.l] = i; else if (e.k === 'sync' || e.k === 'set') rules = i; });
     S.teams.forEach(function (x) {
-      var r = A.room(S, x.t);
+      var r = A.room(S, x.t), n = (S.tok || {})[x.t];
+      if (n != null && !(isInt(n) && n >= 0)) bad.push(x.t + ' has ' + n + ' nominations');
       if (r.spotsLeft < 0 && r.won + r.leads) bad.push(x.t + ' has more players than open spots');
       if (r.money < 0 && x.budget >= 0) bad.push(x.t + ' is over its budget by ' + A.fmtM(-r.money));
       if (x.cap && A.capsOn(S) && x.budget !== S.settings.caps[0] + (x.cap.adj[0] || 0) - (x.cap.com[0] || 0)) bad.push(x.t + '\'s budget doesn\'t match its cap sheet');
@@ -2224,6 +2226,16 @@
     var seen = {};
     S.lots.forEach(function (l) { if (seen[l.pid]) bad.push(l.pid + ' is up twice'); seen[l.pid] = 1; if (!teamOf(S, l.by)) bad.push(l.id + ' has no leader'); });
     S.done.forEach(function (d) { if (!d.ret && !d.void) { if (seen[d.pid]) bad.push(d.pid + ' sold and up, or sold twice'); seen[d.pid] = 1; } });
+    // every sale: a team of this auction, what the history says it went for, and under the rules it was made with (the ones of now, if nobody
+    // changed any since) the salary and the years the winning bid gives. One older than the history kept: only that the two amounts go together
+    S.done.forEach(function (d) {
+      if (d.ret || d.void) return;
+      var i = said[d.id], e = i === undefined ? null : S.log[i], pay = A.payFor(S, d.by, d.pid, d.bid), now = e && i > rules && S.settings.minSalary != null;   // (an auction from before that setting: its discounts were worked out without it)
+      if (!teamOf(S, d.by)) { bad.push(d.pid + ' is sold to ' + d.by + ', no team here'); return; }
+      if (e && (e.t !== d.by || e.a !== d.bid)) bad.push(d.pid + ' is sold to ' + d.by + ' for ' + A.fmtM(d.bid) + ', and the history says ' + e.t + ', ' + A.fmtM(e.a));
+      if (!isInt(d.pay) || (e && e.pay != null && e.pay !== d.pay) || (now ? d.pay !== pay : d.pay > d.bid || !d.htd !== (d.pay === d.bid))) bad.push(d.pid + ' costs ' + d.by + ' ' + A.fmtM(d.pay) + ', which isn\'t what a winning bid of ' + A.fmtM(d.bid) + ' comes to');
+      if (!isInt(d.term) || d.term < 1 || (e && e.term != null && e.term !== d.term) || (now && d.term !== A.term(S, d.bid))) bad.push(d.pid + ' has ' + d.term + ' years, which isn\'t what a winning bid of ' + A.fmtM(d.bid) + ' gives');
+    });
     (S.calls || []).forEach(function (c) {
       var w = callNow(c), p = S.pool[c.id];
       if (w.pool && !p) bad.push(c.n + ' was let go but isn\'t in the pool');

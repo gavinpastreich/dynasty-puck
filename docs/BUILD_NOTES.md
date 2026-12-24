@@ -5223,3 +5223,13 @@ the team has $0.9M for a spot that needs $1.0M, and `A.capFor` leaves it nothing
   says it (`shortTxt()` in pages-auctionroom.js), with what helps: that much more budget, or an open spot less.
 - **It is only said, never refused.** Old auctions are replayed through `A.apply`: a refusal there would change them.
 - A corrected price, and the team a player moves to, were covered already (`assignBad()`: "over ...'s max bid"). Undoing a bid from before such a spend is refused, as before.
+
+## Auction room: what `A.audit` looks at (2026-12-24, staging)
+
+The auction's check of its own sums (`--verify`, the soak, the mock auctions) now also finds a sale with a wrong salary or wrong years, one to a team that isn't in the auction, one that differs from its line in the history,
+and nominations that are under zero or not a whole number.
+
+- **A sale is compared with its last "sold" line in the history** (team, bid, salary, years). One older than the history that was kept is only checked for a salary over its bid and a discount that isn't noted.
+- **Salary and years are worked out again from the winning bid** only when no setting changed after the sale: a new discount or other bid ranges count from then on, and the sales before keep theirs.
+- Quiet on what the commissioner may do: a corrected price or team, a sale entered by hand (under the minimum too), a sale put back up, a trade.
+- `check_auction_core.js` plants each fault, and does each of those.

@@ -1181,6 +1181,29 @@ function mkCalls(o) {
   const D = JSON.parse(JSON.stringify(S)); A.tick(D, T0 + 30 * M); must(go(D, T0 + 31 * M, null, { type: 'cm.end' }, 1), 'short: over'); eq(A.backShort(D, 'L1'), null, 'short: with the auction over nobody bids any more: nothing');
 })();
 
+// the auction's own check of its sums (A.audit): each planted fault is found, and nothing the commissioner is allowed to do is taken for one
+(function () {
+  const S = mk({ htd: { 1: 'A', 4: 'B' }, budget: 3000, settings: { openSecs: 600, extSecs: 60, nomPerTeam: 3 } }), cm = (at, a) => must(go(S, at, null, a, 1), 'audit: ' + a.type), bad = (m, f, re, X) => { X = JSON.parse(JSON.stringify(X || S)); f(X, X.done.filter((d) => !d.ret && !d.void)); const r = A.audit(X); ok(r.length === 1 && re.test(r[0]), 'audit: ' + m + ': ' + JSON.stringify(r)); };
+  cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 300 }), 'audit: p1'); must(go(S, T0, 'B', { type: 'nominate', pid: 'p2', amt: 500 }), 'audit: p2'); A.tick(S, T0 + H);
+  cm(T0 + H, { type: 'cm.assign', pid: 'p3', team: 'C', amt: 50 }); eq([S.done.map((d) => [d.by, d.bid, d.pay, d.term]), A.audit(S)], [[['A', 300, 270, 2], ['B', 500, 500, 3], ['C', 50, 50, 1]], []], 'audit: three sales, one with the discount, one entered under the minimum: right');
+  const said = (X, i, o) => Object.assign(X.log.filter((e) => e.k === 'sold')[i], o);
+  bad('a wrong salary', (X, d) => { d[0].pay = 271; }, /^p1 costs A \$2\.71M/); bad('no discount', (X, d) => { d[0].pay = 300; d[0].htd = 0; }, /^p1 costs A \$3\.0M/); bad('a discount nobody has', (X, d) => { d[1].pay = 450; d[1].htd = 1; }, /^p2 costs B/);
+  bad('a wrong salary in the history too', (X, d) => { d[1].pay = 490; said(X, 1, { pay: 490 }); }, /^p2 costs B \$4\.9M/); bad('a salary that is no number', (X, d) => { d[1].pay = null; }, /^p2 costs B/);
+  bad('wrong years', (X, d) => { d[1].term = 4; }, /^p2 has 4 years/); bad('wrong years in the history too', (X, d) => { d[1].term = 2; said(X, 1, { term: 2 }); }, /^p2 has 2 years/); bad('no years', (X, d) => { d[2].term = 0; }, /^p3 has 0 years/);
+  bad('a team there isn\'t', (X, d) => { d[1].by = 'Z'; }, /^p2 is sold to Z, no team here/); bad('no team at all', (X, d) => { d[1].by = null; }, /^p2 is sold to null, no team here/); bad('another team than the history says', (X, d) => { d[1].by = 'D'; }, /^p2 is sold to D for \$5\.0M, and the history says B, \$5\.0M/);
+  bad('nominations under zero', (X) => { X.tok.D = -1; }, /^D has -1 nominations/); bad('half a nomination', (X) => { X.tok.D = 1.5; }, /^D has 1\.5 nominations/);
+  // corrections, trades and rules changed after a sale: all allowed, and the sales from before stay as they were made
+  cm(T0 + H + 1, { type: 'cm.fixsale', lot: S.done[0].id, amt: 450 }); eq(A.audit(S), [], 'audit: a price corrected by hand'); cm(T0 + H + 2, { type: 'cm.fixsale', lot: S.done.filter((d) => d.pid === 'p1' && !d.ret)[0].id, team: 'D' }); eq(A.audit(S), [], 'audit: moved to a team without the discount');
+  cm(T0 + H + 3, { type: 'cm.fixsale', lot: S.done.filter((d) => d.pid === 'p2')[0].id, amt: 1200 }); cm(T0 + H + 4, { type: 'cm.assign', pid: 'p4', team: 'B', amt: 400 }); eq(A.audit(S), [], 'audit: a sale at $12.0M, and one to the hometown team');
+  cm(T0 + H + 5, { type: 'cm.settings', force: 1, patch: { htdPct: 50, bands: [[100, null, 1]], minSalary: 20 } }); eq(A.audit(S), [], 'audit: another discount and other years from now on: the sales before keep theirs');
+  bad('... and one of those with a wrong salary is still found', (X, d) => { d.filter((x) => x.pid === 'p4')[0].pay = 200; }, /^p4 costs B \$2\.0M/); cm(T0 + H + 6, { type: 'cm.unsell', lot: S.done.filter((d) => d.pid === 'p4')[0].id, how: 'reopen' }); eq(A.audit(S), [], 'audit: put back up'); A.tick(S, T0 + 4 * H);
+  eq([S.done.filter((d) => d.pid === 'p4').map((d) => [d.pay, d.term]), A.audit(S)], [[[200, 1]], []], 'audit: ... and sold again, under the new rules'); bad('... at the old ones', (X, d) => { const x = d.filter((y) => y.pid === 'p4')[0]; x.pay = 360; }, /^p4 costs B/);
+  cm(T0 + 4 * H, { type: 'cm.trade', sides: [{ t: 'B', pids: ['p4'] }, { t: 'C', pids: ['p3'] }] }); eq(A.audit(S), [], 'audit: traded since'); cm(T0 + 5 * H, { type: 'cm.team', team: 'D', tok: 0 }); cm(T0 + 5 * H, { type: 'cm.end' }); eq(A.audit(S), [], 'audit: over');
+  // an old one: its history no longer goes back that far, or was kept with less in it
+  const O = JSON.parse(JSON.stringify(S)); O.log = O.log.slice(-3); eq(A.audit(O), [], 'audit: the sales older than the history kept'); bad('... a salary over the winning bid', (X, d) => { d[0].pay = d[0].bid + 1; }, /costs/, O); bad('... a discount that isn\'t noted', (X, d) => { const x = d.filter((y) => y.pay === y.bid)[0]; x.pay--; }, /costs/, O);
+  const P = JSON.parse(JSON.stringify(S)); P.log.forEach((e) => { delete e.pay; delete e.term; }); delete P.settings.minSalary; delete P.tok; eq(A.audit(P), [], 'audit: one from before the history had the salary');
+})();
+
 // the bid unit changed while a lot is up at a price between two units: the next bid shown is one that's taken
 (function () {
   const S = mk({ settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'unit change: started');
