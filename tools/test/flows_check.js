@@ -1014,7 +1014,7 @@ if (PART) (async () => {
     const lv = await fp.evaluate(() => ({ state: DP.live.state, ch: DP.live.changes.map((c) => c.type + ':' + c.to), roo: DP.E.teamCap('ROO')[0], spg: DP.E.teamCap('SPG')[0], txt: document.querySelector('#main').innerText }));
     ok(lv.state === 'ok' && lv.ch.length === 2 && lv.ch.every((c) => /^cap:(ROO|SPG)$/.test(c)), 'live sync: a cap trade in Fantrax shows up as two cap changes and nothing else (' + lv.ch.join(',') + ')');
     ok(Math.abs(lv.roo.cap - (mock.roo.cap - 2)) < 1e-6 && Math.abs(lv.spg.cap - (mock.spg.cap + 2)) < 1e-6 && Math.abs(lv.roo.space - (mock.roo.space - 2)) < 1e-6, 'live sync: both teams\' caps and cap space move by the traded amount');
-    ok(/Cap space \$2\.0M: Kalamazoo Kangaroo → South Philly Gravy/.test(lv.txt), 'live sync: the dashboard activity card says who sent and who took in cap');
+    ok(/Cap space \$2\.00M: Kalamazoo Kangaroo → South Philly Gravy/.test(lv.txt), 'live sync: the dashboard activity card says who sent and who took in cap');
     ok(ferr.length === 0, 'live sync: no page errors (' + ferr.slice(0, 2).join(' | ') + ')');
     ok(fxCalls.length === 0, 'live sync: the page never calls Fantrax itself (' + fxCalls.slice(0, 2).join(' | ') + ')');
     await fc.close();
