@@ -38,7 +38,7 @@
       ['Schedule', [['calendar', 'My week'], ['schedule', 'NHL games'], ['schedule?tab=goalie', 'Goalies'], ['schedule?tab=opp', 'Opponents'], ['fixtures', 'The league\'s season']]], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['Players', [['players', 'All players'], ['rater', 'Best so far'], ['compare', 'Compare']]],
       ['Buy or sell', [['form', 'Hot & cold'], ['luck', 'Buy low, sell high'], ['breakout', 'Breakouts']], 'Buy or Sell'],
-      ['Lineups', ['injuries', 'lines']]]],
+      ['Injuries & lines', [['injuries', 'Injuries'], ['lines?view=moves', 'Line changes'], ['lines?view=ice', 'Ice time']], 'Injuries & Lines']]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
@@ -88,7 +88,7 @@
   // script line back in there, the page is in the menu again and its line in DP.MOVED is no longer used.
   // [route, icon, name, hub, tab]
   var PARKED = [
-    ['stacks', '🧱', 'NHL Team Stacks', 'players', 'Lineups'], ['leaders', '🥇', 'Leaderboards', 'players', 'Players'], ['nhlteams', '🏒', 'NHL Standings', 'week', 'Schedule'],
+    ['stacks', '🧱', 'NHL Team Stacks', 'players', 'Injuries & lines'], ['leaders', '🥇', 'Leaderboards', 'players', 'Players'], ['nhlteams', '🏒', 'NHL Standings', 'week', 'Schedule'],
     ['adp', '🏷️', 'Market Check', 'trades', 'Values'], ['punt', '🎯', 'Punt Planner', 'league', 'Categories'], ['shots', '🎯', 'Shot Quality', 'players', 'Buy or sell']
   ];
   PARKED.forEach(function (x) {
