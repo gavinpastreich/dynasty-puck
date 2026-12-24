@@ -1,5 +1,5 @@
 // node tools/test/auction_game_browser_check.js   (needs Playwright; PORT=8823 by default)
-// "My plan" (assets/js/pages-auctiongame.js): made on a phone before there is an auction (HQ's projected pool), what it adds
+// "My plan" (assets/js/pages-auctiongame.js): made on a phone before there is an auction (the pool as it stands on HQ), what it adds
 // up to, then the same plan in a real room: the line on a target's card, the one question past the stop, a target lost and
 // one won, the practice room's own copy, the code for a second device. And nothing about the plan in any request.
 const onAsk = require('./ask_kit');
@@ -39,20 +39,17 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await ph.goto(URL0 + '/#/auction-plan'); await ph.waitForSelector('#aur-gpm');
   const T = await ph.evaluate(() => { const s = DPA.create(DP.AU.hqSetup(), Date.now()), x = s.teams.slice().sort((a, b) => a.budget - b.budget).find((t) => t.spots > 4 && t.budget > 1200); return { t: x.t, name: x.name, budget: x.budget, spots: x.spots }; });
   await ph.selectOption('#aur-gpm', T.t); await ph.waitForSelector('[data-gp=add]');
-  ok(/isn't open on this device yet/.test(await text(ph, '#aur-gpn')) && /HQ's projection/.test(await text(ph, '#aur-gps')), 'before the auction it works from HQ\'s projected pool, and says so');
+  ok(/isn't open on this device yet/.test(await text(ph, '#aur-gpn')) && /if it opened today/i.test(await text(ph, '#aur-gps')), 'before the auction it works from the pool as it stands today, and says so');
   const key0 = await ph.evaluate(() => 'aur_plan_' + DP.AU.hqSetup().id), plan = (pg, k, t) => pg.evaluate((x) => DP.U.store.get(x, null), k + '_' + (t || T.t));
   for (let i = 0; i < 4; i++) await ph.locator('[data-gp=add]').first().tap();
   await ph.fill('#aur-gpq', 'zzzz'); ok(/No player in the pool matches/.test(await text(ph, '#aur-gpa')), 'a search with no match says so');
   const g = await ph.evaluate(() => { const s = DPA.create(DP.AU.hqSetup(), Date.now()); return Object.keys(s.pool).map((k) => s.pool[k]).filter((p) => !p.out && p.pos === 'G').sort((a, b) => b.v - a.v).map((p) => ({ id: p.id, n: p.n }))[1]; });
   await ph.fill('#aur-gpq', g.n.toLowerCase().slice(0, -1)); await ph.locator('[data-gp=add]').first().tap();
   let P = await plan(ph, key0);
-  ok(P.L.length === 5 && P.L[4].id === g.id && P.L.every((r) => r.t === null && r.s === null), 'players go on the list from the pool\'s best and from the search, with HQ\'s prices as suggestions only');
-  ok(await until(ph, () => !/Working out/.test(document.querySelector('#aur-gpl').textContent) && /category wins? a season|adds little/.test(document.querySelector('#aur-gpl').textContent)), 'each has a fit for the team');
-  // a team that has nobody yet: its starting spots count as filled at the lowest price, so a player there adds nothing and a star less than a whole empty spot
-  const fs0 = await ph.evaluate(() => { const E = DP.E, f = DP.AU.fillSpots([]), n = (k) => f.filter((p) => p.slot === k).length, full = E.rosters[E.teams[0]].concat(f), wk = (r) => E.teamWeek(r, 3), one = E.P.filter((p) => p.G && p.r).sort((a, b) => b.WAR - a.WAR)[0], w = (r) => E.matchupProbs(wk(r), E.baseline[E.teams[1]][3]).reduce((s, x) => s + x.w + x.t / 2, 0), no = f.filter((p) => !p.G); return { n: [n('F'), n('D'), n('G')], top: Math.max(...f.map((p) => Math.abs(p.WAR))), same: DP.AU.fillSpots(full).length === full.length, full: w(f.concat([one])) - w(f), empty: w(no.concat([one])) - w(no) }; });
-  ok(fs0.n.join() === '12,6,2' && fs0.top < 0.5 && fs0.same && fs0.full < fs0.empty, 'the fit counts an empty starting spot as filled at the lowest price: ' + JSON.stringify(fs0));
+  ok(P.L.length === 5 && P.L[4].id === g.id && P.L.every((r) => r.t === null && r.s === null), 'players go on the list from the pool and from the search, with no price of ours');
   const r0 = await text(ph, '.aur-gpr >> nth=0');
-  ok(/HQ estimate \$[\d.]+M, half go for \$[\d.]+M to \$[\d.]+M/.test(r0) && /\d yrs? through 20\d\d-\d\d/.test(r0), 'a target shows HQ\'s estimate with its range, and the years the price means');
+  ok(/20\d\d-\d\d: (\d+ [PW] · |no NHL games)/.test(r0) && /No price yet/.test(r0) && (await ph.$$eval('.aur-gpr input', (L) => L.every((x) => !x.value && !x.placeholder))), 'a target shows his season, and no price until one is typed: ' + r0.replace(/\s+/g, ' ').slice(0, 160));
+  ok(/5 at the minimum bid|at the minimum bid/.test(await text(ph, '#aur-gps')), 'without a price they count at the minimum bid');
   await ph.locator('.aur-gpr').nth(1).locator('[data-gp=up]').tap();
   const P2 = await plan(ph, key0); ok(P2.L[0].id === P.L[1].id && P2.L[1].id === P.L[0].id, 'the order is the manager\'s: up and down');
   await ph.locator('.aur-gpr').nth(3).locator('[data-gp=off]').tap(); ok((await plan(ph, key0)).L.length === 4, 'one can be taken off');
@@ -60,10 +57,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // what it adds up to
   const rows = ph.locator('.aur-gpr'), price = async (i, t, s) => { await rows.nth(i).locator('[data-gpi=t]').fill(t); await rows.nth(i).locator('[data-gpi=s]').fill(s); };
   for (let i = 0; i < 5; i++) await price(i, '2', '3');
-  ok(/\$10\.0M of \$/.test(await text(ph, '#aur-gps')) && /Leaves \$/.test(await text(ph, '#aur-gps')), 'the plan adds up as it\'s typed ($10.0M for 5 at $2.0M), and what that leaves');
+  ok(/\d yrs? through 20\d\d-\d\d at your target/.test(await text(ph, '.aur-gpr >> nth=0')), 'with a price it says the years it means');
+  // (what the five cost, by the engine: one of them may be the team's own, at the hometown discount)
+  const cost5 = async () => fmt(await ph.evaluate((k) => { const s2 = DPA.create(DP.AU.hqSetup(), Date.now()), t = k.split('_').pop(); return DP.U.store.get(k).L.reduce((x, y) => x + DPA.payFor(s2, t, y.id, y.t), 0); }, key0 + '_' + T.t)), fmt = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', c5 = await cost5();
+  ok((await text(ph, '#aur-gps')).includes(c5 + ' of $') && /Leaves \$/.test(await text(ph, '#aur-gps')), 'the plan adds up as it\'s typed (' + c5 + ' for 5 at $2.0M), and what that leaves');
   await price(0, String(T.budget / 100), String(T.budget / 100 + 1)); await rows.nth(0).locator('[data-gpi=s]').blur();
   await until(ph, () => /Not covered/.test(document.querySelector('#aur-gpl').textContent));
-  let s = await text(ph, '#aur-gps'); ok(/\$8\.0M over your cap space/.test(s) && /Not covered/.test(await text(ph, '#aur-gpl')), 'too much money for one: how far over, and who it no longer covers');
+  let s = await text(ph, '#aur-gps'); ok(s.includes(fmt(Math.round(parseFloat((await cost5()).slice(1)) * 100) - T.budget) + ' over your cap space') && /Not covered/.test(await text(ph, '#aur-gpl')), 'too much money for one: how far over, and who it no longer covers');
   await price(0, '14', '15'); ok(/Your target is over the|through 20/.test(await text(ph, '.aur-gpr >> nth=0')), 'and a target over what the team can bid is marked');
   await price(0, '5', '4'); ok(/Your stop is under your target/.test(await text(ph, '.aur-gpr >> nth=0')), 'a stop under the target is pointed out');
   await price(0, '4', '5.2'); await ph.locator('[data-gpi=B][data-ap=G]').fill('1'); await ph.locator('[data-gpi=B][data-ap=G]').blur();

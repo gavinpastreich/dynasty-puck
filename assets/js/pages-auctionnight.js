@@ -135,10 +135,7 @@
   // a lot's clock in ms, by the server's time; null while it doesn't run (paused, overnight, not open) or while this page
   // isn't up to date (a phone that just woke up): a countdown to something that may have changed is worse than none
   function running(v, now) { return !!v && v.status === 'live' && !v.paused && AU.current() && !A.asleep(v.settings, now); }
-  function inBid(L) {   // a form open on him, or an amount typed on his card
-    var m = U.qs('.aur-bidm'); if (m && m.dataset.l === L.id) return true;
-    return ['bid-', 'max-'].some(function (k) { var i = U.qs('[data-keep="' + k + L.id + '"]'); return !!i && !!i.value.trim(); });
-  }
+  function inBid(L) { var m = U.qs('.aur-bidm'); return !!m && m.dataset.l === L.id; }   // his bid window is open
   // how the signed-in team stands with him: what the card's line says. '' for no stake in him
   function stake(v, L, me) {
     if (!me) return '';
@@ -178,7 +175,9 @@
   function onScreen(c) {
     if (!c || !c.getClientRects().length) return false;
     if (c.classList.contains('aur-big1')) return true;   // (the big buttons: he is the page)
-    var r = c.getBoundingClientRect(), me = U.qs('.aur-me'), tabs = U.qs('#aur-tabs'), top = me ? me.getBoundingClientRect().bottom : 60, tb = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect().top : innerHeight;
+    var r = c.getBoundingClientRect(), box = c.closest('.adr-scroll'), me = U.qs('.aur-me');
+    if (box) { var w = box.getBoundingClientRect(); return r.top >= w.top - 60 && r.bottom <= w.bottom + 40; }   // (the draft room's own list)
+    var tabs = U.qs('#aur-tabs'), top = me ? me.getBoundingClientRect().bottom : 60, tb = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect().top : innerHeight;
     return r.top >= top - 60 && r.bottom <= tb + 40;
   }
   // the marks: put on after every draw of the room (which starts the cards over) and five times a second while one is on

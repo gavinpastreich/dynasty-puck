@@ -13,7 +13,7 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '250'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '250'], { stdio: ['ignore', 'pipe', 'pipe'] }); process.on('exit', () => srv.kill());
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
   for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
   if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
@@ -70,7 +70,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const devices = await cm.evaluate(() => fetch(DP.AU.conn.url + '/api/devices', { headers: { Authorization: 'Bearer ' + DP.AU.conn.token } }).then((x) => x.json()));
   ok(devices && (devices.devices || devices).length >= 15, `the server lists ${(devices.devices || devices).length} signed-in devices`);
   // ---- everyone nominates at the same moment (each takes a different player from the top of the list)
-  const pool = await M[0].evaluate(() => Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 40).map((p) => p.id));
+  const pool = await M[0].evaluate((V) => Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (V[b.id] || 0) - (V[a.id] || 0)).slice(0, 40).map((p) => p.id), require('./auction_bots').prices());
   const nomRes = await Promise.all(M.map((pg, i) => pg.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool[i])));
   ok(nomRes.every((x) => x && x.ok), `14 nominations at once all accepted (${nomRes.filter((x) => !x.ok).map((x) => x.err).join('; ')})`);
   const seen = async () => (await Promise.all(M.map((pg) => pg.evaluate(() => [DP.AU.v.lots.length, DP.AU.v.v, DP.AU.seq, DP.AU.live, DP.AU.es ? DP.AU.es.readyState : -1])))).map((x) => x.join('/')).join('  ');

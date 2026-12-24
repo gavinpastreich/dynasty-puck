@@ -788,7 +788,7 @@
     if (!DP.menuEditing(navCur)) menu(false);   // (a phone's menu stays open while it is being changed)
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
-    document.body.classList.toggle('aurapp', /^auction-/.test(route));
+    document.body.classList.toggle('aurapp', /^auction-/.test(route)); document.body.classList.remove('inroom');   // (the room on a wide screen fills the window: pages-auctiondraft.js)
     tabbar(route); ui._tn = 0; ui._tk = k ? k.tk : [];
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages

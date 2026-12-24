@@ -3,7 +3,8 @@
       list of rows: rows() draws it on the page and DP.drawCard (share.js) draws the same list as the picture for the group
       chat, so the two can't say different things (as in pages-review.js).
       Everything comes from the auction's public record: the bid history (AU.log), the sales (A.results), each team's money
-      and spots (A.room), and the price estimates that stood in the pool. Bids undone, sales given back and sales corrected
+      and spots (A.room), and, once it is over and only then, HQ's price estimates (compares(): none before the end, none in the
+      example, so nothing here sways a bid). Bids undone, sales given back and sales corrected
       by the commissioner count as they stand now. Max bids, plans, queues and "the most this team can bid" are never read
       here (tools/test/auction_recap_check.js looks for them).
       example(): an auction between the computer's teams, played through in a second or two, to see the page before there is one.
@@ -106,7 +107,7 @@
   function plain(x) { return typeof x === 'string' ? x : (x || []).map(function (y) { return typeof y === 'string' ? y : y.p ? y.n : y.b; }).join(''); }
   function linked(x) {
     return typeof x === 'string' ? esc(x) : (x || []).map(function (y) {
-      return typeof y === 'string' ? esc(y) : y.p ? (DP.E.byId[y.p] ? ui.plink(DP.E.byId[y.p], y.n) : esc(y.n)) : '<b>' + esc(y.b) + '</b>';
+      return typeof y === 'string' ? esc(y) : y.p ? (DP.E.byId[y.p] ? h.plink(DP.E.byId[y.p], y.n) : esc(y.n)) : '<b>' + esc(y.b) + '</b>';
     }).join('');
   }
   function who(r) { return { p: r.pid, n: r.n }; }
@@ -118,6 +119,8 @@
     if (x) o.push(plural(x, 'hour')); if (!d && y) o.push(plural(y, 'minute'));
     return o.join(' ');
   }
+  // HQ's estimates beside the prices: only an auction that's over, never the example (it is looked at before the real one)
+  function compares(F) { return F.S.status === 'done' && !F.ex; }
   function state(F) { var S = F.S; return F.ex ? 'the computer\'s teams' : S.status === 'done' ? 'final' : S.paused ? 'so far, during the pause' : 'so far'; }
   function sub(F) { return F.set.name + ' · ' + state(F); }
   var CARD = {
@@ -146,6 +149,7 @@
       return { id: 'fight', title: 'The biggest fight', sub: sub(F), rows: o, lot: x.lot, more: 'Every bid on ' + x.n };
     },
     est: function (F) {
+      if (!compares(F)) return null;
       var R = F.sales.filter(function (r) { return r.v && (r.b.length || !r.cm); }), d = function (r) { return r.bid - r.v; }; if (R.length < 4) return null;
       var bid = sum(R, function (r) { return r.bid; }), est = sum(R, function (r) { return r.v; }), p = Math.round((bid / est - 1) * 100), o = [{ kind: 'nums', per: 3, list: [[fm(bid), 'Winning bids'], [fm(est), 'HQ\'s estimates for them'], [(p > 0 ? '+' : p < 0 ? '-' : '') + Math.abs(p) + '%', p > 0 ? 'Over the estimates' : p < 0 ? 'Under the estimates' : 'Right on the estimates']] }];
       var one = function (r) { o.push({ kind: 'item', t: r.t, top: 'Estimate ' + fm(r.v), text: [who(r), ', ' + fm(r.bid)], sub: tn(F, r.t) + ', ' + fm(Math.abs(d(r))) + (d(r) < 0 ? ' under' : ' over') }); };
@@ -194,14 +198,14 @@
   function left(F, x) { return mon(x.money) + ' and ' + plural(x.spots, 'open spot') + ' left'; }
   // one team: who it got, for how much and how long, and what it has left in this and the seasons after
   function team(F, t) {
-    var x = F.teams.filter(function (y) { return y.t === t; })[0], S = F.S, o = [], later = [], k, r, V = x.won.filter(function (y) { return y.v; });
+    var x = F.teams.filter(function (y) { return y.t === t; })[0], S = F.S, o = [], later = [], k, r, V = compares(F) ? x.won.filter(function (y) { return y.v; }) : [];
     o.push({ kind: 'nums', list: [[x.won.length, x.won.length === 1 ? 'Player won' : 'Players won'], [fm(x.pay), 'In salary, for ' + plural(x.years, 'contract year')], [mon(x.money), (A.capsOn(S) ? F.set.firstSeason + ' cap space left' : 'Money left')], [x.spots, x.spots === 1 ? 'Open spot left' : 'Open spots left']] });
     x.won.slice().sort(function (a, b) { return b.pay - a.pay || a.i - b.i; }).forEach(function (y) {
-      o.push({ kind: 'item', top: meta(y) || 'Won', text: [who(y), ', ' + fm(y.pay)], sub: (y.term > 1 ? yrs(y.term) + ', through ' + y.last : 'One year') + (y.htd ? '. Won at ' + fm(y.bid) + ', hometown discount' : '') + (y.now !== y.t ? '. Then traded to ' + tn(F, y.now) : '') + (y.v ? '. HQ\'s estimate: ' + fm(y.v) : '') });
+      o.push({ kind: 'item', top: meta(y) || 'Won', text: [who(y), ', ' + fm(y.pay)], sub: (y.term > 1 ? yrs(y.term) + ', through ' + y.last : 'One year') + (y.htd ? '. Won at ' + fm(y.bid) + ', hometown discount' : '') + (y.now !== y.t ? '. Then traded to ' + tn(F, y.now) : '') + (y.v && V.length ? '. HQ\'s estimate: ' + fm(y.v) : '') });
     });
     if (!x.won.length) o.push({ kind: 'text', flat: 1, text: S.status === 'done' ? 'No players won. The money is still there.' : 'No players won yet.' });
     for (k = 1; k < Math.min(4, (S.settings.caps || []).length); k++) { r = A.seasonRoom(S, t, k); if (r != null) later.push(A.season(S, k) + ': ' + mon(r)); }
-    if (later.length) o.push({ kind: 'item', top: 'Cap room in the seasons after', text: later.join(' · '), sub: 'With the contracts signed so far and HQ\'s projection for calls still to come' });
+    if (later.length) o.push({ kind: 'item', top: 'Cap room in the seasons after', text: later.join(' · '), sub: 'With the contracts signed so far, and the default for contract calls still to come' });
     if (x.kept.length && S.status !== 'setup') o.push({ kind: 'item', top: 'Kept before it opened', text: plural(x.kept.length, 'player') + ' for ' + fm(sum(x.kept, function (c) { return c.a; })), sub: x.kept.slice().sort(function (a, b) { return b.a - a.a; }).map(function (c) { return c.n; }).join(', ') });
     if (x.bids) o.push({ kind: 'item', top: 'At the table', text: plural(x.bids, 'bid') + ' on ' + plural(x.on.length, 'player'), sub: (x.second.length ? 'Second on ' + x.second.length : '') + (V.length > 1 ? (x.second.length ? '. ' : '') + 'The players won: ' + fm(sum(V, function (y) { return y.bid; })) + ' in bids, ' + fm(sum(V, function (y) { return y.v; })) + ' in HQ\'s estimates' : '') });
     return { id: 'team', t: t, title: x.name, sub: sub(F), accent: x.x.color, rows: o };
@@ -296,7 +300,7 @@
       el.innerHTML = h.pageHead(DP.pageHead('auction-recap') + (year && year !== 'file' ? ': the ' + esc(year.replace(/\D/g, '')) + ' auction' : ''), (year ? 'An auction that is over, from the record the site keeps.' : 'The auction so far, or the whole of it once it\'s over.') + ' Any card can go to the group chat as a picture or as text.') + '<div id="arc-yrs">' + yearsHtml(year) + '</div><div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
       var box = U.qs('#arc', el), alive = function () { return document.body.contains(el); };
       function exCard(big) {
-        return '<div class="callout">' + (big ? '' : '<b>What will this page look like?</b> ') + 'The computer\'s teams can play a whole auction against each other right here, with HQ\'s pool and estimates. ' + (busyEx ? '<b role="status">Bidding…</b>' : '<button type="button" class="btn sm" data-arx="go">' + ui.icon('gavel') + ' Show me an example</button>') + '</div>';
+        return '<div class="callout">' + (big ? '' : '<b>What will this page look like?</b> ') + 'The computer\'s teams can play a whole auction against each other right here, with the players and cap space as they stand today. ' + (busyEx ? '<b role="status">Bidding…</b>' : '<button type="button" class="btn sm" data-arx="go">' + ui.icon('gavel') + ' Show me an example</button>') + '</div>';
       }
       function draw() {
         if (!alive()) return;
@@ -440,7 +444,7 @@
     });
     if (S.status !== 'done') warn('The auction is still open' + (S.lots.length ? ', with ' + plural(S.lots.length, 'player') + ' up for bids' : '') + ': make the file again once it\'s over.');
     var open = A.callsOpen(S); if (open.length) warn(plural(open.length, 'contract call') + ' still open, so not on the sheet: ' + open.map(function (c) { return c.n; }).join(', ') + '.');
-    var dflt = (S.calls || []).filter(function (c) { return c.by === 'd'; }); if (dflt.length) note(plural(dflt.length, 'contract call') + ' nobody made went ' + (S.settings.callsDef === 'pool' ? 'to the pool' : 'by HQ\'s projection') + '. The sheet has what the auction ran on.');
+    var dflt = (S.calls || []).filter(function (c) { return c.by === 'd'; }); if (dflt.length) note(plural(dflt.length, 'contract call') + ' nobody made went ' + (S.settings.callsDef === 'pool' ? 'to the pool' : 'by the default') + '. The sheet has what the auction ran on.');
     if (lost.length) warn('HQ can\'t find ' + lost.join(', ') + '. The row is on the sheet with the name typed in the auction room: check it\'s spelled as Fantrax has it, or HQ won\'t know the contract.');
     if (byName.length) warn('Found by name, not by id: ' + byName.join(', ') + '. Check it\'s the right player.');
     out.teams.forEach(function (o) {

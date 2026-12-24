@@ -61,14 +61,14 @@
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
     // (one line above the players, also on a tablet turned on its side since; open where it stands beside them)
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860 && !U.qs('.aur-main #aur-try')) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860 && !U.qs('.aur-main #aur-try, .adr-notes #aur-try')) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };
   // refused for money: the "try to overbid" item (the room refuses some bids before sending them, and says so under the box)
   var act0 = AU.act;
   AU.act = function (a) { return act0(a).then(function (r) { if (r && !r.ok && /^(bid|max|nominate)$/.test(a.type) && /most (you|this team) can bid|afford|cap space|budget/i.test(r.err || '')) mark('over', true); return r; }); };
-  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('.aurapp .aur-lot form, #aur-bmf'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad, .aur-hint .warn', f.closest('.aur-lot') || f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
+  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('#aur-bmf'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad, .aur-hint .warn', f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
   var hid = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hid = Date.now(); return; }

@@ -66,7 +66,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await cm.click('text=Done'); await cm.waitForFunction(() => /auction-admin/.test(location.hash));
   await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 7200, extSecs: 3600, nomPerTeam: 9, futureCap: 'off' } });
   await act(cm, { type: 'cm.start', force: true }); await cm.waitForFunction(() => DP.AU.v.status === 'live');
-  const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), pool: Object.values(DP.AU.pool).filter((p) => !p.out && p.v < 900).sort((a, b) => b.v - a.v).slice(0, 24).map((p) => p.id) }));
+  const st = await cm.evaluate((V) => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), pool: Object.values(DP.AU.pool).filter((p) => !p.out && V[p.id] < 900).sort((a, b) => V[b.id] - V[a.id]).slice(0, 24).map((p) => p.id) }), require('./auction_bots').prices());
   const rich = st.teams.slice().sort((a, b) => b[2] - a[2]), [T1, T2, T3] = rich.map((x) => x[0]), nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
   for (const t of [T1, T2, T3]) await act(cm, { type: 'cm.team', team: t, budget: 9000, spots: 23, force: true });
   const login = async (t, o) => {
@@ -82,18 +82,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // ================================================================ the page stays where it is
   for (const [pg, nm] of [[ph, 'phone'], [dk, 'computer']]) {
     await go(pg, 'auction-room', '.aur-lot'); await wait(300);
-    await pg.evaluate(() => { const s = document.querySelector('.aur-lot button[data-star], .aur-lot button'); s.focus(); window.scrollTo(0, 1500); }); await wait(400);
-    const y0 = await pg.evaluate(() => scrollY); await rival(pg); const y1 = await pg.evaluate(() => scrollY);
-    ok(y0 > 300 && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
+    await pg.evaluate(() => { const s = document.querySelector('.aur-lot button[data-star], .aur-lot button'); s.focus(); const b = document.querySelector('.adr-scroll'); if (b) b.scrollTop = 1500; else window.scrollTo(0, 1500); }); await wait(400);
+    // (a computer's players have a list of their own that scrolls)
+    const at = () => pg.evaluate(() => { const b = document.querySelector('.adr-scroll'); return b ? b.scrollTop : scrollY; }), y0 = await at(); await rival(pg); const y1 = await at();
+    ok(y0 > (nm === 'phone' ? 300 : 100) && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
   }
   // lists that scroll inside the page (a finger's scroll is told to the page with the next picture; WebKit draws none for a window behind another, so it is told here)
   await dk.evaluate(() => window.scrollTo(0, 0));
   const chat = (n) => ot.evaluate(async (k) => { for (let i = 0; i < k; i++) await DP.AU.act({ type: 'chat', text: 'line ' + i }); }, n);
   await chat(3); for (let i = 0; i < 4; i++) await rival(dk);
-  const feed = await dk.evaluate(() => { const f = document.querySelector('ol.aur-feed'); f.scrollTop = 200; f.dispatchEvent(new Event('scroll')); return [f.scrollTop, f.scrollHeight, f.clientHeight]; });
-  const topOf = () => dk.evaluate(() => { const f = document.querySelector('ol.aur-feed'), b = f.getBoundingClientRect(), li = [].find.call(f.children, (x) => x.getBoundingClientRect().bottom > b.top + 5); return [f.scrollTop, li.textContent.slice(0, 60)]; });
+  const feed = await dk.evaluate(() => { const f = document.querySelector('#aur-feed'); f.scrollTop = 200; f.dispatchEvent(new Event('scroll')); return [f.scrollTop, f.scrollHeight, f.clientHeight]; });
+  const topOf = () => dk.evaluate(() => { const f = document.querySelector('#aur-feed'), b = f.getBoundingClientRect(), li = [].find.call(f.querySelectorAll('ol.aur-feed > li'), (x) => x.getBoundingClientRect().bottom > b.top + 5); return [f.scrollTop, li.textContent.slice(0, 60)]; });
   const f0 = await topOf(); await rival(dk); const f1 = await topOf();
-  ok(feed[0] > 50 && f0[1] === f1[1], 'the history beside the room stays on the line being read when a new one comes in: ' + JSON.stringify([feed, f0, f1]));
+  ok(feed[0] > 50 && f0[1] === f1[1], 'the history under the players stays on the line being read when a new one comes in: ' + JSON.stringify([feed, f0, f1]));
   await go(ph, 'auction-teams', '.tbl-wrap'); await wait(300);
   const sx = await ph.evaluate(() => { const w = [].filter.call(document.querySelectorAll('#main .tbl-wrap'), (x) => x.scrollWidth > x.clientWidth + 60)[0]; if (!w) return -1; w.scrollLeft = 60; return w.scrollLeft; });
   await rival(ph);
@@ -101,7 +102,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(sx > 20 && sx1 === sx, `phone: a wide table swiped sideways stays there on the next bid (${sx} -> ${sx1})`);
 
   // ================================================================ the boxes being typed in
-  await go(dk, 'auction-room', '#aur-chat, [data-keep=chat]'); await wait(200);
+  await go(dk, 'auction-room', '#t-chat'); await dk.click('#t-chat'); await dk.waitForSelector('[data-keep=chat]'); await wait(200);
   const same = async (pg, sel, txt) => { await pg.locator(sel).first().scrollIntoViewIfNeeded(); await pg.click(sel); await pg.keyboard.type(txt); await pg.evaluate((s) => { window.__i = document.querySelector(s); }, sel); await rival(pg); return pg.evaluate((s) => [document.querySelector(s) === window.__i, document.activeElement === document.querySelector(s), document.querySelector(s).value], sel); };
   const c = await same(dk, '[data-keep=chat]', 'hello'); ok(c[0] && c[1] && c[2] === 'hello', 'the chat box stays the same box while bids come in (a new one drops an accent or a suggestion half typed): ' + JSON.stringify(c));
   await dk.fill('[data-keep=chat]', '');

@@ -173,7 +173,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     for (let i = 0; i < 14; i += 7) M.push(...await Promise.all(teams.slice(i, i + 7).map((x, j) => mgr(i + j))));
     ok(M.length === 14, `14 managers signed in from the link and live (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     // ---------------------------------------------------------------- round 1: 14 nominations at once
-    const pool = await M[0].evaluate(() => Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 60).map((p) => p.id));
+    const pool = await M[0].evaluate((V) => Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (V[b.id] || 0) - (V[a.id] || 0)).slice(0, 60).map((p) => p.id), require('./auction_bots').prices());
     const nomRes = await Promise.all(M.map((pg, i) => pg.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool[i])));
     ok(nomRes.every((x) => x && x.ok), '14 nominations at once, all accepted' + (nomRes.some((x) => !x.ok) ? ': ' + nomRes.filter((x) => !x.ok).map((x) => x.err).join('; ') : ''));
     const tSeen = Date.now();
@@ -270,7 +270,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(v2.teams.every((t) => t.paid === v2.done.filter((d) => d.by === t.t && !d.ret && !d.void).reduce((a, d) => a + d.pay, 0)), 'each team paid exactly its sales (after any hometown discount)');
     ok(v2.done.filter((d) => !d.ret && !d.void).every((d) => d.term >= 1 && d.term <= 6), 'every sale has a term from the bands');
     // ---------------------------------------------------------------- round 2, cut by an outage
-    const pool2 = await M[0].evaluate(() => { const S = DP.AU.state(); return Object.values(DP.AU.pool).filter((p) => !p.out && !S.done.some((d) => d.pid === p.id && !d.ret)).sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 4).map((p) => p.id); });
+    const pool2 = await M[0].evaluate((V) => { const S = DP.AU.state(); return Object.values(DP.AU.pool).filter((p) => !p.out && !S.done.some((d) => d.pid === p.id && !d.ret)).sort((a, b) => (V[b.id] || 0) - (V[a.id] || 0)).slice(0, 4).map((p) => p.id); }, require('./auction_bots').prices());
     for (let i = 0; i < 4; i++) { r = await M[i].evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool2[i]); }
     await sleep(800);
     down = true; const tO = Date.now(); dc('stop', 'auction');

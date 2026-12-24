@@ -35,10 +35,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const shot = (pg, n) => pg.screenshot({ path: path.join(SHOTS, 'trade-' + n + '.png') });
 
   // two teams with cap space and a contract to give
-  const cm = await sign(null), pick = await cm.evaluate(() => {
+  const cm = await sign(null), pick = await cm.evaluate((V) => {
     const v = DP.AU.v, A = DPA, S = DP.AU.state(), T = v.teams.map((x) => ({ t: x.t, name: x.name, money: x.money, spots: x.spotsLeft, own: A.tradable(S, x.t).filter((y) => y.sp && y.a > 100 && !A.call(S, y.p)) })).filter((x) => x.money > 2500 && x.spots > 3 && x.own.length > 2).sort((a, b) => b.money - a.money);
-    const F = Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (b.v || 0) - (a.v || 0)).map((p) => ({ id: p.id, n: p.n })); return { T: T.slice(0, 3), F: F.slice(0, 8) };
-  });
+    const F = Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (V[b.id] || 0) - (V[a.id] || 0)).map((p) => ({ id: p.id, n: p.n })); return { T: T.slice(0, 3), F: F.slice(0, 8) };
+  }, require('./auction_bots').prices());
   const [ta, tb, tc] = pick.T, [w1, w2, up] = pick.F, k1 = ta.own[0], k2 = tb.own[tb.own.length - 1];
   const a = await sign(ta.t), b = await sign(tb.t, PHONE), TR = '#aur-trd';
 
@@ -74,10 +74,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(/before the auction, with the trades made since\./.test(await text(a, '#aur-tt')), '"Going in" says it counts the trades');
   await go(a, 'auction-teams?team=' + tb.t, '#aur-tp .card'); await a.waitForFunction((n) => document.querySelector('#aur-tp h2').textContent.indexOf(n) >= 0, tb.name).catch(() => {}); await a.evaluate((t) => { const x = document.querySelector('#aur-tt [data-team="' + t + '"]'); x.click(); }, tb.t); await a.waitForTimeout(200);
   const pb = await text(a, '#aur-tp'); ok(pb.indexOf('won by ' + ta.name + ', then a trade') > 0 && /From the auction/i.test(pb) && await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'and with the other, contract and all'); await shot(a, 'teams');
-  // the contracts that aren't signed (HQ's projection of a next deal) in "Contracts", season by season, against HQ's own numbers
+  // the contracts that aren't signed yet (an ELC or RFA decision, at the default) in "Contracts", season by season, against HQ's own numbers
   await a.evaluate((t) => document.querySelector('#aur-tt [data-team="' + t + '"]').click(), tc.t); await a.waitForTimeout(200); const pj = await a.evaluate((t) => { const E = DP.E, S = DP.AU.state(), n = Math.min(S.settings.caps.length, 6), o = []; for (let k = 0; k < n; k++) o.push((E.rosters[t] || []).filter((p) => !DPA.call(S, String(p.id)) && p.yStatus && !/^(contract|MNR)$/.test(p.yStatus[1 + k]) && typeof p.yCost[1 + k] === 'number').reduce((x, p) => x + Math.round(p.yCost[1 + k] * 100), 0));
     const r = document.querySelector('#aur-tp .aur-proj'); return { want: o.map((x) => x ? DPA.fmtM(x) : '–'), got: r ? [...r.cells].slice(1).map((c) => c.textContent) : [], says: r ? r.cells[0].textContent : '' }; }, tc.t);
-  ok(pj.want.some((x) => x !== '–') && pj.got.join() === pj.want.join() && /projected, not signed/.test(pj.says), 'its "Contracts" says how much of it is only projected, by season: ' + pj.says + ' ' + pj.got.join(' ') + (pj.got.join() === pj.want.join() ? '' : ' (HQ: ' + pj.want.join(' ') + ')')); await shot(a, 'teams-projected');
+  ok(pj.want.some((x) => x !== '–') && pj.got.join() === pj.want.join() && /not signed yet/.test(pj.says), 'its "Contracts" says how much of it isn\'t signed yet, by season: ' + pj.says + ' ' + pj.got.join(' ') + (pj.got.join() === pj.want.join() ? '' : ' (HQ: ' + pj.want.join(' ') + ')')); await shot(a, 'teams-projected');
   await go(b, 'auction-room?s=team', '#aur-mine table'); const my = await text(b, '#aur-mine'); ok(my.indexOf(w1.n + ' in a trade') > 0 && my.indexOf(w2.n) > 0, 'My team, on a phone');
   // what came and what went, and with whom, without opening the cap sheet
   const mt = await text(b, '#aur-mytr').catch(() => '(no trades part)'), ma = my.indexOf('You got'), mg = my.indexOf('You gave');

@@ -26,13 +26,13 @@ answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
 | 2 | 7 | What does a new high bid do to the clock? | Leaves at least 12 hours | a different time; or **adds** a set time to what's left, with a most it can reach | Keep "leaves at least". It gives everyone time to answer without rewarding early bids. |
 | 3 | 8 | Do the clocks stop overnight? | Yes, midnight to 8 AM Eastern | other hours, or never | Keep. Nobody loses a player while asleep. |
 | 4 | 9 | Can people bid overnight, while the clocks rest? (While the commissioner has paused the auction, nobody can.) | Yes | no | Keep. The clock waits for morning, so a late bid can't win by itself. |
-| 6 | 10 | How do nominations work? | Each team can have 2 players up at a time | more or fewer; or **turns**, for a live auction night | Keep 2 for an auction over several days. Use turns only if everyone is online together. |
+| 6 | 10 | How do nominations work? | Each team can have 3 players up at a time, as the league usually does | more or fewer; or **turns**, for a live auction night | **Settled** (December 24, 2026): 3 each, with the 24 hours of number 1. Use turns only if everyone is online together. |
 | 7 | 11 | Must a team keep $1M for each open roster spot? | Yes | no | Keep. It stops a team spending everything and being unable to fill its roster. |
 | 8 | 12 | Smallest raise | $0.1M at any price | bigger steps from a price up, e.g. $0.25M from $5M | Keep, unless long $0.1M bidding wars bother people. |
 | 9 | 13 | Highest bid allowed on one player | No limit | any amount | Keep. The cap already limits it. |
 | 10 | 14 | Who can be bid on? | Free agents not on a contract here. Of the players nobody had this season, only those HQ puts over the minimum of $1.0M (a checkbox on the setup form takes every one) | the commissioner can add or remove anyone | Confirm that restricted free agents stay out unless their team lets them go. |
 | 11 | 15 | Who makes the ELC and RFA decisions? | Each team, in the room, before it opens | the commissioner; or a shared Google Sheet pasted in | Each team in the room. The price of every length is shown and each team's cap updates as it chooses. |
-| 12 | 16 | A team that never makes those decisions? | HQ's projected choice stands | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
+| 12 | 16 | A team that never makes those decisions? | The default choice stands (each player's line names it) | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
 | 14 | 17 | A $1.0M win with a hometown discount pays... | $0.9M, as last summer (the 2026-27 sheet has two $0.9M deals: Doughty, Podkolzin) | $1.0M (never under the league minimum) | Keep $0.9M: it's what the league did, and what HQ's other pages say. For a floor of $1.0M, set "Lowest salary after the discount" to 1.0. |
 | 17 | 18 | A bid reached the server after the clock ran out. May it still count? | No. The commissioner sees every refused bid with its time, to the second, and can correct the sale | yes, within a few seconds | Keep. Everyone sees the same clock, and a max bid set early never comes too late. |
 | 18 | smaller | The server is away for a moment. How long does each clock have when it's back? | What was left, and at least 15 seconds | any time | Keep for an auction over days. For a live night with 12-second clocks, 15 seconds is one extra breath. |
@@ -53,31 +53,33 @@ Two more things the room does, in case somebody asks:
 
 ## How long the auction will take
 
-**About a week with the defaults, 3 or 4 days with a 12-hour clock, one evening if everyone is online together.**
+**Five or six days with the defaults (plan for a week), about 3 days with a 12-hour clock, one evening if everyone is online together.**
 
-- **Want it faster? Let each team have 3 players up instead of 2** (about two days less), or use a 12-hour clock (half the time).
+- **Want it faster?** Use a 12-hour clock (two days less). More than 3 players up per team saves less than a day. With 2 it takes a day longer, with 1 twice as long.
+- **Teams with a full roster hardly slow it down.** They can't put anybody up until they have a spot, but nobody waits for them: with five such teams from start to end it took 5.4 days instead of 5.2.
 - **Taking turns doesn't suit a slow auction.** One team that isn't looking holds everyone up. Keep turns for a live night.
 - Managers who are away for a few days don't slow it down much. With half the league missing, fewer players are sold.
 - Under any of these rules about 50 of the 240 or so free agents are signed. In 2026 it was 62.
 - A live night assumes everyone is there and quick, with no breaks. Plan for double.
 
-If players sit with no new bids in the first days of the real one, shorten the clocks or give each team a third nomination while it runs.
+If players sit with no new bids in the first days of the real one, shorten the clocks or give each team one more nomination while it runs.
 
 | The rules | Usually | Slowest of 20 | Players sold | Bids | Bids that moved a clock |
 |---|---|---|---|---|---|
-| **The defaults** (24-hour clock, a bid leaves at least 12 hours, stopped overnight, 2 players up per team) | **7.2 days** | 9.9 days | 51 | 353 | 36 |
-| Defaults, but 3 up per team | 5.0 days | 7.3 days | 47 | 346 | 40 |
-| Defaults, but the clocks never stop | 4.8 days | 5.8 days | 44 | 300 | 37 |
-| 24-hour clock, a bid **adds** 2 hours (24 at most) | 6.5 days | 8.4 days | 48 | 326 | 171 |
-| **12-hour clock**, a bid leaves at least 6 hours | **3.5 days** | 5.4 days | 45 | 337 | 55 |
-| Turns, 1 hour each, 12-hour clock | 9.1 days | 44.1 days | 46 | 316 | 32 |
-| Defaults, only 7 managers ever show up | 7.8 days | 10.4 days | 36 | 233 | 32 |
-| **A live night**, 1 player at a time, 2-minute clock | **2.0 hours** | 2.4 hours | 50 | 306 | 15 |
-| A live night, 3 at a time, 2-minute clock | 45 minutes | 1 hour | 46 | 366 | 31 |
+| **The defaults** (24-hour clock, a bid leaves at least 12 hours, stopped overnight, 3 players up per team) | **5.2 days** | 8.1 days | 50 | 352 | 40 |
+| Defaults, but 2 up per team | 6.5 days | 10.2 days | 48 | 350 | 41 |
+| Defaults, but the clocks never stop | 3.4 days | 4.9 days | 46 | 311 | 40 |
+| 24-hour clock, a bid **adds** 2 hours (24 at most) | 5.1 days | 7.2 days | 49 | 337 | 181 |
+| **12-hour clock**, a bid leaves at least 6 hours | **3.1 days** | 5.0 days | 46 | 323 | 59 |
+| Turns, 1 hour each, 12-hour clock | 10.4 days | 43.4 days | 47 | 308 | 32 |
+| Defaults, only 7 managers ever show up | 6.0 days | 7.2 days | 35 | 223 | 28 |
+| Defaults, 5 teams with a full roster from start to end | 5.4 days | 9.0 days | 41 | 250 | 26 |
+| **A live night**, 1 player at a time, 2-minute clock | **2.1 hours** | 2.9 hours | 52 | 340 | 16 |
+| A live night, 3 at a time, 2-minute clock | 48 minutes | 1 hour | 48 | 394 | 25 |
 
 These numbers come from simulated managers, not real ones: each kind of auction was played 20 times to the end on the room's own rules, with next summer's free agents, cap space and
 open spots as HQ sees them. They pay about HQ's estimate, some are quick and some look once a day, all of them sleep. The same simulated managers replayed the 2026 auction 20 times:
-usually 61 players for $134.8M, where the real one had 62 for $145.6M. All 19 kinds, or again when the free agents change:
+usually 61 players for $134.8M, where the real one had 62 for $145.6M. All 21 kinds, or again when the free agents change:
 `node tools/test/check_auction_mocks.js --table 20 --seed 101` (about 2 minutes).
 
 The dates, step by step: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
