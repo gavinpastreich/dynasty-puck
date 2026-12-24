@@ -15,7 +15,7 @@
     var hurt = DP.players.filter(function (p) { return p.gm && p.inj; })[0], few = ps.slice(0, 4);
     var ct = ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'];
     return [
-      ['Colors', 'The accent (orange, or your team\'s color if you choose that in Settings) marks the main button, what is selected, and your team. ' + U.hue('Green') + ', red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
+      ['Colors', 'The accent (orange, another scheme\'s, or your team\'s color, as chosen in Settings) marks the main button, what is selected, and your team. ' + U.hue('Green') + ', red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
         return '<div class="sg-sws">' + sw('bg', 'Page') + sw('card', 'Card') + sw('card2', 'Box in a card') + sw('line', 'Border') + sw('ink', 'Text') + sw('muted', 'Quiet text') + sw('accent', 'Accent') + sw('link', 'Link') + sw('good', 'Good') + sw('warn', 'Careful') + sw('bad', 'Bad') + '</div>';
       }],
       ['Chart colors', 'In this order, never repeated. Checked for the common kinds of color-blindness.', function () {
@@ -75,7 +75,7 @@
       if (document.documentElement.dataset.theme === 'light') th.reverse();   // the one you are using comes first
       var h = '<div class="page-head"><h1>' + ui.icon('styleguide') + 'Style guide</h1><p class="sub">Every shared piece of the site once, in both themes. New pages are built from these.</p></div>';
       h += P.map(function (x) {
-        return '<section class="sg"><h2>' + esc(x[0]) + '</h2><p class="hint">' + esc(x[1]) + '</p><div class="sg-two">' + th.map(function (t) { return '<div class="sg-pane card" data-theme="' + t + '" aria-label="' + (t === 'dark' ? 'Dark theme' : 'Light theme') + '" role="group">' + x[2](t) + '</div>'; }).join('') + '</div></section>';
+        return '<section class="sg"><h2>' + esc(x[0]) + '</h2><p class="hint">' + esc(x[1]) + '</p><div class="sg-two">' + th.map(function (t) { return '<div class="sg-pane card" data-theme="' + t + '"' + (document.documentElement.dataset.scheme ? ' data-scheme="' + document.documentElement.dataset.scheme + '"' : '') + ' aria-label="' + (t === 'dark' ? 'Dark theme' : 'Light theme') + '" role="group">' + x[2](t) + '</div>'; }).join('') + '</div></section>';
       }).join('');
       h += '<section class="sg"><h2>Icons</h2><p class="hint">Line icons in the color and size of the text beside them. A page keeps its icon in the menu and in its title.</p><div class="card sg-ics">' + Object.keys(ui.ICONS).map(function (k) { return '<span>' + ui.icon(k) + '<small>' + esc(k) + '</small></span>'; }).join('') + '</div></section>';
       el.innerHTML = h;

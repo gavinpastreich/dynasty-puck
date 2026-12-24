@@ -2,7 +2,7 @@
    code or link that carries the whole setup to another device. Every choice acts at once and is kept on this device; the places
    that offered it before (the ☾ button, My Page → Customize, the quick view, the Data page) read the same keys.
    The look itself is set by window.dpLook in index.html, before the first paint. Keys: 'theme' dark | light | auto,
-   'look' { text: l | xl, rows: c | r, calm: 1, accent: team }, 'tint' the team color made readable (look.js), 'zone' own.
+   'look' { text: l | xl, rows: c | r, calm: 1, accent: team, scheme: DP.SCHEMES }, 'tint' the team color made readable (look.js), 'zone' own.
    What a code may carry is the list DP.SETUP below and nothing else: a new feature that keeps something worth taking along
    adds its key there, with a check of its value. Test: tools/test/settings_check.js. */
 (function () {
@@ -37,7 +37,7 @@
     { k: 'theme', g: 'look', d: null, say: function (v) { return { dark: 'dark mode', light: 'light mode', auto: 'dark or light like the device' }[v]; }, ok: one(['dark', 'light', 'auto']) },
     { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, pictures, motion and colors'; }, ok: function (v) {
       if (!obj(v)) return undefined; var o = {};
-      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; if (v.accent === 'team') o.accent = 'team'; return o; } },
+      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; if (v.accent === 'team') o.accent = 'team'; if (DP.schemeOk(v.scheme)) o.scheme = v.scheme; return o; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
     { k: 'quickEnter', g: 'how', d: false, say: function () { return 'what the Enter key on a name does'; }, ok: yes },
     { k: 'liveOff', g: 'how', d: false, say: function (v) { return 'live rosters ' + (v ? 'off' : 'on'); }, ok: yes },
@@ -176,6 +176,11 @@
 
   // ------------------------------------------------------------ the page
   var seg = function (key, cur, L, label) { return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + L.map(function (x) { return '<button type="button" data-set="' + key + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"' + (x[0] === cur ? ' class="on"' : '') + (x[2] ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
+  // the schemes in small, each in its own colors (dark or light as the page is now)
+  var schemes = function (cur) {
+    var th = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    return '<div class="sch-g" role="group" aria-label="Color scheme">' + DP.SCHEMES.map(function (x) { return '<button type="button" class="sch" data-set="scheme" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"><span class="sch-p" aria-hidden="true" data-theme="' + th + '"' + (x[0] ? ' data-scheme="' + x[0] + '"' : '') + '><i></i><i></i><i></i></span>' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  };
   var line = function (name, ctl, note, id) { return '<div class="set-l"' + (id ? ' id="' + id + '"' : '') + '><span class="set-n">' + name + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
   var back = function (g) { return '<button type="button" class="btn sm ghost u-right" data-reset="' + g + '" aria-label="Back to normal: ' + { you: 'You', look: 'Look', how: 'How it works' }[g] + '">Back to normal</button>'; };
   var pages = function (sel) { return DP.NAV_PICK.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
@@ -202,8 +207,9 @@
     var E = DP.E, L = S.get('look', {}) || {}, th = S.get('theme', null), me = DP.state.team, ps = (me ? E.rosters[me] : E.P.filter(function (p) { return p.gm; })).filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 3);
     var os = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     return '<div class="card"><h2 aria-label="Look">' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
-      line('Colors', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
-      line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'Site orange'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green') + ', red and yellow, the categories and the team badges keep theirs.') +
+      line('Dark or light', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
+      line('Color scheme', schemes(DP.schemeOk(L.scheme) ? L.scheme : ''), 'Each has a dark and a light side. Only you see it, on this device.', 'set-scheme') +
+      line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green') + ', red and yellow, the categories and the team badges keep theirs.') +
       line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">-1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
       line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
       line('Rows', seg('rows', L.rows || '', [['c', 'Compact'], ['', 'Normal'], ['r', 'Roomy']], 'Row height in tables and lists')) +

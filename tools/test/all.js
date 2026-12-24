@@ -24,6 +24,7 @@ const G = {
     'check_docs',
     'check_trade',
     'check_switches',
+    'check_schemes',
     'check_tradeday',
     'check_season',
     ['check_warm', [], 3],

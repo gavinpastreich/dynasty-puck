@@ -24,6 +24,7 @@ function keepsStorage(page, lost) {
   };
 }
 
+// DP_SCHEME=ice (or another key of tools/schemes.js) runs any check in that color scheme
 // opts: { team: 'ROO' or null (nobody picked), size, phone, theme, ask: (d) => ... answers the site's questions (default: no) }
 async function open(opts) {
   opts = opts || {};
@@ -31,7 +32,7 @@ async function open(opts) {
   const ctx = await browser.newContext(opts.phone ? { viewport: PHONE, isMobile: true, hasTouch: true } : { viewport: opts.size || DESK });
   // DP_WIDE=1: every page in a font wider than most phones' own (GitHub's machines have no narrower one)
   if (process.env.DP_WIDE) await ctx.addInitScript(() => { const put = () => { const s = document.createElement('style'); s.textContent = 'body, body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.documentElement.appendChild(s); }; if (document.documentElement) put(); else document.addEventListener('DOMContentLoaded', put, { once: true }); });
-  await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); if (o.theme) localStorage.setItem('dp_theme', JSON.stringify(o.theme)); } } catch (e) { /* no storage */ } }, { team: opts.team || null, theme: opts.theme || null });
+  await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); if (o.theme) localStorage.setItem('dp_theme', JSON.stringify(o.theme)); if (o.scheme) localStorage.setItem('dp_look', JSON.stringify({ scheme: o.scheme })); } } catch (e) { /* no storage */ } }, { scheme: process.env.DP_SCHEME, team: opts.team || null, theme: opts.theme || null });
   await ctx.route(/^https?:/, (r) => r.abort());   // nothing outside is asked for: no live feed, photos or alerts
   const page = await ctx.newPage(), errs = [];
   keepsStorage(page, async () => {

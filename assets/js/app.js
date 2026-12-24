@@ -559,7 +559,7 @@
   // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
   // its own (the scoreboard, the auction room, the app)
   var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
-  function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
+  function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, document.documentElement.dataset.scheme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   // is a file this page asked for still on its way? One asked for with a player's panel open (dlg) is the panel's: on a slow phone his
   // game log was still coming when "Full page" was tapped, and Back drew the list again, every fit worked out anew
   function pageFiles(m, dlg) {
