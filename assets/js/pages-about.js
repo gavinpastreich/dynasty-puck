@@ -404,7 +404,7 @@
   DP.sheetFormula = function (x, team) {
     var get = 'IMPORTDATA("' + sheetBase() + x[0] + '.csv")', col = 'CHOOSECOLS(x,' + x[3] + ')';
     // one team's rows and the header. (Not QUERY: it empties the cells that say UFA in a column of numbers)
-    return team && x[3] ? '=LET(x,' + get + ',FILTER(x,(' + col + '="' + U.teamName(team) + '")+(SEQUENCE(ROWS(x))=1)))' : '=' + get;
+    return team && x[3] ? '=LET(x,' + get + ',FILTER(x,(' + col + '="' + U.teamName(team).replace(/"/g, '""') + '")+(SEQUENCE(ROWS(x))=1)))' : '=' + get;
   };
   function sheetCard(me) {
     return '<details class="u-mb card fold" id="sheets"><summary><h2>In your own Google Sheet</h2></summary><div id="sheets-off"></div><p>Copy a formula, paste it into an empty cell, and press "Allow access" the first time. The numbers stay current by themselves: ' +
