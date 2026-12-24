@@ -1,11 +1,12 @@
-/* Dynasty Puck HQ - Market Movers: every player's dynasty value night by night (data/values.js from
+/* Dynasty Puck HQ - Trade Values, "What moved" (it was the page Market Movers): every player's dynasty value night by night (data/values.js from
    tools/value_history.js, every night re-scored with today's engine), the biggest risers and fallers with the reason,
    and which teams gained or lost the most value. data/values.js is loaded only when needed. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var WIN = [['1', '1 day', 1], ['7', '7 days', 2], ['30', '30 days', 3], ['s', 'Season', 4]];
+  var WIN = [['1', '1 day', 1], ['7', '7 days', 2], ['30', '30 days', 3], ['s', 'The season', 4]];
+  var WHOSE = [['', 'Whole league'], ['mine', 'My team'], ['fa', 'Free agents']];
 
   DP.loadValues = function (done) {
     if (DP.values) return done(DP.values);
@@ -264,7 +265,7 @@
         // why, for the week, the month and the season, each where he really moved; the plain change for the others
         var why = [2, 3, 4].map(function (j) { var q = DP.whyParts(id, j); return q && q.length ? DP.whyLine(id, j, 5) : ''; });
         var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { if (why[b[0] - 2]) return ''; var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
-        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>' + DP.valuesOff(id);
+        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">What moved</a></div>' + DP.valuesOff(id);
         why = why.filter(function (t, i) { return t && why.indexOf(t) === i; });
         if (why.length) parts.v += '<ul class="pct-why small">' + why.map(function (t) { var k = t.indexOf(': '); return '<li><b>' + esc(t.slice(0, k + 1)) + '</b>' + esc(t.slice(k + 1)) + '</li>'; }).join('') + '</ul>';
         show();
@@ -293,7 +294,7 @@
         var o = V.p[b.dataset.vt], now = DP.valueNow(b.dataset.vt); if (!o || o.v[j] === null || now === null) return;
         var d = now - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
         if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
-        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 && !DP.C.phone() ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + '">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 && !DP.C.phone() ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
         // a big move this week: its reasons, one tap away
         var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = now - o.v[V.ref[2]];
         if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw">' + DP.valueWin(2, 1) + ' ' + ui.delta(d7, 1) + ' <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';
@@ -319,40 +320,27 @@
         if (!V) { box.innerHTML = '<div class="callout">The value history (data/values.js) isn\'t built yet. It comes with the nightly refresh.</div>'; return; }
         var wk = WIN.filter(function (x) { return x[0] === q.w; })[0] || WIN[1], j = wk[2];
         var from = V.dates[V.ref[j]], to = V.dates[V.dates.length - 1];
-        var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, j); }).filter(function (r) { return r && r.p; });
+        var who = q.who === 'fa' || (q.who === 'mine' && me) ? q.who : '';
+        var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, j); }).filter(function (r) { return r && r.p && (!who || (who === 'fa' ? !r.own1 : r.own1 === me)); });
         var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '') + DP.valuesOff();
         // projection updates in the data build inside this window: their one-night step is booked to the model
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
           hh += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
         });
-        hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '"' + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? ' title="The nearest night on file: ' + esc(day(V.dates[V.ref[x[2]]])) + ', ' + DP.valueWin(x[2]) + ' back"' : '') + '>' + x[1] + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? '<sup>*</sup>' : '') + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + (V.dates.length === 1 ? ' night' : ' nights') + ' on file since <span class="nw">' + esc(day(V.dates[0])) + '</span></span></div>';
+        hh += '<div class="controls"><label>Over <select id="mv-w">' + WIN.map(function (x) { return '<option value="' + x[0] + '"' + (x === wk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><label>Whose <select id="mv-o">' + WHOSE.filter(function (x) { return x[0] !== 'mine' || me; }).map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === who ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + (V.dates.length === 1 ? ' night' : ' nights') + ' on file since <span class="nw">' + esc(day(V.dates[0])) + '</span></span></div>';
         var li = function (r, i) {
           return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length && !r.parts ? ' · ' + esc(r.why.join('; ')) : '') + '</div>' + (r.parts ? '<div class="fmd small">' + esc(r.why.join('; ')) + '</div>' : '') + '</div><span class="fmr">' + DP.valueSpark(r.id, 70, 20, V.ref[j]) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
         };
         var up = rows.filter(function (r) { return r.d > 0.05; }).sort(function (a, b) { return b.d - a.d; });
         var dn = rows.filter(function (r) { return r.d < -0.05; }).sort(function (a, b) { return a.d - b.d; });
-        hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value. The line is the whole season; the colored end is the days picked above.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
-          '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + dn.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
+        var none = '<li class="small muted">Nobody moved this way in these days.</li>';
+        hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value. The line is the whole season; the colored end is the days picked above.</div><ul class="list-plain fmlist">' + (up.length ? up.slice(0, 12).map(li).join('') : none) + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
+          '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + (dn.length ? dn.slice(0, 12).map(li).join('') : none) + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
         if (V.teams) hh += '<div class="u-mt card" data-fold="Every team\'s total dynasty value, night by night"><h2>Team value through the season</h2><div class="hint">Each team\'s total dynasty value on every night on file (every player it owned that night, scored with today\'s model). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.teamValueChart(me) + '</div>';
         if (V.why && V.why.j.indexOf(j) >= 0) hh += '<details class="fine u-mt"><summary>How the reasons are worked out</summary><p class="small">His own numbers from ' + esc(day(from)) + ' go back into tonight\'s model one kind at a time: what he does per game, how many games he plays, his contract, what a prospect did in every league, and how much of this season is left to play. What that doesn\'t explain is the rest of the league: replacement players, prices and everyone else\'s numbers moved. The parts add up to the change. Numbers in brackets are his own, from the NHL and league stats of the two nights, or the site\'s projection where it says so. Under ' + V.why.min + ' is called no real change.</p></details>';
-        hh += '<div class="u-mt card flush" data-fold="All ' + rows.length + ' players, to search, filter and sort"><h2>Everyone</h2><div id="mv-t" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh;
-        U.qsa('[data-w]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('movers', null, { w: b.dataset.w === '7' ? undefined : b.dataset.w }); }); });
-        ui.table(U.qs('#mv-t', el), {
-          rows: rows, sort: 'd', csv: 'market-movers-' + wk[0] + '.csv', search: function (r) { return r.p.n + ' ' + (r.own1 || 'FA'); },
-          rowCls: function (r) { return r.own1 && r.own1 === me ? 'mine' : ''; },
-          filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.own1 === me : v === 'owned' ? !!r.own1 : !r.own1; } },
-            { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v || (v === 'D' && r.p.fd); } }],
-          cols: [
-            { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
-            { k: 'own', l: 'Owner', v: function (r) { return r.own1 || 'zz'; }, f: function (r) { return r.own1 ? U.teamLabel(r.own1) : '<span class="muted">FA</span>'; }, asc: true },
-            { k: 'v1', l: 'Value', cls: 'num', v: function (r) { return r.v1; }, f: function (r) { return U.fmt(r.v1, 1); } },
-            { k: 'd', l: 'Change', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return '<b>' + ui.delta(r.d, 1) + '</b>'; } },
-            { k: 'pct', l: '%', title: 'The change in percent', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
-            { k: 'trend', l: 'Trend', v: null, f: function (r) { return DP.valueSpark(r.id, 0, 0, DP.values.ref[j]); } },
-            { k: 'why', l: 'What changed', cls: 'cw-l', v: null, f: function (r) { return '<span class="small' + (r.parts && !r.parts.length && r.why.length === 1 ? ' faint' : '') + '">' + esc(r.why.join('; ')) + '</span>'; } }
-          ]
-        });
+        var go = function () { var w = U.qs('#mv-w', el).value, o = U.qs('#mv-o', el).value; DP.go('movers', null, { w: w === '7' ? undefined : w, who: o || undefined }); };
+        U.qs('#mv-w', el).addEventListener('change', go); U.qs('#mv-o', el).addEventListener('change', go);
       });
     }
   };

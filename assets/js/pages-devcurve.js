@@ -65,14 +65,6 @@
     var label = rel >= 0.15 ? 'ahead' : rel <= -0.15 ? 'behind' : 'on';
     return { rows: rows, trend: { from: a, to: b, d: d, rel: rel, label: label, jump: jump } };
   };
-  // every skater 25 or under (owned, or a free agent the model values) whose age-adjusted estimate rose 15%+ from his
-  // last season at the same level, with 20+ GP in the newer season and an estimate of 10+ before (a jump from almost
-  // nothing is noise); biggest gain in points per 82 first. Prospects in junior, college or Europe included
-  DP.devLeaders = function () {
-    return DP.E.P.filter(function (p) { return !p.G && p.age && p.age <= 25.99 && p.car && (p.gm || (p.DV || 0) > 0.5); }).map(function (p) { return { p: p, d: DP.devCurve(p) }; })
-      .filter(function (x) { return x.d && x.d.trend && x.d.trend.label === 'ahead' && x.d.trend.to.gp >= 20 && x.d.trend.from.adj >= 10; })
-      .sort(function (a, b) { return b.d.trend.d - a.d.trend.d; });
-  };
   // full = his own page, not the quick look: a phone starts it closed for a player who is past being a prospect, and the
   // seasons (most of them are in Career by league as well) stand behind a line
   DP.devCurveCard = function (p, full) {

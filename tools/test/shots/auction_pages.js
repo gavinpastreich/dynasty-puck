@@ -35,6 +35,7 @@ const MANAGER = ['auction-room', 'auction-plan', 'auction-calls', 'auction-marke
   await cm.evaluate(() => document.querySelector('#aur-sf button.btn.primary').click()); await cm.waitForSelector('#aur-pwgc'); await shot(cm, 'phone-' + themes[themes.length - 1], 'setup-passwords', true); await cm.evaluate(() => document.querySelector('#aur-pwgc').click()); await cm.waitForTimeout(400);
   const msg = await cm.evaluate(() => navigator.clipboard.readText()), join = (/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1];
   const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
+  await cm.evaluate(() => document.querySelector('#aur-pwcp').click()); await cm.waitForTimeout(200);   // (leaving asks until the commissioner's own password is copied too)
   await cm.locator('text=Done: to the Commissioner').evaluate((x) => x.click()); await cm.waitForSelector('#aur-ctest .card');
   await cm.evaluate((s) => DP.AU.act({ type: 'cm.settings', patch: s }), { openSecs: 25, extSecs: 8 });
   await cm.evaluate(() => DP.AU.act({ type: 'cm.start' }));

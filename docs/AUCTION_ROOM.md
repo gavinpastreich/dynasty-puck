@@ -29,6 +29,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
+   - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
+     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours brings
+     him back. It hides him from the list only: alerts you turned on still come.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
@@ -37,6 +40,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
      A bid far over the estimate or the going price asks first, so a slip like `55` for `5.5` doesn't go through.
    - A quick **Bid** tap is held back for a moment when the price or the player under your thumb has just changed: look, and tap again.
+   - **Always ask before a bid** (under the bell, off until you switch it on, for that device) puts one question before every bid: the price, the player and the years.
+     Setting a max doesn't ask.
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
@@ -47,7 +52,8 @@ The quick guide has what they need. This is how each thing works, for when someb
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when a player
    you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
-   or ends, and when the commissioner sets a time for the last players.
+   or ends, and when the commissioner sets a time for the last players. If the auction is set to have it, also when the commissioner reminds teams of a
+   nomination they haven't used.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -66,7 +72,9 @@ The quick guide has what they need. This is how each thing works, for when someb
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
-   **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV.
+   **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
+   once it is over, the biggest sales and what every team won and has left.
+   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
 To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
@@ -174,6 +182,11 @@ leaves, an hour at most, every team with an open spot and none left gets one, so
 up at once; which player a team bids on when it's outbid with money for only one of its two maxes ("The fine print"); the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
+**Nominations nobody uses.** In a slow auction (clocks of two hours or more, nominations rather than turns) the Commissioner page has a closed line,
+**Nominations not used**, with how long each team has had one free. Only you see it. **Remind teams that haven't used a nomination** (under Nominations, off unless
+you switch it on) adds a button there: each team with one free for an hour or more gets one alert, at most every 12 hours. Nothing goes out by itself,
+and each team can switch these off under 🔔 Alerts. With the setting on, a team also sees its own time under Nominate.
+
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
 Commissioner page. Nothing is refused:
 
@@ -219,6 +232,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 
 ### Fixing things
 
+- On a phone the page is long: the buttons at its top go to each part (Players up, Sales, Teams, Server…), and **Pause** or **Resume**
+  stays on the screen all the way down.
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
 - Undo the last bid on a player (the room asks for a reason; the history shows it). The price, the leader and the clock go
@@ -376,7 +391,7 @@ whole contract sheet as an Excel file, in the columns `tools/build_data.py` read
   players with the same name and position. It also adds each team up from the file and compares with the room: cap space to the cent, and open spots.
 - It needs HQ on the season before the auction's first, and says so otherwise. A practice or test auction's file has that in its name.
 
-**How it went** (Results' second tab, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
+**How it went** (Results' second button, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
 bidding, bids against HQ's estimates (said to be a model's guess), where the money went, who did the bidding, hometown discounts, one
 team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
@@ -395,11 +410,11 @@ highest bids, who spent the most. Then, before you switch the server off:
    every bid. No chat, no max bids, no queues, no sign-ins.
 2. Put it in the repository's [`raw/auctions/`](../raw/auctions) folder (open it on GitHub, then **Add file** → **Upload files**). The next build gives the auction its own
    page, `#/auction-recap?year=2027`, with the same cards, the bid histories and the CSV. It needs no server and stays for good; How it went
-   links every year the site has. **Look at a record** shows a file before you upload it.
+   lists every year the site has. **Look at a record** shows a file before you upload it.
 
 The build (`auction_records()` in tools/build_data.py) leaves out a test auction, one that isn't over, and any other file, and says so in its output.
 
-**Bid history** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
+Results, **Every bid** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → **Download everything**). Max bids and nomination queues are never in it, even after the end: they're private, and
 the bids they made are in the history.
 
@@ -549,7 +564,7 @@ What it keeps (`alerts.json`, readable only by the server): the signing keys; ea
 (the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
 computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
 runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices, its quiet hours
+itself is kept only as a keyed hash, for a day); each team's ★ list and the players it hides (up to 200 each); and each team's choices, its quiet hours
 included, with the notifications waiting for them to end.
 
 What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
@@ -619,7 +634,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
-| `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
+| `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
@@ -743,7 +758,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 - **Setup key**: the server prints it at its first start. It sets the auction up, and again to start over (signed in as the commissioner; type START OVER).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
-- **What stays private**: a max bid, a queue, the ★ list, alert choices and quiet hours. When one changes, only that team's own devices
+- **What stays private**: a max bid, a queue, the ★ list, the players a team hides, alert choices and quiet hours. When one changes, only that team's own devices
   hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
   the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
   commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it

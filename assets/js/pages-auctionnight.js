@@ -283,7 +283,8 @@
       (Ctx || navigator.vibrate ? '<ul class="aur-snl">' + KINDS.map(function (x) { return '<li><label class="aur-alk"><input type="checkbox" data-snd="' + x.k + '"' + (s[x.k] ? ' checked' : '') + '> ' + esc(x.t) + '</label><button type="button" class="btn sm ghost" data-sndtry="' + x.k + '" aria-label="Try it: ' + esc(x.t) + '">Try it</button></li>'; }).join('') + '</ul>' +
         '<p class="controls"><button type="button" class="btn sm" data-sndall="' + (all ? 0 : 1) + '">' + (all ? 'Turn all off' : 'Turn all on') + '</button></p>' : '') +
       (navigator.wakeLock ? '<label class="aur-alk"><input type="checkbox" data-awake="1"' + (U.store.get(AWAKE, true) !== false ? ' checked' : '') + '> <span>Keep the screen on while bidding is fast' + (lock ? ' <span class="faint">(on now)</span>' : '') + '</span></label>'
-        : touch ? '<p class="small muted">This browser can\'t keep the screen on: give the phone a longer auto-lock for the evening.</p>' : '');
+        : touch ? '<p class="small muted">This browser can\'t keep the screen on: give the phone a longer auto-lock for the evening.</p>' : '') +
+      '<h3 class="aur-alh">Bidding on this device</h3><label class="aur-alk"><input type="checkbox" data-askbid="1"' + (U.store.get('aur_ask', false) ? ' checked' : '') + '> <span>Always ask before a bid <span class="faint">(a max bid goes in without asking)</span></span></label>';
   };
   AU.nightBind = function (box) {
     var draw = function (f) { box.innerHTML = AU.nightHtml(); var x = f && U.qs(f, box); if (x) x.focus(); }; draw();
@@ -291,6 +292,7 @@
     box.addEventListener('change', function (e) {
       var d = e.target.dataset;
       if (d.snd) { set(d.snd, e.target.checked); if (e.target.checked) hear(d.snd); draw('[data-snd="' + d.snd + '"]'); arm(); AU.redraw(); }
+      if (d.askbid) U.store.set('aur_ask', e.target.checked);
       if (d.awake) { U.store.set(AWAKE, e.target.checked); lockNo = -1e9; awake(); }
     });
     box.addEventListener('click', function (e) {

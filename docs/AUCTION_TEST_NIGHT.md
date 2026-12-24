@@ -33,8 +33,9 @@ Only a look around by yourself first? Add `--no-tunnel` to that line: no `cloudf
    the page can show them again until you close or reload it.)
 4. Press **Done: to the Commissioner page**. When people are in, press **Start the auction now**.
 
-To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? Put the **Board** on a TV: until the
-auction opens it shows a QR code that takes a phone to the sign-in page (also under Commissioner → Server → **Sign-in page**).
+To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? **Board for a TV**,
+a button at the bottom of the Room, puts the auction on a big screen: until it opens it shows a QR code that takes a phone to the sign-in page (also under
+Commissioner → Server → **Sign-in page**).
 
 ## During the test
 

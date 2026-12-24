@@ -45,9 +45,7 @@
       DP.loadDepthLog(function (L) { (DP.loadComps || function (cb) { cb(null); })(function (CP) {
         var box = U.qs('.lz', el); if (!box) return;
         var B = DP.breakoutData(L);
-        box.innerHTML = '<div id="bo-t"></div><details class="fine"><summary>How the signal adds up</summary><p>Signal = ' + Wt.prod + ' × production vs projection (half the Player Rater difference per game, -2.5 to +2.5) + ' + Wt.role + ' × role now (top-six / top pair +1, PP1 +1, PP2 +½) + ' + Wt.trend + ' × role trend (net promotions to PP1, the top six or the top pair in the last 30 days) + ' + Wt.form + ' × the last 14 days against his projection (-100% to +100%) + ' + Wt.ice + ' × ice time (minutes a game more than last season, halved, -1 to +1; 0 without 10+ NHL games last season). Rookies with no projection are measured against the average regular at their position.</p></details>' +
-          '<h2 style="margin-top:22px">Ahead of the development curve</h2><p class="small muted">The other early sign, for prospects too: skaters 25 and under whose scoring estimate, adjusted for age, rose 15% or more in a year. The biggest gain first.</p><div id="bo-dev"></div>' +
-          '<details class="fine"><summary>Who is on this list</summary><p>The estimate is the development curve on their player page, in points per 82 games. It has to rise 15% or more from their last season at the same level (from an estimate of 10+), with 20+ games in the newer one. Junior, college and European lines are translated to the NHL with the league factors.</p></details>';
+        box.innerHTML = '<div id="bo-t"></div><details class="fine"><summary>How the signal adds up</summary><p>Signal = ' + Wt.prod + ' × production vs projection (half the Player Rater difference per game, -2.5 to +2.5) + ' + Wt.role + ' × role now (top-six / top pair +1, PP1 +1, PP2 +½) + ' + Wt.trend + ' × role trend (net promotions to PP1, the top six or the top pair in the last 30 days) + ' + Wt.form + ' × the last 14 days against his projection (-100% to +100%) + ' + Wt.ice + ' × ice time (minutes a game more than last season, halved, -1 to +1; 0 without 10+ NHL games last season). Rookies with no projection are measured against the average regular at their position.</p></details>';
         ui.table(U.qs('#bo-t', el), {
           rows: B, sort: 'score', phPage: 15, csv: 'breakout-watch.csv', empty: 'Nobody 25 or under has played ' + MIN_GP + ' NHL games this season yet.', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },
           rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },
@@ -66,27 +64,6 @@
             { k: 'hist', l: 'History', cls: 'num', title: 'Of his eight historical comps (similar seasons at his age, player page), how many rose 20%+ in points per game the next season. Not part of the signal.', v: function (x) { var c = CP && CP.by[x.p.id], S = c ? DP.compSummary(c) : null; return S && S.known ? S.up / S.known : -1; }, f: function (x) { var c = CP && CP.by[x.p.id], S = c ? DP.compSummary(c) : null; return S && S.known ? '<span class="' + (S.up / S.known >= 0.5 ? 'good' : S.up / S.known <= 0.15 ? 'muted' : '') + '">' + S.up + '/' + S.known + '</span>' : '<span class="faint">–</span>'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]
-        });
-        // the curve reads whole careers: wait for data/career.js (lines before 2023-24)
-        if (DP.devLeaders && U.qs('#bo-dev', el)) (DP.withCareer || function (f) { f(); })(function () {
-          if (!document.body.contains(el) || !U.qs('#bo-dev', el)) return;
-          ui.table(U.qs('#bo-dev', el), {
-          rows: DP.devLeaders(), sort: 'd', csv: 'ahead-of-the-curve.csv', page: 25, phPage: 10, search: function (x) { return x.p.n + ' ' + (x.p.gm || '') + ' ' + x.d.trend.to.lg.join(' '); },
-          rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },
-          filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (x, v) { return v === 'mine' ? x.p.gm === me : v === 'owned' ? !!x.p.gm : !x.p.gm; } },
-            { l: 'Level', opts: [['', 'Any level'], ['nhl', 'In the NHL'], ['pro', 'Not in the NHL yet']], fn: function (x, v) { return v === 'nhl' ? x.d.trend.to.nhl : !x.d.trend.to.nhl; } }],
-          cols: [
-            { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
-            { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
-            { k: 'age', l: 'Age', cls: 'num', v: function (x) { return U.ageNow(x.p); }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
-            { k: 'lg', l: 'Now', v: function (x) { return x.d.trend.to.lg.join(' + '); }, f: function (x) { return '<span class="small">' + esc(x.d.trend.to.lg.join(' + ')) + ' · ' + x.d.trend.to.gp + ' GP</span>'; } },
-            { k: 'from', l: 'Estimate then', cls: 'num', v: function (x) { return x.d.trend.from.adj; }, f: function (x) { return U.fmt(x.d.trend.from.adj, 0) + ' <span class="faint small">' + esc(U.season(x.d.trend.from.season).slice(2)) + '</span>'; } },
-            { k: 'to', ph: 1, l: 'Estimate now', cls: 'num', v: function (x) { return x.d.trend.to.adj; }, f: function (x) { return '<b>' + U.fmt(x.d.trend.to.adj, 0) + '</b> <span class="faint small">' + esc(U.season(x.d.trend.to.season).slice(2)) + '</span>'; } },
-            { k: 'd', ph: 1, l: 'Gain', cls: 'num', v: function (x) { return x.d.trend.d; }, f: function (x) { return '<b class="good">+' + U.fmt(x.d.trend.d, 0) + '</b>'; }, title: 'Points per 82 games added to the age-adjusted estimate' },
-            { k: 'rel', l: '%', title: 'The same jump in percent', cls: 'num', v: function (x) { return x.d.trend.rel; }, f: function (x) { return '<span class="good">+' + Math.round(x.d.trend.rel * 100) + '%</span>'; } },
-            { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
-          ]
-        });
         });
       }); });
     }

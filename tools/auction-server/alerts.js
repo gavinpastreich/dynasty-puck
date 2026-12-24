@@ -11,6 +11,8 @@
             player, and again only after a bid took his clock back over the hour; none with clocks under two hours
      won    a player it won, the price, the years (and what it pays with a hometown discount)
      turn   its turn to nominate (turns), a nomination back (tokens), a player its nomination queue put up for it
+     nag    only in an auction set to have it (settings.remind, off): the commissioner's reminder that it has a nomination it
+            hasn't used, by a button on the Commissioner page, at most one every 12 hours. Never by itself
      calls  before the auction: contract calls it hasn't made, a day before they close
      home   a player it has the hometown discount on put up by another team
      room   the auction starts, pauses (and why), runs again, ends; the last players (called, or the time set for them,
@@ -33,9 +35,9 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', soon: 'About an hour left on a ★ player, or one you were outbid on, if you don\'t lead (only with clocks of two hours or more)', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
-const DEF = { bids: true, want: true, soon: true, won: true, turn: true, calls: true, home: true, room: true };
-const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5, SOON_MS = 36e5, SLOW_SECS = 7200;
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', soon: 'About an hour left on a ★ player, or one you were outbid on, if you don\'t lead (only with clocks of two hours or more)', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', nag: 'The commissioner\'s reminder that you have a nomination you haven\'t used', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
+const DEF = { bids: true, want: true, soon: true, won: true, turn: true, nag: true, calls: true, home: true, room: true };
+const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5, SOON_MS = 36e5, SLOW_SECS = 7200, NAG_FREE = 36e5, NAG_MS = 12 * 36e5;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
 
@@ -93,7 +95,7 @@ function make(o) {
     return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, lastAt: X.lastAt ? X.lastAt.at : 0, told: X.lastAt ? X.lastAt.told : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
-  function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
+  function reset() { prev = S() ? snap(S()) : null; fseq = 0; track(); pauseNews(); }
   const pauseKey = (X) => X.id + ':' + X.paused.at + (X.paused.rs ? ':' + X.paused.rs : '');
   function pauseItem(X) {
     // (the server's own notes give times in UTC, for its records: here in the league's zone, like every other alert)
@@ -231,6 +233,39 @@ function make(o) {
     });
     if (ch) save();
   }
+  // ---- nominations a team has and hasn't used, since when (D.free.at): from the moment it gets one after having none, and again
+  // from each player it puts up. The time the auction stands paused doesn't count. Worked out before every change goes out
+  let fseq = 0;
+  function track() {
+    const X = S(), now = Date.now(); if (!X) return;
+    const was = JSON.stringify(D.free || null), f = D.free && D.free.id === X.id ? D.free : (D.free = { id: X.id, at: {}, nag: {}, pause: 0 });
+    if (X.status !== 'live' || X.settings.nomMode !== 'tokens' || X.last) { f.at = {}; f.pause = 0; }
+    else {
+      if (f.pause && !X.paused) { Object.keys(f.at).forEach((t) => { f.at[t] = Math.min(now, f.at[t] + now - f.pause); }); f.pause = 0; }
+      const put = {}; if (fseq > X.seq) fseq = 0;
+      for (let i = X.log.length - 1; i >= 0 && X.log[i].s > fseq; i--) { const e = X.log[i]; if (e.k === 'open' && !put[e.t]) put[e.t] = e.at; }
+      X.teams.forEach(({ t }) => {
+        if (!((X.tok[t] || 0) > 0 && o.A.canTurn(X, t))) delete f.at[t];
+        else f.at[t] = Math.max(f.at[t] || (put[t] && fseq ? put[t] : now), put[t] || 0);
+      });
+      if (X.paused && !f.pause) f.pause = X.paused.at || now;
+    }
+    fseq = X.seq; if (JSON.stringify(f) !== was) save();
+  }
+  // {team: {at, n: how many, nag: when it was last reminded}}. Who has a nomination is on everybody's Teams page already
+  function free() { const X = S(), f = D.free, r = {}; if (X && f && f.id === X.id) Object.keys(f.at).forEach((t) => { r[t] = { at: f.at[t], n: X.tok[t] || 0, nag: f.nag[t] || undefined }; }); return r; }
+  let nagN = 0;
+  function remind() {
+    const X = S(), now = Date.now(), no = (err) => ({ code: 409, err });
+    if (!X || !X.settings.remind) return no('This auction has no reminders: they are switched on under Bid rules and settings, Nominations');
+    if (X.settings.nomMode !== 'tokens') return no('Teams nominate in turns here: nobody has a nomination waiting');
+    if (X.status !== 'live' || X.last || X.paused) return no(X.paused ? 'The auction is paused' : 'Nobody can put a player up right now');
+    track(); const f = D.free, able = Object.keys(f.at).filter((t) => !o.A.canNominate(X, t, now)), l = able.filter((t) => now - f.at[t] >= NAG_FREE && now - (f.nag[t] || 0) >= NAG_MS);
+    if (!l.length) return no(able.length || !Object.keys(f.at).length ? 'No team to remind: one gets a reminder after an hour, and at most every 12 hours' : o.A.canNominate(X, Object.keys(f.at)[0], now));
+    l.forEach((t) => { f.nag[t] = now; }); nagN++; save();
+    l.forEach((t) => { const n = X.tok[t], h = Math.floor((now - f.at[t]) / 36e5); deliver(t, 'nag', { k: 'nag', form: 'nag', url: '#/auction-room?nom=1', ic: '🎯', t: 'A reminder from the commissioner: you can put a player up (' + n + ' nomination' + (n === 1 ? '' : 's') + ', free for ' + (h < 48 ? h + ' h' : Math.floor(h / 24) + ' days') + ')' }); });
+    return { teams: l };
+  }
   // every minute: what the clock brings, with nobody doing anything
   function minute() { [due, soon, quietOver].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
   if (webOn || mailOn) setInterval(minute, Math.min(6e4, Math.max(100, GAP / 4))).unref();
@@ -255,7 +290,7 @@ function make(o) {
     x.held = h.filter((y) => !same(y) && !(it.k.indexOf('fix:') === 0 && y.k === 'won:' + it.k.slice(4))).concat([it]).slice(-60); save();
   }
   // one line for each player, the one that matters most; first what can still be acted on
-  const RANK = ['out', 'soon', 'max', 'q', 'home', 'want'], ORDER = ['bids', 'soon', 'turn', 'calls', 'home', 'want', 'won', 'room'];
+  const RANK = ['out', 'soon', 'max', 'q', 'home', 'want'], ORDER = ['bids', 'soon', 'turn', 'nag', 'calls', 'home', 'want', 'won', 'room'];
   function oneEach(list) {
     const r = (y) => RANK.indexOf(y.form || 'out');
     return list.filter((y, i) => !y.lot || !list.some((z, j) => z.lot === y.lot && (r(z) < r(y) || (r(z) === r(y) && j > i))));
@@ -322,6 +357,7 @@ function make(o) {
     if (it.form === 'lastat') return X.lastAt && X.lastAt.at === it.to ? it : null;   // moved, taken back or come: another alert says so
     if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
     if (it.form === 'tok') return X.status === 'live' && !X.last && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
+    if (it.form === 'nag') { const w = free()[t]; return X.settings.remind && w && w.at <= it.at && !X.paused ? it : null; }   // put somebody up since
     if (it.form === 'late') { const q = o.A.queue(X, t); return X.settings.nomMode === 'tokens' && q && q.on === 'late' && q.items.length ? it : null; }   // chosen again already
     if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
     return it;
@@ -365,13 +401,15 @@ function make(o) {
   if (mailOn) setInterval(() => { try { flush(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
 
   // ---------------------------------------------------------------- what the room shows, and changes
+  // (the commissioner's reminder is a choice only in an auction set to have it)
+  const offered = (k) => { const r = Object.assign({}, k); if (!S() || !S().settings.remind) delete r.nag; return r; };
   function view(sess) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: kindsOf(sess.t), names: KINDS, quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), wn: wantN(sess.t) };
+      kinds: offered(kindsOf(sess.t)), names: offered(KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), wn: wantN(sess.t) };
   }
-  // a number that moves with a team's list, in its own rooms' view only: its other devices fetch the list again when it does
+  // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
   const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
   const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
@@ -400,6 +438,13 @@ function make(o) {
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
       x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
+      return done('Saved');
+    }
+    // players up the team doesn't want in its list (only what its own pages show: alerts go on as they are)
+    if (b.hide && typeof b.hide === 'object' && !Array.isArray(b.hide)) {
+      const pool = (S() && S().pool) || {}, x = team(t), h = Object.assign({}, x.hide);
+      Object.keys(b.hide).slice(0, WANT_MAX).forEach((pid) => { if (b.hide[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) h[pid] = Date.now(); else if (b.hide[pid] === false) delete h[pid]; });
+      x.hide = {}; Object.keys(h).sort((a, c) => h[c] - h[a]).slice(0, WANT_MAX).forEach((pid) => { x.hide[pid] = h[pid]; }); save(); wn.set(t, wantN(t) + 1);
       return done('Saved');
     }
     if (b.sub) {
@@ -461,8 +506,8 @@ function make(o) {
     const x = D.teams[t]; if (!x || !(x.mail || x.q)) return false;
     delete x.mail; delete x.q; save(); return true;
   }
-  function newAuction() { D.teams = {}; delete D.soon; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
+  function newAuction() { D.teams = {}; delete D.soon; delete D.free; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
   reset();
-  return { scan, reset, view, post, wantN, status, flush, minute, forget, newAuction, KINDS };
+  return { scan, reset, view, post, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS };
 }
 module.exports = make;
