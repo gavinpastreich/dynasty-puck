@@ -256,6 +256,11 @@ PARTS.view = async (open) => {
     window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: location.href, newURL: location.href.split('#')[0] + '#/rules' })); await w(900);
     const a = [location.hash, /Rules/.test(document.querySelector('#main h1').textContent), DP.ui.selfBack]; history.back(); await w(900); return a.concat(location.hash).join(' '); });
   ok(saf === '#/rules true 0 #/players', 'view: ... also when the browser says it in the other order', saf);
+  // a busy phone: the step back of the first box takes 1.6 seconds, and a second box is opened and closed meanwhile
+  const slow = await page.evaluate(async () => { const w = (n) => new Promise((r) => setTimeout(r, n)), H = History.prototype, back = H.back; if (location.hash !== '#/players') { location.hash = '#/players'; await w(900); }
+    H.back = function () { setTimeout(() => back.call(history), 1600); };
+    DP.ui.modal('<h2>x</h2>'); await w(250); DP.ui.closeModal(); await w(1200); DP.ui.modal('<h2>y</h2>'); await w(100); DP.ui.closeModal(); await w(2600); H.back = back; return location.hash + ' ' + !!(history.state || {}).dpModal; });
+  ok(slow === '#/players false', 'view: two boxes closed on a slow phone step back once', slow);
   await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
   await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);
