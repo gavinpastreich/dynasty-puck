@@ -50,11 +50,11 @@
       // opened without a week while one is being played: it shows the next one, so say who this week is against
       var nw = E.nowWeek(), opN = me && !q.w && nw >= 0 && nw < wi ? E.opponent(me, nw) : null;
       if (opN) h += '<p class="small muted">' + esc(DP.weekName(nw).replace(/^p/, 'P')) + ' against ' + esc(U.teamName(opN)) + ' is under way: <a href="#/live">Live</a> has the score. This is the next one to lock.</p>';
-      h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
+      h += DP.earlyNote('matchup') + '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
         '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + (yours ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: w, from: useSet ? 'set' : 'best', vs: useSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try a lineup</a>' : me && a !== me && b !== me && E.opponent(me, wi) ? '<a class="btn sm" href="' + U.hash('matchup', null, { w: w }) + '">' + ui.icon('matchup') + 'My own matchup</a>' : '') + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
       var lw0 = E.lockWeek(), wlab0 = U.wk(wk);
-      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
-        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
+      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() && !E.seasonOver() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
+        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() && !E.seasonOver() ? ' and the odds from here' : '') + '.</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
       // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
       // and their season
@@ -266,7 +266,7 @@
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
         DP.statTile('Roster', String(after.length), 'was ' + ros.length) +
         DP.statTile('Exp. cat wins', U.fmt(winsA.total, 1), ui.delta(winsA.total - winsB.total, 1).replace(/<[^>]+>/g, '') + ' vs now') +
-        DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank)) + '</div>';
+        (DP.early(0) ? '' : DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank))) + '</div>';
       if (capA[0].space < 0) h2 += '<div class="callout bad">Over the $' + capA[0].cap + 'M cap by ' + U.m(-capA[0].space) + '.</div>';
       h2 += '</div><div class="card"><h2>Category ranks before → after</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">Before</th><th class="num">After</th><th class="num">Δ exp. wins</th></tr></thead><tbody>' +
         E.CATS.map(function (c, i) { var b = catsB.rank[t][i], a2 = catsA.rank[t][i]; return '<tr><td><b>' + esc(c.l) + '</b></td><td class="num">' + U.ord(b) + '</td><td class="num ' + (a2 < b ? 'good' : a2 > b ? 'bad' : '') + '">' + U.ord(a2) + '</td><td class="num">' + ui.delta(winsA.byCat[i] - winsB.byCat[i], 2) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';

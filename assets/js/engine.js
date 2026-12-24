@@ -1474,6 +1474,23 @@
   // a deal made now can only help from next season on: trades are closed until this one is over, or it is over already.
   // Trade values then leave this season out (E.tradeL: the lens with this season's weight at zero)
   E.nextOnly = function () { return E.tradesClosed() || E.seasonOver(); };
+  // A season whose auction is still to come: most lineups have places nobody is signed for, so its odds, its projected standings
+  // and a power ranking say who has the most players under contract, not who is good (a made-up September with last season's
+  // deals run out: four teams above 99% to make the playoffs. 2026-12-23). -> { y, have, need, by: {team: its places filled} } or null. have = the
+  // places of the league's lineups (12F/6D/2G a team) with a salary signed for that season; MNR players don't count. Under
+  // E.AUCTION_FULL of them the auction hasn't happened. y = 0: this season, until its first lineups lock (then the rosters are
+  // what they are); y = 1: the next, once this one is over
+  E.AUCTION_FULL = 0.9;
+  E.auctionDue = function (y) {
+    y = y || 0; if (y ? !E.YEARS[y] || !E.seasonOver() : E.openFrom() > 0) return null;
+    var M = E._due && E._due.v === E.version ? E._due : (E._due = { v: E.version }); if (M[y] !== undefined) return M[y];
+    var L = E.RULES.lineup, by = {}, have = 0, one = L.F + L.D + L.G, need = E.teams.length * one;
+    E.teams.forEach(function (t) {
+      var n = { F: 0, D: 0, G: 0 }; (E.rosters[t] || []).forEach(function (p) { if (p.ct !== 'MNR' && typeof p.cy[y] === 'number') n[p.G ? 'G' : p.D ? 'D' : 'F']++; });
+      have += by[t] = Math.min(n.F, L.F) + Math.min(n.D, L.D) + Math.min(n.G, L.G);
+    });
+    return (M[y] = have < E.AUCTION_FULL * need ? { y: y, have: have, need: need, one: one, by: by } : null);
+  };
   E.tradeL = function (L) { L = L || E.LENS_MODEL; return L.now && E.nextOnly() ? Object.assign({}, L, { now: 0 }) : L; };
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
@@ -2333,7 +2350,9 @@
     return c;
   };
   // probability of each draft slot (1..14) for a team's 2027 pick, from a cached season simulation
+  // (null, an even chance at each, while this season's auction is to come: the shortest roster isn't the worst team)
   E.slotDist = function (team) {
+    if (E.auctionDue(0)) return null;
     if (!E._slots || E._slots.v !== E.version) {
       var sim = E.baseSim(), d = {};
       sim.forEach(function (r) { d[r.t] = r.slot; });
@@ -2541,10 +2560,11 @@
     var a = 0, b = 0.5, gr = (Math.sqrt(5) - 1) / 2;
     for (var it = 0; it < 60; it++) { var x1 = b - gr * (b - a), x2 = a + gr * (b - a); if (ll(x1) > ll(x2)) b = x2; else a = x1; }
     var beta = (a + b) / 2;
-    var lev = E.winNowWeights;
-    var k0 = lev(c0), share = [c0], ks = [k0];
+    // (this season's auction still to come: its odds are as unsure as the next season's are now, so its weights are pulled toward 1 as well)
+    var lev = E.winNowWeights, due = E.auctionDue(0) ? 1 : 0, shr = function (y) { return Math.pow(K.shrink, y + due); };
+    var k0 = lev(c0).map(function (k) { return due ? 1 + shr(0) * (k - 1) : k; }), share = [c0], ks = [k0];
     for (var y = 1; y < E.YEARS.length; y++) {
-      var py = soft(S.map(function (s) { return s[y]; }), beta), w = Math.pow(K.shrink, y);
+      var py = soft(S.map(function (s) { return s[y]; }), beta), w = shr(y);
       share.push(py); ks.push(lev(py).map(function (k) { return 1 + w * (k - 1); }));
     }
     // the status is about the season a deal still helps: this one, or, once it is over, the next (its title share, on the
@@ -2554,7 +2574,8 @@
     teams.forEach(function (t, i) {
       var k = ks.map(function (row) { return row[i]; }), sh = share.map(function (row) { return row[i]; });
       var R = real[t], gone = by[t].champ > 0 && !R.champ;   // knocked out of the playoffs
-      var tierY = function (y) { var lv = 1 + (k[y] - 1) / Math.pow(K.shrink, y); return !y && gone ? 'out' : lv >= K.contender ? 'contender' : lv >= K.bubble ? 'bubble' : 'out'; };
+      // (a season whose auction is still to come has no status: the title share would only count who has the most players signed)
+      var tierY = function (y) { if (y < 2 && E.auctionDue(y)) return 'early'; var lv = 1 + (k[y] - 1) / shr(y); return !y && gone ? 'out' : lv >= K.contender ? 'contender' : lv >= K.bubble ? 'bubble' : 'out'; };
       // rising: within 3 seasons the core already under contract projects a title share 1.5x the league average
       var riseY = function (y) { for (var yy = y + 1; yy <= y + 3; yy++) if (sh[yy] >= 1.5 / n && sh[yy] > sh[y]) return yy; return null; };
       // at(y): the status for season y (0 = this one), as the trade pages need it once a deal can only help the next
@@ -2565,7 +2586,7 @@
     E._cont = { v: E.version, d: d };
     return d;
   };
-  E.TIER = { contender: 'Contender', bubble: 'Bubble', out: 'Not contending' };
+  E.TIER = { contender: 'Contender', bubble: 'Bubble', out: 'Not contending', early: 'Auction to come' };
   // What incoming / outgoing players are worth to ONE team, given its roster, needs and window ("use value"):
   //   2026-27: change in expected category wins with weekly lineups re-optimised (E.gain: depth, positions, category fit)
   //   later:   change in the team's best projected 12F/6D/2G WAR (seasons it controls the player)

@@ -42,7 +42,7 @@
   [Backtests with more than our 84 matchups](#backtests-with-more-than-our-84-matchups-2026-12-23)
 - **[5. Week odds, season simulation and playoffs](#5-week-odds-season-simulation-and-playoffs)**
   [Stakes, odds history, scorecard and the precomputed season sim](#stakes-odds-history-scorecard-and-the-precomputed-season-sim-2026-11-20) · [Weekly matchup calibration](#weekly-matchup-calibration-2026-12-12) ·
-  [Mid-week odds](#mid-week-odds-2026-12-12) · [Season totals, odds after a result, projected records](#season-totals-odds-after-a-result-projected-records-2026-12-23) ·
+  [Mid-week odds](#mid-week-odds-2026-12-12) · [No odds before the auction](#no-odds-before-the-auction-2026-12-23) · [Season totals, odds after a result, projected records](#season-totals-odds-after-a-result-projected-records-2026-12-23) ·
   [Shutouts are counts, and an MNR graduate can be released](#shutouts-are-counts-and-an-mnr-graduate-can-be-released-2026-12-23)
 - **[6. Prospects, the draft and World Juniors](#6-prospects-the-draft-and-world-juniors)**
   [Prospect model](#prospect-model-2026-11-10) · [Prospect Radar](#prospect-radar-2026-11-10) · [Draft Center and Mock Draft](#draft-center-and-mock-draft-2026-11-14) ·
@@ -1372,6 +1372,22 @@ after each day against the final result (70 matchups, 413 mid-week points).
   above are within that noise, so no extra tempering. By category only Blk (1.43, 1.11-1.83) and 2G+A (1.29,
   1.04-1.65) sit clear of 1; with 15 categories one or two at that level is about what chance gives. Recheck when
   more weeks are in: calib_days.js prints these slopes and ranges at the end.
+
+## No odds before the auction (2026-12-23)
+
+- With last season's deals run out, September's rosters have 10 to 17 of 20 starting places signed, and the season sim read
+  that as strength: on a made-up September 10 (tools/test/newseason_kit.js, today's contracts) four teams were above 99% to make
+  the playoffs, and one with 17 places filled was a 50% title favorite. The same in the summer for next season's title share
+  (a 65% favorite in July).
+- `E.auctionDue(y)` in engine.js says whether a season's auction is still to come: y = 0, this season, only until its first
+  lineups lock; y = 1, the next, only once this one is over. It counts the league's starting places (12F/6D/2G a team) with a
+  salary signed for that season, MNR players left out, and the auction is to come while that is under `E.AUCTION_FULL` (90%).
+  On 2026-12-23 no team had fewer than 19 of 20; for next season the league stood at 162 of 280.
+- Pages ask `DP.early(y)` (util.js) and say one of its sentences instead: `DP.earlyText`/`earlyHtml` where odds, projected standings
+  or a status would be, `DP.earlyNote` over what is still shown (matchups, category ranks, pickups), `DP.earlyTile` in the
+  tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
+  their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
+- A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
 
