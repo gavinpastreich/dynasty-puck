@@ -399,6 +399,11 @@ if (lw !== null) E.teams.forEach((t) => {
   // a drop frees this season's cap number minus this season's dead cap
   ok(all.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
   pkSame(t, X);
+  // the space with the IR players back: those the projection has back who aren't called up already, and the ones a move puts there
+  const irB = E.capWithIR(t).back; X.rows.concat(X.rows.map((r) => r.alt).filter(Boolean)).forEach((r) => {
+    const go = r.R.moves.slice(0, r.R.over).filter((d) => d.how === 'IR').map((d) => d.p), bk = r.ir.back.map((x) => x.p.id), want = irB.filter((x) => !r.R.up.some((p) => p.id === x.p.id)).map((x) => x.p.id);
+    ok(want.every((id) => bk.includes(id)) && bk.every((id) => want.includes(id) || go.some((p) => p.id === id)) && near(r.ir.low, r.room - E.sum(r.ir.back.map((x) => x.sal)), 1e-9), `${t}: the cap after a pickup with IR back (${r.ir.low} of ${r.room})`);
+  });
   // the dashboard's line (40 free agents, not 80) names the same player with the same count
   const Y = DP.pickupData(t, lw, 40), y0 = Y.good[0], x0 = y0 && X.good.find((r) => r.p === y0.p); ok(!X.good.length || (y0.net >= X.good[0].net - 1e-9 && y0.R.over === x0.R.over && near(y0.room, x0.room)), `${t}: the dashboard's best pickup is the planner's`);
   // the Team Hub's "Roster room" counts the same way (E.spots, for both)

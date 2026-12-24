@@ -7,6 +7,7 @@
 //        nothing. SHOTS=<folder>/ keeps a phone picture of each
 // once:  what stood on a page or on two pages twice, lines of a phone that didn't say what they mean, two tabs with two teams
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
+// oneway: the same thing said the same way on the pages that say it (a veteran's reading, 2026-12-24)
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
 const path = require('path');
@@ -529,6 +530,29 @@ PARTS.once = async (open) => {
   let s = await two(); ok(s.t === 'ROO' && s.v === 'mcd' && s.on && s.say.includes('switched to ' + await name(B)) && s.say.includes('still about ' + await name('ROO')), 'once: two tabs: the other one says it, and keeps what was typed', s);
   await p.click('#two-tabs [data-tt=stay]'); s = await two(); ok(s.t === 'ROO' && !s.say && s.v === 'mcd', 'once: two tabs: left alone', s); await pick('ROO'); await pick(B); s = await two(); ok(s.on, 'once: two tabs: the next switch says it again', s);
   await p.click('#two-tabs [data-tt=go]'); await idle(); s = await two(); ok(s.t === B && !s.say, 'once: two tabs: goes along', s); await pick('ROO'); ok((await two()).on, 'once: two tabs: and back'); await pick(B); ok(!(await two()).say, 'once: two tabs: the same team again, nothing to say'); await q.close();
+};
+
+// one thing, one answer: the pages are drawn for every team and read as text
+PARTS.oneway = async (open) => {
+  const p = await open(DESK, 'ROO'); await p.goto(URL + 'home'); await p.waitForSelector('#main .foot');
+  await p.evaluate(() => { window.__as = (t, route, q) => { DP.state.team = t; const d = document.createElement('div'); document.body.appendChild(d); DP.pages[route].render(d, { route, q: q || {}, arg: route === 'team' ? t : null }); return d; }; window.__tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : ''); });
+  const each = async (what, fn) => { const bad = await p.evaluate(async (src) => { const f = eval('(' + src + ')'), out = [], was = DP.state.team; for (const t of DP.E.teams) { const x = await f(t); if (x) out.push(t + ': ' + x); } DP.state.team = was; return out; }, fn.toString()); ok(!bad.length, 'oneway: ' + what, bad); };
+  const wi = await p.evaluate(() => DP.E.lockWeek());
+  if (wi !== null) await each('the Weekly Matchup starts the Team Hub\'s best lineup, and says what a call-up in it needs', (t) => {
+    const E = DP.E, wi = E.lockWeek(), c = DP.lineupChk(t, wi); if (!c || !E.opponent(t, wi)) return '';
+    const m = __as(t, 'matchup'), h = __as(t, 'team', { view: 'week' }), who = (e) => [...e.querySelectorAll('.slot')].map((s) => s.querySelector('[data-pid]').dataset.pid);
+    const A = who([...m.querySelectorAll('.lineup')][0]).sort().join(), H = [...h.querySelectorAll('#t-lineup > .lineup')].slice(0, 3).map(who).flat().sort().join(), side = m.querySelectorAll('.lineup')[0].parentElement, tx = __tx(side);
+    const up = c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).map((x) => x.p).filter((x) => x.fs === 'IR' || x.fs === 'M'); m.remove(); h.remove();
+    return A !== H ? 'another lineup' : up.length && !(/Needs .*(activated|called up)/.test(tx) && up.every((x) => tx.indexOf(x.n) >= 0)) ? 'nothing about ' + up.map((x) => x.n) : !up.length && /Needs /.test(tx) ? 'asks for a call-up nobody makes' : '';
+  });
+  if (wi !== null) await each('Free Agents: a cap space after the moves has what is left with the IR players back beside it', (t) => {
+    const E = DP.E, X = DP.pickupData(t, E.lockWeek()); if (!X) return '';
+    const d = __as(t, 'pickup'), room = d.querySelector('#pk-room'), tx = __tx(room), top = X.good.filter((r) => r.net >= E.WASH)[0], bad = [], rows = [...d.querySelectorAll('#pk-t tbody tr')]; d.remove();
+    if (top && top.ir.back.length && tx.indexOf(DP.U.m(top.ir.low) + ' with IR back') < 0) bad.push('making room: ' + tx.slice(-200));
+    if (top && !top.ir.back.length && /with IR back/.test(tx)) bad.push('nobody comes back');
+    rows.forEach((r) => { const id = r.querySelector('[data-pid]').dataset.pid, x = X.rows.find((y) => y.p.id === id); if (x && x.ir.back.length && __tx(r).indexOf(DP.U.m(x.ir.low) + ' with IR back') < 0) bad.push(x.p.n); });
+    return bad.slice(0, 3).join('; ');
+  });
 };
 
 (async () => {
