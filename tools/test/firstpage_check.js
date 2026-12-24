@@ -20,7 +20,8 @@ const reg = W.filter((w) => !w.po), po = W.filter((w) => w.po), next = W.find((w
 const DAYS = { now: built + H, lock: next && L(next) - H, deadline: dl - 5 * H, between: L(po[0]) - 5 * H, playoffs: noon(K.addDays(po[0].start, 3)), final: noon(K.addDays(po[po.length - 1].start, 2)), after: end, summer: noon(Y1 + '-07-20'), newseason: noon(Y1 + '-09-10') };
 let n = 0, bad = 0; const ok = (c, m, more) => { n++; if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || more === undefined ? '' : ': ' + (typeof more === 'string' ? more : JSON.stringify(more)).slice(0, 1500))); };
 const ONLY = process.argv.slice(2).filter((a) => !/^-/.test(a)), REST = /\/assets\/rest\.min\.js/;
-const text = (p) => p.evaluate(() => document.querySelector('#main').innerText.replace(/\s+/g, ' ').replace(/\b\d+ (sec|min)\w* ago/g, 'ago').trim());
+// (which way a team on the edge leans, on the deadline's line, comes with the later code: page A of the first test doesn't have it yet)
+const text = (p) => p.evaluate(() => [...document.querySelectorAll('#main [data-lean]')].reduce((s, n) => s.replace(n.innerText, ''), document.querySelector('#main').innerText).replace(/\s+/g, ' ').replace(/\b\d+ (sec|min)\w* ago/g, 'ago').trim());
 // (not while the odds are still being worked out: on a busy machine a second goes by without a change)
 const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 60 && k < 5; i++) { await p.waitForTimeout(350); const t = await text(p); k = t === a && !/odds …/.test(t) ? k + 1 : 0; a = t; } return a; };
 (async () => {
@@ -58,6 +59,7 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 60 && k < 5
     const tapOn = (p) => p.evaluate(() => { const a = [...document.querySelectorAll('#main [data-pid]')].find((x) => x.offsetWidth); a.click(); return a.textContent.trim(); }), card = async (p) => { await p.waitForSelector('#modal-bg.open', { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); return p.evaluate(() => document.querySelector('#modal-body').innerText.replace(/\s+/g, ' ').trim()); };
     const tap = await tapOn(A.p); await A.p.waitForTimeout(500); const before = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')); A.let();
     const B = await page(S, at, { team: 'ROO', phone: true }); await B.p.waitForTimeout(1500); await tapOn(B.p); const [m, m2] = await Promise.all([card(A.p), card(B.p)]); await B.close();
+    ok(await A.p.waitForFunction(() => { const n = document.querySelector('#main [data-lean]'); return !n || !DP.leanText || !DP.leanText('ROO') === !n.textContent; }, null, { timeout: 8000 }).then(() => 1, () => 0), 'the deadline\'s line says which way the team leans once the later code is there');
     ok(!before && m === m2 && m.includes(tap.split(' ').pop()) && m.length > 300, 'a tap on a player before it has come: his quick view opens once it is there, complete', [before, tap, m.slice(0, 300), m2.slice(0, 300)]); ok(!A.errs.length, 'no errors', A.errs); await A.close();
     A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await tapOn(A.p); await A.p.waitForTimeout(700); const toast = () => A.p.evaluate(() => { const t = document.querySelector('#toast'); return t.style.display === 'block' ? t.textContent : ''; }), told = await toast();
     await A.p.evaluate(() => { location.hash = '#/standings'; }); A.let(); await A.p.waitForFunction(() => /Standings/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => 0); await A.p.waitForTimeout(500);

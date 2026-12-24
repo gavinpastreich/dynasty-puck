@@ -486,7 +486,7 @@
           if (mine.length && !needs) todo.push(['warn', '🎓', 'Graduation watch: ' + mine.slice(0, 3).map(function (x) { return esc(x[0].n) + ' ' + x[1].cgp + '/' + x[1].thr + ' GP (~wk ' + (x[1].week + 1) + ')'; }).join(', ') + (mine.length > 3 ? ' +' + (mine.length - 3) : ''), '#/offseason']);
           // the next day of the league's year, with its own page (Start Here has all of it). The last two weeks before the deadline "What needs me today" has it
           var nx = DP.nextLeagueDate ? DP.nextLeagueDate() : null, near = nx && nx.k === 'deadline' && dlDays <= 14;
-          if (nx && !(needs && near)) todo.push([near ? 'warn' : '', '⏳', esc(nx.name) + ' ' + nx.away + ' (' + nx.text + ')' + (nx.k === 'deadline' ? '<span data-lean>' + esc(DP.leanText(me)) + '</span>' : ''), nx.href || '#/tour?at=league-year']);
+          if (nx && !(needs && near)) todo.push([near ? 'warn' : '', '⏳', esc(nx.name) + ' ' + nx.away + ' (' + nx.text + ')' + (nx.k === 'deadline' ? '<span data-lean>' + esc(DP.leanText ? DP.leanText(me) : '') + '</span>' : ''), nx.href || '#/tour?at=league-year']);
           var said = wiL !== null && needs && needs.indexOf(esc(DP.lockText(wiL))) >= 0;   // the card above has said when it locks
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
@@ -581,7 +581,9 @@
           if (h) tile.outerHTML = h; else n.textContent = DP.poPct(po);
         });
         U.qsa('[data-sim=champ]', el).forEach(function (n) { n.textContent = DP.poPct(by[n.dataset.t].champ, 1); });
-        var ln = U.qs('[data-lean]', el); if (ln && !ln.textContent) ln.textContent = DP.leanText(me);   // (the season wasn't simulated yet when the page was drawn)
+        // the season wasn't simulated yet when the page was drawn, or the later code (pages-trade.js) isn't there yet
+        var lean = function () { U.qsa('[data-lean]', el).forEach(function (n) { if (!n.textContent && DP.leanText) n.textContent = DP.leanText(me); }); };
+        if (U.qs('[data-lean]', el) && !DP.waitParts(['rest'], lean, true)) lean();
       });
     }
   };

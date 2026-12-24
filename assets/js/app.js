@@ -501,6 +501,7 @@
     });
   }
   function onHash(e) {
+    landed = {};   // another page, or a step back: DP.atNow is about a link
     var s = history.state, back = s && typeof s.i === 'number', to = e && e.newURL && e.newURL.indexOf('#') >= 0 ? e.newURL.slice(e.newURL.indexOf('#')) : '';
     if (to && to !== location.hash) {
       // (Safari can also say "a page opened" when the step has landed but before it says so: ownBack is still set then)

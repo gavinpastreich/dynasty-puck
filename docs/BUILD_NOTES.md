@@ -5290,3 +5290,15 @@ A team in the mix and under 85% for the playoffs (`DP.strategy` key `decide`) wa
 
 **A link to a card can put it first (2026-12-24).** `DP.atNow()` (app.js) is the card the address in the bar was opened for (`at=`), and null on every other visit. League History uses it: a link to the badges
 draws them first and the story of the season after them. Below that story they were pushed down once or twice while it filled in, just after the page had scrolled to them.
+
+
+## "What needs me today": who to sell before the trade deadline (2026-12-24, staging)
+
+A team out of the race (`E.contention()` tier `out`) gets "10 contracts end this season and the trade deadline is in 36 days: who to sell", as something it could do (no color, not on the menu's number). It opens the sell list on the Team
+Hub. `toSell()` in needs.js has the conditions:
+
+- from six weeks before the deadline (`U.DEAL_SEASON`); in the last two weeks it is part of the deadline's own line, so there is one line and not two;
+- not for a team in the race, not before the auction, not once trades are closed; players marked Untouchable aren't counted, and with nobody left who is worth something this season there is no line;
+- only when the season sim is there. The card asks for it (`odds()`) and is drawn again when it has come.
+
+Tests: `quick_check.js` ("needs: out of the race"), `days_check.js` (`BUY`: not a word of it on the days after the deadline).

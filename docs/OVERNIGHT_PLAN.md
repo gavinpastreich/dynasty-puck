@@ -537,7 +537,9 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.39 | Every team's own pages read once by somebody who knows hockey, for the nine teams nobody has read yet: is each sentence true and sensible for that team? | Two veterans read five teams and found a wrong word or an odd tip for almost each of them; the other nine managers would find theirs on the first day | Under way |
 | 31.40 | A fresh reader for everything that changed on the site since the last review (evening of December 23) | About a hundred changes in a day; a second pair of eyes found something each time before | When the veteran's last three points are in |
 | 31.41 | Thousands more made-up auctions on the final code, played again by the referee, with starting numbers never used before, on the quiet machine | GitHub's new numbers still found one case today (a sale entered by hand before the player's contract call): the room was right, the referee's reading of the saved record wasn't | Overnight, December 24 to 25 |
-| 31.42 | The main ways through the site with a screen reader's eyes only: names, order, what is announced | The automatic check looks at each page; nobody has listened to a trade being built or a lineup being checked from start to end | To do |
+| 31.42 | The main ways through the site with a screen reader's eyes only: names, order, what is announced | The automatic check looks at each page; nobody has listened to a trade being built or a lineup being checked from start to end | Under way |
+| 31.43 | A lineup in Fantrax that no longer fits its spots is said: Dashboard, Team Hub, commissioner's checks, lock reminder | This morning's trade left Bethesda with 14 forwards and 5 defensemen active, and no page said so | Done, staging |
+| 31.44 | The Schedule page and "Today: N of your starting skaters" go by the lineup that locked, not by the next one in Fantrax; a past week shows the players it was played with | Wrong for the traded players since this morning, and for anybody who sets the next lineup early | Done, live and staging |
 
 ## Ready for New Year's?
 
