@@ -29,7 +29,7 @@ auction room's from 12 to 7. Every old link still works. [This list](https://git
 
 Say yes by Tuesday, December 29, and it goes live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**4. Five model changes wait for your yes,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd say yes to all five.
+**4. Six model changes wait for your yes,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd say yes to all six.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
 smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.

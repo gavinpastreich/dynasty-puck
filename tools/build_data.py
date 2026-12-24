@@ -1164,6 +1164,7 @@ AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseaso
 # (fewer of them, starts not lineups): k = 5, lam = 0.9, 13-20% lower.
 AV_SK = {"k": 2, "lam": 0.5, "lineup": 1}
 AV_G = {"k": 5, "lam": 0.9, "lineup": 0}
+AV_PART = True           # the week in progress moves the older ones back by the share of its games played (False: as a whole week, the rule until then)
 AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; for goalies, 0.9^10 = 35%, ten weeks did as well as all twelve:
                          # tools/research/goalie_ros.py)
 AV_DIR = os.path.join(RAW, "avail")
@@ -1428,7 +1429,7 @@ def availability(players, sched, season_start, weeks, today):
             tt = week_team(w, nid, row, team)
             t_games = tg[tt].get(w, 0)
             wt = P["lam"] ** age
-            age += t_games / plan[tt][w] if plan[tt].get(w) else 0
+            age += 1 if not AV_PART else t_games / plan[tt][w] if plan[tt].get(w) else 0
             if not t_games:
                 continue
             if w in hw and g < t_games:
@@ -2950,7 +2951,7 @@ def main():
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW,
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
     if avail:
-        league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
+        league["ros"]["av"], league["ros"]["avG"], league["ros"]["avPart"] = AV_SK, AV_G, AV_PART
         if os.path.exists(INJ_CURVES):   # injury return curves for the engine's week-by-week games (E.games)
             doc = json.load(open(INJ_CURVES, encoding="utf-8"))
             league["ros"]["inj"] = {"curves": {g: [round(x, 3) for x in c] for g, c in doc["curves"].items()},

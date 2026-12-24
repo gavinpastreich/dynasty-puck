@@ -1,7 +1,7 @@
-# The models: five changes, yes or no
+# The models: six changes, yes or no
 
-The new version of the site comes with five changes to the numbers. Each one was tested on games, seasons or prices it hadn't seen, and is on the preview site only.
-**My advice is yes to all five.** Answer "models: yes", or name the number you don't want and it stays out.
+The new version of the site comes with six changes to the numbers. Each one was tested on games, seasons or prices it hadn't seen, and is on the preview site only.
+**My advice is yes to all six.** Answer "models: yes", or name the number you don't want and it stays out.
 
 | # | What changes | Why: the test | What you'd notice |
 |---|---|---|---|
@@ -10,8 +10,9 @@ The new version of the site comes with five changes to the numbers. Each one was
 | 3 | **Shutouts are counted one by one.** Most weeks both teams have none, so the category ends level far more often than the site said. | Level in 71% of 1,092 real pairings of our lineups. Before it said 61%, now 72%. Better in all five past seasons | The shutout odds, and goalies are worth a bit less: Oettinger 19.9 → 16.9 |
 | 4 | **A fringe prospect is never worth less than zero.** A team can simply let him go when he graduates. | No test, just sense. Cap space isn't touched | 44 players go from slightly below 0 to 0 |
 | 5 | **The playoff odds are less sure of themselves.** Trades, pickups and long injuries still come, and the old odds left too little room for them. | In practice leagues built from six real seasons, teams told 88% made it 84% of the time before and 88% now. Better in all six | Kalamazoo 90% → 87%, Wags8210 34% → 42%, nobody else by more than 4 points |
+| 6 | **A new week no longer pushes the old ones aside before it is played.** How often a player plays is read from the last weeks, the newest counting most. On Tuesdays the week that had just begun already counted as a whole one, also for teams that hadn't played in it, so values jumped without a game. | How many of the next 7 days' games he plays, asked on every morning from October 20 to December 16: 8% closer on Tuesdays, 4% on Wednesdays, 2% over all days | Fewer jumps early in the week: 20 of 100 skaters moved clearly on a Tuesday, now 3. On December 24: Solberg 10.5 → 14.9, Victor Eklund 10.6 → 14.4, T.J. Hughes 0.4 → 2.4, everybody else by less than 2 |
 
-Of the 622 players on our rosters, 33 move by more than 2 points of dynasty value.
+With all six, 30 of the 622 players on our rosters move by more than 2 points of dynasty value (data of December 24).
 
 ## Can you trust the rest?
 
