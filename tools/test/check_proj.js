@@ -18,6 +18,7 @@ const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match
   .filter((f) => !/auction|live\.js|app\.js|jump\.js|needs\.js/.test(f) && fs.existsSync(path.join(ROOT, f)));
 load(scripts.concat('assets/js/parked/leaders.js'));   // Leaderboards is put away, but kept right
 const E = DP.E, U = DP.U; E.init();
+DP.pageHead = (r) => r;   // (app.js, which knows the pages' names, isn't loaded)
 DP.state = Object.assign(DP.state || {}, { team: null });
 DP.live = { state: 'off', changes: [] };   // live.js isn't loaded: the nightly data as published
 let fails = 0, n = 0;
