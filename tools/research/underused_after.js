@@ -2,7 +2,7 @@
    less than the median ice time, 10+ games) gets more minutes? From this season's game logs (raw/<season>/gamelog): who was one
    on a morning, and his next three weeks (5+ games) against his season up to then. Mornings ten days apart, from the first with
    100 skaters at 10+ games to three weeks before the last stored day. By hand: node tools/research/underused_after.js
-   (2026-12-24: docs/BUILD_NOTES.md "Underused scorers") */
+   (2026-12-24: docs/BUILD_NOTES.md, "Ice Time per 60") */
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
 require('../test/load.js')(['data/league.js', 'assets/js/engine.js']); const DP = global.DP; DP.E.init();
