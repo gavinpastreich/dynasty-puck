@@ -558,7 +558,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.5 | What changes between staging and live, and what is needed from the owner | "give me an update on whats changing between the staging and live and what input is needed from me to continue on" | Answered in the chat |
 | 32.6 | Twelve color schemes, four for color blindness and high contrast, and colors of one's own for the background, the menu and the accent | "Need like 12 different potential options", "address different types of color blindness", "allow for customization of multiple parts" | Done, staging |
 | 32.7 | A menu each person can change; "Where did it go?" stays for good | "customizable sidebars for people … needs to be kept" | Done, staging |
-| 32.8 | The trade pages clean and nice, the player cards gone over with the owner | "go over the player cards with you, and ensure that the different trade things are clean and nice" | Trade pages: tidied on staging; four changes wait for the answer to number 14. Cards: six looks on staging, number 13 |
+| 32.8 | The trade pages clean and nice, the player cards gone over with the owner | "go over the player cards with you, and ensure that the different trade things are clean and nice" | Trade pages: tidied; number 14 answered (32.25). Cards: number 13 answered (32.22) |
 | 32.9 | A short list of advanced stats worth adding, tested, before anything is built | "am curious on advanced statistics" | Done: [the list](wip/advanced-stats.md). One clear win: all shot attempts, for shots on goal |
 | 32.10 | Everything waiting for the owner in one folder on GitHub | "put the potential decisions of things you need in a folder on the github" | Done, on `main`: `docs/2026-12-24-decisions-for-you`; new ones in `docs/2026-12-24-new-decisions` |
 | 32.11 | A large set of ready-made color looks | "I want a large amount of preset options" | Done, staging: 90 looks in groups, the 32 NHL clubs among them |
@@ -571,6 +571,11 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.18 | A shorter CLAUDE.md with the answers of December 24 | "yeah might as well make a new one" | Done, goes live with the rest |
 | 32.19 | Where the auction could run: free cloud computers, all ways in one table | "ensure you put together the different options needed for potential hosting" | Done, three pages |
 | 32.20 | The push to live on Saturday, before noon Central | "build on staging for now so a full push can be done on saturday" | Waits for the owner's yes after a look at staging |
+| 32.21 | Trade ideas that say why: every team that could want a player, what speaks for it and what stands in the way; a young player under control, or one a haul was paid for, ranks last with the reason | "different things to be considered on why could certain things work"; "you don't have to block players, but sometimes the context has to be taken into account" | Done, for the next staging push |
+| 32.22 | The hockey card, cleaned up, is the card everybody starts with; a card out of pieces and five new looks; all of them as pictures on GitHub to mark up | "I love B assuming the picture of the player will also be there"; "I want prospective cards shown in the github later so I can work on them" | The card, the pieces and the looks are done; the page to build one and the pictures are being made |
+| 32.23 | The auction room as puzzle pieces: numbered pieces, formats, a sample auction, and the layout in words and as a code so a screenshot tells everything | "You give me those puzzle pieces ... where I am able to live assemble them, then I can take a screenshot" | First version done, for the next staging push; the owner first, then everybody else |
+| 32.24 | A page where each manager picks the team's color, a message for the group chat, and the answers put together | "I could send out a survey for people to decide team colors if they want" | Done, for the next staging push (`#/team-colors`) |
+| 32.25 | The small trade changes: a, b and e | "14a yes. 14b sure. 14c Unsure. 14D unsure. 14e I guess so" | Done, for the next staging push. c and d stay as they are |
 
 ## Ready for New Year's?
 
@@ -581,7 +586,9 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | 90 color looks, your own colors, a menu each person can change (32.6, 32.7, 32.11) | On staging, tested | A look from the owner | Yes |
 | World Juniors page: who to watch, by our teams (32.16) | On staging, tested | A look from the owner | Yes, before the first game |
 | Advanced stats behind a closed "Advanced" line on a player's page (32.9) | On staging, tested | Nothing | Yes |
-| Six looks for a player's card (32.17) | On staging, tested | Which one everybody starts with | Yes: until somebody picks another, the card stays as it is |
+| The hockey card, eleven other looks and one's own (32.17, 32.22) | Tested, next staging push | A look from the owner: this one is what everybody sees first | Yes |
+| Trade ideas with reasons, one Trade button, less on the trade pages (32.21, 32.25) | Tested, next staging push | A look from the owner | Yes |
+| Team colors (32.24) | Tested, next staging push | The owner's message in the group chat | Yes: nothing changes until answers are in |
 | The auction room as a draft room on a laptop, without estimated prices (32.12, 32.13) | On staging, tested | People, on a test night | It can go along: it waits in its own part of the menu |
 | Rooms to try (32.15) | On staging, tested | People's answers | It can go along: it's a page of its own |
 | Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
@@ -635,6 +642,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 21:35** (3:35 PM Central) *The owner answered 13 to 15; 12 stays open until they have tested staging, so nothing goes live without that yes.* Done since: trade ideas that say why and what stands in the way, with every team that could want a
+  player, and players who are "probably not a thing" last instead of first (32.21); the hockey card cleaned up and the first one everybody sees, five more looks and a card in pieces (32.22); the first version of "Build your room" (32.23); a page to pick team
+  colors (32.24); a, b and e of number 14 (32.25); what a first-time visitor on a phone stumbled over (players who are out counted as playing, a chance to graduate at more games than were left, short category names, a small amount of dead cap missing from its
+  chart). *In progress:* the page to build a card, the pictures for GitHub, the builder on a phone. *Next:* the full round of checks, staging, then the links and the cards' folder on `main`.
 - **Dec 24, 20:50** (2:50 PM Central) *Four fresh pairs of eyes before the owner's review:* one walked staging as the owner, one was the friend's Claude with the review brief, two read the day's code. *The one that mattered:* in the auction room, after a
   bid in one press, the cursor and the list could land on another player's Bid button at the same price, so the next Enter or click was a bid nobody meant. Fixed, with a check of its own (`auction_onetap_browser_check.js`; 11 of its 20 checks fail on the code
   before). *Also fixed:* the Trade Finder no longer sends a team in the race into a deal that costs it more than 1.5 category wins this season; one number for an injured player's games everywhere; "the default for the calls left" follows the league's rule; "good" in blue with
