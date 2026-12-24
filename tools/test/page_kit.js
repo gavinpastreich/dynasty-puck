@@ -21,6 +21,16 @@ async function open(opts) {
   await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); if (o.theme) localStorage.setItem('dp_theme', JSON.stringify(o.theme)); } } catch (e) { /* no storage */ } }, { team: opts.team || null, theme: opts.theme || null });
   await ctx.route(/^https?:/, (r) => r.abort());   // nothing outside is asked for: no live feed, photos or alerts
   const page = await ctx.newPage(), errs = [];
+  // Seen once (2026-12-24, on a machine doing far too much): after a reload everything the browser had kept was gone, for the
+  // next tab too. The site never empties it, so a reload leaves a mark of its own first: when that is gone as well it was the
+  // browser, and the check starts again, once, with a new one
+  const plain = page.reload.bind(page);
+  page.reload = async (o) => {
+    const mark = (k) => page.evaluate((k) => { try { const v = localStorage.getItem('zz_kit'); if (k) localStorage.setItem('zz_kit', '1'); else localStorage.removeItem('zz_kit'); return v || !!k; } catch (e) { return true; } }, k).catch(() => true);
+    await mark(1); const r = await plain(o); if (await mark(0) || process.env.DP_AGAIN) return r;
+    console.log('(the browser lost everything it had kept, this check\'s own mark too: once more with a new one)'); await browser.close().catch(() => {});
+    process.exit(require('child_process').spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: Object.assign({}, process.env, { DP_AGAIN: '1' }) }).status);
+  };
   page.on('pageerror', (e) => errs.push('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
   onAsk(page, opts.ask || ((d) => d.dismiss().catch(() => {})));
