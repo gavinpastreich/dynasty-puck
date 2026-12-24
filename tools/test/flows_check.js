@@ -325,10 +325,12 @@ if (PART) (async () => {
   await go('pickup', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
   await go('form', 2500);
-  ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
+  ok(await page.evaluate(() => { const d = document.querySelector('#fm-all'), shut = d && !d.open && !document.querySelector('#fm-t tbody'); if (d) d.querySelector('summary').click(); return !DP.league.form || (shut && document.querySelectorAll('.fmlist li').length >= 10); }), 'hot & cold: hottest and coldest, the full table closed');
+  await page.waitForTimeout(400); ok(await page.evaluate(() => !DP.league.form || document.querySelectorAll('#fm-t tbody tr').length > 10), 'hot & cold: the full table when it is opened');
+  ok(await page.evaluate(() => !DP.streaks || /in a row with a point.*\d+% of the time \(\d+% projected\)/.test(document.querySelector('#fm-do').textContent)), 'hot & cold: whether streaks carry on, in one sentence');
   // a second visit: the streaks file is here already, so its rows are ready before the table is (the page failed to draw)
   await page.evaluate(() => { location.hash = '#/rater'; }); await page.waitForTimeout(900);
-  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500); await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   await page.click('[data-tview="all"]'); await page.waitForTimeout(200);

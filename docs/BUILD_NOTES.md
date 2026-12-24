@@ -252,7 +252,8 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
-Do streaks carry on? (`streak_test()`, nightly, shown on Hot & Cold.) Every skater game after his first 10, grouped by
+Do streaks carry on? (`streak_test()`, nightly; one sentence at the top of Hot & Cold, `streakLine()` in pages-form.js, the
+table of it went on 2026-12-24.) Every skater game after his first 10, grouped by
 the point streak he brought in, against his preseason projection (P(1+ point) = 1 - exp(-projected points per game))
 and his season rate so far. Through Dec 10 (10,939 games):
 
