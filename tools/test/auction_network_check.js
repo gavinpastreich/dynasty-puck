@@ -27,6 +27,7 @@ async function start(dir) {
   srv = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', dir || DIR, '--site', '--tick-ms', '200', '--no-alerts'], { stdio: ['ignore', 'pipe', 'pipe'] });
   srv.out = ''; srv.stdout.on('data', (d) => { srv.out += d; }); srv.stderr.on('data', (d) => { srv.out += d; }); const p = srv; p.gone = new Promise((r) => p.once('exit', r));
   if (!await until(() => fetch(URL0 + '/api/status').then((r) => r.ok), 20000)) throw new Error('server did not start: ' + srv.out);
+  if (srv.exitCode !== null) throw new Error('something else answers on port ' + PORT + ', this check\'s own server stopped: ' + srv.out.slice(0, 300));
 }
 const kill = async () => { srv.kill('SIGKILL'); await srv.gone; };
 process.on('exit', () => { try { srv.kill('SIGKILL'); } catch (e) { /* gone */ } });
