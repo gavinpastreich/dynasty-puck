@@ -259,7 +259,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
-  leads. Not while the auction is paused.
+  leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
+  down at once.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
