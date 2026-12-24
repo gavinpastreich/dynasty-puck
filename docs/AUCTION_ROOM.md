@@ -10,7 +10,7 @@ the summer of 2027.
 3. **By April, put it on a server that stays on** (about 20 minutes): [Hosting](#hosting-needed-before-the-real-auction).
 4. The whole summer in order, with dates: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
-**For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
+**For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), three pages with pictures (the third is the room on a laptop), and a fourth one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
 **For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in fifteen minutes, then the rules to decide.
 
@@ -99,7 +99,7 @@ view: each part scrolls by itself.
 What's worth knowing:
 
 - **A card moves when a bid adds time**, but never under your mouse: while the mouse is over the players they stay where they are. A card that has just moved takes no bid for a second and a half.
-- **Several notices** share one line ("2 notices"); a click opens them. A single short one stands there as it is, and your turn to nominate always does.
+- **Several notices** share one line ("2 notices"); a click opens them. A single short one stands there as it is; your turn to nominate and a pause always do.
 - **The strip starts folded** to its tabs on a low screen (under 960 px), with the latest thing that happened beside them. A number on a tab is how much is new. A click on a tab opens it; drag its upper edge
   for more room.
 - The columns fold too («, »). What you opened, folded or dragged stays that way on that device.

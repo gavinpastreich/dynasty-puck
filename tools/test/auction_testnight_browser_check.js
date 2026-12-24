@@ -207,7 +207,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.waitForTimeout(400); const tk1 = await tk(), bx = await m.$$eval('[data-try]', (l) => [l.length, l.filter((x) => x.checked).length]); ok(tk0.length === 5 && !tk1.length && bx[0] > 5 && bx[1] === 0, '... and "Things to try" starts again on the phone: ' + tk0.length + ' ticked before, ' + tk1.length + ' after, ' + bx.join(' boxes, ') + ' ticked');
   await cm.goto(link.replace(/#.*/, '#/auction-teams')); await cm.waitForSelector('.aur-test'); await cm.waitForTimeout(500); await snap(cm, 'tn-teams');
   // the practice room has the checklist too, without the server's items
-  const pr = await mk('practice'); await pr.goto('http://localhost:' + PORT + '/#/auction-setup'); await pr.waitForSelector('#aur-pf'); await pr.click('#aur-pf button'); await pr.waitForSelector('.aur-try');
+  const pr = await mk('practice'); await pr.goto('http://localhost:' + PORT + '/#/auction-setup'); await pr.waitForSelector('#aur-pf'); await pr.click('#aur-pf button'); await pr.waitForSelector('.aur-try', { state: 'attached' }); await require('./room_kit').notices(pr); await pr.waitForSelector('.aur-try');
   ok(!(await pr.$('[data-try="alert"]')) && !(await pr.$('.aur-test')) && !(await pr.$('[data-report]')), 'practice room: a checklist without the server\'s items, no test bar or reports');
   await pr.waitForFunction(() => DP.AU.v && DP.AU.v.lots.length >= 2, null, { timeout: 40000 }).catch(() => {}); ok(await pr.evaluate(() => DP.AU.v.lots.length) >= 2, 'and its bots still play');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));

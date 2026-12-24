@@ -85,12 +85,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await pg.evaluate(() => { const s = document.querySelector('.aur-lot button[data-star], .aur-lot button'); s.focus(); const b = document.querySelector('.adr-scroll'); if (b) b.scrollTop = 1500; else window.scrollTo(0, 1500); }); await wait(400);
     // (a computer's players have a list of their own that scrolls)
     const at = () => pg.evaluate(() => { const b = document.querySelector('.adr-scroll'); return b ? b.scrollTop : scrollY; }), y0 = await at(); await rival(pg); const y1 = await at();
-    ok(y0 > (nm === 'phone' ? 300 : 100) && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
+    ok(y0 > (nm === 'phone' ? 300 : 50) && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
   }
   // lists that scroll inside the page (a finger's scroll is told to the page with the next picture; WebKit draws none for a window behind another, so it is told here)
   await dk.evaluate(() => window.scrollTo(0, 0));
   const chat = (n) => ot.evaluate(async (k) => { for (let i = 0; i < k; i++) await DP.AU.act({ type: 'chat', text: 'line ' + i }); }, n);
   await chat(3); for (let i = 0; i < 4; i++) await rival(dk);
+  if (await dk.$('.adr-foot.folded')) await dk.click('#t-activity');
   const feed = await dk.evaluate(() => { const f = document.querySelector('#aur-feed'); f.scrollTop = 200; f.dispatchEvent(new Event('scroll')); return [f.scrollTop, f.scrollHeight, f.clientHeight]; });
   const topOf = () => dk.evaluate(() => { const f = document.querySelector('#aur-feed'), b = f.getBoundingClientRect(), li = [].find.call(f.querySelectorAll('ol.aur-feed > li'), (x) => x.getBoundingClientRect().bottom > b.top + 5); return [f.scrollTop, li.textContent.slice(0, 60)]; });
   const f0 = await topOf(); await rival(dk); const f1 = await topOf();

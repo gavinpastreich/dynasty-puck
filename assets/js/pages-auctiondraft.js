@@ -24,18 +24,18 @@
 
   // ------------------------------------------------------------------ my own line, and what has to be known now
   // the strip never moves. What there is to know stands under it on one line: a single short notice as it is, more of them as "2 notices: the
-  // first one", which opens (and stays as it was left on this device). Somebody's turn to nominate has buttons and a clock: always there
+  // first one", which opens (and stays as it was left on this device). Somebody's turn to nominate and a pause (.aur-pz) always stand there
   BLOCKS.strip = function (box) { return function () { var P = h.barParts(); h.paint(box, P.me || '<div class="adr-who">' + (AU.me().c ? '<b>Commissioner</b>, without a team. To bid as well, <a href="#/auction-setup">sign in as your team</a> and unlock the tools there.' : P.low) + '</div>'); }; };
   BLOCKS.notes = function (box) {
     box.innerHTML = '<div class="adr-strip"></div><div id="aur-turn"></div><button type="button" class="adr-nl" aria-controls="adr-nts" hidden></button><div class="adr-notes" id="adr-nts"><div class="adr-n1"></div><div class="adr-n2"></div><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-try"></div></div>';
     var q = function (s) { return U.qs(s, box); }, strip = BLOCKS.strip(q('.adr-strip')), turn = BLOCKS.turn(q('#aur-turn')), since = BLOCKS.since(q('#aur-since')), al = BLOCKS.alerts(q('#aur-alhint'));
-    var line = q('.adr-nl'), all = q('.adr-notes'), RANK = { bad: 4, 'aur-ann': 3, warn: 2 };   // (what the commissioner says before what can wait)
+    var line = q('.adr-nl'), all = q('.adr-notes'), RANK = { bad: 4, 'aur-ann': 3, warn: 2, 'aur-try': 1 };   // (what the commissioner says before what can wait)
     var said = function (e) { var x = e.cloneNode(true); U.qsa('button, input, select, .sr-only, li:not(:first-child)', x).forEach(function (b) { b.remove(); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
     var rank = function (e) { return Object.keys(RANK).reduce(function (n, k) { return Math.max(n, e.classList.contains(k) ? RANK[k] : 0); }, 0); };
     function sum() {
-      var L = U.qsa('.adr-notes > div > *', box).filter(function (e) { return e.textContent.trim() && !e.hidden; }).map(function (e) { return { x: said(e), k: rank(e) }; }).sort(function (a, b) { return b.k - a.k; });
+      var L = U.qsa('.adr-notes > div > *', box).filter(function (e) { return e.textContent.trim() && !e.hidden && !e.classList.contains('aur-pz'); }).map(function (e) { return { x: said(e), k: rank(e) }; }).sort(function (a, b) { return b.k - a.k; });
       var own = !L.length || (L.length === 1 && L[0].x.length < 105), open = own || !!desk.notes;   // (one short one needs no line for it)
-      all.classList.toggle('one', own); all.hidden = !L.length || !open; line.hidden = own; if (own) return;
+      all.classList.toggle('one', own); all.classList.toggle('shut', !open); all.hidden = !U.qs('.aur-pz', all) && (!L.length || !open); line.hidden = own; if (own) return;
       line.className = 'adr-nl' + (L[0].k ? L[0].k > 3 ? ' bad' : ' warn' : ''); line.setAttribute('aria-expanded', String(open));
       h.paint(line, '<b>' + h.plural(L.length, 'notice') + '</b><span>' + (open ? '' : esc(L.map(function (x) { return x.x; }).join(' · '))) + '</span><i aria-hidden="true">' + (open ? 'Close ▴' : 'Open ▾') + '</i>');
     }
@@ -231,7 +231,7 @@
     menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; U.qs('summary', menu).focus(); e.stopPropagation(); } });
     return function () {
       h.paint(U.qs('.adr-stt', box), h.barParts().bar);
-      h.paint(U.qs('.adr-tb', box), '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : ''));
+      h.paint(U.qs('.adr-tb', box), '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : AU.isCm() ? '<a class="btn sm" href="#/auction-admin">' + ui.icon('guard') + ' Commissioner</a>' : ''));   // (a practice auction has the page only)
     };
   }
   document.addEventListener('click', function (e) { var m = U.qs('.adr-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });

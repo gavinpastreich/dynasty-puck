@@ -69,7 +69,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
 
   console.log('everybody else');
   ok(await until(a, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))) && await until(b, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))), 'both managers are told');
-  await go(a, 'auction-room', '#aur-feed, .aur-feed'); ok(await until(a, () => [...document.querySelectorAll('.aur-feed li.k-trade')].length === 1), 'in the room\'s own list: ' + await text(a, '.aur-feed li.k-trade'));
+  await go(a, 'auction-room', '#t-activity'); await a.click('#t-activity'); ok(await until(a, () => [...document.querySelectorAll('.aur-feed li.k-trade')].length === 1), 'in the room\'s own list: ' + await text(a, '.aur-feed li.k-trade'));
   await go(a, 'auction-teams?team=' + ta.t, '#aur-tp .card'); const pa = await text(a, '#aur-tp'); ok(pa.indexOf('Won and traded since: ' + w1.n + ' (now with ' + tb.name + ')') > 0 && !await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'Teams & cap: gone from the one team');
   ok(/before the auction, with the trades made since\./.test(await text(a, '#aur-tt')), '"Going in" says it counts the trades');
   await go(a, 'auction-teams?team=' + tb.t, '#aur-tp .card'); await a.waitForFunction((n) => document.querySelector('#aur-tp h2').textContent.indexOf(n) >= 0, tb.name).catch(() => {}); await a.evaluate((t) => { const x = document.querySelector('#aur-tt [data-team="' + t + '"]'); x.click(); }, tb.t); await a.waitForTimeout(200);

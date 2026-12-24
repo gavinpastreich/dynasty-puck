@@ -1378,7 +1378,7 @@
   function myMax(v, L, me) { var m = (v.my && v.my.maxes[L.pid]) || 0; return m > myTop(L, me) ? m : 0; }
   // why no bid counts right now ('' when they do)
   function shutTxt(v, now) { return v.paused ? v.paused.away ? 'Paused while you were away: press Go on' : 'Paused: nobody can bid until the commissioner resumes' : v.status === 'live' && A.asleep(v.settings, now) && !v.settings.sleepBids ? 'Overnight: bidding opens again at ' + clock(A.wakeAt(v.settings, now)) : ''; }
-  // the quick guide (tools/guide/build_auction_guide.py): two pages for the managers, one for auction day
+  // the quick guide (tools/guide/build_auction_guide.py): three pages for the managers, one for auction day
   var GUIDE = 'assets/Auction-Quick-Guide.pdf';
   function guideLink(words) { return '<a href="' + GUIDE + '" target="_blank" rel="noopener">' + words + '</a>'; }
   function ensureStarted() { if (AU.conn && !AU.started) { AU.started = true; AU.start(); } }
@@ -1510,8 +1510,8 @@
       var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : pauseWhy(v);
       var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
       if (v.paused.away) h += '';   // (its own line, below)
-      else if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
-      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped, and nobody can bid until it resumes.') + (me.c && !/^#\/auction-admin/.test(location.hash) ? ' <span class="nw"><b>Resume</b> is on the <a href="#/auction-admin">Commissioner</a> page.</span>' : '') + '</div>';
+      else if (rb) h += '<div class="callout warn aur-pz"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
+      else h += '<div class="callout warn aur-pz"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped, and nobody can bid until it resumes.') + (me.c && !/^#\/auction-admin/.test(location.hash) ? ' <span class="nw"><b>Resume</b> is on the <a href="#/auction-admin">Commissioner</a> page.</span>' : '') + '</div>';
     }
     var set = v.settings, lp = me.c && /^#\/auction-admin/.test(location.hash) ? null : lastTxt(v);   // (the commissioner's page has it beside its buttons)
     if (lp) h += '<div class="callout warn aur-last">' + ui.icon('flag') + ' <b>' + lp[0] + '</b> ' + lp[1] + '</div>';
@@ -1739,6 +1739,15 @@
     var up = st[4] || st[0] === 'age' ? 1 : -1;
     return list.slice().sort(function (a, b) { var x = val[a.id], y = val[b.id]; return (x == null) - (y == null) || (x == null ? 0 : up * (x - y)) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); });
   }
+  // a player in the draft room's column: two lines, one button. The other buttons come up beside it under the mouse and with the
+  // keyboard's focus (.adr-nx in app.css); on a touch screen they always stand under him
+  function nomRow(p, me, mx, why, o) {
+    var nom = why ? '' : '<button class="btn sm" data-nom="' + esc(p.id) + '" aria-label="Nominate ' + esc(p.n) + '">Nominate</button>', q = queueBtn(p.id),
+      max = '<button class="btn sm" data-pre="' + esc(p.id) + '" aria-label="' + (mx ? 'Max' : 'Set max') + ' for ' + esc(p.n) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>';
+    return '<li><span class="aur-pn">' + (me ? star(p.id, p.n) : '') + pl(p.id, p.n) + ' <span class="faint small aur-pos">' + [p.pos, p.nhl, p.age].filter(Boolean).map(esc).join(' · ') + '</span>' + htdTag(p, me, 'tag') + '</span>' +
+      '<span class="adr-nb"><span class="small muted">' + esc(AU.lineTxt(p.id, o).replace(/ · /g, ' ').replace(/(\d) (?=[A-Z])/g, '$1\u00a0')) + (mx ? ' <span class="good nw">max ' + fm(mx) + '</span>' : '') + '</span>' +
+      (me ? '<span class="aur-pb"><span class="adr-nx">' + (nom ? q : '') + max + '</span>' + (nom || q) + '</span>' : '') + '</span></li>';
+  }
   BLOCKS.nominate = function (box) {
     var q = '', nom0 = U.vw() <= 600 ? 5 : narrow() ? 10 : 25, nomN = nom0, nomP = '', ord = U.store.get('aur_nomo', '') || 'p', found = 0, foundT = 0;   // found: the players a search leaves, said once the typing stops
     function draw(c) {
@@ -1764,11 +1773,12 @@
       paint(U.qs('#aur-nomo', box), '<select data-nomo="1" aria-label="Order of the list, by ' + esc(AU.lineSeason()) + ' numbers">' + opts.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === o ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>');
       paint(U.qs('#aur-nomp', box), '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
           var mx = v.my && v.my.maxes[p.id];
+          if (!narrow()) return nomRow(p, me, mx, why, o);
           return '<li><span class="aur-pn">' + (me ? star(p.id, p.n) : '') + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
-            '<br><span class="small muted">' + esc(AU.lineTxt(p.id, o)) + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me, !narrow() && 'tag') + '</span></span>' +
+            '<br><span class="small muted">' + esc(AU.lineTxt(p.id, o)) + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me) + '</span></span>' +
             (!me ? '' : '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '" aria-label="Nominate ' + esc(p.n) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" aria-label="' + (mx ? 'Max' : 'Set max') + ' for ' + esc(p.n) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span>') + '</li>';
         }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : '') +
-        '<p class="small faint aur-nomn">Numbers: ' + esc(AU.lineSeason()) + ', NHL.' + (!narrow() && v.settings.htdPct ? ' ' + ui.icon('home') + ' = this team pays ' + v.settings.htdPct + '% less (hometown discount).' : '') + '</p>');
+        '<p class="small faint aur-nomn">Numbers: ' + esc(AU.lineSeason()) + ', NHL.' + (!narrow() && v.settings.htdPct ? ' A badge, or a green ' + ui.icon('home') + ' for you: that team pays ' + v.settings.htdPct + '% less (hometown discount).' : '') + '</p>');
     }
     var again = function () { var c = AU.ctx(); if (c) draw(c); };
     box.addEventListener('click', function (e) {
@@ -1982,8 +1992,8 @@
   function htdTag(p, me, short) {
     var pc = AU.v.settings.htdPct, mine = p.htd === me; if (!p.htd || !pc) return '';
     // short: in a table, where a phone has room for the team's badge, not its name (.aur-best in app.css)
-    // 'tag': in the draft room's column, where the players are a line shorter with the house and the team alone
-    if (short === 'tag') return ' <span class="aur-htd tag' + (mine ? ' good' : '') + '" title="' + esc(mine ? 'Hometown discount: you\'d pay ' + pc + '% less' : 'Hometown discount: ' + tname(p.htd) + ' would pay ' + pc + '% less') + '">' + ui.icon('home') + ' ' + (mine ? 'you' : badge(p.htd)) + '<span class="sr-only"> ' + pc + '% off</span></span>';
+    // 'tag': in the draft room's column, where a player has two lines: that team's badge, a green house for your own
+    if (short === 'tag') return ' <span class="aur-htd tag' + (mine ? ' good' : '') + '" title="' + esc(mine ? 'Hometown discount: you\'d pay ' + pc + '% less' : 'Hometown discount: ' + tname(p.htd) + ' would pay ' + pc + '% less') + '">' + (mine ? ui.icon('home') : badge(p.htd)) + '<span class="sr-only"> ' + (mine ? 'you' : '') + ' ' + pc + '% off</span></span>';
     var x = short ? (mine ? pc + '% off for you' : badge(p.htd) + '<span class="hn">' + esc(tname(p.htd)) + ': </span>' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
     return ' <span class="aur-htd' + (mine ? ' good' : '') + '"' + (short ? ' title="Hometown discount"' : '') + '>' + ui.icon('home') + ' ' + x + '</span>';
   }
