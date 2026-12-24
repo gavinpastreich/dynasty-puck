@@ -108,12 +108,12 @@ jobs:
           docker build -q -f tools/auction-server/Dockerfile -t dynasty-puck-auction .
           docker pull -q caddy:2.11-alpine
           docker pull -q rclone/rclone:1.76
-      - name: The container, HTTPS, setup-vps.sh (run twice as root) and a mock auction over HTTPS
+      - name: The container, HTTPS, setup-vps.sh (run twice as root), a mock auction over HTTPS, and how fast a bid gets around
         run: |
           sudo git config --global --add safe.directory '*'
           node tools/test/all.js check_auction_container check_auction_https --jobs=1 --retry --minutes=14 --status=r1.txt | tee out.txt || true
           sudo -E env "PATH=$PATH" node tools/test/all.js check_auction_setup_script --jobs=1 --minutes=9 --status=r2.txt | tee -a out.txt || true
-          node tools/test/all.js auction_https_rehearsal --jobs=1 --retry --minutes=9 --status=r3.txt | tee -a out.txt || true
+          node tools/test/all.js auction_https_rehearsal auction_speed_check --jobs=1 --retry --minutes=12 --status=r3.txt | tee -a out.txt || true
           sudo chmod -R a+rX /tmp/dp-checks-* || true
           if [ "$(cat r1.txt r2.txt r3.txt)" = successsuccesssuccess ]; then echo success > result.txt; else echo failure > result.txt; fi
         env:

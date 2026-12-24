@@ -2062,21 +2062,35 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   for (const [caps, calls, what] of [[1, 1, 'cap sheets and calls'], [1, 0, 'no calls'], [0, 1, 'no cap sheets'], [0, 0, 'neither']]) {
     const S = mk2(caps, calls), was = J(S), box = { has: null }, a = send(S, none, box), b = send(S, a.have, box);
     ok(J(a.d.view) === wholeOf(S) && !Object.keys(a.d.left).length && J(b.d.view) === wholeOf(S) && !box.miss, 'parts, ' + what + ': the first whole, the second put together, the same');
-    eq(Object.keys(b.d.left).sort(), ['calls', 'caps', 'done'].filter((k) => (k === 'caps' ? caps : k === 'calls' ? calls : 1)), 'parts, ' + what + ': what was left out'); ok(J(S) === was, 'parts, ' + what + ': the auction itself isn\'t touched');
+    eq(Object.keys(b.d.left).sort(), ['calls', 'caps', 'done', 'lots', 'settings'].filter((k) => (k === 'caps' ? caps : k === 'calls' ? calls : 1)), 'parts, ' + what + ': what was left out'); ok(J(S) === was, 'parts, ' + what + ': the auction itself isn\'t touched');
     ok((b.size < a.size || (!caps && !calls)) && a.d.view.teams[0].cap === undefined === !caps, 'parts, ' + what + ': smaller');
     b.d.view.done.push('scribble'); if (caps) b.d.view.teams[0].cap.com[0] = 1; ok(J(send(S, b.have, box).d.view) === wholeOf(S), 'parts, ' + what + ': a page that writes in its copy doesn\'t spoil the next one');
   }
   // every way an answer can be wrong: no view, no lines, and the page is told
   const S = mk2(1, 1), start = () => { const box = { has: null }, a = send(S, none, box); return [box, a.have]; };
-  [['a hash that isn\'t the page\'s', (d) => { d.left.caps = 'x.y.z'; }], ['a name this page doesn\'t know', (d) => { d.left.lots = '1'; }], ['a part left out and not named', (d) => { delete d.left.done; }], ['cap sheets left out and not named', (d) => { delete d.left.caps; }],
+  [['a hash that isn\'t the page\'s', (d) => { d.left.caps = 'x.y.z'; }], ['a name this page doesn\'t know', (d) => { d.left.lotz = '1'; }], ['a part left out and not named', (d) => { delete d.left.done; }], ['cap sheets left out and not named', (d) => { delete d.left.caps; }],
     ['one team\'s sheet left out and not named', (d) => { delete d.left.caps; d.view.teams[2].cap = cap(300); }], ['a part named and there too', (d) => { d.view.done = []; }], ['another list of teams', (d) => { d.view.teams.reverse(); }], ['a team fewer', (d) => { d.view.teams.pop(); }],
     ['a sheet for the team that has none', (d) => { d.view.teams[1].cap = 0; }]].forEach(([what, edit]) => {
     const [box, have] = start(), r = send(S, have, box, edit); ok(box.miss === true && !r.d.view && !r.d.log, 'parts, ' + what + ': nothing of it is used');
   });
   { const [, have] = start(), box = { has: null }, r = send(S, have, box); ok(box.miss && !r.d.view, 'parts left out for a page that has nothing: nothing of it is used'); }
+  // the players who are up: after a bid only the one bid on goes over the line, and the whole list again when that can't work
+  { const n = 12, S = A.create({ id: 'x', settings: { nomMode: 'tokens' }, teams: ['A', 'B', 'C', 'D', 'E'].map((t) => ({ t, name: 'Team ' + t, budget: 9000, spots: 9 })), pool: Array.from({ length: n + 2 }, (_, i) => ({ id: 'p' + i, n: 'Player ' + i, v: 200 })) }, T0);
+    let t = T0 + 1000, raw = null; const act = (by, a) => must(go(S, (t += 1000), by === 'cm' ? null : by, a, by === 'cm'), 'parts, players up: ' + a.type), one = (box, have, edit) => send(S, have, box, (d) => { raw = JSON.parse(J(d)); if (edit) edit(d); });
+    act('cm', { type: 'cm.start' }); for (let i = 0; i < n; i++) act('ABCDE'[i % 5], { type: 'nominate', pid: 'p' + i, amt: 100 });
+    const box = { has: null }; let a = one(box, none); ok(Array.isArray(raw.view.lots) && raw.view.lots.length === n, 'parts, players up: the whole list first');
+    act('B', { type: 'bid', lot: S.lots[0].id, amt: 150 }); a = one(box, a.have); ok(raw.view.lots.ch.length === 1 && raw.view.lots.ch[0].bid === 150 && J(a.d.view) === wholeOf(S), 'parts, players up: after a bid the one bid on, put together the same', raw.view.lots);
+    { const d = A.fromServer(J(raw), box); ok(!box.miss && J(d.view) === wholeOf(S), 'parts, players up: the same message a second time changes nothing'); }
+    act('C', { type: 'nominate', pid: 'p' + n, amt: 100 }); a = one(box, a.have); ok(raw.view.lots.ch.length === 1 && raw.view.lots.ids.length === n + 1 && J(a.d.view) === wholeOf(S), 'parts, players up: a new one, with the order');
+    { const old = box.has, h = a.have; act('A', { type: 'bid', lot: S.lots[2].id, amt: 170 });
+      for (const [what, edit] of [['a change missing', (d) => { d.view.lots.ch.pop(); }], ['another price', (d) => { d.view.lots.ch[0].bid = 160; }], ['another order', (d) => { d.view.lots.ids = S.lots.map((l) => l.id).reverse(); }], ['a player nobody knows', (d) => { d.view.lots.ids = S.lots.map((l) => l.id).concat('L99'); }], ['made from another list', (d) => { d.left.lots = 'x.y.z'; }], ['no list at all', (d) => { d.view.lots = null; }]]) {
+        const bx = { has: old }, r = one(bx, h, edit); ok(bx.miss === true && !r.d.view, 'parts, players up, ' + what + ': nothing of it is used'); }
+      a = one(box, h); ok(J(a.d.view) === wholeOf(S), 'parts, players up: and the right one is'); }
+    { const h = Object.assign({}, a.have, { lots: 'never.sent.it' }), r = one(box, h); ok(Array.isArray(raw.view.lots) && J(r.d.view) === wholeOf(S), 'parts, players up: from a list the server no longer has, the whole one'); }
+    for (const l of S.lots.slice(0, 9)) act(l.by === 'A' ? 'B' : 'A', { type: 'bid', lot: l.id, amt: 200 }); a = one(box, a.have); ok(Array.isArray(raw.view.lots) && J(a.d.view) === wholeOf(S), 'parts, players up: most of them changed, the whole list'); }
   // a page from before (it says nothing), a server from before (it names nothing), and junk
   ok(A.haveOf(undefined) === null && A.haveOf('') === null && A.haveOf({}) === null && A.haveOf('caps:' + 'x'.repeat(400)) === null, 'a page that doesn\'t say what it has');
-  eq(A.haveOf('caps:a.b,calls:,lots:1,__proto__:1,constructor:2,,:x'), { caps: 'a.b', calls: '' }, 'only the parts this server knows'); eq(A.haveTxt(null), 'calls:,done:,caps:', 'a page with nothing yet');
+  eq(A.haveOf('caps:a.b,calls:,lotz:1,__proto__:1,constructor:2,,:x'), { caps: 'a.b', calls: '' }, 'only the parts this server knows'); eq(A.haveTxt(null), 'lots:,settings:,calls:,done:,caps:', 'a page with nothing yet');
   { const box = { has: null }, d = A.fromServer(J({ view: A.view(S, 'A') }), box); ok(J(d.view) === wholeOf(S) && !box.miss && box.has === null, 'a server from before: its answer as it is'); }
   { const v = A.view(S, 'A'), x = A.leave(v, A.haveOf('caps:')); ok(!Object.keys(x.left).length && Object.keys(x.have).join() === 'caps', 'a page that knows only cap sheets is left without nothing else'); const w = A.view(S, 'A'); eq(Object.keys(A.leave(w, x.have).left), ['caps'], '... and then without those'); ok(w.calls.length === 1 && Array.isArray(w.done), '... the rest is there'); }
   ok(A.partHash('ab') !== A.partHash('ba') && A.partHash('') !== A.partHash(' ') && A.partHash('é') === A.partHash('é'), 'hashes tell texts apart');
