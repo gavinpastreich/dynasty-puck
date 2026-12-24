@@ -6,7 +6,7 @@
    to which devices (only signed-in ones of that team; a push service's "gone" forgets one), the team's choices, the
    email code, batched emails that leave out what's no longer true, and what survives a restart; a team's ★ list; what a
    lost password or a new auction clears; a disk that can't be written and a file that can't be read. First, on a clock the test
-   moves: "about an hour left" and quiet hours.
+   moves: "about an hour left", quiet hours and the commissioner's reminder about unused nominations.
    Usage: node tools/test/check_auction_alerts.js [--clock]   (--clock: only that first part, 6 seconds) */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
@@ -131,10 +131,26 @@ async function quietHours() {
   c.seen(); act('T7', { type: 'bid', lot: c.lot('p3').id, amt: 110 }); n = await c.news('ROO'); ok(n.length === 1 && /^⚠️ Outbid on Player 3/.test(n[0]), '... and later alerts go straight away: ' + n.join(' | '));
   await c.end();
 }
+// a nomination a team has and hasn't used: since when, and the commissioner's reminder (only in an auction set to have it)
+async function unused() {
+  const c = onClock('unused', { openSecs: 24 * 3600, extSecs: 3600, nomPerTeam: 2 }), H = 36e5, act = c.act, hrs = (t) => { const w = c.Z.free()[t]; return w ? Math.round((c.now() - w.at) / H * 10) / 10 : null; }; let n, r;
+  for (const t of ['ROO', 'SPG', 'T7', 'T8']) await c.phone(t);
+  ok(!Object.keys(c.Z.free()).length, 'before the start no team has one'); act(null, { type: 'cm.start' }); c.Z.track(); await c.settle(); c.seen();
+  await c.go(5 * H); act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); act('SPG', { type: 'nominate', pid: 'p2', amt: 100 }); act('SPG', { type: 'nominate', pid: 'p3', amt: 100 }); c.Z.track(); await c.go(3 * H);
+  ok(hrs('T7') === 8 && hrs('ROO') === 3 && hrs('SPG') === null && c.Z.free().ROO.n === 1, 'since the start, since the last player it put up, and none for a team with both out: ' + [hrs('T7'), hrs('ROO'), hrs('SPG')]);
+  act(null, { type: 'cm.pause', why: 'dinner' }); c.Z.track(); await c.go(2 * H); act(null, { type: 'cm.resume' }); c.Z.track(); ok(hrs('T7') === 8 && hrs('ROO') === 3, 'a pause doesn\'t count: ' + [hrs('T7'), hrs('ROO')]);
+  c.restart(); ok(hrs('T7') === 8 && hrs('ROO') === 3, 'nor does a restart start it over'); await c.settle(); c.seen();
+  r = c.Z.remind(); await c.go(14 * H); n = await c.news(); ok(r.code === 409 && /no reminders/.test(r.err) && !n.some((x) => /reminder/.test(x)) && !('nag' in JSON.parse(JSON.stringify(c.Z.view({ t: 'ROO', sid: 'ROO' }).names))), 'off (as it is unless the commissioner turns it on): refused, nothing is sent, and no choice for it under Alerts: ' + r.err);
+  act(null, { type: 'cm.settings', patch: { remind: true }, force: true }); await c.go(H); n = await c.news(); ok(!n.some((x) => /reminder/.test(x)) && /commissioner/.test(c.Z.view({ t: 'ROO', sid: 'ROO' }).names.nag), 'on: still nothing by itself');
+  await c.post('T8', { kinds: { nag: false } }); act('T7', { type: 'nominate', pid: 'p5', amt: 100 }); c.Z.track(); await c.settle(); c.seen(); r = c.Z.remind(); n = await c.news();
+  ok(r.teams && r.teams.includes('ROO') && r.teams.includes('T8') && !r.teams.includes('T7') && n.length === 1 && /^ROO: 🎯 A reminder from the commissioner: you can put a player up \(1 nomination, free for 18 h\)$/.test(n[0]), 'the button: one alert to each team free for an hour or more; not to one that put somebody up just now, or switched it off: ' + n.join(' | '));
+  r = c.Z.remind(); await c.go(2 * H); const r2 = c.Z.remind(); n = await c.news(); ok(r.code === 409 && r2.teams.join() === 'T7' && !n.some((x) => /^ROO: .*reminder/.test(x)), 'again within 12 hours: only a team not reminded yet: ' + (r2.teams || r2.err));
+  await c.end();
+}
 
 (async function main() {
   await PS.listen(); await MS.listen();
-  await hourLeft(); await quietHours(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
+  await hourLeft(); await quietHours(); await unused(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
   await start();
   ok(/notifications on \(sender mailto:auction@example\.test\), email on \(from auction@example\.test\), room at https:\/\/site\.example\/dp\//.test(out), 'the start-up says alerts are on, the sender, and where the room is: ' + (out.match(/Alerts with[^\n]*/) || [''])[0]);
   for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
@@ -230,6 +246,11 @@ async function quietHours() {
   ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
   v = await al(tok.TommyG10, { want: { p7: false } });
   ok(v.want.join() === 'p6', 'a player taken off the list');
+  // ---- players up that a team hides from its list: kept with the list, its own alone, and its alerts go on
+  v = await al(tok.TommyG10, { hide: { p6: true, p9: true, nobody: true, p8: 'yes' } }); const hid0 = v.hide;
+  ok(v.status === 200 && Object.keys(v.hide).join() === 'p6,p9' && Math.abs(v.hide.p6 - Date.now()) < 5000 && v.want.join() === 'p6', 'a team hides players (since when; not one outside the pool), and its list stays: ' + JSON.stringify(v.hide));
+  v = await al(tok.TommyG10, { hide: { p9: false } }); ok(Object.keys(v.hide).join() === 'p6' && v.hide.p6 === hid0.p6 && v.wn > 0, '... one shown again');
+  ok(!Object.keys((await al(tok.ROO)).hide).length && !/hide/.test(JSON.stringify(await call('GET', '/api/devices', cm))), '... which no other team and no commissioner gets');
   // ---- the team's choices: Tommy turns off wins
   v = await al(tok.TommyG10, { kinds: { won: false, bogus: true } });
   ok(v.status === 200 && v.kinds.won === false && v.kinds.bids === true && !('bogus' in v.kinds), 'a team turns one kind off (unknown kinds ignored)');

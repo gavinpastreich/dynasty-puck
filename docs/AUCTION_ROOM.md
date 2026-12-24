@@ -29,6 +29,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
+   - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
+     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours brings
+     him back. It hides him from the list only: alerts you turned on still come.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
@@ -37,6 +40,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
      A bid far over the estimate or the going price asks first, so a slip like `55` for `5.5` doesn't go through.
    - A quick **Bid** tap is held back for a moment when the price or the player under your thumb has just changed: look, and tap again.
+   - **Always ask before a bid** (under the bell, off until you switch it on, for that device) puts one question before every bid: the price, the player and the years.
+     Setting a max doesn't ask.
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
@@ -47,7 +52,8 @@ The quick guide has what they need. This is how each thing works, for when someb
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when a player
    you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
-   or ends, and when the commissioner sets a time for the last players.
+   or ends, and when the commissioner sets a time for the last players. If the auction is set to have it, also when the commissioner reminds teams of a
+   nomination they haven't used.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -173,6 +179,11 @@ is sold, to his nominator or his winner; when they go to the winner and the boar
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; which player a team bids on when it's outbid with money for only one of its two maxes ("The fine print"); the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
+
+**Nominations nobody uses.** In a slow auction (clocks of two hours or more, nominations rather than turns) the Commissioner page has a closed line,
+**Nominations not used**, with how long each team has had one free. Only you see it. **Remind teams that haven't used a nomination** (under Nominations, off unless
+you switch it on) adds a button there: each team with one free for an hour or more gets one alert, at most every 12 hours. Nothing goes out by itself,
+and each team can switch these off under 🔔 Alerts. With the setting on, a team also sees its own time under Nominate.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
 Commissioner page. Nothing is refused:
@@ -551,7 +562,7 @@ What it keeps (`alerts.json`, readable only by the server): the signing keys; ea
 (the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
 computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
 runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices, its quiet hours
+itself is kept only as a keyed hash, for a day); each team's ★ list and the players it hides (up to 200 each); and each team's choices, its quiet hours
 included, with the notifications waiting for them to end.
 
 What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
@@ -745,7 +756,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 - **Setup key**: the server prints it at its first start. It sets the auction up, and again to start over (signed in as the commissioner; type START OVER).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
-- **What stays private**: a max bid, a queue, the ★ list, alert choices and quiet hours. When one changes, only that team's own devices
+- **What stays private**: a max bid, a queue, the ★ list, the players a team hides, alert choices and quiet hours. When one changes, only that team's own devices
   hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
   the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
   commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it
