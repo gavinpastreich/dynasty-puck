@@ -24,6 +24,11 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
   });
   if (k === 'weekly' && fs.existsSync(path.join(ROOT, 'tools/out/digest.txt'))) { read(at + ' email', fs.readFileSync(path.join(ROOT, 'tools/out/digest.txt'), 'utf8').replace(/https?:\S+/g, '')); read(at + ' email (html)', fs.readFileSync(path.join(ROOT, 'tools/out/digest.html'), 'utf8').replace(/<[^>]+>/g, ' ')); }
 }
+// the lock message names the players who have to leave Active + Bench for the ones it brings in (it said only "Start: Tippett (IR)")
+{ const r = run('lock'), M = r.stdout.split('[dry] ').slice(1), wi = E.lockWeek(); let n = 0;
+  if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' | ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
+    ok(c.room ? /Making room/.test(m) && c.room.moves.every((x) => m.split('Making room')[1].includes(x.p.n)) : !/Making room/.test(m), t + ': the lock message says who has to go'); });
+  console.log('     lock messages with somebody who has to go: ' + n); }
 // what the last morning message was built from has been told; everything else since is new, a day without a run included
 const built = DP.meta.built.slice(0, 10), noon = built + 'T12:00:00Z', back = (k) => new Date(Date.parse(noon) - k * 864e5).toISOString().slice(0, 10);
 for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path.join(ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
