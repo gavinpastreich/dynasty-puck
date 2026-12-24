@@ -1,0 +1,14 @@
+{
+ "problems": {
+  "checks:check_pbpcor": {
+   "runs": 1,
+   "say": "check_pbpcor.py: StopIteration",
+   "since": "2026-12-24T11:52Z"
+  },
+  "checks:check_season": {
+   "runs": 1,
+   "say": "check_season.js: FAIL BULLIES: every start has a sit | FAIL calendar BULLIES: the projected starters",
+   "since": "2026-12-24T11:52Z"
+  }
+ }
+}
