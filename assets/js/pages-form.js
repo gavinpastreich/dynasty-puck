@@ -96,18 +96,21 @@
         return '<span class="small muted">' + f.gp + '\u00a0GP · ' + L[2] + 'G\u00a0' + L[3] + 'A · ' + L[5] + '\u00a0SOG · ' + L[7] + '\u00a0Hit · ' + L[8] + '\u00a0Blk</span>';
       };
       var score = function (r) { return k === 'G' ? r.f.gsax : r.f.extra; };
-      var right = function (r) { return k === 'G' ? '<b class="' + (r.f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : (r.f.pct === null ? '<b>new</b><br><span class="small muted">no projection</span>' : '<b class="' + (r.f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.pct * 100, 0) + '%</b><br><span class="small muted">vs projection</span>'); };
-      var li = function (r, i) { return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd">' + line(r) + (r.p.gm && r.p.gm !== me ? ' · ' + U.teamLabel(r.p.gm) : '') + '</div></div><span class="num fmr">' + right(r) + '</span></li>'; };
-      var card = function (title, hint, list, wide) { return '<div class="card' + (wide ? ' span2' : '') + '"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (list.length ? '<ul class="list-plain fmlist' + (wide ? ' two' : '') + '">' + list.map(li).join('') + '</ul>' + ui.xmore(list.length, 5) : '<p class="small muted">Nobody yet.</p>') + '</div>'; };
+      var right = function (r) { return k === 'G' ? '<b class="' + (r.f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : '<b class="' + (r.f.extra > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.extra * 10, 1) + '</b><br><span class="small muted">' + (r.f.pct === null ? 'no projection' : U.sgn(r.f.pct * 100, 0) + '% vs projection') + '</span>'; };   // the number the lists go by first: +99%, +22%, +84% read like no order at all
+      var li = function (n) { return function (r, i) { return '<li class="' + ui.xm(i, n) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd">' + line(r) + (r.p.gm && r.p.gm !== me ? ' · ' + U.teamLabel(r.p.gm) : '') + '</div></div><span class="num fmr">' + right(r) + '</span></li>'; }; };
+      var card = function (title, hint, list, n) { n = n || 5; return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (list.length ? '<ul class="list-plain fmlist">' + list.map(li(n)).join('') + '</ul>' + ui.xmore(list.length, n) : '<p class="small muted">Nobody yet.</p>') + '</div>'; };
       var meaningful = function (r) { return k === 'G' || r.f.vP >= 0.05; };
       var hot = rows.filter(function (r) { return score(r) > 0; }).sort(function (a, b) { return score(b) - score(a); });
       var cold = rows.filter(function (r) { return score(r) < 0 && meaningful(r) && r.f.gp >= (k === 'G' ? MIN_G : 4); }).sort(function (a, b) { return score(a) - score(b); });
+      // (the "Form" of the table below)
+      var FORM = 'By value above his own projection: a star\'s +20% can be worth more than a fourth-liner\'s +80%.';
       h += '<div class="grid g2">';
       if (me) {   // your own first: it stood under the two league lists, three screens down on a phone
         var mine = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return score(b) - score(a); });
-        h += card(U.teamBadge(me) + ' Your roster', 'Everyone on ' + esc(U.teamName(me)) + ' with ' + (k === 'G' ? MIN_G : MIN_S) + '+ games in the window, hottest first.', mine, true);
+        h += card(U.teamBadge(me) + ' Your hottest', 'With ' + (k === 'G' ? MIN_G : MIN_S) + '+ games.' + (k === 'S' ? ' ' + FORM : ''), mine.filter(function (r) { return score(r) > 0; }), 3) +
+          card(U.teamBadge(me) + ' Your coldest', 'Coldest first. Who to sit goes by the projections, not by two weeks: <a href="#/team?at=tj-slots">your best lineup</a>.', mine.filter(function (r) { return score(r) <= 0; }).reverse(), 3);
       }
-      h += card('Hottest', k === 'G' ? 'Goals saved above what his projected save % would allow on the shots he faced.' : 'Most category value above his own projection over the stretch (rate gap × games).', hot.slice(0, 10));
+      h += card('Hottest', k === 'G' ? 'Goals saved above what his projected save % would allow on the shots he faced.' : me ? 'Everyone in the NHL, by the same number.' : FORM, hot.slice(0, 10));
       h += card('Coldest', k === 'G' ? 'Goals allowed above his projected save %.' : 'Furthest below his projection, among regulars (4+ games).', cold.slice(0, 10));
       // everybody, closed: the lists above answer the question (drawn when it is opened, or by a link to a view of the table)
       h += '</div><div id="fm-st"></div><details class="u-mt card flush fold" id="fm-all"' + (/(^|~~)fm-t~/.test(q.tv || '') ? ' open' : '') + '><summary><h2>Everyone <span class="small muted">' + rows.length + ' ' + (k === 'G' ? 'goalies' : 'skaters') + ', to search, filter and sort</span></h2></summary><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" class="u-pad u-padb"></div></details>';

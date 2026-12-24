@@ -33,6 +33,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // help in a category: weakest first, by the ranks the Team Hub uses; the gain on the card is the Trade Machine's own
   const O = await page.$$eval('#ds-want optgroup option', (l) => l.map((x) => [x.value, x.textContent])), rk = await page.evaluate(() => DP.E.CATS.map((c, i) => [c.k, c.name.replace(/ \(.*?\)/, ''), DP.teamSummary().CGN.rank[i], c.l]));
   ok(O.length === 15 && O.every((o, i) => { const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], num = +/\((\d+)/.exec(o[1])[1]; return c && num === c[2] && o[1].indexOf(c[1] + ' (') === 0 && (!i || num <= +/\((\d+)/.exec(O[i - 1][1])[1]); }), 'Looking for: all 15 categories, the weakest first', O.slice(0, 4));
+  const RS = await page.evaluate(() => { const r = DP.E.catStrength('proj').rank; return DP.E.teams.filter((t) => DP.teamSummary()[t].rank.join() !== r[t].join()); }); ok(!RS.length, 'and they are Category Insights\' ranks for the rest of the season', RS);
+  await page.selectOption('#ds-want', 'cat:' + rk[13][0]); await K.settle(page, 8000); const W = await page.evaluate(() => { const E = DP.E, b = document.querySelector('#ds-cat'), n = [...b.querySelectorAll('b')].map((x) => parseInt(x.textContent, 10)); return { n, want: [E.catStrength('proj').rank.CGN[13]].concat(E.history().nReg ? [E.history().rankT.CGN[13]] : []), a: b.querySelector('a').getAttribute('href') }; });
+  ok(W.n.join() === W.want.join() && /^#\/cats\?/.test(W.a) && /cat=13/.test(W.a) && /v=proj/.test(W.a) && /view=drill/.test(W.a), 'a category picked: where you stand in it, projected and so far, and who has it', W);
   let hit = null, none = null;
   for (const o of O) {
     if (hit && none) break;

@@ -153,23 +153,28 @@
     (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });   // picks; a player not on offer is one tagged Untouchable (notes.js)
     var no = function (a) { return !!keep[a.k] || (a.kind === 'player' && DP.notes.off(a.p)); };
     var alive = function () { return document.body.contains(box); };
-    // help in one category, my weakest first, by the ranks the Team Hub's weaknesses go by (not the ones I'm giving up)
-    var rank = DP.teamSummary()[me].rank, cats = E.nextOnly() ? '' : '<optgroup label="Help in a category (where you rank)">' + E.CATS.map(function (c, i) { return i; }).filter(function (i) { return punt.indexOf(E.CATS[i].k) < 0; }).sort(function (a, b) { return rank[b] - rank[a]; })
+    // help in one category, my weakest first, by the ranks the Team Hub's weaknesses and Category Insights' "Rest of season" go by (not the ones I'm giving up)
+    var rank = DP.teamSummary()[me].rank, cats = E.nextOnly() ? '' : '<optgroup label="Help in a category (your rank, rest of the season)">' + E.CATS.map(function (c, i) { return i; }).filter(function (i) { return punt.indexOf(E.CATS[i].k) < 0; }).sort(function (a, b) { return rank[b] - rank[a]; })
       .map(function (i) { return '<option value="cat:' + E.CATS[i].k + '">' + esc(catName(E.CATS[i])) + ' (' + U.ord(rank[i]) + ')</option>'; }).join('') + '</optgroup>';
     box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by market value, fit both caps and help <b>both</b> teams for their own situation. Your team: ' + DP.tierBadge(me, 1) + '.</p>' +
       '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + cats + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
-      '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
+      '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><p class="small" id="ds-cat" hidden></p><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
     if (first) { U.qs('#ds-want', box).value = first; want = U.qs('#ds-want', box).value; if (!want) U.qs('#ds-want', box).value = ''; }   // (one that isn't in the list: anything)
     var out = U.qs('#ds-out', box), kn = function () { var n = S.mine.filter(no).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
+    // a category: where I stand in it, on both counts (this list and Category Insights each showed one of them: 11th here, 4th there), and who has it
+    var where = function () {
+      var c = catOf(want), b = U.qs('#ds-cat', box), H = E.history(); b.hidden = c < 0; if (c < 0) return;
+      b.innerHTML = 'You are projected <b>' + U.ord(rank[c]) + '</b> in ' + esc(catName(E.CATS[c])) + ' over the rest of the season' + (H.nReg ? ', and are <b>' + U.ord(H.rankT[me][c]) + '</b> so far' : '') + '. <a href="' + U.hash('cats', null, { v: 'proj', cat: c, view: 'drill' }) + '">Who has some to spare →</a>';
+    };
     var draw = function () {
-      if (!S || !alive()) return;
+      where(); if (!S || !alive()) return;
       var skip = {}, nNo = 0; S.mine.forEach(function (a) { if (no(a)) skip[a.k] = 1; }); Object.keys(S.by).forEach(function (t) { S.by[t].th.forEach(function (a) { if (no(a)) { skip[a.k] = 1; nNo++; } }); });
       if (!S.ready) out.innerHTML = '<p class="muted small">Checking the fair deals for both teams and both caps…</p>';
       var id = ++run; DP.dealPick(S, { keep: skip, want: want, aim: aim, n: 8 }, function (D) { show(D, id, Object.keys(skip).length, nNo ? '<p>' + DP.notes.leftOut(nNo, '"not interested" player') + '</p>' : ''); }, function () { return alive() && id === run; });
     };
     var show = function (D, id, nSkip, left) {
       var sim = {}, cat = catOf(want), C = E.CATS[cat];
-      if (!D.length && C) { out.innerHTML = '<div class="callout">No deal of this size that is fair, fits both caps and helps both teams adds much in your category this season: ' + esc(catName(C)) + '. <a href="' + U.hash('cats', null, { cat: cat, view: 'drill' }) + '">Category Insights</a> has the teams that are strong in it and the players who move it.</div>' + left; return; }
+      if (!D.length && C) { out.innerHTML = '<div class="callout">No deal of this size that is fair, fits both caps and helps both teams adds much in your category this season: ' + esc(catName(C)) + '. <a href="' + U.hash('cats', null, { v: 'proj', cat: cat, view: 'drill' }) + '">Category Insights</a> has the teams that are strong in it and the players who move it.</div>' + left; return; }
       if (!D.length) { out.innerHTML = '<div class="callout">No deal of this size is fair, fits both caps and helps both teams' + (want || aim || nSkip ? ' with these choices. Widen them, or' : '. You can still') + ' build a bigger one in the <a href="#/trade">Trade Machine</a>.</div>' + left; return; }
       out.innerHTML = left + '<div class="deals">' + D.map(function (d, i) {
         var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });

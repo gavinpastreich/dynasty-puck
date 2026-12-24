@@ -4692,7 +4692,12 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
 - **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
 - **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
   its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
-- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it). The pair's card says which season its meetings start
+  with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
+- **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
+- **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
+  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)
 
