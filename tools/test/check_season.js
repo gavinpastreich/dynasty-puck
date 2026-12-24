@@ -2255,7 +2255,7 @@ if (!DP.liveRound()) {
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
   DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
     const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
-    const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
+    const m = /^Edges: Us(?: in ([^;]+)|: none); Them(?: in ([^;.]+)|: none)\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
     const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
     ok(sw.length === 3 && !us.concat(them).some((c) => sw.includes(c)) && us.every((c) => pr[L.indexOf(c)].w > pr[L.indexOf(c)].l) && them.every((c) => pr[L.indexOf(c)].l > pr[L.indexOf(c)].w), `preview week ${g[0]}, ${g[1]}-${g[2]}: an edge is no swing category`, s);
   });
@@ -2292,8 +2292,12 @@ if (!DP.liveRound()) {
   // player page: the injury list's two shares only when they differ to the eye, and one game is a game
   const wi = E.lockWeek(); if (wi !== null) E.P.filter((p) => p.inj && p.r).forEach((p) => {
     const iw = E.injWeek(p, wi), s = tx(DP.injWeekLine(p)); if (!iw) { ok(!s, `${p.n}: no week line without a listing for the week`); return; }
+    // the same on the badge and beside the games of the week
+    const twice = (h) => { const m = /played about (\d+\.\d) of[^"]*?(\d+\.\d) when their manager/.exec(h); return (m && m[1] === m[2]) || /\b1 games/.test(h); };
+    ok(!twice(DP.ui.injBadge(p)) && !(DP.avTag && twice(DP.avTag(p, wi))), `${p.n}: the badge says no number twice`, DP.ui.injBadge(p));
     const v = s.match(/about (\d+\.\d)/g) || []; ok(new Set(v).size === v.length && v.length >= 1 && !/\(1 games\)|\([^1]\d* game\)/.test(s), `${p.n}: ${s}`);
   });
+  ok(!/etters by rank: .*letters by rank|etters by rank: '/i.test(src('assets/js/pages-grades.js')), 'report cards: how the letters are given, said once');
   // Trade Deadline: "weakest" are three at most, and only categories in the league's bottom half
   const TS = DP.teamSummary(); E.teams.forEach((t) => { const w = DP.weakCats(TS[t], 3); ok(w.length <= 3 && w.every((c) => TS[t].rank[c] > E.teams.length / 2), `${t}: weakest categories ${w.map((c) => E.CATS[c].l + ' ' + TS[t].rank[c])}`); });
   ok(/three at most, only those in the bottom half of/.test(src('assets/js/pages-deadline.js')) && !/its three weakest/.test(src('assets/js/pages-deadline.js')), 'Trade Deadline says so');
