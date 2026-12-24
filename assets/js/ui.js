@@ -392,7 +392,7 @@
     var sv = T ? TS.start(T, old) : null;   // a saved view just picked, or one that came in the address
     if (T && T.view) o.cols = TS.cols(all, stick + 1, T.c);
     if (sv) setState(sv);
-    if (old) { if (!hold) { st.sort = old.sort; st.desc = old.desc; } st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
+    if (old) { if (!hold) { st.sort = old.sort; st.desc = old.desc; } st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && !(old.d && old.f[i] === old.d[i]) && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }   // (old.d: a filter left as it opened opens anew: Prospects kept the other team's rows after a switch of teams)
     var id = 't' + Math.random().toString(36).slice(2, 8);
     // phones: the search box and one Filters button on a line, the choices behind it, the ones in use as chips to tap off (app.css .tf)
     var tools = '', FL = (o.filters || []).length;
@@ -492,7 +492,7 @@
       var bar = U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
-      ui._tstate[tkey] = hold || { sig: sig, def: def, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
+      ui._tstate[tkey] = hold || { sig: sig, def: def, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), d: DEF.f, shown: st.shown };
       if (pg) pg[el.id] = ui._tstate[tkey];
       if (T) { if (T.view && !hold) Object.assign(ui._tstate[tkey], { view: T.view, vw: T.vw, vc: T.c }); TS.sync(T); }
       if (o.onRender) o.onRender(rows);
