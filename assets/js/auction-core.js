@@ -465,13 +465,15 @@
     }
     return out;
   };
-  // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left
+  // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left.
+  // low: how far the players it leads are under the minimum bid (a hometown player at $1.0M costs $0.9M). Outbid on one, his spot
+  // needs the whole minimum again, so with 'reserve' that much is kept too until he's won
   A.room = function (S, t, skipLot) {
-    var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0;
+    var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0, low = 0;
     if (!tm) return null;
     S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void) { won++; paid += d.pay; } });
-    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { leads++; lead += A.payFor(S, t, l.pid, l.bid); } });
-    return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads };
+    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; low += Math.max(0, S.settings.minBid - p); } });
+    return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads, low: low };
   };
   // the most team t can bid on player pid right now (bid terms): money left, less the minimum bid for every other open
   // spot, with the player's own lot freed if t leads it; a hometown-discount team can bid up to what it can pay
@@ -482,7 +484,7 @@
     var set = S.settings, lot = openLotOfPid(S, pid), r = A.room(S, t, lot && lot.by === t ? lot : null), u = set.unit || 1;
     if (!r) return { cap: 0, why: 'team' };
     if (r.spotsLeft < 1) return { cap: 0, why: 'spots' };
-    var room = r.money - (set.reserve ? (r.spotsLeft - 1) * set.minBid : 0);
+    var room = r.money - (set.reserve ? (r.spotsLeft - 1) * set.minBid + r.low : 0);
     if (room <= 0) return { cap: 0, why: 'money' };
     var b = room;
     if (pid && A.htdTeam(S, pid) === t && set.htdPct) {
@@ -936,6 +938,9 @@
     return '';
   }
   function unitWhy(set) { return 'Bids are in whole steps of ' + A.fmtM(set.unit) + ' (e.g. ' + A.fmtM(set.minBid + set.unit) + ')'; }
+  // the money kept while a team leads its own hometown player for less than the minimum bid (who: 'it' or 'you')
+  function lowTxt(low, who) { return A.fmtM(low) + ' in case ' + (who === 'you' ? 'you\'re' : 'it\'s') + ' outbid on a hometown player ' + who + ' lead' + (who === 'you' ? '' : 's') + ' for less than the minimum bid'; }
+  A.lowTxt = lowTxt;
   function capWhy(S, t, ci, pid) {
     var r = A.room(S, t);
     if (!r) return '';
@@ -946,7 +951,9 @@
     }
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
     if (r.money < 0) return ' (it is ' + A.fmtM(-r.money) + ' over its cap already)';
-    return S.settings.reserve && r.spotsLeft > 1 ? ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + A.fmtM(S.settings.minBid) + ' for each of its ' + (r.spotsLeft - 1) + ' other open spot' + (r.spotsLeft === 2 ? '' : 's') + ')' : ' (its money left is ' + A.fmtM(r.money) + ')';
+    var o = S.lots.filter(function (l) { return l.pid === pid && l.by === t; })[0], low = o ? A.room(S, t, o).low : r.low, k = r.spotsLeft - 1;
+    if (!S.settings.reserve || (k < 1 && !low)) return ' (its money left is ' + A.fmtM(r.money) + ')';
+    return ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + ' for each of its ' + k + ' other open spot' + (k === 1 ? '' : 's') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
   }
   // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
   // bidding up to the old one); with none typed, the one it had stays
@@ -1257,7 +1264,7 @@
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
         // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
-        var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money < back.spotsLeft * set.minBid;
+        var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money - back.low < back.spotsLeft * set.minBid;
         // (one who leads him now as well only pays less by it)
         if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;

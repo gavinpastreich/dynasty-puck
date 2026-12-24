@@ -1635,7 +1635,7 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     for (let i = 4; i <= 6; i++) if (rnd() < 0.6) go(S, T0 + i, pick(T), { type: 'nominate', pid: 'p' + i, amt: amt() });
     T.forEach((t) => ['p4', 'p5', 'p7', 'p8'].forEach((pid) => {
       const x = A.team(S, t), won = S.done.filter((d) => d.by === t), lead = S.lots.filter((l) => l.by === t && l.pid !== pid), spots = x.spots - won.length - lead.length;
-      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid : 0);
+      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid + lead.reduce((q, l) => q + Math.max(0, set.minBid - pays(t, l.pid, l.bid)), 0) : 0);
       const later = (b) => set.futureCap !== 'block' || C.every((c, y) => !y || y >= term(b) || c + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0) >= pays(t, pid, b));
       let most = 0; if (spots > 0) for (let b = unit; b <= 2600; b += unit) if (pays(t, pid, b) <= money && (!set.maxBid || b <= set.maxBid) && later(b)) most = b;
       const g = A.capInfo(S, t, pid), w = spots < 1 ? 'spots' : g.why; n++; why[g.why] = (why[g.why] || 0) + 1;
@@ -1728,6 +1728,12 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     if (o === 'same') { must(go(S, T0 + 6, 'C', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 900 }), w + 'C bids 9.0, more than A has'); eq(['p1', 'p2'].map((p) => [lotFor(S, p).by, lotFor(S, p).bid]), [['A', 310], ['C', 900]], w + 'then the money is free for p1'); }
   });
   no(cm(T0 + 7, { type: 'cm.settings', patch: { outbid: 'both' } }), 'outbid: only the two', /same player first/);
+  // a hometown player led at the minimum costs less than the minimum: the rest is kept while somebody can still outbid the team on him, and
+  // free once he's won (found by the mock auctions: a team spent it, was outbid, and couldn't fill its last spot)
+  S = mk({ htd: { 1: 'A' }, settings: { openSecs: 1800, extSecs: 60, nomPerTeam: 3 } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'kept: start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 400, spots: 4 }), 'kept: A has 4.0 for four'); eq([A.capFor(S, 'A', 'p1'), A.capFor(S, 'A', 'p2')], [111, 100], 'kept: before he is up');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'kept: A leads p1 for 0.9'); eq([A.room(S, 'A').money, A.room(S, 'A').low, A.capFor(S, 'A', 'p2')], [310, 10, 100], 'kept: the 0.1 isn\'t for others'); no(go(S, T0 + 2, 'A', { type: 'nominate', pid: 'p2', amt: 110 }), 'kept: refused', /keeps \$1\.0M for each of its 2 other open spots and \$0\.1M in case it's outbid on a hometown player/);
+  must(go(S, T0 + 3, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'kept: p2 at the minimum'); must(go(S, T0 + 4, 'B', { type: 'bid', lot: 'L1', amt: 150 }), 'kept: B outbids A on p1'); eq([A.room(S, 'A').money, A.room(S, 'A').spotsLeft], [300, 3], 'kept: enough for every spot'); must(cm(T0 + 5, { type: 'cm.undo', lot: 'L1' }), 'kept: undone');
+  A.tick(S, T0 + 1801e3); eq([A.sale(S, 'p1').pay, A.room(S, 'A').low, A.capFor(S, 'A', 'p3')], [90, 0, 110], 'kept: won, the 0.1 is free');
   // two nominations owed (fewer per team while three players were up): the next two sales give none back, the third does
   S = mk({ settings: { nomPerTeam: 3, openSecs: 1800, tokenTo: 'nominator' } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'owed: start'); ['p1', 'p2', 'p3'].forEach((p, i) => must(go(S, T0 + 1 + i, 'A', { type: 'nominate', pid: p, amt: 100 }), 'owed: ' + p)); must(cm(T0 + 5, { type: 'cm.settings', patch: { nomPerTeam: 1 } }), 'owed: one per team now');
   eq([S.tok.A, S.owe && S.owe.A, S.lots.map((l, i) => { cm(T0 + 10 + i, { type: 'cm.clock', lot: 'L' + (i + 1), secs: 60 * (i + 1) }); return 0; }).length], [0, 2, 3], 'owed: two'); eq([1, 2, 3].map((i) => { A.tick(S, T0 + i * 60e3 + 20); return S.tok.A; }), [0, 0, 1], 'owed: only the third sale gives one back');

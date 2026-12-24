@@ -214,7 +214,9 @@ class Referee:
         """t's open spots, what it can pay for one more (the minimum kept for each other spot), and the room in the later seasons that bind"""
         s, left = self.set, self.left(t, skip)
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
-        return left, self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
+        # (a hometown player t leads for less than the minimum bid: outbid on him, his spot needs the whole minimum again)
+        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip)
+        return left, self.money(t, skip) - (s['minBid'] * (left - 1) + back if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
     def fits(self, t, pid, bid, skip=None, books=None, rules=True):
         """may t bid this much on him? (skip: the player himself, when t leads him already; rules off: it only has to be able to pay)"""
