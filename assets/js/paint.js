@@ -43,7 +43,7 @@
   // the colors with a meaning: on all of these, and as a badge, on a tint of themselves (o.soft: also in a yellow box)
   function mean(o, t, from) {
     MEAN.forEach(function (v) {
-      var h = from[v], G = grounds(o), n = 0, x = lab(h), low = function () { return G.concat(G.slice(1).map(function (g) { return mix(h, g, o.soft ? 0.1 : 0.15); })).concat(o.soft ? [mix(h, mix(from.warn, o.card, 0.1), 0.1)] : []).some(function (g, i) { return contrast(h, g) < (i < G.length ? NEED : 4.5); }); };
+      var h = from[v], G = grounds(o), n = 0, x = lab(h), low = function () { return G.concat(G.slice(1).map(function (g) { return mix(h, g, o.soft ? 0.1 : 0.15); })).concat(o.soft ? [mix(h, mix(from.warn, o.card, 0.1), 0.1), mix(h, mix(from.warn, o.bg, 0.1), 0.1)] : []).some(function (g, i) { return contrast(h, g) < (i < G.length ? NEED : 4.5); }); };
       while (low() && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; h = unlab(x); } o[v] = h;
     });
     return o;
