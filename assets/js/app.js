@@ -727,7 +727,7 @@
     var fm = current === route ? focusMark(U.qs('#main')) : null;
     // a page change started from a link or button on the page (not the first load): the new page's heading gets focus,
     // so the keyboard and screen readers start at the new content instead of at the top of the document
-    var ae = document.activeElement, fromPage = current !== null && current !== route && ae && ae !== document.body && !U.qs('#modal-bg').contains(ae);
+    var ae = document.activeElement, fromPage = current !== null && current !== route && ae && (ae !== document.body || Date.now() - (U.acted || 0) < 2500) && !U.qs('#modal-bg').contains(ae);   // (acted: what was pressed can be gone by now, like the practice auction's Start)
     var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur; var btn = nav.btn;
     famTabs(route);

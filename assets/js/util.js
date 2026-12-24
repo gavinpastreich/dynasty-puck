@@ -400,7 +400,7 @@
     if (act.key) setTimeout(function () { var a = document.activeElement; if (undoing === run && (!a || a === document.body)) b.focus({ preventScroll: true }); }, 90);
   };
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('#toast'))) lastAct = { mark: DP.focusMark ? DP.focusMark(document.body) : null, key: !e.detail }; }, true);
+    document.addEventListener('click', function (e) { U.acted = Date.now(); if (!(e.target.closest && e.target.closest('#toast'))) lastAct = { mark: DP.focusMark ? DP.focusMark(document.body) : null, key: !e.detail }; }, true);
     document.addEventListener('keydown', function (e) {
       if (undoing && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^z$/i.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); undoing(); }
     });
