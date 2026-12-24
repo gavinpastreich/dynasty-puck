@@ -1886,6 +1886,17 @@
       return '<h3 class="aur-alh">When you\'re in another tab</h3>' + (window.Notification ? '<label class="aur-alk"><input type="checkbox" data-alp="1"' + (AU.notify() ? ' checked' : '') + '> Pop up a notification' + (st.v && st.v.ok && st.v.web.avail ? ' (not needed on a device with the ones above on)' : '') + '</label>'
         : '<p class="small muted">This browser can\'t show notifications. The room shows a message at the bottom of the screen, and a dot in the tab title.</p>');
     }
+    // quiet hours: half hours from a list (a phone's own time picker takes three more taps); the zone is the one they were set in
+    var here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* an old browser: the league's zone */ }
+    here = here || (AU.v && AU.v.settings.sleep || {}).tz || 'America/New_York';
+    function quietBit(q) {
+      if (!q) return '';
+      var sel = function (k, l) { var o = []; for (var m = 0; m < 1440; m += 30) o.push(m); if (o.indexOf(q[k]) < 0) o.push(q[k]); o.sort(function (a, b) { return a - b; });
+        return '<label>' + l + ' <select data-alq="' + k + '">' + o.map(function (m) { return '<option value="' + m + '"' + (m === q[k] ? ' selected' : '') + '>' + A.hhmm(m) + '</option>'; }).join('') + '</select></label>'; };
+      return '<h3 class="aur-alh">Quiet hours</h3><label class="aur-alk"><input type="checkbox" data-alq="on"' + (q.on ? ' checked' : '') + '> Send nothing at night</label>' +
+        (q.on ? '<p class="controls">' + sel('from', 'From') + sel('to', 'to') + '<span class="small muted">' + esc(tzName(q.tz)) + ' time</span>' + (tzName(q.tz) !== tzName(here) ? '<button type="button" class="btn sm ghost" data-al="qtz">Use ' + esc(tzName(here)) + ' time</button>' : '') + '</p>' +
+          '<p class="small muted">What still matters comes as one message when they end. An outbid waits too: for a player whose clock can run out at night, set a max bid first.</p>' : '');
+    }
     var gapTxt = function (ms) { var m = Math.round((ms || 6e5) / 6e4); return m >= 2 ? m + ' minutes' : m === 1 ? 'minute' : 'few seconds'; };
     function draw() {
       var v = st.v, h = '';
@@ -1909,7 +1920,7 @@
         else if (v.mail.ok) h += '<p class="good small">✓ To <b>' + esc(v.mail.to) + '</b>: what happened, at most one email every ' + gapTxt(v.mail.gap) + ' (an outbid that\'s fixed by then is left out).</p><p class="controls"><button type="button" class="btn sm" data-al="mtest">Send a test</button><button type="button" class="btn sm ghost" data-al="moff">Stop email alerts</button></p>';
         else if (v.mail.wait) h += '<form class="aur-form" data-alf="code"><p class="small">A six-digit code went to <b>' + esc(v.mail.to) + '</b>.</p><label>Code <input type="text" id="aur-alc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label><p class="controls"><button class="btn primary">Turn on</button><button type="button" class="btn ghost" data-al="moff">Use another address</button></p></form>';
         else h += '<form class="aur-form" data-alf="mail"><label>Email address <input type="email" id="aur-alm" autocomplete="email" spellcheck="false"></label><p><button class="btn">Send me a code</button></p></form>';
-        h += '<h3 class="aur-alh">What to send</h3><p class="small muted">All of these are on until you switch one off.</p>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('');
+        h += '<h3 class="aur-alh">What to send</h3><p class="small muted">All of these are on until you switch one off.</p>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('') + quietBit(v.quiet);
       }
       h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
       // (an address or a code half typed is still there after a tick under "What to send")
@@ -1959,9 +1970,14 @@
       if (k === 'wtest') { say('Sending…'); post({ test: 'web' }, 'Sent: it should show up on this device in a few seconds'); return; }
       if (k === 'mtest') { say('Sending…'); post({ test: 'mail' }); return; }
       if (k === 'moff') { post({ email: '' }); return; }
+      if (k === 'qtz') { post({ quiet: { tz: here } }); return; }
     });
     box.addEventListener('change', function (e) {
       var t = e.target;
+      if (t.dataset.alq) {
+        var q = {}, qk = t.dataset.alq; q[qk] = qk === 'on' ? t.checked : +t.value; if (!st.v.quiet.tz) q.tz = here;
+        post({ quiet: q }).then(function (j) { if (!j || !j.ok) { var m = U.qs('#aur-almsg', box).textContent; draw(); say(m, 'bad'); } }); return;
+      }
       if (t.dataset.alk) { var o = {}; o[t.dataset.alk] = t.checked; post({ kinds: o }); return; }
       if (t.dataset.alp) {
         if (!t.checked) { U.store.set('aur_notify', false); say('Pop-ups off on this device'); return; }
