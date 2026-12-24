@@ -50,11 +50,13 @@ ok(local.get('2019-01-01') === null, 'a night that is not in git: null');
 
 nights.forEach((x) => {
   const A = x.w = WHY.world(x.f[0], x.f[1], VH.ENGINE, true), both = ids.filter((id) => A.P[id]), label = (x.real ? 'real ' : 'made-up ') + x.day;
-  const bad = [], gap = []; let moved = 0;
+  const bad = [], gap = [], old = []; let moved = 0;
   both.forEach((id) => {
     const a = A.P[id], b = W.P[id], y = WHY.split(W, a, b, A.rem, W.rem), sum = y.p + y.g + y.c + y.e + y.t;
     const was = W.E.revalue(WHY.mix(a, b, { p: true, g: true, c: true, e: true }), A.rem);
     if (Object.values(y).some((v) => !Number.isFinite(v)) || !near(sum, W.DV[id] - was, 1e-6)) bad.push(id);
+    // nobody past 150 NHL games on both nights has "better prospect numbers" (every regular had, until his team's games went back with his own)
+    if (a.cgp >= 150 && b.cgp >= 150 && !b._pros && !a._pros && a.dob === b.dob && Math.abs(y.e) > 0.005) old.push(id);
     // that night's player whole, in tonight's league: the same value, or a field the engine reads is in no group
     const whole = Object.assign({}, a); if (!a.pre && b.pre) whole.pre = a.p26;
     if (!near(W.E.revalue(whole, A.rem), was, 0.02)) gap.push(id);
@@ -62,6 +64,7 @@ nights.forEach((x) => {
   });
   ok(both.length > 500 && moved > 50, `${label}: ${both.length} players, ${moved} moved`);
   ok(!bad.length, `${label}: the parts add up (${bad.length} don't: ${bad.slice(0, 4).map((id) => W.P[id].n).join(', ')})`);
+  ok(!old.length, `${label}: prospect numbers move prospects only (${old.length} others: ${old.slice(0, 4).map((id) => W.P[id].n).join(', ')})`);
   ok(gap.length <= (x.real ? 0.01 * both.length : 0), `${label}: the groups hold everything the engine reads (${gap.length} differ: ${gap.slice(0, 6).map((id) => W.P[id].n).join(', ')})`);
 });
 

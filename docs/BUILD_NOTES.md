@@ -2139,7 +2139,8 @@ tools/value_why.js), never in the browser.
   player's own numbers are put back to the earlier night's one group at a time (`E.revalue`). Shapley value: each group's
   effect averaged over every order of putting them back, so the parts add up and no order had to be picked. What is left of
   the change shown is "the rest of the league". Groups: **production** (projected numbers per game), **games** (projected
-  games, with injuries and availability), **contract** (owned or not, type, salary, years), **record** (what the prospect
+  games, with injuries and availability; his games and his team's so far go back together, `_tg`, or every regular looks as if he had
+  missed games then, which said "better prospect numbers" about McDavid until December 24), **contract** (owned or not, type, salary, years), **record** (what the prospect
   model reads: this season's lines in every league, career NHL games, draft, birth date), **calendar** (this season counts
   only for the part still to play, `E.remFrac`). `check_why.js` puts a whole earlier player into tonight's league and gets the
   same value as all groups put back: a field the engine starts to read and no group holds fails there.

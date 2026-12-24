@@ -7,7 +7,8 @@
    of putting them back, so no order has to be picked and the parts add up. What is left of the change shown is the league:
    everything that moved for everyone.
      p  production     his projected numbers per game (the projection follows what he does in his NHL games)
-     g  games          how many games he is projected to play: injuries, scratches, a starter's share of the games
+     g  games          how many games he is projected to play: injuries, scratches, a starter's share of the games, and the games
+                       he and his team have played so far (`_tg`: his share of the later seasons' games follows from the two together)
      c  contract       on a roster or not, contract type, salary, years
      e  record         what the prospect model reads: this season's lines in every league, NHL games so far, draft, birth date
      t  the calendar   this season counts only for the part still to play, so it shrinks every week for everybody
@@ -16,7 +17,7 @@
 const vm = require('vm');
 const r2 = (x) => Math.round(x * 100) / 100;
 const MIN = 0.3;                                   // a smaller change is "no real change": no reason is filed
-const GAMES = ['av', 'pre', 'ig', 'mis', 'al', 'inj'], DEAL = ['gm', 'ct', 'sal', 'c'], RECORD = ['cgp', 'ytd', 'car', 'h', 'dr', 'dob', 'fxage'];
+const GAMES = ['av', 'pre', 'ig', 'mis', 'al', 'inj', 'ytd', '_tg'], DEAL = ['gm', 'ct', 'sal', 'c'], RECORD = ['cgp', 'car', 'h', 'dr', 'dob', 'fxage'];
 
 // one night's data files in today's engine: { E, P: {id: player}, date, rem, DV: {id: value} }
 function world(leagueSrc, prospectsSrc, engineSrc, pinNow) {
@@ -29,6 +30,10 @@ function world(leagueSrc, prospectsSrc, engineSrc, pinNow) {
 }
 function wrap(DP, init) {
   const E = DP.E; if (init) E.init();
+  // his team's games as of the night his numbers are from, not of the world they are read in: fewer games played against as many
+  // team games looked like games missed, and every regular's value seemed to have gone up since
+  if (!E._tg) { const tg = E._tg = E.teamGP; E.teamGP = (p) => (p._tg === undefined ? tg(p) : p._tg); }
+  E.P.forEach((p) => { p._tg = E._tg(p); });
   const DV = {}; E.P.forEach((p) => { DV[p.id] = p.DV; });
   return { DP, E, P: E.byId, DV, built: DP.meta.built, date: DP.meta.built.slice(0, 10), rem: E.remFrac(), day: E.dayIndex(new Date(DP.meta.built.slice(0, 16) + ':00Z').toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) };
 }
