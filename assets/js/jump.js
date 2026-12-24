@@ -71,16 +71,15 @@
     race: 'who to cheer for root for clinch clinched eliminated bubble cut line magic number scoreboard watching', styleguide: 'design colors icons', playoffs: 'bracket seeds', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', 'schedule?tab=goalie': 'goalie planner goalie starts back to back', 'schedule?tab=opp': 'weak strong soft tough opponents who gives up most', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial whats different new look'
   };
   function pages() {
-    var out = [], W = DP.PAGE_WORDS || {}, was = {}, PW = DP.PAGE_WAS || {}, S = DP.SPOTS || {}, name = {}, old = {}, had = {}, views = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
-    (DP.JOINED || []).forEach(function (J) { J.b.forEach(function (b) { if (b[0].indexOf('?') > 0) views[b[0]] = 1; }); });
-    // the old name and words of a page that was put away find the page, or the button of one, that took its place
-    Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var k = views[DP.linkNow(r).slice(2)] ? DP.linkNow(r).slice(2) : DP.routeNow(r); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); (had[k] = had[k] || []).push([norm(DP.OLD_NAMES[r]), DP.OLD_NAMES[r]]); } });
+    var out = [], W = DP.PAGE_WORDS || {}, was = {}, PW = DP.PAGE_WAS || {}, S = DP.SPOTS || {}, name = {}, old = {}, had = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
+    // the old name and words of a page that was put away find the page that took its place, or its button (then under the button's name)
+    Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var h = U.parseHash(DP.linkNow(r)), k = h.route; if (DP.viewName(k, h.q) !== DP.pageInfo(k)[2]) k = DP.viewName(k, h.q); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); (had[k] = had[k] || []).push([norm(DP.OLD_NAMES[r]), DP.OLD_NAMES[r]]); } });
     (DP.WENT || []).forEach(function (x) { old[x[0]] = x[1]; });   // and the name a part had as a page of its own ("Awards & Wrapped")
     (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], was: (had[it[0]] || []).concat(PW[it[0]] ? [[norm(PW[it[0]]), PW[it[0]]]] : []) }, it[2], g[0] + ' ' + (PW[it[0]] || '') + words(it[0]) + (was[it[0]] || ''))); }); });
     // the buttons of a page that are a view of one of its pages ("Schedule: goalies")
     (DP.JOINED || []).forEach(function (J) { J.b.forEach(function (b) {
       if (b[0].indexOf('?') < 0) return; var h = U.parseHash('#/' + b[0]), n = DP.viewName(h.route, h.q); if (n === name[h.route]) return;
-      out.push(item({ kind: 'page', key: 'page:' + b[0], route: h.route, icon: ui.icon(h.route), label: n, sub: 'in ' + J.name, was: had[b[0]] || null, run: function () { DP.go(h.route, null, h.q); } }, n, words(b[0]) + (was[b[0]] || '')));
+      out.push(item({ kind: 'page', key: 'page:' + b[0], route: h.route, icon: ui.icon(h.route), label: n, sub: 'in ' + J.name, was: had[n], run: function () { DP.go(h.route, null, h.q); } }, n, words(b[0]) + (was[n] || '')));
     }); });
     out.push(item({ kind: 'page', key: 'page:sheets', route: 'data', icon: ui.icon('data'), label: 'Your own Google Sheet', sub: 'in ' + DP.viewName('data'), run: function () { DP.go('data', null, { at: 'sheets' }); } }, 'Your own Google Sheet', 'google sheets spreadsheet excel csv formulas importdata import export download data my numbers cap sheet contracts sheet standings sheet rosters sheet'));
     if (DP.leagueYear) out.push(item({ kind: 'page', key: 'page:year', route: 'tour', icon: ui.icon('calendar'), label: 'The league\'s year', sub: 'on Start Here', run: function () { DP.go('tour', null, { at: 'league-year' }); } }, 'The league\'s year', 'league calendar key dates important dates when is the draft auction date playoffs start season end contract calls due date rookie draft day'));
@@ -241,7 +240,7 @@
         var have = {}; (G[k] = G[k] || []).forEach(function (x) { have[x.key] = 1; });
         src[k].forEach(function (x, i) {
           if (have[x.key]) return; var s = rate(ws, x, fuzzy); if (s === null) return;   // (a rule comes after the pages, unless its whole name was typed)
-          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0) + (x.kind !== 'rule' ? 0 : s === -2 && ws.length > 1 ? 1 : 4); (x.kind === 'page' && x.was || []).forEach(function (o) { if (o[0] === ws.full && o[1]) x.sub = 'instead of ' + o[1]; }); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
+          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0) + (x.kind !== 'rule' ? 0 : s === -2 && ws.length > 1 ? 1 : 4); (x.kind === 'page' && x.was || []).forEach(function (o) { if (o[0] === ws.full && o[1] && x.label.indexOf(o[1])) x.sub = 'instead of ' + o[1]; }); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
         });
       });
     };

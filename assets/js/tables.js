@@ -144,8 +144,10 @@
     if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); lost(t, v); }
     return v;
   };
+  // "Normal" is the page without options, but for the ones this table can't be there without (o.keepQ: the goalies' table on Hot & cold)
+  var normQ = function (t) { var r = {}; (t.o.keepQ || []).forEach(function (k) { if (t.page.q[k] !== undefined) r[k] = t.page.q[k]; }); return r; };
   function open(t, v) {
-    if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : {}); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
+    if (at(t, v ? plainQ(v.q) : normQ(t)) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : normQ(t)); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
     t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v); if (v) lost(t, v);
   }
   // what a view asks for and this table doesn't have (a filter of last season's, a column that was dropped) is said: it looked complete

@@ -1185,7 +1185,7 @@ class Referee:
         """all of them or none, and what counts is where they leave each team together"""
         if any(p['pid'] not in self.calls for p in a['picks']):
             raise No('no such call')
-        was = json.dumps([self.teams, self.pool, self.calls])
+        was, maxes = json.dumps([self.teams, self.pool, self.calls]), dict(self.maxes)
         had = {t: (self.rooms(t), self.left(t)) for t in self.teams}
         try:
             if not sum([self.one_call(self.calls[p['pid']], p['y'], p.get('a')) for p in a['picks']]):
@@ -1196,6 +1196,7 @@ class Referee:
                     raise No('over its cap or roster')
         except No:
             self.teams, self.pool, self.calls = json.loads(was)
+            self.maxes = maxes      # (a player kept takes the maxes on him along; the call was refused, so they stay)
             raise
 
     def do_cm_sync(self, a, by, now):

@@ -4718,6 +4718,8 @@ and its address, and only the one that is open runs. The page is one entry in `H
   same row for every part. The button that is on is the one that names most of what the address has (`button()`).
 - Heading: `'<h1>' + DP.pageHead('fa') + '</h1>'` (the name in the menu, and its picture). `DP.viewName(route, q)` is the
   long name, "Free Agents: for good": the window's title, favorites, the choices in Settings, the search.
+- In a text, `DP.pageName(route)` is the name in the menu, `DP.pageFront(route)` the address the menu opens, and
+  `DP.pageNames(route)` every name it may go by (the league guide is checked against it).
 - `PAGES` keeps the name a part had as a page of its own. It ends up in `DP.PAGE_WAS`: the search finds the part by it, and
   Start Here lists it under "Where did it go?". `DP.MOVED` is only for a page whose address is gone.
 - One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
@@ -4764,6 +4766,10 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 | W: last week, my result | 1 → 1 | 0.9 → 0.8 | the shorter pages |
 | W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
 
+- Counted a third time on December 24, with the joined pages (base1 at 4181e132 and the two changes named here). Fewer: the two free agents
+  **10 → 4 taps, 0.3 screens**: "Free Agents, For next week" has a link that puts the best two and the one who would go side by side (`#pk-cmp`), so nobody has to
+  collect them. Picked by hand from "For good" it is 11 now, one more than before, for the button. Who is hurt: no sideways swipe any more. A little further down: the best pickup 0.8 → 0.9,
+  what changed since the last visit 1.1 → 1.2 (longer lines on the Dashboard), who would trade for my veteran 0.7 → 0.8 (the Team Hub's roster). Everything else as in the table.
 - Counted in between, before the shorter pages: 0.5 for the score, 0.6 for the lineup, 0.2 for the two free agents, 0.5 for the opponent and 1.2 for
   what changed. The rest of those five is the shorter pages' doing; no card that starts closed on a phone costs one of these jobs a tap.
 - The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
@@ -4859,3 +4865,11 @@ Three cards that answer a question other pages only raised. None of them has a n
   than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
 - **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
   the same rows as on Aging Curves (`DP.agingVets()`), fetched when it is opened.
+
+## Guides as PDFs: when a build stops (2026-12-24)
+
+- Every guide's build ends in `tools/guide/pdf.js`. It writes nothing and stops with an error when text, a picture or a box on a page (`section.page`) reaches below the top of
+  the page's foot line (`.foot`) or past its right edge, or when a picture didn't load. It names the page, how far, and what. Cut words or crop a picture; the type size stays.
+- An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
+- The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
+  PDF's number: `check_docs.js` compares the two lists.
