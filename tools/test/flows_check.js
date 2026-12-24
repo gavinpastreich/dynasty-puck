@@ -583,7 +583,7 @@ if (PART) (async () => {
   await page.evaluate(() => { const e = document.querySelector('#tp-b'); e.value = 'SPG'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(1200);
   ok(/a=ROO&b=SPG/.test(await page.evaluate(() => location.hash)), 'tale of the tape: picking the same team on both sides swaps instead');
   await go('tour', 1500);
-  ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 7 && [...document.querySelectorAll('a.tour-item')].every((a) => DP.pages[a.getAttribute('href').slice(2)])), 'start here: every step and link works');
+  ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 6 && document.querySelectorAll('#league-year li').length > 5 && [...document.querySelectorAll('a.tour-item, #league-year li a')].every((a) => DP.pages[a.getAttribute('href').slice(2).split('?')[0]])), 'start here: every step and link works');
 
   // ---- the jobs a manager does over and over on a phone: what was picked is remembered, and the way on is on the screen
   const jc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await jc.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dp_tourSeen', 'true'); localStorage.setItem('dp_visitSince', String(Date.now() - 8 * 864e5)); localStorage.setItem('dp_visitAt', String(Date.now())); } } catch (e) {} });

@@ -4680,6 +4680,14 @@ and its address, and only the one that is open runs. The page is one entry in `H
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
 - Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
 
+## The league's year (2026-12-24, staging)
+
+`DP.leagueYear()` in league-notes.js: every step of a season with its day, what is due and the page for it, drawn on top of Start
+Here (`#/tour?at=league-year`); `DP.nextLeagueDate()` is the line about the next one on the Dashboard. The days come from
+`E.weeks`, `E.RULES.tradeDeadline`, the World Juniors file and `dates` in config/league.json. A date there with "calls" (or ELC, RFA),
+"auction" or "draft" in its name is the day of that step, the next one still to come if there are several; every other date gets a line
+of its own. Without one the step says "no date set yet". Tests: check_season.js "The league's year".
+
 ## How many taps a job takes (2026-12-23, staging)
 Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
 contender (C), six for a rebuilding team (R), three for somebody who looks in once a week (W). A screen is what fits between the header and the
