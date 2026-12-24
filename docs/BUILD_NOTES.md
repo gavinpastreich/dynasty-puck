@@ -5060,3 +5060,14 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
   "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
   resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
   top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".
+- **One price for a player on every trade page (2026-12-24, after a dynasty veteran read the site).** Trade Values opened on the prices fitted to our own trades, on a scale of
+  its own (100 = the most valuable), the Trade Machine and the Trade Finder on the site's model: Bedard was 9.7 on one page and -10.9 on the next. Now all three open on the
+  model, the number on the player's own page. Trade Values has no menu any more: `DP.ourPrices()` (pages-dealkit.js) puts the prices our trades paid on the model's scale (the
+  typical owned player worth 3 or more is the same at both), and the column "Our trades paid" shows them next to his value; `DP.pickPremium()` is the same scale for a pick
+  (2.2 times). `?lens=league` in an old link opens the page sorted by that column. Why the model and not the trades by default: each of the 28 trades left out in turn, the
+  fitted prices came closer to calling it even on 14 and were further off on 13 (17 to 11 before model change 7), and the gap of the typical trade was no smaller (0.31
+  against 0.27 of the deal). Repricing only the picks was no better (12 to 10). The Trade Machine still judges a deal by either; the names are "The site's model" and "What our
+  28 trades paid" (`DP.lenses`), and "market value" is "trade value" on these pages, because Players has a market value in dollars.
+- **League Feed: other teams' line changes of a day are one line that opens** (`DP.feedFold`), when the whole league and every kind is shown. 19 of the 25 newest lines were
+  those. The own team's and free agents' lines stay open.
+- **"What needs me today": red and orange lines first**, then the rest, each by its old order.
