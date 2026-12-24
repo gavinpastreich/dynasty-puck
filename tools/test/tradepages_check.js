@@ -36,6 +36,12 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const RS = await page.evaluate(() => { const r = DP.E.catStrength('proj').rank; return DP.E.teams.filter((t) => DP.teamSummary()[t].rank.join() !== r[t].join()); }); ok(!RS.length, 'and they are Category Insights\' ranks for the rest of the season', RS);
   await page.selectOption('#ds-want', 'cat:' + rk[13][0]); await K.settle(page, 8000); const W = await page.evaluate(() => { const E = DP.E, b = document.querySelector('#ds-cat'), n = [...b.querySelectorAll('b')].map((x) => parseInt(x.textContent, 10)); return { n, want: [E.catStrength('proj').rank.CGN[13]].concat(E.history().nReg ? [E.history().rankT.CGN[13]] : []), a: b.querySelector('a').getAttribute('href') }; });
   ok(W.n.join() === W.want.join() && /^#\/cats\?/.test(W.a) && /cat=13/.test(W.a) && /v=proj/.test(W.a) && /view=drill/.test(W.a), 'a category picked: where you stand in it, projected and so far, and who has it', W);
+  // Category Insights, One category: on a phone the number in sight is the one the teams stand in order of (it was "So far" under an order by both)
+  const dr = []; for (const v of ['blend', 'proj', 'act']) for (const c of [0, 6, 9, 12, 13]) {
+    await go('cats?view=drill&v=' + v + '&cat=' + c); const x = await page.evaluate(() => [...document.querySelector('#ct-drill table').querySelectorAll('tbody tr')].map((r) => { const q = r.querySelectorAll('td.num'), b = q[1].getBoundingClientRect(); return [+q[0].textContent, parseFloat(q[1].textContent.replace(',', '')), b.left >= 0 && b.right <= innerWidth]; }));
+    if (x.length !== 14 || x.some((r, i) => !r[2] || (i && (r[0] < x[i - 1][0] || (c === 12 ? r[1] < x[i - 1][1] : r[1] > x[i - 1][1]))))) dr.push([v, c, x]);
+  }
+  ok(!dr.length, 'One category: the order can be read from the number in sight, whatever it goes by', dr[0]); await go('finder?mode=all'); await page.waitForSelector('#ds-want');
   let hit = null, none = null;
   for (const o of O) {
     if (hit && none) break;

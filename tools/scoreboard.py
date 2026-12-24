@@ -264,17 +264,17 @@ def period_bench(period, teams):
         return None
     try:
         d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
-    except Exception as e:
+        out = {}
+        for tid, t in (d.get("rosters") or {}).items():
+            items = t.get("rosterItems") or []
+            out[code(tid)] = {"bench": [(it["id"], it.get("position")) for it in items if it.get("status") == "RESERVE"],
+                              "minors": [(it["id"], it.get("position")) for it in items if it.get("status") == "MINORS"]}
+    except Exception as e:   # an answer that can't be read too: the live scores don't wait for the bench
         print(f"  ! Fantrax rosters for period {period} failed: {e}")
         return None
     if FX.other_period(d, period):
         print(f"  ! Fantrax answered with another period's rosters when asked for period {period}: not used")
         return None
-    out = {}
-    for tid, t in (d.get("rosters") or {}).items():
-        items = t.get("rosterItems", [])
-        out[code(tid)] = {"bench": [(it["id"], it.get("position")) for it in items if it.get("status") == "RESERVE"],
-                          "minors": [(it["id"], it.get("position")) for it in items if it.get("status") == "MINORS"]}
     return out if out else None
 
 

@@ -98,7 +98,7 @@
         else if (d.cx === 'deadline') deadlineModal();
         else if (d.cx === 'close') { ui.ask('Close the teams\' contract calls now? You can still enter and change them, or open them again.', 'Close them').then(function (y) { if (y) h.act({ type: 'cm.settings', patch: { callsBy: Math.floor(AU.now()) } }, 'Closed: only you can change calls now', b); }); }
         else if (d.cx === 'open') h.act({ type: 'cm.settings', patch: { callsBy: 0, callsWho: 'teams' } }, 'Open to every team until the auction starts', b);
-        else if (d.cx === 'start') AU.startNow(b);
+        else if (d.cx === 'start') AU.startNow(b, function () { location.hash = '#/auction-room'; });   // (where the players are)
       });
     }
   };

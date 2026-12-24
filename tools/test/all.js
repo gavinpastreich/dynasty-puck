@@ -131,9 +131,12 @@ const portOf = (i) => +opt('port', 20000) + 100 * i;   // the i-th check started
 // two runs at once on one machine (two checkouts, two people) never use one port: each check's hundred ports are claimed in a small file
 // with this run's number, and a claim whose run is gone counts for nothing. (A check met another run's auction server on its port, December 24.)
 const PORTS = path.join(os.tmpdir(), 'dp-ports'), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// (and a port something still listens on is passed over: a server left behind by a run that was cut off answered for a check's own, twice)
+const taken = (port) => require('child_process').spawnSync(process.execPath, ['-e', "require('net').connect(" + port + ", '127.0.0.1').on('connect', () => process.exit(1)).on('error', () => process.exit(0))"], { timeout: 5000 }).status === 1;
 function claim(i) {
   for (; ; i++) {
     const port = portOf(i), block = Math.floor(port / 100), f = path.join(PORTS, String(block));
+    if (i <= 400 && taken(port)) { console.log('  (port ' + port + ' is in use by something else: the next hundred)'); continue; }
     try { fs.mkdirSync(PORTS, { recursive: true }); if (fs.existsSync(f) && !alive(+fs.readFileSync(f, 'utf8') || 0)) fs.unlinkSync(f); fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return { i, port, f }; }
     catch (e) { if (e.code !== 'EEXIST') return { i, port, f: '' }; }   // (a folder that can't be written: as before)
     if (i > 400) return { i, port, f: '' };
