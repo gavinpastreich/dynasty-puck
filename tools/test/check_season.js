@@ -199,6 +199,7 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.P.length === E.NC && X.P.every((x) => x.w >= 0 && x.w <= 1 && x.w + x.t <= 1 + 1e-9), `${t}: category odds are probabilities`);
   ok(X.odds.win >= 0 && X.odds.win <= 1 && near(X.odds.win + X.odds.loss + X.odds.tie, 1, 1e-9), `${t}: week odds add up`);
   ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
+  ok(!!DP.scoutMore(X) === !!DP.scoutOdds(X), `${t}: "The chance with other lineups" is there when there is another one to tell, and never opens to nothing`);
 });
 
 // what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who

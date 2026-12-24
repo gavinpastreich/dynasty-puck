@@ -50,9 +50,10 @@
   // the parts of the Weekly Matchup page that need a real matchup still to lock: X = DP.scoutData(us, wi)
   // the same week with other lineups, one line each, closed under the page's own number (both best lineups): 54% and 57% above each other
   // read as two answers to one question. Worked out when it's opened (DP.scoutOdds): thousands of simulated weeks
-  DP.scoutMore = function (X) { return X.oFix.length || X.T.eTuned - X.T.eBase > 0.005 ? '<details class="small mu-more"><summary>The chance with other lineups</summary><div></div></details>' : ''; };
+  function sameLu(X) { return X.same || Math.abs(X.T.eTuned - X.eBest) <= 0.005; }   // the lineup to beat them is the best one of the page
+  DP.scoutMore = function (X) { return X.oFix.length || !sameLu(X) ? '<details class="small mu-more"><summary>The chance with other lineups</summary><div></div></details>' : ''; };
   DP.scoutOdds = function (X) {
-    var them = esc(U.teamName(X.opp)), li = [], same = X.same || Math.abs(X.T.eTuned - X.eBest) <= 0.005, mine = X.me === DP.state.team, who = mine ? 'your' : esc(U.poss(U.teamName(X.me))), set = esc(mine ? U.oppSetText() : U.oppSetText().replace('their', U.poss(U.teamName(X.opp))));
+    var them = esc(U.teamName(X.opp)), li = [], same = sameLu(X), mine = X.me === DP.state.team, who = mine ? 'your' : esc(U.poss(U.teamName(X.me))), set = esc(mine ? U.oppSetText() : U.oppSetText().replace('their', U.poss(U.teamName(X.opp))));
     var tuned = same ? who + ' best lineup' : who + ' lineup tuned for ' + them + ' (below)', full = X.oddsFix || X.odds;
     if (!same && (X.oddsFix || !X.oFix.length)) li.push('<li><b>' + U.odds(full.win) + '</b> with ' + tuned + '</li>');
     if (X.oddsFix) li.push('<li><b>' + U.odds(X.odds.win) + '</b> with ' + (same ? tuned : 'that lineup') + ' against ' + set + ', which leaves out ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' and ' + (X.oFix.length - 3) + ' more' : '') + '</li>');
