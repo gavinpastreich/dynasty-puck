@@ -266,6 +266,22 @@
   }
 
   // ------------------------------------------------------------ Rules & Methods
+  // the chapters of "How the numbers are made" by subject (68 rows in one list was a list nobody read to the end). The numbers
+  // are the chapters' own: links go to #/rules?view=methods&at=m-16 (DP.methodOf below). One in no group goes into the last one
+  var MGROUPS = [['What a player is worth', 'projections, WAR, dynasty value, aging', [1, 3, 4, 57, 31, 26, 60, 65, 36, 64, 62]],
+    ['Your week', 'lineups, matchups, live scores, free agents', [2, 17, 21, 7, 30, 52, 38, 51, 14]],
+    ['Categories', 'who wins what, and the ones you give up', [8, 63, 56, 40, 68]],
+    ['Standings and odds', 'playoff and title odds, the race, power rankings', [16, 6, 53, 34, 54, 41, 49]],
+    ['Trades, contracts and the summer', 'picks and trades, the deadline, the Offseason Planner', [5, 18, 47, 42, 44, 15, 10]],
+    ['Prospects and the draft', 'their value, the draft class, who picks first', [9, 58, 11, 61, 19]],
+    ['Players this season', 'hot and cold, buy or sell, lines, ice time, shot quality', [50, 22, 12, 55, 27, 59, 67, 37]],
+    ['League history and news', 'recaps, records, report cards, badges, the feed', [13, 24, 23, 28, 35, 33, 39, 46, 45, 32]],
+    ['The site itself', 'where the numbers come from, My Page, your device', [66, 48, 20, 25, 29, 43]]];
+  // the chapter that explains a page (route, or route?tab or view): the "methods" link at the foot of each page opens it
+  var MOF = { matchup: 17, live: 7, weekly: 13, preview: 13, pickup: 21, fa: 21, calendar: 51, schedule: 2, fixtures: 49, cats: 8, 'cats?next': 56, 'cats?mine': 68, standings: 16, race: 16, playoffs: 16, power: 34,
+    windows: 5, trade: 5, finder: 5, values: 5, movers: 26, history: 47, picks: 61, deadline: 15, cap: 14, offseason: 10, records: 24, 'records?review': 35, rivals: 23, grades: 39, team: 4, player: 4, players: 3, rater: 50, compare: 36, form: 22, luck: 12, breakout: 55, injuries: 14, lines: 27, 'lines?ice': 59,
+    radar: 9, prospects: 9, draft: 11, mock: 11, wjc: 19, feed: 45, moves: 32, aging: 60, scorecard: 41, data: 66, mypage: 43, tour: 29, commish: 19 };
+  DP.methodOf = function (route, q) { var v = q && (q.tab || q.view || q.v), n = Object.prototype.hasOwnProperty.call(MOF, route + '?' + v) ? MOF[route + '?' + v] : Object.prototype.hasOwnProperty.call(MOF, route) ? MOF[route] : null; return '#/rules?view=methods' + (n ? '&at=m-' + n : ''); };
   DP.pages.rules = {
     title: 'Rules & Methods',
     render: function (el, hsh) {
@@ -378,20 +394,32 @@
       if (mc) {
         var kids = [].slice.call(mc.children), head = kids.shift(), secs = [], cur = null;
         kids.forEach(function (k) {
-          if (k.tagName === 'H3') { cur = document.createElement('details'); cur.className = 'msec'; var sm = document.createElement('summary'); sm.textContent = k.textContent; cur.appendChild(sm); secs.push(cur); k.remove(); return; }
+          if (k.tagName === 'H3') {
+            var no = /^(\d+) · /.exec(k.textContent), sm = document.createElement('summary'); cur = document.createElement('details'); cur.className = 'msec'; if (no) cur.id = 'm-' + no[1];
+            sm.textContent = k.textContent.replace(/^\d+ · /, ''); cur.appendChild(sm); secs.push(cur); k.remove(); return;
+          }
           if (cur) cur.appendChild(k);
         });
         var tools = document.createElement('div'); tools.className = 'controls msec-tools';
         tools.innerHTML = '<input type="search" id="m-find" placeholder="Find a method (e.g. aging, ADP, playoff odds)" aria-label="Find a method"><button type="button" class="btn sm" id="m-all">Open all</button><span class="small muted" id="m-n"></span>';
         head.insertAdjacentElement('afterend', tools);
-        secs.forEach(function (d) { mc.appendChild(d); });
+        // by subject, closed; the few words under each say what is in it. The limits stay a line of their own at the end
+        var byNo = {}, last = null, groups; secs.forEach(function (d) { byNo[d.id] = d; });
+        groups = MGROUPS.map(function (g) {
+          var box = document.createElement('details'), L = g[2].map(function (n) { var d = byNo['m-' + n]; delete byNo['m-' + n]; return d; }).filter(Boolean);
+          box.className = 'mgrp'; box.innerHTML = '<summary><b>' + esc(g[0]) + '</b> <span class="small muted">' + esc(g[1]) + '</span></summary>'; L.forEach(function (d) { box.appendChild(d); }); mc.appendChild(box); return (last = box);
+        });
+        secs.forEach(function (d) { if (d.id && byNo[d.id]) last.appendChild(d); else if (!d.id) mc.appendChild(d); });
+        // "section 26" in a text: that chapter's name, and the way to it
+        secs.forEach(function (d) { d.innerHTML = d.innerHTML.replace(/(see )?\bsection (\d+)\b/g, function (x, see, n) { var t = U.qs('#m-' + n + ' > summary', mc); return t ? (see || '') + '<a href="#/rules?view=methods&at=m-' + n + '">' + esc(t.textContent) + '</a>' : x; }); });
         var find = U.qs('#m-find', el), n = U.qs('#m-n', el), allBtn = U.qs('#m-all', el);
         find.addEventListener('input', function () {
           var q = find.value.trim().toLowerCase(), hits = 0;
           secs.forEach(function (d) { var hit = !q || d.textContent.toLowerCase().indexOf(q) >= 0; d.hidden = !hit; d.open = !!q && hit; if (hit) hits++; });
+          groups.forEach(function (g) { g.hidden = !U.qs('.msec:not([hidden])', g); g.open = !!q && !g.hidden; });
           n.textContent = q ? hits + ' of ' + secs.length + ' sections' : '';
         });
-        allBtn.addEventListener('click', function () { var open = allBtn.textContent === 'Open all'; secs.forEach(function (d) { if (!d.hidden) d.open = open; }); allBtn.textContent = open ? 'Close all' : 'Open all'; });
+        allBtn.addEventListener('click', function () { var open = allBtn.textContent === 'Open all'; secs.concat(groups).forEach(function (d) { if (!d.hidden) d.open = open; }); allBtn.textContent = open ? 'Close all' : 'Open all'; });
         if (location.hash.indexOf('find=') > 0) { find.value = U.parseHash().q.find || ''; find.dispatchEvent(new Event('input')); }
       }
     }
