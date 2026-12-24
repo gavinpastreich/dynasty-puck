@@ -1,0 +1,111 @@
+// node tools/test/auction_trade_browser_check.js   (needs Playwright; PORT=8846 by default)
+// "Enter a trade" (docs/AUCTION_ROOM.md, "A trade while the auction is on"), from the commissioner's form to every page that has to agree
+// with it: both teams now and after before the button, "do it anyway", the two managers told, the history, Teams & cap, My team, Results,
+// Enter on Fantrax, the plan page, the recap, the contract sheet, and taking it back. The form on a phone too.
+const onAsk = require('./ask_kit');
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path'), X = require('./auction_bots.js');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-trade-'));
+const SHOTS = process.env.SHOTS_DIR || SP, DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8846, URL0 = 'http://localhost:' + PORT, PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true };
+let pass = 0, fail = 0, proc = null;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc = srv; let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 300 && !/SETUP KEY: \S+/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
+  const call = async (p, tok, b) => { const r = await fetch(URL0 + p, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify(b) }); return r.json(); };
+  const doc = X.setupNext(); Object.assign(doc.settings, { name: 'Trade check', openSecs: 24 * 3600, extSecs: 3600, nomPerTeam: 4, startAt: 0, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } });
+  const su = await call('/api/setup', null, { key: /SETUP KEY: (\S+)/.exec(out)[1], setup: doc, commishPassword: 'commish-pass-1' }); if (!su.ok) throw new Error(su.err);
+  const must = async (tok, a) => { const r = await call('/api/act', tok, { a }); if (!r.ok) ok(false, 'expected to go through: ' + JSON.stringify(a) + ': ' + r.err); return r; };
+
+  const browser = await chromium.launch(), errs = [];
+  const sign = async (t, o) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(), who = t || 'commissioner'; pg.setDefaultTimeout(12000); pg.asked = []; pg.yes = true;
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(who + ': ' + m.text()); }); pg.on('pageerror', (e) => errs.push(who + ' pageerror: ' + e.message));
+    onAsk(pg, (d) => { pg.asked.push(d.message()); if (pg.yes) d.accept(d.defaultValue()); else d.dismiss(); });
+    await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
+    await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t || '*commish*'); await pg.fill('#aur-lp', t ? su.passwords[t] : 'commish-pass-1'); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => window.DP && DP.AU && DP.AU.live === 'live'); return pg;
+  };
+  const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); await pg.waitForTimeout(150); };
+  const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false), text = (pg, sel) => pg.locator(sel).first().innerText().then((x) => x.replace(/\s+/g, ' '));
+  const shot = (pg, n) => pg.screenshot({ path: path.join(SHOTS, 'trade-' + n + '.png') });
+
+  // two teams with cap space and a contract to give
+  const cm = await sign(null), pick = await cm.evaluate(() => {
+    const v = DP.AU.v, A = DPA, S = DP.AU.state(), T = v.teams.map((x) => ({ t: x.t, name: x.name, money: x.money, spots: x.spotsLeft, own: A.tradable(S, x.t).filter((y) => y.sp && y.a > 100 && !A.call(S, y.p)) })).filter((x) => x.money > 2500 && x.spots > 3 && x.own.length > 2).sort((a, b) => b.money - a.money);
+    const F = Object.values(DP.AU.pool).filter((p) => !p.out).sort((a, b) => (b.v || 0) - (a.v || 0)).map((p) => ({ id: p.id, n: p.n })); return { T: T.slice(0, 3), F: F.slice(0, 8) };
+  });
+  const [ta, tb, tc] = pick.T, [w1, w2, up] = pick.F, k1 = ta.own[0], k2 = tb.own[tb.own.length - 1];
+  const a = await sign(ta.t), b = await sign(tb.t, PHONE), TR = '#aur-trd';
+
+  console.log('before the auction opens');
+  await go(cm, 'auction-admin', TR); ok(!await cm.$eval(TR, (d) => d.open) && !await cm.$('#aur-trf'), 'one closed line in the Teams card: ' + await text(cm, TR + ' summary'));
+  await cm.click(TR + ' summary'); await cm.waitForSelector(TR + ' [data-cm=sync]'); ok(/count twice/.test(await text(cm, '#aur-tr')) && !await cm.$('#aur-trf'), 'before the start there is no form, but the way to do it: ' + await text(cm, '#aur-tr')); await shot(cm, 'before');
+  await must(su.token, { type: 'cm.start', force: 1 }); await must(su.token, { type: 'cm.assign', pid: w1.id, team: ta.t, amt: 600 }); await must(su.token, { type: 'cm.assign', pid: w2.id, team: tb.t, amt: 300 });
+  const atok = (await call('/api/login', null, { team: ta.t, password: su.passwords[ta.t] })).token, btok = (await call('/api/login', null, { team: tb.t, password: su.passwords[tb.t] })).token;
+  await must(atok, { type: 'nominate', pid: up.id, amt: 100 });
+
+  console.log('the form');
+  const sel = (d, i) => TR + ' [data-tr="' + d + '"][data-i="' + i + '"]';
+  ok(await until(cm, () => document.querySelector('#aur-trf')), 'once it opens, the form is there'); await cm.selectOption(sel('t', 0), ta.t); await cm.selectOption(sel('t', 1), tb.t);
+  ok(!await cm.$(sel('t', 1) + ' option[value="' + ta.t + '"]') && /Pick both teams/.test(await text(cm, '#aur-trs')), 'the other list leaves out the first team; nothing said yet');
+  const opts = await cm.$$eval(sel('p', 0) + ' option', (L) => L.map((o) => o.textContent)); ok(opts.some((x) => x.indexOf(w1.n + ' · $6.0M') === 0) && opts.some((x) => x.indexOf(k1.n) === 0), 'it gives what it has: the player won here and its contracts: ' + opts.slice(1, 3).join('; '));
+  await cm.selectOption(sel('p', 0), w1.id); await cm.selectOption(sel('p', 0), k1.p); await cm.selectOption(sel('p', 1), k2.p); await cm.fill(sel('c', 0), '1.5'); await cm.fill(TR + ' [data-tr=n]', 'a 2028 2nd');
+  await cm.click(TR + ' [data-tr=more][data-i="1"]'); await cm.waitForSelector(sel('c', 1) + '[data-j="1"]'); await cm.fill(sel('c', 1) + '[data-j="1"]', '2,5');
+  const act = { type: 'cm.trade', sides: [{ t: ta.t, pids: [w1.id, k1.p], cap: [150] }, { t: tb.t, pids: [k2.p], cap: [0, 250] }], note: 'a 2028 2nd' };
+  const look = await cm.evaluate((q) => { const A = DPA, L = A.tradeLook(DP.AU.state(), q); return { x: L.x, short: L.short, m: L.teams.map((t) => t.money.map(A.fmtM)), s: L.teams.map((t) => t.spots) }; }, act), said = await text(cm, '#aur-trp');
+  ok(said.indexOf(look.x) === 0 && look.m.every((m) => said.indexOf(m[0] + ' → ' + m[1]) > 0) && look.s[0][0] + 1 === look.s[0][1] && said.indexOf(look.s[0].join(' → ')) > 0 && said.indexOf(look.s[1].join(' → ')) > 0, 'both teams now and after, before the button: ' + said); await shot(cm, 'form');
+  // a bid somewhere else doesn't touch what's typed
+  await must(btok, { type: 'bid', lot: await cm.evaluate((p) => DP.AU.v.lots.find((l) => l.pid === p).id, up.id), amt: 200 }); await cm.waitForTimeout(500);
+  ok(await cm.inputValue(sel('c', 0)) === '1.5' && await cm.inputValue(TR + ' [data-tr=n]') === 'a 2028 2nd' && /Now → after/.test(await text(cm, '#aur-trp')), 'a bid comes in: what\'s typed stays, the numbers follow'); 
+  const after = await cm.evaluate((q) => DPA.tradeLook(DP.AU.state(), q).teams.map((t) => [t.money[1], t.spots[1]]), act);
+  await cm.evaluate(() => { window.__t = []; }); await cm.click('#aur-trk'); ok(await until(cm, () => document.querySelector('#aur-trh [data-trback]')), 'entered: ' + await text(cm, '#aur-trh'));
+  ok(await cm.evaluate(([x, y, w]) => JSON.stringify([x, y].map((t) => { const r = DPA.room(DP.AU.state(), t); return [r.money, r.spotsLeft]; })) === w, [ta.t, tb.t, JSON.stringify(after)]), 'both teams are where the form said: ' + JSON.stringify(after));
+  ok(!await cm.inputValue(sel('t', 0)) && !cm.asked.length, 'the form is empty again, and nothing was asked');
+
+  console.log('everybody else');
+  ok(await until(a, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))) && await until(b, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))), 'both managers are told');
+  await go(a, 'auction-room', '#aur-feed, .aur-feed'); ok(await until(a, () => [...document.querySelectorAll('.aur-feed li.k-trade')].length === 1), 'in the room\'s own list: ' + await text(a, '.aur-feed li.k-trade'));
+  await go(a, 'auction-teams?team=' + ta.t, '#aur-tp .card'); const pa = await text(a, '#aur-tp'); ok(pa.indexOf('Won and traded since: ' + w1.n + ' (now with ' + tb.name + ')') > 0 && !await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'Teams & cap: gone from the one team');
+  await go(a, 'auction-teams?team=' + tb.t, '#aur-tp .card'); await a.waitForFunction((n) => document.querySelector('#aur-tp h2').textContent.indexOf(n) >= 0, tb.name).catch(() => {}); await a.evaluate((t) => { const x = document.querySelector('#aur-tt [data-team="' + t + '"]'); x.click(); }, tb.t); await a.waitForTimeout(200);
+  const pb = await text(a, '#aur-tp'); ok(pb.indexOf('won by ' + ta.name + ', then a trade') > 0 && /From the auction/i.test(pb) && await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'and with the other, contract and all'); await shot(a, 'teams');
+  await go(b, 'auction-room?s=team', '#aur-mine table'); const my = await text(b, '#aur-mine'); ok(my.indexOf(w1.n + ' in a trade') > 0 && my.indexOf(w2.n) > 0, 'My team, on a phone'); await shot(b, 'mine');
+  await go(a, 'auction-results', '.aur-res'); ok((await text(a, '.aur-res')).indexOf('then traded to ' + tb.name) > 0 && await a.$('#aur-ent .aur-ent') === null, 'Results: who won him, then who has him'); await shot(a, 'results');
+  await a.selectOption('#aur-rt', tb.t); await a.waitForTimeout(150); ok((await text(a, '.aur-res')).indexOf(w1.n) > 0, 'found under either team');
+  await go(b, 'auction-results', '.aur-res'); ok(await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && (await text(b, '.aur-res')).indexOf('then traded to ' + tb.name) > 0, 'Results on a phone'); await shot(b, 'results-phone');
+  await go(a, 'auction-log', '#aur-lt li'); ok(await a.$('#aur-lt li.k-trade') !== null, 'Every bid has it, without asking for the commissioner\'s changes'); await a.fill('#aur-fq', w1.n.split(' ').pop()); await a.waitForTimeout(150); ok(await a.$('#aur-lt li.k-trade') !== null, 'and by the player\'s name'); await a.fill('#aur-fq', ''); await a.selectOption('#aur-ft', tb.t); await a.waitForTimeout(150); ok(await a.$('#aur-lt li.k-trade') !== null, 'and under the other team');
+  await go(a, 'auction-market', 'main .card'); await go(a, 'auction-plan', 'main .card'); await go(a, 'auction-recap', 'main .card'); ok(/Traded while it ran/i.test(await text(a, 'main')), 'How it went says there was a trade'); await shot(a, 'recap');
+
+  console.log('Enter on Fantrax');
+  await go(cm, 'auction-results', '#aur-ent .aur-tre'); const ent = '#aur-ent .aur-tre input'; ok(/Then the trades/.test(await text(cm, '#aur-ent')) && !await cm.isChecked(ent), 'the trade has its own box after the contracts: ' + await text(cm, '.aur-tre'));
+  ok(await cm.evaluate(([n, t]) => [...document.querySelectorAll('#aur-ent .aur-ent')].some((d) => d.dataset.entt === t && d.textContent.indexOf(n) >= 0), [w1.n, ta.t]), 'the player is typed in for the team that won him'); await cm.locator('.aur-tre').scrollIntoViewIfNeeded(); await shot(cm, 'enter');
+  await cm.click('.aur-tre label'); ok(await until(cm, () => DPA.tradeEntries(DP.AU.state())[0].ok), 'ticked'); 
+
+  console.log('over the line, traded on, taken back');
+  await go(cm, 'auction-admin', TR); if (!await cm.$eval(TR, (d) => d.open)) await cm.click(TR + ' summary'); await cm.waitForSelector('#aur-trf');
+  const big = await cm.evaluate((t) => DPA.room(DP.AU.state(), t).money + 200, ta.t);
+  await cm.selectOption(sel('t', 0), ta.t); await cm.selectOption(sel('t', 1), tb.t); await cm.fill(sel('c', 0), 'x'); ok(/Can't read "x"/.test(await text(cm, '#aur-trs')), 'an amount it can\'t read is said'); await cm.fill(sel('c', 0), String(big / 100));
+  ok(/would then be \$2\.0M over its .* cap/.test(await text(cm, '#aur-trs')), 'a team it would leave over its cap is said before the button: ' + (await text(cm, '#aur-trs .callout'))); await shot(cm, 'over');
+  cm.yes = false; await cm.click('#aur-trk'); await cm.waitForTimeout(400); ok(/^Do it anyway\?/.test(cm.asked[0]) && await cm.evaluate(() => DPA.tradesOn(DP.AU.state()).length) === 1, 'the button asks, and Cancel enters nothing: ' + cm.asked[0]);
+  cm.yes = true; await cm.click('#aur-trk'); ok(await until(cm, () => DPA.tradesOn(DP.AU.state()).length === 2), 'do it anyway'); ok(await until(cm, () => document.querySelectorAll('#aur-trh [data-trback]').length === 2), 'both are listed');
+  // the player on to a third team: the first trade can't be taken back before that one
+  await must(su.token, { type: 'cm.trade', sides: [{ t: tb.t, pids: [w1.id] }, { t: tc.t }], force: 1 }); ok(await until(cm, () => document.querySelectorAll('#aur-trh [data-trback]').length === 3), 'traded on to a third team'); cm.asked.length = 0;
+  await cm.evaluate(() => { window.__t = []; }); await cm.click('[data-trback=T1]'); ok(await until(cm, (n) => window.__t.some((x) => x.indexOf(n + ' was traded again after that: take that trade back first') >= 0), w1.n) && !cm.asked.length, 'a trade under a later one: said, not asked');
+  ok(await until(cm, (n) => document.querySelector('#aur-cd').textContent.indexOf(n) >= 0, tc.name) && !await cm.$('#aur-cd [data-ap="' + w1.id + '"]') && await cm.$('#aur-cd [data-ap="' + w2.id + '"]') !== null, 'his sale can\'t be corrected meanwhile, and says why');
+  for (const id of ['T3', 'T2', 'T1']) { const n = await cm.evaluate(() => DPA.tradesOn(DP.AU.state()).length); await cm.click('[data-trback=' + id + ']'); await cm.waitForFunction((k) => DPA.tradesOn(DP.AU.state()).length === k, n - 1).catch(() => ok(false, id + ' taken back')); }
+  ok(/^Take this trade back\?/.test(cm.asked[0]) && cm.asked[2].indexOf(look.x) > 0, 'asked first, with what it was and what both teams then have: ' + cm.asked[2].replace(/\s+/g, ' '));
+  ok(await cm.evaluate(([x, y]) => DPA.holder(DPA.sale(DP.AU.state(), y)) === x, [ta.t, w1.id]) && !await cm.$('#aur-trh [data-trback]') && await cm.$('#aur-cd [data-ap="' + w1.id + '"]') !== null, 'all three back: he\'s with the team that won him, and his sale can be corrected again');
+  await go(a, 'auction-room', '.aur-feed'); ok(await until(a, () => document.querySelectorAll('.aur-feed li.k-untrade').length === 3 && [...document.querySelectorAll('.aur-feed li.k-trade')].every((x) => x.classList.contains('undone'))), 'the history has every one struck out, and why it says so: ' + await text(a, '.aur-feed li.k-untrade'));
+
+  console.log('on a phone');
+  const ph = await sign(null, PHONE); await go(ph, 'auction-admin', TR); await ph.locator(TR + ' summary').scrollIntoViewIfNeeded(); await ph.tap(TR + ' summary'); await ph.waitForSelector('#aur-trf'); await ph.selectOption(sel('t', 0), tb.t); await ph.selectOption(sel('t', 1), ta.t); await ph.selectOption(sel('p', 0), w2.id); await ph.fill(sel('c', 1), '1');
+  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#aur-trd .tbl-wrap')].every((x) => x.scrollWidth <= x.clientWidth)), 'no sideways scrolling, and both teams\' numbers in sight'); await ph.evaluate(() => document.querySelector('#aur-trd').scrollIntoView()); await shot(ph, 'phone'); await ph.evaluate(() => document.querySelector('#aur-trp').scrollIntoView()); await shot(ph, 'phone2');
+  await ph.tap(sel('x', 0)); await ph.waitForTimeout(200); ok(!await ph.$(sel('x', 0)) && await ph.inputValue(sel('c', 1)) === '1', 'a player taken out again'); await ph.selectOption(sel('p', 0), w2.id); await ph.locator('#aur-trk').scrollIntoViewIfNeeded(); await ph.tap('#aur-trk'); ok(await until(ph, () => DPA.tradesOn(DP.AU.state()).length === 1), 'entered from the phone');
+
+  const r = await call('/api/act', btok, { a: act }); ok(!r.ok && /commissioner/i.test(r.err), 'a manager can\'t send one: ' + r.err); await go(b, 'auction-admin', '#aur-elev'); ok(!await b.$(TR), 'and has no form for it');
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
+  await browser.close();
+})().catch((e) => { console.error(e); fail++; }).finally(() => { if (proc) proc.kill(); console.log((fail ? '❌' : '✅') + ' auction trades: ' + pass + ' passed, ' + fail + ' failed' + (process.env.SHOTS_DIR ? '' : '  (screenshots in ' + SP + ')')); process.exit(fail ? 1 : 0); });

@@ -79,6 +79,8 @@
         second: F.sales.filter(function (r) { return r.second && r.second.t === x.t; }), nom: F.lots.filter(function (l) { return l.nom === x.t; }), money: rm.money, spots: rm.spotsLeft,
         kept: (S.calls || []).filter(function (c) { return c.t === x.t && c.pick > 0; }) };
     });
+    var tr = A.tradedTo(S); F.trades = A.tradesOn(S); F.moved = [];
+    F.trades.forEach(function (x) { x.mv[0].concat(x.mv[1]).forEach(function (m) { if (tr[m.p] && !tr[m.p].was[tr[m.p].t] && F.moved.indexOf(m.n) < 0) F.moved.push(m.n); }); });
     F.kept = S.status === 'setup' ? [] : (S.calls || []).filter(function (c) { return c.pick > 0; });
     // bids in the last moments of a clock: ten seconds, or ten minutes when clocks run for hours
     var W = set.openSecs <= 3600 ? 10 : 600, C = F.sales.filter(function (r) { return r.clk; });
@@ -124,6 +126,7 @@
       if (long && R.length > 2 && long.up > F.set.openSecs * 1000 + 1500) o.push({ kind: 'item', t: long.t, top: 'Longest on the clock', text: [who(long), ', ' + dur(long.up)], sub: 'From nomination to sale' + (A.sleepAt(F.set, 0) ? ', nights and pauses left out' : ', pauses left out') + '. ' + tn(F, long.t) + ' waited it out for ' + fm(long.bid) });
       if (F.busy) o.push({ kind: 'item', top: F.busy.step === 60 ? 'Busiest hour' : 'Busiest ten minutes', text: F.busy.text, sub: F.busy.n === F.bids.length ? 'All ' + U.fmt(F.busy.n) + ' bids' : plural(F.busy.n, 'bid') + ' of the ' + U.fmt(F.bids.length) });
       if (L.n && L.lots >= L.of / 2) o.push({ kind: 'item', top: 'Down to the wire', text: L.n === 1 ? 'One bid came in with ' + lastly(L) + ' left' : 'Bids came in with ' + lastly(L) + ' left ' + U.fmt(L.n) + ' times', sub: L.n > 1 ? [String(L.top.late) + ' of them on ', who(L.top)].concat(L.lots < L.of ? ['. Counted for ' + L.lots + ' of ' + L.of + ' players; the other clocks were changed by hand'] : []) : [who(L.top)] });
+      if (F.trades.length) o.push({ kind: 'item', top: 'Traded while it ran', text: plural(F.trades.length, 'trade') + ' between teams', sub: (F.moved.length ? F.moved.join(', ') + (F.moved.length === 1 ? ' has' : ' have') + ' a new team. ' : '') + 'The cards go by who won each player' });
       if (F.kept.length) o.push({ kind: 'item', top: 'Before it opened', text: plural(F.kept.length, 'player') + ' kept for ' + fm(sum(F.kept, function (c) { return c.a; })), sub: 'Entry-level and RFA deals, by the teams that had them' });
       return { id: 'sum', title: 'The auction in numbers', sub: sub(F), rows: o };
     },
@@ -192,7 +195,7 @@
     var x = F.teams.filter(function (y) { return y.t === t; })[0], S = F.S, o = [], later = [], k, r, V = x.won.filter(function (y) { return y.v; });
     o.push({ kind: 'nums', list: [[x.won.length, x.won.length === 1 ? 'Player won' : 'Players won'], [fm(x.pay), 'In salary, for ' + plural(x.years, 'contract year')], [mon(x.money), (A.capsOn(S) ? F.set.firstSeason + ' cap space left' : 'Money left')], [x.spots, x.spots === 1 ? 'Open spot left' : 'Open spots left']] });
     x.won.slice().sort(function (a, b) { return b.pay - a.pay || a.i - b.i; }).forEach(function (y) {
-      o.push({ kind: 'item', top: meta(y) || 'Won', text: [who(y), ', ' + fm(y.pay)], sub: (y.term > 1 ? yrs(y.term) + ', through ' + y.last : 'One year') + (y.htd ? '. Won at ' + fm(y.bid) + ', hometown discount' : '') + (y.v ? '. HQ\'s estimate: ' + fm(y.v) : '') });
+      o.push({ kind: 'item', top: meta(y) || 'Won', text: [who(y), ', ' + fm(y.pay)], sub: (y.term > 1 ? yrs(y.term) + ', through ' + y.last : 'One year') + (y.htd ? '. Won at ' + fm(y.bid) + ', hometown discount' : '') + (y.now !== y.t ? '. Then traded to ' + tn(F, y.now) : '') + (y.v ? '. HQ\'s estimate: ' + fm(y.v) : '') });
     });
     if (!x.won.length) o.push({ kind: 'text', flat: 1, text: S.status === 'done' ? 'No players won. The money is still there.' : 'No players won yet.' });
     for (k = 1; k < Math.min(4, (S.settings.caps || []).length); k++) { r = A.seasonRoom(S, t, k); if (r != null) later.push(A.season(S, k) + ': ' + mon(r)); }
@@ -371,18 +374,20 @@
     };
     var span = function (last, sal, term, end) { var o = [deal(last) ? last : ''], k; for (k = 0; k < 7; k++) o.push(k < term ? sal : k === term ? end || '' : ''); return o; };
     var lost = [], byName = [], moved = [];
+    // traded in the room: the team that has him now, unless Fantrax already shows him with one the room doesn't know of
+    var trd = A.tradedTo(S), gmOf = function (p, t) { var x = trd[p.id]; return x && (!p.gm || x.was[p.gm]) ? x.t : p.gm || t; }, onTo = function (id, t) { return trd[id] && T[trd[id].t] ? trd[id].t : t; };
     A.results(S).forEach(function (r) {
-      var p = hq(r.pid, r.n, r.pos); if (!p) lost.push(r.n + ' (' + r.team + ')'); else if (p.id !== r.pid) byName.push(r.n);
-      put('won', p, r.n, r.pos, r.t, r.pay / 100, 'BID', y0, r.term, span(p && p.c && p.c.y[0], r.pay / 100, r.term, after(r)));
+      var p = hq(r.pid, r.n, r.pos); if (!p) lost.push(r.n + ' (' + A.name(S, r.now) + ')'); else if (p.id !== r.pid) byName.push(r.n);
+      put('won', p, r.n, r.pos, r.now, r.pay / 100, 'BID', y0, r.term, span(p && p.c && p.c.y[0], r.pay / 100, r.term, after(r)));
       if (!p) { var c = rows[rows.length - 1].c; c[1] = r.nhl; c[4] = r.age != null ? r.age : ''; }
     });
     (S.calls || []).forEach(function (c) {
       var p = E.byId[c.id];
       if (c.pick > 0) {
         var ct = A.callCt(c);
-        put('kept', p, c.n, c.pos, c.t, c.a / 100, ct, y0, c.pick, span(c.sal / 100, c.a / 100, c.pick, after({ pid: c.id, term: c.pick, kind: c.kind, ct: ct })));
-        if (p && p.gm && p.gm !== c.t) moved.push(c.n + ' (kept by ' + A.name(S, c.t) + ', now with ' + U.teamName(p.gm) + ')');
-      } else if (c.pick < 0 && p && !done[p.id]) put('minors', p, c.n, c.pos, p.gm || c.t, 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']);
+        put('kept', p, c.n, c.pos, onTo(c.id, c.t), c.a / 100, ct, y0, c.pick, span(c.sal / 100, c.a / 100, c.pick, after({ pid: c.id, term: c.pick, kind: c.kind, ct: ct })));
+        if (p && p.gm && gmOf(p) !== onTo(c.id, c.t)) moved.push(c.n + ' (kept by ' + A.name(S, c.t) + ', now with ' + U.teamName(p.gm) + ')');
+      } else if (c.pick < 0 && p && !done[p.id]) put('minors', p, c.n, c.pos, gmOf(p, c.t), 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']);
       else if (!c.pick && !done[c.id]) done[c.id] = 'gone';   // let go, or nobody has decided yet
       if (!p && c.pick) lost.push(c.n + ' (' + A.name(S, c.t) + ')');
     });
@@ -392,9 +397,9 @@
       if (!p.gm || !T[p.gm] || done[p.id] || !p.c) return;
       var y = p.c.y;
       if (p.ct !== 'MNR' && !p.sal && p.c.sct === 'MNR') odd.push(p.n + ' (' + p.ct + ' at $0 on Fantrax)');
-      if (p.ct === 'MNR' || (!p.sal && p.c.sct === 'MNR')) { put('minors', p, p.n, p.pos, p.gm, 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']); return; }
+      if (p.ct === 'MNR' || (!p.sal && p.c.sct === 'MNR')) { put('minors', p, p.n, p.pos, gmOf(p), 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']); return; }
       if (!deal(y[1]) || !(y[1] > 0)) return;   // his deal ended
-      put('runs', p, p.n, p.pos, p.gm, y[1], p.ct, p.c.signed, p.c.term, y.map(function (v) { return v == null ? '' : v; }).concat(''));
+      put('runs', p, p.n, p.pos, gmOf(p), y[1], p.ct, p.c.signed, p.c.term, y.map(function (v) { return v == null ? '' : v; }).concat(''));
       if (p.c.src === 'fantrax') guess.push(p.n);
       if (S.pool[p.id] && !S.pool[p.id].out) pooled.push(p.n);
     });
@@ -409,11 +414,14 @@
     });
     // the teams, against the room: what each has under its cap and how many spots, from the rows above
     var capsOn = A.capsOn(S), max = E.rosterLimit(), who1 = function (L) { return L.map(function (x) { return x.n + (x.c ? ' ' + fm(x.c) : ''); }).join(', '); };
+    // cap space traded in the room, by season: Fantrax's caps, which HQ reads, may not have it yet
+    var net = {}; A.tradesOn(S).forEach(function (x) { x.cap.forEach(function (L, i) { L.forEach(function (v, k) { [[x.t[i], -v], [x.t[1 - i], v]].forEach(function (y) { var a = net[y[0]] = net[y[0]] || [0, 0, 0, 0, 0, 0, 0, 0]; a[k] += y[1]; }); }); }); });
     out.teams = S.teams.map(function (x) {
       var mine = rows.filter(function (r) { return r.t === x.t; }), rm = A.room(S, x.t), o = { t: x.t, name: x.name, room: rm.money + rm.lead, roomSpots: rm.spotsLeft + rm.leads, over: [] }, k, c;
       for (k = 0; k < 7; k++) {
         c = sum(mine, function (r) { var v = r.c[11 + k]; return deal(v) ? Math.round(v * (r.kind === 'dead' ? pct : 1) * 100) : 0; });
         var left = Math.round(E.capOf(x.t, Math.min(6, 1 + k)) * 100) - c;
+        if (net[x.t] && (k || left + net[x.t][0] === o.room)) { left += net[x.t][k]; if (!k) o.net = net[x.t][0]; }   // (later seasons: Fantrax keeps no caps for them)
         if (!k) o.sheet = left; if (left < 0 && k < 6) o.over.push(sy(k) + ' by ' + fm(-left));
       }
       o.spots = max - mine.filter(function (r) { return r.kind !== 'dead' && r.kind !== 'minors'; }).length;
@@ -439,6 +447,7 @@
       });
       if (!df.length) note('Every team\'s ' + out.season + ' cap space and open spots come out as the auction left them.');
     }
+    var nt = out.teams.filter(function (o) { return o.net; }); if (nt.length) warn('Cap space traded during the auction isn\'t in the ' + out.season + ' caps HQ read from Fantrax: ' + nt.map(function (o) { return o.name + ' ' + (o.net > 0 ? '+' : '-') + fm(Math.abs(o.net)); }).join(', ') + '. Enter the trade on Fantrax too.');
     if (moved.length) warn('Traded since the calls were made: ' + moved.join(', ') + '. The sheet has the team that kept each one: change the GM column.');
     if (pooled.length) warn('In the auction\'s pool, but still on a roster with years left: ' + pooled.join(', ') + '. Each one is on the sheet with the old deal.');
     if (odd.length) warn('In the minors on last season\'s sheet, something else on Fantrax: ' + odd.join(', ') + '. On the new sheet still in the minors, at $0.');

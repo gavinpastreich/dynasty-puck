@@ -2059,6 +2059,22 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-adm li { padding: 8px 0; border-top: 1px solid var(--line2); }
 .aur-adm li:first-child { border-top: 0; }
 .aur-adm .controls { margin: 6px 0 0; }
+.aur-now { display: block; }
+/* "Enter a trade" (Commissioner, the Teams card): two teams side by side, one under the other on a phone */
+#aur-trd { margin-bottom: 12px; }
+.aur-trs { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r-md); }
+.aur-trs select { width: 100%; min-width: 0; }
+.aur-trs > * + *:not(legend) { margin-top: 8px; } .aur-trs > legend + * { margin-top: 0; }
+/* (on a phone each line's name stands over its two numbers, so both teams are always in sight) */
+@media (max-width: 600px) {
+  .aur-trt thead tr, .aur-trt tbody tr { display: grid; grid-template-columns: 1fr 1fr; } #main .aur-trt tr > :first-child { grid-column: 1 / -1; position: static; box-shadow: none; max-width: none; border-bottom: 0; padding-bottom: 0; color: var(--muted); }
+  .aur-trt thead tr > :first-child { display: none; } .aur-trt tr > .num { text-align: left; white-space: normal; }
+}
+.aur-trl { list-style: none; margin: 0 0 8px; padding: 0; }
+.aur-trl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line2); }
+.aur-trl li > span { min-width: 0; overflow-wrap: anywhere; }
+.aur-trc { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 8px; }
+.aur-trc input { width: 100%; min-width: 0; }
 .aur-order { margin: 0; padding-left: 22px; }
 .aur-ordt { margin-bottom: 8px; }
 .aur-ordt select { max-width: 100%; }

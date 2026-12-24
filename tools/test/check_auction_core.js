@@ -1827,5 +1827,103 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   ok(!!A.cleanSettings({ firstSeason: '2027/28' }, A.defaults()).err && !!A.cleanSettings({ firstSeason: '27-28' }, A.defaults()).err && !A.cleanSettings({ firstSeason: '2027-28' }, A.defaults()).err, 'settings: how a season is written');
 })();
 
+// ------------------------------------------------------------------ a trade while the auction is on (docs/AUCTION_ROOM.md, "A trade while the auction is on")
+(function () {
+  const J = JSON.stringify, row = (id, n, c, ct) => ({ id, n, c, ct: ct || 'BID', pos: 'F' });
+  const setup = (set) => ({ id: 'tr', settings: Object.assign({ caps: [2000, 2100, 2200], futureCap: 'block', openSecs: 3600, extSecs: 600, nomPerTeam: 3, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, set || {}),
+    teams: [
+      { t: 'A', name: 'Team A', budget: 0, spots: 4, cap: { com: [1150, 900, 150], adj: [], sheet: [row('k1', 'K One', [500, 500]), row('k2', 'K Two', [400]), row('c1', 'Call One', [250, 250], 'RFA1'), row('m1', 'M One', [0, 150, 150], 'MNR')] } },
+      { t: 'B', name: 'Team B', budget: 0, spots: 5, cap: { com: [300, 500, 300], adj: [], sheet: [row('k3', 'K Three', [300, 300, 300]), row('e1', 'E One', [null, 200], 'ELC')] } },
+      { t: 'C', name: 'Team C', budget: 0, spots: 3, cap: { com: [1800, 1800, 0], adj: [], sheet: [] } }, { t: 'D', name: 'Team D', budget: 0, spots: 2, cap: { com: [0, 0, 0], adj: [], sheet: [] } }],
+    pool: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + (i + 1), n: 'Player ' + (i + 1), pos: 'F', htd: i ? undefined : 'A' })), calls: [{ id: 'c1', t: 'A', n: 'Call One', pos: 'F', kind: 'rfa', sal: 100, opts: [[1, 110], [2, 250]], proj: 2, base: { c: [250, 250], sp: 1 } }] });
+  const kit = (set, start) => { const base = setup(set), S = A.create(JSON.parse(J(base)), T0), recs = [], K = { S, n: 0, by: (t, a, c) => { const r = { at: T0 + 1000 * ++K.n, by: { t, c: c ? 1 : 0 }, a: JSON.parse(J(a)) }, was = J(S), x = A.apply(S, r); if (x.ok) recs.push(r); else ok(J(S) === was, 'a refused move changes nothing: ' + J(a)); return x; }, cm: (a) => K.by(null, a, 1),
+    trade: (a, b, o) => K.cm(Object.assign({ type: 'cm.trade', sides: [a, b] }, o || {})), back: (id, o) => K.cm(Object.assign({ type: 'cm.undo', trade: id }, o || {})), again: () => { const R = A.create(JSON.parse(J(base)), T0); recs.forEach((r) => A.apply(R, JSON.parse(J(r)))); return J(R) === J(S); } };
+    if (start !== false) must(K.cm({ type: 'cm.start', force: 1 }), 'trade: the auction opens'); return K; };
+  const now = (S, t) => { const x = A.team(S, t), r = A.room(S, t); return [x.budget, x.spots, r.money, r.spotsLeft, [0, 1, 2].map((k) => A.seasonRoom(S, t, k))]; }, sheet = (S, t) => A.team(S, t).cap.sheet.map((r) => r.id).sort().join(' '), all = (S) => ['A', 'B', 'C', 'D'].map((t) => [t, now(S, t), sheet(S, t)]);
+  const cap1 = { t: 'D', cap: [100] };
+
+  let K = kit({}, false), S = K.S;
+  no(K.trade({ t: 'A', pids: ['k1'] }, { t: 'B' }), 'trade: before the start it comes in with HQ\'s changes', /Bring in HQ's changes.*count twice/);
+  must(K.cm({ type: 'cm.start', force: 1 }), 'trade: start');
+  no(K.by('A', { type: 'cm.trade', sides: [{ t: 'A', pids: ['k1'] }, { t: 'B' }] }), 'trade: a manager can\'t enter one', /Only the commissioner/);
+  must(K.cm({ type: 'cm.assign', pid: 'p1', team: 'A', amt: 500 }), 'trade: A wins Player 1 at $5.0M, pays $4.5M for three years');
+  must(K.by('D', { type: 'nominate', pid: 'p2', amt: 100 }), 'trade: Player 2 is up');
+  eq(A.tradable(S, 'A').map((x) => [x.p, x.a, x.w, x.sp]), [['k1', 500, 0, 1], ['p1', 450, 1, 1], ['k2', 400, 0, 1], ['c1', 250, 0, 1], ['m1', 0, 0, 0]], 'trade: what A can give: its contracts and the player it won');
+  [[[{ t: 'A' }, { t: 'B' }], /Pick a player or type some cap space/], [[{ t: 'A', pids: ['k1'] }, { t: 'A' }], /two different teams/], [[{ t: 'A', pids: ['k1'] }], /Pick both teams/], [[{ t: 'A', pids: ['k1'] }, { t: 'Z' }], /Pick both teams/], [[{ t: 'A', pids: ['k1'] }, { t: '__proto__' }], /Pick both teams/], [undefined, /Pick both teams/],
+    [[{ t: 'A', pids: ['k3'] }, { t: 'B' }], /K Three isn't on Team A's cap sheet, and Team A didn't get him/], [[{ t: 'B', pids: ['p1'] }, { t: 'A' }], /Player 1 is with Team A, not Team B/], [[{ t: 'D', pids: ['p2'] }, { t: 'A' }], /Player 2 is up for bids/], [[{ t: 'A', pids: ['k1', 'k1'] }, { t: 'B' }], /in the trade twice/], [[{ t: 'A', pids: ['nobody'] }, { t: 'B' }], /That player isn't on/],
+    [[{ t: 'A', pids: ['__proto__'] }, { t: 'B' }], /up to 30 players/], [[{ t: 'A', pids: 'k1' }, { t: 'B' }], /up to 30 players/], [[{ t: 'A', cap: [-5] }, { t: 'B' }], /cap space in \$M/], [[{ t: 'A', cap: [1.5] }, { t: 'B' }], /cap space in \$M/], [[{ t: 'A', cap: [0, 0, 0, 100] }, { t: 'B' }], /no 2030-31 cap/]
+  ].forEach(([sides, re]) => no(K.cm({ type: 'cm.trade', sides }), 'trade: refused ' + J(sides), re));
+  no(K.trade({ t: 'A', pids: ['k1'] }, { t: 'B' }, { note: 'x'.repeat(121) }), 'trade: a note too long', /120 characters/);
+
+  // everything at once, in both directions
+  const before = all(S), sides = [{ t: 'A', pids: ['k1', 'p1', 'm1'], cap: [100, 0, 50] }, { t: 'B', pids: ['k3', 'e1'], cap: [null, 200] }], look = A.tradeLook(S, { sides, note: 'a 2028 2nd' }), was = J(S);
+  eq(look.teams.map((x) => [x.t, x.money, x.spots, x.seasons[1]]), [['A', [400, 950], [3, 4], [2100 - 900 - 450, 2100 + 200 - 750]], ['B', [1700, 1150], [5, 4], [1600, 2100 - 200 - 650 - 450]]], 'trade: both teams before and after, for the form');
+  eq([J(S) === was, look.short], [true, ''], 'trade: looking at it changes nothing');
+  must(K.trade(sides[0], sides[1], { note: ' a 2028  2nd ' }), 'trade: contracts, a player won here and cap space, both ways');
+  eq(now(S, 'A'), [950, 4, 950, 4, [950, 2100 + 200 - 750, 2200 - 50 - 300]], 'trade: A: K One\'s spot free, K Three\'s taken; M One (minors) and E One (nothing this season) take none');
+  eq(now(S, 'B'), [1600, 5, 1150, 4, [1150, 2100 - 200 - 650 - 450, 2200 + 50 - 150 - 450]], 'trade: B pays Player 1\'s $4.5M in all three of his seasons');
+  eq([sheet(S, 'A'), sheet(S, 'B')], ['c1 e1 k2 k3', 'k1 m1'], 'trade: the contracts are on the other sheets');
+  eq([S.log[S.log.length - 1].k, S.log[S.log.length - 1].x], ['trade', 'Team A gives K One ($5.0M), Player 1 ($4.5M), M One ($0), $1.0M of 2027-28 cap space and $0.5M of 2029-30 cap space to Team B for K Three ($3.0M), E One ($0) and $2.0M of 2028-29 cap space (also: a 2028 2nd)'], 'trade: one line in the history');
+  eq(A.audit(S), [], 'trade: the sums add up');
+  // who won him stays; who has him now is said next to it
+  const d1 = A.sale(S, 'p1'), r1 = A.results(S)[0], csv = A.resultsRows(S);
+  eq([d1.by, A.holder(d1), r1.team, r1.now, csv[0][csv[0].length - 1], csv[1][4], csv[1][csv[1].length - 1], A.contractRows(S)[1][3]], ['A', 'B', 'Team A', 'B', 'Traded to', 'Team A', 'Team B', 'B'], 'trade: Results keep the winner, the contract sheet has the team he\'s with');
+  const e1 = A.entries(S).find((x) => x.pid === 'p1'), te = A.tradeEntries(S);
+  eq([e1.t, e1.now, A.entryDiff(e1, { t: 'A', sal: 450, ct: 'BID' }), A.entryDiff(e1, { t: 'B', sal: 450, ct: 'BID' }), A.entryDiff(e1, { t: 'C', sal: 450, ct: 'BID' })], ['A', 'B', 'still with A: the trade to B isn\'t in yet', '', 'on C'], 'trade: typed in for the team that won him, right once he\'s with his new one');
+  eq([te.length, te[0].pid, te[0].ok], [1, 'trade:T1', false], 'trade: a line of its own to enter on Fantrax');
+  must(K.cm({ type: 'cm.entered', pids: ['trade:T1'], sigs: [te[0].sig] }), 'trade: ticked off'); eq(A.tradeEntries(S)[0].ok, true, 'trade: and it shows');
+  // with another team, his sale and his call stay as they are
+  no(K.cm({ type: 'cm.unsell', lot: d1.id, how: 'pool' }), 'trade: his sale can\'t be given back', /Player 1 was traded to Team B since: take that trade back first/); no(K.cm({ type: 'cm.unsell', lot: d1.id, how: 'reopen', force: 1 }), 'trade: nor reopened', /was traded/); no(K.cm({ type: 'cm.fixsale', lot: d1.id, amt: 480, force: 1 }), 'trade: nor corrected', /was traded/);
+  // traded on; the first trade can't be taken back before the second
+  must(K.trade({ t: 'B', pids: ['p1'] }, { t: 'D' }), 'trade: B trades him on, for nothing here');
+  eq([A.results(S)[0].now, A.room(S, 'B').won, A.room(S, 'D').won, S.log[S.log.length - 1].x], ['D', 0, 1, 'Team B gives Player 1 ($4.5M) to Team D'], 'trade: D has him now');
+  no(K.back('T1'), 'undo: a later trade has one of its players', /Player 1 was traded again after that/); no(K.back('T9'), 'undo: no such trade', /isn't there/); no(K.by('B', { type: 'cm.undo', trade: 'T2' }), 'undo: commissioner only', /Only the commissioner/);
+  must(K.back('T2'), 'undo: the second first'); eq(A.tradeBack(S, 'T1').err, undefined, 'undo: then the first can be'); must(K.back('T1', { why: 'typed wrong' }), 'undo: the whole trade');
+  eq(all(S), before, 'undo: every team as it was, season by season'); eq([d1.to, A.tradesOn(S).length, A.tradeEntries(S).length], [undefined, 0, 0], 'undo: nothing left of it');
+  eq([S.log.filter((e) => e.k === 'trade').map((e) => e.u), S.log[S.log.length - 1].k, / \(also: a 2028 2nd\): typed wrong$/.test(S.log[S.log.length - 1].x)], [[1, 1], 'untrade', true], 'undo: struck out, with the reason'); no(K.back('T1'), 'undo: not twice', /isn't there/);
+  // there and back again: he's as if he'd never left; then his sale goes, and the trades can't be taken back any more
+  must(K.trade({ t: 'A', pids: ['p1'] }, { t: 'D' }), 'there'); must(K.trade({ t: 'D', pids: ['p1'] }, { t: 'A' }), 'and back'); eq([d1.to, A.results(S)[0].now], [undefined, 'A'], 'back with the team that won him');
+  must(K.cm({ type: 'cm.unsell', lot: d1.id, how: 'pool' }), 'his sale can be given back again'); no(K.back('T4', { force: 1 }), 'undo: A doesn\'t have him any more', /Team A doesn't have Player 1 any more/); eq(A.audit(S), [], 'there and back: the sums');
+  must(K.cm({ type: 'cm.assign', pid: 'p1', team: 'A', amt: 300 }), 'sold to A again'); no(K.back('T4', { force: 1 }), 'undo: the trade was of the sale before', /^Player 1 was sold again since, so this trade can't be taken back/); no(K.back('T3', { force: 1 }), 'undo: nor the one before it');
+  ok(K.again(), 'trade: replaying the moves gives the same auction');
+  // the same when the sale was corrected, or reopened and closed again (which keeps its number)
+  [(d) => must(K.cm({ type: 'cm.fixsale', lot: d.id, amt: 450 }), 'corrected'), (d) => { must(K.cm({ type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'reopened'); K.n += 4000; A.tick(S, T0 + 1000 * K.n); }].forEach((f, i) => {
+    K = kit(); S = K.S; must(K.cm({ type: 'cm.assign', pid: 'p1', team: 'A', amt: 500 }), 'sold'); must(K.trade({ t: 'A', pids: ['p1'] }, { t: 'D' }), 'there'); must(K.trade({ t: 'D', pids: ['p1'] }, { t: 'A' }), 'and back'); f(A.sale(S, 'p1'));
+    eq([!!A.sale(S, 'p1'), A.holder(A.sale(S, 'p1'))], [true, 'A'], 'changed sale ' + i + ': A has him'); no(K.back('T2', { force: 1 }), 'changed sale ' + i + ': the second trade stays', /was sold again since/); eq(A.audit(S), [], 'changed sale ' + i + ': the sums');
+  });
+
+  // refused when a team would be left over; "anyway"; one that's over already isn't stopped from getting better
+  K = kit(); S = K.S;
+  no(K.trade({ t: 'A', pids: ['k2'] }, { t: 'C' }), 'short: C has $2.0M left and gets a $4.0M contract', /^Team C would then be \$2\.0M over its 2027-28 cap, with the players it leads now\. Change the trade, or do it anyway$/);
+  must(K.trade({ t: 'B', pids: ['e1'] }, { t: 'C' }), 'short: next season C has room for one more'); no(K.trade({ t: 'A', pids: ['m1'] }, { t: 'C' }), 'short: and not for two', /^Team C would then be \$0\.5M over the 2028-29 cap/);
+  must(K.trade({ t: 'A', pids: ['m1'] }, { t: 'C' }, { force: 1 }), 'short: anyway'); no(K.trade({ t: 'C', cap: [0, 10] }, { t: 'B' }), 'short: further over', /\$0\.6M over the 2028-29 cap/); must(K.trade({ t: 'C' }, { t: 'B', cap: [0, 30] }), 'short: still over, and less than before');
+  must(K.trade({ t: 'A', pids: ['k2'] }, { t: 'C' }, { force: 1 }), 'short: over its money too, anyway'); must(K.trade({ t: 'C' }, { t: 'B', cap: [100] }), 'short: a trade that helps goes through'); eq(A.room(S, 'C').money, -100, 'short: and it\'s still over');
+  K = kit(); S = K.S; no(K.trade({ t: 'A', pids: ['k1', 'k2', 'c1'] }, { t: 'D' }), 'short: three players for two spots', /^Team D would then have 1 player more than it has roster spots for/); must(K.trade({ t: 'A', pids: ['k1', 'k2', 'm1'] }, { t: 'D' }), 'short: one of them in the minors takes none'); eq(A.room(S, 'D').spotsLeft, 0, 'short: full');
+  K = kit({ futureCap: 'warn' }); S = K.S; must(K.trade({ t: 'B', pids: ['e1'], cap: [0, 0, 10] }, { t: 'C' }), 'short: C over next season'); must(K.trade({ t: 'A', pids: ['m1'] }, { t: 'C' }), 'short: where later seasons only warn, it goes through'); eq(A.futureOver(S, 'C'), [1], 'short: and shows');
+  // the money it freed is spent: taking it back would leave the team over
+  K = kit(); S = K.S; must(K.trade({ t: 'A', pids: ['k1'] }, { t: 'B' }), 'undo: A gives K One away'); must(K.cm({ type: 'cm.assign', pid: 'p3', team: 'A', amt: 900 }), 'undo: and spends it'); no(K.back('T1'), 'undo: A would be over', /^Team A would then be \$0\.5M over its 2027-28 cap.*Leave the trade as it is, or do it anyway$/);
+  eq([A.tradeBack(S, 'T1').short !== '', A.tradeBack(S, 'T1').teams[0].money], [true, [450, -50]], 'undo: said before the button'); must(K.back('T1', { force: 1 }), 'undo: anyway'); eq(A.room(S, 'A').money, -50, 'undo: over');
+
+  // right after it: a max that waited for money bids, a leader never loses him by it, and a full team on the clock is passed over
+  K = kit({ reserve: false }); S = K.S; must(K.by('D', { type: 'nominate', pid: 'p4', amt: 100 }), 'maxes: up'); must(K.by('C', { type: 'max', pid: 'p4', amt: 800 }), 'maxes: C, with $2.0M to spend'); must(K.by('B', { type: 'bid', lot: S.lots[0].id, amt: 250 }), 'maxes: B goes past it'); eq([S.lots[0].by, S.lots[0].bid], ['B', 250], 'maxes: C waits');
+  must(K.trade({ t: 'D', cap: [500] }, { t: 'C' }), 'maxes: C gets cap space'); eq([S.lots[0].by, S.lots[0].bid, S.log.slice(-2).map((e) => e.k)], ['C', 260, ['trade', 'auto']], 'maxes: its max answers right after the trade');
+  must(K.trade({ t: 'C', cap: [600] }, { t: 'D' }, { force: 1 }), 'maxes: C gives it away again, anyway'); eq([S.lots[0].by, S.lots[0].bid, A.room(S, 'C').money], ['C', 260, -160], 'maxes: C still leads, and is over');
+  K = kit({ nomMode: 'turns', nomSecs: 600 }); S = K.S; must(K.cm({ type: 'cm.turn', team: 'D' }), 'turns: D is on the clock'); must(K.trade({ t: 'A', pids: ['k1', 'k2'] }, { t: 'D' }), 'turns: D fills up'); eq(S.order[S.turn.i], 'A', 'turns: the next team is on the clock');
+  ok(K.again(), 'turns: replayed');
+
+  // a kept player: his call stays his old team's
+  K = kit(); S = K.S; must(K.trade({ t: 'A', pids: ['c1'] }, { t: 'B' }), 'call: traded'); no(K.cm({ type: 'cm.call', pid: 'c1', y: 1 }), 'call: can\'t be changed', /Call One was traded to Team B since/);
+  const c1 = A.entries(S).find((x) => x.pid === 'c1'); eq([c1.t, c1.now, A.callRows(S)[1][3], A.view(S, 'C').calls[0].to], ['A', 'B', 'B', 'B'], 'call: typed in for A, and B\'s on the contract sheet'); must(K.back('T1'), 'call: taken back'); must(K.cm({ type: 'cm.call', pid: 'c1', y: 1 }), 'call: and changed');
+  // no caps: budgets typed in. A team without a cap sheet, or without a list of contracts
+  K = kit({ caps: [] }); S = K.S; S.teams.forEach((x) => { x.budget = 1000; }); no(K.trade({ t: 'A', cap: [0, 50] }, { t: 'B' }), 'no caps: only money now', /no 2028-29 cap/);
+  must(K.trade({ t: 'A', pids: ['k1'], cap: [50] }, { t: 'B' }), 'no caps: a contract and money'); eq([A.team(S, 'A').budget, A.team(S, 'B').budget, S.log[S.log.length - 1].x], [1450, 550, 'Team A gives K One ($5.0M) and $0.5M of budget to Team B'], 'no caps: both budgets move'); no(K.trade({ t: 'A', cap: [1500] }, { t: 'B' }), 'no caps: more than it has', /over its budget/);
+  { const base = setup(); delete base.teams[2].cap.sheet; delete base.teams[3].cap; base.teams[3].budget = 700; const Z = A.create(base, T0), cm = (a) => go(Z, T0 + 1, null, a, true); must(cm({ type: 'cm.start', force: 1 }), 'no sheet: start');
+    no(cm({ type: 'cm.trade', sides: [{ t: 'B', pids: ['e1'] }, { t: 'C' }] }), 'no sheet: nowhere to put his row', /Team C has no list of contracts here/); no(cm({ type: 'cm.trade', sides: [cap1, { t: 'A', cap: [0, 50] }] }), 'no sheet: D has only this season\'s budget', /no 2028-29 cap/); must(cm({ type: 'cm.trade', sides: [cap1, { t: 'A' }] }), 'no sheet: money'); eq([A.team(Z, 'D').budget, A.team(Z, 'A').budget], [600, 950], 'no sheet: moved'); }
+  // in a pause and after the end; what the pages and the kept record get
+  K = kit(); S = K.S; must(K.cm({ type: 'cm.assign', pid: 'p5', team: 'B', amt: 200 }), 'record: a sale'); must(K.cm({ type: 'cm.pause', why: 'x' }), 'record: paused'); must(K.trade({ t: 'B', pids: ['p5'] }, { t: 'A' }, { note: 'secret' }), 'record: traded in the pause'); must(K.cm({ type: 'cm.resume' }), 'record: on'); must(K.cm({ type: 'cm.end' }), 'record: over'); must(K.trade({ t: 'A', pids: ['k2'] }, { t: 'B' }), 'record: a trade after the end');
+  const v = A.view(S, null), F = A.fromRecord(J(A.record(v, S.pool, S.log))); eq([v.trades.length, F.S.trades.length, /secret/.test(J(F)), A.results(F.S)[0].now, A.room(F.S, 'A').money === A.room(S, 'A').money], [2, 2, false, 'A', true], 'record: the trades are in it, and not the note');
+  eq(A.historyRows(S).filter((r) => /Trade/.test(r[2])).map((r) => [r[2], r[8]]), [['Trade', 'yes'], ['Trade', 'yes']], 'record: the history file'); ok(K.again(), 'record: replayed');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
