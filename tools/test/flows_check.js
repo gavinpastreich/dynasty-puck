@@ -338,10 +338,15 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
   await go('movers', 2500);
-  ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#mv-t tbody tr').length > 10 && !!document.querySelector('.foot'))), 'market movers: risers, fallers and the table (footer kept)');
-  await page.click('[data-w="30"]'); await page.waitForTimeout(1500);
-  ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('[data-w="30"]').classList.contains('on')), 'market movers: 30-day window');
-  ok(await page.evaluate(() => !DP.values || !DP.values.teams || document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length), 'market movers: team value chart, one line per team');
+  ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && !document.querySelector('#main .tbl-wrap') && !!document.querySelector('.foot'))), 'what moved: risers and fallers, no table (footer kept)');
+  if (await page.evaluate(() => !!DP.values && !!DP.state.team)) {
+    await page.selectOption('#mv-o', 'mine'); await page.waitForTimeout(1200);
+    ok(await page.evaluate(() => /who=mine/.test(location.hash) && [...document.querySelectorAll('.fmlist .fml')].every((x) => x.innerText.indexOf(DP.U.teamName(DP.state.team)) >= 0)), 'what moved: my team only');
+    await page.selectOption('#mv-o', ''); await page.waitForTimeout(1200);
+  }
+  await page.selectOption('#mv-w', '30'); await page.waitForTimeout(1500);
+  ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('#mv-w').value === '30'), 'what moved: 30-day window');
+  ok(await page.evaluate(() => !DP.values || !DP.values.teams || document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length), 'what moved: team value chart, one line per team');
   await go('team/ROO', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.stat')].find((x) => /Dynasty value/.test(x.innerText)).innerText.indexOf(DP.valueWin(3)) >= 0), 'team hub: dynasty value tile shows the change since the night on file nearest 30 days back');
   await page.evaluate(() => { const p = DP.E.P.filter((x) => DP.values && DP.values.p[x.id])[0]; if (p) DP.openPlayer(p.id); }); await page.waitForTimeout(1500);
@@ -466,7 +471,8 @@ if (PART) (async () => {
     ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout: ahead-of-the-curve table fills once careers are in');
   }
   await go('values?lens=model', 4000);
-  ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade values: floor and ceiling column');
+  ok(await page.evaluate(async () => { for (let i = 0; i < 60 && document.querySelector('#v-t') && !/%/.test(document.querySelector('#v-t tbody').innerText); i++) await new Promise((f) => setTimeout(f, 200)); const c = [...document.querySelectorAll('#v-t th')].findIndex((t) => /30 days/.test(t.innerText)), x = [...document.querySelectorAll('#v-t tbody tr')].map((r) => r.cells[c].innerText.trim()); return !DP.values || (c > 0 && x.filter((t) => /^[+-]?\d+%$/.test(t)).length > x.length / 2); }), 'trade values: the change of the last 30 days, filled in after the table');
   await go('cats?v=next', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ct-next .olk tbody td.hc').length === DP.E.teams.length * 15), 'category insights: next week, every team by category');
   await go('breakout', 4000);
