@@ -1,0 +1,35 @@
+# The models: five changes, yes or no
+
+The new version of the site comes with five changes to the numbers. Each one was tested on games, seasons or prices it hadn't seen, and is on the preview site only.
+**My advice is yes to all five.** Answer "models: yes", or name the number you don't want and it stays out.
+
+| # | What changes | Why: the test | What you'd notice |
+|---|---|---|---|
+| 1 | **A player is compared with others who get the same ice time.** Early in a season every projection leans a little toward the average. Until now that was the average of the whole NHL, so a first-liner was pulled toward third-liners. | 1 to 2% closer on games of this season it hadn't seen, 3 to 10% closer over the rest of three past seasons | Big-minute defensemen gain a little, low-minute forwards lose a little. Schaefer 98.9 → 106.1, Drysdale 0.7 → 6.6 in dynasty value |
+| 2 | **A rookie's preseason projection counts for less.** It's close to a guess, and it counted as much as a veteran's. Now a skater with few NHL games moves faster toward what he is really doing. | For players under 120 NHL games: 2% closer this season, 4 to 5% in two past ones. Veterans stay as they are | Martone 28.5 → 20.1, Brandsegg-Nygard 20.2 → 27.4, Cole Hutson 71.6 → 78.1 |
+| 3 | **Shutouts are counted one by one.** Most weeks both teams have none, so the category ends level far more often than the site said. | Level in 71% of 1,092 real pairings of our lineups. Before it said 61%, now 72%. Better in all five past seasons | The shutout odds, and goalies are worth a bit less: Oettinger 19.9 → 16.9 |
+| 4 | **A fringe prospect is never worth less than zero.** A team can simply let him go when he graduates. | No test, just sense. Cap space isn't touched | 44 players go from slightly below 0 to 0 |
+| 5 | **The playoff odds are less sure of themselves.** Trades, pickups and long injuries still come, and the old odds left too little room for them. | In practice leagues built from six real seasons, teams told 88% made it 84% of the time before and 88% now. Better in all six | Kalamazoo 90% → 87%, Wags8210 34% → 42%, nobody else by more than 4 points |
+
+Of the 622 players on our rosters, 33 move by more than 2 points of dynasty value.
+
+## Can you trust the rest?
+
+| Question | Checked on | Answer |
+|---|---|---|
+| When the site says 73%, does that team win 73% of the time? | All 1,092 pairings of our 14 locked lineups, weeks 1 to 12 | Favorites were given 72.9% and won 72.3% |
+| Are the injury estimates right? | 681 new entries on the injury lists since December 11 | 2.49 missed games expected, 2.44 missed |
+| Are the auction prices right? | 148 contracts of the 2025 auction, which the model never saw | The range is honest: half of the prices landed in it (52%). A single estimate is still rough: half of the 2026 players went for 0.6 to 1.2 times theirs |
+| Do the trade values fit how our league trades? | Each of our 28 trades, left out once | The league's own values came closer than the plain model on 18 of 28. Probably real, not proven |
+
+**Weak spots, said plainly.** Penalty minutes and takeaways are close to coin flips in a single week. Save percentage is mostly luck, for every model. One season and one playoff race are little
+proof for our own league, which is why the tests lean on past NHL seasons.
+
+## Tried and left out
+
+These sounded good and didn't help on games they hadn't seen: home ice, back-to-back games, hot and cold streaks, tougher or easier opponents for takeaways and penalties, a dip after an injury,
+goalie wins pulled toward the team's record, different goalie-start settings (34 of them), and new aging curves.
+
+Two have to wait for more games: shot quality and a better goals-against projection (February), and how sure the season odds should be (when the regular season is over).
+
+Every test with its numbers: [`wip/model-changes.md`](wip/model-changes.md).

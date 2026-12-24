@@ -202,15 +202,17 @@ if (lw !== null) E.teams.forEach((t) => {
 });
 
 // what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
-// has to be dropped for them. Players who can go to IR or down to the minors make room without a drop. big, small = starters (ids)
-const upFloor = (t, wi, big, small) => {
-  const ros = E.rosters[t], on = ros.filter((p) => p.fs === 'A' || p.fs === 'R');
-  const drops = (l) => Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
-  return Math.max(0.05, 0.1 * (drops(big) - drops(small)));
+// has to be dropped for them or can't go back to the minors after it. Players who can go to IR or down to the minors make room
+// without a drop. big, small = starters (ids)
+const dropsFor = (t, wi, l) => {
+  const on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R');
+  return Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
 };
+const forGood = (t, wi, l) => E.rosters[t].filter((p) => { const g = E.graduation(p); return p.fs === 'M' && p.ct === 'MNR' && l.includes(p.id) && (p.cgp >= p.gradThr || (g.week !== null && g.week <= wi)); }).length;
+const upFloor = (t, wi, big, small) => Math.max(0.05, 0.1 * (dropsFor(t, wi, big) + forGood(t, wi, big) - dropsFor(t, wi, small) - forGood(t, wi, small)));
 const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
-{ // what E.earned keeps, on made-up lineups of three prospects a team could call up without a drop
-  const t = E.teams.find((x) => E.rosters[x].filter((p) => p.fs === 'M').length > 2), ros = E.rosters[t], was = ros.map((p) => p.fs), [a, b, c] = ros.filter((p) => p.fs === 'M').map((p) => p.id);
+{ // what E.earned keeps, on made-up lineups of three prospects a team could call up without a drop, and send back down
+  const can = (p) => p.fs === 'M' && !E.upForGood(p, lw || 0), t = E.teams.find((x) => E.rosters[x].filter(can).length > 2), ros = E.rosters[t], was = ros.map((p) => p.fs), [a, b, c] = ros.filter(can).map((p) => p.id);
   const keeps = (worth) => { const lu = (no) => ({ lu: { F: [a, b, c].filter((id) => !no[id]).map((id) => ({ p: E.byId[id] })), D: [], G: [] } }), nm = { [a]: 'a', [b]: 'b', [c]: 'c' }, key = (A) => luIds(A).map((id) => nm[id]).sort().join('');
     return key(E.earned(t, lw === null ? 0 : lw, lu({}), {}, lu, (A) => worth[key(A)] || 0)) || 'nobody'; };
   try {
@@ -221,15 +223,28 @@ const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
     ok(keeps({ abc: 0.09, ab: 0.06, ac: 0.06, bc: 0.06, a: 0.03, b: 0.03, c: 0.03 }) === 'nobody', 'call-ups: washes don\'t add up to a reason');
   } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 }
+if (lw !== null) { // the quick look at a free agent (no place for him in any lineup tried) never hides one who would help, also when a call-up was left out
+  const miss = []; let n = 0;
+  E.teams.forEach((t) => {
+    const o = E.opponent(t, lw); if (!o) return;
+    const oa = E.setLineupIds(o), B = E.teamWeek(E.rosters[o], lw, oa ? { only: oa, injuries: true } : { injuries: true }), val = (A) => E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2)), T0 = E.toSet(t, lw, B, val, []);
+    E.P.filter((p) => !p.gm && p.r && !E.injuredOut(p, lw) && E.games(p, lw).N).map((p) => [p, E.weeklyValue(p, lw)]).sort((a, b) => b[1] - a[1]).slice(0, 40).forEach(([p]) => {
+      n++; if (E.toSet(t, lw, B, val, [], p, T0) !== T0) return;
+      const F = E.toSet(t, lw, B, val, [], p), d = luIds(F.tuned).includes(p.id) ? F.eTuned - T0.eTuned : 0; if (d > 1e-6) miss.push(t + ' ' + p.n + ' +' + d.toFixed(3));
+    });
+  });
+  ok(!miss.length, 'the lineup to set: ' + n + ' free agents, none passed over who would add something ' + miss.slice(0, 6).join(', '));
+}
 if (lw !== null) { // one floor for every page: the numbers behind it, on made-up rosters (nothing to move but drops, then a player who can go to IR)
-  const t = E.teams.find((x) => E.rosters[x].some((p) => p.fs === 'M' && p.r)), ros = E.rosters[t], was = ros.map((p) => [p.fs, p.inj, p.ct]), up = ros.filter((p) => p.fs === 'M').slice(0, 2).map((p) => p.id);
+  const t = E.teams.find((x) => E.rosters[x].some((p) => p.fs === 'M' && p.r)), ros = E.rosters[t], was = ros.map((p) => [p.fs, p.inj, p.ct, p.cgp]), up = ros.filter((p) => p.fs === 'M' && !E.upForGood(p, lw)).slice(0, 2).map((p) => p.id);
   try {
     let k = 0; ros.forEach((p) => { if (up.indexOf(p.id) >= 0) return; p.inj = null; if (p.ct === 'MNR') p.ct = 'FA'; p.fs = k < E.rosterLimit() ? 'A' : 'M'; k++; }); const all = ros.filter((p) => p.fs === 'A'), st = all.slice(0, 18).map((p) => p.id);
     if (all.length === E.rosterLimit() && up.length === 2) {
       const f = [E.upFloor(t, lw, st, st), E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0]))]; all[20].inj = ['OUT', '', 'Season', '', false]; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));
-      ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10', 'call-ups: a wash is the least, a tenth of a category for each player dropped, nothing more for a move to IR (' + f.join() + ')');
+      const g = E.byId[up[0]]; g.ct = 'MNR'; g.cgp = g.gradThr; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));   // he has graduated: up for good
+      ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10,0.10,0.20', 'call-ups: a wash is the least, a tenth of a category for each player dropped or up for good, nothing more for a move to IR (' + f.join() + ')');
     }
-  } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct] = was[i]; }); }
+  } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct, p.cgp] = was[i]; }); }
 }
 // ---- call-ups: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat this opponent only
 // make them when they get more than that; otherwise it is the best lineup without them
@@ -253,9 +268,9 @@ if (lw !== null) (function () {
     if (nUp) { ups++; ok(c.eOpt - exp(stay) >= upFloor(t, wi, lu, luIds(stay)) - 1e-9, `${w}: the call-ups get ${(c.eOpt - exp(stay)).toFixed(3)} more than nobody called up`); }
     if (raw > nUp) few++;
     ok(!nUp ? !c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p)) : (c.room ? c.room.over : 0) === over, `${w}: ${over ? 'says who has to go' : 'nobody has to go'}`);
-    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
+    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else (two of them in any order)
     const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
-    ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
+    ok(c.gradRisk.map((x) => x.p.id).sort().join() === gr.map((p) => p.id).sort().join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     // the Weekly Matchup's lineup to beat them is the same one (their categories given up aside: none here)
     const X = DP.scoutData(t, wi), l = (a) => a.map((x) => (x.p || x).id).sort().join(); ok(near(X.T.eTuned, c.eOpt) && l(X.start) === l(c.start) && l(X.sit) === l(c.sit), `${w}: the lineup check and the Weekly Matchup name the same changes`);
   };
@@ -352,6 +367,8 @@ const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs
   X.rows.forEach((r) => {
   const A = X.best(r), W = { ups: nUp(A) }, inn = (x) => { const l = pkIds(x); return l.includes(r.p.id) ? l : l.concat(r.p.id); };
   ok(near(r.gain, val(A) - base, 1e-9) && r.starts === pkIds(A).includes(r.p.id) && (r.starts ? r.gain > 0 : key(A) === key(X.A0)), `${m || t}: ${r.p.n}: ${r.starts ? 'starts and adds' : 'would not start, so nothing changes'} (${r.gain}, ${val(A) - base})`);
+  // how many have to be dropped for him alone, and what he is worth with 0.1 for each of them off
+  const go = Math.max(0, dropsFor(t, wk, inn(A)) - dropsFor(t, wk, pkIds(X.A0))); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
   // the other way, when there is one: what it adds, its spots and its cap; without the call-ups nobody is called up and fewer have to go
   ok(r.small ? !W.ups : !!r.alt === W.ups > 0, `${m || t}: ${r.p.n}: the other way is shown when the lineup calls somebody up`);
   if (r.alt) { pkAlt++; const v = pkRoom(t, r, r.alt.A), few = r.small ? r : r.alt, more = r.small ? r.alt : r, floor = upFloor(t, wk, inn(r.small ? r.alt.A : A), inn(r.small ? A : r.alt.A));
@@ -371,16 +388,31 @@ if (lw !== null) E.teams.forEach((t) => {
   const X = DP.pickupData(t, lw); if (!X) return;
   ok(X.rows.every((r) => !r.p.gm && r.p.r && r.g > 0 && !E.injuredOut(r.p, lw)), `${t}: pickups are healthy free agents with games that week`);
   ok(X.rows.every((r, i) => i === 0 || r.gain <= X.rows[i - 1].gain), `${t}: best gain first`);
+  // the first one named is the best for what he costs: nobody adds as much for fewer drops, or more for as many
+  ok(X.good.every((r, i) => !i || X.good[i - 1].net >= r.net - 1e-9) && X.rows.every((r) => !(r.gain > X.good[0].gain + 1e-9 && r.go <= X.good[0].go) && !(r.gain >= X.good[0].gain && r.go < X.good[0].go)), `${t}: the best pickup is the best for what he costs`);
   const all = E.roomMoves(t, lw);
   ok(all.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
   // a drop frees this season's cap number minus this season's dead cap
   ok(all.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
   pkSame(t, X);
   // the dashboard's line (40 free agents, not 80) names the same player with the same count
-  const Y = DP.pickupData(t, lw, 40); ok(!X.rows.length || (Y.rows[0].gain >= X.rows[0].gain - 1e-9 && Y.rows[0].R.over === X.rows.find((r) => r.p === Y.rows[0].p).R.over && near(Y.rows[0].room, X.rows.find((r) => r.p === Y.rows[0].p).room)), `${t}: the dashboard's best pickup is the planner's`);
+  const Y = DP.pickupData(t, lw, 40), y0 = Y.good[0], x0 = y0 && X.good.find((r) => r.p === y0.p); ok(!X.good.length || (y0.net >= X.good[0].net - 1e-9 && y0.R.over === x0.R.over && near(y0.room, x0.room)), `${t}: the dashboard's best pickup is the planner's`);
   // the Team Hub's "Roster room" counts the same way (E.spots, for both)
   const chk = E.lineupCheck(t, lw), R = chk && DP.lineupRoom(t, lw, pkIds(chk.opt)); if (chk && R.up.length) ok(R.over === (chk.room ? chk.room.over : 0) && (!chk.room || chk.room.moves.every((x, i) => x.p === R.moves[i].p)), `${t}: Roster room on the Team Hub, ${chk.room ? chk.room.over : 0} to go, here ${R.over}`);
 });
+{ // the IR card names who can leave the roster in the order the lineup check and the Pickup Planner do: to IR, to the minors, a drop
+  E.teams.forEach((t) => { const X = DP.irCheck(t), R = E.roomMoves(t, X.wi), m = R.filter((x) => x.how === 'minors').map((x) => x.p.id).join(), h = DP.irCard(t); if (!X.full || !X.rows.length) return;
+    ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && h.indexOf(U.esc(x.p.n)) < h.indexOf('dropping him frees')), `${t}: the IR card says who can go to the minors before who to drop`);
+    ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
+}
+{ // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
+  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= DP\.DEAL_MIN/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
+}
+{ // the dashboard names a pickup only when he is worth his spot, and a player in an IR slot isn't "called up"
+  const o = fs.readFileSync(path.join(ROOT, 'assets/js/pages-overview.js'), 'utf8'), nm = (p) => p.n, m = { n: 'Ann', fs: 'M' }, i = { n: 'Bo', fs: 'IR' }, j = { n: 'Cy', fs: 'IR' };
+  ok(/top = pk && pk\.good\[0\]/.test(o) && /top\.gain >= 0\.15 && top\.net >= E\.WASH/.test(o), 'the dashboard\'s pickup is the planner\'s first, and worth more than a wash after the players dropped for him');
+  ok(DP.callUps([m], 'Ing', nm) === 'Calling up Ann' && DP.callUps([i, j], 's', nm) === 'takes Bo and Cy off IR' && DP.callUps([m, i], 'Ing', nm) === 'Calling up Ann and taking Bo off IR' && DP.callUps([i], 'Ing', nm) === 'Taking Bo off IR', 'call-ups in words: from a Minors slot up, from an IR slot off it');
+}
 // the cases a night's rosters may not have: a roster over the limit, one with open spots, call-ups from both kinds of slot
 if (lw !== null) (function () {
   const t = E.teams.find((x) => E.opponent(x, lw)); if (!t) return;
@@ -1259,11 +1291,6 @@ if (E.lockWeek() !== null) {
   ok(D.filter((x) => x.d.trend.label !== 'jump').every((x) => x.d.trend.from.nhl === x.d.trend.to.nhl), 'development curve: ahead/behind only within the same level');
   ok(D.filter((x) => x.d.trend.label === 'ahead').every((x) => x.d.trend.rel >= 0.15) && D.filter((x) => x.d.trend.label === 'behind').every((x) => x.d.trend.rel <= -0.15), 'development curve: the 15% thresholds');
 }
-{
-  const L = DP.devLeaders();
-  ok(L.length > 5 && L.every((x) => x.p.age <= 25.99 && !x.p.G && x.d.trend.label === 'ahead' && x.d.trend.rel >= 0.15 && x.d.trend.to.gp >= 20 && x.d.trend.from.adj >= 10), `ahead of the curve: ${L.length} young skaters, 15%+ up from 10+, 20+ GP`);
-  ok(L.every((x, i) => !i || L[i - 1].d.trend.d >= x.d.trend.d), 'ahead of the curve: biggest gain first');
-}
 // ---- Weekly Calendar: games per player = the engine's schedule count for the week
 E.teams.slice(0, 4).forEach((t) => {
   const wi = Math.max(0, E.nowWeek()), C = DP.calendarData(t, wi);
@@ -2087,6 +2114,16 @@ if (!DP.liveRound()) {
   got.length = 0; runs = turns = 0; midway = null; E._bsim = null; DP.getSim((r) => got.push(r)); q.shift()(); E.baseSim(); go();
   ok(got.length === 1 && JSON.stringify(got[0]) === want && runs === 1, '...and it stops when the numbers have come another way');
   [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
+}
+
+// ---- the same during a playoff round, whose simulation starts from the live scores: a page left while it runs isn't kept for Back as finished
+{
+  const keep = [DP.liveRound, DP.liveOdds, E.simSeason, global.setTimeout, U.page], q = [], got = [], pages = [{}, {}]; let end = null;
+  global.setTimeout = (f) => { q.push(f); return 0; }; DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [[E.teams[0], E.teams[1]]] }); DP.liveOdds = () => ({ loss: 0.4 }); E.simSeason = (o) => { end = o.then; return null; };
+  pages.forEach((p, i) => { U.page = p; DP.getSim((r) => got.push(i + r)); }); while (q.length) q.shift()();
+  const busy = pages.map((p) => U.working(p)); if (end) end('sim');
+  ok(busy.join() === 'true,true' && got.join() === '0sim,1sim' && !pages.some((p) => U.working(p)), `a playoff round's simulation: both pages that asked are marked as waiting until it is there (${busy}; ${got})`);
+  [DP.liveRound, DP.liveOdds, E.simSeason, global.setTimeout, U.page] = keep;
 }
 
 // ---- how far a team can be from its projection for the rest of the season (E.SEASON_NOISE, docs/BUILD_NOTES.md "How sure the season

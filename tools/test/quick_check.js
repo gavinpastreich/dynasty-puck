@@ -1,8 +1,10 @@
 // "What needs me today" (needs.js), the player quick view (quick.js) and Jump anywhere (jump.js), in a browser:
-//   PW_PATH=... node tools/test/quick_check.js            all five parts (about a minute)
-//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump or rules)
+//   PW_PATH=... node tools/test/quick_check.js            all six parts (about a minute)
+//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump, rules or notes)
 // rules: the league's rules by subject: findable, at their card, the numbers those of config/league.json
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
+// notes: what the commissioner writes in the settings (league-notes.js), made up here: the notice, shown and hidden; odd values show
+//        nothing. SHOTS=<folder>/ keeps a phone picture of each
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
@@ -64,6 +66,9 @@ PARTS.needs = async (open) => {
         const key = m + JSON.stringify(q); if (!pages[key]) { pages[key] = box(); document.body.appendChild(pages[key]); DP.pages[m].render(pages[key], { route: m, q, arg: null }); }
         return tx(pages[key]);
       };
+      // a call-up who can't be sent back down is said to be one where the change is named
+      { const wi = E.lockWeek(), c = wi === null ? null : DP.lineupChk(t, wi), good = c ? c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || (E.graduation(p).week !== null && E.graduation(p).week <= wi))) : [], txt = N.items.map((x) => x.html).join(' ');
+        if (good.length && !/can't go back to the minors(;|\))/.test(txt)) out.bad.push('swap: ' + good.map((p) => p.n).join() + ' up for good, not said'); }
       N.items.forEach((x) => {
         out.kinds.push(x.k); const d = box(); d.innerHTML = x.html; const T = target(x);
         if (!T) { out.bad.push(x.k + ': nothing at ' + x.href + ' ' + x.sec); return; }
@@ -330,10 +335,19 @@ PARTS.jump = async (open) => {
   // [typed, the first result, or any result when it starts with ~]
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
     ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', '~Category Insights'], ['who to cheer for', 'Playoff Race'], ['clinch', '~Playoff Race'], ['season sim', 'Season Sim'], ['title path', '~Which one player would help most?'], ['ice time', '~Ice Time'], ['shot quality', '~Buy Low / Sell High'], ['leaderboards', '~Players'], ['nhl standings', '~Schedule Tools'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
-    ['trade block', 'Trade Finder'], ['sell mackinnon', 'Nathan MacKinnon'], ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', 'Settings'], ['text size', 'Settings'], ['move my setup', 'Move my setup to another device'], ['favorite', '~Add this page to favorites']];
+    ['trade block', 'Trade Finder'], ['sell mackinnon', 'Nathan MacKinnon'], ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', 'Settings'], ['text size', 'Settings'], ['move my setup', 'Move my setup to another device'], ['favorite', '~Add this page to favorites'],
+    ['new owner', '~New to this team?'], ['take over a team', '~New to this team?'], ['google sheet', '~Your own Google Sheet'], ['cap sheet', '~Your own Google Sheet'], ['sheet formulas', '~Your own Google Sheet'], ['what became of it', '~Trade History'], ['who won the trade', '~Trade History']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
   ok(!miss.length, 'jump: ' + T.length + ' things people type find the page, team or action', miss);
+  // two things that are easy to miss have a link where somebody would want them, and it opens them
+  for (const r of ['cap', 'standings']) {
+    await page.goto(URL + r); const a = page.locator('#main a[href="#/data?at=sheets"]'); await a.waitFor(); await a.click(); await page.waitForSelector('#sheets[open]');
+    ok(await page.evaluate(() => { const b = document.querySelector('#sheets').getBoundingClientRect(); return b.height > 200 && b.top < innerHeight; }), 'jump: the foot of ' + r + ' leads to the Google Sheet formulas');
+  }
+  await page.goto(URL + 'feed?k=trade&days=all'); await page.waitForSelector('#main .feed'); ok(await page.evaluate(() => [...document.querySelectorAll('#main .small a[href="#/history"]')].some((a) => /players and picks went next/.test(a.parentNode.textContent))), 'jump: the League Feed\'s trades lead to Trade History');
+  await page.goto(URL + 'feed?k=result&days=all'); await page.waitForSelector('#main .feed, #main .feed-day, .lz p'); ok(!(await page.$('#main .lz a[href="#/history"]')), 'jump: without a trade on the feed, no word of it');
+  await page.goto(URL + 'standings');
   // players: 60 of them without their accents, with a slip in the last name, by last name + club
   const pl = await page.evaluate(() => {
     const E = DP.E, bad = [], plain = DP.jumpNorm, L = E.P.filter((p) => p.gm), has = (q, p, n) => DP.jumpFind(q).filter((x) => x.p).slice(0, n).some((x) => x.p === p);
@@ -422,6 +436,44 @@ PARTS.noteam = async (open) => {
   await at('compare?ids=' + [await id('Connor McDavid'), await id('Quinn Hughes')].join(',')); const like = await page.evaluate(() => { const b = document.querySelector('[data-addc]'), p = DP.E.byId[b.dataset.addc]; b.click(); return p.n; }); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
   await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
+};
+PARTS.notes = async (open) => {
+  const p = await open(PHONE, 'ROO'), go = async (h) => { await p.goto(URL + h); await p.waitForSelector('#main .foot'); await p.waitForTimeout(250); }, shot = async (f) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + f + '.png' }); };
+  // the made-up settings, as the build would have put them into DP.meta (the site's own are taken away first)
+  const put = (m) => p.evaluate((m) => { ['notice', 'ruleChanges', 'dates', 'setNotes'].forEach((k) => { delete DP.meta[k]; }); Object.assign(DP.meta, m); DP.render(); }, m), day = (k) => new Date(Date.now() + k * 864e5).toISOString();
+  const bar = () => p.evaluate(() => [...document.querySelectorAll('[data-notice]')].map((x) => ({ t: x.textContent, b: x.querySelectorAll('span b').length, a: [...x.querySelectorAll('a')].map((y) => y.getAttribute('href')), top: x.getBoundingClientRect().top < document.querySelector('#main .needs').getBoundingClientRect().top, h: Math.round(x.getBoundingClientRect().height) })));
+  const wide = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await go('home'); await put({}); ok(!(await bar()).length, 'notes: without a notice there is no line');
+  const text = 'Playoff lineups lock on Monday, <b>two hours</b> early: the league office has moved the first games of the week. Questions go to the group chat, not to me at work, and please set your lineup by Sunday. Thanks';
+  await put({ notice: { text, until: day(3), link: '#/cap' } }); let b = await bar(); await shot('notice');
+  ok(b.length === 1 && b[0].t.includes(text) && b[0].b === 1 && b[0].top && b[0].a.join() === '#/cap' && /Contracts & Cap/.test(b[0].t) && await wide() <= 0, 'notes: the notice, plain text, once, above "What needs me today"', b);
+  await go('team/ROO'); await put({ notice: { text, until: day(3), link: 'https://example.org/a' } }); b = await bar(); await shot('notice-hub');
+  ok(b.length === 1 && b[0].top && b[0].a.join() === 'https://example.org/a' && await wide() <= 0, 'notes: on your own Team Hub too', b);
+  await go('team/SPG'); await put({ notice: { text, until: day(3) } }); ok(await p.evaluate(() => !document.querySelector('[data-notice]')), 'notes: not on another team\'s');
+  await go('home'); await put({ notice: { text, until: day(3) } }); await p.click('[data-noticehide]'); ok(!(await bar()).length, 'notes: Hide takes it away');
+  await p.reload(); await p.waitForSelector('#main .foot'); await put({ notice: { text, until: day(9) } }); ok(!(await bar()).length, 'notes: and it stays away after a reload, with a later last day too');
+  await put({ notice: { text: 'Another one', until: day(3) } }); ok((await bar()).length === 1, 'notes: a new text shows again');
+  await p.click('[data-noticehide]'); await p.click('#toast button'); await p.waitForTimeout(200); ok((await bar()).length === 1, 'notes: Undo brings it back');
+  await put({ notice: { text: 'Old', until: day(-0.01) } }); ok(!(await bar()).length, 'notes: gone by itself once its last day is over');
+  for (const x of [{ notice: 'text' }, { notice: {} }, { notice: { text: 5, until: day(3) } }, { notice: { text: 'x' } }, { notice: { text: 'x', until: 'soon' } }, { notice: null }]) { await put(x); ok(!(await bar()).length, 'notes: nothing for ' + JSON.stringify(x)); }
+  await put({ notice: { text: 'x', until: day(3), link: 'javascript:alert(1)' } }); b = await bar(); ok(b.length === 1 && !b[0].a.length, 'notes: no link but https and the site\'s own pages', b);
+  // the rule changes: closed at the foot of the rules, found by the search; without any there is neither
+  await go('rules?view=rules'); await put({}); ok(await p.evaluate(() => !document.querySelector('#rl-changes') && !DP.jumpFind('rule changes').some((x) => x.key === 'rule:changes')), 'notes: no rule changes, no list and nothing in the search');
+  await put({ ruleChanges: [{ date: '2026-11-13', text: 'Second <i>one</i>' }, { date: '2026-09-26', text: 'First one' }, { date: '2026-09-26', text: 'Same day' }, { date: 'soon', text: 'x' }, null, { date: '2026-09-26' }] });
+  let r = await p.evaluate(() => { const d = document.querySelector('#rl-changes'); return { open: d.open, h: d.querySelector('summary').textContent, dt: [...d.querySelectorAll('dt')].map((x) => x.textContent), dd: [...d.querySelectorAll('dd')].map((x) => x.textContent) }; });
+  ok(!r.open && /What changed in the rules, and when last Nov 13, 2026/.test(r.h) && r.dt.join('|') === 'Nov 13, 2026|Sep 26, 2026' && r.dd.join('|') === 'Second <i>one</i>|First one|Same day', 'notes: the rule changes, closed, a date once, odd entries left out', r);
+  await go('home'); await p.evaluate(() => DP.jumpFind('what changed in the rules').find((x) => x.key === 'rule:changes').run()); await p.waitForTimeout(900); await shot('rules');
+  r = await p.evaluate(() => { const d = document.querySelector('#rl-changes'), q = d.getBoundingClientRect(); return { open: d.open, top: Math.round(q.top), bot: q.bottom <= innerHeight + 1 || q.top < 160 }; }); ok(r.open && r.top > 0 && r.bot && await wide() <= 0, 'notes: the search opens it', r);
+  // the league's dates: on the Weekly Calendar with the trade deadline, in their order, the ones that are over left out; three days before in "What needs me today"
+  const et = (k) => new Date(Date.now() + k * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), D = () => p.evaluate(() => { const s = document.querySelector('#league-dates'); return s && [...s.querySelectorAll('li')].map((x) => ({ t: x.textContent, on: x.offsetHeight > 0 })); });
+  await go('calendar'); await put({ dates: [] }); ok(await D() === null, 'notes: without dates the calendar is as it was'); await put({}); ok(await D() === null, 'notes: nor without the setting');
+  await put({ dates: [{ date: et(200), name: 'Auction <b>opens</b>', note: 'In the auction room' }, { date: et(150), at: et(150) + 'T19:00:00-04:00', name: 'Rookie draft' }, { date: et(-1), name: 'Over' }, { date: et(2), name: 'Meeting', note: 'Bring your picks' }, { date: 'x', name: 'Odd' }, 7, { date: et(100), name: 'Calls due' }] });
+  let d = await D(); await shot('dates'); const dl = await p.evaluate(() => { const x = DP.E.RULES.tradeDeadline; return x && new Date(x) > DP.E.now() ? 1 : 0; });
+  ok(d.length === 4 + dl && /Meeting in 2 days/.test(d[0].t) && d.map((x) => (/Meeting|Calls due|Rookie draft|Auction <b>opens<\/b>/.exec(x.t) || [])[0]).filter(Boolean).join() === 'Meeting,Calls due,Rookie draft,Auction <b>opens</b>' && /7:00 PM ET|8:00 PM ET/.test(d.find((x) => /Rookie/.test(x.t)).t) && !d.some((x) => /Over|Odd|undefined|Invalid/.test(x.t)), 'notes: the dates to come, in their order', d);
+  ok(d.filter((x) => x.on).length === 3 && await wide() <= 0, 'notes: three of them on a phone, the rest behind a button', d); await p.click('#league-dates [data-xrows]'); d = await D(); ok(d.every((x) => x.on), 'notes: the button shows them all');
+  await p.evaluate(() => { DP.state.team = null; DP.render(); }); ok((await D()).length === 4 + dl, 'notes: without a team too'); await p.evaluate(() => { DP.state.team = 'ROO'; DP.render(); });
+  const near = await p.evaluate(() => { const N = DP.needs('ROO'); return { n: N.notes.filter((x) => x.k === 'date').map((x) => x.html), next: N.next }; }); ok(near.n.length === 1 && /<b>Meeting<\/b> is in 2 days \(.*\): Bring your picks\./.test(near.n[0]) && !/undefined/.test(near.next), 'notes: three days before it is in What needs me today', near);
+  await go('alerts'); ok(await p.evaluate(() => /and the league's dates/.test(document.querySelector('#main').textContent)), 'notes: and the Alerts page says the feed has them');
 };
 
 (async () => {

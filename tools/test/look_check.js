@@ -22,13 +22,22 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
     let pages = arg === 'all' ? await K.routes(P) : arg ? arg.split(',') : PAGES;
     const at = ' at ' + w + (look ? ' larger text' : theme === 'light' ? ' light' : '');
     if (w < 900 && (w < 600 ? !look || arg : theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
-    if (w === 1920 && (!arg || arg === 'all' || /auction-board/.test(arg))) pages = pages.filter((h) => h !== 'auction-board').concat('practice', 'auction-board');
+    if (w === 1920 && (!arg || arg === 'all' || /auction-board/.test(arg))) pages = pages.filter((h) => h !== 'auction-board').concat('practice', 'auction-board', 'sold out', 'auction-board');
     for (const h of pages) {
       if (h === 'practice') { await K.go(P, 'auction-setup?practice=1'); await P.click('#aur-pf button'); await P.waitForFunction(() => DP.AU && DP.AU.v && DP.AU.live === 'practice', null, { timeout: 15000 }); await P.waitForTimeout(500); continue; }
+      // the same auction once it is over, with about a hundred sales: the board then has the biggest ones and what every team won
+      if (h === 'sold out') {
+        await P.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await K.go(P, 'auction-results');
+        const k = await P.evaluate(async () => { const AU = DP.AU, act = (a) => AU.act(a), T = AU.v.teams.map((x) => x.t), ids = Object.keys(AU.pool).filter((p) => DPA.available(AU.state(), p)).sort((a, b) => AU.pool[b].v - AU.pool[a].v); let k = 0;
+          await act({ type: 'cm.pause' }); for (let i = 0; i < ids.length && k < 100; i++) for (let j = 0; j < T.length; j++) if (((await act({ type: 'cm.assign', team: T[(i * 5 + j) % T.length], pid: ids[i], amt: Math.max(100, AU.pool[ids[i]].v || 0) })) || {}).ok) { k++; break; }
+          for (const l of AU.v.lots.slice()) await act({ type: 'cm.void', lot: l.id }); await act({ type: 'cm.end' }); return AU.v.status === 'done' ? k : 0; });
+        if (k < 60) add('the practice auction could not be sold out (' + k + ' sales): the board at the end was not looked at', h + at); continue;
+      }
       await K.go(P, h); n++;
       if (h === 'auction-board' && w === 1920) { await P.click('#aur-fs'); await P.waitForFunction(() => document.fullscreenElement, null, { timeout: 5000 }); await P.waitForTimeout(400); }
       (await P.evaluate(() => {
-        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0, txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0 && (!e.checkVisibility || e.checkVisibility()), txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        // (what is inside a closed <details> has a size in Firefox, and no words)
         const words = (e, f) => { const W = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/[\p{L}\p{N}.'’-]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); f(m[0], r.getClientRects(), t.parentElement); } };
         document.querySelectorAll('#main table.t').forEach((T) => {
           if (!seen(T)) return;

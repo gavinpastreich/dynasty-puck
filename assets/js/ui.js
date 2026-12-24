@@ -224,24 +224,29 @@
   ui.bring = function (id) {
     var m = U.page, c = (m && m._bring && m._bring(id)) || document.getElementById(id), v = c && c.closest('[data-tv].tv-off'), b = v && U.qs('[data-tview="' + v.dataset.tv.split(' ')[0] + '"]', m);
     if (b) b.click();
+    else if (v && m._view) { m._view(b = v.dataset.tv.split(' ')[0]); said(b); }
     return c;
   };
+  // a view opened by something else than its button in the row (a card it holds, a search): the address and the row say so
+  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); }
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
-    var cur = has(q) ? q : U.store.get(store, views[0][0]);
+    var row = DP.inRow && DP.inRow('view');   // its views are buttons in the row under the tabs (app.js): the address says which, and there is no second row
+    var cur = has(q) ? q : row ? views[0][0] : U.store.get(store, views[0][0]);
     if (!has(cur)) cur = views[0][0];
+    if (row && cur !== (U.parseHash().q.view || views[0][0])) said(cur);
     var o = {
       cur: cur,
-      html: '<div class="seg tviews" role="tablist" aria-label="' + esc(label || 'Views') + '">' + views.map(function (v) { return '<button type="button" role="tab" data-tview="' + v[0] + '" aria-selected="' + (v[0] === cur) + '" class="' + (v[0] === cur ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>',
+      html: row ? '' : '<div class="seg tviews" role="tablist" aria-label="' + esc(label || 'Views') + '">' + views.map(function (v) { return '<button type="button" role="tab" data-tview="' + v[0] + '" aria-selected="' + (v[0] === cur) + '" class="' + (v[0] === cur ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>',
       wire: function (el, onShow) {
         var show = function (v) {
-          cur = o.cur = v; U.store.set(store, v);
+          cur = o.cur = v; if (!row) U.store.set(store, v);
           U.qsa('[data-tv]', el).forEach(function (c) { c.classList.toggle('tv-off', c.dataset.tv.split(' ').indexOf(v) < 0); });
           U.qsa('[data-tview]', el).forEach(function (b) { var on = b.dataset.tview === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
           if (onShow) onShow(v);
           if (DP.starMark) DP.starMark();   // a starred view of this page lights up in the menu (stars.js)
         };
-        show(cur);
+        show(cur); if (row) el._view = show;
         var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
         // where what a button shows starts below the screen (Team Hub on a phone: the tiles stand in between), the tap goes there:
         // it looked as if nothing had happened
@@ -598,7 +603,9 @@
         done(d.returnValue === 'ok' ? (typed ? inp.value : true) : null);
       });
       d.showModal(); d.returnValue = 'no';
-      (inp || (o.careful ? U.qs('[value="no"]', d) : yes)).focus(); if (inp) inp.select();
+      // (opt: an answer that can stay as it is. On a phone its keyboard isn't opened over the buttons: a tap on the box does that)
+      var type = inp && !(o.opt && window.matchMedia && matchMedia('(pointer: coarse)').matches);
+      (type ? inp : o.careful ? U.qs('[value="no"]', d) : yes).focus(); if (type) inp.select();
     });
   };
   ui.modalFrom = function () { return opener; };

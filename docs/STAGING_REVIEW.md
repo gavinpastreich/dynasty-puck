@@ -101,14 +101,105 @@ closed on a phone until you tap it. Its line says what is inside or gives the an
 
 Looked at and left as they are: Weekly Matchup, Live, Playoff Picture, Trade Deadline, a goalie's page.
 
-**I'd drop these too, your call** (none of it is done):
+## What is too much, and what is too little (third round: the plan)
 
-1. **Aging Curves** as a page of its own. The only part you act on is what age does to your own veterans next season; that could be a closed card on the Team Hub.
-2. **Model Scorecard** in the menu. It says how good our odds have been, which is worth a look twice a season; a card on Rules & Methods would do.
-3. **The second list on Breakout Watch** ("Ahead of the development curve"). The same verdict is on each player's page, and the young ones are on the Prospect Radar.
-4. **"Do streaks carry on?"** on Hot & Cold. The answer is one sentence that hardly changes from week to week, and that sentence is in its line already.
-5. **"Plays like"** on the player pages. "History: seasons like his" answers the better question: what happened next to players like that.
-6. **"If you knew the site before the new menu"** on Start Here, a month after the new site goes live.
+You asked which tools aren't needed, so every page and card was held against our own year: lineups lock on Monday, 15 categories, the cap with contracts, IR and
+Minors slots, prospects who graduate, the deadline at the end of January, the calls in summer, the auction and the rookie draft. Fantrax already has rosters,
+standings, player statistics, the list of moves and the trade offers. A page here has to answer something Fantrax can't: who to start against this opponent, what a
+player costs in three years, whether a trade is fair, how the season ends.
+
+**The menu goes from 51 pages to 30 for the site, and from 12 to 8 at most for the auction room.** Three of the 30 are only there in their season. Nothing gets longer:
+pages that answer the same question share one name in the menu and one row of buttons, and each button shows one of them. Every old link, favorite and phone-bar
+button opens the right one. Giving a page its own place in the menu again is a small change in one file; what is Gone can be brought back from the site's history. **None of this is done yet.**
+
+- **Stays**: a page of its own.
+- **Joins**: a button on the page named there.
+- **Out of the menu**: still there by its link, the search and a favorite.
+- **Gone**: taken out, because something else says it.
+
+| Page now | Who needs it, and when | Verdict | On the page: what goes (the rest stays) |
+|---|---|---|---|
+| **HOME** | | | |
+| Dashboard | Everybody, every visit: what needs me today | **Stays** | |
+| League Feed | After a few days away: what happened | **Stays** | |
+| My Page | Whoever built one; it only repeats other pages | **Out of the menu** until you build one (from Settings) | |
+| **MY TEAM** | | | |
+| Team Hub | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
+| Contracts & Cap | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
+| Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
+| Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | |
+| Alerts | Once, to switch them on | **Joins** Settings | |
+| **THIS WEEK** | | | |
+| Live Scoreboard | Game nights | **Stays** | |
+| Weekly Matchup | Before the lock: who to start against this opponent | **Stays** | |
+| Pickup Planner | Weekly: who helps me next week, and who makes room | **Stays**, called Free Agents, "For next week" | |
+| Free Agents | A few times a season: who is worth keeping | **Joins** it, "For good" | |
+| Schedule Tools | Before a pickup, above all goalies | **Stays**, called Schedule. Buttons: My week, NHL games, Goalies, Opponents, The league's season | |
+| Season Grid | Rarely: who plays whom, and how likely each win is | **Joins** Schedule | |
+| The Weekly | Mondays, for the chat | **Stays** | |
+| **PLAYERS** | | | |
+| Players | Any time | **Stays** | |
+| Player Rater | Who has really produced so far | **Joins** Players | |
+| Compare | A pickup or a trade between two names | **Joins** Players | |
+| Hot & Cold | Weekly: who on my team is off his usual level | **Joins** Buy or Sell, as its first button | Gone: "Do streaks carry on?" (one sentence in the intro). "Everyone" closed on a computer too |
+| Buy Low / Sell High | Before a trade: is it luck? | **Stays**, called Buy or Sell | |
+| Breakout Watch | Before a trade or a pickup, for the young ones | **Joins** Buy or Sell | Gone: the second list (each player's page says it) |
+| Injuries & Depth | Before the lock | **Stays**, called Injuries & Lines | |
+| Lines & Ice Time | Before a pickup: who got a bigger role | **Joins** it | Gone: "Free agents moving up" (Free Agents has "on the rise") |
+| A player's page | Any time | **Stays** | Gone: "Plays like" ("seasons like his" says what happened next) |
+| **TRADES** | | | |
+| Trade Machine | Is this deal fair, for both | **Stays** | |
+| Trade Finder | Who to call | **Stays** | |
+| Trade Value Chart | What is he worth | **Stays**, called Trade Values | |
+| Market Movers | Whose value moved, and why | **Joins** Trade Values | Gone: "Everyone" (Trade Values gets a "30 days" column instead) |
+| Draft Picks | Before a trade with picks in it | **Stays** | The curve is closed on a computer too |
+| Trade History | For talk, and to see what a player like him cost | **Joins** League History, with a link from Trade Machine | |
+| Trade Deadline | January | **Stays**, in season | |
+| **LEAGUE** | | | |
+| Standings | Weekly | **Stays**. Buttons: Table, This week's race, Playoff odds | |
+| Playoff Race | February and March: who to cheer for | **Joins** Standings | "What if these teams win?" is closed |
+| Playoff Picture | From January | **Joins** Standings | |
+| Power Rankings | Mondays, for the chat | **Stays** | |
+| Contention Windows | Before the deadline and in summer: buy or build | **Joins** Power Rankings, "This year or later" | |
+| Category Insights | Before a trade: what my team lacks | **Stays** | |
+| Record Book | For fun | **Stays**, called League History. Buttons: This season, Records, Rivalries, Report cards, Trades | Its six buttons become two; badges are closed in "This season" |
+| Rivalries | The week you play them | **Joins** League History; Weekly Matchup links to your pair | |
+| GM Report Cards | A few times a season, for fun | **Joins** League History | |
+| **PROSPECTS** | | | |
+| Prospect Radar | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
+| Prospects & MNR | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
+| Draft Center | From spring until the rookie draft | **Stays** | Seven buttons become five: the two later classes share one, and so do the NHL draft and our own past drafts |
+| World Juniors | Two weeks a year | **Stays**, in season | |
+| Mock Draft | After our playoffs | **Stays**, in season | |
+| **ABOUT** | | | |
+| Start Here | New managers, and anybody who is lost | **Stays**, with the league's year (below) | Its steps follow the shorter menu. Gone a month after the new site goes live: "If you knew the site before the new menu" |
+| Settings | Once | **Stays**, called Settings & Alerts | |
+| Rules & Methods | When a rule is in doubt | **Stays** | |
+| Data & Updates | How old are the numbers | **Joins** Rules & Methods; the foot of every page links to it | |
+| Model Scorecard | Twice a season: can I trust the odds | **Joins** Rules & Methods | |
+| Aging Curves | Once | **Joins** Rules & Methods | |
+| Commissioner Checks | The commissioner, weekly | **Stays**, last in the menu | |
+| **AUCTION ROOM** | | | |
+| Room | Auction nights | **Stays** | |
+| My plan | The weeks before, and while it runs | **Stays** | |
+| Contract calls | Before the room opens | **Done**: in the menu until the calls are closed | |
+| Market | While it runs: who can still pay | **Stays** | |
+| Teams & cap | While it runs: my cap season by season | **Stays** | |
+| Results | While it runs and after it | **Done**: one page with the buttons Who won whom, How it went, Every bid | |
+| How it went, Bid history | After it; or when a bid is in doubt | **Done**: joined Results, at the addresses they had | |
+| Auction rules | The first night | **Stays** | |
+| Board for a TV | One screen in one house | **Done**: out of the menu, a button under the players in the Room | |
+| Commissioner | The commissioner | **Done**: in the menu only for the commissioner | |
+| Sign in & setup | Once | **Done**: in the menu until you are signed in, then a link under My team in the Room | |
+
+**Too little.** Four things our year needs that are missing or thin. All of them use numbers the site already has. (A fifth, a manager's new team on one page, is being built already.)
+
+| When | What is missing | What would be there |
+|---|---|---|
+| A cap crunch | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
+| A prospect is close to 84 games | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
+| All year | Each date is on a page of its own, and no page has the whole year | **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "date not set yet" until the commissioner puts them into the settings file |
+| The rookie draft | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
 
 ## Only in season
 
@@ -125,5 +216,5 @@ The playoff-week tables (Schedule Tools, Playoff Picture) are closed blocks unti
 
 ## If you want to go further
 
-- **My Page** only repeats other pages. I'd keep it; if nobody in the league has built one, it can go.
+- **My Page** only repeats other pages. The plan above takes it out of the menu for everybody who hasn't built one; if nobody in the league has, it can go.
 - **Badges and the season review** are pure fun, and closed away in the Record Book. They can have their own page back if the league likes them.

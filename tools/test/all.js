@@ -3,7 +3,8 @@
 //   node tools/test/all.js numbers pages auction      whole groups;  "all" = these three
 //   node tools/test/all.js check_trade links_check    single checks by name
 //   --jobs=3   how much runs at once (default: the processor's cores less one; a check with many browsers counts double)
-//   --list     only says what would run
+//   --list     only says what would run (with --port, on which port)
+//   --port=20000    the first check's port; each one after it starts 100 further on (a check may use the 99 in between)
 //   --retry    a failed check gets a second try, alone, when the rest are done; it counts as failed when that fails too
 //   --part=1/2      only the first half (every second check), for sharing the work between two machines
 //   --status=FILE   also writes "success" or "failure" there (GitHub's runs put it on the commit: no email, unlike a failed run)
@@ -76,7 +77,7 @@ const G = {
     'trylineup_check',
     'settings_check',
     'rulewords_check',
-    'moved_check',
+    'moved_check', 'joined_check',
     'newlook_check',
     'look_check',
     'review_check', 'pastseasons_check',
@@ -125,12 +126,13 @@ names.forEach((n) => (G[n] || [n]).forEach((j) => {
 // (its slowed-down phone is a setting only Chromium has)
 if (opt('browser') && opt('browser') !== 'chromium') for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].name === 'speed_check') { jobs.splice(i, 1); console.log('– speed_check left out: Chromium only'); }
 if (opt('part')) { const [i, n] = opt('part').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, k) => k % n === i - 1)); }
-if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.exit(0); }
+const portOf = (i) => +opt('port', 20000) + 100 * i;   // the i-th check started, from 0: the first one gets the port that was asked for
+if (arg.includes('--list')) { jobs.forEach((j, i) => console.log(j.say + (opt('port') ? '  ' + portOf(i) : ''))); process.exit(0); }
 if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
 const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE_PATH = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(); } catch (e) { /* playwright from the project, then */ } }
 if (opt('browser')) { env.DP_BROWSER = opt('browser'); env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require=' + path.join(__dirname, 'other_browser.js')).trim(); }
-let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notRun = 0, port = +opt('port', 20000), live = new Set();
+let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notRun = 0, started = 0, live = new Set();
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 function next() {
   while (at < jobs.length && (!busy || busy + jobs[at].w <= MAX)) run(jobs[at++]);
@@ -138,7 +140,7 @@ function next() {
   if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ ' + (notRun ? (jobs.length - notRun) + ' of ' + jobs.length + ' checks passed, ' + notRun + ' not run on this machine' : 'all ' + jobs.length + ' checks passed')) + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
 }
 function run(j) {
-  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name); port += 100;   // (a check may use the next 99)
+  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name), port = portOf(started++);
   // (its own process group: a check that hangs is stopped with the browsers and servers it started)
   const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
   let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);

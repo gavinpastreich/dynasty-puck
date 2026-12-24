@@ -44,6 +44,9 @@
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        // one brought up from a Minors slot who has graduated, or does that week, can't go back down (the Team Hub said so, this line didn't)
+        var stay = up.filter(function (p) { return E.upForGood(p, wi); });
+        if (stay.length) fit += '; after that ' + names(stay, 2) + ' can\'t go back to the minors';
         // who goes out for them is named too: the ones the line opens with are, the others here (Colganites: two to start, and only
         // Pettersson, OUT, named; the Team Hub sat McKenna as well)
         var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();
@@ -115,6 +118,12 @@
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcRows().rows.filter(function (r) { return r.p.gm === team && r.named; }).length : 0;
     if (wj && mine) notes.push({ k: 'wjc', ic: wj[1], html: wj[2], href: wj[3] });
     if (team === DP.state.team && DP.deals) DP.deals.news(team).slice(0, 3).forEach(function (x) { notes.push({ k: 'deal', ic: 'trade', html: x.html, href: x.href }); });
+    // the league's own dates (config/league.json): the next one, and a line of its own from three days before
+    (DP.leagueDates ? DP.leagueDates() : []).forEach(function (x) {
+      var dd = Math.round((Date.parse(x.on) - Date.parse(etDay(now))) / DAY); if (x.at && x.t < now) return;
+      dates.push([x.t, esc(x.name) + ', ' + esc(DP.leagueDateText(x))]);
+      if (dd <= 3) notes.push({ k: 'date', ic: 'calendar', html: '<b>' + esc(x.name) + '</b> is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(DP.leagueDateText(x)) + ')' + (x.note ? ': ' + esc(x.note) : '') + (/[.!?]$/.test(x.note) ? '' : '.'), href: '#/calendar?at=league-dates' });
+    });
     if (wi !== null) dates.push([+E.lockTime(wi), wk + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
     dates.sort(function (a, b) { return a[0] - b[0]; });
     items.sort(function (a, b) { return a.rank - b.rank; });

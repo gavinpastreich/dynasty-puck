@@ -58,7 +58,8 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const pics = () => page.evaluate(() => { const c = document.querySelector('.set-ex'), p = DP.E.rosters.ROO.filter((q) => q.nhl)[0]; return [c.querySelectorAll('.av').length, /<img/.test(DP.headshot(p)), DP.headshot(p, 24) === ''].join(); });
     const p0 = await pics(); await press('pics', 'i'); const p1 = await pics(); await press('pics', 'n'); const p2 = await pics(); await again(page); const p3 = await pics(); await press('pics', '');
     ok(p0 === '3,true,false' && p1 === '3,false,false' && p2 === '0,false,true' && p3 === p2 && await pics() === p0, 'player pictures: photos, initials, names only: ' + JSON.stringify([p0, p1, p2, p3]));
-    await press('theme', 'dark'); const g2 = await good(); ok(g2.c !== g1.c && g2.n >= 4.5, 'and in the dark theme: ' + JSON.stringify(g2));
+    await press('theme', 'dark'); let g2 = await good(); for (let k = 0; k < 20 && g2.n < 4.5; k++) { await page.waitForTimeout(100); g2 = await good(); }   // (Safari's engine fades the card's color a moment longer)
+    ok(g2.c !== g1.c && g2.n >= 4.5, 'and in the dark theme: ' + JSON.stringify(g2));
     await again(page); ok(same(await good(), g2), 'and after a reload'); await press('gb', ''); ok((await good()).w === 'Green', 'and back'); await press('theme', 'light');
     await page.click('#themebtn'); ok((await look()).th === 'dark' && /theme=dark/.test((await look()).on), 'the button in the header and the Settings page say the same');
     await press('theme', 'auto'); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(60); ok((await look()).th === 'light', 'same as the device: light when the device is');

@@ -325,10 +325,12 @@ if (PART) (async () => {
   await go('pickup', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
   await go('form', 2500);
-  ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
+  ok(await page.evaluate(() => { const d = document.querySelector('#fm-all'), shut = d && !d.open && !document.querySelector('#fm-t tbody'); if (d) d.querySelector('summary').click(); return !DP.league.form || (shut && document.querySelectorAll('.fmlist li').length >= 10); }), 'hot & cold: hottest and coldest, the full table closed');
+  await page.waitForTimeout(400); ok(await page.evaluate(() => !DP.league.form || document.querySelectorAll('#fm-t tbody tr').length > 10), 'hot & cold: the full table when it is opened');
+  ok(await page.evaluate(() => !DP.streaks || /in a row with a point.*\d+% of the time \(\d+% projected\)/.test(document.querySelector('#fm-do').textContent)), 'hot & cold: whether streaks carry on, in one sentence');
   // a second visit: the streaks file is here already, so its rows are ready before the table is (the page failed to draw)
   await page.evaluate(() => { location.hash = '#/rater'; }); await page.waitForTimeout(900);
-  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500); await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
@@ -338,10 +340,15 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
   await go('movers', 2500);
-  ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#mv-t tbody tr').length > 10 && !!document.querySelector('.foot'))), 'market movers: risers, fallers and the table (footer kept)');
-  await page.click('[data-w="30"]'); await page.waitForTimeout(1500);
-  ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('[data-w="30"]').classList.contains('on')), 'market movers: 30-day window');
-  ok(await page.evaluate(() => !DP.values || !DP.values.teams || document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length), 'market movers: team value chart, one line per team');
+  ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && !document.querySelector('#main .tbl-wrap') && !!document.querySelector('.foot'))), 'what moved: risers and fallers, no table (footer kept)');
+  if (await page.evaluate(() => !!DP.values && !!DP.state.team)) {
+    await page.selectOption('#mv-o', 'mine'); await page.waitForTimeout(1200);
+    ok(await page.evaluate(() => /who=mine/.test(location.hash) && [...document.querySelectorAll('.fmlist .fml')].every((x) => x.innerText.indexOf(DP.U.teamName(DP.state.team)) >= 0)), 'what moved: my team only');
+    await page.selectOption('#mv-o', ''); await page.waitForTimeout(1200);
+  }
+  await page.selectOption('#mv-w', '30'); await page.waitForTimeout(1500);
+  ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('#mv-w').value === '30'), 'what moved: 30-day window');
+  ok(await page.evaluate(() => !DP.values || !DP.values.teams || document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length), 'what moved: team value chart, one line per team');
   await go('team/ROO', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.stat')].find((x) => /Dynasty value/.test(x.innerText)).innerText.indexOf(DP.valueWin(3)) >= 0), 'team hub: dynasty value tile shows the change since the night on file nearest 30 days back');
   await page.evaluate(() => { const p = DP.E.P.filter((x) => DP.values && DP.values.p[x.id])[0]; if (p) DP.openPlayer(p.id); }); await page.waitForTimeout(1500);
@@ -360,7 +367,6 @@ if (PART) (async () => {
   }
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /This season in Dynasty Puck/.test(h.innerText)) && /Total/.test(document.querySelector('#main').innerText)), 'player page: this season in the league');
-  ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Plays like/.test(h.innerText))), 'player page: similar players');
   await go('fa', 2500);
   ok(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => /Last 14 days/.test(t.innerText))), 'free agents: last 14 days column');
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
@@ -462,18 +468,16 @@ if (PART) (async () => {
   if (oldId) {
     await page.evaluate((id) => { location.hash = '#/player/' + encodeURIComponent(id); }, oldId); await page.waitForTimeout(2500);
     ok(await page.evaluate((id) => { const c = [...document.querySelectorAll('.card')].find((x) => /Career by league/.test((x.querySelector('h3') || {}).textContent || '')); const p = DP.E.byId[id]; return !!c && c.querySelectorAll('tbody tr').length === p.car.length && [...c.querySelectorAll('tbody tr td:first-child')].some((td) => /^20(0|1|2[0-2])/.test(td.textContent)); }, oldId), 'player page: career table includes the seasons before 2023-24');
-    await go('breakout', 3500);
-    ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout: ahead-of-the-curve table fills once careers are in');
   }
   await go('values?lens=model', 4000);
-  ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade values: floor and ceiling column');
+  ok(await page.evaluate(async () => { for (let i = 0; i < 60 && document.querySelector('#v-t') && !/%/.test(document.querySelector('#v-t tbody').innerText); i++) await new Promise((f) => setTimeout(f, 200)); const c = [...document.querySelectorAll('#v-t th')].findIndex((t) => /30 days/.test(t.innerText)), x = [...document.querySelectorAll('#v-t tbody tr')].map((r) => r.cells[c].innerText.trim()); return !DP.values || (c > 0 && x.filter((t) => /^[+-]?\d+%$/.test(t)).length > x.length / 2); }), 'trade values: the change of the last 30 days, filled in after the table');
   await go('cats?v=next', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ct-next .olk tbody td.hc').length === DP.E.teams.length * 15), 'category insights: next week, every team by category');
   await go('breakout', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#bo-t th')].map((t) => t.innerText.replace(/[▾▴]/g, '').trim()), i = th.indexOf('History'); return i > 0 && [...document.querySelectorAll('#bo-t tbody tr')].some((r) => /^\d\/\d$/.test(r.children[i].innerText.trim())); }), 'breakout watch: history column from the comps');
-  ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout watch: ahead of the development curve');
   await go('lines?view=ice', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
   ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
@@ -515,7 +519,7 @@ if (PART) (async () => {
   await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
-    const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = (k) => page.evaluate((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)).click(), k);
+    const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = async (k) => { const h = await page.waitForFunction((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)), k, { timeout: 15000 }); await h.evaluate((t) => t.click()); };   // (the table is drawn again when the season has been played: with a busy machine that can be right now)
     await tap('Points'); await page.click('.scn-b[data-v="-1"]'); await page.waitForTimeout(300); const a = await head();
     await page.reload();
     // (the page draws it once without the column that needs the value history: the sort comes with the second drawing)
@@ -612,7 +616,7 @@ if (PART) (async () => {
   });
   ok(F1.a.early > 0 && F1.a.seen.join() === F1.best && F1.b.early === 0 && F1.b.seen.join() === F1.best, 'phone, Free Agents: the first name seen is the best fit and stays it; the second visit has no wait ' + JSON.stringify(F1));
   // who makes room is named above the best adds: the first ones of "Making room", a screen further down; a wide window has the two side by side
-  const G1 = await J.evaluate(() => { const wi = DP.E.lockWeek(); return DP.E.teams.filter((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.good[0]; return r && r.gain > 0.01 && r.R.over > 0 && r.R.moves.length >= r.R.over; })[0] || null; });
+  const G1 = await J.evaluate(() => { const wi = DP.E.lockWeek(); return DP.E.teams.filter((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.good[0]; return r && r.net >= DP.E.WASH && r.R.over > 0 && r.R.moves.length >= r.R.over; })[0] || null; });
   if (G1) {
     await jgo('pickup?team=' + G1); await J.waitForSelector('#pk-room'); const go1 = () => J.evaluate(() => { const g = document.querySelector('.pk-go'), n = g ? g.querySelectorAll('a.plink').length : 0, ids = (x) => [...x.querySelectorAll('a.plink')].map((a) => a.dataset.pid); return { h: g ? g.offsetHeight : 0, up: !!g && g.getBoundingClientRect().bottom <= document.querySelector('#pk-best').getBoundingClientRect().top, mine: g ? ids(g).join() : '', room: ids(document.querySelector('#pk-room ul')).slice(0, n).join(), over: +(/so (\d+) players have/.exec(document.querySelector('#pk-room').innerText) || [0, 1])[1], n }; });
     const g1 = await go1(); await J.setViewportSize({ width: 1200, height: 844 }); const g2 = await go1(); await J.setViewportSize({ width: 390, height: 844 });
@@ -753,11 +757,11 @@ if (PART) (async () => {
   ok(rh > 0 && rh < 120, 'phone: 2026 NHL Draft rows stay short (' + rh + ' px on average)');
   const cl = await pp.evaluate(async () => { const b = document.querySelector('#main .tcl-more'); if (!b) return null; const tr = b.previousElementSibling, h0 = tr.offsetHeight; b.click(); await new Promise((r) => setTimeout(r, 150)); const h1 = tr.offsetHeight, t1 = b.textContent; b.click(); await new Promise((r) => setTimeout(r, 150)); return [h0, h1, t1, tr.offsetHeight, b.getAttribute('aria-expanded')]; });
   ok(cl && cl[1] > cl[0] && cl[2] === 'less' && cl[3] === cl[0] && cl[4] === 'false', 'phone: a long scouting note shows three lines, "more" opens it and "less" closes it (' + cl + ')');
-  // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
+  // player page on a phone: "seasons like his" starts at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
   if (pid) {
     await pp.goto(URL + 'player/' + pid); await pp.waitForTimeout(3500);
-    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /Plays like|seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
+    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
     const r0 = await rows();
     ok(r0.length >= 2 && r0.every((x) => x[0] <= 4 || x[1] <= 4), 'phone: player page tables start short (' + JSON.stringify(r0) + ')');
     const btn = await pp.$('#main .card .xm [data-xrows]');

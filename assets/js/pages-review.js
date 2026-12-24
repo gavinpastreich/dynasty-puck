@@ -183,7 +183,7 @@
     }
     var act = y.X.act.slice().sort(function (p, q) { return q.add - p.add; }), mx = act[0] ? act[0].add : 0, w = act.filter(function (x) { return x.add === mx; });
     if (mx) rows.push({ kind: 'item', t: w[0].t, top: 'The most pickups', text: names(w.map(function (x) { return x.t; })) + ', ' + mx, sub: 'The league has made ' + n1(y.X.adds.length, 'pickup') + ' and ' + n1(y.trades.length, 'trade') + ' since July.' });
-    return rows.length ? { id: 'moves', title: 'Moves of the year', sub: y.span, rows: rows, note: 'Best pickup: the dynasty value gained since the add plus 0.6 for each week in the lineup, as in the League Feed. Trades: the players each side received (and the players taken with picks used since), valued on the first night on file after the deal and tonight; picks still to come and cap space are left out. Dynasty values are model estimates.', links: [['feed?view=moves', 'Every move'], ['history', 'Trade History']] } : null;
+    return rows.length ? { id: 'moves', title: 'Moves of the year', sub: y.span, rows: rows, note: 'Best pickup: the dynasty value gained since the add plus 0.6 for each week in the lineup, as in the League Feed. Trades: the players each side received (and the players taken with picks used since), valued on the first night on file after the deal and tonight; picks still to come and cap space are left out. Dynasty values are model estimates.', links: [['feed?view=moves', 'Every move'], ['history', 'Past trades']] } : null;
   };
   CARD.players = function (y) {
     var MV = mvp(y), S = starters(y), rows = [], who = function (o, top) {
@@ -197,7 +197,7 @@
     if (iron.length) { var tx = []; iron.slice(0, 3).forEach(function (o, i) { if (i) tx.push(', '); tx.push({ p: o.p }); }); if (iron.length > 3) tx.push(' and ' + (iron.length - 3) + ' more'); rows.push({ kind: 'item', t: iron[0].ts[iron[0].ts.length - 1], top: iron.length > 1 ? 'The iron men' : 'The iron man', text: tx, sub: n1(mx, 'game') + (iron.length > 1 ? ' each' : '') + ' in a locked lineup, the most of any skater.' }); }
     var up = y.E.P.filter(function (p) { return p.gm; }).map(function (p) { return { p: p, x: then(y, p.id) }; }).filter(function (o) { return o.x && o.x.d > 0; }).sort(function (a, b) { return b.x.d - a.x.d; })[0];
     if (up) rows.push({ kind: 'item', t: up.p.gm, top: 'The riser of the year' + y.soFar, text: [{ p: up.p }], sub: tn(up.p.gm) + '. Dynasty value ' + U.fmt(up.x.a, 1) + ' on ' + day(y.V.dates[0]) + ', ' + U.fmt(up.x.b, 1) + ' now.' });
-    return rows.length ? { id: 'players', title: 'Players of the year', sub: y.span, rows: rows, note: 'Skater, goalie and rookie deal: the most category impact from locked starters, as in the MVP race. Rookie deal = on an MNR or ELC contract now. Dynasty values are model estimates.', links: [['records?view=players', 'The MVP race and the best single weeks'], ['movers?w=s', 'Market Movers']] } : null;
+    return rows.length ? { id: 'players', title: 'Players of the year', sub: y.span, rows: rows, note: 'Skater, goalie and rookie deal: the most category impact from locked starters, as in the MVP race. Rookie deal = on an MNR or ELC contract now. Dynasty values are model estimates.', links: [['records?view=players', 'The MVP race and the best single weeks'], ['movers?w=s', 'What moved this season']] } : null;
   };
   CARD.luck = function (y) {
     var L = y.E.teams.map(function (t) { return { t: t, v: y.H.luck[t] }; }).sort(function (a, b) { return b.v - a.v; }), a = L[0], b = L[L.length - 1];
@@ -260,7 +260,7 @@
 
   // ------------------------------------------------------------ on the page
   function pathSvg(r) {
-    var W = DP.C.w(1040), H = W > 700 ? 210 : 170, L = 30, R = 14, T = 12, B = 24, n = r.list.length, px = function (i) { return L + i / Math.max(1, n - 1) * (W - L - R); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (H - T - B); }, col = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
+    var W = Math.min(1040, DP.C.full()), H = W > 700 ? 210 : 170, L = 30, R = 14, T = 12, B = 24, n = r.list.length, px = function (i) { return L + i / Math.max(1, n - 1) * (W - L - R); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (H - T - B); }, col = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
     var every = Math.max(1, Math.ceil(n * 30 / (W - L - R))), s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(r.title + ': ' + r.list.map(function (x) { return U.ord(x.p); }).join(', ')) + '">';
     [1, r.line, r.of].forEach(function (p) { s += '<line class="gridl" x1="' + L + '" x2="' + (W - R) + '" y1="' + py(p) + '" y2="' + py(p) + '"' + (p === r.line ? ' stroke-dasharray="5 4"' : '') + '/><text class="axis" x="' + (L - 6) + '" y="' + (py(p) + 4) + '" text-anchor="end">' + U.ord(p) + '</text>'; });
     s += '<path d="' + r.list.map(function (x, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x.p).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -277,7 +277,7 @@
       if (r.kind === 'lead') h += '<div class="yr-lead">' + U.teamBadge(r.t, 'lg') + '<div><div class="lab">' + esc(r.top) + '</div><div class="yr-big">' + linked(r.text) + '</div><p>' + linked(r.sub) + '</p></div></div>';
       else if (r.kind === 'nums') h += '<div class="stats">' + r.list.map(function (x) { return DP.statTile(x[1], esc(typeof x[0] === 'number' ? U.fmt(x[0]) : x[0])); }).join('') + '</div>';
       else if (r.kind === 'path') h += pathSvg(r);
-      else if (r.kind === 'bars') { var mb = Math.max.apply(null, r.list.map(function (x) { return Math.abs(x.v); })) * 1.3; h += DP.C.hbars(r.list.map(function (x) { return { label: tn(x.t), value: x.v, hl: x.t === me }; }), { divergent: true, title: r.title, fmt: function (v) { return U.sgn(v, 1); }, tickFmt: function (v) { return U.sgn(v, 0); }, labelW: 150, min: -mb, max: mb }); }
+      else if (r.kind === 'bars') { var mb = Math.max.apply(null, r.list.map(function (x) { return Math.abs(x.v); })) * 1.3; h += DP.C.hbars(r.list.map(function (x) { return { label: tn(x.t), value: x.v, hl: x.t === me }; }), { divergent: true, title: r.title, fmt: function (v) { return U.sgn(v, 1); }, tickFmt: function (v) { return U.sgn(v, 0); }, width: Math.min(560, matchMedia('(min-width: 1000px)').matches ? DP.C.half() : DP.C.full()), labelW: 150, min: -mb, max: mb }); }
       else if (r.kind === 'head') h += '<h3>' + esc(r.text) + '</h3>';
       else if (r.kind === 'text') h += '<p>' + linked(r.text) + '</p>';
       else if (r.kind === 'item') h += '<li' + mine(r) + '>' + (r.t ? U.teamBadge(r.t) : '') + '<div><div class="lab">' + esc(r.top) + '</div><b>' + linked(r.text) + '</b><div class="small muted">' + linked(r.sub) + '</div></div></li>';

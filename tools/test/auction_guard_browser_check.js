@@ -139,6 +139,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(tv, 'auction-setup', '#aur-si');
   await tv.waitForSelector('#aur-lt');
   ok(/with a view-only link/.test(await text(tv, '#aur-si')) && !/Signed in to|Sign out everywhere/.test(await text(tv, '#aur-si')), 'a guest on the view-only link is told so (not "Commissioner"), with the team sign-in right there');
+  await go(tv, 'auction-room', '.aur-who a[href="#/auction-setup"]'); ok(await tv.evaluate(() => [...document.querySelectorAll('#famtabs .tabs1 a')].map((x) => x.getAttribute('href').replace('#/auction-', '')).join(' ')) === 'room plan market teams results rules setup', 'a guest\'s menu keeps Sign in, and has no Commissioner page');
   await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table');
   ok(/(Linux|Windows|Mac), (Chrome|Safari|Firefox)/.test(await text(cm, '#aur-srv table')) && !/Mozilla/.test(await text(cm, '#aur-srv table')), 'devices are named in words');
   await cm.click('[data-srv=watch]'); await cm.waitForSelector('#aur-wl input');
@@ -150,6 +151,44 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(b, 'auction-room?s=team', '#aur-mine a[href*="auction-teams"]'); await b.tap('#aur-mine a[href*="auction-teams"]'); await b.waitForSelector('#aur-tp .card'); await b.waitForTimeout(500);
   const y = await b.evaluate(() => document.querySelector('#aur-tp').getBoundingClientRect().top);
   ok(y > -20 && y < 300, '"My cap" on a phone opens at the team\'s own sheet (' + Math.round(y) + ' px from the top)');
+  // ---- short of money, with maxes on two players: each setting, and what a phone says about the max that didn't answer
+  const two = async (how, S) => {
+    for (const l of await cm.evaluate(() => DP.AU.v.lots.map((x) => x.id))) await act(cm, { type: 'cm.void', lot: l });
+    await act(cm, { type: 'cm.settings', force: true, patch: { outbid: how, openSecs: 5400, extSecs: 60 } });
+    const me = await cm.evaluate((t) => { const x = DP.AU.v.teams.find((y) => y.t === t); return [x.paid, x.won]; }, T2); await act(cm, { type: 'cm.team', team: T2, budget: me[0] + 800, spots: me[1] + 2, force: true });
+    const e = []; for (const [pg, a1] of [[cm, { type: 'cm.nominate', team: T3, pid: S[0], amt: 300 }], [cm, { type: 'cm.nominate', team: T2, pid: S[1], amt: 500 }]]) { const r = await act(pg, a1); if (!r.ok) e.push(r.err); }
+    await until(b, (x) => x.every((p) => DP.AU.v.lots.some((l) => l.pid === p)), S);
+    for (const a1 of [{ type: 'max', pid: S[1], amt: 800 }, { type: 'max', pid: S[0], amt: 700 }]) { const r = await act(b, a1); if (!r.ok) e.push(r.err); }
+    const L = await cm.evaluate((x) => x.map((p) => DP.AU.v.lots.find((l) => l.pid === p).id), S); await act(cm, { type: 'cm.clock', lot: L[0], secs: 900 }); await b.waitForTimeout(400); await toasts(b);
+    const r = await act(cm, { type: 'cm.bid', lot: L[1], team: T1, amt: 600 }); if (!r.ok) e.push(r.err); await until(b, (id) => DP.AU.v.lots.find((l) => l.id === id).bid >= 600, L[1]); await b.waitForTimeout(500);
+    return { e, L, said: await toasts(b), by: await b.evaluate((x) => x.map((id) => DP.AU.v.lots.find((l) => l.id === id)).map((l) => l.by + ' ' + l.bid), L), card: await b.evaluate((x) => x.map((id) => document.querySelector('.aur-lot[data-l="' + id + '"]').innerText.replace(/\s+/g, ' ')), L) };
+  };
+  await go(b, 'auction-room', '#aur-bar'); const free4 = await cm.evaluate(() => { const S = DP.AU.state(); return Object.keys(DP.AU.pool).filter((p) => !DP.AU.pool[p].htd && DPA.available(S, p)).slice(0, 4); }), pnm = (p) => cm.evaluate((x) => DP.AU.pool[x].n, p);
+  let tw = await two('same', free4.slice(0, 2));
+  ok(!tw.e.length && tw.by[0] === T3 + ' 300' && tw.by[1] === T2 + ' 610' && !tw.said.length, 'money for one of two maxes: it answers where it was outbid, and nothing alarms the manager: ' + JSON.stringify([tw.by, tw.said, tw.e]));
+  ok(/Your max: \$7\.0M, waiting/.test(tw.card[0]) && /The most you can bid on him is \$1\.9M \(\$1\.9M left\)\. Your max bids again by itself once it can/.test(tw.card[0]), '... the other card says that the max waits, why, and what happens then: ' + tw.card[0]);
+  await b.screenshot({ path: path.join(SHOTS, 'guard-twomax-same.png'), fullPage: true });
+  tw = await two('clock', free4.slice(2)); const [n4, n5] = [await pnm(free4[2]), await pnm(free4[3])];
+  ok(!tw.e.length && tw.by[0] === T2 + ' 310' && tw.by[1] === T1 + ' 600', 'with "the clock that ends first" the money goes to the other max: ' + JSON.stringify([tw.by, tw.e]));
+  ok(tw.said.join(' ').includes('Outbid on ' + n5 + ': $6.0M, ' + nameOf(T1) + '. Your max of $8.0M stopped: the most you can bid on him now is $4.9M. Your max on ' + n4 + ' took the lead: $3.1M'), '... and the pop-up says all three: outbid, why the max stopped, and who it leads on now: ' + JSON.stringify(tw.said));
+  ok(/Outbid/.test(tw.card[1]) && /Your max: \$8\.0M, waiting/.test(tw.card[1]) && /You lead/.test(tw.card[0]), '... as do the cards: ' + tw.card[1]); await b.screenshot({ path: path.join(SHOTS, 'guard-twomax-clock.png'), fullPage: true });
+  await b.tap('.aur-lot[data-l="' + tw.L[1] + '"] [data-bidm]'); await b.waitForSelector('#aur-bmo:not([hidden])'); ok(/Your max is \$8\.0M, waiting\. The next bid is \$6\.1M\. The most you can bid on him is \$4\.9M/.test(await text(b, '#aur-bmh')), 'the bid box too: ' + await text(b, '#aur-bmh')); await b.screenshot({ path: path.join(SHOTS, 'guard-twomax-box.png') }); await b.keyboard.press('Escape');
+  // ---- a hometown player led at the minimum: what is kept, said the same way on every page
+  const htp = await cm.evaluate(() => { const S = DP.AU.state(), P = DP.AU.pool, by = {}; Object.keys(P).forEach((p) => { if (P[p].htd && DPA.available(S, p)) by[P[p].htd] = p; }); return by; });
+  if (htp[T2]) {
+    for (const l of tw.L) await act(cm, { type: 'cm.void', lot: l }); const me = await cm.evaluate((t) => { const x = DP.AU.v.teams.find((y) => y.t === t); return [x.paid, x.won]; }, T2); await act(cm, { type: 'cm.team', team: T2, budget: me[0] + 400, spots: me[1] + 3, force: true });
+    await act(cm, { type: 'cm.nominate', team: T2, pid: htp[T2], amt: 100 }); await until(b, (p) => DP.AU.v.lots.some((l) => l.pid === p), htp[T2]); await go(b, 'auction-room?s=team', '#aur-mine .muted'); await b.waitForTimeout(300); const kept = (await text(b, '#aur-mine')).replace(/\s+/g, ' ');
+    ok(/You can bid up to \$2\.0M: \$1\.0M is kept back for your other open spot, and \$0\.1M in case you're outbid on a hometown player you lead for less than the minimum bid\. The players you lead count as bought\./.test(kept), 'a hometown player led at $1.0M: My team says what is kept, and why: ' + (/You can bid up to.*?bought\./.exec(kept) || [kept.slice(0, 300)])[0]);
+    // My plan adds it up the same way: a $2.1M target leaves the $1.0M for the other spot, and not the $0.1M
+    await b.evaluate(([p, n]) => { const k = 'aur_plan_' + DP.AU.v.id + '_' + DP.AU.me().t; window.__pk = [k, DP.U.store.get(k, null)]; DP.U.store.set(k, { L: [{ id: p, n, t: 210, s: null }], B: {}, at: Date.now() }); window.dispatchEvent(new StorageEvent('storage', { key: 'dp_' + k })); }, [free4[0], await pnm(free4[0])]);
+    await go(b, 'auction-plan', '#aur-gps .aur-gpf'); const gp = (await text(b, '#aur-gps')).replace(/\s+/g, ' '); await b.evaluate(() => { const [k, was] = window.__pk; if (was) DP.U.store.set(k, was); else DP.U.store.del(k); window.dispatchEvent(new StorageEvent('storage', { key: 'dp_' + k })); });
+    ok(/It fits, but only just\. The room keeps \$1\.0M of your .+ for each other open spot, and \$0\.1M in case you're outbid on a hometown player you lead/.test(gp), 'My plan keeps the same money back as the room: ' + (/It fits.*/.exec(gp) || [gp])[0].slice(0, 260));
+    const rf = await b.evaluate(() => DPA.room(DP.AU.state(), DP.AU.me().t).low); const over = await act(b, { type: 'nominate', pid: free4[0], amt: 250 }), en = over.err || '';
+    ok(rf === 10 && /it has \$3\.1M left and keeps \$1\.0M for its other open spot and \$0\.1M in case it's outbid/.test(en), 'the server refuses a bid over it, with the same sums: ' + en);
+    await go(b, 'auction-teams', '#aur-tt table'); const tt = await text(b, '#aur-tt .muted'); await go(b, 'auction-rules', '.aur-rules'); const rl = (await b.locator('.aur-rules').allInnerTexts()).join(' ');
+    ok(/less \$1\.0M for each other open spot \(and the \$0\.1M saved on a hometown player/.test(tt) && /While you lead a hometown player who'd cost you less than \$1\.0M, the difference stays kept too/.test(rl) && /one whose clock ends first gets it\. The other max waits/.test(rl), 'Teams & cap and the Rules page say it too'); await cm.evaluate((p) => { const l = DP.AU.v.lots.find((x) => x.pid === p); return l && DP.AU.act({ type: 'cm.void', lot: l.id }); }, htp[T2]);
+  } else ok(false, 'no hometown player for the team on the phone');
+  await act(cm, { type: 'cm.team', team: T2, budget: 9000, spots: 14, force: true }); await act(cm, { type: 'cm.nominate', team: T3, pid: free4[0], amt: 100 }); await go(b, 'auction-room', '.aur-lot');
   // ---- paused: Set max is off with the bids
   await act(cm, { type: 'cm.pause', why: 'test' }); await go(b, 'auction-room', '.aur-lot'); await until(b, () => DP.AU.v.paused);
   ok(await until(b, () => Array.from(document.querySelectorAll('.aur-lot .aur-act button')).every((x) => x.disabled) && document.querySelectorAll('.aur-lot .aur-act button').length > 0), 'while paused, Set max is off too');

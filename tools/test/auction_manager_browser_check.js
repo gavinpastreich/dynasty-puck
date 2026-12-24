@@ -3,7 +3,7 @@
 // start, a phone's fields (no iPhone zoom), the search box while the room repaints, a tap on a card that just moved,
 // plain bids vs max bids, a max with no room, "since you were last here", alerts with the room closed (notifications on
 // the phone through a stand-in push service, email with a code through a stand-in mail server), pauses, the overnight
-// stop, and Results on a phone
+// stop, a long list (one position, the order, a player hidden), "always ask before a bid", and Results on a phone
 const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -313,6 +313,30 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', force: true, patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: true } }));
   await b2.waitForFunction(() => !document.querySelector('.aur-clk[data-wake]') && document.querySelector('.aur-lot .aur-clk[data-ends]'), null, { timeout: 5000 }).catch(() => {});
   ok(await b2.evaluate(() => Array.from(document.querySelectorAll('.aur-lot .aur-clk')).every((x) => /\d/.test(x.textContent))), 'morning: the clocks count down again');
+  // ---------------------------------------------------------------- seven or more up: one position, another order; a player hidden; "always ask"
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', force: true, patch: { nomPerTeam: 9, openSecs: 86400 } }));
+  const upn = await a.evaluate(async () => { const S = DP.AU.state(), P = DP.AU.pool, n = { F: 2, D: 3, G: 2 }, out = []; for (const p of Object.keys(P).filter((x) => window.DPA.available(S, x) && !P[x].htd)) { const k = window.DPA.sheetPos(P[p].pos); if (!n[k]) continue; const r2 = await DP.AU.act({ type: 'nominate', pid: p, amt: 100 }); if (r2.ok) { n[k]--; out.push(P[p].n); } else return r2.err; } return out; });
+  await b2.waitForSelector('[data-upp=D]', { state: 'attached', timeout: 5000 }).catch(() => {});
+  const cards = () => b2.$$eval('#aur-lots > .aur-lots:first-of-type .aur-lot', (cs) => cs.map((c) => { const L = DP.AU.v.lots.find((l) => l.id === c.dataset.l); return window.DPA.sheetPos(DP.AU.pool[L.pid].pos) + L.bid; })), hidn = () => b2.$eval('.aur-hidn', (x) => x.innerText).catch(() => '');
+  const all0 = (await cards()).length; await b2.tap('[data-upp=D]'); const onlyD = await cards(), dLine = await b2.$eval('.aur-upl', (x) => x.innerText).catch(() => '');
+  ok(Array.isArray(upn) && all0 > 6 && onlyD.length >= 3 && onlyD.every((x) => x[0] === 'D') && new RegExp('^Only defensemen: ' + onlyD.length + ' of ' + all0 + '\\.').test(dLine), 'over six up: D shows the defensemen, and a line says so: ' + dLine + (Array.isArray(upn) ? '' : ' ' + upn));
+  await b2.reload(); await b2.waitForSelector('.aur-upl'); ok((await cards()).join() === onlyD.join(), '... still after a reload'); await b2.tap('.aur-upl button'); await b2.tap('[data-upo]');
+  const byBid = (await cards()).map((x) => +x.slice(1)); await b2.tap('[data-upo]'); const byPos = (await cards()).map((x) => x[0]).join(''); await b2.tap('[data-upo]');
+  ok(byBid.length === all0 && byBid.every((x, i) => !i || x <= byBid[i - 1]) && /^F+D+G+$/.test(byPos), 'the order: highest bid first, then by position: ' + byBid.join(' ') + ', ' + byPos);
+  await b2.tap('#aur-lots .plink:text-is("' + upn[0] + '")'); await b2.tap('.aur-pcard [data-hide="1"]'); await b2.waitForTimeout(400);
+  const h1 = [await hidn(), (await cards()).length]; await b2.tap('.aur-hidn button'); const h2 = await b2.$$eval('[data-unhide]', (x) => x.length); await b2.tap('[data-unhide]'); await b2.waitForTimeout(400);
+  ok(h1[0] === '1 hidden, show' && h1[1] === all0 - 1 && h2 === 1 && !(await hidn()) && (await cards()).length === all0, 'a player hidden from his card: gone from the list, "1 hidden, show" at its end, and back: ' + h1);
+  await b2.evaluate(() => { window._asks = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeName === 'DIALOG') window._asks.push(n.innerText); }))).observe(document.body, { childList: true }); document.querySelector('.aur-noprint[data-alerts]').click(); });
+  await b2.waitForSelector('[data-askbid]'); const ask0 = await b2.$eval('[data-askbid]', (x) => x.checked); await b2.check('[data-askbid]'); await b2.tap('[data-al=close]');
+  const qk = '.aur-lot:has(.plink:text-is("' + upn[1] + '")) .aur-quick'; await b2.waitForTimeout(1600); await b2.tap(qk); await b2.waitForFunction((n) => { const L = DP.AU.v.lots.find((l) => DP.AU.pool[l.pid].n === n); return L.by === DP.AU.me().t; }, upn[1], { timeout: 5000 }).catch(() => {});
+  const asks = await b2.evaluate(() => { localStorage.removeItem(Object.keys(localStorage).find((k) => /aur_ask$/.test(k)) || ''); return window._asks; });
+  ok(ask0 === false && asks.length === 1 && /^Bid \$1\.1M on .+\?/.test(asks[0]) && /1 year, through/.test(asks[0]), '"Always ask before a bid", off until it\'s switched on: one question, then the bid: ' + String(asks[0]).split('\n').slice(0, 3).join(' '));
+  // ---------------------------------------------------------------- nominations not used: the commissioner's own closed list, a button only with the setting on
+  await cm.goto(URL0 + '/#/auction-admin'); await cm.waitForSelector('#aur-cfree:not([hidden])', { timeout: 5000 }).catch(() => {});
+  const cf = await cm.evaluate(() => { const d = document.querySelector('#aur-cfree'); return [!d.hidden, d.open, d.textContent]; }), rs0 = await cm.evaluate(() => document.querySelector('#aur-set [name=remind]') && document.querySelector('#aur-set [name=remind]').checked);
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', force: true, patch: { remind: true } })); await cm.waitForFunction(() => /A reminder goes to/.test(document.querySelector('#aur-cfree').textContent), null, { timeout: 5000 }).catch(() => {});
+  const cf2 = await cm.evaluate(() => [document.querySelector('#aur-cfree').textContent, !!document.querySelector('[data-remind]')]);
+  ok(cf[0] && !cf[1] && /Nominations not used: \d+ teams/.test(cf[2]) && /no team is reminded/.test(cf[2]) && !rs0 && /at most every 12 hours/.test(cf2[0]) && !cf2[1], 'nominations not used: a closed list, reminders off; on, no button while nobody has had one free for an hour');
   // ---------------------------------------------------------------- Results on a phone: the sales first, downloads after
   await b2.goto(URL0 + '/#/auction-results');
   await b2.waitForSelector('#aur-rs table');
@@ -321,6 +345,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.click('[data-act=toexp]'); await b2.waitForTimeout(900);
   ok(await b2.evaluate(() => { const t = document.querySelector('#aur-exp').getBoundingClientRect().top; return t >= -2 && t < innerHeight / 2; }), 'the "Downloads" button at the top scrolls to them');
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-results.png'), fullPage: true });
+  // Print, at the top and beside the downloads: the browser's own print window, once; on paper there are no buttons
+  await b2.evaluate(() => { window.__p = 0; window.print = () => { window.__p++; window.dispatchEvent(new Event('beforeprint')); window.__th = document.documentElement.dataset.theme; window.dispatchEvent(new Event('afterprint')); }; }); const prs = b2.locator('[data-pr]:visible');
+  const pn2 = await prs.count(); for (let i = 0; i < pn2; i++) { await prs.nth(i).click(); await b2.waitForTimeout(200); } const pr = await b2.evaluate(() => [window.__p, window.__th]); await b2.emulateMedia({ media: 'print' });
+  ok(pn2 === 2 && pr[0] === 2 && pr[1] === 'light' && await prs.count() === 0 && await b2.isVisible('#aur-rs table'), 'Results: Print is beside the downloads and at the top, prints like "Print this page", and isn\'t on the paper: ' + JSON.stringify([pn2, pr])); await b2.emulateMedia({ media: 'screen' });
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   console.log('\nscreenshots in ' + SP);
   console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed');

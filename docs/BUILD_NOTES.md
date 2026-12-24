@@ -252,7 +252,8 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
-Do streaks carry on? (`streak_test()`, nightly, shown on Hot & Cold.) Every skater game after his first 10, grouped by
+Do streaks carry on? (`streak_test()`, nightly; one sentence at the top of Hot & Cold, `streakLine()` in pages-form.js, the
+table of it went on 2026-12-24.) Every skater game after his first 10, grouped by
 the point streak he brought in, against his preseason projection (P(1+ point) = 1 - exp(-projected points per game))
 and his season rate so far. Through Dec 10 (10,939 games):
 
@@ -607,6 +608,15 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   way into Try a lineup) starts from it too since that evening: it had kept a choice of its own, "5.5 expected cats now"
   where the Team Hub said 5.57. A free agent's gain is that lineup against the one `E.toSet` picks with him on the roster;
   when that one doesn't start him or gets no more, the lineup stays as it was and he adds 0.
+  Advice read as a manager for all 14 teams (Dec 23): a call-up who can't go back down (`E.upForGood`: an MNR player past the
+  graduation limit, or past it by the end of that week) needs 0.1 as well, for he keeps a roster spot for good (Kalamazoo was told
+  to call up Perreault for 0.07), and "What needs me today" says so. The best pickup, on the Dashboard and the Pickup Planner, is
+  the best for what he costs: his gain less 0.1 per player who has to be dropped for him alone (`r.net`, `r.go`), named only
+  when that is more than a wash. (Over the four weeks ahead another player came first for 3 of 56 team-weeks on Dec 23 and 7
+  of 56 at the deadline, mostly for a drop less.) The lock alert names who has to leave Active + Bench; a player in an IR slot
+  is "taken off IR", not "called up". The IR card lists the ways off the roster in `E.roomMoves`' order, so an MNR player who
+  can go back down comes before any drop, and the Team Hub's buy and sell lists start at the Trade Finder's own line
+  (`DP.DEAL_MIN`, 0.2 category wins).
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
@@ -1389,7 +1399,7 @@ after each day against the final result (70 matchups, 413 mid-week points).
   tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
   their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
 - The nightly history (tools/value_history.js) keeps no odds for those nights either, or October's odds chart and "30 days ago" would
-  start from them.
+  start from them. When the engine changes, only the nights of the season in the settings are scored again.
 - A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
@@ -1508,7 +1518,6 @@ Prospect Radar (2026-11-10):
 **Partly replaced on 2026-12-23: see "Fewer pages".** Draft Race is a card on Draft Picks now.
 
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
-  - Ahead of the curve: `DP.devLeaders()` (pages-devcurve.js), second table on Breakout Watch (`#bo-dev`).
   - Draft Race (pages-draftrace.js): `DP.draftRaceData(sim)` (rows by expected slot from the base sim's `r.slot`,
     `holders` = every 2027 pick valued for its current owner), `DP.slotPickValue(slotOdds, round)` (= E.pickValue for
     2027 picks), `DP.winCost(t, n)` (next matchup forced as a win and as a loss, seed 9091, 1,000 seasons each).
@@ -1879,7 +1888,7 @@ Market Check is put away).**
   - Historical comps: `write_comps(players, sk, bios, gk)` (build) -> data/comps.js (lazy, `DP.loadComps`):
     {base, seasons, n, names: {nhlId: name}, by: {playerId: {age, pts, gp, c: [[nhl, season, age, pts/gp,
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
-    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages after "Plays like". Goalies
+    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
     Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
     `comps` (History says).
@@ -2456,7 +2465,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
     files, plus the week in progress from `DP.league.score`).
   - `DP.closeCalls(w)` / `DP.closeTxt` in pages-weekly.js: decided categories ranked by margin / that week's league SD
     (ties and goalie-minimum forfeits excluded). Used by The Weekly (top 3) and the Record Book (top 8, two per cat).
-  - Player page "Plays like": `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
+  - Similar players (Compare's "Like ..." buttons; the player page's own list went on 2026-12-24): `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
     G regulars with 20+ projected GP, Euclidean distance; cached per engine version).
   - Record Book MVP race: `DP.mvpRace(weeks, details)` (category units = a starter's weekly number / that week's SD of
     the 14 team totals; goalies W, SHO and 2 x goals saved above the week's league SV%). Team Hub week chips carry a
@@ -2540,7 +2549,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
-- `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
+- (since December 24 see "One page, one row of buttons" too) `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
   second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
 - Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
   their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
@@ -2569,8 +2578,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   (`.xrowm` items, `.xm` button; desktop shows the whole list). Hiding uses `:not(.xall *)` with `!important`, so an
   opened item keeps its own display (flex rows stay flex). Used on Draft Center risers/fallers (4), Hot & Cold lists,
   Market Movers risers/fallers, Prospect Radar's stock-watch cards (5; headlines 4) and Ice Time's lists (5). Rules &
-  Methods is three views (`rulesView`: League rules / How the numbers are made / Data sources; `?find=` opens the
-  methods). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
+  Methods has its views in the row under the tabs (`?find=` opens the methods; see "One page, one row of buttons"). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
   step 1), a player's "Plays like" and "seasons like his" 4 rows (the per-game cell drops "per game"; the header says
   it), the contract-decision options the model's pick plus the best three by surplus, Scorecard's biggest upsets 4 and
   its Every call table 14 rows a page. Record Book has a fourth view, Single days (`records?view=days`); the My Page
@@ -3518,6 +3526,11 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
+## Auction: the menu follows the auction (2026-12-24)
+- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+  `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
+  A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
+
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
   taken out on either side counts, and the order, an opening bid and the switch are the one's that changed them. Without `was` the list replaces the old one, as before.
@@ -3569,7 +3582,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
   owner column say what the page says. `look_check.js` (a minute or two; `all` = every page): a phone (also with
   "Larger" text), a tablet upright (dark and light) and sideways, a laptop, a 1,920 px screen, and the auction's pages with a
-  practice auction, its TV board included. It looks for cards that touch, text on a card's edge, text that runs into the next
+  practice auction, its TV board included (while it runs, and once it is over with about 100 sales). It looks for cards that touch, text on a card's edge, text that runs into the next
   column, a name broken mid-word or cut off, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without
   its green and red, a menu name on two lines, a card empty on one side, a chart drawn far from its own size, lines over 175
   letters, a page that scrolls sideways, and letters on the TV board under 1.1% of the screen's width.
@@ -4590,83 +4603,6 @@ setting. A single week's odds (`E.simWeek`, `DP.weekSim`) have never used it and
 - Our own weeks alone would ask for 0.10. On practice leagues that is worse than 0.06, and it rests on 14 teams. Look again when the regular season
   is over: steps at the top of `season_sure.py`, about 15 minutes.
 
-## New notes, not sorted yet
-
-(Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
-
-## How many taps a job takes (2026-12-23, staging)
-Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
-contender (C), six for a rebuilding team (R), three for somebody who looks in once a week (W). A screen is what fits between the header and the
-bottom bar. Jobs not marked "same" are the ones that were changed.
-
-| Job | Taps, before → after | Screens scrolled, before → after | |
-|---|---|---|---|
-| C: my score, and what is still open this week | 1 → 1 | 1.4 → 0.5 | |
-| C: next week's lineup from the suggestion, on to Fantrax | 1 → 1 | 0.9 → 0.6 | |
-| C: two free agents beside the player I'd drop | 17 → 10 | 1.2 → 0.2 | |
-| C: best pickup for next week, and who makes room | 1 → 1 | 1.6 → 1.6 | same |
-| C: is this offer from the chat good for me? | 2 → 2 (23 letters typed) | 0 → 0 | same |
-| C: a trade with the team I dealt with last time | 7 → 5 | 0 → 0 | |
-| C: next week's opponent, category by category | 1 → 1 | 1.2 → 0.5 | |
-| R: how my prospects did last week | 4 → 2 | 0 → 0 | |
-| R: what a player costs over the next seasons | 3 → 3 (5 letters typed) | 2.6 → 0 | |
-| R: who would trade for my veteran | 4 → 4 | 1.2 → 0.7 | |
-| R: who on my team is hot or cold | 3 → 3 | 1.9 → 0.2 | |
-| R: follow a player, and look at the list | 4 → 4 (5 letters typed) | 0 → 0 | same |
-| R: my watchlist, a week later | 3 → 3 | 0 → 0 | same |
-| W: what changed since I last looked | 0 → 0 | 2.0 → 1.2 | |
-| W: last week, my result | 1 → 1 | 0.9 → 0.9 | same |
-| W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
-
-- The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
-  "vs <team>" on the Dashboard), the "after" run takes it. Somebody who goes the old way still needs what they needed before.
-- "Two free agents beside the player I'd drop" is 10 taps when the player is one of the four suggested; anybody else has to be typed or starred first.
-- Waiting was measured too, and says nothing: the same job on the same version took from 1.1 to 1.5 s or from 1.7 to 4.9 s, depending on what else
-  the machine was doing. No page was made faster here.
-- **Kept, and how to get back.** `tradeWith` (the team of the last deal in the Trade Machine; Clear forgets it) and `radarShow` (whose prospects on the
-  Radar's Stock watch and News; "All prospects" is a choice like the others). An address that names a team or a group wins over both. They are in
-  `DP.SETUP`, so they travel with a setup and go with "Back to normal". On staging "forget" stores the normal value: a deleted key would fall back to
-  the live site's.
-- **On a phone, a table's box is narrower than the window.** The first try at the injury table made the owner a badge and was checked against the window's
-  width: it passed while "Return" was cut off, as one long status ("Game-time decision") on the first page widens the column. Now the status is the
-  short word there (`ui.injWord`), and part 5 of `flows_check.js` puts the long one on the page and measures against the box.
-
-## The change to a new season (2026-12-23)
-- `check_setup()` (tools/build_data.py) runs first, on the settings and the files alone: folder, exports, contract sheet, schedule (every team once a week,
-  dates in the season), cap, deadline, pick years, playoff weeks, team names. Anything missing ends the build with one sentence naming all of it, before a file in
-  data/ is touched; `nightly_health.py` puts that sentence in the note and the email.
-- Trades, league drafts, old team names and used picks of earlier seasons are read from their own `raw/<season>/league/` folders (`league_files`, `earlier`
-  in tools/team_names.py), so nothing is copied forward. A summer's draft can be the Draft day tab's CSV.
-- data/weeks/dNN.js of a season that is over goes with the first build of the next one: the gate took the opening week's small file for a broken one and
-  held back every nightly from the first game on.
-- The nightly checks that need games played (`YOUNG` in nightly_health.py) wait until `EARLY` = 4 weeks are finished.
-- Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
-- The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
-  the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
-- **A contract sheet without the auction** (2026-12-24). A new season's sheet with no contract won at that summer's auction (`auction_deals()`: BID, a team, signed in the
-  season's first year, as the price model counts) stops the build; when 95% of its rows are the season before's it is named as that sheet saved again. With 1 to 27 the
-  build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
-  half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
-  line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
-- **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
-  goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
-  summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
-  `E.auction.none` is set, `E.auctionPrice()` returns null and the pages say there are no price estimates yet.
-- Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
-- Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
-  same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.
-  If one table comes out empty or broken, none is written. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
-  gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
-  open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
-  Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
-- Auction, money for one of two maxes (2026-12-24): `settings.outbid`. 'same' (the default): after a bid, the player just bid on settles before the others
-  (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
-  'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
-  bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.
-- Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
-  other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
-  `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).
-
 ## Speed on a phone, second round (2026-12-23)
 The simulations had become slower on staging than on the live site (the stakes are re-decided exactly there), and some pages held up the screen for half a second
 on a phone. Processor time in ms, old and new in turns in one process (15 pairs, medians) or one browser, a fresh load each time; a slow phone takes about four times these. "Longest" = the longest
@@ -4725,3 +4661,128 @@ Tried or looked at, and left:
   (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
+
+## New notes, not sorted yet
+
+(Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
+
+## One page, one row of buttons (2026-12-24, staging)
+
+Pages that answer the same question are one page in the menu. Nothing moves for that: each keeps its file, its `render()`
+and its address, and only the one that is open runs. The page is one entry in `HUBS` (app.js), with its buttons:
+
+    ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return !lockToCome(); }]], 'Free Agents']
+
+- `[tab, buttons, name in the menu]`; a button is `[address, what it says, when()]`. An address can be a view of a page
+  (`schedule?tab=goalie`). `when()`: true while this is the button the menu opens; otherwise the first one.
+- `DP.JOINED` lists these pages. The menu shows each once, the tabs too, and `famTabs` draws the buttons (`.subtabs`), the
+  same row for every part. The button that is on is the one that names most of what the address has (`button()`).
+- Heading: `'<h1>' + DP.pageHead('fa') + '</h1>'` (the name in the menu, and its picture). `DP.viewName(route, q)` is the
+  long name, "Free Agents: for good": the window's title, favorites, the choices in Settings, the search.
+- `PAGES` keeps the name a part had as a page of its own. It ends up in `DP.PAGE_WAS`: the search finds the part by it, and
+  Start Here lists it under "Where did it go?". `DP.MOVED` is only for a page whose address is gone.
+- One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
+  address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
+  a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
+  place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
+- To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
+- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
+
+## How many taps a job takes (2026-12-23, staging)
+Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
+contender (C), six for a rebuilding team (R), three for somebody who looks in once a week (W). A screen is what fits between the header and the
+bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after" was counted on the 24th, on top of the shorter pages of that night.
+
+| Job | Taps, before → after | Screens scrolled, before → after | |
+|---|---|---|---|
+| C: my score, and what is still open this week | 1 → 1 | 1.4 → 0.3 | |
+| C: next week's lineup from the suggestion, on to Fantrax | 1 → 1 | 0.9 → 0.1 | |
+| C: two free agents beside the player I'd drop | 17 → 10 | 1.2 → 0 | |
+| C: best pickup for next week, and who makes room | 1 → 1 | 1.6 → 0.8 | |
+| C: is this offer from the chat good for me? | 2 → 2 (23 letters typed) | 0 → 0 | same |
+| C: a trade with the team I dealt with last time | 7 → 5 | 0 → 0 | |
+| C: next week's opponent, category by category | 1 → 1 | 1.2 → 0.4 | |
+| R: how my prospects did last week | 4 → 2 | 0 → 0 | |
+| R: what a player costs over the next seasons | 3 → 3 (5 letters typed) | 2.6 → 0 | |
+| R: who would trade for my veteran | 4 → 4 | 1.2 → 0.7 | |
+| R: who on my team is hot or cold | 3 → 3 | 1.9 → 0.2 | |
+| R: follow a player, and look at the list | 4 → 4 (5 letters typed) | 0 → 0 | same |
+| R: my watchlist, a week later | 3 → 3 | 0 → 0 | same |
+| W: what changed since I last looked | 0 → 0 | 2.0 → 1.1 | |
+| W: last week, my result | 1 → 1 | 0.9 → 0.8 | the shorter pages |
+| W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
+
+- Counted in between, before the shorter pages: 0.5 for the score, 0.6 for the lineup, 0.2 for the two free agents, 0.5 for the opponent and 1.2 for
+  what changed. The rest of those five is the shorter pages' doing; no card that starts closed on a phone costs one of these jobs a tap.
+- The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
+  "vs <team>" on the Dashboard), the "after" run takes it. Somebody who goes the old way still needs what they needed before.
+- "Two free agents beside the player I'd drop" is 10 taps when the player is one of the four suggested; anybody else has to be typed or starred first.
+- Waiting was measured too, and says nothing: the same job on the same version took from 1.1 to 1.5 s or from 1.7 to 4.9 s, depending on what else
+  the machine was doing.
+- **Free Agents has no list before it has an order** (pages-players.js). The table was drawn before the fits were worked out, in the order the data
+  file has them, and drawn again: 1.4 to 5 s on a slowed phone with the wrong five names on top, and a tap in that moment was lost. The rows are out
+  of sight (`.fa-wait`) until the fits are in, somebody searches, filters or sorts, or 8 s have passed. `DP._faFits` keeps the fits for a
+  team, the data (`E.version`), the next lock and the categories given up. How it was found: the script's own tap missed, twice; a longer wait
+  for the tap didn't help, because the name it was going to press had been replaced.
+- **Kept, and how to get back.** `tradeWith` (the team of the last deal in the Trade Machine; Clear forgets it) and `radarShow` (whose prospects on the
+  Radar's Stock watch and News; "All prospects" is a choice like the others). An address that names a team or a group wins over both. They are in
+  `DP.SETUP`, so they travel with a setup and go with "Back to normal". On staging "forget" stores the normal value: a deleted key would fall back to
+  the live site's.
+- **On a phone, a table's box is narrower than the window.** The first try at the injury table made the owner a badge and was checked against the window's
+  width: it passed while "Return" was cut off, as one long status ("Game-time decision") on the first page widens the column. Now the status is the
+  short word there (`ui.injWord`), and part 5 of `flows_check.js` puts the long one on the page and measures against the box.
+
+## The change to a new season (2026-12-23)
+- `check_setup()` (tools/build_data.py) runs first, on the settings and the files alone: folder, exports, contract sheet, schedule (every team once a week,
+  dates in the season), cap, deadline, pick years, playoff weeks, team names. Anything missing ends the build with one sentence naming all of it, before a file in
+  data/ is touched; `nightly_health.py` puts that sentence in the note and the email.
+- Trades, league drafts, old team names and used picks of earlier seasons are read from their own `raw/<season>/league/` folders (`league_files`, `earlier`
+  in tools/team_names.py), so nothing is copied forward. A summer's draft can be the Draft day tab's CSV.
+- data/weeks/dNN.js of a season that is over goes with the first build of the next one: the gate took the opening week's small file for a broken one and
+  held back every nightly from the first game on.
+- The nightly checks that need games played (`YOUNG` in nightly_health.py) wait until `EARLY` = 4 weeks are finished.
+- Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
+- The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
+  the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
+- **A contract sheet without the auction** (2026-12-24). A new season's sheet with no contract won at that summer's auction (`auction_deals()`: BID, a team, signed in the
+  season's first year, as the price model counts) stops the build; when 95% of its rows are the season before's it is named as that sheet saved again. With 1 to 27 the
+  build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
+  half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
+  line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
+  The sheet is read whatever kind of cells it was saved with (`cell()`, `year_cell()`): numbers and years kept as text count as numbers, a day under Contract Signed as its year.
+- **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
+  goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
+  summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
+  `E.auction.none` is set, `E.auctionPrice()` returns null and the pages say there are no price estimates yet.
+- Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
+- Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
+  same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.
+  Each deploy starts from an empty folder, so a file that isn't written is gone from its address: a table with nothing in it yet (skaters and goalies before
+  a season's first game) gets its header row, and one with a fault is left out alone, with a warning on the run. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
+  gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
+  open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
+  Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
+- Auction, money for one of two maxes (2026-12-24): `settings.outbid`. 'same' (the default): after a bid, the player just bid on settles before the others
+  (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
+  'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
+  bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.
+  Why a max doesn't answer is said in one set of words, `A.maxHeld()`: on the card ("waiting"), in the pop-up and in the alert with the room closed.
+- Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
+  other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
+  `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).
+
+## Notice, rule changes and the league's dates (2026-12-24, staging)
+`notice`, `ruleChanges` and `dates` in config/league.json are read by `tools/league_notes.py`, never by the page itself: what can't be used is left out or cut, each time with a sentence in
+`DP.meta.setNotes` (Commissioner Checks, and a warning in the GitHub run), and nothing there can stop a build. They are in `DP.meta` only when there is something in them, so the pages
+(`assets/js/league-notes.js`) have to work without. How to fill them in: docs/COMMISSIONER.md.
+- A day in `until` counts to its end in Eastern time. "Hide" keeps the text itself on the device (dp_noticeOff), so a new text shows again.
+- A date's event id in the feeds is its name, not its place in the list: a date that moves takes the event in people's calendars along, a renamed one is a new event.
+- An empty `dates` writes the same feeds to the letter (`check_gate.js`, which also puts feeds with odd names in them through the gate). The rest: `quick_check.js notes`, `check_newseason.js`.
+- Not in `ruleChanges` because the repository has no sure date, or no decision of the commissioner's: the 2026 auction bands, the ELC price list, the RFA formulas, the hometown discount and
+  the goalie minimum's categories.
+
+## New to this team? (2026-12-24, staging)
+A closed card on top of the Team Hub's Roster view (`assets/js/pages-newteam.js`, `#/team/<team>?at=tj-new`), for somebody who takes a team over. It works nothing out: each number is what the
+function behind its own page gives, and `hub_check.js` compares them for all 14 teams. A new line there should come from such a function too. The Team Hub's list of contract calls is
+`DP.callNames()` now, used by both.

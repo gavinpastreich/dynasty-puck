@@ -23,21 +23,27 @@
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
   PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-plan', '📋', 'My plan'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-recap', '🎬', 'How it went'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Sign in & setup']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
-  // The menu: eight hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
-  // pages, switched with a second, smaller row (Schedule = Season Grid + Schedule Tools). [key, icon, name, [[tab, [routes]]]]
+  // The menu: eight hubs. Each hub's pages share a row of tabs at the top. [key, icon, name, [[tab, [routes], name in the menu]]]
+  // A page made of several (docs/BUILD_NOTES.md "One page, one row of buttons") lists its buttons instead of routes:
+  //   ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return !lockToCome(); }]], 'Free Agents']
+  // each [address, what the button says, when() it is the one that opens]. The menu and the tabs show the page once, by its
+  // name (the third part; without one the tab's), and open the first button. The buttons are one row under the tabs, for all
+  // of its pages; an address can be a view of a page ('schedule?tab=goalie'). In PAGES such a page keeps the name it had: the
+  // search finds it by that, and shows it as "Schedule: goalies". Its heading is '<h1>' + DP.pageHead('fa') + '</h1>'
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
-    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']], ['Alerts', ['alerts']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings', ['settings']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings & Alerts', [['settings', 'Settings'], ['alerts', 'Alerts']]],
+      ['Rules & Methods', [['rules', 'League rules'], ['rules?view=methods', 'How the numbers are made'], ['data', 'Data & updates'], ['scorecard', 'How good are the odds?'], ['aging', 'Aging curves']]], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
-    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results', 'auction-recap']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
+    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Teams & cap', ['auction-teams']], ['Results', [['auction-results', 'Who won whom'], ['auction-recap', 'How it went'], ['auction-log', 'Every bid']]], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
   ];
   // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
   // bookmarks, favorites, the phone bar) open the new place (the first time, a short message says so to
@@ -70,6 +76,7 @@
   };
   // parts of a page that went to another page, by the page's own address: gives the new place, or null when the rest stays
   DP.MOVED_PART = {
+    rules: function (q) { return q.view === 'sources' ? ['data', { at: 'data-sources' }] : null; },
     cap: function (q) { return q.view === 'summer' ? ['offseason', { tab: 'dec', team: q.team }] : null; },
     schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
   };
@@ -105,14 +112,59 @@
   }
   DP.HUBS = HUBS;
   var HUB_OF = {}, TAB_OF = {};
-  HUBS.forEach(function (h) { h[3].forEach(function (t) { t[1].forEach(function (r) { HUB_OF[r] = h; TAB_OF[r] = t; }); }); });
+  var rt = function (a) { return a.split(/[?\/]/)[0]; }, low = function (s) { return /^(.[A-Z]|I\b)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); };
+  DP.JOINED = [];   // the pages made of several: { name, tab, b: [[address, label, when]], r: their routes }
+  DP.PAGE_WAS = {};   // route -> the name it had as a page of its own
+  HUBS.forEach(function (h) {
+    h[3].forEach(function (t) {
+      if (typeof t[1][0] !== 'string') {
+        var J = t.J = { name: t[2] || t[0], tab: t, b: t[1].map(function (b) { return typeof b === 'string' ? [b, PG[b][2]] : b; }), r: [] }; DP.JOINED.push(J);   // (a string: a page brought back, PARKED)
+        J.b.forEach(function (b) { if (J.r.indexOf(rt(b[0])) < 0) J.r.push(rt(b[0])); });
+        t[1] = J.r;
+        // the first one is the page itself, the others go by its name and their button
+        J.r.forEach(function (r, i) {
+          var b = J.b.filter(function (x) { return x[0] === r; })[0] || J.b.filter(function (x) { return rt(x[0]) === r; })[0], n = i ? J.name + ': ' + low(b[1]) : J.name;
+          if (PG[r][2] !== n) DP.PAGE_WAS[r] = PG[r][2]; PG[r] = [r, PG[r][1], n];
+        });
+      }
+      t[1].forEach(function (r) { HUB_OF[r] = h; TAB_OF[r] = t; });
+    });
+  });
   HUB_OF.player = HUB_OF.players; // a player's page sits under Players
+  function joined(r) { return TAB_OF[r] && TAB_OF[r].J || null; }
+  // the button an address belongs to: of its page's, the one that names most of what the address has
+  function button(r, q) {
+    var J = joined(r), best = null, n = -1; if (!J) return null;
+    J.b.forEach(function (b) { if (rt(b[0]) !== r) return; var a = U.parseHash('#/' + b[0]).q, k = Object.keys(a); if (k.length > n && k.every(function (x) { return String((q || {})[x]) === a[x]; })) { best = b; n = k.length; } });
+    return best || J.b.filter(function (b) { return rt(b[0]) === r; })[0];
+  }
+  // the buttons there now, and the one the menu opens
+  function buttons(J, cur) { return J.b.filter(function (b) { return rt(b[0]) === cur || DP.inSeason(rt(b[0])); }); }
+  function front(J) { var L = buttons(J); return (L.filter(function (b) { return b[2] && b[2](); })[0] || L[0] || J.b[0])[0]; }
+  // a page's heading: the name in the menu, with its picture. An address's own name: "Schedule: goalies"
+  DP.pageHead = function (r) { var J = joined(r), i = pageInfo(r); return ui.icon(J ? J.r[0] : r) + esc(J ? J.name : i ? i[2] : ''); };
+  DP.viewName = function (r, q) { var J = joined(r), b = J && button(r, q), i = pageInfo(r); return J ? (b === J.b[0] ? J.name : J.name + ': ' + low(b[1])) : i ? i[2] : ''; };
+  // is a choice of the page that is open (its ?view=, its ?tab=) in the row of buttons? Then the page doesn't show buttons for it (ui.views)
+  DP.inRow = function (key) { var r = U.parseHash().route, J = joined(r); return !!J && J.b.some(function (b) { return rt(b[0]) === r && U.parseHash('#/' + b[0]).q[key] !== undefined; }); };
   // NAV for the rest of the app: one group per hub, its pages in tab order
   var NAV = HUBS.map(function (h) { return [h[2], [].concat.apply([], h[3].map(function (t) { return t[1]; })).map(function (r) { return PG[r]; })]; });
   // Is there something to do on this page now? A page (or a part of one) that waits for its time of the year is left out of
   // the menu, the tabs and the tour until then; its address, the search and a favorite open it all year. The dates come from
   // the data: the league's weeks, the trade deadline and the tournament's days
+  // DP.MENU_WHEN: the same for a page that comes and goes for another reason (route -> function); DP.menuDraw() when it changed
+  DP.MENU_WHEN = {};
+  // The auction room: the TV board opens from its button in the room. Contract calls: until they are closed. The commissioner's page:
+  // only for the commissioner. Sign in & setup: until this device is signed in (then My team in the room leads there). The room keeps
+  // what it knows on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
+  (function (W) {
+    var a = function () { return U.store.get('aur_menu', null) || {}; };   // { on: signed in, cm: as the commissioner, calls: 0 once closed }
+    W['auction-board'] = function () { return false; };
+    W['auction-calls'] = function () { return a().calls !== 0; };
+    W['auction-admin'] = function () { return !!a().cm; };
+    W['auction-setup'] = function () { return !a().on; };
+  })(DP.MENU_WHEN);
   DP.inSeason = function (r) {
+    if (DP.MENU_WHEN[r]) return !!DP.MENU_WHEN[r]();
     if (r === 'styleguide') return false;   // for whoever builds the site: by its address or the search, never in a manager's menu
     var E = DP.E; if (!E || !E.weeks || !E.weeks.length) return true;
     var now = E.now(), at = function (d) { return d ? new Date(d) : null; }, day = 864e5, W = (DP.research || {}).wjc || {};
@@ -125,7 +177,7 @@
   };
   // a hub's tabs with only the pages in season, and the page that is open
   function hubTabs(h, cur) {
-    return h[3].map(function (t) { return [t[0], t[1].filter(function (r) { return r === cur || DP.inSeason(r); })]; }).filter(function (t) { return t[1].length; });
+    return h[3].map(function (t) { var x = [t[0], t[1].filter(function (r) { return r === cur || DP.inSeason(r); })]; x.J = t.J; return x; }).filter(function (t) { return t[1].length; });
   }
   // the tab row (and, for a tab holding several pages, the switch between them) at the top of every page
   // a manager in a shared fantasy-app league can't use the commissioner's pages: their tab and menu entries stay hidden
@@ -135,18 +187,26 @@
     var el = U.qs('#famtabs'); if (!el) return;
     var h = HUB_OF[route]; if (!h) { el.innerHTML = ''; el.hidden = true; return; }
     var all = hubTabs(h, route), cur = TAB_OF[route] ? all.filter(function (t) { return t[1].indexOf(route) >= 0; })[0] : route === 'player' ? all[0] : null;
-    var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
+    var J = joined(route), bs = J ? buttons(J, route) : [], b0 = J && button(route, U.parseHash().q), had = el.contains(document.activeElement);
+    var sub = J ? (bs.length > 1 ? '<div class="subtabs" role="group" aria-label="' + esc(J.name) + '">' + bs.map(function (b) { return '<a href="#/' + esc(b[0]) + '"' + (b === b0 ? ' class="on" aria-current="page"' : '') + '>' + esc(b[1]) + '</a>'; }).join('') + '</div>' : '') : cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
     var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
-    el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
-    el.hidden = false;
+    el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + esc(t.J ? front(t.J) : t[1][0]) + '"' + (on ? ' class="on"' + ((t.J ? bs.length < 2 : t[1].length === 1 && t[1][0] === route) ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
+    el.hidden = false; if (had) { var on1 = U.qs('.subtabs a.on', el) || U.qs('a.on', el); if (on1) on1.focus({ preventScroll: true }); }   // (another view of the same page: the keyboard stays on its button)
     // a long row scrolls sideways on a phone: bring the current tab (and page) into view. With the page's first frame: measured here,
     // the browser had to lay the whole site out once more, for a page that was about to go
     var rows = U.qsa('.tabs1, .subtabs', el); requestAnimationFrame(function () {
       rows.map(function (row) {
         var on = U.qs('a.on', row); return !on || row.scrollWidth <= row.clientWidth ? null : Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
       }).forEach(function (x, i) { if (x !== null) rows[i].scrollLeft = x; });
+      rows.forEach(rowFade);
     });
   }
+  // a row with more to the side fades out there (a phone)
+  function rowFade(w) { var d = w.scrollWidth - w.clientWidth; w.classList.toggle('more-r', d > 1 && w.scrollLeft < d - 1); w.classList.toggle('more-l', d > 1 && w.scrollLeft > 1); }
+  document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.parentNode && t.parentNode.id === 'famtabs') rowFade(t); }, true);
+  window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); });
+  DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
+  DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;
   DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
 
@@ -160,9 +220,9 @@
   var opened = U.store.get('navOpen', {}) || {};
   DP.menuAgain = function () { opened = U.store.get('navOpen', {}) || {}; };   // the saved choice changed somewhere else (Settings)
   function navHtml(cur) {
-    var fv = DP.favs(), ST = DP.stars(), item = function (it, star) {
-      var on = fv.indexOf(it[0]) >= 0;
-      return '<div class="navi"><a href="#/' + it[0] + '"' + (star === true ? ' data-star="' + it[0] + '"' : '') + ' class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
+    var fv = DP.favs(), ST = DP.stars(), item = function (it, star, J) {
+      var on = fv.indexOf(it[0]) >= 0, at = J ? J.r.indexOf(cur) >= 0 : cur === it[0];
+      return '<div class="navi"><a href="#/' + (J ? esc(front(J)) : it[0]) + '"' + (star === true ? ' data-star="' + it[0] + '"' : '') + ' class="' + (at ? 'on' : '') + '"' + (at ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
     };
     var here = HUB_OF[cur], view = function (x) {   // a starred view: its own name, with the page's icon (DP.starMark lights the one on screen)
       var pi = pageInfo(x.r), h = esc(x.h);
@@ -173,7 +233,9 @@
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
-          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg) { return item(pg); }).join('') + '</div>' : '');
+          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
+            var J = joined(pg[0]); return !J ? item(pg) : L.filter(function (x) { return joined(x[0]) === J; })[0] === pg ? item(PG[J.r[0]], false, J) : '';   // (once, however many pages it has)
+          }).join('') + '</div>' : '');
       }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a>' +
       // somebody who knows the old menu looks for an old name here first
       (DP.knewOld && DP.knewOld(60) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
@@ -640,7 +702,7 @@
     if (/^app(-|$)/.test(route) && DP.FX && DP.FX.runDue) { try { DP.FX.runDue(); } catch (e) { console.error(e); } }
     if (k) document.title = k.title;
     else try {
-      document.title = (page.title ? page.title + ' · ' : '') + 'Dynasty Puck HQ'; // before render: a page may set its own
+      document.title = (joined(route) ? DP.viewName(route, h.q) + ' · ' : page.title ? page.title + ' · ' : '') + 'Dynasty Puck HQ'; // before render: a page may set its own
       page.render(main, h);
     } catch (e) {
       console.error(e);

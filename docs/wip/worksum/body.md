@@ -12,8 +12,7 @@ prospects did the day before, every morning from December 27 to January 6. It's 
 
 **1. The auction room is ready for you to try with people, and it's free.** [This guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) takes about
 10 minutes in your browser. The computer plays every team nobody has signed in to, so two or three people are enough. **Try it alone first, on one
-phone:** no real phone has used it yet, and I can't test the public address from here. Three evenings were played here with made-up managers, and what they
-stumbled over is fixed. The settings that need your word are on
+phone:** no real phone has used it yet, and I can't test the public address from here. The settings that need your word are on
 [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
 **2. The new version of the site is ready for your yes.** The menu has about 50 pages instead of 69, and every old link still works. Look at
@@ -21,25 +20,23 @@ stumbled over is fixed. The settings that need your word are on
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. Five model changes wait for the same yes,** each tested on past seasons. The main one: players are compared with players who get the same ice time, which was
-1 to 2% closer this season and 3 to 10% closer in three past ones. The others: rookies' preseason numbers, how often shutouts tie, fringe prospects, and playoff odds that were too sure (of the practice teams told 88%, only 84% made it). [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
+**3. Five model changes wait for your yes,** each tested on past seasons, and I'd say yes to all five. [One page: what changes, the test, who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)
+([PDF](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.pdf)). It also says how far the other numbers can be trusted.
 
 **4. Worth a look on staging:**
 
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **The search box:** ask it "cap space Gators" or "when do lineups lock", or type a trade: "Makar for Quinn Hughes".
-- **The league's numbers in your own Google Sheet:** [one formula to copy](https://gavinpastreich.github.io/dynasty-puck/staging/#/data?at=sheets) for rosters and contracts, cap space, scores or stats. The sheet then keeps itself current. It starts working the day the new version is live.
-- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. Keep a deal you're still talking about.
+- **The league's numbers in your own Google Sheet:** [one formula to copy](https://gavinpastreich.github.io/dynasty-puck/staging/#/data?at=sheets) for rosters, cap space, scores or stats. It starts working the day the new version is live.
+- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
-smaller things weren't and are fixed. The two that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams, and 13 players whose
-names are spelled differently elsewhere never set off a line-change message.
+smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.
 
-**6. The failed-run emails are fixed for good.** One bad night no longer emails you, because the next one usually puts it right. You only hear about trouble that lasts
-two days or more, when the live site really is out of date.
+**6. The failed-run emails are fixed for good.** You now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
 **For the group chat:** 40-second films of [how the auction room works](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4) and [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_IN_40_SECONDS.mp4), and pictures of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
-**Still to come:** the last World Juniors roster (Latvia, due December 25). **Two questions that can wait** are under "What needs you".
+**Still to come:** the last World Juniors roster (Latvia, due December 25). **Three questions that can wait** are under "What needs you".
 
 ## In one minute
 
@@ -66,8 +63,10 @@ two days or more, when the live site really is out of date.
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) on the staging branch |
 
-**Two questions that can wait**
+**Three questions that can wait**
 
+- *Can Fantrax take the auction's results as a file?* Please look in your league's Commissioner menu for something like "Import Rosters" or a salary upload. An old
+  Fantrax page mentions both, and I couldn't confirm it from public pages. If one is there, send me its column names and I'll make that exact file: it saves typing about 50 contracts.
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
 - *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?

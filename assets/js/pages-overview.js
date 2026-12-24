@@ -43,8 +43,9 @@
   var RD = null, rdWait = null;
   function roundSim(R, cb) {
     if (RD && RD.key === R.key) return cb(RD.res);
-    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(cb); return; }
-    var w = rdWait = { key: R.key, cbs: [cb] }, E = DP.E, p = {};
+    var over = U.hold(), ask = function (res) { over(); cb(res); };   // (the page isn't finished until then)
+    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
+    var w = rdWait = { key: R.key, cbs: [ask] }, E = DP.E, p = {};
     U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
       E.simSeason({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
         RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
@@ -114,18 +115,25 @@
     if (x.how === 'minors') return nm + ' to a Minors slot';
     return 'drop ' + nm + ' (' + (dc.length ? U.m(E.sum(dc)) + ' dead cap' + (dc.length > 1 ? ' over ' + dc.length + ' seasons' : '') : x.p.ct + ' contract, no dead cap') + ')';
   };
+  // bringing in the team's own players from outside Active + Bench, in words: up from a Minors slot, off an IR slot ("calling up
+  // Zach Hyman" was said of a star coming off IR). how: 'Ing', 's' or ''; fmt(p) = his name
+  DP.callUps = function (ps, how, fmt) {
+    var on = function (ir) { return ps.filter(function (p) { return (p.fs === 'IR') === ir; }).map(fmt).join(', ').replace(/, ([^,]*)$/, ' and $1'); }, M = on(false), I = on(true);
+    var v = how === 'Ing' ? ['Calling up ', M ? 'taking ' : 'Taking '] : how === 's' ? ['calls up ', 'takes '] : ['call up ', 'take '];
+    return (M ? v[0] + M : '') + (M && I ? ' and ' : '') + (I ? v[1] + I + ' off IR' : '');
+  };
   // the roster-room line for a lineup check whose call-ups go past the Active + Bench limit (tenth HQ usability test:
   // "4 changes" that made it 25 of 23 with 5 on a 3-man bench, the 2 moves to make room never named)
   DP.roomText = function (chk, html) {
     var R = chk && chk.room; if (!R) return '';
-    var E = DP.E, up = chk.start.filter(function (x) { return x.p.fs === 'M' || x.p.fs === 'IR'; }).map(function (x) { return html ? ui.plink(x.p) : esc(x.p.n); });
+    var E = DP.E, up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
     var cap = chk.irCap ? chk.irCap.space : E.teamCap(chk.room.team || DP.state.team)[0].space;
     var after = cap + E.sum(R.moves.map(function (x) { return x.how === 'minors' ? 0 : x.free; }));
     // no call-ups: the roster itself is over the limit
-    return (up.length ? 'Calling up ' + up.join(' and ') + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
+    return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
-      (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
+      (up.length ? 'Without ' + (up.length > 1 ? 'them' : 'him') + ', the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
   };
   // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
   // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)
@@ -328,6 +336,7 @@
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
+      if (!edit && DP.noticeHtml) h += DP.noticeHtml();   // the commissioner's line, before anything else (league-notes.js)
       var top = h; h += needs;
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test
@@ -401,9 +410,10 @@
             var off = !tnt.length && DP.idleDays && DP.idleDays(E.nowWeek()).indexOf(tday) >= 0 ? DP.idleText(E.nowWeek()) : '';   // the holiday break: "none of your skaters has a game" read as bad news
             if (di >= 0 && !tdone) todo.push(['', '🌙', off ? off : 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
-          if (DP.pickupData && wiL !== null && E.opponent(me, wiL) && !DP.early(0)) {   // (not before the auction: it fills the lineup first) // the best free-agent add for the next lock, when it really helps
-            var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0];
-            if (top && top.gain >= 0.15) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (top.R.over > 1 ? '. ' + top.R.over + ' players would have to go' + (top.R.up.length ? ': that lineup also calls up ' + esc(top.R.up.map(function (p) { return p.n; }).join(' and ')) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
+          if (DP.pickupData && wiL !== null && E.opponent(me, wiL) && !DP.early(0)) {   // (not before the auction: it fills the lineup first)
+            // the best free-agent add for the next lock, when it really helps
+            var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0], nGo = top ? DP.roomDrops(top.R) : 0;
+            if (top && top.gain >= 0.15 && top.net >= E.WASH) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (nGo ? '. ' + (nGo > 1 ? nGo + ' players' : 'One player') + ' would have to be dropped' + (top.R.up.length ? ': that lineup also ' + DP.callUps(top.R.up, 's', function (p) { return esc(p.n); }) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
           }
           var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
             .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });

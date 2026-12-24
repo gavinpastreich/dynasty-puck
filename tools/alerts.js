@@ -5,7 +5,8 @@
  *           trades -> league topic
  *  deadline - the day before the trade deadline: a reminder to every team topic and the league topic
  *  weekly - Monday morning: writes tools/out/digest.{txt,html} + subject.txt for tools/alerts_email.py to email
- * Topics: <alerts.ntfyPrefix>-<team code letters> (e.g. dynastypuck-7q2-MM) and <prefix>-league.
+ * Topics: <alerts.ntfyPrefix>-<team code letters> (e.g. dynastypuck-7q2-MM), the same with -lock at the end for whoever wants only the
+ *           lineup and deadline reminders (Alerts page), and <prefix>-league.
  * Usage: node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z] [--send]
  * It writes to every team's phone, so it sends only on GitHub or with --send; anywhere else it's a dry run. An argument it
  * doesn't know stops it (--help did a live run on Dec 23, 2026; only the day's message already being there kept it silent).
@@ -32,7 +33,7 @@ try { vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'data', 'depthlog.js')
 try { vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'data', 'nhlmoves.js'), 'utf8'), { filename: 'data/nhlmoves.js' }); } catch (e) { /* no NHL roster moves in the alerts */ }
 if (NOW) DP.nowOverride = NOW;
 const SITE = A.siteUrl || '', PREFIX = A.ntfyPrefix || 'dynastypuck';
-const topicOf = (code) => PREFIX + '-' + String(code).replace(/[^A-Za-z0-9]/g, '');
+const topicOf = (code) => PREFIX + '-' + String(code).replace(/[^A-Za-z0-9]/g, ''), LOCK = '-lock';
 const now = () => E.now();
 const et = (d, o) => d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
 const lockLabel = (wi) => et(E.lockTime(wi), { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET';
@@ -98,8 +99,8 @@ async function lastDaily(d) {
       for (const f of ['league', 'depthlog', 'nhlmoves']) { const q = await fetch(`https://raw.githubusercontent.com/${repo}/${run.sha}/data/${f}.js`); if (q.ok) txt[f] = await q.text(); }
       old = read((f) => txt[f]); console.log(`last morning message: ${run.at}, built from ${run.sha.slice(0, 7)}`);
     }
-    const S = (l, k) => new Set((l || []).map(k)), key = { move: (x) => [x.type, x.id || x.n, x.from, x.to, x.d].join('|'), inj: (p) => [p.id].concat(p.inj.slice(0, 3)).join('|'), line: (e) => [e.d, e.t, e.n, e.k, e.from, e.to].join('|'), nhl: (e) => e.slice(0, 6).join('|') };
-    const had = { move: S(old.league.moves, key.move), inj: S(old.players.filter((p) => p.inj), key.inj), line: S(old.depthLog && old.depthLog.events, key.line), nhl: S(old.nhlmoves && old.nhlmoves.ev, key.nhl) };
+    const S = (l, k) => new Set((l || []).map(k)), key = { move: (x) => [x.type, x.id || x.n, x.from, x.to, x.d].join('|'), inj: (p) => [p.id].concat(p.inj.slice(0, 3)).join('|'), line: (e) => [e.d, e.t, e.n, e.k, e.from, e.to].join('|'), nhl: (e) => e.slice(0, 6).join('|'), grad: (p) => p.id + '|' + p.cgp };
+    const had = { move: S(old.league.moves, key.move), inj: S(old.players.filter((p) => p.inj), key.inj), line: S(old.depthLog && old.depthLog.events, key.line), nhl: S(old.nhlmoves && old.nhlmoves.ev, key.nhl), grad: S(old.players, key.grad) };
     const from = new Date(Date.parse(day + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
     return { isNew: (kind, x, on) => on >= from && !had[kind].has(key[kind](x)) };
   } catch (e) { console.log('last morning message not known (' + e.message + '): by day'); return null; }
@@ -123,13 +124,14 @@ async function ask(url, opt) {
   }
   throw new Error('ntfy: ' + why);
 }
-async function ntfy(topic, title, message, click) {
-  if (DRY) { console.log(`[dry] ${topic} | ${title}\n${message}\n`); return; }
-  try {
-    const r = await ask('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, title, message, click, tags: ['ice_hockey'] }) });
-    console.log(`sent ${topic}: ${title} (${r.status})`);
-  } catch (e) { missed++; console.log(`  ! not sent to ${topic}: ${title} (${e.message})`); }   // the other teams still get theirs
+async function ntfy(topic, title, message, click, lock) {   // lock: also to the topic of those who want nothing but reminders
+  if (DRY) { console.log(`[dry] ${topic}${lock ? ' + ' + LOCK : ''} | ${title}\n${message}\n`); return; }
+  const post = async (to) => { const r = await ask('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic: to, title, message, click, tags: ['ice_hockey'] }) }); console.log(`sent ${to}: ${title} (${r.status})`); };
+  try { await post(topic); }
+  catch (e) { missed++; console.log(`  ! not sent to ${topic}: ${title} (${e.message})`); return; }   // the other teams still get theirs
+  // after the team's own, which says whether a reminder went out (alreadySent): with ntfy down it costs no time, and a reminder that failed here isn't sent twice there
+  if (lock) try { await post(topic + LOCK); } catch (e) { console.log(`  ! not sent to ${topic + LOCK}: ${title} (${e.message})`); }
 }
 // dedupe without keeping state: ask ntfy whether a message with this title went to the topic recently. null = it can't be asked:
 // news waits for the next run then (missed), a lock reminder goes out all the same (twice is better than never)
@@ -172,7 +174,8 @@ function lockMessage(team, wi, stale) {
   if (idle.length) lines.push('Active but not expected to play: ' + idle.map((p) => p.n + (p.inj ? ` (${p.inj[0]})` : '')).join(', ') + '.');
   // the players who have to leave Active + Bench for the ones brought in, cheapest way first (DP.roomText says it on the site):
   // "Start: Tippett (IR)" was a change Fantrax refuses with 23 of 23 on the roster
-  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`)).join(', ') + '.');
+  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`))
+    .concat(c.room.short ? `${c.room.short} more ${c.room.short > 1 ? 'have' : 'has'} to go, with no free way to do it` : []).join(', ') + '.');   // (everybody else starts, or has graduated)
   if (c.gradRisk && c.gradRisk.length) lines.push('Graduation watch: ' + c.gradRisk.map((x) => `${x.p.n} ${x.g.cgp}/${x.g.thr} GP`).join(', ') + '. A player on the active roster when he graduates can\'t go back to the minors.');
   if (c.irCap) lines.push(`Moving the suggested starters up from IR or the minors adds $${c.irCap.sal.toFixed(2)}M back to your cap (space after: $${c.irCap.space.toFixed(2)}M${c.irCap.space < 0 ? ', does not fit' : ''}).`);
   if (c.gFailSet > 0.12) lines.push(`Goalie minimum: ${Math.round(c.gFailSet * 100)}% chance of fewer than ${E.RULES.goalieMinGP} goalie GP.`);
@@ -189,11 +192,11 @@ async function doLock() {
   const last = hrs <= 1.5 && !stale;   // no "last call" built on an old lineup
   for (const t of E.teams.filter((x) => !E.poOut(x))) {   // a team out of the playoffs has no lineup left to set
     const msg = lockMessage(t, wi, stale), topic = topicOf(t);
-    if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
-    if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
+    if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1); continue; }
+    if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1); continue; }
     const c = DP.lineupChk(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25);
     const t2 = 'Last call: ' + msg.title;
-    if (last && fix && !await alreadySent(topic, t2, '12h')) await ntfy(topic, t2, msg.message, SITE + '#/team/' + encodeURIComponent(t));
+    if (last && fix && !await alreadySent(topic, t2, '12h')) await ntfy(topic, t2, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1);
   }
 }
 
@@ -224,7 +227,9 @@ async function doDaily() {
       .forEach((mv) => list.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
     E.rosters[t].filter((p) => p.ct === 'MNR').forEach((p) => {
       const g = E.graduation(p);
-      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3) list.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
+      // news when he has played since the last message. (It went out every morning, also for somebody who had stopped playing: two
+      // teams would have had the same line on their phones each day from April to October)
+      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3 && (had ? had.isNew('grad', p, today) : !E.seasonOver())) list.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
     });
     if (!list.length) continue;
     const topic = topicOf(t);
@@ -251,7 +256,7 @@ async function doDeadline() {
   for (const t of E.teams.concat(['league'])) {
     const topic = topicOf(t);
     if (FORCE !== 'deadline' && await alreadySent(topic, title, '12h') !== false) continue;
-    await ntfy(topic, title, msg, SITE + '#/finder');
+    await ntfy(topic, title, msg, SITE + '#/finder', t !== 'league');
   }
 }
 

@@ -83,4 +83,20 @@ ok(JSON.stringify(L.map((x) => x[0]).sort()) === JSON.stringify(idx.files.map((f
 ok(L.every((x) => !/['"]/.test(x[0])), 'plain file names');
 L.forEach((x) => ok(x[3] ? /^(Team|Owner)$/.test(H[x[0]][x[3] - 1]) : ['standings', 'schedule'].includes(x[0]), x[1] + ': "only my team" looks in the team\'s column', x[3]));
 ok(/sheet_feeds\.js" _site/.test(fs.readFileSync(path.join(ROOT, 'tools/assemble_site.sh'), 'utf8')), 'the site\'s assembly writes them');
+// a new season before its first game: nobody has played, and each deploy starts from an empty folder. The files are all there, with
+// their header row (without them every sheet that reads one shows errors from the summer to October). A table with a fault goes alone
+{
+  const s2 = path.join(site, 'later'), js = (D) => 'window.DP=window.DP||{};' + Object.keys(D).map((k) => 'DP.' + k + '=' + JSON.stringify(D[k]) + ';').join('\n');
+  const again = (change) => {
+    const w = {}; w.window = w; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), w); change(w.DP);
+    fs.rmSync(s2, { recursive: true, force: true }); fs.mkdirSync(path.join(s2, 'data'), { recursive: true }); fs.writeFileSync(path.join(s2, 'data/league.js'), js(w.DP)); fs.copyFileSync(path.join(ROOT, 'data/prospects.js'), path.join(s2, 'data/prospects.js'));
+    const r = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'sheet_feeds.js'), s2], { encoding: 'utf8' }), have = fs.existsSync(path.join(s2, 'sheet')) ? fs.readdirSync(path.join(s2, 'sheet')).filter((f) => /csv$/.test(f)).map((f) => f.slice(0, -4)).sort() : [];
+    return { r, have, lines: (k) => fs.readFileSync(path.join(s2, 'sheet', k + '.csv'), 'utf8').trim().split('\n') };
+  };
+  const all = Object.keys(COLS).sort().join(), a = again((D) => { D.players.forEach((p) => { delete p.ytd; }); D.league.standings = []; });
+  ok(a.r.status === 0 && a.have.join() === all, 'before the first game: every file is there', a.r.stderr || a.have);
+  if (a.have.join() === all) ok(['skaters', 'goalies', 'standings'].every((k) => a.lines(k).length === 1 && a.lines(k)[0] === H[k].join(',')) && a.lines('rosters').length === T.rosters.length + 1, 'the ones with nothing to say yet have their header row');
+  const b = again((D) => { D.meta.h2h = []; });
+  ok(b.r.status === 0 && b.have.join() === Object.keys(COLS).filter((k) => k !== 'schedule').sort().join() && /::warning[^\n]*schedule: no rows/.test(b.r.stdout), 'a table with a fault is left out alone, and the run says so', b.r.stderr || b.r.stdout);
+}
 console.log((bad ? '❌ ' : '') + 'check_sheetfeeds: ' + (n - bad) + '/' + n + ' ok'); process.exit(bad ? 1 : 0);

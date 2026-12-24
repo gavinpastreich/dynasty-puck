@@ -67,6 +67,7 @@
       outbid: 'same',              // a team outbid on a player, with a max waiting on another too, and money for one of them: the max on the 'same' player answers first, or the one whose 'clock' ends first (an auction from before this setting has none: 'clock')
       test: false,                 // a test auction: marked as one everywhere, can be started over with one tap; chosen at the setup only
       bots: false,                 // in a test: the computer plays every team nobody has signed in to
+      remind: false,               // the commissioner can remind teams that have a nomination and haven't used it (the server's alerts.js)
       lockRules: false,            // once the auction starts, settings change only with "anyway" (and the log says so)
       caps: [],                    // the salary cap for each season from firstSeason on; empty = budgets typed in directly
       callsWho: 'teams',           // who makes the contract calls before it opens: 'teams' (each its own) or 'cm' (the commissioner)
@@ -100,7 +101,7 @@
       if (own(ints, k)) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
       else if (k === 'firstSeason') { if (!str(v, 7) || !/^\d{4}-\d{2}$/.test(v)) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
-      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules' || k === 'test' || k === 'bots' || k === 'wonRfa') s[k] = !!v;
+      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules' || k === 'test' || k === 'bots' || k === 'wonRfa' || k === 'remind') s[k] = !!v;
       else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
       else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
       else if (k === 'futureCap') { if (v !== 'off' && v !== 'warn' && v !== 'block') return { err: 'Later seasons over the cap: off, warn or block' }; s.futureCap = v; }
@@ -467,12 +468,13 @@
   };
   // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left.
   // low: how far the players it leads are under the minimum bid (a hometown player at $1.0M costs $0.9M). Outbid on one, his spot
-  // needs the whole minimum again, so with 'reserve' that much is kept too until he's won
+  // needs the whole minimum again, so with 'reserve' that much is kept too until he's won. An auction from before that rule (and from before
+  // the 'outbid' setting, of the same night) goes on without it, or its records would play back to another auction
   A.room = function (S, t, skipLot) {
     var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0, low = 0;
     if (!tm) return null;
     S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void) { won++; paid += d.pay; } });
-    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; low += Math.max(0, S.settings.minBid - p); } });
+    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; if (S.settings.outbid) low += Math.max(0, S.settings.minBid - p); } });
     return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads, low: low };
   };
   // the most team t can bid on player pid right now (bid terms): money left, less the minimum bid for every other open
@@ -505,6 +507,13 @@
     return { cap: Math.max(0, b), why: why };
   }
   A.capInfo = capInfo;
+  // a max that isn't used up but can't go on: the money (or a spot, or a later season's cap) for one more bid is somewhere else.
+  // m: the max; '' when it isn't so (it leads, it was topped, or it only waits for a pause or the night to end)
+  A.maxHeld = function (S, t, L, m) {
+    if (!t || L.by === t || !(m > L.bid)) return '';
+    var ci = capInfo(S, t, L.pid); if (ci.cap > L.bid) return '';
+    return ci.why === 'spots' ? 'you have no open spot left' : ci.cap < S.settings.minBid ? 'you can\'t bid on him now' : 'the most you can bid on him now is ' + A.fmtM(ci.cap);
+  };
   A.myMax = function (S, t, pid) { var m = (S.maxes[t] || {})[pid]; return m ? m.a : 0; };
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
   A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t && !l.noTok; }).length; };   // nominations out: a lot that gives none back isn't one
@@ -640,7 +649,7 @@
   // there with its own max before the money the bid set free goes to its max on another player
   function resolveAll(S, at, g, just) {
     if (S.status !== 'live' || S.paused) return;
-    if (!S.settings.sleepBids && A.asleep(S.settings, at)) { S.wait = 1; return; }   // bids closed overnight: the max bids answer in the morning (A.tick)
+    if (!S.settings.sleepBids && A.asleep(S.settings, at)) { S.wait = just && S.settings.outbid === 'same' ? just.id : S.wait || 1; return; }   // bids closed overnight: the max bids answer in the morning (A.tick), first on the player the commissioner's bid was on
     delete S.wait;
     var first = S.settings.outbid === 'same' ? just : null;
     for (var pass = 0; pass < 200; pass++) {
@@ -648,6 +657,13 @@
       for (var i = 0; i < lots.length; i++) if (resolve(S, lots[i], at, g)) moved = true;
       if (!moved) return;
     }
+  }
+
+  // a player won (or entered by the commissioner) for less than the minimum bid, as a hometown player can be: the rest of what was kept for his spot
+  // is free, and his team's other maxes answer with it now, not after the next move somebody makes
+  function freed(S, at, d) {
+    if (!S.settings.reserve || !S.settings.outbid || d.pay >= S.settings.minBid) return;   // (no 'outbid': an auction from before this, see A.room)
+    var g = ++S.ng, q = S.seq; resolveAll(S, at, g); sealGroup(S, g); if (S.seq === q) S.ng--;
   }
 
   // ------------------------------------------------------------------ the clock
@@ -814,12 +830,17 @@
     if (S.dry && S.lots.length) { delete S.dry; changed = true; }
     // something moved while bids were closed overnight (the commissioner's bid, an undo, a budget): the standing max bids answer
     // now, before any lot can close
-    if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg); sealGroup(S, wg); changed = true; }
+    if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg, lotOf(S, S.wait)); sealGroup(S, wg); changed = true; }
     var due = S.lots.filter(function (l) { return l.ends <= at; }).sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
     // the time set for the last players: at that very moment, after whoever is sold by then and before any turn or queue
     var T = S.lastAt ? S.lastAt.at : 0, call = function () { if (T && at >= T) { callLast(S, T, S.lastAt.end, 0); T = 0; changed = true; } };
     if (T && at < T && !S.lastAt.told && at >= T - SOON) { S.lastAt.told = 1; logE(S, at, { k: 'lastat', soon: 1, to: T, end: S.lastAt.end, x: 'a reminder: the last players at ' + utc(T) }); changed = true; }
-    due.forEach(function (L) { if (L.ends > T) call(); closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true; });
+    due.forEach(function (L) {
+      if (L.ends > at) return;   // (a max that answered the sale before his gave him time again)
+      if (L.ends > T) call();
+      var d = closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true;
+      freed(S, at, d);
+    });
     call();
     if (S.settings.nomMode === 'turns') {
       // nobody was able to nominate: as soon as a team can again (outbid, a sale given back, more spots or money), on from the
@@ -876,7 +897,7 @@
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
-    tokenTo: 'a sold player\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
+    tokenTo: 'a sold player\'s nomination goes to', remind: 'reminders for teams that haven\'t used a nomination', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
     unit: 'bid unit', maxBid: 'top bid', outbid: 'money for only one of a team\'s max bids goes to', lockRules: 'locked rules', test: 'test auction', bots: 'the computer plays the teams nobody has signed in to', caps: 'caps', futureCap: 'a later season over the cap',
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
@@ -897,11 +918,11 @@
     return o;
   };
   function setVal(k, x) {
+    if (k === 'outbid') return x === 'same' ? 'the player it was just outbid on' : 'the player whose clock ends first';   // (none: an auction from before the setting)
     if (x == null || x === '') return 'none';
     if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
     if (k === 'maxBid' || k === 'maxLots') return x ? (k === 'maxBid' ? A.fmtM(x) : String(x)) : 'no limit';
     if (k === 'extMode') return { least: 'leaves at least that time', add: 'adds that time' }[x] || String(x);
-    if (k === 'outbid') return { same: 'the player it was just outbid on', clock: 'the player whose clock ends first' }[x] || String(x);
     if (k === 'extMax') return x ? secsTxt(x) : 'no limit';
     if (k === 'openSecs' || k === 'extSecs' || k === 'nomSecs') return secsTxt(x);
     if (k === 'sleep') return x.on ? hhmm(x.from) + ' to ' + hhmm(x.to) + ' ' + String(x.tz || '').replace(/^.*\//, '').replace(/_/g, ' ') : 'off';
@@ -964,9 +985,9 @@
     }
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
     if (r.money < 0) return ' (it is ' + A.fmtM(-r.money) + ' over its cap already)';
-    var o = S.lots.filter(function (l) { return l.pid === pid && l.by === t; })[0], low = o ? A.room(S, t, o).low : r.low, k = r.spotsLeft - 1;
-    if (!S.settings.reserve || (k < 1 && !low)) return ' (its money left is ' + A.fmtM(r.money) + ')';
-    return ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + ' for each of its ' + k + ' other open spot' + (k === 1 ? '' : 's') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
+    var low = r.low, k = r.spotsLeft - 1;   // (never asked about a player it leads: that's refused before)
+    if (!S.settings.reserve || (k < 1 && !low)) return ' (it has ' + A.fmtM(r.money) + ' left)';
+    return ' (it has ' + A.fmtM(r.money) + ' left and keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + (k === 1 ? ' for its other open spot' : ' for each of its ' + k + ' other open spots') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
   }
   // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
   // bidding up to the old one); with none typed, the one it had stays
@@ -1277,13 +1298,14 @@
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
-        // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
-        var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money - back.low < back.spotsLeft * set.minBid;
+        // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done. low: of the others it leads,
+        // as when it bids: with $1.9M for two spots it can lead a hometown player for $0.9M, and may then be put back there)
+        var low = A.room(S, L.by, L).low, resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money - low < back.spotsLeft * set.minBid;
         // (one who leads him now as well only pays less by it)
         if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
-          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take him down, or bid for a team, instead';
+          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it') : '') + ') after what it has spent since. Take him down, or bid for a team, instead';
           // (its contracts are over the cap by themselves: it led because the commissioner said "anyway", or a trade or drop came in since)
           if (tmB.budget < 0 && back.spotsLeft >= 0) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' is over its cap. Take him down instead; if ' + tmB.name + ' should have him anyway, enter the sale';
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take him down, or bid for a team, instead';
@@ -1345,7 +1367,7 @@
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
-      case 'cm.assign': return assign(S, at, a, 'entered by the commissioner');
+      case 'cm.assign': why = assign(S, at, a, 'entered by the commissioner'); if (!why) freed(S, at, S.done[S.done.length - 1]); return why;
       case 'cm.fixsale': {
         // a sale entered or closed wrong (the team, the price): taken back and entered again as one move, so nobody (a
         // team's queue least of all) can put him up in between
@@ -1510,7 +1532,8 @@
       N = A.create({ id: S.id, settings: S.settings, order: S.order, asof: a.asof, pool: a.pool, calls: a.calls || [],
         teams: S.teams.map(function (x) { return { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: by[x.t].spots, cap: by[x.t].cap }; }) }, at);
     } catch (e) { return e.message; }
-    if (a.caps != null) { var cs = A.cleanSettings({ caps: a.caps }, S.settings); if (cs.err) return cs.err; N.settings = cs.set; }
+    // (the rules stay as they are: create gives a setting this auction is too old to have its value for a new one)
+    N.settings = S.settings; if (a.caps != null) { var cs = A.cleanSettings({ caps: a.caps }, S.settings); if (cs.err) return cs.err; N.settings = cs.set; }
     // the commissioner's own changes: what each team shows, less what HQ said and what its calls moved
     var mv0 = {};
     N.teams.forEach(function (x) {

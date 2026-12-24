@@ -139,7 +139,7 @@ class Referee:
             self.closing = {'end': b['last']['end'], 'on': self.last if b['last'].get('t') else None}
         if b.get('turn'):
             self.turn = {'t': self.order[b['turn']['i']], 'ends': b['turn'].get('ends') or 0}
-        self.wait = bool(b.get('wait'))
+        self.wait = b.get('wait') or False
         self.quiet, self.empty = b.get('idle') or 0, b.get('dry') or 0      # (when the wait of an empty board is over)
         if b.get('paused'):
             p = b['paused']
@@ -215,7 +215,8 @@ class Referee:
         s, left = self.set, self.left(t, skip)
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
         # (a hometown player t leads for less than the minimum bid: outbid on him, his spot needs the whole minimum again)
-        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip)
+        # (in an auction from before that rule, which has no 'outbid' setting either, it never was)
+        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip) if s.get('outbid') else 0
         return left, self.money(t, skip) - (s['minBid'] * (left - 1) + back if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
     def fits(self, t, pid, bid, skip=None, books=None, rules=True):
@@ -328,7 +329,8 @@ class Referee:
     def settle(self, now, just=None):
         """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again).
         just: the player somebody just bid on. By the setting, the maxes on him answer before any other, or the clock that ends first decides"""
-        self.wait = self.nights.asleep(now) and not self.set['sleepBids']       # "bids closed overnight": the maxes answer in the morning
+        # "bids closed overnight": the maxes answer in the morning, first on the player the commissioner bid on last (OPEN)
+        self.wait = self.nights.asleep(now) and not self.set['sleepBids'] and (just.id if just and self.set.get('outbid') == 'same' else self.wait or True)
         if self.wait or self.status != 'live' or self.paused:
             return
         for _ in range(200):
@@ -443,7 +445,7 @@ class Referee:
             return
         if self.wait and not self.nights.asleep(now):
             self.new_move()
-            self.settle(now)
+            self.settle(now, next((l for l in self.lots if l.id == self.wait), None))
         self.run(now)
 
     def run(self, now):
@@ -1509,9 +1511,10 @@ def referee_file(path):
     R = Referee(dict(S, settings=rules, lots=[], done=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
     lots, sold, n, sure = {}, {}, {'bids': 0, 'sales': 0, 'clocks': 0}, True
     paused = closing = closes = None
+    known = set(R.pool)
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in R.pool}      # (his hometown team was set by hand at some point, or HQ's
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known}      # (his hometown team was set by hand at some point, or HQ's
     # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):

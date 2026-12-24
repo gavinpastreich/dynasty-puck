@@ -86,7 +86,13 @@
   // ---------------------------------------------------------------- report a problem
   function reportModal() {
     ui.modal('<h2>Report a problem</h2><p class="small muted">It goes to the commissioner, with the page you\'re on and the time. Say what you did, what you expected and what happened.</p>' +
-      '<form id="aur-rf" class="aur-form"><label>What went wrong? <textarea id="aur-rt" rows="5" maxlength="2000" required></textarea></label><p class="controls"><button class="btn primary">Send</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
+      '<form id="aur-rf" class="aur-form"><label>What went wrong? <textarea id="aur-rt" rows="5" maxlength="2000" required></textarea></label><p class="controls"><button class="btn primary">Send</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form><div id="aur-rmine"></div>');
+    // what this team reported before, and whether the commissioner has ticked it off
+    var mine = U.qs('#aur-rmine');
+    AU.api('GET', '/api/my-reports').then(function (j) {
+      if (!j.ok || !j.reports.length || !document.body.contains(mine)) return;
+      mine.innerHTML = '<h3 class="aur-h3">What you reported</h3><ul class="aur-adm aur-reps">' + j.reports.map(function (r) { return '<li><div class="small">' + (r.done ? '<b class="good">' + ui.icon('check') + ' Seen by the commissioner</b>' : '<b>Sent</b>') + ' <span class="faint">' + esc(h.when(r.at)) + '</span><div class="aur-rept">' + esc(r.text.length > 160 ? r.text.slice(0, 150) + '…' : r.text) + '</div></div></li>'; }).join('') + '</ul>';
+    });
     var f = U.qs('#aur-rf'), page = location.hash.slice(0, 80), was = { live: AU.live, err: AU.err };
     U.qs('#aur-rt').focus();
     f.addEventListener('submit', function (e) {
@@ -118,15 +124,20 @@
     });
   });
   var REP = { n: -1, l: [], url: '' };
-  var PG = { recap: 'How it went', room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
+  var PG = { recap: 'Results, How it went', room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Results, Every bid', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
   function pageName(x) { var m = /^#?\/?(auction-)?([\w-]*)/.exec(x || ''); return (m && m[1] && PG[m[2]]) || (m && m[2]) || ''; }
   function phone(ua) { return /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'computer'; }
   AU.reportsCard = function (v, redraw) {
     if (AU.conn.mode !== 'server') return '';
-    var n = v.reports || 0, key = AU.conn.url + '|' + n;
-    if (REP.key !== key) { REP.key = key; if (n) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
-    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them with <b>Report</b>, at the top of every auction page.</p>'
-      : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
+    REP.draw = redraw;
+    var n = v.reports || 0, all = v.rep ? v.rep[0] : n, key = AU.conn.url + '|' + n + '|' + (v.rep || '');
+    if (REP.key !== key) { REP.key = key; if (all) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
+    // ticked off ("Done"): out of the count and into a folded list, never thrown away
+    var item = function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div>' + (v.rep ? '<div class="controls"><button type="button" class="btn sm' + (r.done ? ' ghost' : '') + '" data-repdone="' + esc(r.at) + '" data-to="' + (r.done ? '' : 1) + '">' + (r.done ? 'Back on the list' : ui.icon('check') + ' Done') + '</button></div>' : '') + '</li>'; };
+    var todo = REP.l.filter(function (r) { return !r.done; }), done = REP.l.filter(function (r) { return r.done; });
+    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!all ? '<p class="small muted">None yet. Managers send them with <b>Report</b>, at the top of every auction page.</p>'
+      : (n ? '<ul class="aur-adm aur-reps">' + todo.slice(0, 30).map(item).join('') + '</ul>' : '<p class="small muted">Nothing left to look at.</p>') +
+        (done.length ? '<details class="aur-repd"><summary>Done (' + done.length + ')</summary><ul class="aur-adm aur-reps">' + done.slice(0, 50).map(item).join('') + '</ul></details>' : '') +
         '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + refused(redraw) + '</div>';
   };
   // "I bid in time": the bids and nominations the server got and turned down, with its own clock to the second and what it
@@ -142,7 +153,7 @@
       var n = Math.round((r.at - s.at) / 1000);
       return '<br><b>His clock ran out at ' + esc(t(s.at)) + '</b>' + (n < 1 ? ', less than a second before' : n < 120 ? ', ' + n + ' second' + (n === 1 ? '' : 's') + ' before' : '');
     };
-    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or in the bid history never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
+    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
       (REF.err ? '<p class="small bad">' + esc(REF.err) + '</p>' : !REF.l ? '' : !REF.l.length ? '<p class="small">None so far.</p>' : '<div class="tbl-wrap aur-refw" tabindex="0" role="region" aria-label="Refused bids"><table class="t" id="aur-ref"><thead><tr><th>Time</th><th>Team</th><th>Player</th><th class="num">Bid</th><th>What it was told</th></tr></thead><tbody>' + REF.l.map(function (r) {
         return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>') +
@@ -153,7 +164,17 @@
     AU.api('GET', '/api/refused').then(function (j) { REF.err = j.ok ? '' : j.err || 'That didn\'t work'; if (j.ok) REF.l = j.refused; b.disabled = false; if (refDraw) refDraw(); });
   });
   document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-repdone]'); if (!b) return; b.disabled = true;
+    var at = +b.dataset.repdone, to = !!b.dataset.to, was = String(AU.v && AU.v.rep);
+    AU.api('POST', '/api/report-done', { at: at, done: to }).then(function (j) {
+      b.disabled = false; if (!j.ok) { U.toast(j.err || 'That didn\'t work: try again', 6000); return; }
+      // the live line brings it by itself; where a free address holds that back for seconds, the list doesn't wait for it
+      var r = REP.l.filter(function (x) { return x.at === at; })[0]; if (!r || !AU.v || String(AU.v.rep) !== was) return;
+      r.done = to ? 1 : 0; AU.v.reports = Math.max(0, (AU.v.reports || 0) + (to ? -1 : 1)); if (REP.draw) REP.draw();
+    });
+  });
+  document.addEventListener('click', function (e) {
     if (!(e.target.closest && e.target.closest('[data-reps]'))) return;
-    U.copy(REP.l.map(function (r) { return new Date(r.at).toISOString() + ' | ' + (r.t ? h.tname(r.t) : 'Commissioner') + ' | ' + r.page + ' | ' + r.live + (r.err ? ' (' + r.err + ')' : '') + ' | ' + r.size + ' | ' + r.ua + '\n' + r.text; }).join('\n\n'), 'Copied ' + REP.l.length + ' report' + (REP.l.length === 1 ? '' : 's'));
+    U.copy(REP.l.map(function (r) { return new Date(r.at).toISOString() + ' | ' + (r.t ? h.tname(r.t) : 'Commissioner') + ' | ' + r.page + ' | ' + r.live + (r.err ? ' (' + r.err + ')' : '') + ' | ' + r.size + ' | ' + r.ua + (r.done ? ' | done' : '') + '\n' + r.text; }).join('\n\n'), 'Copied ' + REP.l.length + ' report' + (REP.l.length === 1 ? '' : 's'));
   });
 })();
