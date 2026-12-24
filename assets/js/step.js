@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
-  var LISTS = '#m-w, #lv-week, #wk-n, #cl-w, #pk-w, #t-week, #pw-w, #wjd-d, #tsel, #yr-sel';
+  var LISTS = ['m-w', 'lv-week', 'wk-n', 'cl-w', 'pk-w', 't-week', 'pw-w', 'wjd-d', 'tsel', 'yr-sel'];
 
   // ------------------------------------------------------------ weeks and teams
   // the option one step on: by number when the list is numbered (some lists run newest first), else as listed
@@ -21,8 +21,9 @@
   function set(b, s, d) { var o = next(s, d); b.disabled = !o; b.setAttribute('aria-label', (d < 0 ? 'Previous' : 'Next') + (o ? ': ' + o.textContent.trim() : '')); }
   function fresh(s) { var w = s.parentNode; U.qsa('.stepb', w).forEach(function (b) { set(b, s, +b.dataset.step); }); }
   DP.steppers = function () {
-    U.qsa(LISTS).forEach(function (s) {
-      if (s.dataset.st) return; s.dataset.st = '1';
+    // (runs after every change on the page; by id, since one search for the ten of them reads the whole page each time)
+    LISTS.forEach(function (id) {
+      var s = document.getElementById(id); if (!s || s.dataset.st) return; s.dataset.st = '1';
       if (s.options.length < 2) return;
       var w = document.createElement('span'), l = s.closest('label'); w.className = 'stepper';
       if (l && !l.htmlFor) l.htmlFor = s.id;   // the word beside it still means the list, not the first button
