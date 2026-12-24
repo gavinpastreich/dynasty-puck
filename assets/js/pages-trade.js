@@ -114,8 +114,10 @@
   function inShort(t, u, f, late) {
     var sg = function (x, m) { return x >= m ? 1 : x <= -m ? -1 : 0; }, this0 = !late && typeof u.g0 === 'number';
     var n = this0 ? sg(u.g0, 0.3) : 0, m = this0 ? sg(u.now - f * u.g0, 0.5) : 0, l = sg(u.later, 0.5), T = sg(u.total, 0.5), you = t === DP.state.team;
-    var a = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (n && f < 0.6 && T !== n ? ' that hardly count for ' + (you ? 'you' : 'them') : '') + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value';
-    var why = late ? (l ? b : '') : n && l ? a + (n === l ? ' and ' + b : ', ' + b + (T ? '; the ' + (T === n ? 'first' : 'second') + ' counts for more' : '; the two about cancel out')) : l ? a + ', ' + b : n ? a + ', little change after' : m ? a : '';
+    // (the money last where both seasons go the same way: "more category wins this season for more salary and more long-term value" priced the value too)
+    var w = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (n && f < 0.6 && T !== n ? ' that hardly count for ' + (you ? 'you' : 'them') : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value', a = w + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : '');
+    var both = w + ' and ' + b + (m < 0 ? (n > 0 ? ', for' : ', with') + ' more salary' : m > 0 ? (n < 0 ? ', but' : ', with') + ' more cap room' : '');
+    var why = late ? (l ? b : '') : n && l ? (n === l ? both : a + ', ' + b + (T ? (T === n ? '; this season counts for more' : '; the later seasons count for more') : '; the two about cancel out')) : l ? a + ', ' + b : n ? a + ', little change after' : m ? a : '';
     return '<li>' + U.teamBadge(t, 'sm') + ' <span><b' + (T ? ' class="' + (T > 0 ? 'good' : 'bad') + '"' : '') + '>' + (T > 0 ? 'Helps ' : T < 0 ? 'Costs ' : 'About even for ') + (you ? 'you' : esc(U.teamName(t))) + '</b>' + (why ? ': ' + why : '') + '.</span></li>';
   }
   DP.tradeShort = inShort;
@@ -130,8 +132,6 @@
   };
   // over the cap after a deal; of next season's (y = 1) only a deal that makes it worse, as in the Trade Finder (DP.tradeCap)
   function overBy(t, space, y) { return space < -0.0005 && !(y && space >= DP.E.teamCap(t)[y].space - 0.0005); }
-  function contextCard(teams, moves, L, marketBal, out, note) {   // note: what "In short" says besides: not legal, legal only for now, a hometown discount that moves, good for everybody
-    var E = DP.E, UV = E.tradeUse(moves, L);
   // the players in a deal between two teams who are probably not for sale (DP.core), when what comes back is less than an offer their team can't refuse
   function heldBack(teams, moves, L, rows) {
     var E = DP.E, LL = L.key === 'league' ? null : E.tradeL(E.fitLeagueLens());
@@ -141,6 +141,8 @@
       return DP.noRefuse(of(L), LL && of(LL), rows.filter(function (r) { return r.t === t; })[0].u.total, ps) ? [] : core;
     }));
   }
+  function contextCard(teams, moves, L, marketBal, out, note) {   // note: what "In short" says besides: not legal, legal only for now, a hometown discount that moves, good for everybody
+    var E = DP.E, UV = E.tradeUse(moves, L);
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
     if (out) rows.forEach(function (r) { out[r.t] = r.u; });
     var good = rows.filter(function (r) { return r.u.total > 0.5; }), bad = rows.filter(function (r) { return r.u.total < -0.5; });

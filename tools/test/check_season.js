@@ -2400,7 +2400,8 @@ if (!DP.liveRound()) {
   // "In short": a team it is about even for although it wins more or fewer categories this season reads why (they hardly count for it), or
   // names what makes up for them; one it helps or costs is told nothing else
   const u = (g0, now, later) => ({ g0, now, later, total: now + later }), say = (x, f) => tx(DP.tradeShort(E.teams[0], x, f, false));
-  ok(/About even for .*: more category wins this season that hardly count for (you|them), little change after\./.test(say(u(1.7, 0.3, 0), 0.2)) && /fewer category wins this season that hardly count for (you|them), more long-term value; the second counts for more\./.test(say(u(-1.5, -0.3, 2), 0.2)) &&
+  ok(/About even for .*: more category wins this season that hardly count for (you|them), little change after\./.test(say(u(1.7, 0.3, 0), 0.2)) && /fewer category wins this season that hardly count for (you|them), more long-term value; the later seasons count for more\./.test(say(u(-1.5, -0.3, 2), 0.2)) &&
+    /: more category wins this season and more long-term value, for more salary\./.test(say(u(2, -1, 3), 1)) && /: fewer category wins this season and less long-term value, but more cap room\./.test(say(u(-2, 1, -3), 1)) &&
     /Helps .*: more category wins this season, little change after\./.test(say(u(1.7, 2, 0), 1.2)) && !/hardly/.test(say(u(1.7, 2, -0.6), 1.2)), 'trade, in short: category wins that hardly count are called that', [say(u(1.7, 0.3, 0), 0.2), say(u(-1.5, -0.3, 2), 0.2), say(u(1.7, 2, 0), 1.2)]);
   // the preview's edges and its swing categories never name one category twice, and an edge is one the side leads in
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
