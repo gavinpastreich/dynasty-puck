@@ -2105,6 +2105,14 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-order li.on { font-weight: 700; }
 .aur-ob { display: inline-flex; gap: 2px; margin-left: 8px; }
 .aur-tedit input { width: 76px; text-align: right; }
+/* the Commissioner page on a laptop: the buttons to each part stay under the money line (pages-auctionroom.js jumpRow), and a tall table's
+   header stops under them. A phone has "↑ Top" in the line at the top instead */
+.aur-jup { display: none; }
+@media (min-width: 861px) {
+  .aur-jrow { position: sticky; top: var(--aur-jy, var(--top-h)); z-index: 28; display: flex; align-items: center; gap: 6px; padding: 7px 0; background: var(--bg); } .aur-jrow .aur-cjump { margin: 0; min-width: 0; }
+  .aur-dn .aur-jup { display: inline-flex; flex: none; order: 1; }
+  #aur-cm .card, #aur-cm #aur-crep { scroll-margin-top: calc(var(--aur-jb, calc(var(--top-h) + 96px)) + 6px); } #aur-cm .tbl-wrap.fits table.t thead th { top: var(--aur-jb, var(--top-h)); }
+}
 .aur-tbtn { white-space: nowrap; }
 .aur-tbtn .btn + .btn { margin-left: 6px; }
 /* the commissioner's Teams table on a phone: a team is a block, its Save button beside the boxes it saves (it was off the right edge) */
@@ -2402,7 +2410,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 600px) {
   .aur-adm .controls { flex-wrap: nowrap; align-items: stretch; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
   .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; } .aurapp .t:is(.aur-hist, .aur-entt) td:first-child { min-width: 0; } .tbl-wrap .t.aur-hist :is(th, td) { padding-left: 4px; padding-right: 4px; }   /* (a time, a box to tick: the last column went off the screen) */
+  .aurapp .tbl-wrap .t.aur-capt :is(th, td) { min-width: 0; padding-left: 4px; padding-right: 4px; } .aur-form .aur-capt input[type=text] { width: 100%; min-width: 60px; max-width: 84px; padding-left: 3px; padding-right: 3px; }   /* (a team's cap sheet: "On the books" too) */
 }
+@media (min-width: 350px) { .t.aur-capt td:first-child { white-space: nowrap; } }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
 .sg { margin-bottom: var(--s-5); } .sg > h2 { margin-bottom: 2px; } .sg > .hint { color: var(--muted); font-size: var(--fs-sm); margin: 0 0 var(--s-2); }
 .sg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } .sg-pane { color: var(--ink); min-width: 0; margin: 0; }
@@ -2410,9 +2420,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .sg-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--s-3); } .sg-sw { font-size: var(--fs-sm); } .sg-sw i { display: block; height: 34px; border-radius: var(--r-md); border: 1px solid var(--line); margin-bottom: 4px; }
 .sg code { display: block; font-size: var(--fs-xs); color: var(--muted); background: none; padding: 0; } .sg-type { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line2); line-height: 1.2; }
 .sg-ics { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 6px; text-align: center; } .sg-ics .gi { width: 22px; height: 22px; } .sg-ics small { display: block; font-size: var(--fs-micro); color: var(--muted); }
-  .aurapp .tbl-wrap .t.aur-capt :is(th, td) { min-width: 0; padding-left: 4px; padding-right: 4px; } .aur-form .aur-capt input[type=text] { width: 100%; min-width: 60px; max-width: 84px; padding-left: 3px; padding-right: 3px; }   /* (a team's cap sheet: "On the books" too) */
 @media (max-width: 700px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
-@media (min-width: 350px) { .t.aur-capt td:first-child { white-space: nowrap; } }
 
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
 /* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
