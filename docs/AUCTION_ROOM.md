@@ -535,13 +535,16 @@ and GitHub Pages only hands out files. The ways to do it (looked up on December 
 | GitHub Actions | free | nothing here | [six hours a run](https://docs.github.com/en/actions/reference/limits), and the same terms rule it out |
 | Your own computer, with Cloudflare's free tunnel (**the plan for now**, December 24) | free | any length | it has to stay on and awake day and night; the tunnel itself hasn't been tried yet |
 | Cloudflare Workers with a Durable Object | [the free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) allows it on paper | any length, nothing to look after | **not built**: the server would have to be written again for it |
-| Fly.io | [about $2.35 a month](https://docs.fly.io/about/pricing) | any length | set-up file ready, not tried on Fly itself |
+| Fly.io | [about $2.35 a month](https://docs.fly.io/about/pricing); the first $5 of use a month are free once a card is on file | any length | set-up file ready, not tried on Fly itself |
+| Render | [about $7.25 a month](https://render.com/pricing) | any length | the free version falls asleep after 15 minutes without a visitor and has no disk, so it takes the paid one; set-up file ready, not tried there |
+| Oracle's free cloud computer | [free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | the days of an auction | a machine that is nearly idle for seven days can be taken back; set up like the rented server, not tried |
+| Google's free cloud computer | [free up to 1 GB of outgoing traffic a month](https://docs.cloud.google.com/free/docs/free-cloud-features) | an evening; longer once the traffic is measured | a card, and what goes over is billed; not tried |
 | A small rented server | [from about €5.50 a month](https://www.hetzner.com/cloud/regular-performance/) | any length | 20 minutes to set up; tested the most |
 
 Google's Firebase doesn't fit: its [free plan](https://firebase.google.com/pricing) runs no code of ours, so nothing could keep a maximum secret. Supabase would work like Cloudflare, but
 [pauses a free project](https://supabase.com/pricing) after a week without use.
 
-The same for others in the league, on two pages: [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf).
+The same for others in the league, on three pages: [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf).
 
 **A home computer for more than an evening** needs an address that stays. The quick tunnel's changes at every start, and Cloudflare
 [means it for testing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), without a promise that it stays up; the
