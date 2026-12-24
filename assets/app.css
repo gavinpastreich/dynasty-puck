@@ -323,7 +323,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-wrap.more-r:focus-visible { -webkit-mask-image: none; mask-image: none; }
 .tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } .tbl-tools[hidden] { display: none; }
 .tbl-tools .grow { flex: 1; } @media (min-width: 701px) { .tbl-tools select { max-width: 180px; } }   /* (a long team name made the row wrap) */
-.tbl-tools input[type=search] { width: 220px; max-width: 100%; }
+.tbl-tools input[type=search] { width: 220px; max-width: 100%; } .controls > input[type=search] { max-width: 100%; }
 @media (min-width: 701px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 150px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 140px; } }   /* three filters or more: still one row */
 @media (min-width: 1024px) and (max-width: 1279px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 118px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 112px; } }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
@@ -1952,7 +1952,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* the big buttons (a phone in one hand): one player fills the screen between the money line and the tab bar, the buttons at
    the foot of it, where the thumb is; messages go to the top, off the buttons */
 .aur-bigin { white-space: nowrap; }
-.aur-big { display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - var(--top-h) - 118px - env(safe-area-inset-bottom)); min-height: calc(100dvh - var(--top-h) - 118px - env(safe-area-inset-bottom)); }
+.aur-big { display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - var(--top-h) - 4.6rem - 44px - env(safe-area-inset-bottom)); min-height: calc(100dvh - var(--top-h) - 4.6rem - 44px - env(safe-area-inset-bottom)); }
 .aur-bigt { display: flex; gap: 6px; margin: 0; } .aur-bigc { display: flex; flex: 1; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .aur-bigc::-webkit-scrollbar { display: none; }
 .aur-bigt .btn { flex: none; min-height: 44px; } .aur-bigt [data-bigl] { flex-direction: column; align-items: flex-start; gap: 0; padding: 3px 10px; line-height: 1.25; font-size: var(--fs-sm); max-width: 150px; } .aur-bigt [data-bigl] b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .aur-bigt [data-act=big] { border: 1px solid var(--line); }
@@ -2113,7 +2113,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
   .aur-best :is(tbody, tr) { display: block; } .aur-best thead { display: none; } .aur-best tr { padding: 8px 0; border-bottom: 1px solid var(--line2); }
   .tbl-wrap .t.aur-best td, .tbl-wrap table.t.aur-best:not(.hasstick) td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
   .tbl-wrap .t.aur-best td:is(.no-ph, .fxc-ph, :nth-child(3)) { display: none; }
-  .aur-best .aur-bp { white-space: normal; } .tbl-wrap .t.aur-best td.aur-mb { display: flex; gap: 4px; width: auto; padding-top: 6px; } .aur-mb .btn, .aur-mb .btn:first-child { flex: 1; width: auto; } .aur-mb .btn + .btn { margin-left: 0; }
+  .aur-best .aur-bp { white-space: normal; } .tbl-wrap .t.aur-best td.aur-mb { display: flex; gap: 4px; width: auto; padding-top: 6px; } .aur-mb .btn, .aur-mb .btn:first-child { display: inline-flex; gap: 4px; flex: 1; width: auto; white-space: nowrap; } .aur-mb .btn + .btn { margin-left: 0; }
 }
 @media (max-width: 600px) {
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
@@ -2280,7 +2280,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 /* My plan (pages-auctiongame.js) */
 .aur-gpg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; } .aur-gpg > :empty { display: none; } #main .aur-gpg .card { margin: 0; }
 @media (min-width: 1000px) { .aur-gpg { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto 1fr; } #aur-gpt { grid-column: 1; grid-row: 1 / 4; } #aur-gps, #aur-gpb, #aur-gpx { grid-column: 2; } }
-.aur-gpf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-2); } .aur-gpf > div { min-width: 0; } @media (max-width: 400px) { .aur-gpf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.aur-gpf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-2); } .aur-gpf > div { min-width: 0; } @media (max-width: 400px) { .aur-gpf { grid-template-columns: repeat(2, minmax(0, 1fr)); } } :root[data-text="xl"] .aur-gpf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .aur-gpf b { display: block; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; line-height: 1.2; } .aur-gpf span { display: block; font-size: var(--fs-xs); color: var(--muted); line-height: 1.3; }
 .aur-gpv { font-size: var(--fs-xl); font-variant-numeric: tabular-nums; } #aur-gps .callout { margin: 8px 0; }
 .aur-gpol { list-style: none; margin: 0; padding: 0; } .aur-gpr { padding: 10px 0 10px 7px; border-top: 1px solid var(--line2); border-left: 3px solid transparent; margin-left: -10px; display: grid; gap: 4px; }
@@ -2323,7 +2323,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .aur-foot .linkbtn::after { inset: -8px -8px -14px; } .aur-gps a::after { inset: -10px -4px -6px; }
 }
 @media (max-width: 600px) {
-  .aur-adm .controls { flex-wrap: nowrap; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
+  .aur-adm .controls { flex-wrap: nowrap; align-items: stretch; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
   .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; }
 }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
