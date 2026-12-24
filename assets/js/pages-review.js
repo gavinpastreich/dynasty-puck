@@ -162,7 +162,7 @@
   // what each side of a trade received, by dynasty value on the night of the trade (or the first night on file) and now:
   // players, and the players taken with picks that have been used. Picks still to come and cap space have no value history
   function tradeMove(y, tr) {
-    var V = y.V, d0 = V && tr.date < V.dates[0] ? V.dates[0] : tr.date, S = {};
+    var V = y.V, d0 = V && !V.half && tr.date < V.dates[0] ? V.dates[0] : tr.date, S = {};
     if (!V) return null;
     tr.teams.forEach(function (t) { S[t] = { t: t, d: 0, k: 0, ps: [] }; });
     tr.moves.forEach(function (m) {

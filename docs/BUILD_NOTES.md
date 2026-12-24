@@ -1849,9 +1849,13 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
     own engine (vm context, same as the browser) into raw/<season>/values/history.json (per player id: v = DV, w = WAR,
     o = owner, c = contract + 2026-27 salary; every night for 21 days, Mondays before that) and writes data/values.js
     (values at every kept date; WAR/owner/contract only at the comparison dates `ref` = now, 1, 7, 30 days, first).
-    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores every
-    night from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
-    new nights always use the same valuation. Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
+    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores this season's
+    nights from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
+    new nights always use the same valuation. It takes the kept nights and each week's last build before the lock, the newest
+    first, for 900 seconds (`SECS`; the nightly stops it after 1200): the rest goes on the next night from `"from"` in history.json,
+    and until then those nights are missing (`DP.values.half`; the pages say so: `DP.valuesHalf`). Measured 2026-12-24: this season's 88
+    nights 148 s (209 s before; on GitHub that took 120 to 264 s), a whole next season to August 31 369 s (586 s before).
+    Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
     `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.valueSpark`).
   - Value trends: value_history.js publishes `DP.values.teams` (each team's total on every kept night). Market Movers
     draws it (`DP.teamValueChart`); the Team Hub's dynasty value tile adds the 30-day change (`DP.teamValueTrend`);
@@ -2111,8 +2115,8 @@ tools/value_why.js), never in the browser.
   contract, record, calendar (hundredths), then production, games and record facts in short codes (listed above `prodFact`,
   `gamesFact` and `recordFact` in tools/value_why.js), NHL team then]. 213 -> 249 KB (+17%; 49 -> 63 KB as sent). The words are made by
   `DP.whyParts`/`DP.whyLine` in assets/js/pages-movers.js.
-- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores every night first
-  (about 3.5 min, full clone).
+- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores the kept nights first
+  (about 2.5 min in December, full clone).
 - **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
   (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
   were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).
