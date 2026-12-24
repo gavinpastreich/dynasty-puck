@@ -165,7 +165,8 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
     await hq.selectOption('#aur-lt', '*commish*'); await hq.fill('#aur-lp', 'commish-pass-1'); await hq.click('#aur-lf2 button'); await hq.waitForFunction(() => DP.AU.live === 'live');
     await go(hq, 'auction-results', '#aur-ent .card');
     const ent = await hq.locator('#aur-ent').innerText();
-    ok(new RegExp(`${want.entries.length} of ${want.entries.length} done`).test(ent) && /Every team, salary and contract matches/.test(ent), 'the "Enter on Fantrax" list on the new season\'s site ticks every one itself');
+    const nK = want.entries.filter((x) => x.why === 'kept').length, nW = want.entries.length - nK;
+    ok((nK ? ent.includes(`${nW} of ${nW} bought, ${nK} of ${nK} kept`) : ent.includes(`${nW} of ${nW} done`)) && /Every team, salary and contract matches/.test(ent), 'the "Enter on Fantrax" list on the new season\'s site ticks every one itself');
     const again = (await hq.evaluate(() => { const S = DP.AU.state(); return DP.AU.sheetCopy(S); }));
     ok(again === tsv, 'the copies for the sheet read the same from the new season\'s site');
   }
