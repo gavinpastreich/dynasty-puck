@@ -70,7 +70,7 @@
     }
 
     // ---- limits: the cap and Active + Bench
-    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', U.hash('cap', null, { view: 'cap' }));
+    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', DP.makeRoom.href(team, -cap.space));
     if (X.n > X.lim) add(11, 'roster', 'bad', 'list', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
 
     // ---- IR slots: injured players outside one, healthy players still in one

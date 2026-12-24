@@ -66,6 +66,7 @@ const G = {
     'stars_check',
     'dash_check',
     'hub_check',
+    'makeroom_check',
     'back_check',
     'summer_check',
     'monkey_check',

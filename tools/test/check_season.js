@@ -2158,5 +2158,51 @@ if (!DP.liveRound()) {
   E.simSeason = keep[0]; global.setTimeout = keep[1]; DP.getSim = keep[2];
 }
 
+// ---- "Make room" (Contracts & Cap, pages-makeroom.js): the space, the costs and the order are the ones other pages use, a named
+// move frees what it says, and nobody is told to give away a player who isn't on the cap
+{
+  global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
+  load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-makeroom.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
+  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6; let nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
+  E.teams.forEach((t) => {
+    const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
+    if (E.lockWeek() !== null) { ok(near(S.find((s) => s.k === 'now').have, E.teamCap(t)[0].space), `make room, ${t}: today's space is the cap table's`); ok(!ir.back.length === !S.some((s) => s.k === 'back') && (!ir.back.length || near(S[0].have, ir.low)), `make room, ${t}: with the IR players back as in the Trade Finder`); }
+    ok(near(Y1.have, DP.auctionMoney(t).space / 100), `make room, ${t}: next season's space is the Offseason Planner's`);
+    S.forEach((s) => {
+      const steps = M.steps(t, s), where = `make room, ${t} ${s.l}`;
+      steps.forEach((x) => {
+        const sal = typeof x.p.cy[s.y] === 'number' ? x.p.cy[s.y] : null, dead = E.deadCap(x.p);
+        ok(E.rosters[t].includes(x.p) && x.free > 0, `${where}: ${x.p.n} is theirs and frees something`);
+        if (!s.y && !(s.back || []).includes(x.p)) ok(!E.offCap(x.p), `${where}: ${x.p.n} is on this season's cap`);
+        if (x.how === 'drop') {
+          nDrop++; const after = E.teamCap(t, E.rosters[t].filter((p) => p !== x.p), [{ amt: dead }])[s.y].space, was = s.back && E.offCap(x.p) ? E.teamCap(t)[0].space - sal : E.teamCap(t)[s.y].space;
+          ok(near(after - was, x.free), `${where}: dropping ${x.p.n} frees ${x.free.toFixed(3)}, as the cap counts it (${(after - was).toFixed(3)})`);
+          ok(x.dead.every((v, y) => near(v, y < s.y ? 0 : dead[y])) && (s.y || near(x.v, E.dropCost(x.p))), `${where}: ${x.p.n}'s dead cap and cost`);
+        } else if (x.how === 'IR') { nIR++; ok(near(x.free, sal) && DP.irCheck(t).toIR.some((o) => o.p === x.p), `${where}: ${x.p.n} to IR, as the IR card says`); }
+        else if (x.how === 'minors') ok(!s.y && x.p.ct !== 'MNR' && (x.p.cgp || 0) < x.p.gradThr, `${where}: ${x.p.n} may fit a Minors slot`);
+        else { nCall++; ok(sal === null && s.y > 0, `${where}: ${x.p.n} has no contract yet`); }
+      });
+      const s0 = steps.filter((x) => x.lu !== null).slice(0, 3); s0.forEach((x) => { x.lu = M.lineup(t, [x.p]); ok(near(x.lu, Math.max(0, -E.gain(t, [], [x.p]).total)), `${where}: ${x.p.n}'s lineup cost`); });
+      steps.filter((x) => x.how === 'drop').slice(0, 2).forEach((x) => {
+        const d = M.deal(t, x.p); if (!d) return; nDeal++; x.d0 = d;
+        ok(d.to !== t && DP.tradeCap(d.to, [x.p], []).ok && d.theirs >= DP.DEAL_MIN - 1e-9 && !(U.ageNow(x.p) < 23), `${where}: ${d.to} has the room for ${x.p.n} and gains from him`);
+        ok(d.get.every((k) => k.owner === d.to), `${where}: ${d.to} owns the picks named`);
+        const u = E.tradeUse([{ from: t, to: d.to, asset: { kind: 'player', p: x.p } }].concat(d.get.map((k) => ({ from: d.to, to: t, asset: { kind: 'pick', pk: k } }))), E.LENS_MODEL);
+        ok(Math.abs(u[t].total - d.mine) < 1e-6 && Math.abs(u[d.to].total - d.theirs) < 1e-6, `${where}: ${x.p.n} to ${d.to} is worth to both what the Trade Finder says`);
+      });
+      [1, 6, 14, 40].forEach((short) => {
+        const R = M.pick(steps, short), all = R.one.concat(R.two, R.many ? [R.many] : []);
+        all.forEach((z) => ok(z.free >= short - 0.001 && near(z.free, E.sum(z.parts.map((x) => x.free))) && new Set(z.parts.map((x) => x.p.id)).size === z.parts.length, `${where}: a set named for ${short} frees it, each player once`));
+        ok(R.one.every((z, i) => !i || E.cmpKeys(R.one[i - 1].key, z.key) <= 0) && R.two.every((z) => !R.one.length || z.key[0] < R.one[0].key[0]), `${where}: best first, and a pair only when it costs less than one move`);
+        const most = {}; steps.forEach((x) => { most[x.p.id] = Math.max(most[x.p.id] || 0, x.free); });
+        if (!all.length) ok(E.sum(Object.values(most)) < short + 0.2, `${where}: nothing named for ${short} only when it can't be done`);
+        nPair += R.two.length ? 1 : 0; nMany += R.many ? 1 : 0;
+      });
+    });
+  });
+  ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
+  const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
