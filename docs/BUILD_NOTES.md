@@ -4812,3 +4812,5 @@ Three cards that answer a question other pages only raised. None of them has a n
   `radar?tab=rank` (`DP.MOVED_PART`).
 - **Draft Center**: five buttons. "Past drafts" holds our own drafts (`?tab=league&d=`) and the NHL's last one (`?tab=nhl26`), "Later classes" the two after the next (`?tab=b<year>`), each with a choice on top;
   the old addresses are the ones it uses. Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
+- **Contracts & Cap**: the chart "Salary vs value" is gone with `C.scatter` (Players has the best and the toughest contracts); the contract option calculator is a closed card. A graduate worth a little less
+  than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
