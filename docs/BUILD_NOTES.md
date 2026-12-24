@@ -5192,3 +5192,8 @@ An alert still on its way as the server stops goes out again at the start:
 
 `POST /api/logout` dropped the sign-in from memory only. `access.json` still had it, so the server's next start (an update, a crash) let that device in again:
 "Sign out everywhere", for a lost phone, held only until then. It saves now, like a new password always did. Anything else that takes a sign-in away has to call `saveAcc()` too.
+
+## The rules page before signing in says "planned", once (2026-12-24, staging)
+
+Signed out, the auction's rules page shows HQ's own defaults, not the settings of the auction on the server. Its heading said they were "always the ones in force" all the same.
+That sentence now comes with an auction's settings only (`AU.v`). `auction_testnight_browser_check.js` reads the page signed out.
