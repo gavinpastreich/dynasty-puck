@@ -42,6 +42,13 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
     await page.evaluate(() => { const s = document.querySelector('[data-add="ROO"]'); if (s) { s.selectedIndex = 3; s.dispatchEvent(new Event('change', { bubbles: true })); } }); await page.waitForTimeout(700);
     ok(/now=2(&|$)/.test(await page.evaluate(() => location.hash)), 'a custom view keeps its win-now weight for when trades reopen', await page.evaluate(() => location.hash));
     ok(await page.evaluate(() => { const s = document.querySelector('[data-add="ROO"]'); return !!s && !/cap space/i.test(s.textContent); }), 'this season\'s cap space is not on the list of pieces any more');
+    // in the summer the auction is still to come: nobody is a contender yet, a team has its number of signed starters instead. Then as if it were over
+    if (await page.evaluate(() => !!DP.early(1))) {
+      await go('team?view=strat'); await page.waitForFunction(() => /signed/.test((document.querySelector('#t-tier') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
+      const A = await page.evaluate(() => { const E = DP.E, D = DP.early(1), T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; }; return { bad: E.teams.filter((t) => T(DP.tierBadge(t, 1)) !== D.by[t] + ' of ' + D.one + ' signed'), card: T(document.querySelector('#t-tier').innerHTML), want: D.by.ROO + ' of ' + D.one + ' signed', line: /Contenders for/.test(document.querySelector('#main').textContent) }; });
+      ok(!A.bad.length && A.card === A.want && !A.line, 'before the auction: how many starters a team has signed (' + A.want + ') and no contenders', A);
+      await page.evaluate(() => { const E = DP.E; E.auctionDue = () => null; E.version++; }); await go('rules');
+    }
     await go('team?view=strat'); await page.waitForFunction(() => /Contenders for/.test((document.querySelector('#main') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
     const C = await page.evaluate(() => { const E = DP.E, t = document.querySelector('#main').textContent, m = /Contenders for [^:]*: (.*?)\. Not contending/.exec(t); return { line: m && m[1], bad: E.teams.filter((u) => m && m[1].includes(DP.U.teamName(u) + ' ') && !m[1].includes(DP.U.m(E.teamCap(u)[1].space) + ' ' + E.YEARS[1] + ' space')) }; });
     ok(C.line && !C.bad.length, 'the Team Hub gives the contenders\' ' + D.sy[1] + ' cap space: ' + C.line, C.bad);
