@@ -1273,6 +1273,9 @@ class Referee:
         for c in self.calls.values():       # the calls made stay on the new cap sheets
             if c.get('pick') is not None:
                 self.set_call(c, c['pick'], c.get('own'))
+        for i, p in was.items():            # and whoever was taken out stays out, one with a contract call to make too
+            if p.get('out') and i in self.pool:
+                self.pool[i]['out'] = 1
 
     # ---- trades between two teams
     def row(self, t, pid):

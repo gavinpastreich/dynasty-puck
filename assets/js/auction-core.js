@@ -1720,6 +1720,7 @@
       var n = callOf(N, c.id), own = c.pick > 0 && A.callPrice(c, c.pick) !== c.a;   // own: a salary the commissioner typed
       if (!n || n.t !== c.t || (c.pick > 0 && !own && A.callPrice(n, c.pick) !== c.a)) { lost.push(c.n); return; }
       setCall(N, n, c.pick, c.a); n.by = c.by; n.at = c.at; kept++;
+      if (S.pool[c.id] && S.pool[c.id].out && N.pool[c.id]) N.pool[c.id].out = 1;   // (let go, then taken out by hand: he stays out)
     });
     // the same when his call was let go here and HQ has since moved him to another team: that call is to be made again, and he
     // isn't in the pool until it is (his sale, put back up later, was a lot without a player: random auction 214383, Dec 23)

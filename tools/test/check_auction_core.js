@@ -1006,6 +1006,10 @@ function mkCalls(o) {
     if (back) { must(u, w + 'undone'); eq([S.lots[0].by, S.lots[0].bid], ['A', amt], w + 'A leads again'); } else no(u, w + 'refused', /later seasons' cap room/);
   });
 
+  // HQ's changes: a player let go in his call and then taken out of the pool by hand stays out, as one with his call still to make does
+  { const C1 = ['c1', 'c2'].map((id) => ({ id, t: 'A', n: id, pos: 'D', kind: 'rfa', sal: 100, opts: [[1, 260]], proj: 0, base: { c: [], sp: 0 } })), P1 = ['p1', 'c1', 'c2'].map((id) => ({ id, n: id, pos: 'F', v: 200 })), T1 = ['A', 'B'].map((t) => ({ t, name: 'Team ' + t, budget: 2000, spots: 5, cap: { com: [500, 0, 0], adj: [], sheet: [] } }));
+    S = A.create({ id: 'x', settings: { caps: [2500, 2500, 2500] }, teams: T1, pool: P1, calls: C1 }, T0); cm(T0, { type: 'cm.call', pid: 'c1', y: 0 }); ['c1', 'c2'].forEach((pid) => cm(T0, { type: 'cm.pool', pid, remove: true }));
+    cm(T0, { type: 'cm.sync', asof: '2027-06-21', teams: T1.map((x) => ({ t: x.t, spots: x.spots, cap: x.cap })), pool: P1, calls: C1 }); eq(['p1', 'c1', 'c2'].map((pid) => A.available(S, pid)), [true, false, false], 'HQ\'s changes: whoever was taken out stays out, also after a call that let him go'); }
   // turns: every queue that can act does, also a team's second player when the turn is back with it in the same moment
   S = mk({ teams: ['A', 'B', 'C'], settings: { nomMode: 'turns', nomSecs: 60 } }); [['A', 'p1', 'p4'], ['B', 'p2'], ['C', 'p3']].forEach(([t, ...q]) => must(go(S, T0, t, { type: 'queue', on: 'now', items: q.map((pid) => ({ pid })) }), 'queues in turns: ' + t + ' has one'));
   cm(T0, { type: 'cm.start' }); A.tick(S, T0); eq([S.lots.map((l) => l.pid + l.by), S.order[S.turn.i]], [['p1A', 'p2B', 'p3C', 'p4A'], 'B'], 'queues in turns: all four are up at once, and it\'s B\'s turn');
