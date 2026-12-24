@@ -571,7 +571,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.wkchip .wkflow svg').length >= Math.min(3, DP.E.history().weeks.length)), 'team hub: day-by-day line in each week');
   ok(await page.evaluate(() => { const g = document.querySelector('#t-grade'); return !!g && !g.hidden && /GM report card/.test(g.innerText) && g.querySelectorAll('.gr').length === 6; }), 'team hub: GM report card line');
   ok(await page.evaluate(() => { const b = document.querySelector('#t-regret'); return !!b && /weeks had|clean sheet|After the first week/.test(b.innerText) && document.querySelectorAll('#t-regret li').length === DP.teamRegrets('ROO', DP.E.history().weeks.map((w) => w.n)).length; }), 'team hub: lineup regrets');
-  ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#tj-season h3')].some((h) => /Playoff odds through the season/.test(h.innerText))), 'team hub: playoff odds through the season');
+  ok(await page.evaluate(() => !document.querySelector('#tj-season h3')), 'team hub: the odds night by night are on the Playoff Picture only');
   await page.evaluate(() => { location.hash = '#/compare?ids=' + encodeURIComponent(DP.E.P.filter((p) => p.gm).slice(0, 2).map((p) => p.id).join(',')); }); await page.waitForTimeout(2500);
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#cmp-vt svg')), 'compare: value through the season');
   await go('lines?view=moves', 2500);

@@ -124,7 +124,7 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | League Feed | After a few days away: what happened | **Stays** | |
 | My Page | Whoever built one; it only repeats other pages | ✓ **Out of the menu** until you build one (from Settings) | |
 | **MY TEAM** | | | |
-| Team Hub | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
+| Team Hub (**done**) | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
 | Contracts & Cap (**done**) | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
 | Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
 | Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | |

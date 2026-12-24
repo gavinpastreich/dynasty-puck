@@ -4814,3 +4814,5 @@ Three cards that answer a question other pages only raised. None of them has a n
   the old addresses are the ones it uses. Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
 - **Contracts & Cap**: the chart "Salary vs value" is gone with `C.scatter` (Players has the best and the toughest contracts); the contract option calculator is a closed card. A graduate worth a little less
   than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
+- **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
+  the same rows as on Aging Curves (`DP.agingVets()`), fetched when it is opened.
