@@ -22,8 +22,8 @@ the auction day on one card. The sign-in page, the Rules page and a test's group
 
 The quick guide has what they need. This is how each thing works, for when somebody asks.
 
-1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, the
-   **Board** on a TV shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
+1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, **Board
+   for a TV** (a button in the Room) shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
    takes the opening time and the day the calls close; a time moved later has to be added again.
 2. **Room**: every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
