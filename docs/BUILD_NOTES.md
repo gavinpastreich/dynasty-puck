@@ -4701,8 +4701,7 @@ Tried or looked at, and left:
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
 - Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
   the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
-- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
-  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
+- The Dashboard's first draw was still one piece (about 70 ms on December 24, 0.3 s on a slow phone), most of it the World Juniors line and "Best pickup". Done the same day: "The Dashboard's first look".
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
@@ -5056,3 +5055,30 @@ The weak signal was made by letting the stream's bytes out at that pace, plus 75
 and a bid that sits in a buffer is worse than 7 KB. The Caddyfile keeps the stream out of `encode`.
 
 Looked at and left: the players up now (2.4 KB) change with nearly every bid, so they are always sent.
+
+## The Dashboard's first look (2026-12-24, staging)
+
+What runs before the site shows anything when it is opened on the Dashboard (phone, a team chosen). A trace says it isn't the 98 script files: reading and running those is about a quarter of it with separate files and a
+sixth in the published bundle. `boot()` is the rest: `E.init` (150 ms) and drawing the page (113 ms), where two lines took half:
+
+- **The World Juniors line** valued every prospect there is (`DP.radarView`) to list one team's own, and did it even before the tournament, only to find that it hadn't begun. `DP.wjcMine(team)` values that team's players and
+  gives the same rows in the same order; `DP.wjcOn()` says whether the tournament is on without any rows.
+- **"Best pickup"** tries some sixty free agents. It comes after the first look now (`U.afterLook`: a frame, then a turn), in a place kept for it: two lines, or the last answer. When nobody helps enough the line goes.
+
+The score line under the title keeps the place of its odds too: when they came it went from one line to two on a phone, and the first card down 21 px (four of five teams tried; one of five now).
+
+| Before the first look, in turns | before | after |
+| --- | --- | --- |
+| the published bundle, 25 loads | 270 ms, 7.2 units | 240 ms, 6.6 units |
+| separate files, 30 loads (a quieter machine) | 272 ms, 8.7 units | 220 ms, 7.2 units |
+| `speed_check.js`, Dashboard, five runs | 7.3 to 7.5 | 6.0 to 6.3 |
+| `speed_check.js`, Team Hub, five runs | 6.8 to 7.1 | 5.9 to 6.4 |
+
+The text is the same, letter for letter: 14 teams, Dashboard and Team Hub, on four dates (now, in the group games, at the semifinals, after the final).
+
+**`speed_check.js` opens the site fresh three times and the lowest work counts**, for the budget as for the check. A single load of one version read 6.1 to 7.9; three read within 5% of each other, and told these two versions apart
+in every run. It prints the number when it passes too: GitHub's machine had never said what it measured. The limit is the budget times 1.3 times 1.12. 1.3: GitHub's machine read 9.6 and 10.0 for a commit (a5b53988) that takes
+7.2 to 7.6 here. 1.12: room to grow. That is 8.9 for the Dashboard (it was 9.1) and 9.2 for the Team Hub (11.1). Whether 1.3 holds is one commit's word: compare the numbers it prints there.
+
+Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
+Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.

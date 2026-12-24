@@ -364,6 +364,7 @@
 
   // ------------------------------------------------------------ Dashboard
   // its cards, in the order it has them (dash.js). "What needs me today" isn't one: it stays first
+  var PICK = {};   // the "Best pickup" line as last worked out: {k: team|week, t: its text, '' when nobody helps enough}
   var HOME = DP.dash.page('home', { key: 'dash', name: 'Dashboard', cards: [['week', 'Your week', 1], ['since', 'Since your last visit'], ['tiles', 'Your numbers', 1], ['news', 'New on the site'], ['board', 'Around the league'], ['activity', 'League activity']],
     first: function (me) { return me ? '“What needs me today” always stays first.' : ''; } });
   DP.pages.home = {
@@ -381,6 +382,7 @@
       // with a team, this week's score is the line under the title: it's what somebody who comes back every day looks for first, and on a
       // phone its card is a swipe down, under what needs doing (errand test of December 24)
       var sLine = me && !edit && on('week') ? DP.scoreLine(me) : '';
+      if (sLine && !DP.league.score.final && !/ to win$/.test(sLine)) sLine += '<span style="visibility:hidden"> · 50% to win</span>';   // the odds come a moment later: their place, or everything below moves down a line on a phone
       h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub"' + (sLine ? '><span id="home-score">' + sLine + '</span>' + (next && next.po ? ' · ' + U.wk(next, 'in') + ' is next' : '') : '>' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
         (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : po && po.po ? U.wk(po, 'in') + (next ? ' is next' : ' this week') : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '')) + '</p></div>';
@@ -401,7 +403,7 @@
       // quarter of a second for the seven on a phone-speed CPU), so they are added a matchup per turn once the page is up
       // (od null until then), unless they are already worked out
       var wkT = function (n) { var s = DP.weekName(n - 1); return s.charAt(0).toUpperCase() + s.slice(1); };   // "Week 14", "Playoffs round 1"
-      var oddsLater = [], yOdds = null, stakesLine = function () {};
+      var pickText = null, pickKey = '', oddsLater = [], yOdds = null, stakesLine = function () {};
       var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds; a finished playoff matchup: who goes on
         var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !sc.final ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
         var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
@@ -461,9 +463,14 @@
             if (di >= 0 && !tdone) todo.push(['', '🌙', off ? off : 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
           if (DP.pickupData && wiL !== null && E.opponent(me, wiL) && !DP.early(0)) {   // (not before the auction: it fills the lineup first)
-            // the best free-agent add for the next lock, when it really helps
-            var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0], nGo = top ? DP.roomDrops(top.R) : 0;
-            if (top && top.gain >= 0.15 && top.net >= E.WASH) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (nGo ? '. ' + (nGo > 1 ? nGo + ' players' : 'One player') + ' would have to be dropped' + (top.R.up.length ? ': that lineup also ' + DP.callUps(top.R.up, 's', function (p) { return esc(p.n); }) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
+            // the best free-agent add for the next lock, when it really helps. It tries some sixty of them, so the line comes after the
+            // first look (put, below); until then its place is kept (two lines, as it mostly takes), with the last answer in it when there is one
+            var pickFor = 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': '; pickKey = me + '|' + wiL;
+            pickText = function () {
+              var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0], nGo = top ? DP.roomDrops(top.R) : 0;
+              return top && top.gain >= 0.15 && top.net >= E.WASH ? pickFor + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (nGo ? '. ' + (nGo > 1 ? nGo + ' players' : 'One player') + ' would have to be dropped' + (top.R.up.length ? ': that lineup also ' + DP.callUps(top.R.up, 's', function (p) { return esc(p.n); }) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : '') : '';
+            };
+            var pk0 = edit ? pickText() : PICK.k === pickKey ? PICK.t : pickFor + '…<br>&nbsp;'; todo.push(['', '📥', pk0, '#/pickup', 'data-pick' + (pk0 ? '' : ' hidden')]);
           }
           var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
             .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });
@@ -475,7 +482,7 @@
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
             '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? (said ? 'Next: ' + U.wk(E.weeks[wiL], 'sh') : ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL))) + (opp ? (said ? ' ' : ' · ') + '<a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
-            live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
+            live + (todo.some(function (x) { return x[2]; }) ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"' + (x[4] ? ' ' + x[4] : '') + '><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low, sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
@@ -506,6 +513,15 @@
       el.innerHTML = h + (edit ? HOME.edit(C, me) : HOME.html(C, me, nudge + pin)); HOME.wire(el, me);
       var tn = U.qs('[data-tourhide]', el); if (tn) tn.addEventListener('click', function () { U.store.set('tourSeen', true); var c = U.qs('#tour-nudge', el); if (c) c.remove(); });
       if (DP.fillSinceLines) DP.fillSinceLines(el, me);
+      // "Best pickup", after the first look: Back and a reload in place find it there already
+      var pick = pickText && !edit && U.qs('[data-pick]', el);
+      if (pick) {
+        var alive = function () { return document.body.contains(pick); }, over = U.hold(alive), put = function () {
+          over(); if (!alive()) return; PICK = { k: pickKey, t: pickText() };
+          if (PICK.t) U.qs('a > span:last-child', pick).innerHTML = PICK.t; pick.hidden = !PICK.t; pick.parentNode.hidden = !U.qsa('li:not([hidden])', pick.parentNode).length;
+        };
+        if (ui.restore) put(); else U.afterLook(put);
+      }
       if (edit) oddsLater = [];
       // your week's card reads every matchup's odds (the goalie minimum, the stakes), so without the board they still come a
       // matchup per turn, not all at once
@@ -521,7 +537,7 @@
         else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
         if (oddsLater.length) setTimeout(next, 0); else stakesLine();
       };
-      if (oddsLater.length) setTimeout(next, 0);
+      if (oddsLater.length) U.afterLook(next);
       // what this week is worth: playoff odds if you win it vs lose it (season sim). It reads every matchup's win odds, so
       // it comes after them (the odds chain above calls it when done)
       var stb = !edit && U.qs('[data-stakes]', el);

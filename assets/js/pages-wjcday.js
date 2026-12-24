@@ -32,15 +32,18 @@
   };
 
   // ------------------------------------------------------------ what there is to show
-  // null before the first game (and without a schedule). d = the day to show: a date, 'all', or nothing = the newest
+  // from the first game on: {W, games: in order, over}; null before it (and without a schedule)
+  DP.wjcOn = function () {
+    var W = DP.wjcOf ? DP.wjcOf() : null, now = DP.E.now(); if (!W || !(W.games || []).length) return null;
+    var games = W.games.concat(W.playoffs || []).slice().sort(function (a, b) { return DP.wjcAt(a) - DP.wjcAt(b); });
+    return now < DP.wjcAt(games[0]) ? null : { W: W, games: games, over: now >= +DP.wjcAt(games[games.length - 1]) + GAME };
+  };
+  // null before the first game. d = the day to show: a date, 'all', or nothing = the newest
   DP.wjcDay = function (d) {
-    var R = DP.wjcRows ? DP.wjcRows() : null, W = R && R.W;
-    if (!W || !(W.games || []).length) return null;
-    var now = DP.E.now(), games = W.games.concat(W.playoffs || []).slice().sort(function (a, b) { return DP.wjcAt(a) - DP.wjcAt(b); });
-    if (now < DP.wjcAt(games[0])) return null;
+    var T = DP.wjcOn(), R = T && DP.wjcRows(); if (!R) return null;
+    var W = T.W, games = T.games, over = T.over, now = DP.E.now();
     var L = DP.wjcLog && DP.wjcLog.start === W.start ? DP.wjcLog : null, today = etDay(now), by = {};
     R.rows.forEach(function (r) { if (r.p.nhl) by[r.p.nhl] = r; });
-    var over = now >= +DP.wjcAt(games[games.length - 1]) + GAME;
     var one = function (k, id, x) {
       var r = by[id], t = L.now[k][id]; if (!r) return null;
       return { r: r, p: r.p, gm: r.p.gm || null, nat: r.nat, G: k === 'g', l: x.l, tot: t ? t.slice(1) : null, on: x.on || null, from: x.from || null, x: !!x.x };
@@ -249,7 +252,7 @@
   // ------------------------------------------------------------ the line in "What needs me today"
   // your prospects' last games and the league's best, from the first game to the day after the final; '' = nothing to add
   DP.wjcNews = function (me) {
-    var D = DP.wjcDay(); if (!D || !me) return '';
+    var D = me && DP.wjcLog ? DP.wjcDay() : null; if (!D) return '';   // (nothing to say without the file: the first card asks before it is there)
     var nm = function (x) { return esc(DP.wjcShort(x.r)) + ' ' + flag(x.nat); };
     if (D.over) {
       var T = DP.wjcTeams(D), o = T.filter(function (y) { return y.t === me; })[0]; if (!o) return '';

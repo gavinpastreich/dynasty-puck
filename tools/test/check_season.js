@@ -326,6 +326,9 @@ if (WJ) {
   const outs = {}; Object.keys(WJ.W.out || {}).forEach((n) => { outs[nm((WJ.W.aliases || {})[n] || n)] = WJ.W.out[n]; });
   ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured', 'cut'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
   ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.out === (r.named ? null : outs[nm(r.p.n)] || null) && r.nat === (r.named || (r.out && r.out.c) || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for, players out under the country they left');
+  // one team's own (DP.wjcMine, for the Dashboard's first card, without valuing everybody else's) are the same players in the same order
+  { const say = (L) => L.map((r) => [r.p.id, r.nat, r.named, r.out && r.out.why, r.onFile, r.g, r.owned].join()).join(' | '), odd = E.teams.filter((t) => say(DP.wjcMine(t).rows) !== say(WJ.rows.filter((r) => r.p.gm === t)));
+    ok(!odd.length && E.teams.some((t) => DP.wjcMine(t).rows.length > 3), 'World Juniors: a team\'s own players as the whole list has them, in its order: ' + odd.join(', ')); }
   // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
   if (DP.wjcTodo) {
     const save = DP.nowOverride, has = (t) => WJ.rows.some((r) => r.p.gm === t && (r.named || r.out)), on = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
