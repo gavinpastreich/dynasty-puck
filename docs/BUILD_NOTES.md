@@ -5595,3 +5595,8 @@ are built, and each person picks one: at the bottom of any card ("Another look f
   its text, and after a bid by mouse or finger the page doesn't scroll (`m.bid`, `m.kb`). In the room, two presses on two players within 0.6 s are one bid; the second is asked for again (`quickBid`).
 - `defY()` in pages-auctionplan.js: "the default for the N left" follows the league's rule for a call nobody made (kept them all before, also under "let go").
 - Test: `auction_onetap_browser_check.js` (11 of its 20 checks fail on the code before).
+
+### Trade Finder: no deal that costs a team in the race its season (Dec 24, 2026)
+- `LOSES` (1.5 category wins, pages-dealkit.js): "for you +0.3" stood over a deal that took 3.8 category wins and 7 points of playoff odds from a team at 87%, because later seasons paid for it. A contender, or a team in the
+  mix at 60% or more, is now sent into no deal that costs it more than that this season, on either side; with the aim "Build for later" the user's own side may. Every team still gets eight deals. Test: `check_deals.js` (`stays`).
+- An injured player's games in Try a lineup are the Team Hub's "~1.8" (`DP.avTag`), not the engine's "if he's back" number.
