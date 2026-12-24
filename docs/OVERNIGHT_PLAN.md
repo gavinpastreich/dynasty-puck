@@ -525,6 +525,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.27 | A player's value for the coming seasons no longer jumps because he missed one game | One night out of the lineup moved a few prospects by a quarter or more, and back the night after | Done, staging, as model change 7: 3% closer on nine past seasons and better in each; nights with a jump of more than a quarter went from 24 to 7 |
 | 31.28 | The whole site judged by a dynasty veteran who has never seen it, as a contender and as a team at the bottom: too much, too little, numbers that don't add up | The owner's own question, answered by somebody who didn't build it | Report in, being worked through: one price for a player on every trade page, one best lineup for the week, strong and weak categories by the same measure everywhere are done |
 | 31.29 | A computer taps around at random on every page for half an hour, longer than the check on GitHub does | Finds what nobody would think of trying | Done: 9,279 random steps on 732 page visits, no crash and no error, two things a little too wide on a phone or a narrowed window (fixed) |
+| 31.30 | The same random tapping in the auction room while an auction runs: managers on phones, the commissioner, a view-only screen, each signed in | The room was tried along planned paths and by computer bidders, never by somebody who presses anything at any time | Under way |
 
 ## Ready for New Year's?
 
