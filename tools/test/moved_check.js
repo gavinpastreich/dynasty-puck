@@ -25,10 +25,10 @@ const CASES = [
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['moves', 'feed?view=moves', '#fd-moves', 'got away'], ['moves?team=SPG', 'feed?view=moves&team=SPG', '#fd-moves', 'got away'], ['preview', 'weekly?w=next', '#pv-out', ''], ['preview?w=2', 'weekly?w=2', '.page-head', 'The Weekly'],
   ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
-  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
-  ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
+  ['trophies', 'records?view=review', '#rb-badges[open]', 'badge'], ['records?view=badges', 'records?view=review', '#rb-badges[open]', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
+  ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
-  ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };

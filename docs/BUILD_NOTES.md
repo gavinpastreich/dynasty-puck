@@ -4662,6 +4662,17 @@ Tried or looked at, and left:
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
+## Trades and League: pages that joined (2026-12-24, staging)
+How the buttons work: "One page, one row of buttons". What is particular to these pages:
+- **Trade Values** = Values, What moved (`#/movers`, it was Market Movers), Past trades (`#/history`). The table "Everyone" went: `values` has the change of the last 30 days, in percent
+  because the page's scale is 0-100 and depends on the lens (`DP.moverRow(id, 3)`, the same change the player's card gives in points). It comes with data/values.js, asked for after the table is drawn.
+- **Standings** = Table, This week's race (`#/race`), Playoff odds (`#/playoffs`). "What if these teams win?" is a closed card that simulates only once it is opened: a check that reads it has
+  to open it first (`agree_check.js` does).
+- **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
+- **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
+  its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)

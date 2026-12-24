@@ -82,8 +82,8 @@
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
         (H.nReg ? 'Actual numbers: each week\'s locked lineup and NHL stats, ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' so far.' : 'Actual results appear after Week 1.') + '</p></div>' + DP.earlyNote('rank');
-      var modes = ended ? '' : '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[0] === 'proj' && E.openFrom() >= E.REG_WEEKS ? 'Projected' : m[1]) + '</button>'; }).join('') + '</div>';
-      var wireModes = function () { U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); }); };
+      var modes = ended ? '' : '<label>Go by <select id="ct-mode">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === mode ? ' selected' : '') + '>' + esc(m[0] === 'proj' && E.openFrom() >= E.REG_WEEKS ? 'Projected' : m[1]) + '</option>'; }).join('') + '</select></label>';
+      var wireModes = function () { var m = U.qs('#ct-mode', el); if (m) m.addEventListener('change', function () { DP.go('cats', null, state({ v: m.value })); }); };
       // next week: one table (every team against the average team that week), with a week to pick
       if (mode === 'next') {
         var wi = +q.w > lw && +q.w <= E.NW ? +q.w - 1 : lw;
@@ -93,10 +93,10 @@
         setTimeout(function () { var box = U.qs('#ct-next', el); if (box) box.innerHTML = DP.outlookHtml(wi); }, 30);
         return;
       }
-      h += '<div class="controls">' + modes +
+      h += V.html + '<div class="controls">' + modes +
         '<label>Cells show <select id="ct-show"><option value="rank"' + (show === 'rank' ? ' selected' : '') + '>Rank (1 = best)</option><option value="val"' + (show === 'val' ? ' selected' : '') + '>Per-week number</option>' + (H.nReg ? '<option value="rec"' + (show === 'rec' ? ' selected' : '') + '>Category record (W-L-T)</option>' : '') + '</select></label>' +
         '<label>My team ' + ui.teamSelect('ct-team', me, 'Nobody') + '</label></div>';
-      h += '<p class="small muted" style="margin-top:-6px">' + esc(modeNote(S)) + '</p>' + V.html;
+      h += '<p class="small muted" style="margin-top:-6px">' + esc(modeNote(S)) + '</p>';
 
       // ---------------- league matrix
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
