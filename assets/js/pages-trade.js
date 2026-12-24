@@ -284,7 +284,7 @@
       var go = function (o) { own = Date.now(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
-      if (q.p && moves.length) { try { history.replaceState(history.state, '', U.hash('trade', null, state())); } catch (e) { /* the page still works */ } }
+      if (q.p && moves.length) { try { U.setQuery(state({ p: '' })); } catch (e) { /* the page still works */ } }
       // another deal opened from somewhere else while this page was scrolled ("Trade for" in a player's quick view, the search box, a deal
       // you keep): from the top, where the deal is. app.js only does that for another page
       if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);

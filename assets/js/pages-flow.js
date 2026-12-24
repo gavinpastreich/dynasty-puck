@@ -200,7 +200,7 @@
   DP.flowOpen = function (el, hsh) {
     U.qsa('[data-flowbtn]', el).forEach(function (b) { var x = document.getElementById(b.dataset.flowbtn); if (x && x.hidden && up[x.dataset.week + x.id]) b.click(); });
     if (!hsh.q.flow) return;
-    delete hsh.q.flow; try { history.replaceState(history.state, '', U.hash(hsh.route, hsh.arg, hsh.q)); } catch (e) { /* the address keeps it */ }
+    delete hsh.q.flow; try { U.setQuery({ flow: '' }); } catch (e) { /* the address keeps it */ }
     var b = U.qs('.mine-card [data-flowbtn]', el), x = b && document.getElementById(b.dataset.flowbtn); if (!x) return;
     if (x.hidden) b.click(); b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70);   // (under the header)
   };
