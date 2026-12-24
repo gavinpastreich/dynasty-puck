@@ -21,8 +21,8 @@ stumbled over is fixed. The settings that need your word are on
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. Four model changes wait for the same yes,** each tested on past seasons. The main one: players are compared with players who get the same ice time, which was
-1 to 2% closer this season and 3 to 10% closer in three past ones. The others: rookies' preseason numbers, how often shutouts tie, and fringe prospects. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
+**3. Five model changes wait for the same yes,** each tested on past seasons. The main one: players are compared with players who get the same ice time, which was
+1 to 2% closer this season and 3 to 10% closer in three past ones. The others: rookies' preseason numbers, how often shutouts tie, fringe prospects, and playoff odds that were too sure (of the practice teams told 88%, only 84% made it). [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
 
 **4. Worth a look on staging:**
 

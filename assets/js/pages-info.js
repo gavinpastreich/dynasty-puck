@@ -223,6 +223,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-24', 'Playoff and title odds, a little less sure', 'Trades, long injuries and surprises move teams more than the season simulation allowed. On practice leagues from six NHL seasons, teams told 88% made the playoffs only 84% of the time. Now the odds leave more room, mostly for teams near the line. A single matchup\'s odds don\'t change.', 'race'],
     ['2026-12-24', 'The league\'s numbers in your own Google Sheet', 'Copy one formula into a sheet and it fills itself with rosters and contracts, cap space, standings, scores or stats, and stays current with every nightly update. For the whole league or only your team.', 'data?at=sheets'],
     ['2026-12-24', 'Every lineup change has to earn its place', 'The Team Hub, Weekly Matchup, Pickup Planner and the alerts now name the same players to start, and only changes that are worth making one by one. A call-up that would win you nothing is no longer suggested.', 'matchup'],
     ['2026-12-23', 'Auction: last players at a set time', 'The commissioner can also set a time, like "no new players after 10:00 PM". Everyone sees it in their own time zone, and it happens by itself. With alerts on, your phone says so when it\'s set and again 15 minutes before.', 'auction-room'],
