@@ -338,8 +338,13 @@
   // what this device has seen of the auction: marked when the page is hidden (the phone locked, the tab closed), so the
   // room can say what happened since when it's back (manager usability test: coming back after hours said nothing)
   function seenKey(v) { return 'aur_seen_' + v.id + '_' + (v.me && v.me.t || ''); }
-  AU.seenSet = function () { var v = AU.v; if (v && v.id && AU.seq) U.store.set(seenKey(v), { s: AU.seq, at: AU.now() }); AU.since = undefined; };
-  AU.seenGet = function (v) { return U.store.get(seenKey(v), null); };
+  AU.seenSet = function () { var v = AU.v; if (v && v.id && AU.seq) U.store.set(seenKey(v), { s: AU.seq, at: AU.now(), k: stretchOf(v) }); AU.since = undefined; };
+  // (a backup put back since, or a test started over: the history's lines were numbered from there again, so the mark is where it stood by the clock)
+  function stretchOf(v) { return v.created + '.' + (v.rid || 0); }
+  AU.seenGet = function (v) {
+    var x = U.store.get(seenKey(v), null); if (!x || !x.k || x.k === stretchOf(v)) return x;
+    return { s: AU.log.reduce(function (n, e) { return e.at <= x.at ? Math.max(n, e.s) : n; }, 0), at: x.at };
+  };
   AU.lotMoved = {}; AU.lotHold = {};   // when a card last changed under a thumb, and for how long a tap on it is held back
   document.addEventListener('visibilitychange', function () {
     // (a glance of a few seconds at "Since you were last here", then off to another app, isn't reading it: it's there again)
