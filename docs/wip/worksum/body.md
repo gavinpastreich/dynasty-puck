@@ -33,12 +33,12 @@ what your managers will notice and has the message for the chat. Nothing goes li
 
 **4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them again with separate code: all seven hold, and two gains came out smaller than I had said (corrected). I'd take all seven. To leave one out, add "without model change 3" to your yes.
 
-**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave) since 5:53 AM; GitHub was late with the morning update, so I started it. It also got fixes: I rebuilt about 385,000 numbers from the raw files with separate code: about 30 smaller things were wrong and are fixed. The
+**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave) since 5:53 AM. The Weekly Calendar now goes by the lineup that locked: after a trade it showed next week's. Before that I rebuilt about 385,000 numbers from the raw files with separate code: about 30 smaller things were wrong and are fixed. The
 biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams, and Free Agents told teams out of the race to sign for the future, though anybody signed in the season is free again in the summer.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
-**Still to come:** the last World Juniors roster (Latvia, due December 25). **Three questions that can wait** are under "What needs you".
+**Still to come:** the last World Juniors roster (Latvia, due December 25). **Four questions that can wait** are under "What needs you".
 
 ## In one minute
 
@@ -65,13 +65,15 @@ biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 t
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) on the staging branch |
 
-**Three questions that can wait**
+**Four questions that can wait**
 
 - *Can Fantrax take the auction's results as a file?* Please look in your league's Commissioner menu for something like "Import Rosters" or a salary upload. An old
   Fantrax page mentions both, and I couldn't confirm it from public pages. If one is there, send me its column names and I'll make that exact file: it saves typing about 50 contracts.
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
 - *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?
+- *Does a team have three IR slots in Fantrax?* Fantrax's public data doesn't say. On every night since September no team had more than three players there, so the new version sends nobody to a fourth
+  slot. If it's another number, tell me.
 
 ## More from this run
 
