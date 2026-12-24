@@ -263,6 +263,9 @@
     var d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
     return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + ')';
   };
+  // the day a week's lineups lock, "Mon, Jan 4": the last chance to send a graduating player down is the lock of the week he gets there
+  // in, not the day he does (his page under Prospects, What needs me today, Commissioner Checks)
+  DP.lockDay = function (w) { return DP.E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); };
   DP.fsTag = function (p) {
     return p && p.gm && p.fs && p.fs !== 'A' ? '<span class="fs ' + p.fs + '" title="Slot in Fantrax right now' + (DP.E.offCap(p) === 'IR' ? ': off the ' + DP.sy(0) + ' cap while on IR' : DP.E.offCap(p) === 'M' && p.sal26 > 0 ? ': off the ' + DP.sy(0) + ' cap while in the minors' : '') + '">' + (p.fs === 'IR' ? 'IR slot' : (DP.SLOT_NAME || {})[p.fs]) + '</span>' : '';   // (IR alone is the injury badge)
   };

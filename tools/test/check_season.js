@@ -2387,6 +2387,16 @@ if (!DP.liveRound()) {
   v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
   const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
   ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
+  // What needs me today names the lock to act by, the one of the week he graduates in: before the next lock, in its week, a week later; on the roster and in the minors
+  const wi = E.lockWeek(), t0 = E.teams.find((t) => E.rosters[t].some((p) => p.ct === 'MNR' && p.fs === 'M')), was = E.graduation;
+  if (wi !== null && wi > 0 && wi + 1 < E.NW) {
+    const x = E.rosters[t0].find((p) => p.ct === 'MNR' && p.fs === 'M'), line = (w, fs) => {
+      E.graduation = (p) => (p === x ? { week: w, date: new Date(E.now().getTime() + 5 * 864e5), cgp: 82, thr: 84, status: 'projected' } : { week: null, date: null, status: 'stays MNR' });
+      x.fs = fs; try { return (DP.needs(t0).items.find((i) => i.k === 'grad') || { html: '' }).html.replace(/<[^>]+>/g, ''); } finally { x.fs = 'M'; E.graduation = was; }
+    };
+    const T = [[wi - 1, 'A', /before lineups can change again, and can't go back/], [wi, 'A', /send him down by the next lock, DAY\./], [wi + 1, 'A', /send him down by the lock on DAY\./], [wi - 1, 'M', /before lineups can change again: a call-up is for good/], [wi, 'M', /a call-up at the next lock, DAY, is for good/], [wi + 1, 'M', /he can go back down until lineups lock on DAY, after that he is up for good/]];
+    T.forEach(([w, fs, re]) => { const s = line(w, fs); ok(new RegExp(re.source.replace('DAY', day(w))).test(s) && (w >= wi || !/lock,? (on )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(s)), `what needs me today, a graduating player: ${s}`); });
+  }
 }
 
 console.log(`${n - fails}/${n} checks passed`);

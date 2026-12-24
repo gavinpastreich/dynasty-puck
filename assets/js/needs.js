@@ -94,8 +94,11 @@
       if (g.status === 'graduated') { past.push(p); return; }
       if (g.week === null || !g.date || g.date - now > 28 * DAY) return;
       var who = '<b>' + esc(p.n) + '</b> (' + g.cgp + '/' + g.thr + ' career games)', when = 'around ' + U.date(g.date);
-      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + (wi !== null && g.week < wi ? ', before lineups can change again, and can\'t go back to the minors after that.' : ' and can\'t go back to the minors after that: move down before then to keep the choice.'), U.hash('prospects', null, { team: team, at: 'callup' }));
-      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team, at: 'callup' }));
+      // lineups are set by the week, so the date to act by is a lock's: the one of the week he graduates in (it said "move down before Jan 7"
+      // of a player whose last lock before that is January 4, and "until then" of one who gets there in the week of the next lock)
+      var before = wi !== null && g.week < wi, lock = DP.lockDay(g.week);
+      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + (before ? ', before lineups can change again, and can\'t go back to the minors after that.' : ' and can\'t go back to the minors after that. To keep the choice, send him down by the ' + (g.week === wi ? 'next lock, ' + lock : 'lock on ' + lock) + '.'), U.hash('prospects', null, { team: team, at: 'callup' }));
+      else add(65, 'grad', '', 'check', who + ' graduates ' + when + (before ? ', before lineups can change again: a call-up is for good.' : g.week === wi ? ': a call-up at the next lock, ' + lock + ', is for good.' : ': called up, he can go back down until lineups lock on ' + lock + ', after that he is up for good.'), U.hash('prospects', null, { team: team, at: 'callup' }));
     });
     // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock.
     // One the lineup line already says to sit is left out (errand test: "sit Michael Misa", and below it "check the news on Misa")
