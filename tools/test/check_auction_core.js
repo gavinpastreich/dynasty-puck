@@ -1748,6 +1748,10 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     must(go(S, T0 + 4, 'B', { type: 'bid', lot: 'L2', amt: 420 }), w + 'B bids 4.2, over the 4.1 A can'); must(cm(T0 + 5, { type: 'cm.clock', lot: 'L1', secs: left - 1 }), w + 'p1 ends first'); eq([S.lots[1].by, S.lots[1].bid], ['B', 420], w + 'B leads');
     const at = T0 + (left === 900 ? 901e3 : 1801e3), ng = S.ng; A.tick(S, at); eq([A.sale(S, 'p1').pay, S.lots.map((l) => [l.pid, l.by, l.bid, l.ends])], [90, [['p2', 'A', 420, left === 900 ? T0 + 2 + 1800e3 : at + 60e3]]], w + 'p1 won, and A\'s max leads p2'); eq(S.ng, ng + 1, w + 'one move');
   });
+  // ... the same when the commissioner enters a player for less than the minimum (found by the random auctions)
+  { const S = mk({ htd: { 1: 'A' }, settings: { openSecs: 1800, extSecs: 60, nomPerTeam: 3 } }), cm = h(S), w = 'freed, entered: '; must(cm(T0, { type: 'cm.start' }), w + 'start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 510, spots: 2 }), w + 'A has 5.1 for two');
+    must(go(S, T0 + 1, 'B', { type: 'nominate', pid: 'p2', amt: 400 }), w + 'B puts p2 up'); must(go(S, T0 + 2, 'A', { type: 'max', pid: 'p2', amt: 600 }), w + 'A can go to 4.1'); must(go(S, T0 + 3, 'B', { type: 'bid', lot: 'L1', amt: 420 }), w + 'B bids 4.2'); eq(S.lots[0].by, 'B', w + 'not enough');
+    must(cm(T0 + 4, { type: 'cm.assign', team: 'A', pid: 'p1', amt: 100 }), w + 'A gets p1 for 0.9'); eq([S.lots[0].by, S.lots[0].bid], ['A', 420], w + 'and leads p2, its max being the older one'); }
   // an auction from before the money kept for a hometown player and the 'outbid' setting (neither was there before Dec 24, 2026): its records give the auction
   // it was, whatever is in them. HQ's changes brought in don't set the new rule unasked, and the history names both when it's picked
   { const sheet = { com: [500], adj: [] }, teams = ['A', 'B', 'C'].map((t) => ({ t, name: 'Team ' + t, budget: 400, spots: 4, cap: sheet })), pool = [1, 2, 3].map((i) => ({ id: 'p' + i, n: 'Player ' + i, pos: 'F', htd: i === 1 ? 'A' : undefined }));
