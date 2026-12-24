@@ -311,7 +311,7 @@ try:
         c = {}
         full = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=c)
         ok("gap" not in full and c["whole"]["v"] == (skw, gkw), "every report there: nothing missing, and the run keeps them")
-        for part, words in ((({555: {"gp": 1, "hit": 0, "toi": 9.0}}, dict(gkw)), ["hits, blocks and takeaways"]), ((dict(skw), {}), ["goalie numbers"])):
+        for part, words in ((({555: {"gp": 1, "hit": 0, "toi": 9.0}}, dict(gkw)), ["hits, blocks and takeaways"]), ((dict(skw), {}), ["goalie numbers"]), (({}, dict(gkw)), ["skater numbers"])):
             SB.range_stats = lambda *a, part=part, **k: part
             ok(SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=dict(c))["teams"] == full["teams"], f"an empty report mid-week: the numbers read before stay ({words})")
             j = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None)

@@ -96,7 +96,7 @@ def range_stats(start, end, max_age_days=0.02):
     """Per-player totals over start..end (inclusive) from the NHL stats API."""
     reps = {rep: {r["playerId"]: r for r in API.range_report("skater", rep, start, end, max_age_days=max_age_days)} for rep in SK_REPORTS}
     for rep in SK_REPORTS:   # an empty report while others have the games: the NHL's hiccup, not worth keeping for half an hour
-        if reps["summary"] and not reps[rep]:
+        if any(reps.values()) and not reps[rep]:
             reps[rep] = {r["playerId"]: r for r in API.range_report("skater", rep, start, end, max_age_days=0)}
     return (skater_rows(reps["summary"], reps["realtime"], reps["summaryshooting"], reps["timeonice"]),
             goalie_rows(API.range_report("goalie", "summary", start, end, max_age_days=max_age_days)))
@@ -542,11 +542,11 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
     if last_done >= start:
         sk, gk = range_stats(w["start"], str(last_done), max_age_days=0.25 if base["final"] else 0.02)
         span, whole = (w["start"], str(last_done)), (cache or {}).get("whole") or {}
-        if sk and not all_reports(sk, gk):
+        if not all_reports(sk, gk) and (sk or gk or whole.get("span") == span):   # (neither: no games yet this week)
             if whole.get("span") == span:   # what this run read earlier tonight, when every report was there
                 sk, gk = whole["v"]
             else:
-                base["gap"] = [k for k, there in (("hits, blocks and takeaways", any(h["hit"] for h in sk.values())), ("goalie numbers", bool(gk))) if not there]
+                base["gap"] = [k for k, there in (("skater numbers", bool(sk)), ("hits, blocks and takeaways", not sk or any(h["hit"] for h in sk.values())), ("goalie numbers", bool(gk))) if not there]
                 log(f"  ! Scoreboard: one of the NHL's reports for {span[0]}..{span[1]} came back empty: {', '.join(base['gap']) or 'ice time'} missing until it is there")
         elif sk and cache is not None:
             cache["whole"] = {"span": span, "v": (sk, gk)}
