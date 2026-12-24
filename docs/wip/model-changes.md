@@ -419,6 +419,29 @@ Nights with a jump of more than 25%, December 13 to 24: 24 before, 7 now.
 To leave it out: `return null;` as the first line of `E.nextShare` in `assets/js/engine.js`, then `bash tools/rescore_staging.sh`. Every value and every season odd is then the
 one from before the change (compared on December 24), the Rules page says the old rule, and `check_trade.js` tests it. Script: `tools/research/next_share.py`. Notes: `docs/BUILD_NOTES.md`, "Later seasons: one missed game is one missed game".
 
+## 14. Every try counts for shots, not only the ones on goal
+
+**In plain words.** Whether a shot gets blocked, misses or reaches the goalie is partly luck. How often he shoots isn't. So a skater's shots are now projected from both: half from his shots so far,
+half from all his tries so far times his share on net (his own this season, pulled toward the one for his position with 200 tries). The preseason number counts as before.
+
+| Squared error of the shots that followed, against shots alone | Skaters | Half and half (now) | Tries only |
+|---|---|---|---|
+| This season, the site's own projection of October 26, games since | 577 | 0.959 (0.942 to 0.975) | 0.948 (0.917 to 0.982) |
+| ... of November 9 | 569 | 0.970 (0.955 to 0.986) | 0.963 (0.934 to 0.994) |
+| ... of November 23 | 548 | 0.985 (0.973 to 0.997) | 0.984 (0.961 to 1.008) |
+| Four whole seasons (2022-23 to 2025-26), games to December 21 against the rest | 2,525 | 0.964 (0.956 to 0.971), 4 of 4 | 0.951 (0.937 to 0.964), 4 of 4 |
+
+The past seasons alone would go further (tries only, the preseason number for 8 games: 0.939), but there a plain projection stands in for Fantrax's; on this season's real one that is no surer than
+before (0.966, 0.981, 0.997, the last two ranges across 1). Half and half is better everywhere and never far off.
+
+**Our matchups:** 1,092 pairings of the locked lineups, matchup log loss 0.5243 → 0.5241 (-0.0007 to +0.0004), shots category 0.5538 → 0.5492 (-0.0106 to +0.0011). So: no harm, and a little better where it should be.
+
+**Who it moves** (December 24, on top of the seven above it): 0.05 points of dynasty value on average, three of 622 owned players by more than 1, all three because the next contract is a close call:
+Faber 9.5 → 6.9, Martone 19.6 → 18.4, Simashev 6.2 → 4.9. Shots a game: half of the skaters by less than 0.03, 19 of 20 by less than 0.08; Ovechkin 1.97 → 2.06, Faber 2.22 → 2.12.
+
+**Not checked by the second tester**, who had finished. To leave it out: `ROS_SOG_ATT = None` in `tools/build_data.py`. On a night the NHL's list comes without the tries it leaves itself out, and the build report says so.
+Scripts: `tools/research/shot_attempts.py --past`, `tools/research/pairs_check.py`. Notes: `docs/BUILD_NOTES.md`, "All shot attempts in the shots projection".
+
 ## All seven together
 
 The live site's build and formulas against this branch's, both from the night of December 24 (rebuilt here, the live one gives the published values to the last digit). 622 owned players: 0.58 on

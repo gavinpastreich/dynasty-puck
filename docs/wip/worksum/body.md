@@ -30,7 +30,7 @@ auction room's from 12 to 7. Old links still work. [This list](https://github.co
 **To say yes:** *"Follow docs/GO_LIVE.md. Yes, put the new site live."* After Friday the next good day is Wednesday, December 30. [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
 what your managers will notice and has the message for the chat. One step takes it back.
 
-**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.
+**4. Eight model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.
 
 **5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). Three fixes came with it: the Weekly Calendar goes by the lineup that locked, cap space is right the hour a player
 moves on or off IR, and a win chance no longer reads 100% while games are left.
@@ -84,7 +84,7 @@ All of it is on staging and tested. Pick your team first, then go in this order;
 | 3 | [Trade Machine](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade) and [Trade Finder](https://gavinpastreich.github.io/dynasty-puck/staging/#/finder) | Type in a trade you know well. Do the values, the cap and the counteroffers look sensible? |
 | 4 | [Weekly Matchup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup) and [Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try) | This week and next against what you see in Fantrax. |
 | 5 | [Contracts & Cap](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap) and [Make room](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap?view=room) | Your cap, your contracts, and what it says you could clear. |
-| 6 | [The seven model changes](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) | Do the players who move go the way you'd expect? |
+| 6 | [The eight model changes](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) | Do the players who move go the way you'd expect? |
 | 7 | [The rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules) | The dozen cards every manager will read: are they the league's rules? |
 | 8 | [Auction room](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1), practice | Run one against the computer: bids, clocks, contract calls, results. |
 

@@ -580,7 +580,7 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Make room, Call him up or keep him down, Your picks, The league's year (30.4) | On staging, tested; pages of the site, no new menu lines | A look from the owner | Yes, with the menu |
 | Auction room | On staging, tested by scripts and by a tester who had only the PDF; the last review (December 24) found nothing that should stop a test night | A test night with people, a host by March, the 23 questions | Practice room and test nights now; the real one waits for summer |
-| **The seven model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | **The owner said yes to all seven on December 24.** Since that evening staging shows all seven (GitHub works them out each night) | Yes, with the rest, never on a lock day |
+| **The eight model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | **The owner said yes to the first seven on December 24, and to adding what the advanced stats give (the eighth).** Since that evening staging shows them (GitHub works them out each night) | Yes, with the rest, never on a lock day |
 
 Together the seven move 40 of 622 owned players by more than 2 points of dynasty value; playoff odds move most for Wags8210 (34% to 46%) and Kalamazoo Kangaroo (90% to 84%).
 
@@ -597,6 +597,7 @@ Together the seven move 40 of 622 owned players by more than 2 points of dynasty
 - Season simulation: let teams differ more from their projection. Retest when the regular season ends (it looked a bit better on one season).
 - The trade lens with more settings to choose from. Retest after the January 29 deadline.
 - Shot quality in the goals projection: test in early February, with eight weeks filed.
+- Goalie wins and his team's share of the shots: early February, `python tools/research/goalie_share.py`. It says itself whether it goes into the projection or stays out (`docs/BUILD_NOTES.md`, "His team's share of the shot attempts").
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).

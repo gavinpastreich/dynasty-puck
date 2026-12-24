@@ -1,6 +1,6 @@
 # The new site: what changed, and your yes
 
-*December 24: not live yet, on your word. The pages that are gone stay listed under "Where did it go?", and the seven model changes are a yes.*
+*December 24: not live yet, on your word. The pages that are gone stay listed under "Where did it go?", and the model changes are a yes.*
 
 **When you want it live**
 
@@ -9,7 +9,7 @@
 2. Read the first list below: what nobody will find any more.
 3. Tell Claude **"Follow docs/GO_LIVE.md. Yes, put the new site live."**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
 
-Seven changes to the player values and odds come with it (your yes of December 24), each tested first: [`MODEL_CHANGES.md`](MODEL_CHANGES.md) has them on two pages, and you can leave any of them out.
+Eight changes to the player values and odds come with it (your yes of December 24; the eighth is from your answer on the advanced stats), each tested first: [`MODEL_CHANGES.md`](MODEL_CHANGES.md) has them on two pages, and you can leave any of them out.
 **The preview shows four of them:** the other three come with the first nightly refresh after the switch, and move a few players a lot (Schaefer up, Martone down).
 
 The live site hasn't changed. The new one has 30 pages in the menu instead of 69, and three of them only show in their season (29 today: Mock Draft comes after our playoffs). **Every old link, favorite,

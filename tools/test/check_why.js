@@ -130,6 +130,8 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
   ok(dates(two) === first + ',2030-01-03' && /ice time.*; the preseason projection counts for less/.test(two[two.length - 1].note), 'two that go live on one night are one step');
   // every switch of the data build that waits on staging has one (availability of a week just begun: December 24)
   const av = at('2030-01-03', false), kv = {}; av.league.ros.avPart = true; const L3 = MB.dated(kv, av); ok(kv.avpart === '2030-01-03' && /how often a player plays/.test(L3[L3.length - 1].note), 'the night the availability change goes live is noted'); av.league.ros.avPart = false; ok(dates(MB.dated({}, av)) === first, 'left out (AV_PART = False), nothing is noted');
+  const sa = at('2030-01-03', false), ks = {}; sa.league.ros.sogAtt = [0.5, 200]; const L4 = MB.dated(ks, sa); ok(ks.sogatt === '2030-01-03' && /all of a skater's shot attempts/.test(L4[L4.length - 1].note), 'the night shot attempts go into the shots projection is noted');
+  sa.league.ros.sogAtt = null; ok(dates(MB.dated({}, sa)) === first && dates(MB.dated(ks, sa)) === first + ',2030-01-03', 'a night without them (left out, or the NHL gave none): nothing new is noted, and the date stays');
   ok(dates(MB.dated({ ice: '2030-01-03' }, Object.assign(both, { meta: { built: '2030-01-05T10:20' } }))) === first + ',2030-01-03,2030-01-05', 'a later one gets its own date');
   ok(MB.dated(known, null).every((b) => /^\d{4}-\d\d-\d\d$/.test(b.date) && b.note.length > 40), 'every one has a date and words for the page');
 }

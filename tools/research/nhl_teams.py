@@ -9,6 +9,10 @@ The two stats reports name teams only by full name, so they are joined to the st
     python tools/research/nhl_teams.py            fetch and publish
     python tools/research/nhl_teams.py --offline  publish from cached responses (tests)
 
+It also files each team's share of the shot attempts at 5 on 5 as it stood every morning (raw/<season>/teamshots/share.json,
+shares() below), for the test of goalie wins in goalie_share.py: how much a team shoots says a little about how often its
+goalie wins, but this season can't tell yet, so no projection reads it.
+
 Keeps the last good file when fewer than 32 teams come back from any source (a failed fetch never publishes a
 partial table).
 """
@@ -21,10 +25,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import nhl_api as API  # noqa: E402
+import scoreboard as SB  # noqa: E402
 
 CFG = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))
 SEASON = CFG["season"][:4] + str(int(CFG["season"][:4]) + 1)   # "2026-27" -> "20262027"
 OUT = os.path.join(ROOT, "data", "nhlteams.js")
+SHARES = os.path.join(ROOT, *CFG["rawFolder"].split("/"), "teamshots", "share.json")
 SOURCES = [
     {"name": "NHL standings (api-web.nhle.com)", "url": "https://api-web.nhle.com/v1/standings/now"},
     {"name": "NHL stats API team summary", "url": "https://api.nhle.com/stats/rest/en/team/summary"},
@@ -79,9 +85,54 @@ def build(today):
     return {"asOf": asof, "season": SEASON, "src": SOURCES, "t": dict(sorted(out.items()))}, None
 
 
+def game_shares(rows, last):
+    """{team: [games, average share of the 5-on-5 shot attempts in them]} over the games up to the day `last`, from the
+    per-game team rows (a row names its opponent, so a game's two rows name each other)"""
+    by, out = {}, {}
+    for r in rows:
+        if r["gameDate"][:10] <= last:
+            by.setdefault(r["gameId"], []).append(r)
+    for two in by.values():
+        if len(two) == 2 and all(r.get("satPct") is not None and r.get("opponentTeamAbbrev") for r in two):
+            for me, them in (two, two[::-1]):
+                t = out.setdefault(them["opponentTeamAbbrev"], [0, 0.0])
+                t[0] += 1
+                t[1] += me["satPct"]
+    return {t: [n, round(s / n, 4)] for t, (n, s) in out.items()}
+
+
+def shares(rows, last, path=SHARES):
+    """Adds every game day up to `last` that isn't on file: {"teams": [...], "days": {day: {"gp": [...], "sat": [...]}}}, in the
+    teams' order. A day on file stays as it was filed. Returns the days added."""
+    doc = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {
+        "what": "Each NHL team's average share of the shot attempts at 5 on 5 (SAT%) in its games through that day", "src": "NHL stats API, team realtime report", "teams": [], "days": {}}
+    new = [d for d in sorted({r["gameDate"][:10] for r in rows}) if d <= last and d not in doc["days"]]
+    for d in new:
+        now = game_shares(rows, d)
+        doc["teams"] += sorted(set(now) - set(doc["teams"]))
+        doc["days"][d] = {"gp": [now.get(t, [0, None])[0] for t in doc["teams"]], "sat": [now.get(t, [0, None])[1] for t in doc["teams"]]}
+    if new:
+        doc["days"] = dict(sorted(doc["days"].items()))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        body = ",\n".join(json.dumps(d) + ":" + json.dumps(v, separators=(",", ":")) for d, v in doc["days"].items())   # (a line a day)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("{" + "".join(json.dumps(k) + ":" + json.dumps(doc[k], separators=(",", ":")) + ",\n" for k in ("what", "src", "teams")) + '"days":{\n' + body + "\n}}\n")
+    return new
+
+
+def file_shares():
+    try:
+        last = (SB.game_day(SB.now_utc()) - dt.timedelta(days=1)).isoformat()   # tonight's games aren't over
+        new = shares(API.team_games(int(SEASON), "realtime"), last)
+        print(f"Shot shares: {len(new)} days filed" + (f" (to {new[-1]})" if new else ""))
+    except Exception as e:   # the standings go on without it; the next night files the day
+        print(f"  ! shot shares not filed: {e}")
+
+
 def main():
     if "--offline" in sys.argv:
         API.OFFLINE = True
+    file_shares()
     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
     doc, why = build(today)
     if not doc:

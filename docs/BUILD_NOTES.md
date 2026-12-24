@@ -5443,7 +5443,7 @@ that a slice at a time (`DP.getSim`); the ones that read `E.contention()`, `E.pi
 **A false alarm in `auction_monkey_check.js`** (2026-12-24): "another team's max in the stream", seed 9912, was that team's money left, which everybody may see: $106.95M less $12.1M paid and $7.56M led is $87.29M, by chance one of the
 amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5). The check does that sum itself now and leaves such a number out. A list of maxes by player outside a team's own part is noticed by its name too. `--plant=leak` and `--plant=shown` are still found.
 
-**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2) and `AV_PART = False` (6) in build_data.py,
+**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2), `AV_PART = False` (6) and, since the eighth, `ROS_SOG_ATT = None` (8) in build_data.py,
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
 The three in build_data.py were each built once on December 24 with the line changed: every build ran through and moved the players it should. With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
 
@@ -5515,3 +5515,33 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - The arithmetic is in `assets/js/paint.js` (no page in it), for the site and for `tools/schemes.js`.
 - Paper is white in every scheme; the four keep their meaning colors on it.
 - Tests: `check_schemes.js` (contrast, distances, one source), `settings_check.js`, and `DP_SCHEME=ice node tools/test/<any browser check>.js` runs that check in a scheme (`a11y_check.js --phone` was run in all 16).
+
+## All shot attempts in the shots projection (2026-12-24, staging)
+- `ROS_SOG_ATT = (0.5, 200)` (tools/build_data.py): the evidence for a skater's shots is half his shots so far, half all his attempts so far x his share on
+  net (his own, pulled toward his position's with 200 attempts). `None` turns it off. The attempts are `totalShotAttempts` of the NHL's realtime report,
+  which the build reads anyway (`att` in `skater_rows()`, tools/scoreboard.py); the NHL has none before 2022-23. `p.ytd` keeps his real shots.
+- **Fallback**: `on_net_share()` wants attempts for 95% of the skaters who shot, never fewer than their shots, and a believable share on net. Else the night's
+  projection is the one from shots alone, to the byte, the build log says "Shot attempts not used tonight (...)", and `league.ros.sogAtt` is null, so the Rules page
+  and the player pages don't claim it.
+- Test: `tools/research/shot_attempts.py [--past]`. Matchups: `asof_weeks.py --cfg '{"att":null}'` against `asof_weeks.py`, then `pairs_check.py --cats`:
+  1,092 pairings, matchup log loss 0.5243 -> 0.5241 (-0.0007 to +0.0004), shots category 0.5538 -> 0.5492 (-0.0106 to +0.0011).
+- `asof.py` needs the attempts of every past day: the game logs keep them as the last column of a skater's row. Days filed before get them from one report each, 8 days
+  a night (`patch_att()` in game_log.py), so the backtests above say "shots alone" for about ten nights after this goes live.
+- Goals: the same idea gave 0.988-0.994 over past seasons and nothing this season (1.000-1.003), so goals keep his shots.
+
+## How his line is doing (2026-12-24, staging)
+- `tools/research/mp_lines.py` (nightly, after moneypuck.py, same rules: the listed season file `lines.csv` only, at most every 12 hours, the last good file stays) -> data/mplines.js
+  (`DP.mpl`, 14 KB): lines and pairs with 100+ minutes at 5 on 5, most minutes first, by NHL ids; the page puts our names to them. Credit "Data: MoneyPuck.com".
+- Shown in "Advanced" at the end of a player's numbers (`DP.advBox`, `DP.fillAdv` in pages-shots.js): a closed line of its own, on a phone the last part of the closed card "More numbers".
+  Nothing is loaded before somebody opens it. The expected goals and NHL EDGE lines stay where they were.
+- Why it says "little about what comes next": 543 forward lines with 100+ minutes in two seasons in a row (MoneyPuck, 2008-2025): the quarter that scored most went from 4.32 goals an hour to 3.20,
+  all of them scored 2.94. Next season's goals correlate .31 with this season's goals and .30 with the expected ones (pairs .27 and .33). No projection reads it.
+
+## His team's share of the shot attempts, for goalie wins: waiting for February (2026-12-24, staging)
+- `nhl_teams.py` files every team's average share of the shot attempts at 5 on 5 as it stood each morning: `raw/<season>/teamshots/share.json`, a line a day, filled in from the first game day on. A day on file
+  isn't touched again. The build has fetched the same per-game report just before, so it costs no request.
+- Test: `python tools/research/goalie_share.py` (stored files only), `--past` for the nine seasons. Past: wins 0.967 (0.939-0.995) in the season left out, better in 6 of 9, +0.84 wins a game for each 1.00 of
+  share (a team at 55% instead of 50%: 0.04 a game); goals against 0.985 (0.966-1.004). This season to December 22: wins 0.994 (0.927-1.065), goals against 0.976 (0.932-1.015).
+- **The rule for putting it in** stands at the top of that script, set with the games to December 22 seen and the rest not. Then: `season_to_date()` in the build (`w_r`), `goalie_rates()` in asof.py, a key in model_breaks.js, and pairs_check.py.
+- A goalie's "Advanced" line shows his team's share and its place, and that his projection leaves it out.
+- Tests of all three advanced stats: `check_advanced.py`, `advanced_check.js` (Playwright).
