@@ -252,7 +252,8 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
-Do streaks carry on? (`streak_test()`, nightly, shown on Hot & Cold.) Every skater game after his first 10, grouped by
+Do streaks carry on? (`streak_test()`, nightly; one sentence at the top of Hot & Cold, `streakLine()` in pages-form.js, the
+table of it went on 2026-12-24.) Every skater game after his first 10, grouped by
 the point streak he brought in, against his preseason projection (P(1+ point) = 1 - exp(-projected points per game))
 and his season rate so far. Through Dec 10 (10,939 games):
 
@@ -1517,7 +1518,6 @@ Prospect Radar (2026-11-10):
 **Partly replaced on 2026-12-23: see "Fewer pages".** Draft Race is a card on Draft Picks now.
 
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
-  - Ahead of the curve: `DP.devLeaders()` (pages-devcurve.js), second table on Breakout Watch (`#bo-dev`).
   - Draft Race (pages-draftrace.js): `DP.draftRaceData(sim)` (rows by expected slot from the base sim's `r.slot`,
     `holders` = every 2027 pick valued for its current owner), `DP.slotPickValue(slotOdds, round)` (= E.pickValue for
     2027 picks), `DP.winCost(t, n)` (next matchup forced as a win and as a loss, seed 9091, 1,000 seasons each).
@@ -1888,7 +1888,7 @@ Market Check is put away).**
   - Historical comps: `write_comps(players, sk, bios, gk)` (build) -> data/comps.js (lazy, `DP.loadComps`):
     {base, seasons, n, names: {nhlId: name}, by: {playerId: {age, pts, gp, c: [[nhl, season, age, pts/gp,
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
-    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages after "Plays like". Goalies
+    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
     Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
     `comps` (History says).
@@ -2465,7 +2465,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
     files, plus the week in progress from `DP.league.score`).
   - `DP.closeCalls(w)` / `DP.closeTxt` in pages-weekly.js: decided categories ranked by margin / that week's league SD
     (ties and goalie-minimum forfeits excluded). Used by The Weekly (top 3) and the Record Book (top 8, two per cat).
-  - Player page "Plays like": `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
+  - Similar players (Compare's "Like ..." buttons; the player page's own list went on 2026-12-24): `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
     G regulars with 20+ projected GP, Euclidean distance; cached per engine version).
   - Record Book MVP race: `DP.mvpRace(weeks, details)` (category units = a starter's weekly number / that week's SD of
     the 14 team totals; goalies W, SHO and 2 x goals saved above the week's league SV%). Team Hub week chips carry a
