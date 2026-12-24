@@ -338,6 +338,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await go(five.q); const col = await page.$$eval('#tr-cols > .tradecol', (l) => l.map((x) => [x.querySelector('h3').innerText.replace(/\s+/g, ' '), x.querySelectorAll('.pl').length]));
   ok(col.length === 5 && five.T.every((t) => col.some((c) => c[0].includes(t) && c[1] === 1)) && !(await wide()), 'a link with five teams shows what each of the five sends', [five.T, col]);
 
+  // ---- 11. what counts as about the same value is the same from both sides: a deal one manager finds is there for the other one, too
+  await go('trade?view=finder'); const NR = await page.evaluate(() => { const V = DP.E.P.filter((p) => p.gm).map((p) => DP.E.dvWith(p)), R = V.map(DP.nearValue); let off = 0, both = 0; V.forEach((v, i) => V.forEach((w, j) => { const a = w >= R[i][0] - 1e-9 && w <= R[i][1] + 1e-9, b = v >= R[j][0] - 1e-9 && v <= R[j][1] + 1e-9; if (a) both++; if (a !== b) off++; })); return { off, share: both / V.length / V.length }; });
+  ok(!NR.off && NR.share > 0.05 && NR.share < 0.9, 'Trade Finder: about the same value, from both sides', NR);
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });

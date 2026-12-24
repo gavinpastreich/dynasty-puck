@@ -742,13 +742,17 @@
       '<b>Hard to get:</b> ' + say + '. Expect to pay ' + (pd ? 'about what they did, <b>' + U.fmt(pd.v, 1) + '</b> by today\'s trade values' : 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more than his trade value') + '.'].filter(Boolean).join(' ');
     return t ? '<p class="small f-came">' + t + '</p>' : '';
   }
+  // what counts as about the same trade value: within a quarter of the larger one, or 1.5. The same from both sides: a deal one manager finds under
+  // Trade away is there for the other under Acquire (30% one way and 20% the other until 2026-12-24)
+  function near(v) { return [Math.min(v - 1.5, 0.75 * v), Math.max(v + 1.5, v / 0.75)]; }
+  DP.nearValue = near;
   function give(box, x, me, L, punt) {
-    var E = DP.E, vx = E.dvWith(x, L), band = Math.max(1.5, 0.3 * Math.abs(vx));
+    var E = DP.E, vx = E.dvWith(x, L), nr = near(vx), like = function (v) { return v >= nr[0] && v <= nr[1]; };
     var loseX = E.useValue(me, [], [x], L, punt).total, useX = {};
     var useOf = function (t) { return useX[t] || (useX[t] = E.useValue(t, [x], [], L)); }, getX = function (t) { return useOf(t).total; };
     // player-for-player swaps within the value band
     var cands = E.P.filter(function (p) { return p.gm && p.gm !== me; }).map(function (p) { return { kind: 'player', p: p, t: p.gm, v: E.dvWith(p, L) }; })
-      .filter(function (c) { return Math.abs(c.v - vx) <= band; }), nOff = cands.length, nNew;
+      .filter(function (c) { return like(c.v); }), nOff = cands.length, nNew;
     cands = cands.filter(function (c) { return !DP.notes.off(c.p); }); nOff -= cands.length;
     // nobody who came to his team by trade days ago, or was yours before; and x doesn't go back to the team he came from (notes.js)
     var no = function (t) { return DP.sentBack(x, t); };
@@ -763,8 +767,8 @@
       if (t === me || no(t)) return;
       var pks = E.picksOf(t).filter(function (pk) { return !DP.sentBack(pk, me); }).map(function (pk) { return { pk: pk, v: E.pickValue(pk, L) }; }).filter(function (a) { return a.v > 0.05; }), opts = [];
       pks.forEach(function (a, i) {
-        if (Math.abs(a.v - vx) <= band) opts.push([a]);
-        for (var j = i + 1; j < pks.length; j++) if (Math.abs(a.v + pks[j].v - vx) <= band) opts.push([a, pks[j]]);
+        if (like(a.v)) opts.push([a]);
+        for (var j = i + 1; j < pks.length; j++) if (like(a.v + pks[j].v)) opts.push([a, pks[j]]);
       });
       var pu = function (l) { return E.sum(l.map(us.val)); };
       opts.sort(function (a, b) { return us.ok(pu(b)) - us.ok(pu(a)) || Math.abs(E.sum(a.map(function (z) { return z.v; })) - vx) - Math.abs(E.sum(b.map(function (z) { return z.v; })) - vx); }).slice(0, 2).forEach(function (list) {
@@ -801,7 +805,7 @@
     var byT = {}; cands.forEach(function (c) { (byT[c.t] = byT[c.t] || []).push(c); });
     var suit = vx > 0 ? DP.suitorsHtml(DP.suitors(x, me, { L: L, use: useOf, deals: byT }), x, me, { name: nameOf, link: linkOf }) : '';
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> by trade value. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(x) + DP.capMine(me, 1) + suit + (suit ? '<h2>Every return</h2>' : '') + '<p class="small muted">Returns within ±' + U.fmt(band, 1) + ' of that: a player, a player and a pick, or one or two picks' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + '. The best fit for <b>both</b> teams comes first.' + (cands.some(last) ? ' <b>Hard to get</b> stands after the others: young players their teams have for years, or paid a lot for.' : '') + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative trade value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + (nNew ? '<p>' + DP.leftNew([], nNew) + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> by trade value. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(x) + DP.capMine(me, 1) + suit + (suit ? '<h2>Every return</h2>' : '') + '<p class="small muted">Returns worth ' + U.fmt(Math.max(0, nr[0]), 1) + ' to ' + U.fmt(nr[1], 1) + ': a player, a player and a pick, or one or two picks' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + '. The best fit for <b>both</b> teams comes first.' + (cands.some(last) ? ' <b>Hard to get</b> stands after the others: young players their teams have for years, or paid a lot for.' : '') + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative trade value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + (nNew ? '<p>' + DP.leftNew([], nNew) + '</p>' : '') + '<div id="f-t"></div>';
     var top = cands.slice(0, 50), good = top.filter(function (c) { return !worse(c); }), all = !good.length || good.length === top.length;
     var draw = function () { ui.table(U.qs('#f-t', box), {
       rows: all ? top : good, sort: 'score', page: 25,
@@ -820,7 +824,7 @@
     draw();
   }
   function get(box, y, me, L, punt) {
-    var E = DP.E, vy = E.dvWith(y, L), band = 0.2 * Math.max(vy, 1), ph = C.phone();   // (a phone: what it does for both and the way in, without a swipe)
+    var E = DP.E, vy = E.dvWith(y, L), nr = near(vy), like = function (v) { return v >= nr[0] && v <= nr[1]; }, ph = C.phone();   // (a phone: what it does for both and the way in, without a swipe)
     var give = E.rosters[me].filter(function (p) { return !DP.notes.off(p); }), nOff = E.rosters[me].length - give.length, fresh = [];
     give = give.filter(function (p) { if (DP.justGot(p)) { if (E.dvWith(p, L) > 0.05) fresh.push(p); return false; } return !DP.sentBack(p, y.gm); });   // (notes.js: just came by trade, or came from that team)
     var assets = give.map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L) }; })
@@ -828,10 +832,10 @@
       .filter(function (a) { return a.v > 0.05; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 30);
     var pk = [];
     for (var i = 0; i < assets.length; i++) {
-      if (Math.abs(assets[i].v - vy) <= band) pk.push([assets[i]]);
+      if (like(assets[i].v)) pk.push([assets[i]]);
       for (var j = i + 1; j < assets.length; j++) {
         var s = assets[i].v + assets[j].v;
-        if (Math.abs(s - vy) <= band) pk.push([assets[i], assets[j]]);
+        if (like(s)) pk.push([assets[i], assets[j]]);
       }
     }
     pk = pk.filter(function (l) { return l.some(function (a) { return a.kind === 'pick'; }) || !DP.hurtOnly(l.map(function (a) { return a.p; }), [y]); });
@@ -846,7 +850,7 @@
     pk.forEach(function (x) { if (x.built && DP.noRefuse([x.v, vy], us.on ? [x.u, us.vl] : null, x.mine, x.list.filter(function (a) { return a.p; }).map(function (a) { return a.p; }))) x.built = null; x.grp = x.score <= 0 ? 2 : x.built ? 1 : 0; });
     pk = pk.sort(function (a, b) { return a.grp - b.grp || b.score - a.score; }).slice(0, 25);
     var allPk = pk.every(worse) || !pk.some(worse);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm, 1) + ') is worth <b>' + U.fmt(vy, 1) + '</b>. One or two of your pieces within ±20% of that' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + '. The best fit for <b>both</b> teams comes first.' + (pk.some(function (x) { return x.built; }) ? ' <b>Probably not a thing</b>: it takes a young player you have for years, or one you paid a lot for.' : '') + ' Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(y) + DP.capMine(me, 1) + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') + (fresh.length ? '<p>' + DP.leftNew(fresh) + '</p>' : '') +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm, 1) + ') is worth <b>' + U.fmt(vy, 1) + '</b>. One or two of your pieces worth ' + U.fmt(Math.max(0, nr[0]), 1) + ' to ' + U.fmt(nr[1], 1) + ' together' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + '. The best fit for <b>both</b> teams comes first.' + (pk.some(function (x) { return x.built; }) ? ' <b>Probably not a thing</b>: it takes a young player you have for years, or one you paid a lot for.' : '') + ' Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(y) + DP.capMine(me, 1) + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') + (fresh.length ? '<p>' + DP.leftNew(fresh) + '</p>' : '') +
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his trade value; the best rows show which side comes up short.</div>' : '') +
       (pk.length ? '<div class="tbl-wrap" id="f-get"><table class="t"><thead><tr><th>You give</th>' + (ph ? '' : '<th class="num">Trade value</th>') + '<th class="num">For you</th><th class="num">For them</th>' + (ph ? '' : '<th class="num">Good for both</th>') + '<th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + pk.map(function (x) {
