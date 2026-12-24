@@ -19,7 +19,7 @@ CARDS = {
             ("today", "What needs you today", "Lineup, injuries and deadlines, first on the Dashboard"),
             ("live", "Your week, live", "Every category, and your chance to win"),
             ("short", "A trade in short", "Who it helps, and why, before all the detail"),
-            ("look", "Make it yours", "Dark or light, text size, the order of your pages"),
+            ("money", "Make cap space", "The cheapest ways to free the money, in order"),
         ],
         "foot": "gavinpastreich.github.io/dynasty-puck"},
     "auction": {

@@ -159,7 +159,7 @@
   };
   DP.callsNote = function (t) {
     var X = DP.callsIn(t), n = X.list.length, me = DP.state.team, who = me && t !== me ? 'their' : 'your', did = n - X.left; if (!n) return '';
-    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + count(n, 'contract call') + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + count(n, 'contract call') : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
+    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + calls(n) + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + calls(n) : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
       ': ' + X.kept + '. With only the contracts signed today it is <b>' + fm(X.signed) + '</b>.';
   };
   DP.auctionTiles = function (t, M) {
@@ -218,6 +218,7 @@
 
   // ---------------------------------------------------------------- the next step
   function count(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function calls(n) { return n === 1 ? 'contract call' : count(n, 'contract call'); }   // "your contract call", "your 4 contract calls"
   // the calls due next summer (a player whose rights just end is no call: he can only be won back)
   function callsOf(P) { return P.rows.filter(function (r) { return r.ch && r.ch.y === 1 && r.ch.kind !== 'rebuy'; }); }
   function here(t, tab) { return U.hash('offseason', null, { tab: tab, team: t === DP.state.team ? '' : t }); }
@@ -228,8 +229,8 @@
     var MP = DP.myPlan, pl = MP ? MP.of(t) : null, n = pl ? pl.on.length : 0, my = MP ? MP.href(t) : '', rm = DP.roomNow ? DP.roomNow(t) : null, over = E.seasonOver();
     if (rm && rm.status === 'live') return ['The auction is on.', 'Go to the room', '#/auction-room'];
     if (rm && rm.status === 'done') return ['The auction is over.', 'How your plan went', my];
-    if (rm && rm.open && rm.left) return ['Make your ' + count(rm.left, 'contract call') + ' in the auction room' + (rm.by ? ' by ' + esc(rm.by) : '') + '.' + (Object.keys(plan).some(function (id) { return !plan[id].r; }) ? ' It suggests what you picked here.' : ''), 'Contract calls', '#/auction-calls'];
-    if (left && !(rm && !rm.open)) return [(left < L.length ? left + ' of your ' + count(L.length, 'contract call') + ' still to decide.' : 'Decide on your ' + count(L.length, 'contract call') + '.') + ' Each choice shows the cap space it leaves.' +
+    if (rm && rm.open && rm.left) return ['Make your ' + calls(rm.left) + ' in the auction room' + (rm.by ? ' by ' + esc(rm.by) : '') + '.' + (Object.keys(plan).some(function (id) { return !plan[id].r; }) ? ' It suggests what you picked here.' : ''), 'Contract calls', '#/auction-calls'];
+    if (left && !(rm && !rm.open)) return [(left < L.length ? left + ' of your ' + count(L.length, 'contract call') + ' still to decide.' : 'Decide on your ' + calls(L.length) + '.') + ' Each choice shows the cap space it leaves.' +
       (over ? ' You make them for real in the auction room, before it opens.' : E.tradesClosed() || !E.deadlineText() ? '' : ' It\'s a draft: trades are open until ' + E.deadlineText().replace(/,.*/, '') + '.'), left < L.length ? 'Go on' : 'Start', tab === 'plan' ? null : here(t)];
     if (!n) return ['Pick who to go after with ' + fm(Math.max(0, M.space)) + ' for ' + count(Math.max(0, M.open), 'open spot') + '.', 'See who fits', tab === 'auction' ? null : here(t, 'auction')];
     var sum = count(n, 'target') + ', ' + fm(pl.cost) + ' of your ' + fm(Math.max(0, pl.money)) + ' at your target price' + (n === 1 ? '' : 's');

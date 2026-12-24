@@ -531,7 +531,7 @@
     if (S.status === 'setup') return set.startAt ? 'Nominations open ' + new Date(set.startAt).toUTCString() : 'The auction hasn\'t started';
     if (S.status === 'done') return 'The auction is over';
     if (S.last) return LASTNO;
-    if (S.paused) return 'The commissioner has paused the auction';
+    if (S.paused) return S.paused.away ? 'Paused while you were away: press Go on' : 'The commissioner has paused the auction';
     if (S.lastAt && at >= S.lastAt.at) return LASTNO;   // (in the moment before the clock looks and calls them)
     if (!set.sleepBids && A.asleep(set, at)) return 'The room is closed overnight';
     if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + (set.maxLots === 1 ? 'one player' : set.maxLots + ' players') + ' up at a time): wait for ' + (set.maxLots === 1 ? 'him' : 'one') + ' to be sold';
@@ -1088,7 +1088,7 @@
   function open(S, at, isCm) {
     if (S.status === 'setup') return S.settings.startAt ? 'The auction opens ' + new Date(S.settings.startAt).toUTCString() : 'The auction hasn\'t started yet';
     if (S.status === 'done') return 'The auction is over';
-    if (S.paused) return 'The commissioner has paused the auction';
+    if (S.paused) return S.paused.away ? 'Paused while you were away: press Go on' : 'The commissioner has paused the auction';
     if (!isCm && !S.settings.sleepBids && A.asleep(S.settings, at)) return 'Bids are closed overnight: the room opens again at ' + hhmm(S.settings.sleep.to) + ' (' + S.settings.sleep.tz.replace(/^.*\//, '').replace(/_/g, ' ') + ' time)';
     return '';
   }

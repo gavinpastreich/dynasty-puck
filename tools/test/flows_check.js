@@ -334,6 +334,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   ok(await page.evaluate(() => !!document.querySelector('.tp-head') && document.querySelector('#rv-all').open === false), 'rivalries: two teams side by side, every pair in a closed card');
+  ok(await page.evaluate(() => { const a = document.querySelector('#tp-all'); return document.querySelector('#tp-since').textContent.includes(DP.sy(0)) && (!DP.E.history().nReg || /^If they had met in every week so far: .*not games they played/.test(a.textContent)); }), 'rivalries: says which season its meetings start with, and what all-play is');
   await page.click('#rv-all > summary'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('#rv-all').open)), 'rivalries: the all-play matrix, one tap away');
   await go('records', 3500);
@@ -513,7 +514,7 @@ if (PART) (async () => {
   await go('aging', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length >= 12 && document.querySelectorAll('.lz svg').length >= 2 && /goals peak at/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: findings, charts and heatmap');
   ok(await page.evaluate(() => document.querySelectorAll('td.adr').length === DP.E.teams.length * (DP.AGEDRIFT_MAP.length + 1)), 'aging curves: age drift for every team');
-  ok(await page.evaluate(() => !DP.comps || !document.querySelector('.lz .card.flush h2') || ![...document.querySelectorAll('.lz h2')].some((h) => /your veterans/.test(h.textContent)) || [...document.querySelectorAll('.lz th')].some((t) => /Comps fell/.test(t.innerText))), 'aging curves: comps column for your veterans');
+  ok(await page.evaluate(() => { const a = document.querySelector('.lz a[href*="at=tj-age"]'); return a ? a.getAttribute('href').indexOf('#/team/' + DP.state.team + '?') === 0 : !DP.state.team; }), 'aging curves: your veterans are one tap away, on the Team Hub');
   await page.click('[data-pos="D"]'); await page.waitForTimeout(2000);
   ok(await page.evaluate(() => /pos=D/.test(location.hash) && /Defensemen/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: defense');
   const gBefore = await page.evaluate(() => [...document.querySelectorAll('.olk tbody tr')].find((r) => /^Goals/.test(r.innerText)).innerText);

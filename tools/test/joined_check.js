@@ -1,5 +1,6 @@
 // Pages made of several (HUBS in assets/js/app.js, docs/BUILD_NOTES.md "One page, one row of buttons"):
 //   node tools/test/joined_check.js [part of a page's name, "schedule"]     about 2 s a button
+//   node tools/test/joined_check.js auction       the auction's section of the menu: before a device is in an auction, and after
 // Every button of every such page, at desk and phone size: it opens, the heading is the page's name in the menu, exactly
 // one button is on (its own), the page has no second row that says the same, the menu shows the page once and lit, the
 // window's title says which view, a star's name for it isn't cut off, and the page fits the screen. On a phone its name in the
@@ -23,8 +24,9 @@ async function arrow(page, name, row) {
   for (const phone of sizes) {
     const S = await K.open({ team: 'SPG', first: 'home', phone, browser }), { page, errs } = S; browser = S.browser;
     const L = (await page.evaluate(() => DP.JOINED.map((J) => ({ name: J.name, b: J.b.map((x) => [x[0], x[1]]), r: J.r, was: J.r.map((r) => [r, DP.PAGE_WAS[r] || '']) })))).filter((J) => J.name.toLowerCase().includes(only));
-    if (!phone) ok(L.length > 0, 'pages made of several: ' + L.map((J) => J.name + ' (' + J.b.length + ')').join(', '));
+    if (!phone && (!only || L.length || !'auction room'.includes(only))) ok(L.length > 0, 'pages made of several: ' + L.map((J) => J.name + ' (' + J.b.length + ')').join(', '));
     for (const J of L) {
+      if (/^auction-/.test(J.r[0])) await page.evaluate((r) => r.forEach((x) => { DP.MENU_WHEN[x] = () => true; }), J.r);   // (out of the menu until the device is in an auction: below)
       for (const [h, label] of J.b) {
         errs.length = 0; const stuck = await K.go(page, h, 25000);
         const r = await page.evaluate((J) => {
@@ -55,6 +57,18 @@ async function arrow(page, name, row) {
       if (two) { await K.go(page, J.b[0][0]); await page.focus(`#famtabs a[href="#/${two[0]}"]`); await page.keyboard.press('Enter'); await page.waitForTimeout(500); const a = await page.evaluate(() => document.activeElement.textContent); ok(a === two[1], `${J.name}: the keyboard stays on the button it pressed`, a);
         // opened from far down the other one (the search, a link in the text), it starts at its top
         await K.go(page, J.b[0][0]); await page.evaluate(() => scrollTo(0, 1e5)); await page.waitForTimeout(200); const y0 = await page.evaluate(() => scrollY); await K.go(page, two[0]); const y = await page.evaluate(() => scrollY); ok(y0 > 50 && y === 0, `${J.name}: another view opens at its top (from ${y0} px down)`, y); }
+    }
+    if ('auction room'.includes(only)) {   // the auction's section: before this device is in an auction only what has something to show; a practice brings the rest
+      const A = await K.open({ team: 'ROO', first: 'home', phone, browser }), P = A.page, menu = () => P.evaluate(() => { const b = document.querySelector('#nav [data-hub=auctionroom][aria-expanded=false]'); if (b) b.click(); return [...document.querySelectorAll('#nav .hubp a[href^="#/auction-"]')].map((a) => a.getAttribute('href').slice(10)).join(' '); });
+      const hub = () => P.evaluate(() => [...document.querySelectorAll('#nav .hubl')].map((a) => a.getAttribute('href')).filter((x) => /auction/.test(x)).join()), m0 = await menu();
+      ok(m0 === 'setup plan' && await hub() === '#/auction-setup', `${phone ? 'phone' : 'desk'}: before a sign-in the auction has the way in and My plan in the menu, and its own line opens the way in`, [m0, await hub()]);
+      const doors = []; for (const r of ['room', 'calls', 'market', 'teams', 'results', 'recap', 'log', 'rules', 'admin', 'board']) { await K.go(P, 'auction-' + r); const d = await P.evaluate(() => { const D = document.querySelector('#main .aur-door'), row = [...document.querySelectorAll('#famtabs .tabs1 a')].map((a) => a.textContent); return { door: !!D && !!D.querySelector('a[href="#/auction-setup"]') && !!D.querySelector('a[href="#/auction-setup?practice=1"]'), n: row.length, found: DP.jumpFind(DP.pageInfo(DP._navCur)[2]).some((x) => x.route === DP._navCur) }; }); if (!d.door || d.n !== 3 || !d.found) doors.push([r, d]); }
+      ok(!doors.length, '... a link to any other page still opens it, with the two ways in; its tab is there while it is open, and the search finds it', doors);
+      await K.go(P, 'auction-plan'); ok(!(await P.$('#main .aur-door')) && /cap space left/.test(await P.innerText('#main')), '... My plan works without one');
+      await K.go(P, 'auction-setup?practice=1'); await P.click('#aur-pf button.btn'); await P.waitForFunction(() => DP.AU && DP.AU.v, null, { timeout: 30000 }); await P.waitForTimeout(600); const m1 = await menu();
+      ok(m1 === 'room setup plan market teams results rules admin' && await hub() === '#/auction-room', '... a practice brings the rest, and the line opens the room', [m1, await hub()]);
+      await K.go(P, 'home'); await P.reload(); await P.waitForSelector('#main .page-head'); const m2 = await menu(); ok(m2 === m1, '... and it is there the next time', m2);
+      ok(!A.errs.length, '... without an error', A.errs); await A.ctx.close();
     }
     if (!phone && 'rules & methods settings & alerts'.includes(only)) {   // links that name a view open that one, not the page's first
       const L2 = []; for (const [at, sel, to] of [['home', '#main .foot a', 'rules?view=methods'], ['tour', '.fine a', 'rules?view=methods'], ['tour', 'a.tour-item', 'alerts'], ['rules?find=streak', '', '']]) {

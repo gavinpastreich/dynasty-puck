@@ -72,6 +72,7 @@
     if (r === 'team' && a.arg === DP.state.team) a.arg = null;   // your own Team Hub, by its long address
     var q = Object.assign({}, a.q), on = U.qs('[data-tview].on', m), T = DP.tset && DP.tset.now, came = addr(r, a.arg, q), n;
     delete q.tv; if (on) q.view = on.dataset.tview;
+    if (q.view && m && m._front === q.view && (DP.JOINED || []).some(function (J) { return J.b.some(function (b) { return b[0] === r; }); })) delete q.view;   // the page's first button, by the long address a link may have (rules?view=rules)
     n = Object.keys(q).filter(function (k) { return !drops(r, k) && (k !== 'view' || !on || !front(r, on)); }).length;
     var b = addr(r, a.arg, q), tv = T ? tables(m).map(T).filter(Boolean).join('~~') : '', plain = !a.arg && !n && !tv;
     return { r: r, q: q, arg: a.arg, base: plain ? r : b, h: plain ? r : tv ? addr(r, a.arg, Object.assign(q, { tv: tv })) : b, from: came, plain: plain, lost: Object.keys(a.q).some(function (k) { return k === 'w' && drops(r, k); }) };

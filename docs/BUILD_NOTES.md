@@ -1892,7 +1892,7 @@ Market Check is put away).**
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
     `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
-    Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
+    Also used by Breakout Watch (History column), the Team Hub's card on age (Comps fell) and the My Page widget
     `comps` (History says).
   - Market Check (pages-market.js, route `adp`): the build's `apply_adp()` reads Fantrax `getAdp?sport=NHL` (cached a day
     as tools/cache/fantrax_adp.json) through `FX.adp_map()` -> `p.adp` for ADP < `FX.ADP_MAX` (280; above that is
@@ -3238,7 +3238,9 @@ Somebody who changes nothing has nothing stored and sees the table as the page d
 - **The heading row** stays by CSS on a table that fits (`.tbl-wrap.fits`, over 860 px wide). Elsewhere the table sits in a
   scroll box of its own, so `DP.tset.heads()` lays one fixed copy (`.fhead`) under the site's header while a table passes it:
   out of the page's flow, hidden from screen readers, a press on it presses the real heading. The first column sticks at
-  every width (`.wide`: the table doesn't fit).
+  every width (`.wide`: the table doesn't fit). The copy's columns are sized from the cells that are shown: a column a phone
+  hides (`.fxc-ph`) took up a place of its own and moved every name after it over the wrong numbers ("Who to cheer for", until
+  December 24).
 - **Phones**: search and one Filters button on a line, the choices behind it, the ones in use as chips (`.tbl-tools.tf`).
 - **Back to where you were** (app.js, `keepPage`): the page you leave is kept as its own elements (the last five) and put back
   whole, so a page needn't remember anything itself: open cards, "show more", typed text, sideways scroll, the focused name.
@@ -3531,9 +3533,20 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 ## Auction: the menu follows the auction (2026-12-24)
-- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+- Until a device is in an auction (`in`: signed in, watching or practising) the menu has Practice & sign in and My plan only: every other page is a door then, Auction rules
+  too. After that Contract calls, Commissioner and Practice & sign in come and go (the rules: `DP.MENU_WHEN` in app.js). A section's own line in the menu opens the first page it
+  shows now (`hubFront`). What they go by is `aur_menu` on the device, written by
   `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
   A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
+
+## Auction: number boxes and the practice's own pause (2026-12-24)
+- **Number boxes** (`numB` in pages-auctionroom.js): on every `#/auction-` page and in its windows, the first tap in an `inputmode="decimal"` or
+  `type="number"` box selects what is in it, the next one places the cursor. A focus that comes from a redraw (`DP.keepFocus`) never selects: the
+  next digit would replace a half-typed number. New boxes get this by having one of the two attributes.
+- **Away in a practice auction** (`practiceAway`): `P.seen` is the last moment the page was in sight. Hidden for 4 s, or a gap of 15 s on opening and
+  30 s between two ticks (a computer that slept, not a slow phone), pauses it **as of `P.seen`** (`cm.pause` with that time, then `P.paused.away`), so no clock and no bot has moved. The
+  engine takes any time for an action and never sorts its log: always use the later of `P.seen` and the last log entry.
+- The practice's own numbers bring no warnings (`P.n0`, `cautHtml`), and no page of it names a file or a folder: `auction_practice_browser_check.js`.
 
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
@@ -4873,3 +4886,13 @@ Three cards that answer a question other pages only raised. None of them has a n
 - An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
 - The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
   PDF's number: `check_docs.js` compares the two lists.
+
+## Names after the joining: What's new, "Where did it go?" and first sentences (2026-12-24, staging)
+
+- What's new keeps its older entries as they were written. `DP.sayNow` (pages-tour.js) puts what a page is called today behind
+  the first mention of its old name, "Punt Planner (gone now)", from `WENT` and `DP.PAGE_WAS`, so a page renamed later needs its
+  old name in one of the two and nothing else. New entries say the names of the menu.
+- `DP.nameAt(link)`: what an address opens is called, button included ("Injuries & Lines: ice time"). Use it wherever a link's
+  words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
+- The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
+  button has its own, and on a phone only its first two lines show.
