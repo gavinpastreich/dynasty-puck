@@ -49,6 +49,15 @@ const VERSION = '2026-12-18';
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; };
 const flag = (k) => argv.indexOf(k) >= 0;
+// --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
+// room in another folder, and nobody would see why (2026-12-24)
+const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
+if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim()); process.exit(0); }
+argv.forEach((x, i) => {
+  const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
+  const bad = TAKES.includes(x) ? (i + 1 >= argv.length || /^--/.test(argv[i + 1]) ? x + ' needs a value after it' : '') : ALONE.includes(x) ? '' : /^--[a-z-]+=/.test(x) && TAKES.includes(x.split('=')[0]) ? 'write ' + x.replace('=', ' ') + ', without the "="' : 'there is no option ' + x;
+  if (bad) { console.error('Not started: ' + bad + '. All of them: node tools/auction-server/server.js --help'); process.exit(2); }
+});
 const PORT = +arg('--port', process.env.PORT || 8810);
 const HOST = arg('--host', process.env.AUCTION_HOST || '') || undefined;   // 127.0.0.1: only programs on this machine (a front or tunnel beside it) can connect
 const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
@@ -185,7 +194,7 @@ if (flag('--verify')) {
   const base = readJson(F_BASE, null), cur = readJson(F_STATE, null);
   if (!base || !cur) { console.log('Nothing to verify (no auction in ' + DIR + ')'); process.exit(0); }
   const lines = recLines(), R = replay(base, lines);
-  const txt = (x) => JSON.stringify(strip(x), (k, v) => (k === '_mx' ? undefined : v)), okSame = txt(R) === txt(cur),   // (_mx, who had a max on a player sold: a sale from before Dec 24, 2026 hasn't got it)
+  const txt = (x) => JSON.stringify(strip(x), (k, v) => (k === '_mx' || k === '_from' ? undefined : v)), okSame = txt(R) === txt(cur),   // (_mx, who had a max on a player sold, and _from, when a leader's max was set: not in a file from before Dec 24, 2026)
     bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
   process.exit(!okSame ? 1 : bad.length ? 2 : 0);   // (2: the record is right, and the sums have a remark: mostly a team over its cap or spots, which the commissioner can allow)
@@ -1050,7 +1059,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l._from; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }

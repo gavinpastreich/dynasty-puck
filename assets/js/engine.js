@@ -1913,9 +1913,18 @@
   // an MNR player in a Minors slot who has graduated, or does by the end of week wi: called up for it, he can't go back down
   E.upForGood = function (p, wi) { if (p.fs !== 'M' || p.ct !== 'MNR') return false; var g = E.graduation(p); return g.status === 'graduated' || (g.week !== null && g.week <= wi); };
   E.upFloor = function (team, wi, big, small) {
+    // (to IR as long as one of the team's IR slots is open; a starter coming back from IR leaves his)
     var cost = function (ids) {
-      var over = E.spots(team, ids).over;
-      if (over) E.rosters[team].forEach(function (p) { if (over && (p.fs === 'A' || p.fs === 'R') && ids.indexOf(p.id) < 0 && /IR|minors/.test(wayOff(p, wi))) over--; });
+      var over = E.spots(team, ids).over, open = E.RULES.irSlots || 3, hurt = 0;
+      if (over) {
+        E.rosters[team].forEach(function (p) {
+          if (ids.indexOf(p.id) >= 0) return;
+          if (p.fs === 'IR') open--;
+          else if ((p.fs === 'A' || p.fs === 'R') && wayOff(p) === 'minors') over--;
+          else if ((p.fs === 'A' || p.fs === 'R') && wayOff(p, wi) === 'IR') hurt++;
+        });
+        over = Math.max(0, over - Math.min(Math.max(0, open), hurt));
+      }
       return over + ids.filter(function (id) { var p = E.byId[id]; return p && p.fs === 'M' && E.upForGood(p, wi); }).length;
     };
     return Math.max(E.WASH, E.DROP_WORTH * (cost(big) - cost(small)));

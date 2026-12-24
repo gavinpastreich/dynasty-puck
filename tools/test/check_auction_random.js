@@ -268,7 +268,7 @@ function after(C, rec, pre, room0, bad) {
   // of two equal maxes the one set first leads
   if (S.status === 'live' && !S.paused && !S.wait && (st.sleepBids || !A.asleep(st, at))) S.lots.forEach((L) => S.teams.forEach((x) => {
     const m = S.maxes[x.t][L.pid], w = S.maxes[L.by][L.pid]; if (x.t === L.by || !m || m.a < L.bid || A.capFor(S, x.t, L.pid) < L.bid) return;
-    if (L.bid % st.unit === 0 && !(w && Math.min(w.a, A.capFor(S, L.by, L.pid)) > L.bid) && m.at < (w && w.a >= L.bid ? Math.min(w.at, L.leadAt) : L.leadAt)) bad('Team ' + x.t + '\'s earlier max is as high as Team ' + L.by + '\'s, which leads ' + L.id);
+    if (L.bid % st.unit === 0 && !(w && Math.min(w.a, A.capFor(S, L.by, L.pid)) > L.bid) && m.at < (w && w.a >= L.bid ? Math.min(w.at, L._from || L.leadAt) : L._from || L.leadAt)) bad('Team ' + x.t + '\'s earlier max is as high as Team ' + L.by + '\'s, which leads ' + L.id);
   }));
   // a max goes only as far as it must: never past what its team typed, or one step over the best anybody else bid
   const mine = S.log.filter((e) => e.s > pre.seq && e.l && !e.u), over = (b) => { const n = b + A.stepAt(st, b), u = st.unit || 1; return n % u ? n + u - n % u : n; };

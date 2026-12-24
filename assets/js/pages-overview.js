@@ -130,8 +130,8 @@
   // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)
   // the Dashboard's tile for a team that is out of it: where its two best picks of the next draft are expected, for its playoff odds of 0%
   DP.picksTile = function (t, po) {
-    var y = DP.E.Y0 + 1, L = DP.E.picksOf(t).filter(function (p) { return p.year === y; }).map(function (p) { return { o: DP.E.pickOverall(p), s: DP.pickAt(p) }; }).sort(function (a, b) { return a.o - b.o; }).slice(0, 2);
-    return !L.length ? '' : DP.statTile('Your ' + y + ' picks', L.map(function (x) { return x.s; }).join(', '), 'round and pick, as the season looks now · playoff odds ' + DP.poPct(po), '', '#/picks');
+    var y = DP.E.Y0 + 1, L = DP.E.picksOf(t).filter(function (p) { return p.year === y; }).map(function (p) { return { o: DP.E.pickOverall(p), s: DP.pickAt(p) }; }).sort(function (a, b) { return a.o - b.o; }), n = L.length - 2;
+    return !L.length ? '' : DP.statTile('Your ' + y + ' picks', L.slice(0, 2).map(function (x) { return x.s; }).join(', '), (n > 0 ? 'and ' + n + ' more · ' : '') + 'round and pick, as the season looks now · playoff odds ' + DP.poPct(po), '', '#/picks');
   };
   DP.picksSummary = function (t, full) {
     var worth = function (p) { return full ? ' <b>' + U.fmt(DP.E.pickValue(p), 1) + '</b>' : ''; }, mine, P = ((DP.league || {}).picks || []).filter(function (p) { return p.year > DP.E.Y0; });

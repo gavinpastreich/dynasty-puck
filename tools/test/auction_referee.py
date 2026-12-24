@@ -83,7 +83,7 @@ class Lot:
     def __init__(self, id, pid, nom, by, bid, ends):
         self.id, self.pid, self.nom, self.by, self.bid, self.ends = id, pid, nom, by, bid, ends
         self.back = []          # what to go back to when a bid is undone
-        self.since = 0          # when the leader's bid was made
+        self.since = 0          # when the leader's bid was made (by his max: when he set that)
         self.tok = nom          # whose nomination it took (None: nobody's)
         self.spent = False      # nobody's, and none to take back if his sale is reopened
 
@@ -114,22 +114,28 @@ class Referee:
 
     def load(self, b):
         """a base from the middle of an auction (after a backup was put back): its position is the start"""
+        # (the room keeps a plain bid among the maxes as well, with its amount and its moment: here it's a bid and no more)
+        plain = {(e['t'], e['p'], e['a'], e['at']) for e in b.get('log') or [] if e['k'] in ('open', 'bid', 'cm') and e.get('a') and e.get('p')}
+        chosen = lambda t, p, m: [m['a'], m['at']] if m and (t, p, m['a'], m['at']) not in plain else None
         for t, ms in b['maxes'].items():
             for p, m in ms.items():
-                self.maxes[(t, p)] = [m['a'], m['at']]
+                if chosen(t, p, m):
+                    self.maxes[(t, p)] = chosen(t, p, m)
+        for c in self.calls.values():
+            c['own'] = c['a'] if c.get('a') and c['a'] != dict(map(tuple, c['opts'])).get(c['pick']) else None           # (a salary the commissioner typed for him)
         for l in b['lots']:
             x = Lot(l['id'], l['pid'], l['nomBy'], l['by'], l['bid'], l['ends'])
-            x.tok, x.since = l['nomBy'] if not l.get('noTok') else None, l.get('leadAt', 0)
+            x.tok, x.since, x.spent = l['nomBy'] if not l.get('noTok') else None, l.get('_from') or l.get('leadAt', 0), bool(l.get('noTok'))
             for u in l.get('_u') or []:
                 pre, post = u['pre'], u.get('post') or {}
-                had = {(t, l['pid']): (pre[t], post.get(t)) for t in pre if pre[t] != post.get(t)}
-                pair = lambda m: m and [m['a'], m['at']]
-                x.back.append({'g': 'before %d' % u['g'], 'bid': u['bid'], 'by': u['by'], 'ends': u['ends'], 'since': u.get('leadAt', 0),
-                               'maxes': {k: pair(a) for k, (a, _) in had.items()}, 'set': {k: pair(b) for k, (_, b) in had.items()}})
+                had = {(t, l['pid']): (chosen(t, l['pid'], pre[t]), chosen(t, l['pid'], post.get(t))) for t in pre if pre[t] != post.get(t)}
+                x.back.append({'g': 'before %d' % u['g'], 'bid': u['bid'], 'by': u['by'], 'ends': u['ends'], 'since': u.get('_from') or u.get('leadAt', 0),
+                               'maxes': {k: a for k, (a, _) in had.items()}, 'set': {k: b for k, (_, b) in had.items()}})
             self.lots.append(x)
         for d in b['done']:
             self.sales.append({'id': d['id'], 'pid': d['pid'], 'by': d['by'], 'bid': d['bid'], 'pay': d['pay'], 'term': d['term'],
-                               'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy'), 'to': d.get('to')})
+                               'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy'), 'to': d.get('to'),
+                               'owed': d.get('owe'), 'spent': bool(d.get('cm') or d.get('noTok'))})        # (spent: entered by hand, or put up without a nomination)
         for x in b.get('trades') or []:
             one, two = x['t']
             sale = lambda p: ([None] + [(s['id'], s['at']) for s in self.sales if s['pid'] == p and s['at'] <= x['at']])[-1]
@@ -137,9 +143,7 @@ class Referee:
                                 'moves': [(m['p'], t, to, sale(m['p']) if m.get('w') else None) for t, to, ms in ((one, two, x['mv'][0]), (two, one, x['mv'][1])) for m in ms]})
         if b.get('lastAt'):
             self.closes = {'at': b['lastAt']['at'], 'end': b['lastAt']['end']}
-        if b['status'] == 'setup':
-            return
-        self.queues = json.loads(json.dumps(b.get('nq') or {}))
+        self.queues = json.loads(json.dumps(b.get('nq') or {}))      # (these can be there before the opening too)
         self.last = b.get('lastT')        # the last team that had a turn
         if b.get('last'):
             self.closing = {'end': b['last']['end'], 'on': self.last if b['last'].get('t') else None}
@@ -325,9 +329,7 @@ class Referee:
                 price, who = min(mine, self.next(r)) if mine > r else mine, l.by
             if (price, who) == (l.bid, l.by):
                 return moved
-            if who != l.by:
-                l.since = now
-            l.bid, l.by, moved = price, who, True
+            l.bid, l.by, l.since, moved = price, who, self.maxes[(who, l.pid)][1], True         # (only a max gets anybody here)
             if who != t:
                 # the challenger is beaten: nobody else can go higher than he did
                 return moved
@@ -988,7 +990,10 @@ class Referee:
         if a.get('how') == 'reopen':
             if self.status != 'live':
                 raise No('not running')
-            l = s.get('lot') or Lot(s['id'], s['pid'], None, s['by'], s['bid'], 0)
+            l = s.get('lot')
+            if not l:           # (sold before the file the referee starts from)
+                l = Lot(s['id'], s['pid'], s.get('nom'), s['by'], s['bid'], 0)
+                l.tok, l.spent = None, s.get('spent', False)
             l.id, l.by, l.bid, l.back = s['id'], s['by'], s['bid'], []        # (OPEN: the bids before the sale can't be undone any more)
             rooms, k = self.rooms(l.by), self.sales.index(s)
             self.sales.remove(s)
@@ -1583,6 +1588,7 @@ def referee_folder(d):
             if last.get(l.id) != (l.bid, l.by):
                 last[l.id] = mine[(l.id, at)] = (l.bid, l.by)
     last = {l.id: (l.bid, l.by) for l in R.lots}
+    first = dict(last)          # (a base from the middle of an auction: where its players stood)
     for i, r in enumerate(recs):
         while refused and refused[0]['at'] < r['at']:       # a move the room refused must be one the rules refuse
             q, keep = refused.pop(0), R.keep()
@@ -1609,7 +1615,7 @@ def referee_folder(d):
     lots = {e['l']: e['p'] for e in S['log'] if e.get('l') and e.get('p')}
     for k in sorted(set(room) | set(mine), key=lambda k: (k[1], k[0])):
         a, b = mine.get(k), room.get(k)
-        if a is None and b == next((mine[j] for j in sorted((j for j in mine if j[0] == k[0] and j[1] < k[1]), key=lambda j: -j[1])), None):
+        if a is None and b == next((mine[j] for j in sorted((j for j in mine if j[0] == k[0] and j[1] < k[1]), key=lambda j: -j[1])), first.get(k[0])):
             continue            # (said again with nothing changed: an undo and the same max bidding again)
         if a != b:
             out.append('%s, %s: referee %s, the room\'s history %s' % (say.when(k[1]), say.who(lots.get(k[0])), a and '%s by %s' % (say.m(a[0]), say.team.get(a[1], a[1])), b and '%s by %s' % (say.m(b[0]), say.team.get(b[1], b[1]))))

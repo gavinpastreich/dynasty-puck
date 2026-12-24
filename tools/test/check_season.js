@@ -5,9 +5,10 @@ const fs = require('fs'), path = require('path');
 const load = require('./load.js');
 const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+global.addEventListener = global.addEventListener || (() => {});   // (notes.js listens for changes in another tab)
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/notes.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-makeroom.js', 'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/league-notes.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
@@ -224,12 +225,10 @@ if (lw !== null) E.teams.forEach((t) => {
 // what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
 // has to be dropped for them or can't go back to the minors after it. Players who can go to IR or down to the minors make room
 // without a drop. big, small = starters (ids)
-// slots: count the IR slots too, as the pages do (DP.roomMoves); the engine's floor for a call-up (E.upFloor) takes it that there is one for everybody
-const dropsFor = (t, wi, l, slots) => {
-  if (slots) { const off = E.rosters[t].filter((p) => (p.fs === 'A' || p.fs === 'R') && !l.includes(p.id)), kid = off.filter((p) => p.ct === 'MNR' && E.graduation(p).status !== 'graduated'), hurt = off.filter((p) => !kid.includes(p) && E.injuredOut(p, wi)), n = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), open = Math.max(0, (E.RULES.irSlots || 3) - E.rosters[t].filter((p) => p.fs === 'IR' && !l.includes(p.id)).length);
-    return Math.max(0, n.length + l.filter((id) => !n.some((p) => p.id === id)).length - E.rosterLimit() - kid.length - Math.min(open, hurt.length)); }
-  const on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R');
-  return Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
+// One of them goes to IR only while the team has an IR slot open: one more for each player l brings back from IR (as DP.roomMoves has it)
+const dropsFor = (t, wi, l) => {
+  const off = E.rosters[t].filter((p) => (p.fs === 'A' || p.fs === 'R') && !l.includes(p.id)), kid = off.filter((p) => p.ct === 'MNR' && E.graduation(p).status !== 'graduated'), hurt = off.filter((p) => !kid.includes(p) && E.injuredOut(p, wi)), n = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), open = Math.max(0, (E.RULES.irSlots || 3) - E.rosters[t].filter((p) => p.fs === 'IR' && !l.includes(p.id)).length);
+  return Math.max(0, n.length + l.filter((id) => !n.some((p) => p.id === id)).length - E.rosterLimit() - kid.length - Math.min(open, hurt.length));
 };
 const forGood = (t, wi, l) => E.rosters[t].filter((p) => { const g = E.graduation(p); return p.fs === 'M' && p.ct === 'MNR' && l.includes(p.id) && (p.cgp >= p.gradThr || (g.week !== null && g.week <= wi)); }).length;
 const upFloor = (t, wi, big, small) => Math.max(0.05, 0.1 * (dropsFor(t, wi, big) + forGood(t, wi, big) - dropsFor(t, wi, small) - forGood(t, wi, small)));
@@ -270,6 +269,10 @@ if (lw !== null) { // one floor for every page: the numbers behind it, on made-u
       const f = [E.upFloor(t, lw, st, st), E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0]))]; all[20].inj = ['OUT', '', 'Season', '', false]; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));
       const g = E.byId[up[0]]; g.ct = 'MNR'; g.cgp = g.gradThr; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));   // he has graduated: up for good
       ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10,0.10,0.20', 'call-ups: a wash is the least, a tenth of a category for each player dropped or up for good, nothing more for a move to IR (' + f.join() + ')');
+      // the same call-up with the IR slots taken by others: the injured one has nowhere to go. Two of them called up instead, one leaving IR for it: his slot takes the injured one
+      g.cgp = 0; const ir = ros.filter((p) => p.fs === 'M' && up.indexOf(p.id) < 0).slice(0, DP.irSlots() - 1), h = E.byId[up[1]], full = [E.upFloor(t, lw, st.concat(up[0]), st)]; h.fs = 'IR'; full.push(E.upFloor(t, lw, st.concat(up[0]), st));
+      ir.forEach((p) => { p.fs = 'IR'; }); full.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0])));
+      ok(ir.length === DP.irSlots() - 1 && full.map((x) => x.toFixed(2)).join() === '0.05,0.05,0.10,0.10,0.05', 'call-ups: with the IR slots taken an injured player on the bench makes no room, unless one of them comes back (' + full.join() + ')');
     }
   } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct, p.cgp] = was[i]; }); }
 }
@@ -398,7 +401,7 @@ const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs
   const A = X.best(r), W = { ups: nUp(A) }, inn = (x) => { const l = pkIds(x); return l.includes(r.p.id) ? l : l.concat(r.p.id); };
   ok(near(r.gain, val(A) - base, 1e-9) && r.starts === pkIds(A).includes(r.p.id) && (r.starts ? r.gain > 0 : key(A) === key(X.A0)), `${m || t}: ${r.p.n}: ${r.starts ? 'starts and adds' : 'would not start, so nothing changes'} (${r.gain}, ${val(A) - base})`);
   // how many have to be dropped for him alone, and what he is worth with 0.1 for each of them off
-  const go = Math.max(0, dropsFor(t, wk, inn(A), true) - dropsFor(t, wk, pkIds(X.A0), true)); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
+  const go = Math.max(0, dropsFor(t, wk, inn(A)) - dropsFor(t, wk, pkIds(X.A0))); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
   // the other way, when there is one: what it adds, its spots and its cap; without the call-ups nobody is called up and fewer have to go
   ok(r.small ? !W.ups : !!r.alt === W.ups > 0, `${m || t}: ${r.p.n}: the other way is shown when the lineup calls somebody up`);
   if (r.alt) { pkAlt++; const v = pkRoom(t, r, r.alt.A), few = r.small ? r : r.alt, more = r.small ? r.alt : r, floor = upFloor(t, wk, inn(r.small ? r.alt.A : A), inn(r.small ? A : r.alt.A));
@@ -440,8 +443,12 @@ if (lw !== null) E.teams.forEach((t) => {
     ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && h.indexOf(U.esc(x.p.n)) < h.indexOf('dropping him frees')), `${t}: the IR card says who can go to the minors before who to drop`);
     ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
 }
+{ // the Dashboard's tile with the picks of a team that is out of it: the two best, and how many more it has (two of three stood there as if they were all)
+  E.teams.forEach((t) => { const m = E.picksOf(t).filter((p) => p.year === E.Y0 + 1), h = DP.picksTile(t, 0).replace(/<[^>]+>/g, ' '), said = +((/and (\d+) more/.exec(h) || [])[1] || 0), shown = (h.match(/\b\d\.\d\d\b/g) || []).length;
+    ok(m.length ? shown === Math.min(2, m.length) && said === Math.max(0, m.length - 2) : !h, `${t}: picks tile, ${shown} shown and ${said} more of ${m.length}`); });
+}
 { // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
-  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= DP\.DEAL_MIN/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
+  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= (DP\.DEAL_MIN|\(ends\(x\) \|\| !young\(x\.p\) \? DP\.DEAL_MIN : 1\))/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
 }
 { // the dashboard names a pickup only when he is worth his spot, and a player in an IR slot isn't "called up"
   const o = fs.readFileSync(path.join(ROOT, 'assets/js/pages-overview.js'), 'utf8'), nm = (p) => p.n, m = { n: 'Ann', fs: 'M' }, i = { n: 'Bo', fs: 'IR' }, j = { n: 'Cy', fs: 'IR' };
@@ -2309,6 +2316,8 @@ if (!DP.liveRound()) {
         const d = M.deal(t, x.p); if (!d) return; nDeal++; x.d0 = d;
         ok(d.to !== t && DP.tradeCap(d.to, [x.p], []).ok && d.theirs >= DP.DEAL_MIN - 1e-9 && !(U.ageNow(x.p) < 23), `${where}: ${d.to} has the room for ${x.p.n} and gains from him`);
         ok(d.get.every((k) => k.owner === d.to), `${where}: ${d.to} owns the picks named`);
+        // the team he just came from is no team to trade him to: with a trade on file from there, another one is named, or none
+        const T0 = DP.league.trades; DP.league.trades = [{ date: U.today(), teams: [d.to, t], moves: [{ from: d.to, to: t, kind: 'player', id: x.p.id }] }].concat(T0); const d2 = M.deal(t, x.p); DP.league.trades = T0; ok((!d2 || d2.to !== d.to) && !DP.justGot(x.p) === !(DP.cameBy(x.p) && Date.parse(U.today()) - Date.parse(DP.cameBy(x.p).d) < 21 * 864e5), `${where}: ${x.p.n} does not go back where he came from`);
         const u = E.tradeUse([{ from: t, to: d.to, asset: { kind: 'player', p: x.p } }].concat(d.get.map((k) => ({ from: d.to, to: t, asset: { kind: 'pick', pk: k } }))), E.LENS_MODEL);
         ok(Math.abs(u[t].total - d.mine) < 1e-6 && Math.abs(u[d.to].total - d.theirs) < 1e-6, `${where}: ${x.p.n} to ${d.to} is worth to both what the Trade Finder says`);
       });

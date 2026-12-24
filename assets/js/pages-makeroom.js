@@ -76,13 +76,13 @@
   // value over all seasons (E.useValue), the picks included. null: nobody with the room would use him, or trades are closed
   var mem = { k: null };
   M.deal = function (t, p) {
-    var E = DP.E, P = DP.mycats ? DP.mycats.on(t) : [], key = [E.version, t, E.nextOnly(), E.openFrom(), P.join()].join('|'), L, y1, c1, v, best = null, d = null, g, my, opts = [[]], pk;
+    var E = DP.E, P = DP.mycats ? DP.mycats.on(t) : [], key = [E.version, t, E.nextOnly(), E.openFrom(), P.join(), DP.league.trades.length].join('|'), L, y1, c1, v, best = null, d = null, g, my, opts = [[]], pk;
     if (mem.k !== key) mem = { k: key, d: {} };
     if (p.id in mem.d) return mem.d[p.id];
     L = E.tradeL(E.LENS_MODEL); y1 = E.nextOnly() ? 1 : 0; c1 = num(p.cy[1]);
     // (nobody under 23: a team is built around them, as the Team Hub's sell list says)
     if (p.yVal && p.r && !(U.ageNow(p) < 23)) E.teams.forEach(function (u) {
-      if (u === t) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
+      if (u === t || DP.sentBack(p, u)) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
       if (DP.tradeCap(u, [p], []).ok && (y1 || E.teamCap(u)[1].space >= c1 - EPS)) best = { u: u, q: q };
     });
     if (best && (g = E.useValue(best.u, [p], [], L).total) >= DP.DEAL_MIN) {
@@ -185,7 +185,9 @@
     have += '<b>' + U.m(short) + ' more</b> gets ' + (own ? 'you' : 'it') + (C.need ? ' to ' + U.m(C.need) : ' back under the cap') + '.</p>';
     var ir = DP.irCheck(t).toIR.filter(function (o) { return o.free > 0; }), steps = M.steps(t, s), need = steps.filter(function (x) { return x.lu !== null; }), open = !E.tradesClosed() || y > 0, trades = [];
     // the trades worth a look: players whose salary is enough alone, cheapest to lose first, then the rest for a pair
-    var cand = !open ? [] : steps.filter(function (x) { return x.how === 'drop'; }).sort(function (a, b) { return (b.salary >= short - EPS) - (a.salary >= short - EPS) || cost(a) - cost(b); }).slice(0, 10);
+    // (not one who came by trade days ago, notes.js: the ones that would have been among them are named)
+    var cand = !open ? [] : steps.filter(function (x) { return x.how === 'drop'; }).sort(function (a, b) { return (b.salary >= short - EPS) - (a.salary >= short - EPS) || cost(a) - cost(b); });
+    var fresh = cand.slice(0, 10).filter(function (x) { return DP.justGot(x.p); }).map(function (x) { return x.p; }); cand = cand.filter(function (x) { return !DP.justGot(x.p); }).slice(0, 10);
     box.innerHTML = have + '<p class="muted small">Checking every contract…</p>';
     U.inTurns(need, function (x) { x.lu = M.lineup(t, [x.p]); }, function () {
       show(false);
@@ -209,6 +211,7 @@
       steps.forEach(function (x) { if (x.how === 'IR') ir = 0; });
       if (back && ir) h += M.toIR(ir);
       if (off) h += '<p>' + DP.notes.leftOut(off, 'untouchable') + '</p>';
+      if (fresh.length) h += '<p>' + DP.leftNew(fresh, 0, 'Left out of the trades: ') + '</p>';
       if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
       box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
         'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. Whether that team says yes is up to it.</p></details>';

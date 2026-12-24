@@ -543,6 +543,11 @@ function setupDoc() {
   console.log('  ' + seenAll.same + ' views read by 14 teams and the commissioner are the whole ones (' + sum('put') + ' of them put together from parts, ' + seenAll.alone + ' with no whole one to compare); a page planted wrong: ' + seenBad.wrong + ' wrong of ' + (seenBad.wrong + seenBad.same));
   await kill('SIGTERM');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'and the records still rebuild the state');
+  // an option it doesn't know, or one without its value, stops it before it opens an empty room somewhere else; --help only says what there is
+  { const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-opts-')), run = (...x) => cp.spawnSync(process.execPath, [SERVER, ...x], { cwd: at, encoding: 'utf8', timeout: 20000 }), h = run('--help');
+    ok(h.status === 0 && /--dir auction-data/.test(h.stdout) && /--restore/.test(h.stdout), '--help prints the options and stops');
+    [[['--data', DIR], /no option --data/], [['--dir'], /--dir needs a value/], [['--dir', '--verify'], /--dir needs a value/], [['--port=8810'], /write --port 8810/], [['--dir', DIR, 'verify'], /no option verify/]].forEach((x) => { const r = run(...x[0]); ok(r.status === 2 && x[1].test(r.stderr), 'started with ' + x[0].join(' ') + ': refused (' + r.status + ' ' + r.stderr.trim() + ')'); });
+    ok(!fs.readdirSync(at).length, 'and none of them made a folder'); fs.rmSync(at, { recursive: true, force: true }); }
   fs.rmSync(DIR, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
