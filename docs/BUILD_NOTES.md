@@ -4929,3 +4929,12 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
   own reminder is the one at `lockReminderHours`.
 - **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
   still names the next one something is due on (`DP.nextLeagueDate`).
+
+## Odds of a night on which Fantrax is a week behind (2026-12-24)
+
+The odds history (data/values.js, `odds`) takes the season sim of each night's last build. From December 16 to 22, 2026 Fantrax gave no answer, so on
+December 21 its table ended with week 11 although week 12 was over, and the sim played week 12 again from its projection: Wags8210, who had lost it
+3-10-2, stood at 54% between two nights at 42%. The Weekly and the Power Rankings compare exactly that night (`DP.oddsBetween`, the first one
+after the week). `bookLate()` in tools/value_history.js now adds such weeks as the site scored them before the night's sim, up to the last but one regular
+week (the final seeds come from Fantrax's table). The pages themselves still say it in words while it lasts (`DP.midWeekNote`) and show the odds with the
+week's result beside them. Checked in check_why.js.

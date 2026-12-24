@@ -510,6 +510,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Under way |
 | 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
 | 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Under way |
+| 31.15 | Every sentence the site writes itself, read by a doubtful fan, for all 14 teams | The Weekly said a team that had lost 3-10-2 had better playoff odds than before. The night on file was one on which Fantrax hadn't answered and the week wasn't booked. Fixed, on the live site too | Under way |
 
 ## Ready for New Year's?
 
