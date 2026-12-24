@@ -109,7 +109,8 @@ function make(o) {
     if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
     if (form === 'home') return { ic: '🏠', t: pn(L.pid) + ' is up for bids, and you have his hometown discount (you pay ' + S().settings.htdPct + '% less than your bid). ' + (lead ? 'You lead at ' : nm(L.by) + ' leads at ') + at };
     if (form === 'q') return { ic: '📋', t: pn(L.pid) + ', next in your queue, is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
-    return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at };
+    const m = o.A.myMax(S(), t, L.pid), held = o.A.maxHeld(S(), t, L, m);   // (its max there is higher, but the money or the spot went to somebody else)
+    return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at + (held ? '. Your max of ' + fm(m) + ' stopped: ' + held : '') };
   }
   function scan() {
     const X = S(); if (!X) { prev = null; return; }

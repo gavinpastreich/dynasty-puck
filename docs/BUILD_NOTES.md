@@ -4736,6 +4736,7 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
   (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
   'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
   bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.
+  Why a max doesn't answer is said in one set of words, `A.maxHeld()`: on the card ("waiting"), in the pop-up and in the alert with the room closed.
 - Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
   other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
   `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).

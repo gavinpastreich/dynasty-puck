@@ -328,7 +328,7 @@
         else if (b.dataset.arch) h.lotHistory(b.dataset.arch, K);
         else if (k === 'csv' && F) U.download('auction-' + (F.year || K.year) + '-results.csv', A.resultsCsv(F.S), 'text/csv');
         else if (k === 'brief' && F) DP.chat.copy(brief(F));
-        else if (k === 'print') window.print();
+        else if (k === 'print') DP.printPage();
         else if (k === 'stop') { ex = false; EX = null; U.setQuery({ example: '', team: '' }); draw(); }
         else if (k === 'go' && !busyEx) {
           busyEx = true; if (!ex) draw(); else { b.disabled = true; b.textContent = 'Bidding…'; }

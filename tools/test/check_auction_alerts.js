@@ -107,6 +107,11 @@ function setupDoc() {
   ok(ob && ob.msg.title === 'Alert test · Team ROO' && /^[0-9a-f]{24}$/.test(ob.msg.tag), 'titled with the auction and the team; tagged so a newer one on the same player replaces it');
   ok(bodies('roo2', k0).some((b) => /Outbid on Player 1/.test(b)), '... on both of ROO\'s devices');
   ok(!bodies('tommy', k0).length, 'the team that bid isn\'t told about its own bid');
+  // ---- outbid with a max that is higher still, but no money for it: the alert says why the max didn't answer
+  { const w = r.view.teams.find((x) => x.t === 'ROO'), was = { budget: w.budget, spots: w.spots }; await act(cm, { type: 'cm.team', team: 'ROO', budget: 500, spots: 2 }); await act(cm, { type: 'cm.nominate', team: 'ROO', pid: 'p50', amt: 100 }); await act(tok.ROO, { type: 'max', pid: 'p50', amt: 900 });
+    k0 = got.length; const v5 = (await act(tok.TommyG10, { type: 'max', pid: 'p50', amt: 600 })).view, L5 = v5.lots.find((l) => l.pid === 'p50'); await until(() => bodies('roo1', k0).some((b) => /Outbid on Player 50/.test(b)));
+    ok(L5.by === 'TommyG10' && bodies('roo1', k0).some((b) => /^⚠️ Outbid on Player 50: Team TommyG10 leads at \$4\.1M, ends .+\. Your max of \$9\.0M stopped: the most you can bid on him now is \$4\.0M$/.test(b)), 'outbid with a max of $9.0M and money for $4.0M: told why the max stopped: ' + bodies('roo1', k0).join(' | '));
+    await act(cm, { type: 'cm.void', lot: L5.id }); await act(cm, { type: 'cm.team', team: 'ROO', budget: was.budget, spots: was.spots }); await sleep(300); }
   // ---- a max set before a player is up
   k0 = got.length;
   ok((await act(tok.Wags8210, { type: 'max', pid: 'p2', amt: 300 })).ok && (await act(tok.TommyG10, { type: 'max', pid: 'p4', amt: 120 })).ok, 'Wags and Tommy set maxes on players not up yet');

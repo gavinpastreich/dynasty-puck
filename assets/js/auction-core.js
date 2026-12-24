@@ -506,6 +506,13 @@
     return { cap: Math.max(0, b), why: why };
   }
   A.capInfo = capInfo;
+  // a max that isn't used up but can't go on: the money (or a spot, or a later season's cap) for one more bid is somewhere else.
+  // m: the max; '' when it isn't so (it leads, it was topped, or it only waits for a pause or the night to end)
+  A.maxHeld = function (S, t, L, m) {
+    if (!t || L.by === t || !(m > L.bid)) return '';
+    var ci = capInfo(S, t, L.pid); if (ci.cap > L.bid) return '';
+    return ci.why === 'spots' ? 'you have no open spot left' : ci.cap < S.settings.minBid ? 'you can\'t bid on him now' : 'the most you can bid on him now is ' + A.fmtM(ci.cap);
+  };
   A.myMax = function (S, t, pid) { var m = (S.maxes[t] || {})[pid]; return m ? m.a : 0; };
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
   A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t && !l.noTok; }).length; };   // nominations out: a lot that gives none back isn't one
@@ -910,7 +917,7 @@
     return o;
   };
   function setVal(k, x) {
-    if (k === 'outbid') return { same: 'the player it was just outbid on', clock: 'the player whose clock ends first' }[x || 'clock'] || String(x);
+    if (k === 'outbid') return x === 'same' ? 'the player it was just outbid on' : 'the player whose clock ends first';   // (none: an auction from before the setting)
     if (x == null || x === '') return 'none';
     if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
     if (k === 'maxBid' || k === 'maxLots') return x ? (k === 'maxBid' ? A.fmtM(x) : String(x)) : 'no limit';
@@ -977,9 +984,9 @@
     }
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
     if (r.money < 0) return ' (it is ' + A.fmtM(-r.money) + ' over its cap already)';
-    var o = S.lots.filter(function (l) { return l.pid === pid && l.by === t; })[0], low = o ? A.room(S, t, o).low : r.low, k = r.spotsLeft - 1;
-    if (!S.settings.reserve || (k < 1 && !low)) return ' (its money left is ' + A.fmtM(r.money) + ')';
-    return ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + ' for each of its ' + k + ' other open spot' + (k === 1 ? '' : 's') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
+    var low = r.low, k = r.spotsLeft - 1;   // (never asked about a player it leads: that's refused before)
+    if (!S.settings.reserve || (k < 1 && !low)) return ' (it has ' + A.fmtM(r.money) + ' left)';
+    return ' (it has ' + A.fmtM(r.money) + ' left and keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + (k === 1 ? ' for its other open spot' : ' for each of its ' + k + ' other open spots') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
   }
   // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
   // bidding up to the old one); with none typed, the one it had stays

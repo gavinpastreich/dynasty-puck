@@ -29,6 +29,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
+     With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
    - **Can bid up to** (the bar at the top) is the most you can bid on one player: your money left, less the minimum bid for each other open spot. The
      room refuses anything over it and says why. On one you lead, or one with your hometown discount, it can be more: his card says so.
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
@@ -162,7 +163,7 @@ Auction name; first contract season; overnight pause (default 12:00–8:00 AM Ea
 morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a player
 is sold, to his nominator or his winner; when they go to the winner and the board has stood empty as long as a new high bid
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
-up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
+up at once; which player a team bids on when it's outbid with money for only one of its two maxes ("The fine print"); the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
@@ -264,7 +265,8 @@ player 24 h → 2 h").
 What the room does where the rules above don't say. The league can want any of these another way: say which.
 
 - **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
-  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The setting under
+  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The max that doesn't
+  answer isn't lost: its card says "waiting", and it bids by itself if there's money again while he's up. The setting under
   "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
   before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
 - **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
@@ -341,7 +343,7 @@ numbers, times are dates (UTC), and a name or a message that starts like a formu
   2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
   the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
-- **Print**.
+- **Print**, also at the top of the page.
 
 **Enter on Fantrax** (under the downloads) is the checklist for typing the results into Fantrax, which has no import for
 them. It lists every contract won, and every one kept in the contract calls, by team: player, salary after a hometown
