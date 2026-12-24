@@ -60,8 +60,9 @@
   function injWeekLine(p) {
     var E = DP.E, lw = E.injWeek ? E.lockWeek() : null, iw = lw !== null && lw !== undefined ? E.injWeek(p, lw) : null;
     if (!iw) return '';
-    return ' <b>Week ' + (lw + 1) + '</b> (' + iw.N + ' games): players listed this way played about <b>' + U.fmt(iw.curve, 1) + '</b>; ' +
-      'locked into a lineup by their manager, about <b>' + U.fmt(iw.set, 1) + '</b> (managers know more than the list).' +
+    return ' <b>Week ' + (lw + 1) + '</b> (' + iw.N + (iw.N === 1 ? ' game' : ' games') + '): players listed this way played about <b>' + U.fmt(iw.curve, 1) + '</b>' +
+      // (only day-to-day, OUT and IR without a date: for the longer listings both numbers are one, "about 0.3; locked in, about 0.3")
+      (U.fmt(iw.set, 1) !== U.fmt(iw.curve, 1) ? '; locked into a lineup by their manager, about <b>' + U.fmt(iw.set, 1) + '</b> (managers know more than the list)' : '') + '.' +
       (E.INJ_ADJ.pre[E.injGroup(p)] ? ' Suggested lineups count him as healthy until the lock: check the news before it.' : '');
   }
   function availLine(p) {

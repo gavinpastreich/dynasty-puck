@@ -2230,7 +2230,7 @@ if (!DP.liveRound()) {
 // ---- the doubtful reader (December 24): a day-to-day player to start is named as one everywhere, and the games beside him are
 // not two numbers for one question ("about 3.1 expected" on the lineup check, "~1.7" in the lineup below it)
 {
-  const wi = E.lockWeek(), tx = (h) => h.replace(/<[^>]+>/g, ''); let nInj = 0, nTwo = 0;
+  const wi = E.lockWeek(), tx = (h) => h.replace(/<[^>]+>/g, ''); let nInj = 0, nTwo = 0; const live0 = DP.live; DP.live = live0 || { state: '' };
   const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2), chk0 = DP.lineupChk;
   if (wi !== null) E.teams.filter((t) => !E.poOut(t)).forEach((t) => {
     // the next day-to-day player somewhere stands in where no team is told to start one tonight
@@ -2243,10 +2243,11 @@ if (!DP.liveRound()) {
       if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
     });
   });
+  DP.live = live0;
   ok(!p0 || nTwo > 0, `day-to-day players to start looked at: ${nInj}, with two numbers ${nTwo}`);
   // the preview's edges and its swing categories never name one category twice, and an edge is one the side leads in
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
-  E.schedule.filter((g) => g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
+  DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
     const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
     const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
     const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
