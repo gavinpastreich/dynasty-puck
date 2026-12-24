@@ -31,6 +31,7 @@ with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as _f:
                          + (f", at line {_e.lineno} or just above it" if getattr(_e, "lineno", 0) else "") + " (the file's History on GitHub has the last good one)")
 
 import fantrax_api as FX  # noqa: E402
+import league_notes  # noqa: E402
 import nhl_api as API  # noqa: E402
 import scoreboard as SB  # noqa: E402
 from scoreboard import skater_rows, goalie_rows  # noqa: E402 (shared with the live scoreboard job)
@@ -47,6 +48,8 @@ SEASON_LABEL = CFG.get("season", "2026-27")
 _y0 = int(SEASON_LABEL[:4])
 SEASON_FROM = f"{_y0}-07-01"  # league year: cap space traded from here on counts against this season's cap
 SEASON_ID = _y0 * 10000 + _y0 + 1
+# the commissioner's notice, the rule changes and the league's dates: whatever is wrong in them is left out and said, never a stopped build
+LEAGUE_NOTES = league_notes.read(CFG, _y0)
 
 
 def sy(k):
@@ -666,6 +669,23 @@ def apply_fantrax(players, snap):
     log(f"{src[0].upper() + src[1:]} sync ({snap['fetched']}): {len(snap['rosters'])} rostered; changes vs CSV: {dict(ch) or 'none'}")
 
 
+def cell(v):
+    """A cell of the contract sheet; a number kept as text ("2027", "4.5", "$4,500,000": a column formatted as text, or pasted
+    into one) is that number. As text a salary counted as no salary at all, and a year as unknown."""
+    if isinstance(v, str):
+        s = v.strip().replace("$", "")
+        return float(s.replace(",", "")) if re.fullmatch(r"(\d+|\d{1,3}(,\d{3})+)(\.\d+)?", s) else v
+    return v
+
+
+def year_cell(v):
+    """Contract Signed: a year, also written as text or as the day it was signed; a cell with 2027 in it that is formatted as a
+    date reads as July 1905."""
+    if isinstance(v, dt.datetime):
+        return v.year if v.year >= 2000 else (v - dt.datetime(1899, 12, 30)).days
+    return cell(v)
+
+
 def sheet_rows(wb):
     """(every contract of the sheet's main tab, what the build report says about odd cells)"""
     rows = [r for r in wb["Contract Sheet"].iter_rows(values_only=True)]
@@ -677,14 +697,14 @@ def sheet_rows(wb):
             continue
         yrs = []
         for y in [sy(-1)] + YEARS:
-            v = r[idx[y]] if y in idx else None
+            v = cell(r[idx[y]]) if y in idx else None
             if isinstance(v, (int, float)):
                 yrs.append(round(float(v), 3))
             elif v:
                 yrs.append(str(v).strip())
             else:
                 yrs.append(None)
-        signed = r[7]
+        signed = year_cell(r[7])
         if signed is not None and not (isinstance(signed, (int, float)) and float(signed).is_integer() and 2000 <= signed <= 2100):
             # the cell isn't a year (the 2026-27 sheet has six 1-year BID deals with numbers like 66.92 there, which
             # left them out of the auction model). A BID deal with no 2025-26 salary that pays in 2026-27 was won in
@@ -694,8 +714,8 @@ def sheet_rows(wb):
                          + (f"{fix} (a BID deal first paid in {SEASON_LABEL})" if fix else "left unknown"))
             signed = fix
         sheet.append({
-            "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": r[4],
-            "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
+            "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": cell(r[4]),
+            "sal": cell(r[5]), "ct": r[6], "signed": signed, "term": cell(r[8]), "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
     return sheet, notes
@@ -2938,6 +2958,10 @@ def main():
     league["auctions"] = auction_records()
     write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)
     write_calendars(weeks, h2h)
+    for m in LEAGUE_NOTES.get("setNotes", []):
+        log(f"  ! config/league.json: {m}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=config/league.json::{m}")
     write_aging(sk, bios, gk)
     write_comps(players, sk, bios, gk)
     with open(os.path.join(ROOT, "tools", "build_report.txt"), "w", encoding="utf-8") as f:
@@ -3476,7 +3500,8 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
 
 
 def write_calendars(weeks, h2h):
-    """Per-team iCalendar feeds (data/cal/<team>.ics): every lineup lock with the opponent, plus a league feed."""
+    """Per-team iCalendar feeds (data/cal/<team>.ics): every lineup lock with the opponent, the trade deadline and the league's own
+    dates (`dates` in config/league.json), plus a league feed."""
     folder = os.path.join(OUT, "cal")
     os.makedirs(folder, exist_ok=True)
     site = CFG.get("alerts", {}).get("siteUrl", "")
@@ -3533,6 +3558,7 @@ def write_calendars(weeks, h2h):
                   f"DTSTART:{t0.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{(t0 + dt.timedelta(minutes=1)).strftime('%Y%m%dT%H%M%SZ')}",
                   f"SUMMARY:{esc(s_)}", f"DESCRIPTION:{esc('Last chance to trade this season. Players you hold from now until they become free agents get the 10% hometown discount at the auction. Trade tools: ' + site + '#/finder')}",
                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(s_)}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"]
+        L += league_notes.events(LEAGUE_NOTES.get("dates", []), f"dp-{SEASON_ID}-{team_slug(code) if code else 'league'}", stamp, site, esc)
         L.append("END:VCALENDAR")
         return "\r\n".join(fold(x) for x in L) + "\r\n"
 
@@ -3698,6 +3724,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),
+        **LEAGUE_NOTES,   # notice, ruleChanges, dates, setNotes: each only when there is one (tools/league_notes.py)
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),

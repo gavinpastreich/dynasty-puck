@@ -268,9 +268,9 @@ if (lw !== null) (function () {
     if (nUp) { ups++; ok(c.eOpt - exp(stay) >= upFloor(t, wi, lu, luIds(stay)) - 1e-9, `${w}: the call-ups get ${(c.eOpt - exp(stay)).toFixed(3)} more than nobody called up`); }
     if (raw > nUp) few++;
     ok(!nUp ? !c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p)) : (c.room ? c.room.over : 0) === over, `${w}: ${over ? 'says who has to go' : 'nobody has to go'}`);
-    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
+    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else (two of them in any order)
     const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
-    ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
+    ok(c.gradRisk.map((x) => x.p.id).sort().join() === gr.map((p) => p.id).sort().join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     // the Weekly Matchup's lineup to beat them is the same one (their categories given up aside: none here)
     const X = DP.scoutData(t, wi), l = (a) => a.map((x) => (x.p || x).id).sort().join(); ok(near(X.T.eTuned, c.eOpt) && l(X.start) === l(c.start) && l(X.sit) === l(c.sit), `${w}: the lineup check and the Weekly Matchup name the same changes`);
   };
@@ -2119,6 +2119,16 @@ if (!DP.liveRound()) {
   got.length = 0; runs = turns = 0; midway = null; E._bsim = null; DP.getSim((r) => got.push(r)); q.shift()(); E.baseSim(); go();
   ok(got.length === 1 && JSON.stringify(got[0]) === want && runs === 1, '...and it stops when the numbers have come another way');
   [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
+}
+
+// ---- the same during a playoff round, whose simulation starts from the live scores: a page left while it runs isn't kept for Back as finished
+{
+  const keep = [DP.liveRound, DP.liveOdds, E.simSeason, global.setTimeout, U.page], q = [], got = [], pages = [{}, {}]; let end = null;
+  global.setTimeout = (f) => { q.push(f); return 0; }; DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [[E.teams[0], E.teams[1]]] }); DP.liveOdds = () => ({ loss: 0.4 }); E.simSeason = (o) => { end = o.then; return null; };
+  pages.forEach((p, i) => { U.page = p; DP.getSim((r) => got.push(i + r)); }); while (q.length) q.shift()();
+  const busy = pages.map((p) => U.working(p)); if (end) end('sim');
+  ok(busy.join() === 'true,true' && got.join() === '0sim,1sim' && !pages.some((p) => U.working(p)), `a playoff round's simulation: both pages that asked are marked as waiting until it is there (${busy}; ${got})`);
+  [DP.liveRound, DP.liveOdds, E.simSeason, global.setTimeout, U.page] = keep;
 }
 
 // ---- how far a team can be from its projection for the rest of the season (E.SEASON_NOISE, docs/BUILD_NOTES.md "How sure the season

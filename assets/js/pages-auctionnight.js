@@ -222,7 +222,7 @@
     var b = e.target.closest && e.target.closest('.aur-goa'); if (!b) return;
     var sel = '.aur-lot[data-l="' + b.dataset.l + '"]', c = U.qs(sel), n = 0, go = function () { var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) setTimeout(go, 60); };
     if (AU.bigShow && AU.bigShow(b.dataset.l)) { if (location.hash.indexOf('#/auction-room') !== 0) location.hash = '#/auction-room'; return; }
-    if (!c) { AU.filter = 'all'; AU.redraw(); }
+    if (!c) AU.reveal();
     if (!(c && c.getClientRects().length) && location.hash !== '#/auction-room') location.hash = '#/auction-room';
     go();
   });

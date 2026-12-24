@@ -43,8 +43,9 @@
   var RD = null, rdWait = null;
   function roundSim(R, cb) {
     if (RD && RD.key === R.key) return cb(RD.res);
-    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(cb); return; }
-    var w = rdWait = { key: R.key, cbs: [cb] }, E = DP.E, p = {};
+    var over = U.hold(), ask = function (res) { over(); cb(res); };   // (the page isn't finished until then)
+    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
+    var w = rdWait = { key: R.key, cbs: [ask] }, E = DP.E, p = {};
     U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
       E.simSeason({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
         RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
@@ -335,6 +336,7 @@
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
+      if (!edit && DP.noticeHtml) h += DP.noticeHtml();   // the commissioner's line, before anything else (league-notes.js)
       var top = h; h += needs;
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test

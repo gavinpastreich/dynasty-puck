@@ -25,7 +25,7 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   const mk = async (name, o) => {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(15000); pg._asked = [];
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
-    onAsk(pg, (d) => { pg._asked.push(d.message()); d.accept(d.defaultValue()); });
+    onAsk(pg, (d) => { pg._asked.push(d.message()); if (!pg._hold) d.accept(d.defaultValue()); });   // (_hold: the check looks at the question itself)
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     return pg;
   };
@@ -48,6 +48,30 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   // ---- taken back, then again with only one up: over by itself
   await said(a); await cm.click('[data-cm=lastoff]'); ok(await heard(a, /Teams can put players up again/) && await until(cm, () => !DP.AU.v.last && !document.querySelector('#aur-clast')), 'taken back: every team is told, and it goes on');
   await act({ type: 'cm.settings', patch: { bots: false } }); v = await view(); for (const l of v.lots.slice(1)) await act({ type: 'cm.void', lot: l.id }); const L = v.lots[0];
+
+  // ---- the Clock box says how long he has left now, and goes on saying it: as it runs, when somebody else changes it, paused, sold
+  {
+    cm._hold = true; await cm.click('[data-clockl="' + L.id + '"]'); await cm.waitForSelector('dialog.ask .aur-ckn'); const rd = () => cm.innerText('dialog.ask .aur-ckn').catch(() => 'no box'), sec = (x) => { const m = /has (?:(\d+)m )?(\d+)s left now/.exec(x); return m ? 60 * (m[1] || 0) + +m[2] : NaN; };
+    const t1 = await rd(); await sleep(2200); const t2 = await rd(), el = await view().then((x) => (x.lots[0].ends - Date.now()) / 1000); ok(sec(t1) - sec(t2) >= 2 && Math.abs(sec(t2) - el) < 3, 'the Clock box counts down with him: ' + t1 + ' / ' + t2); await shot(cm, 'evening-clockbox');
+    await act({ type: 'cm.clock', lot: L.id, secs: 90 }); ok(await until(cm, () => /has 1m [12]\ds left now\.$/.test(document.querySelector('dialog.ask .aur-ckn').textContent)), 'his clock is changed meanwhile: it follows (' + await rd() + ')');
+    await act({ type: 'cm.pause' }); await until(cm, () => /paused/.test(document.querySelector('dialog.ask .aur-ckn').textContent)); const p1 = await rd(); await sleep(1500); ok(/left now \(stopped, it's paused\)\.$/.test(p1) && p1 === await rd(), 'paused, it stands still: ' + p1);
+    await act({ type: 'cm.resume' }); await cm.fill('dialog.ask input', '10'); await cm.click('dialog.ask [value=ok]'); ok(await until(cm, (id) => { const l = DP.AU.v.lots.find((x) => x.id === id); return l && !DP.AU.v.paused && l.ends - DP.AU.now() > 580e3; }, L.id) && !await cm.$('dialog.ask'), 'and 10 minutes typed there are set'); cm._hold = false;
+  }
+
+  // ---- the commissioner on a phone: one tap to each part of a long page, Pause and Resume in reach from all of it, and a
+  // question's buttons above the keyboard (which a reason that can stay as it is doesn't open)
+  {
+    const c = await login('*commish*', Object.assign({}, phone, { viewport: { width: 390, height: 844 } })); c._hold = true; await go(c, 'auction-admin', '.aur-cjump');
+    const top = (s) => c.evaluate((x) => { const r = document.querySelector(x).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }, s), y = () => c.evaluate(() => Math.round(scrollY)), still = async () => { for (let a = -1, i = 0; i < 40; i++) { const b = await y(); if (b === a) return b; a = b; await sleep(150); } };
+    const parts = await c.$$eval('.aur-cjump [data-cjump]', (x) => x.map((b) => b.dataset.cjump)), off = []; for (const p of parts) { await c.tap('[data-cjump="' + p + '"]'); await still(); const q = await c.evaluate((x) => { const h = document.querySelector('#' + x).closest('.card').querySelector('h2').getBoundingClientRect(), b = document.querySelector('.aur-cml').getBoundingClientRect(); return [Math.round(h.top - b.bottom), Math.round(h.top)]; }, p); if (q[0] < 0 || q[1] > 560) off.push(p + ' ' + q); await c.evaluate(() => scrollTo(0, 0)); }
+    ok(parts.length === 8 && !off.length, 'on a phone a tap goes to each part of the Commissioner page: ' + (off.join('; ') || parts.length));
+    await c.tap('[data-cjump="aur-ct"]'); const y0 = await still(), pb = await top('.aur-cml .btn'); ok(y0 > 600 && pb[0] >= 0 && pb[1] < 200 && pb[1] - pb[0] >= 40 && /^Open · \d+ up · \d+ sold/.test(await c.innerText('.aur-cml')) && await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'and Pause is still on the screen there: ' + [y0, pb, (await c.innerText('.aur-cml')).replace(/\s+/g, ' ')]); await shot(c, 'evening-cmphone');
+    await c.tap('.aur-cml [data-cm=pause]'); await c.waitForSelector('dialog.ask'); const foc = await c.evaluate(() => document.activeElement.value); await sleep(350); await c.tap('dialog.ask input');
+    await c.evaluate(() => { Object.defineProperty(visualViewport, 'height', { get: () => 500, configurable: true }); visualViewport.dispatchEvent(new Event('resize')); }); const kb = await top('dialog.ask .btn:last-child'); await shot(c, 'evening-keyboard');
+    await c.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); }); const kb2 = await top('dialog.ask .btn:last-child'); ok(foc === 'ok' && kb[1] <= 500 && kb2[1] > 700, 'the pause can be pressed at once; with the keyboard up (500 px left) its buttons end at ' + kb[1] + ', without it at ' + kb2[1]);
+    await c.fill('dialog.ask input', 'A wrong bid'); await c.tap('dialog.ask [value=ok]'); ok(await until(c, () => /^Paused/.test(document.querySelector('.aur-cml').textContent)) && Math.abs(await y() - y0) < 80, 'paused, it says so and offers Resume, on the same spot');
+    await c.tap('.aur-cml [data-cm=resume]'); await sleep(350); await c.tap('dialog.ask [value=ok]'); ok(await until(c, () => /^Open/.test(document.querySelector('.aur-cml').textContent)), 'and goes on from there'); await c.context().close();
+  }
 
   // ---- a cheap defenseman on a phone: two taps
   await a.waitForTimeout(400); await a.tap('[data-nomp=D]'); await a.tap('[data-nomup]'); await a.waitForTimeout(300);
@@ -82,6 +106,7 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   await said(a); await cm.click('[data-cm=last]'); await cm.waitForSelector('#aur-lpf'); await cm.click('#aur-lpok'); await until(cm, () => DP.AU.v.last && document.querySelector('[data-cm=laststay]')); await cm.click('[data-cm=laststay]'); ok(await until(cm, () => DP.AU.v.last.end === 0 && document.querySelector('[data-cm=lastend]')), 'it can stay open instead'); await cm.click('[data-cm=lastend]'); await until(cm, () => DP.AU.v.last.end === 1);
   await b.evaluate(() => { location.hash = '#/auction-board'; }); ok(await until(b, () => /Last players: nobody new goes up/.test((document.querySelector('.bd-st.warn') || {}).textContent)), 'the board says it too'); await shot(b, 'evening-board');
   await act({ type: 'cm.clock', lot: L.id, secs: 10 }); ok(await until(cm, () => DP.AU.v.status === 'done', null, 20000) && await heard(a, /The auction is over: every sale is on Results/), 'the last one is sold and the auction is over, with nobody pressing anything'); ok(await until(cm, () => { const x = document.querySelector('#aur-cs a[href="#/auction-results"]'); return x && x.offsetParent && /^Over\. Every sale/.test(x.closest('p').innerText); }), '... and the Commissioner page points to Results');
+  ok(await until(cm, () => { const b = [...document.querySelectorAll('#aur-cs .controls .btn')]; return b.length === 2 && b[0].matches('a.primary[href="#/auction-results"]') && /Reopen/.test(b[1].textContent); }), 'the Commissioner page then offers Results first');
   cm._asked.length = 0; await cm.click('[data-cm=reopen]'); await until(cm, () => DP.AU.v.status === 'live'); await sleep(800); v = await view(); ok(v.status === 'live' && v.last && !v.last.end && /You can put a sale back up; teams can't put new players up until you let them/.test(cm._asked[0]), 'reopened: it stays open, still with nobody new: ' + JSON.stringify(cm._asked[0])); await shot(cm, 'evening-reopened');
   await cm.click('[data-unsell="' + L.id + '"][data-how=reopen]'); ok(await until(cm, (id) => DP.AU.v.lots.some((l) => l.id === id), L.id), 'and the sale can go back up for bids');
 

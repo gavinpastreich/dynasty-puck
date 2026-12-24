@@ -20,8 +20,8 @@ phone:** no real phone has used it yet, and I can't test the public address from
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. Five model changes wait for the same yes,** each tested on past seasons. The main one compares players with others who get the same ice time: 1 to 2% closer
-this season, 3 to 10% in three past ones. The others: rookies' preseason numbers, shutouts, fringe prospects, and playoff odds that were too sure. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
+**3. Five model changes wait for your yes,** each tested on past seasons, and I'd say yes to all five. [One page: what changes, the test, who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)
+([PDF](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.pdf)). It also says how far the other numbers can be trusted.
 
 **4. Worth a look on staging:**
 
@@ -67,7 +67,6 @@ smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap aft
 
 - *Can Fantrax take the auction's results as a file?* Please look in your league's Commissioner menu for something like "Import Rosters" or a salary upload. An old
   Fantrax page mentions both, and I couldn't confirm it from public pages. If one is there, send me its column names and I'll make that exact file: it saves typing about 50 contracts.
-
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
 - *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?

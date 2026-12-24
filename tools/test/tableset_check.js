@@ -79,6 +79,11 @@ async function open(o) {
   // ---- a filter set while the fits are still being worked out stays
   await K.go(P, 'rules'); await P.evaluate(() => { DP.E.version++; location.hash = '#/fa'; }); await P.waitForSelector('#fa-t tbody tr', { state: 'attached' }); await pick('fa-t', 0, 'G'); await P.fill('#fa-t [data-r=q]', 'a');
   await P.waitForFunction(() => /worked out for all/.test(document.getElementById('fa-status').textContent), null, { timeout: 30000 }); ok(await P.$eval('#fa-t [data-r=f0]', (e) => e.value) === 'G' && await P.$eval('#fa-t [data-r=q]', (e) => e.value) === 'a', 'Free agents: filters set while the fits come in stay');
+  // two teams' free agents one after the other: Back at the first, sorted again, the fits are still that team's
+  const fits = () => P.evaluate(() => { const th = (k) => [...document.querySelectorAll('#fa-t thead th')].filter((t) => t.textContent.startsWith(k))[0], i = [...th('Fit').parentNode.children].indexOf(th('Fit')); th('WAR').click(); return [...document.querySelectorAll('#fa-t tbody tr')].slice(0, 12).map((r) => r.querySelector('.plink').textContent + ' ' + r.children[i].textContent).join(', '); });
+  const fitsOf = async (t) => { await P.evaluate((x) => { location.hash = '#/fa?team=' + x; }, t); await P.waitForFunction((x) => location.hash.endsWith(x) && document.getElementById('fa-team').value === x && /worked out for all/.test(document.getElementById('fa-status').textContent), t, { timeout: 30000 }); await K.settle(P); await P.waitForTimeout(700); const f = await fits(); await P.waitForTimeout(400); return f; };   // (a page left the moment it is ready isn't kept for Back)
+  const f1 = await fitsOf('SPG'), f2 = await fitsOf('TommyG10'); await P.goBack(); await P.waitForFunction(() => document.getElementById('fa-team').value === 'SPG' && /worked out for all/.test(document.getElementById('fa-status').textContent), null, { timeout: 30000 }); await fits(); const f3 = await fits();   // (the second press has it sorted the same way round again)
+  ok(f1.length > 60 && f1 !== f2 && f3 === f1, 'Free agents: back from another team\'s list, the fits are the first team\'s', [f1, f2, f3]);
 
   // ---- the heading row and the name column that stay
   const head = async (Q, id, where) => Q.evaluate(async ([id, where]) => {

@@ -321,6 +321,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.click('[data-act=toexp]'); await b2.waitForTimeout(900);
   ok(await b2.evaluate(() => { const t = document.querySelector('#aur-exp').getBoundingClientRect().top; return t >= -2 && t < innerHeight / 2; }), 'the "Downloads" button at the top scrolls to them');
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-results.png'), fullPage: true });
+  // Print, at the top and beside the downloads: the browser's own print window, once; on paper there are no buttons
+  await b2.evaluate(() => { window.__p = 0; window.print = () => { window.__p++; window.dispatchEvent(new Event('beforeprint')); window.__th = document.documentElement.dataset.theme; window.dispatchEvent(new Event('afterprint')); }; }); const prs = b2.locator('[data-pr]:visible');
+  const pn2 = await prs.count(); for (let i = 0; i < pn2; i++) { await prs.nth(i).click(); await b2.waitForTimeout(200); } const pr = await b2.evaluate(() => [window.__p, window.__th]); await b2.emulateMedia({ media: 'print' });
+  ok(pn2 === 2 && pr[0] === 2 && pr[1] === 'light' && await prs.count() === 0 && await b2.isVisible('#aur-rs table'), 'Results: Print is beside the downloads and at the top, prints like "Print this page", and isn\'t on the paper: ' + JSON.stringify([pn2, pr])); await b2.emulateMedia({ media: 'screen' });
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   console.log('\nscreenshots in ' + SP);
   console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed');

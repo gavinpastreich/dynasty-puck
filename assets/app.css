@@ -430,6 +430,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .ask p { margin: 0 0 14px; white-space: pre-line; max-height: 50vh; overflow: auto; overflow-wrap: anywhere; }
 .ask label { display: block; margin: 0 0 14px; font-size: var(--fs-sm); color: var(--muted); }
 .ask input { display: block; width: 100%; margin-top: 4px; }
+.ask .aur-ckn { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .ask .controls { margin: 0; }
 @media (max-width: 560px) {
   dialog.ask { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
@@ -1899,7 +1900,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
-.aur-chips .btn { flex: none; }
+.aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
@@ -2091,7 +2092,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
   .aur-dot.good + .aur-bt .aur-conn { display: none; } .aur-dot:not(.good) + .aur-bt .aur-conn { display: block; margin: 0; }
   .aur-filter .aur-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .aur-chips { width: 100%; } .aur-bt { font-size: var(--fs-sm); } .aur-test { margin-left: 2px; }
-  .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; }
+  .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; } .aur-cml { flex-wrap: nowrap; } #aur-cm .card { scroll-margin-top: calc(var(--top-h) + 62px); } .aur-cjump { display: flex; margin: 0 0 10px; } #aur-cm h2:focus { outline: 0; } .aur-cml > span:first-child { white-space: normal !important; }
   /* one part of the room at a time */
   .aur[data-sec] #aur-nom, .aur[data-sec] #aur-queue, .aur[data-sec] #aur-mine, .aur[data-sec] #aur-feed, .aur[data-sec] #aur-try, .aur[data-sec]:not([data-sec=bids]) .aur-main > * { display: none; }
   .aur[data-sec=bids] #aur-try, .aur[data-sec=nom] #aur-nom, .aur[data-sec=nom] #aur-queue:not([hidden]), .aur[data-sec=nom] .aur-main > #aur-turn, .aur[data-sec=team] #aur-mine:not([hidden]), .aur[data-sec=chat] #aur-feed { display: block; }
@@ -2314,12 +2315,12 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* the auction's pages on a phone: every control tall enough to tap */
 #aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
 .aurapp :where(#main) :where(div:not(.grid, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }
-.aur-sec > summary, .aur-ent > summary { min-height: 28px; }
+.aur-sec > summary, .aur-ent > summary, .aur-repd > summary { min-height: 28px; }
 @media (pointer: coarse) {
   .aur-form label:has(> input[type=checkbox]), .aur-form label:has(> input[type=radio]) { min-height: 40px; }
   .aur-star { position: relative; } .aur-star::after { content: ''; position: absolute; left: -4px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); }
   .aurapp .linkbtn { position: relative; } .aurapp td .linkbtn::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
-  .aur-sec > summary, .aur-ent > summary { min-height: 40px; padding: 9px 0; } button.chip { min-height: 36px; padding: 1px 12px; position: relative; } button.chip::after { content: ''; position: absolute; inset: -2px 0; height: 40px; }
+  .aur-sec > summary, .aur-ent > summary, .aur-repd > summary { min-height: 40px; padding: 9px 0; } button.chip { min-height: 36px; padding: 1px 12px; position: relative; } button.chip::after { content: ''; position: absolute; inset: -2px 0; height: 40px; }
   .livebtn { min-width: 34px; justify-content: center; }
   /* the room's small words that are tapped: his name, "5 bids", Leading in the money line. More to hit, nothing moves (and
      never over a Bid button) */
@@ -2342,6 +2343,11 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 700px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
+/* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
+.notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--gap); padding: 8px 6px 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--card); }
+.lg-d { margin: var(--gap) 0; } .lg-d li { display: flex; gap: 10px; align-items: baseline; } .lg-d li > span:last-child { min-width: 0; overflow-wrap: anywhere; } .lg-w { flex: 0 0 148px; color: var(--ink2); } @media (max-width: 480px) { .lg-w { flex-basis: 104px; } }
+.rl-ch { margin: 0; } .rl-ch dt { font-weight: 600; margin-top: 10px; } .rl-ch dd { margin: 2px 0 0; }
+.notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }
