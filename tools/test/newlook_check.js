@@ -61,6 +61,7 @@ const DAY = 864e5;
   const toast = () => p.evaluate(() => { const t = document.querySelector('#toast'); return t.style.display === 'block' ? t.innerText : ''; });
   await K.go(p, 'scout?team=CGN'); ok(/Opponent Scouting is part of Weekly Matchup now/.test(await toast()), 'an old address says where its page went', await toast());
   await p.evaluate(() => { document.querySelector('#toast').style.display = 'none'; }); await K.go(p, 'rules'); await K.go(p, 'scout'); ok(!(await toast()), 'once', await toast());
+  await K.go(p, 'elo'); ok(/^Elo & Luck is part of Power Rankings.* now\. The Elo ratings are a block for My Page\.$/.test(await toast()) && await p.evaluate(() => !!DP.WIDGETS.elo), 'a page whose two halves went to two places names both', await toast());
 
   // ---- 5: the menu as it was on December 22, 2026 (name, old route)
   const MENU = { scout: 'Opponent Scouting', outlook: 'Category Outlook', season: 'Season Sim', scenarios: 'Scenario Builder', path: 'Title Path', punt: 'Punt Planner', signing: 'Signing Sim', rankings: 'Rankings Hub', elo: 'Elo & Luck', tape: 'Tale of the Tape', trophies: 'Trophy Case', awards: 'Awards & Wrapped', auction: 'Auction War Room', draftrace: 'Draft Race', stacks: 'NHL Team Stacks', nhlteams: 'NHL Standings', leaders: 'Leaderboards', adp: 'Market Check', moves: 'Transactions', usage: 'Ice Time', preview: 'Weekly Preview', weekly: 'The Weekly', home: 'Dashboard', fa: 'Free Agents', values: 'Trade Value Chart', cap: 'Contracts & Cap', prospects: 'Prospects & MNR' };
