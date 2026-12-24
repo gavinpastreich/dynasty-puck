@@ -587,6 +587,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 10:11** (4:11 AM Central) *The veteran's list is worked off.* Shorter: Weekly Matchup shows one chance to win, Rules & Methods is nine groups instead of 68 chapters, the texts for the chat are a line a
+  team, a team that is out of it sees its two best picks where its playoff odds stood. New: "What needs me today" says when players back from injury will put you over the cap. Wrong, and fixed on the
+  live site too: Free Agents told teams out of the race to sign "players with a future", but whoever is signed during the season is a free agent again in the summer (all 109 pickups so far). All seven
+  model changes measured together: 40 of 622 owned players move by more than 2 points. In progress: a second person tests the models with their own code, a second person reads the auction's engine and
+  server, and a computer taps around in a running auction. Next: page speed, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 09:50** (3:50 AM Central) *A dynasty veteran read the whole site as a contender and as a team at the bottom, and it was mostly numbers that didn't agree.* A player had one value on Trade Values and
   another in the Trade Machine: now it is one, with "Our trades paid" in the column next to it on the same scale. The Weekly Matchup and the Team Hub meant two different best lineups: now one. A category
   called strong here and weak there: now every page goes by the rest of the season. The Trade Finder no longer offers a healthy player for only injured ones. **Model change 7:** one missed game no longer moves a

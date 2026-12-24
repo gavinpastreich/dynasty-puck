@@ -94,7 +94,7 @@
         U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
         box.innerHTML = se ? '<div class="card" id="m-season" data-fold="Their record, last three weeks and rank in every category">' + se + '</div>' : '';
         var alt = U.qs('#m-alt', el), dt; alt.className = ''; alt.innerHTML = DP.scoutMore(X); dt = U.qs('details', alt);
-        if (dt) dt.addEventListener('toggle', function () { var d = U.qs('div', dt); if (dt.open && !d.innerHTML) { d.innerHTML = '<p class="muted">Working them out…</p>'; setTimeout(function () { d.innerHTML = DP.scoutOdds(X); }, 20); } });
+        if (dt) dt.addEventListener('toggle', function () { var d = U.qs('div', dt); if (dt.open && !d.innerHTML) { d.innerHTML = '<p class="muted">Working them out…</p>'; setTimeout(function () { d.innerHTML = DP.scoutOdds(X); d.setAttribute('data-done', ''); }, 20); } });
       }, 20);
       var go = function (o) { DP.go('matchup', null, Object.assign({ w: w, a: a, b: b, x: x0, inj: q.inj, set: q.set }, o)); };
       U.qs('#m-w', el).addEventListener('change', function (e) { go({ w: e.target.value, b: '', x: '' }); });
