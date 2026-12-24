@@ -39,7 +39,7 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
           T.slice(1).forEach((r) => { if (r.length !== cols.length) say(name + ': a row with ' + r.length + ' cells under ' + cols.length + ' headings'); });
           cols.forEach((c, i) => {
             const vals = T.slice(1).map((r) => r[i]); out.c += vals.length;
-            const j = vals.find((v) => v === 'zz' || /\[object|undefined|NaN|<\w|&amp;|&#/.test(v)); if (j !== undefined) say(name + ' "' + c.l + '": "' + String(j).slice(0, 60) + '" in the CSV');
+            const j = vals.find((v) => v === 'zz' || /\[object|undefined|NaN|<\/?[a-z]|&amp;|&#/.test(v)); if (j !== undefined) say(name + ' "' + c.l + '": "' + String(j).slice(0, 60) + '" in the CSV');
             const g = vals.find((v) => codes.indexOf(v) >= 0); if (g !== undefined) say(name + ' "' + c.l + '": the Fantrax account "' + g + '" in the CSV, the page says ' + names[g]);
             // a column with words on the page isn't empty in the CSV
             if (c.f && c.l && !c.csv && vals.every((v) => v === '') && o.rows.some((r) => { const z = c.f(r); return !/<button|\bbtn\b/.test(z) && /\w/.test(text(z)); })) say(name + ' "' + c.l + '": empty in the CSV');
