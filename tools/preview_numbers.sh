@@ -24,6 +24,8 @@ mkdir -p "$W/tools/cache"; if [ -d tools/cache ]; then cp -r tools/cache/. "$W/t
 # the league's settings are the live site's; the preview's file only adds the ones the live site doesn't know yet
 node -e 'const fs = require("fs"), r = (f) => JSON.parse(fs.readFileSync(f, "utf8")); fs.writeFileSync(process.argv[2], JSON.stringify(Object.assign(r(process.argv[2]), r(process.argv[1])), null, 2));' config/league.json "$W/config/league.json"
 (cd "$W" && env -u FANTRAX_API_KEY timeout -k 10 "${PREVIEW_BUILD_SECS:-240}" python3 -u tools/build_data.py --no-fantrax > tools/cache/build.log 2>&1) || { tail -n 5 "$W/tools/cache/build.log"; echo "The preview's build stopped: it shows the live site's numbers"; exit 1; }
+# a file only the preview has so far: how the NHL's lines have done (MoneyPuck's listed season file, one download)
+if [ -f "$W/tools/research/mp_lines.py" ]; then (cd "$W" && timeout 120 python3 tools/research/mp_lines.py) || echo "No lines file for the preview this time"; fi
 # the same league, the same rosters, whole numbers: else the live site's file is the better one
 mkdir -p tools/cache/preview
 node - data "$W/data" tools/cache/preview <<'JS'
