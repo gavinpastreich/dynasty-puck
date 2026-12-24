@@ -730,6 +730,7 @@
       if (all.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
       A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
     }
+    P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
     AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
@@ -2835,9 +2836,12 @@
   function noMaxTxt(set) { return 'With no limit, a bidding war can keep a player up for days: ten new high bids in a row add ' + spanTxt(10 * set.extSecs) + ' to his clock.'; }
   AU.noMaxTxt = noMaxTxt;
   // settings that don't go together, in words (A.cautions). teams: [{spots}], pool: how many players there are to sell
+  function nomKey(s) { return [s.nomMode, s.nomPerTeam, s.maxLots].join(); }
   function cautHtml(set, teams, pool) {
     var open = teams.reduce(function (n, x) { return n + Math.max(0, x.spots || 0); }, 0);
-    return A.cautions(set, teams.length, Math.min(open, pool)).map(function (x) { return '<p class="callout warn small u-mts">' + esc(x) + '</p>'; }).join('');
+    // (the practice room's own numbers aren't anybody's choice: 14 teams with two players each and short clocks. Changed there, it says so again)
+    var own = AU.P && set === (AU.v || {}).settings && AU.conn.mode === 'practice' && (AU.P.n0 === undefined || AU.P.n0 === nomKey(set));
+    return A.cautions(set, teams.length, Math.min(open, pool)).filter(function (x) { return !(own && /^Many players can be up at once/.test(x)); }).map(function (x) { return '<p class="callout warn small u-mts">' + esc(x) + '</p>'; }).join('');
   }
   // the rules in a line, for the folded form
   // the setup form's two times, for the folded form's line: when it opens by itself, and the last players
