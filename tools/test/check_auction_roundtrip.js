@@ -68,6 +68,13 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   const fix = sales[4], back = sales.pop(), lotOf = (pid) => cm.evaluate((p) => DP.AU.v.done.find((d) => d.pid === p && !d.ret).id, pid);
   await act({ type: 'cm.fixsale', lot: await lotOf(fix[0]), amt: 460, force: true }); await act({ type: 'cm.unsell', lot: await lotOf(back[0]) });
   await act({ type: 'cm.end' }); await cm.waitForFunction(() => DP.AU.v.status === 'done');
+  // a trade: a player won, one kept in a call and $1.0M of cap space for a deal that just runs on and a prospect in the minors
+  const swap = await cm.evaluate(() => {
+    const S = DP.AU.state(), A = DPA, L = S.teams.map((x) => ({ t: x.t, own: A.tradable(S, x.t) })), one = (o, f) => o.own.find(f), kept = (x) => { const c = A.call(S, x.p); return c && c.pick > 0; }, runs = (x) => !x.w && x.a > 0 && !A.call(S, x.p);
+    const a = L.find((o) => one(o, (x) => x.w && x.a) && one(o, kept)), b = L.find((o) => o !== a && one(o, runs) && one(o, (x) => !x.sp)) || L.find((o) => o !== a && one(o, runs)), m = one(b, (x) => !x.sp && !A.call(S, x.p));
+    return { a: a.t, b: b.t, won: one(a, (x) => x.w && x.a).p, kept: one(a, kept).p, runs: one(b, runs).p, minor: m && m.p };
+  });
+  { const e = await act({ type: 'cm.trade', sides: [{ t: swap.a, pids: [swap.won, swap.kept], cap: [100] }, { t: swap.b, pids: [swap.runs].concat(swap.minor || []) }], note: 'a 2nd', force: true }); ok(!e, 'a trade after it: a player won, one kept, a running deal' + (swap.minor ? ', a prospect' : '') + ' and cap space change teams' + (e ? ': ' + e : '')); await cm.waitForFunction(() => DPA.tradesOn(DP.AU.state()).length === 1); }
   lap(`${made.length} calls made of ${calls.length}, ${sales.length} players sold`);
   // the two copies a commissioner pastes into the sheet
   await go(cm, 'auction-results', '[data-cpk]');
@@ -81,8 +88,9 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   const chk = await cm.evaluate(() => ({ warn: [...document.querySelectorAll('#aur-nsl li.warn')].map((x) => x.innerText), all: document.querySelector('#modal-body').innerText }));
   // (what it may say here: a team these made-up calls and sales put over the cap, and a prospect Fantrax has as something else)
   const broke = want.teams.filter((w) => w.room.slice(0, 6).some((x) => x < 0)).map((w) => CFG.teams.find((t) => t.code === w.t).name), oddOnes = HQ.players.filter((p) => p.gm && !p.sal && p.ct !== 'MNR' && p.c && p.c.sct === 'MNR').map((p) => p.n), says = (x, n) => chk.warn.some((w) => w.includes(n) && x.test(w));
-  const extra = chk.warn.filter((w) => !broke.some((n) => w.includes(n) && /is over the cap/.test(w)) && !oddOnes.some((n) => w.includes(n)));
+  const net = chk.warn.filter((w) => /^\W*Cap space traded during the auction isn't in/.test(w)), extra = chk.warn.filter((w) => net.indexOf(w) < 0).filter((w) => !broke.some((n) => w.includes(n) && /is over the cap/.test(w)) && !oddOnes.some((n) => w.includes(n)));
   ok(!extra.length && broke.every((n) => says(/is over the cap/, n)) && oddOnes.every((n) => says(/minors/, n)) && /cap space and open spots come out as the auction left them/.test(chk.all), `the check before the new sheet: every team's cap space and spots agree with the room, and it names the ${broke.length} team over its cap` + (extra.length ? ', but also: ' + extra.join(' | ') : ''));
+  ok(net.length === 1 && /-\$1\.0M/.test(net[0]) && /\+\$1\.0M/.test(net[0]), 'and it says which cap space moved in the trade and isn\'t on Fantrax yet: ' + net.join(' '));
   const FILE = path.join(SP, 'downloaded.xlsx'), [dl] = await Promise.all([cm.waitForEvent('download'), cm.click('[data-nsheet=get]')]); await dl.saveAs(FILE); await cm.evaluate(() => DP.ui.closeModal(true));
   ok(dl.suggestedFilename() === `Contract Sheet ${sy(Y1)}.xlsx`, 'it downloads as ' + dl.suggestedFilename());
   // every file against the Teams & cap page as it stands on the screen, team by team; the new sheet as LibreOffice and openpyxl
@@ -91,7 +99,7 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   const fRes = await file('[data-dl=results]'), fRows = await file('[data-dl=sheet]'), sum = (L, k) => Math.round(L.reduce((s, r) => s + +r[k] * 100, 0)), names = want.entries.map((e) => e.n);
   const PDF = path.join(SP, 'results.pdf'); await cm.pdf({ path: PDF, format: 'Letter' });
   await go(cm, 'auction-teams', '#aur-tt tbody tr'); const page = await cm.$$eval('#aur-tt tbody tr', (rs) => rs.map((r) => { const c = [...r.cells].map((x) => x.textContent.trim()), w = /^(\d+)(?: · \$([\d.]+)M)?$/.exec(c[4]), t = r.querySelector('[data-team]').dataset.team; return { t, name: DP.AU.h.tname(t), won: +w[1], paid: Math.round(100 * (w[2] || 0)) }; }));
-  const apart = page.map((x) => { const a = fRes.filter((r) => r['Fantasy team'].replace(/^'/, '') === x.name), b = fRows.filter((r) => r.GM === x.t), y = sy(Y1); return [x.won, x.paid].join() === [a.length, sum(a, 'Pays ($M)')].join() && [x.won, x.paid].join() === [b.length, sum(b, y)].join() ? '' : JSON.stringify([x, a.length, sum(a, 'Pays ($M)'), b.length, sum(b, y)]); }).filter(Boolean);
+  const apart = page.map((x) => { const a = fRes.filter((r) => (r['Traded to'] || r['Fantasy team']).replace(/^'/, '') === x.name), b = fRows.filter((r) => r.GM === x.t), y = sy(Y1); return [x.won, x.paid].join() === [a.length, sum(a, 'Pays ($M)')].join() && [x.won, x.paid].join() === [b.length, sum(b, y)].join() ? '' : JSON.stringify([x, a.length, sum(a, 'Pays ($M)'), b.length, sum(b, y)]); }).filter(Boolean);
   ok(page.length === 14 && page.reduce((s, x) => s + x.won, 0) === sales.length && sales.length > 55 && sales.some((x) => x[2] === 0) && !apart.length, `the results and the contract-sheet rows add up to the Teams & cap page, team by team (${sales.length} sales, one at $0, $${page.reduce((s, x) => s + x.paid, 0) / 100}M)` + (apart.length ? ': ' + apart.slice(0, 3).join(' ') : ''));
   ok(await cm.evaluate(() => { const x = new TextDecoder().decode(DP.AU.xlsx([{ name: 'a', head: 0, rows: [['Salary'], [NaN], [Infinity], [undefined], [0]], widths: [9] }])); return !/NaN|Infinity|undefined/.test(x) && /<v>0<\/v>/.test(x); }), 'a number that isn\'t one leaves its cell empty: the file still opens');
   fs.writeFileSync(path.join(SP, 'page.json'), JSON.stringify({ y0: Y1, teams: page }));
@@ -106,10 +114,11 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   const snap = JSON.parse(fs.readFileSync(path.join(REPO, CFG.rawFolder, 'fantrax/snapshot.json'), 'utf8')), fid = (id) => id.replace(/\*/g, ''), E1 = {};
   want.entries.forEach((e) => { E1[e.pid] = e; });
   want.gone.forEach((id) => { if (!E1[id]) delete snap.rosters[fid(id)]; });
-  want.entries.forEach((e) => { const p = HQ.players.find((x) => x.id === e.pid), k = fid(e.pid); snap.rosters[k] = { ct: e.ct, gm: e.t, pos: p.pos, sal: e.sal * 10000, slot: 'A' }; snap.names[k] = snap.names[k] || { n: p.n, t: p.t }; });
+  want.entries.forEach((e) => { const p = HQ.players.find((x) => x.id === e.pid), k = fid(e.pid); snap.rosters[k] = { ct: e.ct, gm: e.now, pos: p.pos, sal: e.sal * 10000, slot: 'A' }; snap.names[k] = snap.names[k] || { n: p.n, t: p.t }; });
+  [swap.runs, swap.minor].filter(Boolean).forEach((id) => { snap.rosters[fid(id)].gm = swap.a; });   // (the trade, entered there too)
   Object.values(snap.rosters).forEach((r) => { if (r.ct !== 'MNR') r.slot = 'A'; });
   Object.keys(snap.caps).forEach((t) => { snap.caps[t] = 113500000; }); snap.fetched = new Date(Date.now() + 6e4).toISOString(); snap.periods = []; snap.standings = []; snap.current = {}; snap.period = 1; snap.league.season = Y1;
-  const capY1 = CFG.capByYear[sy(Y1)]; Object.keys(snap.caps).forEach((t) => { snap.caps[t] = Math.round(capY1 * 1e6); });
+  const capY1 = CFG.capByYear[sy(Y1)]; Object.keys(snap.caps).forEach((t) => { snap.caps[t] = Math.round(capY1 * 1e6) + (t === swap.a ? -1e6 : t === swap.b ? 1e6 : 0); });
   fs.writeFileSync(path.join(SP, 'rows.tsv'), tsv);
   const sites = [];
   for (const tidy of [0, 1, 2]) {   // 2: the downloaded file, just as it is
@@ -139,7 +148,7 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
     want.entries.forEach((e) => {
       const g = got.p[e.pid]; if (!g) { bad.push(e.n + ' is missing'); return; }
       const yrs = g.cy.filter((x) => typeof x === 'number'), mark = g.cy[e.y];
-      if (g.gm !== e.t || g.sal !== e.sal * 10000 || g.ct !== e.ct || g.signed !== Y1 || g.term !== e.y || yrs.length !== e.y || yrs.some((x) => Math.abs(x - e.sal / 100) > 1e-9) || mark !== after[e.n]) bad.push(`${e.n} (${e.why}, ${e.t} ${e.sal} ${e.ct} ${e.y}y) is ${JSON.stringify(g)}`);
+      if (g.gm !== e.now || g.sal !== e.sal * 10000 || g.ct !== e.ct || g.signed !== Y1 || g.term !== e.y || yrs.length !== e.y || yrs.some((x) => Math.abs(x - e.sal / 100) > 1e-9) || mark !== after[e.n]) bad.push(`${e.n} (${e.why}, ${e.now} ${e.sal} ${e.ct} ${e.y}y) is ${JSON.stringify(g)}`);
       (end[e.why + ' ' + e.ct + ' ' + mark] = end[e.why + ' ' + e.ct + ' ' + mark] || []).push(e.n);
     });
     ok(!bad.length, tag + `all ${want.entries.length} players won or kept have the right team, salary, contract and years, and what comes after` + (bad.length ? ':\n      ' + bad.slice(0, 8).join('\n      ') : ''));
