@@ -57,7 +57,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   await until(b, () => DP.AU.v.lots.length === 3); await go(b, 'auction-room', '.aur-lot'); const ids = await b.evaluate((q) => q.map((p) => DP.AU.v.lots.find((l) => l.pid === p).id), ps.slice(0, 3));
 
   // ---- live clocks: a bid doesn't shuffle the cards under anyone's thumb
-  const order = () => b.$$eval('.aur-lot[data-l]', (c) => c.map((x) => x.dataset.l)); const o1 = await order();
+  const order = () => b.$$eval('.aur-lot[data-l]', (c) => c.map((x) => x.dataset.l)); await until(b, () => document.querySelectorAll('.aur-lot[data-l]').length === 3); const o1 = await order();
   await act(cm, { type: 'cm.bid', team: C, lot: ids[0], amt: 150 }); await until(b, (p) => DP.AU.v.lots.find((l) => l.pid === p).bid === 150, ps[0]);
   await act(cm, { type: 'cm.clock', lot: ids[2], secs: 45 }); await b.waitForTimeout(400);
   ok(JSON.stringify(o1) === JSON.stringify(ids) && JSON.stringify(await order()) === JSON.stringify(ids), 'with live clocks the players stay in the order they were put up, whoever is next to close');
@@ -112,10 +112,19 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   ok(/Pick the team first/.test(t0) && (await lot(cm, ps[2])).bid === 150, 'no bid goes in before a team is picked: ' + t0);
   await cm.selectOption('#aur-bft', C); await cm.click('#aur-bfok'); await until(cm, (p) => DP.AU.v.lots.find((l) => l.pid === p).bid === 170, ps[2]); await cm.waitForTimeout(200); const t1 = await toast(cm);
   ok(t1.indexOf('Bid entered for ' + nameOf(C) + ': $1.6M, but ' + nameOf(A) + ' still leads at $1.7M') === 0 && !await cm.locator('#aur-bff').isVisible(), 'the commissioner is told who still leads: ' + t1); await act(a, { type: 'max', pid: ps[2], amt: 0 });
+  // each team in that list with the most it can bid; a bid over it goes to the room, which says why it can't be, with no question before it
+  await cm.click('[data-bidfor="' + ids[2] + '"]'); await cm.waitForSelector('#aur-bfa'); const lim = await cm.evaluate(([t, p]) => { const c = DPA.capFor(DP.AU.state(), t, p); return { cap: c, say: DPA.fmtM(c), n: document.querySelector('#aur-bft option[value="' + t + '"]').textContent }; }, [B, ps[2]]);
+  ok(lim.cap > 0 && lim.n === nameOf(B) + ' · up to ' + lim.say, 'each team in that list has the most it can bid beside it: ' + lim.n);
+  // the same beside each team in "Put a player up for a team" (nobody picked yet: on any player)
+  const lp = await cm.evaluate((t) => { const f = document.querySelector('#aur-assign'); return [f.querySelector('[name=team] option[value="' + t + '"]').textContent, DPA.fmtM(DPA.capFor(DP.AU.state(), t, ''))]; }, B);
+  ok(lp[0] === nameOf(B) + ' · up to ' + lp[1], '... and in "Put a player up for a team": ' + lp[0]);
+  asked.length = 0; await cm.selectOption('#aur-bft', B); await cm.fill('#aur-bfa', String((lim.cap + 500) / 100)); await cm.click('#aur-bfok'); await cm.waitForTimeout(700); const t2 = await toast(cm);
+  ok(!asked.length && /That is over the most this team can bid/.test(t2) && (await lot(cm, ps[2])).bid === 170, 'a bid over it is turned down at once, with no "are you sure" first: ' + t2 + (asked[0] ? ' / asked: ' + asked[0] : '')); await cm.keyboard.press('Escape');
 
   // ---- "I bid in time": the server's own record of what it turned down
   await act(b, { type: 'bid', lot: ids[2], amt: 140 }); await cm.click('[data-refused]'); await cm.waitForSelector('#aur-ref');
   const rf = await text(cm, '#aur-ref tbody tr'); ok(rf.indexOf(nameOf(B)) >= 0 && /\d:\d\d:\d\d/.test(rf) && /\$1\.4M/.test(rf), 'the commissioner sees the refused bid, to the second and why: ' + rf.replace(/\s+/g, ' ').slice(0, 150));
+  const rc = (await cm.locator('#aur-ref tbody tr').nth(1).innerText()).replace(/\s+/g, ' '); ok(rc.indexOf(nameOf(B)) >= 0 && /\(by the commissioner\)/.test(rc) && !/\(by the commissioner\)/.test(rf), 'the one they made for a team is under it, marked as theirs: ' + rc.slice(0, 150));
   await cm.locator('#aur-crep').screenshot({ path: path.join(SHOTS, 'refused.png') });
 
   // ---- an announcement on a TV: nobody is there to press Got it, so it goes after ten minutes

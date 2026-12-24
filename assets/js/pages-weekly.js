@@ -347,7 +347,7 @@
           var mv = E.teams.filter(function (t) { return O[t]; }).map(function (t) { return { t: t, o: O[t] }; }).sort(function (a, b) { return b.o.d - a.o.d; });
           var up = mv.filter(function (x) { return x.o.d >= 0.05; }).slice(0, 2), dn = mv.filter(function (x) { return x.o.d <= -0.05; }).reverse().slice(0, 2);
           if (!up.length && !dn.length) return;
-          var f = function (x) { return esc(tn(x.t)) + ' ' + U.pct(x.o.a) + ' → <b>' + U.pct(x.o.b) + '</b>'; };
+          var f = function (x) { return esc(tn(x.t)) + ' ' + DP.poPct(x.o.a) + ' → <b>' + DP.poPct(x.o.b) + '</b>'; };
           oi.hidden = false;
           oi.innerHTML = '<b>Playoff odds:</b> ' + (up.length ? 'up: ' + up.map(f).join(', ') : '') + (up.length && dn.length ? '; ' : '') + (dn.length ? 'down: ' + dn.map(f).join(', ') : '') + '. <a href="#/playoffs">Odds through the season</a>';
         });

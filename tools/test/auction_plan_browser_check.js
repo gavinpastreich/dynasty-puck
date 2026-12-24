@@ -144,6 +144,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // the commissioner enters one for a team, and closes the calls: the team's buttons go off
   const c3 = cnt(T2)[1];
   await cm.click('#aur-cxr [data-cx=more]').catch(() => {});
+  // a team whose name ends in s ("Milwaukee Musketeers's call")
+  const cs = await cm.evaluate(() => { const v = DP.AU.v, x = v.calls.map((c) => ({ id: c.id, n: c.n, name: v.teams.find((t) => t.t === c.t).name })).filter((c) => /s$/.test(c.name) && document.querySelector('[data-centry="' + c.id + '"]'))[0]; if (x) document.querySelector('[data-centry="' + x.id + '"]').click(); return x || null; });
+  await cm.waitForSelector('#aur-cey'); const ch = await cm.locator('#modal-body h2').first().innerText(); ok(!!cs && ch === cs.n + ': ' + cs.name + '\' call', 'a team name that ends in s: "' + ch + '"'); await cm.keyboard.press('Escape'); await cm.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open'));
   await cm.click(`[data-centry="${c3.id}"]`); await cm.selectOption('#aur-cey', String(c3.opts[0][0])); await cm.click('#aur-ceok');
   ok(await until(b, (id) => { const c = DP.AU.v.calls.find((x) => x.id === id); return c.pick > 0 && c.by === 'c'; }, c3.id), 'the commissioner enters a call for a team');
   await cm.click('[data-cx=close]');

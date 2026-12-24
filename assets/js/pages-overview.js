@@ -186,6 +186,9 @@
     var half = DP.E.teams.length / 2;
     return DP.E.CATS.map(function (c, i) { return i; }).filter(function (c) { return s.rank[c] <= half; }).sort(function (a, b) { return s.rank[a] - s.rank[b] || s.z[b] - s.z[a]; }).slice(0, k);
   };
+  // the weeks its category ranks are about, in words: once the last regular lineups have locked none is to come, and they are the
+  // average week of today's roster (E.teamCats)
+  DP.catsOver = function () { return DP.E.openFrom() < DP.E.REG_WEEKS ? 'over the regular-season weeks still to come' : 'in an average week of the regular season'; };
   DP.teamSummary = function () {
     var E = DP.E;
     // categories: the weeks still to come, as the pages that show them say, and as Category Insights' "Rest of season" (they
@@ -437,9 +440,10 @@
           // the next day of the league's year (Start Here has all of it). The last two weeks before the deadline "What needs me today" has it
           var nx = DP.nextLeagueDate ? DP.nextLeagueDate() : null, near = nx && nx.k === 'deadline' && dlDays <= 14;
           if (nx && !(needs && near)) todo.push([near ? 'warn' : '', '⏳', esc(nx.name) + ' ' + nx.away + ' (' + nx.text + ')', near ? '#/deadline' : '#/tour?at=league-year']);
+          var said = wiL !== null && needs && needs.indexOf(esc(DP.lockText(wiL))) >= 0;   // the card above has said when it locks
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
-            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · <a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
+            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? (said ? 'Next: ' + U.wk(E.weeks[wiL], 'sh') : ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL))) + (opp ? (said ? ' ' : ' · ') + '<a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low, sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }

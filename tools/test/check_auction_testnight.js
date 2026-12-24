@@ -97,21 +97,31 @@ async function testAuction() {
   const L1 = Date.now() + 5 * 36e5; ok((await act(cm, { type: 'cm.lastat', to: L1, end: 0 })).ok, 'and a time for the last players');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
   const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
+  // the problems ticked off are the old round's; one nobody has looked at yet stays ("again 0" to "again 7")
+  { const f = path.join(dir, 'reports.jsonl'), n = fs.readFileSync(f, 'utf8').trim().split('\n').length, l = (await call('GET', '/api/reports', cm)).reports, w = await view(cm);
+    ok(n === 9 && l.length === 8 && l.every((r) => !r.done && /^again/.test(r.text)) && w.reports === 8 && w.rep[0] === 8 && !/clock/.test(await my(aa)), 'the report ticked off before it is out of the list, the eight open ones stay, and the server keeps all nine: ' + JSON.stringify([n, l.length, w.reports, w.rep])); }
   v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
   ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
   ok((await act(cm, { type: 'cm.lastat', off: 1 })).ok && (await call('POST', '/api/test-reset', cm, {})).ok && !(await view(cm)).lastAt, 'taken back, it doesn\'t return with the next start'); v = await view(aa);
   ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
+  // another auction's setup in the file: that one isn't what comes back
+  { const sf = path.join(dir, 'setup.json'), was = fs.readFileSync(sf, 'utf8'), v0 = (await view(cm)).v; fs.writeFileSync(sf, JSON.stringify(Object.assign(JSON.parse(was), { id: 'another-test' }))); const x = await call('POST', '/api/test-reset', cm, {});
+    ok(x.http === 409 && /wasn't kept/.test(x.err) && (await view(cm)).v === v0, 'another auction\'s setup is not started in its place: ' + x.err); fs.writeFileSync(sf, was); }
+  // opened by its start time, then started over: that time has gone by, so it waits for the Start button instead of opening again at once
+  ok((await act(cm, { type: 'cm.settings', patch: { startAt: Date.now() + 1200 } })).ok && !!await until(async () => (await view(cm)).status === 'live', 8000), 'opened by itself at its start time');
+  ok((await call('POST', '/api/test-reset', cm, {})).ok, 'started over'); await sleep(900); { const x = await view(cm); ok(x.status === 'setup' && !x.settings.startAt, 'a start time that has gone by is off: it waits (' + x.status + ')'); v = await view(aa); }
   ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
   ok(!!await until(() => heard.some((x) => x.created === v.created && x.log.includes('start')), 5000), 'a room open all along hears the new auction\'s news line by line'); ctl.abort();
   await sleep(1500);
   // off
   ok((await act(cm, { type: 'cm.settings', patch: { bots: false } })).ok, 'the computer\'s teams turned off'); await sleep(700);
   const n1 = (await view(cm)).v; await sleep(4000); const w2 = await view(cm); ok(!w2.bots.length && w2.v - n1 <= 1, 'nothing moves by itself after that (' + (w2.v - n1) + ')');
+  const at2 = (await call('GET', '/api/reports', cm)).reports[0].at; ok((await tick(cm, at2, true)).ok, 'one of them is ticked off in the new round');
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
-  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 9 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 8 && wc.rep[0] === 9, 'the report ticked off still is, the other 8 aren\'t: ' + [rq.length, wc.reports, wc.rep[0]].join());
+  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 8 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at2) && wc.reports === 7 && wc.rep[0] === 8, 'the report ticked off since still is, the other 7 aren\'t, and the old round\'s stays away: ' + [rq.length, wc.reports, wc.rep[0]].join());
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
@@ -129,8 +139,10 @@ async function realAuction() {
   const r = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { test: true } } }), b = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { bots: true } } });
   ok(!r.ok, 'a real auction can\'t become a test'); await sleep(6000);
   const v = (await call('GET', '/api/state', cm)).view; ok(v.bots === undefined && !v.lots.length, 'the computer never plays in a real auction, even with the setting forced on (' + (b.ok ? 'taken' : b.err) + ')');
-  ok((await call('POST', '/api/test-reset', cm, {})).http === 409, 'and it can\'t be started over');
+  { const x = await call('POST', '/api/test-reset', cm, {}); ok(x.http === 409 && /real auction, not a test/.test(x.err), 'and it can\'t be started over: ' + x.err); }
   ok(!fs.existsSync(path.join(dir, 'setup.json')), 'no test setup is kept for it');
+  fs.writeFileSync(path.join(dir, 'setup.json'), JSON.stringify(doc(false)));
+  { const x = await call('POST', '/api/test-reset', cm, {}), w = (await call('GET', '/api/state', cm)).view; ok(x.http === 409 && w.status === 'live' && w.created === v.created, 'not even with a setup file left behind'); }
   // a backup of this auction with a team the one set up now doesn't have (set up again with other teams since): the
   // commissioner can give that team a password. ("No such team", and nobody could ever sign in for it)
   const B = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')), X = B.teams.find((x) => x.t === 'AA'), f = 'auction-2099-01-01T00-00-00-000Z-v1-old.json';

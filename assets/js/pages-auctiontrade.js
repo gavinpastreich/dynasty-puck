@@ -130,17 +130,24 @@
       if (force) q.a.force = true;
       h.act(q.a, 'Trade entered: both teams\' cap space and spots have moved', b).then(function (r) {
         if (r.ok) { F = blank(); if (box()) { draw(box(), true); focus('summary'); } }
-        else if (!force && /do it anyway$/.test(r.err || '')) h.sure(anyway(r.err), 'Do it anyway', function () { send(true); }, { careful: true });
+        else if (!force && /do it anyway$/.test(r.err || '')) h.sure(anyway(r.err), 'Do it anyway', function () { send(true); }, { careful: 'anyway' });
       });
     };
-    if (L.short) h.sure(anyway(L.short + '.'), 'Do it anyway', function () { send(true); }, { careful: true }); else send();
+    if (L.short) h.sure(anyway(L.short + '.'), 'Do it anyway', function () { send(true); }, { careful: 'anyway' }); else send();
   });
+  // what a team has left once a trade is undone, in every season it changes: "$26.45M in 2028-29"
+  function moneyTxt(S, x) {
+    var L = []; if (!A.capsOn(S)) return fm(x.money[1]);
+    x.seasons.forEach(function (s, k) { if (s && s[1] != null && s[0] !== s[1]) L.push(fm(s[1]) + ' in ' + A.season(S, k)); });
+    if (!L.length) L.push(fm(x.money[1]) + ' in ' + A.season(S, 0));
+    return L.length > 2 ? L.slice(0, -1).join(', ') + ', ' + L[L.length - 1] : L.join(', ');
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-trback]'), S = AU.state(); if (!b || !S) return;
     var L = A.tradeBack(S, b.dataset.trback); if (L.err) { U.toast(L.err, 7000); return; }
-    var said = L.teams.map(function (x) { return h.tname(x.t) + ' then has ' + fm(x.money[1]) + ' and ' + x.spots[1] + ' open spot' + (x.spots[1] === 1 ? '' : 's') + ' left'; }).join(', ');
+    var said = L.teams.map(function (x) { return h.tname(x.t) + ' then has ' + moneyTxt(S, x) + ' and ' + x.spots[1] + ' open spot' + (x.spots[1] === 1 ? '' : 's') + ' left'; }).join('.\n');
     h.sure('Take this trade back?\n\n' + L.x + '.\n\n' + said + '.' + (L.short ? ' ' + L.short + '.' : ''), L.short ? 'Take it back anyway' : 'Take it back', function (why) {
       h.act({ type: 'cm.undo', trade: b.dataset.trback, why: why === true ? '' : why, force: L.short ? true : undefined }, 'Trade taken back', b);
-    }, { input: '', label: 'Reason, for the history (you can leave it empty)', opt: true, careful: !!L.short });
+    }, { input: '', label: 'Reason, for the history (you can leave it empty)', opt: true, careful: L.short ? 'anyway' : false });
   });
 })();

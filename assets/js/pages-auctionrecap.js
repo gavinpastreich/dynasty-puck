@@ -289,6 +289,8 @@
     render: function (el, hsh) {
       var t = hsh.q.team || '', C = {}, F = null, busyEx = false, ex = hsh.q.example === '1', year = hsh.q.year || '', K = null;   // K: a kept auction
       if (!year) h.ensureStarted();
+      // no auction on this device: the latest one the site keeps, not a door to sign in at ("The one in the room now" in the list opens that)
+      if (!year && !ex && !AU.conn && !hsh.q.now) year = kept().map(function (k) { return String(k.y); }).sort().pop() || '';
       el.innerHTML = h.pageHead(DP.pageHead('auction-recap') + (year && year !== 'file' ? ': the ' + esc(year.replace(/\D/g, '')) + ' auction' : ''), (year ? 'An auction that is over, from the record the site keeps.' : 'The auction so far, or the whole of it once it\'s over.') + ' Any card can go to the group chat as a picture or as text.') + '<div id="arc-yrs">' + yearsHtml(year) + '</div><div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
       var box = U.qs('#arc', el), alive = function () { return document.body.contains(el); };
       function exCard(big) {
@@ -324,7 +326,7 @@
         var got = function (rec) { if (!alive()) return; K = rec; if (rec) draw(); else h.paint(box, '<div class="callout warn">' + (year === 'file' ? 'The file isn\'t open any more.' : 'The site has no auction kept for ' + esc(year) + '.') + ' <a href="#/auction-recap">How it went</a></div>'); };
         if (year === 'file') got(FILE); else if (DP.E && DP.E.byId) loadRec(year, got);
       } else { draw(); h.live(el, draw); }
-      el.addEventListener('change', function (e) { if (e.target.id === 'arc-y') DP.go('auction-recap', null, e.target.value ? { year: e.target.value } : null); if (e.target.id === 'arc-t') { t = e.target.value; U.setQuery({ team: t, example: ex ? '1' : '' }); draw(); } });
+      el.addEventListener('change', function (e) { if (e.target.id === 'arc-y') DP.go('auction-recap', null, e.target.value ? { year: e.target.value } : { now: 1 }); if (e.target.id === 'arc-t') { t = e.target.value; U.setQuery({ team: t, example: ex ? '1' : '' }); draw(); } });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'), k = b && b.dataset.arx; if (!b) return;
         if (b.dataset.arc && F && C[b.dataset.arc]) DP.shareCard(picture(F, C[b.dataset.arc]), fileName(F, C[b.dataset.arc]));

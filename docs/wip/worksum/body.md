@@ -15,6 +15,8 @@ about ten minutes on a phone or laptop, and has the rule questions with boxes to
 ran through it on a (simulated) phone and laptop: every step worked. This is the final edition, with what slowed them down put right, and a trade between two teams that week is one form. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
 The nudge is built and off. The commissioner can turn it on, and gets one button; nothing goes out by itself.
 
+Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about ten minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
+
 **2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It goes by what a manager wants to do, and shows the new version of the site, so send it when that is live.
 
 **3. Fewer tools, and the new version is ready for your yes.** I held every page against our own year on Fantrax. The menu goes from 69 pages to **30** (three of them only in their season), and the

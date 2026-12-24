@@ -127,9 +127,10 @@
       if (o.outAt !== null) li.push('<li>' + nm(t) + ' <span class="badge bad">can be eliminated</span> <span>with <b>' + pt(o.outAt) + ' or fewer</b> category points this week, whatever else happens.</span></li>');
       else if (o.outHelp) li.push('<li>' + nm(t) + ' <span class="badge bad">could be eliminated</span> <span class="small">Only with a heavy loss and other results too, for example: ' + games(o.outHelp) + '.</span></li>');
     });
-    var wkTxt = function (w) { return w === null ? 'not before the season\'s last week' : 'week ' + w + ' at the earliest'; };
+    var wkTxt = function (w) { return w === null ? 'not before the season\'s last week' : 'week ' + w + ' at the earliest'; }, some = function (st) { return done.some(function (t) { return X.teams[t].st === st; }); };
     return (done.length ? '<p class="small">Already settled: ' + done.map(function (t) { return nm(t) + ' ' + (X.teams[t].st === 'in' ? 'in' : 'out'); }).join(', ') + '.</p>' : '') +
-      (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. A first clinch: ' + wkTxt(X.firstIn) + '; a first elimination: ' + wkTxt(X.firstOut) + '.</p>');
+      (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : done.length === E.teams.length ? '<p>Every team is in or out: nothing is left to settle.</p>' :
+        '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. The ' + (some('in') ? 'next' : 'first') + ' clinch: ' + wkTxt(X.firstIn) + '; the ' + (some('out') ? 'next' : 'first') + ' elimination: ' + wkTxt(X.firstOut) + '.</p>');
   }
 
   var LAST = null;   // the page drawn last, and for whom: a new live score draws it again where it stands
@@ -158,7 +159,7 @@
       // drawn again in place: what was on the screen stays until the new odds are worked out (the table was
       // empty for a moment with each new score)
       var was = ui._again && !ui.restore && LAST && LAST.me === me && LAST.wk === wk ? LAST.el : null; LAST = { el: el, me: me, wk: wk };
-      if (was) ['rc-cheer', 'rc-set', 'rc-line', 'rc-why', 'po-stakes'].forEach(function (id) { var a = U.qs('#' + id, was), b = U.qs('#' + id, el); if (a && b && a.innerHTML) { b.innerHTML = a.innerHTML; b.hidden = a.hidden; } });
+      if (was) ['rc-cheer', 'rc-set', 'rc-line', 'rc-why', 'po-stakes'].forEach(function (id) { var a = U.qs('#' + id, was), b = U.qs('#' + id, el); if (a && b && a._table) ui.tableStay(a, b); else if (a && b && a.innerHTML) { b.innerHTML = a.innerHTML; b.hidden = a.hidden; } });
       setTimeout(whatIf, 60);   // the last card, with every matchup's odds to work out: after the page's first draw
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });

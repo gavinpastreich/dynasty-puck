@@ -752,5 +752,181 @@ try:
 finally:
     BD.GL_DIR = _gl
 
+# ---- a whole Fantrax answer turned into HQ's snapshot, every field written out by hand
+U2 = lambda d, h=0: (_t0 + dt.timedelta(days=d, hours=h)).strftime("%Y-%m-%dT%H:%M:%S.0+0000")   # noqa: E731
+_t0 = dt.datetime.now(dt.timezone.utc)
+_info = {"leagueName": "L", "seasonYear": 2026, "startDate": "s", "endDate": "e", "playoffs": {"x": 1}, "rosterInfo": {"y": 2},
+         "teamInfo": {"t1": {"name": "One", "division": "East"}, "t2": {"name": "Two", "division": "West"}, "t3": {"name": "Three"}},
+         "rosterPeriods": [{"number": 1, "startDate": U2(-3), "endDate": U2(4)}, {"number": 2, "startDate": U2(4), "endDate": U2(11)}],
+         "matchups": [{"matchupList": [{"away": {"id": "t1", "shortName": "ONE"}, "home": {"id": "t2", "shortName": "TWO"}}, {"away": {"id": "t3"}}]}],   # t3 has no short name: its id stands in
+         "playerInfo": {"a": {"eligiblePos": "D,F", "status": "T"}, "b": {"eligiblePos": "F", "status": "WW"}, "c": {"status": "FA"}, "0": {"eligiblePos": "G", "status": "WW"}}}
+_it = lambda i, st, sal=None, ct=None, pos="F": {"id": i, "status": st, "salary": sal, "contract": {"name": ct} if ct else None, "position": pos}   # noqa: E731
+_next = {"period": 2, "rosters": {"t1": {"salaryCap": 105500000.4, "rosterItems": [_it("a", "ACTIVE", 1500000.0, "ELC1", "D"), _it("b", "RESERVE", "2500000", "BID")]},
+                                  "t2": {"salaryCap": 102500000, "rosterItems": [_it("c", "MINORS", 0, "MNR"), _it("d", "INJURED_RESERVE", None, None, "G")]}, "t3": {"rosterItems": [_it("e", "TAXI", 1000000.6, "FA")]}}}
+_now2 = {"period": 1, "rosters": {"t1": {"rosterItems": [_it("b", "ACTIVE"), _it("a", "ACTIVE"), _it("z", "RESERVE")]}, "t2": {"rosterItems": [_it("c", "MINORS")]}, "t3": {"rosterItems": [_it("e", "ACTIVE")]}}}
+_pick = lambda y, r, o, c: {"year": y, "round": r, "originalOwnerTeamId": o, "currentOwnerTeamId": c}   # noqa: E731
+_ans = {"getLeagueInfo": _info, "getDraftPicks": {"futureDraftPicks": [_pick(2028, 1, "t1", "t1"), _pick(2027, 2, "t2", "t3"), _pick(2027, 1, "t2", "t1"), _pick(2027, 1, "t1", "t1")]},
+        "getStandings": [{"teamId": "t2", "rank": 1, "points": "100-60-5", "gamesBack": 0, "winPercentage": 0.62}, {"teamId": "t1", "rank": 2, "points": "60-100", "gamesBack": 40, "winPercentage": 0.38}, {"teamId": "t3", "rank": 3}]}
+_f, _cd, _key = FX._fetch, FX.cached, FX.API_KEY
+try:
+    FX._fetch = lambda ep: (_next if ep.endswith("&period=2") else _now2 if ep.endswith("&period=1") else "asked for nothing known: " + ep) if ep.startswith("getTeamRosters") else _ans[ep.split("?")[0]]
+    FX.cached, FX.API_KEY = (lambda ep, key, max_age_days=1: {"a": {"name": "Aa", "team": "TOR", "position": "D"}, "zz": {"name": "nobody's"}}), "k"
+    S = FX.fetch_snapshot()
+finally:
+    FX._fetch, FX.cached, FX.API_KEY = _f, _cd, _key
+_ros = lambda gm, ct, sal, slot, pos="F": {"gm": gm, "ct": ct, "sal": sal, "slot": slot, "pos": pos}   # noqa: E731
+for part, want in {"period": 2, "current": {"period": 1, "active": {"ONE": ["a", "b"], "TWO": [], "t3": ["e"]}}, "keyed": True,
+                   "league": {"id": FX.LEAGUE_ID, "name": "L", "url": FX.LEAGUE_URL, "season": 2026, "start": "s", "end": "e", "playoffs": {"x": 1}, "roster": {"y": 2}},
+                   "teams": {"t1": {"code": "ONE", "name": "One", "div": "East"}, "t2": {"code": "TWO", "name": "Two", "div": "West"}, "t3": {"code": None, "name": "Three", "div": None}},
+                   "periods": [{"n": 1, "start": U2(-3), "end": U2(4)}, {"n": 2, "start": U2(4), "end": U2(11)}],
+                   "rosters": {"a": _ros("ONE", "ELC1", 1500000, "A", "D"), "b": _ros("ONE", "BID", 2500000, "R"), "c": _ros("TWO", "MNR", 0, "M"), "d": _ros("TWO", "", 0, "IR", "G"), "e": _ros("t3", "FA", 1000001, "TAXI")},
+                   "names": {"a": {"n": "Aa", "t": "TOR", "pos": "D"}}, "elig": {"a": "D,F"}, "waivers": ["0", "b"], "caps": {"ONE": 105500000, "TWO": 102500000},
+                   "picks": [{"year": 2027, "round": 1, "orig": "ONE", "owner": "ONE"}, {"year": 2027, "round": 1, "orig": "TWO", "owner": "ONE"}, {"year": 2027, "round": 2, "orig": "TWO", "owner": "t3"}, {"year": 2028, "round": 1, "orig": "ONE", "owner": "ONE"}],
+                   "standings": [{"t": "TWO", "rank": 1, "W": 100, "L": 60, "T": 5, "gb": 0, "pct": 0.62}, {"t": "ONE", "rank": 2, "W": 60, "L": 100, "T": 0, "gb": 40, "pct": 0.38}, {"t": "t3", "rank": 3, "W": 0, "L": 0, "T": 0, "gb": None, "pct": None}]}.items():
+    ok(S.get(part) == want, f"snapshot by hand, {part}: {S.get(part)}")
+ok(abs((dt.datetime.fromisoformat(S["fetched"]) - _t0).total_seconds()) < 60 and set(S) == {"fetched", "period", "current", "keyed", "league", "teams", "periods", "rosters", "names", "elig", "waivers", "caps", "picks", "standings"},
+   f"snapshot by hand: when it was read, and nothing else in it ({sorted(S)})")
+
+# ---- what changed between two snapshots, by hand: who came, went, moved, got a new contract, and which picks changed hands
+_old = {"rosters": {"a": _ros("ONE", "BID", 5, "A"), "b": _ros("ONE", "BID", 5, "A"), "c": _ros("ONE", "BID", 5, "A"), "d": _ros("ONE", "MNR", 0, "M"), "e": _ros("TWO", "BID", 5, "A"), "f": _ros("TWO", "BID", 5, "A")},
+        "picks": [{"year": 2027, "round": 1, "orig": "ONE", "owner": "ONE"}, {"year": 2027, "round": 2, "orig": "ONE", "owner": "TWO"}], "names": {"a": {"n": "Aa"}, "b": {"n": "Bb"}}}
+_new = {"rosters": {"b": _ros("TWO", "FA", 7, "A"), "c": _ros("ONE", "BID", 5, "IR"), "d": _ros("ONE", "ELC1", 0, "A"), "e": _ros("TWO", "BID", 6, "A"), "f": _ros("TWO", "RFA1", 5, "A"), "g": _ros("TWO", "FA", 1, "R")},
+        "picks": [{"year": 2027, "round": 1, "orig": "ONE", "owner": "TWO"}, {"year": 2027, "round": 2, "orig": "ONE", "owner": "TWO"}, {"year": 2028, "round": 1, "orig": "ONE", "owner": "TWO"}], "names": {}}
+_want = [{"d": "D", "id": "a", "type": "drop", "from": "ONE", "ct": "BID", "sal": 5}, {"d": "D", "id": "b", "type": "move", "from": "ONE", "to": "TWO", "ct": "FA", "sal": 7},
+         {"d": "D", "id": "d", "type": "contract", "to": "ONE", "ct": "ELC1", "sal": 0, "was": ["MNR", 0]}, {"d": "D", "id": "e", "type": "contract", "to": "TWO", "ct": "BID", "sal": 6, "was": ["BID", 5]},
+         {"d": "D", "id": "f", "type": "contract", "to": "TWO", "ct": "RFA1", "sal": 5, "was": ["BID", 5]}, {"d": "D", "id": "g", "type": "add", "to": "TWO", "ct": "FA", "sal": 1},
+         {"d": "D", "id": "pick-2027-1-ONE", "type": "pick", "year": 2027, "round": 1, "orig": "ONE", "from": "ONE", "to": "TWO"}]
+_got = FX.diff_moves(_old, _new, "D")
+ok(_got == _want, f"changes by hand: a slot change isn't one, nor a new season's picks ({[x for x in _got if x not in _want]}, missing {[x for x in _want if x not in _got]})")
+ok([x["type"] for x in FX.diff_moves(None, _new, "D")] == ["add"] * 6, "changes by hand: the very first snapshot")
+ok(FX.diff_moves(dict(_old, caps={"ONE": 5}), dict(_old, caps={}), "D") == [], "changes by hand: an answer without the teams' caps isn't a trade of all of them")
+
+# ---- the nightly sync by hand, all its files in a folder of their own
+_names = ("SNAP", "MOVES", "WEEKS", "SLOTS", "MATCHUPS", "MATCHUPS_UNREAD", "DIR", "fetch_snapshot", "newer_season", "fetch_league_server", "LEAGUE_SERVER", "_fetch")
+_was, _off, _y = {k: getattr(FX, k) for k in _names}, FX.API.OFFLINE, int(str(FX._CFG["season"])[:4])
+
+
+def _whole(when, season=_y, **k):
+    """A whole made-up league: 600 players, two teams, one week of standings."""
+    r = {"fetched": when, "rosters": {f"p{i}": _ros("AB"[i % 2], "BID", 1, "A") for i in range(600)}, "teams": {"t1": {"code": "A"}, "t2": {"code": "B"}}, "names": {}, "caps": {"A": 5, "B": 5, "C": 5, "D": 5}, "periods": [1], "period": 1, "current": None,
+         "league": {"id": "x", "season": season}, "picks": [{"year": 2027, "round": 1, "orig": "A", "owner": "A"}], "standings": [{"t": "A", "W": 9, "L": 6, "T": 0}, {"t": "B", "W": 6, "L": 9, "T": 0}]}
+    r["rosters"].update(k.pop("ros", {}))
+    return dict(r, **k)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        FX.API.OFFLINE, FX.newer_season, FX.LEAGUE_SERVER = False, lambda fetch=None: None, ""
+        FX.DIR = os.path.join(tmp, "new")   # (a new season's folder doesn't exist yet)
+        for k, f in (("SNAP", "s.json"), ("MOVES", "m.json"), ("WEEKS", "w.json"), ("SLOTS", "sl.json"), ("MATCHUPS", "mw.json"), ("MATCHUPS_UNREAD", "mu.json")):
+            setattr(FX, k, os.path.join(FX.DIR, f))
+        FX._fetch = lambda ep: (_ for _ in ()).throw(AssertionError("asked for " + ep))
+        file = lambda k: json.load(open(getattr(FX, k)))   # noqa: E731
+        said = []
+        first = _whole("2026-10-06T08:00:00+00:00", ros={"p1": _ros("B", "MNR", 0, "M")}, names={"p2": {"n": "Two"}, "p4": {"n": "Four"}})
+        FX.fetch_snapshot = lambda: json.loads(json.dumps(first))
+        r, mv = FX.sync(log=said.append)
+        ok(r == first and mv == [] and file("SNAP") == first and file("MOVES") == [] and file("WEEKS") == {"1": {"at": first["fetched"], "st": {"A": [9, 6, 0], "B": [6, 9, 0]}}}
+           and file("SLOTS") == {"p1": [[first["fetched"], "B", "M"]]}, "sync by hand: the first night, a new folder: the league, no changes, week 1's standings, where the prospect is")
+        second = _whole("2026-10-07T08:00:00+00:00", names={"p4": {"n": "Four"}}, caps={"A": 3, "B": 7, "C": 5, "D": 5}, picks=[{"year": 2027, "round": 1, "orig": "A", "owner": "B"}],
+                        ros={"p1": _ros("B", "MNR", 0, "A"), "p4": _ros("B", "BID", 1, "A")})
+        del second["rosters"]["p2"]
+        FX.fetch_snapshot = lambda: json.loads(json.dumps(second))
+        r, mv = FX.sync(log=said.append)
+        w = {"d": "2026-10-07", "prev": first["fetched"], "seen": second["fetched"]}
+        ok(mv == [dict(w, id="p2", type="drop", ct="BID", sal=1, n="Two", **{"from": "A"}), dict(w, id="p4", type="move", to="B", ct="BID", sal=1, **{"from": "A"}),
+                  dict(w, id="pick-2027-1-A", type="pick", year=2027, round=1, orig="A", to="B", **{"from": "A"}), dict(w, id="cap-2026-10-07-A-B", type="cap", to="B", amt=2, **{"from": "A"})] and file("MOVES") == mv,
+           f"sync by hand: a drop (with his name, he is gone from Fantrax's list), a trade, its pick and its cap space, each between the two nights ({mv})")
+        ok(file("SLOTS")["p1"][1:] == [[second["fetched"], "B", "A"]] and file("SNAP") == second, "sync by hand: the prospect called up")
+        # offline, or Fantrax down: the league and the log as they are on file
+        ok(FX.sync(offline=True, log=said.append) == (second, mv), "sync by hand: offline")
+        # renewed for next season while HQ is still on this one: rosters from the new league, this season's calendar kept
+        ahead = _whole("2026-10-08T08:00:00+00:00", season=_y + 1, caps={"A": 9, "B": 9}, periods=[9], ros=second["rosters"], names={}, picks=second["picks"])
+        del ahead["rosters"]["p2"]
+        FX.fetch_snapshot = lambda: json.loads(json.dumps(ahead))
+        r, mv2 = FX.sync(log=said.append)
+        ok(r["ahead"] == {"year": _y + 1, "id": "x", "caps": {"A": 9, "B": 9}} and r["periods"] == [1] and r["caps"] == second["caps"] and mv2 == mv, f"sync by hand: the renewed league doesn't change this season ({r.get('ahead')}, {mv2[len(mv):]})")
+        FX.newer_season = lambda fetch=None: {"year": _y + 1, "leagueId": "new"}
+        FX.fetch_snapshot = lambda: json.loads(json.dumps(dict(second, fetched="2026-10-09T08:00:00+00:00")))
+        ok(FX.sync(log=said.append)[0].get("newer") == {"year": _y + 1, "leagueId": "new"} and "newer" in file("SNAP") and any("league id new" in x for x in said), "sync by hand: a newer season is noted for the commissioner")
+        # just under and just at a whole league
+        few = {k: v for k, v in list(second["rosters"].items())[:FX.MIN_ROSTERED - 1]}
+        FX.fetch_snapshot = lambda: json.loads(json.dumps(dict(second, rosters=few)))
+        ok(len(FX.sync(log=said.append)[0]["rosters"]) == 599, "sync by hand: 99 players aren't a league")
+        # the league on the app's own server: read from there, and Fantrax isn't asked for anything
+        FX.LEAGUE_SERVER, FX.fetch_snapshot = "https://league.example.com", lambda: (_ for _ in ()).throw(AssertionError("Fantrax asked"))
+        FX.newer_season = lambda fetch=None: (_ for _ in ()).throw(AssertionError("Fantrax asked"))
+        FX.fetch_league_server = lambda: _whole("2026-10-10T08:00:00+00:00", season=_y + 1, standings=[{"t": "A", "W": 18, "L": 12, "T": 0}, {"t": "B", "W": 12, "L": 18, "T": 0}])
+        os.remove(FX.WEEKS)
+        r, _mv3 = FX.sync(log=said.append)
+        ok(r["fetched"] == "2026-10-10T08:00:00+00:00" and "ahead" not in r and "newer" not in r and not os.path.exists(FX.MATCHUPS) and any(x.startswith("League server: synced 600") for x in said), f"sync by hand: from the league server ({said[-1]})")
+    finally:
+        for k, v in _was.items():
+            setattr(FX, k, v)
+        FX.API.OFFLINE = _off
+
+# ---- the league server's lineups for a week that locked after the build: read once more, at most every ten minutes
+_was, _off, _time = (FX.LEAGUE_SERVER, FX.fetch_league_server, dict(FX._FEED)), FX.API.OFFLINE, FX.time.time
+try:
+    _clock, _read = [5_000_000.0], []
+    FX.API.OFFLINE, FX.LEAGUE_SERVER, FX.time.time = False, "https://league.example.com", lambda: _clock[0]
+    FX._FEED.update(at=0.0, feed=None)
+    FX.fetch_league_server = lambda: _read.append(1) or (feed() if len(_read) > 1 else (_ for _ in ()).throw(OSError("down")))
+    with contextlib.redirect_stdout(io.StringIO()):
+        a = FX.server_lineups(11, {"lineups": {}}); _clock[0] += 599; b = FX.server_lineups(11, None); _clock[0] += 2; c = FX.server_lineups(11, None)
+    ok((a, b, len(_read)) == (None, None, 2) and c == {"A": [("p000", "F"), ("p002", "D")], "B": [("p001", "G")]}, f"server_lineups: a server that is down is asked again after ten minutes ({a}, {b}, {c}, {len(_read)} reads)")
+    ok(FX.server_lineups(11, None) == c and len(_read) == 2, "... and the week's lineups are then kept")
+    FX.API.OFFLINE = True
+    ok(FX.server_lineups(12, None) is None and len(_read) == 2, "... offline it isn't asked")
+finally:
+    (FX.LEAGUE_SERVER, FX.fetch_league_server, _fd), FX.API.OFFLINE, FX.time.time = _was, _off, _time
+    FX._FEED.update(_fd)
+_open, _sent = _ur.urlopen, []
+try:
+    _ur.urlopen = lambda req, timeout=0: _sent.append(req.full_url) or _io2.BytesIO(json.dumps(feed()).encode())
+    ok(len(FX.fetch_league_server("https://league.example.com/", KEY)["rosters"]) == 120 and _sent == ["https://league.example.com/api/feed"], f"fetch_league_server: an https address, with or without the last slash ({_sent})")
+finally:
+    _ur.urlopen = _open
+
+# ---- small things a night can hang on
+ok(len(FX.check_feed(feed(100))["rosters"]) == 100, "check_feed: a hundred players are a league")
+try:
+    FX.check_feed(feed(99)); ok(False, "check_feed: 99 aren't")
+except ValueError:
+    ok(True, "check_feed: 99 aren't")
+_f, _mw = FX._fetch, (FX.MATCHUPS, FX.MATCHUPS_UNREAD)
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        FX._fetch = lambda ep: NEW
+        ok(FX.newer_season() == {"year": 2027, "leagueId": "newid2027"}, "newer_season: asks Fantrax itself")
+        FX.MATCHUPS, FX.MATCHUPS_UNREAD = os.path.join(tmp, "mw.json"), os.path.join(tmp, "mu.json")
+        FX._fetch = lambda ep: ["not", "scores"]
+        ok(FX.fill_weeks(snap14, wk14, log=lambda *a: None) == {} and not os.path.exists(FX.MATCHUPS), "fill_weeks: an answer that isn't matchup scores at all files nothing")
+    finally:
+        FX._fetch, (FX.MATCHUPS, FX.MATCHUPS_UNREAD) = _f, _mw
+ok(FX.refused({"error": {}}) and FX.refused({"error": {"message": ""}}), "refused: an error without a message is a refusal too, not an empty league")
+ok(FX.week_scores({"1": {"at": "x", "st": {"A": [9, 6, 0], "B": [6, 9, 0]}}}) == {1: {"A": [9, 6, 0], "B": [6, 9, 0]}}, "week_scores: a week without a tie counts")
+ok(FX.week_scores({"1": {"at": "x", "st": {"A": [15, 0, 0], "B": [0, 15, 0]}}}) == {1: {"A": [15, 0, 0], "B": [0, 15, 0]}}, "week_scores: and one won 15-0")
+ok(FX.week_scores({"1": wk["1"], "2": {"at": "x", "st": {"A": [20, 9, 2], "B": [9, 20, 2]}}}) == {1: {"A": [10, 4, 1], "B": [4, 10, 1]}}, "week_scores: a change that isn't one week's 15 results is no score")
+ok(sorted(FX.week_scores(st11)) == list(range(1, 12)) and FX.week_scores(st11)[10]["A"] == [8, 6, 1], "week_scores: weeks 9, 10 and 11 in their order, not the alphabet's")
+nt = {"m": [{"away": side("t1", 9, 6, 0), "home": side("t2", 6, 9, 0)}]}
+ok(FX.matchup_record(nt, cd, 2) == {"A": [9, 6, 0], "B": [6, 9, 0]}, "matchup_record: a matchup without a tie")
+nt["m"].append({"away": side("t3", "?", 6, 0)})
+ok(FX.matchup_record(nt, cd, 2) is None, "matchup_record: a side that can't be read -> None, not the others alone")
+ok(FX.matchup_record({"m": [{"away": side("t1", 16, -1, 0), "home": side("t2", -1, 16, 0)}]}, cd, 2) is None, "matchup_record: 16 to -1 is no score")
+ok(FX.gap_days("2026-12-15T12:00:00", "2026-12-17T00:00:00Z") == 1.5 and FX.gap_days("2026-12-15T12:00:00+00:00", "2026-12-15T12:00:00-05:00") == 5 / 24, "gap_days: with and without a time zone")
+ok(FX.missing_teams(None, {"t1": {"code": "ONE"}, "t2": {}}) == ["ONE", "t2"] and FX.missing_teams({"t1": None}, {"t1": {"code": "ONE"}}) == ["ONE"], "missing_teams: by code, all of them when nothing came")
+ok(FX.next_lock_period(_info["rosterPeriods"]) == 2 and FX.current_period(_info["rosterPeriods"]) == 1, "periods: by the clock")
+ok(FX.cap_base({"A": 104, "B": 104, "C": 100, "D": 100, "E": 109}) == 104 and FX.cap_base({"A": 104, "B": 104, "C": 100, "D": 100, "E": 92}) == 100 and FX.cap_base({}) == 0, "league cap: two figures as common: the one nearer the average")
+_sl, _pr, FX._pause["until"] = FX.time.sleep, _ur.urlopen, 0.0
+try:
+    _naps, _sent = [], []
+    FX.time.sleep = _naps.append
+    _ur.urlopen = lambda req, timeout=0: _sent.append(1) or (_io2.BytesIO(b"[1]") if len(_sent) == 3 else (_ for _ in ()).throw(TimeoutError("timed out")))
+    with contextlib.redirect_stdout(io.StringIO()):
+        ok(FX._ask("getStandings?leagueId=x") == [1] and _naps == [5, 10], f"the nightly's Fantrax read: two time-outs, five and ten seconds' wait, then the answer ({_naps})")
+finally:
+    FX.time.sleep, _ur.urlopen = _sl, _pr
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

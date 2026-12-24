@@ -37,6 +37,22 @@ const BREAKS = require('./model_breaks.js');
 const WHY = require('./value_why.js');
 const r2 = (x) => Math.round(x * 100) / 100;
 
+// Weeks that were over that night but not in Fantrax's table yet (Fantrax gave no answer from December 16 to 22, 2026) count with the
+// result the site worked out. Without it the season sim plays such a week again, and the recap told a team that had lost 3-10-2 that
+// its playoff odds had gone from 42% to 54%. (The pages say so themselves: DP.midWeekNote.) Not the last regular week: the seeds come
+// from Fantrax's table.
+function bookLate(DP) {
+  const E = DP.E, a = E.actual && E.actual(), H = a && !a.odd && a.done && E.history ? E.history() : null; if (!H) return 0;
+  const late = H.weeks.filter((w) => w.n > a.done && w.n < E.REG_WEEKS).sort((x, y) => x.n - y.n), rec = {}; let n = a.done;
+  a.list.forEach((r) => { rec[r.t] = Object.assign({}, r); });
+  for (const w of late) {
+    if (w.n !== n + 1 || !w.games || w.games.length * 2 !== E.teams.length || !w.games.every((g) => g.sa && g.sb && rec[g.a] && rec[g.b])) break;
+    w.games.forEach((g) => [[g.a, g.sa], [g.b, g.sb]].forEach(([t, s]) => { rec[t].W += s.W; rec[t].L += s.L; rec[t].T += s.T; })); n = w.n;
+  }
+  if (n > a.done) DP.live = Object.assign({}, DP.live, { standings: a.list.map((r) => rec[r.t]) });
+  return n - a.done;
+}
+
 // one night's data files -> { date, rows: { id: [DV, WAR, owner, contract + salary] } }
 function score(leagueSrc, prospectsSrc, pinNow, simN, engineSrc) {
   const ctx = vm.createContext({ console });
@@ -50,7 +66,7 @@ function score(leagueSrc, prospectsSrc, pinNow, simN, engineSrc) {
   const rows = {};
   // the season simulation as of that night (today's engine): playoff and title odds per team. None before this season's auction, as
   // on the pages (E.auctionDue): the odds chart would start at 99% for whoever has the most players signed in August
-  const odds = {};
+  const odds = {}; bookLate(ctx.DP);
   if (simN !== 0 && !(E.auctionDue && E.auctionDue(0))) try { (simN ? E.simSeason({ n: simN }) : E.baseSim()).forEach((r) => { odds[r.t] = [Math.round(r.po * 1000) / 1000, Math.round(r.champ * 1000) / 1000]; }); } catch (e) { /* a night the sim can't run: no odds */ }
   // the model's call for the next lineup lock (Model Scorecard): every matchup of that week as the site showed it that
   // night (optimal lineups, injured players benched, the pages' own draw: DP.bestWeekSim in pages-season.js, 3,000 weeks
@@ -369,4 +385,4 @@ function main() {
   console.log('Market Movers: ' + Object.keys(P).length + ' players, ' + n + ' dates (' + hist.dates[0] + ' to ' + hist.dates[n - 1] + '), ' + Math.round(js.length / 1024) + ' KB');
 }
 if (require.main === module) main();
-else module.exports = { nightFiles, whyMoved, score, ENGINE };   // tools/test/check_why.js
+else module.exports = { nightFiles, whyMoved, score, bookLate, ENGINE };   // tools/test/check_why.js

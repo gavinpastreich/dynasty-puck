@@ -180,6 +180,7 @@
     var a = function () { return U.store.get('aur_menu', null) || {}; };   // { in: an auction is open here, on: signed in to it, cm: as the commissioner, calls: 0 once closed }
     var on = function () { return !!(a().in || a().on || a().cm); };
     ['room', 'market', 'teams', 'results', 'recap', 'log', 'rules'].forEach(function (r) { W['auction-' + r] = on; });
+    var rec = W['auction-recap']; W['auction-recap'] = function () { return rec() || ((DP.league || {}).auctions || []).length > 0; };   // (and for everybody once the site keeps a finished auction: it needs no sign-in)
     W['auction-board'] = function () { return false; };
     W['auction-calls'] = function () { return on() && a().calls !== 0; };
     W['auction-admin'] = function () { return !!a().cm; };
@@ -669,7 +670,7 @@
   }
   // a part of the page drawing itself again on a timer (the auction and draft rooms): focus and half-typed text stay
   DP.keepFocus = function (root, fn) { var m = focusMark(root); fn(); focusBack(m, root, true); };
-  DP.focusMark = focusMark; DP.focusBack = function (m, root) { focusBack(m, root, false); };
+  DP.focusMark = focusMark; DP.focusBack = function (m, root, val) { focusBack(m, root, !!val); };
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
@@ -729,7 +730,7 @@
     var fresh = current !== route, top = fresh || btn !== nav.btn || route === 'player' && nav.arg !== h.arg && !DP.stepping; DP.stepping = 0; nav.arg = h.arg;
     if (top) window.scrollTo(0, 0);
     old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (top) nav.y = 0;
-    ui._again = !k && (ui.restore || !fresh && nav.last === location.hash) ? {} : null; nav.last = location.hash;   // ui.table: tables come back as they were left
+    ui._again = !k && (ui.restore || !fresh && ui._at === location.hash) ? {} : null; ui._at = location.hash;   // ui.table: tables come back as they were left
     ui.tipHide(); if (DP.tset) DP.tset.headOff();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
     if (/^app(-|$)/.test(route) && DP.FX && DP.FX.runDue) { try { DP.FX.runDue(); } catch (e) { console.error(e); } }

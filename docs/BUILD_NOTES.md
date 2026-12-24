@@ -3414,6 +3414,13 @@ GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a da
   code that came late). Use it instead of `DP.render()` for anything the reader didn't do. A page left before that isn't kept for Back.
 - **`U.store.get(name, [])` and `(name, {})`** give the default when something of another kind is kept under the name. One wrong value under
   "recently opened" stopped the whole published site, since the app is one file.
+- **A table whose last column comes late** ("The line" on This week's race is drawn without "Odds, 7 days", then again when `data/values.js` is there;
+  Buy Low, Sell High the same with MoneyPuck's columns) keeps what somebody did to it in between: `ui.table` takes the order, search and filters over
+  when the table opens the same way and one drawing's columns are the other's plus a few. Sorted by the column that isn't there yet, the order waits
+  for it, also through a reload. Somebody typing in its search box stays there. Until December 24 the second drawing started from the page's own order
+  (GitHub's Firefox met it, the other browsers were too quick).
+- **`ui.tableStay(old, box)`** puts the old table itself into the page drawn again until its new numbers are worked out. A copy of its HTML
+  looked the same, but its headings did nothing.
 - **"Copy link" on a table** writes your own team by name (the Team Hub's address, a filter that lists the teams). Where a filter only has "My team",
   the message says that it means the team of whoever opens the link. A view that asks for a filter or a column the table doesn't have says so.
 - Test: `tools/test/shell_check.js`.
@@ -3573,7 +3580,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
 - **Questions to the user** ("Drop him?", "Bid $5M?") are `ui.ask(message, okLabel, options)` in assets/js/ui.js, never the browser's own
   confirm() or prompt(): those stop the page's clocks, and some phones block them. It gives back a Promise: `true`, the typed text, or
-  `null` for no. `{careful: true}` puts the keyboard on "Cancel". In a browser test, `require('./ask_kit')` answers them.
+  `null` for no. `{careful: true}` puts the keyboard on "Cancel"; `{careful: 'anyway'}`, for a yes that goes against a rule, also takes the orange off it. In a browser test, `require('./ask_kit')` answers them.
 - **Safari and Firefox** open the pages from a small web server that tools/test/other_browser.js starts, not from files: they refuse
   the site's own live data on `file://`. `DP_BROWSER=http` does the same in Chromium.
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
@@ -3693,6 +3700,9 @@ What they found, fixed at the cause:
   Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
   in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
   what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
+- `python tools/test/mutate_py.py scoreboard|fantrax|build` does it to the live scoreboard, the Fantrax sync and the data build (same options), with no
+  network at all: 1 to 5 seconds a bug, so a whole function or file is quick (`--n=0`). Holes go into the "by hand" parts of `check_live.py` (a made-up week,
+  its feeds also down or answering nonsense), `check_fantrax.py` (snapshot, sync, contracts, caps, picks, trades) and `check_avail.py`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
@@ -4922,3 +4932,12 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
   own reminder is the one at `lockReminderHours`.
 - **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
   still names the next one something is due on (`DP.nextLeagueDate`).
+
+## Odds of a night on which Fantrax is a week behind (2026-12-24)
+
+The odds history (data/values.js, `odds`) takes the season sim of each night's last build. From December 16 to 22, 2026 Fantrax gave no answer, so on
+December 21 its table ended with week 11 although week 12 was over, and the sim played week 12 again from its projection: Wags8210, who had lost it
+3-10-2, stood at 54% between two nights at 42%. The Weekly and the Power Rankings compare exactly that night (`DP.oddsBetween`, the first one
+after the week). `bookLate()` in tools/value_history.js now adds such weeks as the site scored them before the night's sim, up to the last but one regular
+week (the final seeds come from Fantrax's table). The pages themselves still say it in words while it lasts (`DP.midWeekNote`) and show the odds with the
+week's result beside them. Checked in check_why.js.
