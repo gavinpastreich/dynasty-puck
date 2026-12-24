@@ -54,7 +54,7 @@
 - **[7. Player values, aging, auction prices and trades](#7-player-values-aging-auction-prices-and-trades)**
   [Trade Machine counteroffer and the finder's punt lens](#trade-machine-counteroffer-and-the-finders-punt-lens-2026-11-19-and-2026-12-12) · [Market Movers and value trends](#market-movers-and-value-trends-2026-11-20) ·
   [Aging curves, comps, floors and Market Check](#aging-curves-comps-floors-and-market-check-2026-11-21) · [Future seasons: this season's missed games carry over only in part](#future-seasons-this-seasons-missed-games-carry-over-only-in-part-2026-12-12) ·
-  [Future seasons: the age curve scales part of the production](#future-seasons-the-age-curve-scales-part-of-the-production-2026-12-12) · [Goalie aging, backtested](#goalie-aging-backtested-2026-12-12) ·
+  [Future seasons: the age curve scales part of the production](#future-seasons-the-age-curve-scales-part-of-the-production-2026-12-12) · [Later seasons: one missed game is one missed game](#later-seasons-one-missed-game-is-one-missed-game-2026-12-24) · [Goalie aging, backtested](#goalie-aging-backtested-2026-12-12) ·
   [Dynasty floor and ceiling, calibrated](#dynasty-floor-and-ceiling-calibrated-2026-12-12) · [Auction prices, backtested: kept as they are](#auction-prices-backtested-2026-12-12-kept-as-they-are) ·
   [Do the dynasty values overreact?](#do-the-dynasty-values-overreact-2026-12-13) · [The trade lens on trades it hasn't seen](#the-trade-lens-on-trades-it-hasnt-seen) ·
   [How far off is an auction estimate?](#how-far-off-is-an-auction-estimate) · [Why a value moved](#why-a-value-moved-2026-12-23) · [What became of it](#what-became-of-it-2026-12-23-staging) ·
@@ -1912,6 +1912,7 @@ Market Check is put away).**
 
 ## Future seasons: this season's missed games carry over only in part (2026-12-12)
 
+**Replaced for skaters on 2026-12-24: see "Later seasons: one missed game is one missed game".** Goalies, and what is left of this season, still go by what follows.
 **Added to on 2026-12-12: see "Future seasons: the age curve scales part of the production".** What the last lines leave open is done there.
 
 - `E.projectYears` and `scenarioWar` (dynasty values, the low/high range, next season's WAR for the Offseason Planner,
@@ -1994,6 +1995,40 @@ Market Check is put away).**
   Draisaitl 17.9 -> 15.7, Kucherov 1.8 -> -1.6). E.PROSPECT_MODEL 5 -> 6 (prospects with NHL games take the larger of
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
+
+## Later seasons: one missed game is one missed game (2026-12-24)
+- **The fault.** Healthy players' dynasty values jumped when they missed a game: Jake Neighbours 7.0 -> 2.8 -> 7.4 on December 13-18 (one game missed of 35), Victor Eklund between 7.7 and 18.9 in ten days
+  (he has played every game). `E.futureWar` took his games in the six later seasons from `p.avail` and the games still projected: numbers made for the next few
+  weeks, where the last week counts most. One missed game was 5 games off each later season and 8 off his normal season, whose rest nobody filled.
+- **Test** (`tools/research/next_share.py`; `--fetch` reads the NHL's weekly reports once, 820 requests): the skaters of 2016-17 to 2024-25, cut after about 20, 36 and 55 team games, 19,182
+  player-cuts of 1,575 players. Asked for the share of the next season's games, 0 if he left the NHL; errors after the same age factor for every rule. 90% ranges over players:
+
+| Rule for the next season's games | Error (games of 82) | Squared error against the old rule |
+| --- | --- | --- |
+| Old: `p.avail` and the games still projected | 24.34 | |
+| Season to date alone | 25.62 | +10.8% (+9.1 to +12.5) |
+| Season to date + 40 team games at the preseason share | 24.50 | +1.3% (+0.2 to +2.5) |
+| **Now**: 0.2 x `p.avail` + 0.8 x that, with a floor under the preseason share | 24.00 | **-2.8% (-3.6 to -2.0)**; the rule picked on the other eight seasons: -2.8% (-3.5 to -2.2) |
+
+  Better in all nine seasons, and for the players who had missed one or two games of the last two weeks by 4.0% (1.4 to 6.5). Hurt earlier and back: level (-0.8%, -2.0 to +0.7).
+- **Newcomers.** Fantrax had 1 game for Eklund, which held him down. Skaters with under half a season of NHL in three years who scored more than a replacement (0.42 points a game F, 0.30 D) played 72% to
+  94% of the next season, the others 40% to 49%. So the preseason share is at least 0.3, and for a skater who gives more a game than a replacement at least his share of this season so far, up to 0.9.
+- **The weeks he misses** go to a replacement (IR, or the bench). His own games plus the weeks he misses whole came to 0.94 of the next season's games for everybody, however often he had played: 0.95 for
+  all has an error of 0.071, the old "normal season" 0.157. On the value of the spot (his games x his points + the weeks filled at a replacement's) the two together have 21% less squared error held out
+  (18 to 24%; 20 to 22% with the replacement a fifth better or worse). 0.95 alone: 12.5%.
+- `E.GP_NEXT`, `E.nextShare`, `E.laterGames`, `E.futureWar`. The age curve moves only his own part of the spot (`part` in `E.ageWar`): the replacement doesn't grow with a 20-year-old.
+- **What the test can't show.** Past seasons have no injury lists: a week without a game of a player who had played most of them stands for a week out hurt, so the old rule is a little worse there than with real
+  lists, and the 0.2 for the last weeks a little low if anything. Past preseason projections don't exist either: the stand-in from the three seasons before is 14 games off Fantrax's on average.
+- **Goalies unchanged.** The same mix is level for them (-0.9%, -4.1 to +2.3). With a floor of 0.3 it won 3.6% held out (1.2 to 6.1), but the old rule can't be built fairly there: it lives on the injury
+  weeks (`p.ig`), which no past season has. And no goalie's value jumped.
+- **Not changed: the games left this season** (`AV_SK`, `ros_games.py`). Eklund's 74% after 37 of 37 games looks low, but skaters without a preseason projection who had played 80% or more went on to play 81% this
+  season (91 player-cuts of 16 players; the model said 73%) and 74% in nine past ones (356 of 157; the model says 70%). A shorter memory of the preseason number (k 1) or a longer one of the weeks (0.7) won neither.
+- Effect on December 24: 25 of 622 owned players move by more than 2 (Eklund 15.0 -> 25.5, Bedard -10.9 -> -2.5, Silayev 2.3 -> 8.7, Rantanen -2.5 -> 3.1, Faber 11.2 -> 6.4), the average by -0.1. Regulars
+  who play every game lose a little (82.6 games a season were expected, now about 80). On the re-scored nights from December 13 on, jumps of more than 25% in a night (values of 5 and up): 24 before, 7 now, four
+  of them an injury, a return or a player missing from one night's data. `value_momentum.py`: no overreaction, as before (next week r +0.11, 0.06 to 0.16; a week later +0.08). Prospects not in the NHL and goalies
+  don't move; the auction's price per point of value goes from 0.151 to 0.155.
+- Tried and left out: a cap at 0.95 for the ones who never miss a game (2.0% better without the age factor, 1.4% worse with it); 0.9 for every newcomer who outscores a replacement, however few games he has played
+  (too high for those in under half the games: 0.60 against 0.46 played); no weight at all for the last weeks (level on the value, 1.2% worse on the games, some 8% worse for players back from an injury).
 
 ## Goalie aging, backtested (2026-12-12)
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
