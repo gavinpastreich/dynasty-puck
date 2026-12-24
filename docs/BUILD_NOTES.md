@@ -3238,7 +3238,9 @@ Somebody who changes nothing has nothing stored and sees the table as the page d
 - **The heading row** stays by CSS on a table that fits (`.tbl-wrap.fits`, over 860 px wide). Elsewhere the table sits in a
   scroll box of its own, so `DP.tset.heads()` lays one fixed copy (`.fhead`) under the site's header while a table passes it:
   out of the page's flow, hidden from screen readers, a press on it presses the real heading. The first column sticks at
-  every width (`.wide`: the table doesn't fit).
+  every width (`.wide`: the table doesn't fit). The copy's columns are sized from the cells that are shown: a column a phone
+  hides (`.fxc-ph`) took up a place of its own and moved every name after it over the wrong numbers ("Who to cheer for", until
+  December 24).
 - **Phones**: search and one Filters button on a line, the choices behind it, the ones in use as chips (`.tbl-tools.tf`).
 - **Back to where you were** (app.js, `keepPage`): the page you leave is kept as its own elements (the last five) and put back
   whole, so a page needn't remember anything itself: open cards, "show more", typed text, sideways scroll, the focused name.

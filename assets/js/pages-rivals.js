@@ -64,7 +64,7 @@
     title: 'Rivalries',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, A = DP.allPlayH2H(), T = E.teams, q = (hsh && hsh.q) || {}, pr = DP.tapePair(q);
-      var h = '<div class="page-head"><h1>' + DP.pageHead('rivals') + '</h1><p class="sub">Any two teams side by side, and which teams have each other\'s number. All-play compares two teams\' real category totals every week, as if they had met every time.</p></div><details class="card fold" id="rv-all"' + (q.view === 'all' ? ' open' : '') + '><summary><h2>Who has whose number <span class="small muted">' + (me ? 'yours, and ' : '') + 'every pair at once</span></h2></summary>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('rivals') + '</h1><p class="sub">Any two teams side by side, and which teams have each other\'s number, over the weeks of ' + DP.sy(0) + ' so far. All-play = as if two teams had met every week: their real category totals compared, whoever they really played.</p></div><details class="card fold" id="rv-all"' + (q.view === 'all' ? ' open' : '') + '><summary><h2>Who has whose number <span class="small muted">' + (me ? 'yours, and ' : '') + 'every pair at once</span></h2></summary>';
       if (!A.weeks) h += '<div class="callout">This starts after week 1.</div>';
       else {
       if (me) {

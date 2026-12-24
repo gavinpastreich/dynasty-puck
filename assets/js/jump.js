@@ -182,6 +182,11 @@
       A.forEach(function (x) { B.forEach(function (y) { if (x !== y && out.length < 3) put('compare', 'Compare ' + x.n + ' and ' + y.n, 'side by side', 'compare', { ids: x.id + ',' + y.id }); }); });
       return out;
     }
+    // "bethesda rivalry", "rivalry with bullies", "my record against bethesda": yours with them (nobody picked: that team's page, with whoever it meets next)
+    if ((m = /^\s*(?:my\s+)?(?:rivalr(?:y|ies)|rivals?|(?:record|history|head[ -]to[ -]head|h2h)\s+(?=with|against|vs))\s*(?:with|against|vs\.?)?\s+(\S.*)$/i.exec(text) || /^\s*(\S.*?)(?:'s)?\s+(?:rivalr(?:y|ies)|rivals?|h2h|head[ -]to[ -]head)$/i.exec(text)) && (w = DP.jumpTeam(m[1]))) {
+      if (me && w !== me) put('rivals', U.teamName(me) + ' and ' + U.teamName(w), 'all their meetings, and how they compare', 'rivals', { a: me, b: w }); else put('rivals', U.poss(U.teamName(w)) + ' rivalries', 'side by side with any other team', 'rivals', { a: w });
+      return out;
+    }
     if (!(m = /^\s*(?:(?:should|would|do|did|can)\s+(?:i|you|we)\s+)?(?:(?:trade|swap|give(?:\s+up)?|send|offer|deal|get)\s+)?(\S.*?)\s+for\s+(\S.*)$/i.exec(text))) return out;
     var S = [m[1], m[2]].map(function (x) { var L = x.split(/\s*[,&+]\s*|\s+(?:and|plus|with)\s+/i).filter(Boolean).map(piece); return L.length && L.length < 9 && L.every(Boolean) ? L : null; }); if (!S[0] || !S[1]) return out;
     // a side with no name in it ("a 1st") can only be yours

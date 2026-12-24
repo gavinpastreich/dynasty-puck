@@ -334,6 +334,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   ok(await page.evaluate(() => !!document.querySelector('.tp-head') && document.querySelector('#rv-all').open === false), 'rivalries: two teams side by side, every pair in a closed card');
+  ok(await page.evaluate(() => { const a = document.querySelector('#tp-all'); return document.querySelector('#tp-since').textContent.includes(DP.sy(0)) && (!DP.E.history().nReg || /^If they had met in every week so far: .*not games they played/.test(a.textContent)); }), 'rivalries: says which season its meetings start with, and what all-play is');
   await page.click('#rv-all > summary'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('#rv-all').open)), 'rivalries: the all-play matrix, one tap away');
   await go('records', 3500);
