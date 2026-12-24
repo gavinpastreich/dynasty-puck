@@ -38,8 +38,9 @@
       el.innerHTML = h;
       if (U.qs('#dl-path', el)) DP.pathCard(U.qs('#dl-path', el), (hsh && hsh.q) || {});
       var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
-      var chips = function (t) {
-        return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 2);
+      var fresh = [], chips = function (t) {   // (not one who came by trade days ago, notes.js: the line under the table names them)
+        return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true))
+          .filter(function (p, i) { var x = DP.justGot(p); if (x && i < 2 && fresh.indexOf(p) < 0) fresh.push(p); return !x; }).slice(0, 2);
       };
       var over = E.seasonOver() && E.YEARS[1];   // next season's cap in the summer: this season's is spent
       var rows = E.teams.map(function (t) { return { t: t, c: C[t], s: TS[t], sp: E.teamCap(t)[over ? 1 : 0].space, ir: over ? null : E.capWithIR(t) }; });
@@ -58,6 +59,8 @@
         ].filter(Boolean)
       });
       var rent = due && !past ? [] : E.P.filter(function (p) { return p.gm && p.r && DP.pendingUFA(p) && C[p.gm] && (past ? p.gm !== me : C[p.gm].tier === 'out'); }).sort(U.by(function (p) { return p.WAR; }, true));
+      if (!past && !due) E.teams.forEach(function (t) { if (C[t].tier === 'out') chips(t); });
+      if (fresh.length) U.qs('#dl-teams', el).insertAdjacentHTML('afterend', '<p class="u-pad u-padb">' + DP.leftNew(fresh, 0, 'Left out of the chips: ') + '</p>');
       var contenders = E.teams.filter(function (t) { return C[t].tier !== 'out'; });
       // once the deadline is behind us: only a player his team has held since then carries the discount (he was counted whoever had him)
       var held = function (p) { return !past || E.htdTeam(p) === p.gm; };

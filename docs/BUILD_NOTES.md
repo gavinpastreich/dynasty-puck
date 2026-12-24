@@ -5346,3 +5346,27 @@ calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP
 What is fine without asking is listed there with its file (`OK`).
 
 **The tile with the picks of a team that is out of it** shows the two best and says how many more there are ("and 1 more"). Test: `check_season.js` ("picks tile").
+
+
+## Who came by trade days ago, and whom a team is built around (2026-12-24, staging)
+
+nebsnave's first three deals in the Trade Finder gave up the star it had got that morning, one of them back to the team that sent him; two of the Bethesda Bullies' sell candidates had come in the same trade. And Milwaukee's first two gave up the one
+player its Strategy view keeps "only for an offer you can't refuse". Two rules, each in one place:
+
+**Came by trade** (notes.js, from `DP.league.trades`, where live.js puts the trades seen since the nightly too)
+- `DP.justGot(p)` = the trade that brought him to his team, `{d, from}`, for `DP.GOT_DAYS` = 21 days; after that null. One of your own marked "Would trade" is on offer all the same.
+- `DP.sentBack(a, team)` = the player (or pick) would go back to the team that sent him, in those 21 days or in the same season (from July 1). `DP.notFor(p, team)` = either of the two.
+- Used by "Search every team" (what I give and what I get), the packages and the returns of the Trade Finder, the Trade Machine's "Balance it" and counteroffer, the Strategy view's lists, Make room's trades, the sellers' chips on the Trade
+  Deadline page and "Sell high on your roster". `DP.leftNew(list, n)` is the line that names them ("Left out: ..., who came by trade on December 24."); in a list it names only the ones who would have been on it.
+- A search that names him works; `DP.cameText(p)` says when he came, and no return is listed from the team he came from.
+- Why 21: ten players on file were traded twice within the site's record. Two were passed on within three days, the next went after 27 and 30 days, the other six after three months or more. So three weeks hides nothing this league has done
+  but passing a player on at once, and a rental bought at New Year can still be sold before the deadline.
+
+**Built around** (pages-dealkit.js)
+- `DP.core(p)`: under 23, trade value `DP.CORE` = 5 or more (a first-round pick of a good team is worth 3 to 4), his team not a contender, not marked "Would trade". A contender is no part of it: its Strategy view keeps nobody back, and paying for this
+  season with the future is what it does.
+- `DP.noRefuse(v, l, gain)`: at least 10% (`DP.CORE_PAY`) more trade value back, no less by the prices of the league's own trades, and a category win or more better off. The search lists no other deal with such a player in it, on either side; one that
+  is that good stands after an about equally good one without him (0.5 of mutual fit). The packages for a player you named keep such deals, after the others, marked "you build around him".
+- The Strategy view's "Under 23, and worth more to a team ahead of you" goes by `DP.core` too and says what the offer has to be (`DP.noRefuseText()`).
+
+Thirteen of the 14 teams still get eight deals, Wags8210 seven (it had eight). Tests: `check_deals.js` (both rules worked out again for every deal, and by themselves on made-up trades), `check_season.js` (Make room), `tradepages_check.js` 9b2.

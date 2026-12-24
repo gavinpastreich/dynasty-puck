@@ -76,19 +76,20 @@
       var h = '<div class="page-head"><h1>' + DP.pageHead('luck') + '</h1><p class="sub">Who is scoring or stopping pucks well above or below his normal rate. That tends to drift back: a hot shooter is a sell-high candidate, a cold one a buy-low target. ' +
         'Normal rate = his last three NHL seasons, pulled toward the league\'s (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast.</p></div>';
       if (me) {
-        var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 5);
-        var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
+        var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }), isNew = function (r) { return !!DP.justGot(r.p); };
+        var fresh = mineSell.slice(0, 5).filter(isNew).map(function (r) { return r.p; }); mineSell = mineSell.filter(function (r) { return !isNew(r); }).slice(0, 5);   // (nobody who came by trade days ago: notes.js)
+        var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy' && !DP.notFor(r.p, me); }).sort(function (a, b) { return b.p.DV - a.p.DV; });
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
         // on a wide screen the targets stand beside the other two lists: as many as those have together, or the shorter side ends in
         // an empty half card (everybody flagged is in the table below)
         tgt = tgt.slice(0, Math.max(3, Math.min(8, mineSell.length + fa.length)));
-        var card = function (title, list, act, empty) {
+        var card = function (title, list, act, empty, more) {
           return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain">' + list.map(function (r, i) {
             return '<li' + (i > 2 ? ' class="xrowm"' : '') + '>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) + (act ? '<span class="pm-act">' + act(r) + '</span>' : '') }) + '</li>';
-          }).join('') + '</ul>' + ui.xmore(list.length, 3) : '<p class="small muted">' + empty + '</p>') + '</div>';
+          }).join('') + '</ul>' + ui.xmore(list.length, 3) : '<p class="small muted">' + empty + '</p>') + (more || '') + '</div>';
         };
         h += '<div class="grid g2 tallr lk-cards">' +
-          card('Sell high on your roster', mineSell, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: r.p.id }) + '" aria-label="Find deals for ' + esc(r.p.n) + '">Find deals</a>'; }, 'Nobody on your roster is running far above his normal rate.') +
+          card('Sell high on your roster', mineSell, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: r.p.id }) + '" aria-label="Find deals for ' + esc(r.p.n) + '">Find deals</a>'; }, 'Nobody on your roster is running far above his normal rate.', fresh.length ? '<p>' + DP.leftNew(fresh) + '</p>' : '') +
           card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '" aria-label="Find deals for ' + esc(r.p.n) + '" title="What would it take to get this player?">Find deals</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
           card('Cold free agents', fa, null, 'No free agent with a positive projection is running far below his normal rate.') + '</div>';
       }

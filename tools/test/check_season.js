@@ -5,9 +5,10 @@ const fs = require('fs'), path = require('path');
 const load = require('./load.js');
 const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+global.addEventListener = global.addEventListener || (() => {});   // (notes.js listens for changes in another tab)
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/notes.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-makeroom.js', 'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/league-notes.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
@@ -447,7 +448,7 @@ if (lw !== null) E.teams.forEach((t) => {
     ok(m.length ? shown === Math.min(2, m.length) && said === Math.max(0, m.length - 2) : !h, `${t}: picks tile, ${shown} shown and ${said} more of ${m.length}`); });
 }
 { // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
-  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= DP\.DEAL_MIN/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
+  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= (DP\.DEAL_MIN|\(ends\(x\) \|\| !young\(x\.p\) \? DP\.DEAL_MIN : 1\))/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
 }
 { // the dashboard names a pickup only when he is worth his spot, and a player in an IR slot isn't "called up"
   const o = fs.readFileSync(path.join(ROOT, 'assets/js/pages-overview.js'), 'utf8'), nm = (p) => p.n, m = { n: 'Ann', fs: 'M' }, i = { n: 'Bo', fs: 'IR' }, j = { n: 'Cy', fs: 'IR' };
@@ -2315,6 +2316,8 @@ if (!DP.liveRound()) {
         const d = M.deal(t, x.p); if (!d) return; nDeal++; x.d0 = d;
         ok(d.to !== t && DP.tradeCap(d.to, [x.p], []).ok && d.theirs >= DP.DEAL_MIN - 1e-9 && !(U.ageNow(x.p) < 23), `${where}: ${d.to} has the room for ${x.p.n} and gains from him`);
         ok(d.get.every((k) => k.owner === d.to), `${where}: ${d.to} owns the picks named`);
+        // the team he just came from is no team to trade him to: with a trade on file from there, another one is named, or none
+        const T0 = DP.league.trades; DP.league.trades = [{ date: U.today(), teams: [d.to, t], moves: [{ from: d.to, to: t, kind: 'player', id: x.p.id }] }].concat(T0); const d2 = M.deal(t, x.p); DP.league.trades = T0; ok((!d2 || d2.to !== d.to) && !DP.justGot(x.p) === !(DP.cameBy(x.p) && Date.parse(U.today()) - Date.parse(DP.cameBy(x.p).d) < 21 * 864e5), `${where}: ${x.p.n} does not go back where he came from`);
         const u = E.tradeUse([{ from: t, to: d.to, asset: { kind: 'player', p: x.p } }].concat(d.get.map((k) => ({ from: d.to, to: t, asset: { kind: 'pick', pk: k } }))), E.LENS_MODEL);
         ok(Math.abs(u[t].total - d.mine) < 1e-6 && Math.abs(u[d.to].total - d.theirs) < 1e-6, `${where}: ${x.p.n} to ${d.to} is worth to both what the Trade Finder says`);
       });

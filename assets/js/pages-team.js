@@ -355,11 +355,14 @@
     };
     var byY = function (a, m) { return a.byYear.map(function (v, i) { return v + (m.byYear[i] || 0); }); };
     var alive = function () { return document.body.contains(box); }, own = me === DP.state.team, punt = DP.mycats.on(me);   // own: your tags and the categories you give up count on your own page only
+    // one who came by trade days ago is no one to ask for or to sell (notes.js): the first n of a list without him, and who that leaves out
+    var fresh = function (x) { return !!DP.justGot(x.p); }, first = function (L, n) { var l = L.filter(function (x) { return !fresh(x); }).slice(0, n); l.fresh = L.slice(0, n).filter(fresh).map(function (x) { return x.p; }); return l; };
+    var newHtml = function (r) { return r.fresh.length ? '<p>' + DP.leftNew(r.fresh) + '</p>' : ''; };
     var buy = function (done) {
-      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !(own && DP.notes.off(p)); })
+      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !DP.sentBack(p, me) && !(own && DP.notes.off(p)); })
         .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, punt.length ? 48 : 24);   // (the quick order counts every category)
       U.inTurns(shortlist, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt), m = E.useValue(x.p.gm, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
-        done(shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
+        done(first(shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), 6));
       }, alive);
     };
     var young = function (p) { var a = U.ageNow(p); return !!a && a < 23; };
@@ -378,7 +381,7 @@
       // Cap room alone is no fit: he has to be worth `min` to that team
       var pick = function (p, val, min) {
         var best = null, fit = null, s = salOf(p);
-        buyers.forEach(function (u) { var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && x.total >= min && (!fit || x.total > fit.total)) fit = x; });
+        buyers.forEach(function (u) { if (DP.sentBack(p, u)) return; var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && x.total >= min && (!fit || x.total > fit.total)) fit = x; });
         return best && { to: (fit || best).u, u: fit || best, over: fit ? 0 : s - room[best.u] };
       };
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
@@ -388,14 +391,15 @@
       // under 23 apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
       // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
       // The contracts that end this season stand by themselves: they are what a team that sells has to sell, and it loses them in the summer
-      var ends = function (x) { return !ky && DP.pendingUFA(x.p); }, first = function (n, f) { return shortlist.filter(f).slice(0, n); };
-      shortlist = first(12, ends).concat(first(10, function (x) { return !ends(x) && !young(x.p); }), first(4, function (x) { return !ends(x) && young(x.p); }));
+      var ends = function (x) { return !ky && DP.pendingUFA(x.p); }, some = function (n, f) { return shortlist.filter(function (x) { return !fresh(x) && f(x); }).slice(0, n); };
+      shortlist = some(12, ends).concat(some(10, function (x) { return !ends(x) && !young(x.p); }), some(4, function (x) { return !ends(x) && young(x.p); }), shortlist.filter(fresh).slice(0, 8));
       U.inTurns(shortlist, function (x) {
         var m = E.useValue(me, [], [x.p], undefined, punt), b = pick(x.p, function (u) { return E.useValue(u, [x.p], []); }, DP.DEAL_MIN - m.total), a = b.u;
         x.to = b.to; x.over = b.over; x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m);
       }, function () {
-        var L = shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; });
-        done({ ends: L.filter(ends), long: L.filter(function (x) { return !ends(x) && !young(x.p); }), young: L.filter(function (x) { return !ends(x) && young(x.p) && x.gap >= 1; }) });
+        var L = shortlist.filter(function (x) { return x.gap >= (ends(x) || !young(x.p) ? DP.DEAL_MIN : 1); }).sort(function (a, b) { return b.gap - a.gap; }), F = L.filter(fresh); L = L.filter(function (x) { return !fresh(x); });
+        // young: the ones a team is built around, by the Trade Finder's own rule (DP.core, pages-dealkit.js)
+        done({ ends: L.filter(ends), long: L.filter(function (x) { return !ends(x) && !DP.core(x.p); }), young: L.filter(function (x) { return !ends(x) && DP.core(x.p); }), fresh: F.map(function (x) { return x.p; }) });
       }, alive);
     };
     // a contender before the deadline: who helps most this season for a small price. The buy targets are ranked over every season, so
@@ -405,9 +409,9 @@
     var buys = !ky && (sy[me].tier === 'contender' || st.key === 'in' || st.lean === 'buy');
     var help = function (done) {
       if (!buys || !best) return done(null);
-      var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV < best.v && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = Math.max(0, E.capWithIR(me).low);   // (once your own injured players are back, as the Trade Finder counts it)
+      var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV < best.v && !DP.sentBack(p, me) && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = Math.max(0, E.capWithIR(me).low);   // (once your own injured players are back, as the Trade Finder counts it)
       U.inTurns(L, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt); x.g = a.g0; x.now = a.now; x.over = x.p.sal26 - sp; }, function () {
-        done(L.filter(function (x) { return x.g >= 0.3 && x.now > 0; }).sort(function (a, b) { return b.now - a.now; }).slice(0, 6));
+        done(first(L.filter(function (x) { return x.g >= 0.3 && x.now > 0; }).sort(function (a, b) { return b.now - a.now; }), 6));
       }, alive);
     };
     // ---- the lists in words
@@ -418,16 +422,16 @@
         var p = x.p;
         return row(p, ui.delta(x.g, 1) + only(' <span class="faint small">wins</span>'), 'Expected category wins he adds over the weeks still to lock', 'get', 'on ' + esc(U.teamName(p.gm)) + ' · ' + pay(p),
           (DP.pendingUFA(p) ? 'ends this season' : 'signed past this season') + (x.over > 0.0005 ? only(' · ' + val(p)) : ' · ' + val(p)) + (x.over > 0.0005 ? ' · <span class="bad">send back ' + U.m(x.over) + only(' for the cap' + (E.capWithIR(me).back.length ? ', with your IR players back' : '')) + '</span>' : ''));
-      }).join('') + '</ul>' + no('All rentals: <a href="#/deadline">Trade Deadline</a>.') : no('Nobody at that price adds much to your lineups.'));
+      }).join('') + '</ul>' + no('All rentals: <a href="#/deadline">Trade Deadline</a>.') : no('Nobody at that price adds much to your lineups.')) + newHtml(now);
     };
-    var buyHtml = function (b) { return no('Worth more on your roster and in your window than to their current team, by so many category wins over the seasons.') + (b.length ? list(b, 'buy') : no('Nobody stands out right now.')); };
+    var buyHtml = function (b) { return no('Worth more on your roster and in your window than to their current team, by so many category wins over the seasons.') + (b.length ? list(b, 'buy') : no('Nobody stands out right now.')) + newHtml(b); };
     var sellSay = 'Worth more to a team ahead of you than to you, by so many category wins ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over the seasons he is signed or projected for') + '. The team named gains most of those with the ' + (ky ? esc(E.YEARS[1]) + ' ' : '') + 'cap room for him (if none has it: what has to come back).';
-    var longHtml = function (r, n) { return (r.long.length ? list(r.long.slice(0, n), 'sell') : no((r.young.length ? 'Nobody of 23 or older' : 'Nobody') + (ky ? ' here' : ' signed past this season') + ' is worth much more elsewhere.')) + (r.young.length ? also('Under 23, and worth more to a team ahead of you', r.young) + ' A team is built around players like these: only for an offer you can\'t refuse.</p>' : ''); };
+    var longHtml = function (r, n) { return (r.long.length ? list(r.long.slice(0, n), 'sell') : no((r.young.length ? 'Nobody of 23 or older' : 'Nobody') + (ky ? ' here' : ' signed past this season') + ' is worth much more elsewhere.')) + (r.young.length ? also('Under 23, and worth more to a team ahead of you', r.young) + ' A team is built around players like these: only for an offer you can\'t refuse (in the Trade Finder: ' + DP.noRefuseText() + ').</p>' : ''); };
     var endsHtml = function (r, n) { return r.ends.length ? list(r.ends.slice(0, n), 'sell') + (r.ends.length > n ? also('Ending too', r.ends.slice(n)) + '</p>' : '') : no('None of them is worth much more elsewhere.'); };
     // a list that isn't what this team should do now: behind a line, worked out when it is opened
     var LATE = {
       buy: function (put) { buy(function (r) { put(buyHtml(r)); }); },
-      sell: function (put) { sell(function (r) { put(no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 4) + '<h4>Signed for longer</h4>' + longHtml(r, 5)); }); },
+      sell: function (put) { sell(function (r) { put(no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 4) + '<h4>Signed for longer</h4>' + longHtml(r, 5) + newHtml(r)); }); },
       long: function (put) { put(longHtml(sold, 6)); }
     }, sold = null;
     var fold = function (k, name, say) { return '<details class="st-late" data-late="' + k + '"><summary><h3>' + name + '</h3> <span class="small muted">' + say + '</span></summary><div>' + no('Working it out…') + '</div></details>'; };
@@ -445,7 +449,7 @@
     };
     var sells = function (then) { sell(function (r) { sold = r; then(r); }); }, buyFold = fold('buy', 'Buy targets', 'Bigger names, worth more to you than to their team');
     if (ky) {
-      var all = function (b) { sells(function (r) { finish((b ? ['<h3>Buy targets</h3>' + buyHtml(b)] : []).concat('<h3>Sell candidates</h3>' + no(sellSay) + longHtml(r, 6))); }); };
+      var all = function (b) { sells(function (r) { finish((b ? ['<h3>Buy targets</h3>' + buyHtml(b)] : []).concat('<h3>Sell candidates</h3>' + no(sellSay) + longHtml(r, 6) + newHtml(r))); }); };
       if (sy[me].tier === 'contender') buy(function (b) { finish(['<h3>Buy targets</h3>' + buyHtml(b)]); }); else if (sy[me].tier !== 'out') buy(all); else all();
     } else if (buys) help(function (now) {
       now = now ? [helpHtml(now)] : [];
@@ -453,9 +457,9 @@
       else finish(now.concat(buyFold + (st.lean ? fold('sell', 'Sell candidates', 'Who is worth more to a team ahead of you') : '')));
     });
     else if (sy[me].tier === 'out' || st.lean === 'sell') sells(function (r) {
-      finish(['<h3>Sell candidates</h3>' + no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 6), sy[me].tier === 'out' ? '<h3>Signed for longer</h3>' + longHtml(r, 5) : fold('long', 'Signed for longer', 'Who else is worth more to a team ahead of you') + buyFold]);
+      finish(['<h3>Sell candidates</h3>' + no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 6) + newHtml(r), sy[me].tier === 'out' ? '<h3>Signed for longer</h3>' + longHtml(r, 5) : fold('long', 'Signed for longer', 'Who else is worth more to a team ahead of you') + buyFold]);
     });
-    else buy(function (b) { sells(function (r) { finish(['<h3>Buy targets</h3>' + buyHtml(b), '<h3>Sell candidates</h3>' + no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 4) + '<h4>Signed for longer</h4>' + longHtml(r, 4)]); }); });
+    else buy(function (b) { sells(function (r) { finish(['<h3>Buy targets</h3>' + buyHtml(b), '<h3>Sell candidates</h3>' + no(sellSay) + '<h4>Contracts that end this season</h4>' + endsHtml(r, 4) + '<h4>Signed for longer</h4>' + longHtml(r, 4) + newHtml(r)]); }); });
   }
 
   // shared roster table (Team Hub, Players)

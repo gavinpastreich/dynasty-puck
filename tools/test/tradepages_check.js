@@ -238,12 +238,39 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       const L = await page.evaluate((me) => {
         const E = DP.E, C = E.contention(), h = [...document.querySelectorAll('#t-strat h3')].filter((x) => x.textContent === 'Sell candidates')[0], box = document.querySelector('#t-strat'); if (!h) return null;
         const out = { n: 0, bad: [] }, ahead = E.teams.filter((u) => u !== me && C[u].tier !== 'out' && C[u].k[0] > C[me].k[0]);
-        box.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
+        box.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => !DP.sentBack(p, u) && E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
           const g = (fit.length ? fit : ahead).map((u) => [E.useValue(u, [p], []).total, u]).sort((a, b) => b[0] - a[0]); if (!g.some((x) => x[0] > g[0][0] - 0.05 && l.textContent.includes('best for ' + DP.U.teamName(x[1])))) out.bad.push([p.n, g[0][1]]); });
         return out;
       }, t);
       ok(H.includes('Sell candidates') && L && !L.bad.length, 'Team Hub, sell candidates: the best fit is the team that gains most with the room (' + t + ', ' + (L ? L.n : 0) + ' players)', L && L.bad);
       const tall = await page.$$eval('#t-strat li', (l) => l.map((x) => [x.querySelector('.plink').textContent, Math.round(x.getBoundingClientRect().height)]).filter((x) => x[1] > 98)); ok(!tall.length, '... in rows of four lines at most on a phone', tall);
+    }
+  }
+  // ---- 9b2. who came by trade days ago (made up here: a trade today for the first player each list names) is not offered, a line says so, and a search
+  // that names him says when he came and has nothing for the team he came from
+  if (await page.evaluate(() => !DP.E.nextOnly())) {
+    const t = await page.evaluate(() => { const E = DP.E, C = E.contention(); return E.teams.filter((x) => C[x].tier === 'out')[0]; });
+    const trade = (id, from, to) => page.evaluate(([i, a, b]) => { if (!window.__tr) window.__tr = DP.league.trades; DP.league.trades = [{ date: DP.U.today(), teams: [a, b], moves: [{ from: a, to: b, kind: 'player', id: i, label: 'x' }] }].concat(DP.league.trades); }, [id, from, to]);
+    const undo = () => page.evaluate(() => { if (window.__tr) DP.league.trades = window.__tr; window.__tr = null; });
+    const main = async (sel) => (await page.innerText(sel || '#main')).replace(/\s+/g, ' '), day = await page.evaluate(() => new Date(DP.U.today() + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }));
+    if (t) {
+      const strat = async () => { await go('home'); await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => [...document.querySelectorAll('#t-strat h3')].some((h) => h.textContent === 'Sell candidates'), null, { timeout: 30000 }).catch(() => {}); return page.evaluate(() => ({ ids: [...document.querySelectorAll('#t-strat li [data-pid]')].map((a) => a.dataset.pid), line: [...document.querySelectorAll('#t-strat .left-new')].map((x) => x.textContent).join(' ') })); };
+      const A = await strat(), id = A.ids[0], from = await page.evaluate(([x, me]) => DP.E.teams.filter((u) => u !== me && !DP.sentBack(DP.E.byId[x], u))[0], [id, t]), nm = await page.evaluate((x) => DP.E.byId[x].n, id);
+      await trade(id, from, t); const B = await strat(); await undo();
+      ok(A.ids.length > 1 && !B.ids.includes(id) && B.ids.length >= A.ids.length - 2 && B.line.includes(nm) && B.line.includes(day), 'Team Hub, sell candidates: not one who came by trade today, and a line names him', [nm, B]);
+      const c = await page.evaluate((me) => DP.E.rosters[me].filter((p) => p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA')).sort((a, b) => b.WAR - a.WAR).filter((p) => !DP.justGot(p))[0], t);
+      await trade(c.id, from, t); await go('home'); await go('deadline'); await page.waitForSelector('#dl-teams table'); const R = await page.evaluate((x) => ({ chips: [...document.querySelectorAll('#dl-teams [data-pid]')].map((a) => a.dataset.pid).includes(x), line: (document.querySelector('#main .left-new') || {}).textContent || '' }), c.id); await undo();
+      ok(!R.chips && R.line.startsWith('Left out of the chips: ') && R.line.includes(c.n), 'Trade Deadline: he is not among the sellers\' chips either', R);
+    }
+    const me = await page.evaluate(() => DP.state.team), all = async () => { await go('home'); await go('finder?mode=all'); await page.waitForSelector('#ds-out .deal', { timeout: 60000 }).catch(() => {}); return page.evaluate(() => ({ ids: [...document.querySelectorAll('#ds-out .deal-s > div:last-child [data-pid]')].map((a) => a.dataset.pid), line: (document.querySelector('#ds-out .left-new') || {}).textContent || '' })); };
+    const A = await all(), id = A.ids[0], X = await page.evaluate(([x, m]) => { const E = DP.E, p = E.byId[x]; return { n: p.n, from: E.teams.filter((u) => u !== m && !DP.sentBack(p, u))[1] }; }, [id, me]);
+    await trade(id, X.from, me); const B = await all(); ok(!B.ids.includes(id) && B.ids.length > 0 && B.line.includes(X.n) && B.line.includes('by trade'), 'Trade Finder: nor in what "Search every team" has you give', [X, B.line]);
+    await go('finder?mode=give&p=' + encodeURIComponent(id)); await page.waitForSelector('#f-t table'); const G = await main('#f-out'), rows = await page.evaluate((u) => [...document.querySelectorAll('#f-t tbody tr')].filter((r) => r.textContent.includes(DP.U.teamName(u))).length, X.from); await undo();
+    ok(G.includes(X.n + ' came by trade on ' + day + ', from ') && G.includes('no deal here sends him back there') && !rows && /You get/i.test(G), 'a search that names him works, says when he came, and has nothing for the team he came from', [rows, G.slice(0, 500)]);
+    // whom the team is built around: the Team Hub and the Trade Finder go by one rule and give the same words for the offer
+    const k = await page.evaluate(() => DP.E.P.filter((p) => p.gm && DP.core(p)).map((p) => [p.id, p.gm, p.n])[0]); if (k) {
+      await page.evaluate((x) => DP.setTeam(x), k[1]); await go('finder?mode=give&p=' + encodeURIComponent(k[0])); await page.waitForSelector('#f-t table'); const say = await page.evaluate(() => DP.noRefuseText());
+      ok((await main('#f-out')).includes(k[2] + ' is a player a team is built around') && (await main('#f-out')).includes(say), 'a search for a player to build around says so', k); await page.evaluate((x) => DP.setTeam(x), me);
     }
   }
   // ---- 9c. a team on the edge: its lean in a sentence, the list that goes with it open and the others behind a line that fills when it is opened;
