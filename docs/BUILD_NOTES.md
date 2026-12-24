@@ -5330,6 +5330,8 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 - **Colors and team letters**: a leader shown by a green number has " (ahead)" in `.sr-only` behind it, `U.teamShort(code)` shows the letters and says the name.
 - **The keyboard after what was pressed is gone**: a page reached by a press gets the focus on its heading, even when the button is no longer there (`U.acted`). Refresh on the scoreboard is `aria-disabled` while it looks, not
   `disabled`: a disabled button drops the keyboard. The search box remembers where it was called from (`came` in jump.js), and gives it back when it is left or the card it opened is closed.
+- **Not too much either**: the line under a bid field ("At $4.5M: 3 yrs ...") is written again with every bid that redraws the card, and was read out each time. It is `aria-live="off"` then, `polite` while somebody types
+  (`hintFor()` in pages-auctionroom.js). The clocks are in no live part at all: "One minute left on ..." and "Ten seconds left on ..." are said instead.
 - **A phone's menu**: closed it is `visibility: hidden` (it was only pushed off the screen, and could be walked into); open it has the keyboard, and Escape gives the button back (`menu()` in app.js).
 - A card's heading with a button in it needs an `aria-label` of its own, or the button is read as part of the title. Cards that fold (`foldCards()`) get theirs there.
 
