@@ -13,7 +13,7 @@ html, body { margin: 0; padding: 0; }
 body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 11.2pt; line-height: 1.36; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page { width: 6in; height: 14in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
 .page:last-child { page-break-after: auto; }
-.top { margin: 0 -0.32in 12px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
+.top { margin: 0 -0.32in 12px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, #6c4327, #0d1117 62%); }   /* (solid colors: a see-through one becomes a picture of 150 KB on every page) */
 .top h1 { font-size: 22pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; color: #fff; }
 .top p { margin: 0; color: #b1bac4; font-size: 11.2pt; }
 .kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 8pt; font-weight: 700; color: #ffb77a; }
@@ -104,7 +104,7 @@ table { width: 100%; border-collapse: collapse; } td { vertical-align: top; padd
   <div class="b"><div class="row"><div>
     <h2>Does anything need me?</h2>
     {{go:home}}
-    <p><b>What needs me today</b> comes first. Red can't wait, like an injured starter. Yellow is worth a look. A tap takes you to the place.</p>
+    <p><b>What needs me today</b> comes first. Red can't wait, yellow is worth a look, no color means no hurry. A tap takes you to the place.</p>
   </div><div class="pic"><img class="shot" src="{{img:needs}}"></div></div></div>
 
   <div class="b"><div class="row"><div>
