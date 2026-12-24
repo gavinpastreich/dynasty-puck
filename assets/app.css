@@ -605,7 +605,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .newsitem .nd { min-width: 48px; padding-top: 2px; white-space: nowrap; }
 .newsitem > div { min-width: 0; overflow-wrap: anywhere; }
 .newsday { margin: 14px 0 2px; font-size: var(--fs-md); color: var(--muted); }
-.newsday:first-child { margin-top: 0; } .card > h3.newsday { font-size: var(--fs-md); } .newsday + ul .nd { display: none; }   /* (the day is in the heading) */
+.newsday:first-child { margin-top: 0; } .card > h2.newsday { font-size: var(--fs-md); } .newsday + ul .nd { display: none; }   /* (the day is in the heading) */
 details.card > summary { cursor: pointer; }
 @media (max-width: 700px) { details.card ul { columns: 1 !important; } }
 
