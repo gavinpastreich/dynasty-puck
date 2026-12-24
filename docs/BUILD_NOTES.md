@@ -4777,3 +4777,14 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 A closed card on top of the Team Hub's Roster view (`assets/js/pages-newteam.js`, `#/team/<team>?at=tj-new`), for somebody who takes a team over. It works nothing out: each number is what the
 function behind its own page gives, and `hub_check.js` compares them for all 14 teams. A new line there should come from such a function too. The Team Hub's list of contract calls is
 `DP.callNames()` now, used by both.
+
+## Trades and League: pages that joined (2026-12-24, staging)
+How the buttons work: "One page, one row of buttons". What is particular to these pages:
+- **Trade Values** = Values, What moved (`#/movers`, it was Market Movers), Past trades (`#/history`). The table "Everyone" went: `values` has the change of the last 30 days, in percent
+  because the page's scale is 0-100 and depends on the lens (`DP.moverRow(id, 3)`, the same change the player's card gives in points). It comes with data/values.js, asked for after the table is drawn.
+- **Standings** = Table, This week's race (`#/race`), Playoff odds (`#/playoffs`). "What if these teams win?" is a closed card that simulates only once it is opened: a check that reads it has
+  to open it first (`agree_check.js` does).
+- **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
+- **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
+  its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).

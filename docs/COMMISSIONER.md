@@ -177,8 +177,8 @@ Check those players' dates in Fantrax's transaction log before the auction. Trad
 
 ## Past seasons
 
-Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final. The
-Record Book then has a view "Past seasons".
+Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final.
+League History then has "Past seasons" in its list under Records.
 
 **The season before this site** (2025-26) can be typed in: on GitHub, **Add file** → **Create new file**, name it `raw/seasons/2025-26.json`:
 

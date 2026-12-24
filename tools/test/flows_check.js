@@ -331,11 +331,13 @@ if (PART) (async () => {
   await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
-  await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('.h2hmx').getClientRects().length > 0 && !document.querySelector('#rv-two').getClientRects().length)), 'rivalries: the all-play matrix in its own view');
-  await page.click('[data-tview="two"]');
+  ok(await page.evaluate(() => !!document.querySelector('.tp-head') && document.querySelector('#rv-all').open === false), 'rivalries: two teams side by side, every pair in a closed card');
+  await page.click('#rv-all > summary'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('#rv-all').open)), 'rivalries: the all-play matrix, one tap away');
   await go('records', 3500);
-  ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
+  ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !document.querySelector('#rb-ind')), 'records: 15 category records, and only the open list is worked out');
+  await page.selectOption('#rb-kind', 'players'); await page.waitForTimeout(3500);
+  ok(await page.evaluate(() => /view=players/.test(location.hash) && document.querySelectorAll('#rb-ind li').length > 8), 'records: the players\' weekly highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
   await go('movers', 2500);
   ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && !document.querySelector('#main .tbl-wrap') && !!document.querySelector('.foot'))), 'what moved: risers and fallers, no table (footer kept)');
@@ -448,7 +450,7 @@ if (PART) (async () => {
   }
   if (PART === 4) {
   await go('records?view=badges', 5000);
-  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'record book, badges: a card per team with badges');
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges[open] .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'this season, badges: a card per team with badges, open from the old address');
   await go('history', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .tradecol h3')].every((h) => !!h.querySelector('.gr'))), 'trade history: a grade for every side');
   await go('team/ROO?view=season', 7000);
@@ -565,10 +567,11 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'league feed, pickups and drops: the best pickups and the full log');
   await go('history', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.h-since')].some((x) => /Since the trade/.test(x.innerText))), 'trade history: value since the trade');
-  await go('records', 6000);
-  ok(await page.evaluate(() => !DP.weekDays || document.querySelectorAll('#rb-days .rec').length === 13), 'record book: best single days');
-  ok(await page.evaluate(() => document.querySelectorAll('#rb-mvp li').length >= 12), 'record book: MVP race');
-  ok(await page.evaluate(() => /instead of|aren't published/.test(document.querySelector('#rb-regret').innerText)), 'record book: biggest lineup regrets');
+  await go('records?view=days', 6000);
+  ok(await page.evaluate(() => !DP.weekDays || document.querySelectorAll('#rb-days .rec').length === 13), 'records: best single days');
+  await go('records?view=players', 5000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-mvp li').length >= 12), 'records: MVP race');
+  ok(await page.evaluate(() => /instead of|aren't published/.test(document.querySelector('#rb-regret').innerText)), 'records: biggest lineup regrets');
   await go('team/ROO?view=season', 7000);
   ok(await page.evaluate(() => document.querySelectorAll('.wkchip .wkflow svg').length >= Math.min(3, DP.E.history().weeks.length)), 'team hub: day-by-day line in each week');
   ok(await page.evaluate(() => { const g = document.querySelector('#t-grade'); return !!g && !g.hidden && /GM report card/.test(g.innerText) && g.querySelectorAll('.gr').length === 6; }), 'team hub: GM report card line');

@@ -36,7 +36,8 @@
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', [['values', 'Values'], ['movers', 'What moved'], ['history', 'Past trades']], 'Trade Values'], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
-    ['league', '📊', 'League', [['Standings', [['standings', 'Table'], ['race', 'This week\'s race'], ['playoffs', 'Playoff odds']]], ['Power', [['power', 'Ranking'], ['windows', 'This year or later']], 'Power Rankings'], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']]]],
+    ['league', '📊', 'League', [['Standings', [['standings', 'Table'], ['race', 'This week\'s race'], ['playoffs', 'Playoff odds']]], ['Power', [['power', 'Ranking'], ['windows', 'This year or later']], 'Power Rankings'], ['Categories', ['cats']],
+      ['History', [['records?view=review', 'This season'], ['records', 'Records'], ['rivals', 'Rivalries'], ['grades', 'Report cards']], 'League History']]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings & Alerts', [['settings', 'Settings'], ['alerts', 'Alerts']]],
       ['Rules & Methods', [['rules', 'League rules'], ['rules?view=methods', 'How the numbers are made'], ['data', 'Data & updates'], ['scorecard', 'How good are the odds?'], ['aging', 'Aging curves']]], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
@@ -63,9 +64,9 @@
     preview: function (q) { return ['weekly', { w: q.w || 'next' }]; },
     usage: function (q) { return ['lines', { view: 'ice', sort: q.sort, owner: q.owner, age: q.age }]; },
     shots: function (q) { return ['luck', { k: q.k === 'G' ? 'G' : undefined }]; },
-    trophies: function () { return ['records', { view: 'badges' }]; },
+    trophies: function () { return ['records', { view: 'review', at: 'rb-badges' }]; },
     awards: function (q) { return ['records', { view: 'review', team: q.team }]; },
-    tape: function (q) { return ['rivals', { a: q.a, b: q.b, view: q.a || q.b ? undefined : 'two' }]; },
+    tape: function (q) { return ['rivals', { a: q.a, b: q.b }]; },
     draftrace: function () { return ['picks', { at: 'p-race' }]; },
     outlook: function (q) { return ['cats', { v: 'next', w: q.w }]; },
     rankings: function () { return ['power', { at: 'pw-all' }]; },
@@ -77,6 +78,7 @@
   // parts of a page that went to another page, by the page's own address: gives the new place, or null when the rest stays
   DP.MOVED_PART = {
     rules: function (q) { return q.view === 'sources' ? ['data', { at: 'data-sources' }] : null; },
+    records: function (q) { return q.view === 'badges' ? ['records', { view: 'review', at: 'rb-badges' }] : null; },
     cap: function (q) { return q.view === 'summer' ? ['offseason', { tab: 'dec', team: q.team }] : null; },
     schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
   };

@@ -193,7 +193,7 @@
     var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
     return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
   };
-  // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
+  // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (League History's past seasons)
   var back = null;
   U.asTeams = function (T, fn) { var was = back; back = T || null; try { return fn(); } finally { back = was; } };
   U.teamName = function (code) { return (back && back[code] && back[code].n) || (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };

@@ -4,7 +4,7 @@
    Everything comes from the real weekly results (E.history()). */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, esc = U.esc;
   DP.pages = DP.pages || {};
 
   function weeksPlayed() { var H = DP.E.history(); return { H: H, W: H.weeks.filter(function (w) { return w.games && w.games.length; }) }; }
@@ -64,19 +64,18 @@
     title: 'Rivalries',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, A = DP.allPlayH2H(), T = E.teams, q = (hsh && hsh.q) || {}, pr = DP.tapePair(q);
-      var V = ui.views([['two', 'Two teams'], ['all', 'The whole league']], q.view || (q.a || q.b ? 'two' : ''), 'rivalsView', 'Rivalries views');
-      var h = '<div class="page-head"><h1>' + ui.icon('rivals') + 'Rivalries</h1><p class="sub">Any two teams side by side, and which teams have each other\'s number. All-play compares two teams\' real category totals every week, as if they had met every time.</p></div>' + V.html + '<div data-tv="two" id="rv-two"></div><div data-tv="all">';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('rivals') + '</h1><p class="sub">Any two teams side by side, and which teams have each other\'s number. All-play compares two teams\' real category totals every week, as if they had met every time.</p></div><details class="card fold" id="rv-all"' + (q.view === 'all' ? ' open' : '') + '><summary><h2>Who has whose number <span class="small muted">' + (me ? 'yours, and ' : '') + 'every pair at once</span></h2></summary>';
       if (!A.weeks) h += '<div class="callout">This starts after week 1.</div>';
       else {
       if (me) {
         var opp = T.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: A.M[me][t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
         var row = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right nw small muted" style="text-align:right"><a href="' + U.hash('rivals', null, { a: me, b: x.t }) + '" title="Side by side"><b class="num ' + (x.c.pct >= 0.5 ? 'good' : 'bad') + '">' + x.c.W + '-' + x.c.L + '-' + x.c.T + '</b></a><br>' + x.c.wk[0] + '-' + x.c.wk[1] + '-' + x.c.wk[2] + ' in weeks</span></li>'; };
-        h += '<div class="u-mb grid g2"><div class="card"><h2>' + U.teamBadge(me) + ' Who has your number</h2><div class="hint">Your weekly totals vs theirs, every week played: the teams you\'d lose to most.</div><ul class="list-plain">' + opp.slice(0, 4).map(row).join('') + '</ul></div>' +
-          '<div class="card"><h2>' + U.teamBadge(me) + ' Whose number you have</h2><div class="hint">The teams you\'d beat most often.</div><ul class="list-plain">' + opp.slice(-4).reverse().map(row).join('') + '</ul></div></div>';
+        h += '<div class="u-mb grid g2"><div><h3>' + U.teamBadge(me) + ' Who has your number</h3><div class="hint">Your weekly totals vs theirs, every week played: the teams you\'d lose to most.</div><ul class="list-plain">' + opp.slice(0, 4).map(row).join('') + '</ul></div>' +
+          '<div><h3>' + U.teamBadge(me) + ' Whose number you have</h3><div class="hint">The teams you\'d beat most often.</div><ul class="list-plain">' + opp.slice(-4).reverse().map(row).join('') + '</ul></div></div>';
       }
       // the matrix
       var order = T.slice().sort(function (a, b) { var s = function (t) { return E.sum(T.filter(function (u) { return u !== t; }).map(function (u) { return A.M[t][u].pct; })); }; return s(b) - s(a); });
-      h += '<div class="card"><h2>All-play head-to-head</h2><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). ' + U.hue('Green') + ' = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th><span class="sr-only">Team</span></th>' +
+      h += '<div><h3>Every pair: all-play head-to-head</h3><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). ' + U.hue('Green') + ' = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th><span class="sr-only">Team</span></th>' +
         order.map(function (t) { return '<th class="c" title="' + esc(U.teamName(t)) + '">' + U.teamBadge(t, 'sm') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         order.map(function (a) {
           return '<tr class="' + (a === me ? 'mine' : '') + '"><td>' + U.teamChip(a, { link: 1 }) + '</td>' + order.map(function (b) {
@@ -86,9 +85,8 @@
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div><p class="small muted">Cell = category win % (ties count half). Built from each week\'s locked-lineup totals; ties and goalie-minimum rules as in the real scoring.</p></div>';
       }
-      el.innerHTML = h + '</div>';
+      el.innerHTML = h + '</details><div class="u-mt" id="rv-two"></div>';
       DP.tapeView(U.qs('#rv-two', el), pr[0], pr[1]);
-      V.wire(el);
     }
   };
 })();

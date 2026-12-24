@@ -156,15 +156,15 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Trade History | For talk, and to see what a player like him cost | **Done: joined** Trade Values, "Past trades" (not League History: it is used to see what a player like him cost), with a link from Trade Machine | |
 | Trade Deadline | January | **Stays**, in season | |
 | **LEAGUE** | | | |
-| Standings | Weekly | **Stays**. Buttons: Table, This week's race, Playoff odds | |
-| Playoff Race | February and March: who to cheer for | **Joins** Standings | "What if these teams win?" is closed |
-| Playoff Picture | From January | **Joins** Standings | |
-| Power Rankings | Mondays, for the chat | **Stays** | |
-| Contention Windows | Before the deadline and in summer: buy or build | **Joins** Power Rankings, "This year or later" | |
-| Category Insights | Before a trade: what my team lacks | **Stays** | |
-| Record Book | For fun | **Stays**, called League History. Buttons: This season, Records, Rivalries, Report cards, Trades | Its six buttons become two; badges are closed in "This season" |
-| Rivalries | The week you play them | **Joins** League History; Weekly Matchup links to your pair | |
-| GM Report Cards | A few times a season, for fun | **Joins** League History | |
+| Standings | Weekly | **Done: stays**. Buttons: Table, This week's race, Playoff odds | |
+| Playoff Race | February and March: who to cheer for | **Done: joined** Standings | "What if these teams win?" is closed, and worked out only when somebody opens it |
+| Playoff Picture | From January | **Done: joined** Standings | |
+| Power Rankings | Mondays, for the chat | **Done: stays**. Buttons: Ranking, This year or later | |
+| Contention Windows | Before the deadline and in summer: buy or build | **Done: joined** Power Rankings, "This year or later" | |
+| Category Insights | Before a trade: what my team lacks | **Stays** | Done: one row of buttons, and what the numbers go by is a list |
+| Record Book | For fun | **Done: stays**, called League History. Buttons: This season, Records, Rivalries, Report cards | Its six buttons became two; the kind of record is a list; badges are closed in "This season" |
+| Rivalries | The week you play them | **Done: joined** League History; Weekly Matchup links to your pair | Who has whose number is a closed card above the two teams (it was a second button) |
+| GM Report Cards | A few times a season, for fun | **Done: joined** League History, "Report cards" | |
 | **PROSPECTS** | | | |
 | Prospect Radar | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
 | Prospects & MNR | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
