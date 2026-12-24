@@ -20,9 +20,9 @@
     return '<div class="rm-lot ' + s + (c.soon(L) ? ' soon' : '') + '"><div class="rm-top">' + c.clk(L) + (s ? '<span class="rm-st">' + (s === 'lead' ? o.small ? 'Yours' : 'You lead' : 'Outbid') + '</span>' : '') + '</div><div class="rm-n">' + c.nm(L.pid, o.small) + '</div><div class="small muted">' + c.sub(L.pid, o.small) + (ln ? '<br>' + ln : '') + '</div>' +
       '<div class="rm-by"><b class="num">' + c.fm(L.bid) + '</b> ' + c.who(L.by, o.small) + '</div><div class="rm-b">' + c.btn(L, o.small) + c.more(L) + '</div></div>';
   }
-  // one line of a list
-  function row(c, L) {
-    var s = c.at(L); return '<li class="rm-row ' + s + (c.soon(L) ? ' soon' : '') + '">' + c.clk(L) + '<span class="rm-n">' + c.nm(L.pid) + ' <span class="small muted">' + c.sub(L.pid) + '</span></span><span class="rm-by">' + c.who(L.by) + ' <b class="num">' + c.fm(L.bid) + '</b></span><span class="rm-b">' + c.btn(L, true) + c.more(L) + '</span></li>';
+  // one line of a list (short: in a narrow column, the names cut to an initial)
+  function row(c, L, short) {
+    var s = c.at(L); return '<li class="rm-row ' + s + (c.soon(L) ? ' soon' : '') + '">' + c.clk(L) + '<span class="rm-n">' + c.nm(L.pid, short) + (short ? '<br>' : ' ') + '<span class="small muted">' + c.sub(L.pid, short) + '</span></span><span class="rm-by">' + c.who(L.by, short) + ' <b class="num">' + c.fm(L.bid) + '</b></span><span class="rm-b">' + c.btn(L, true) + c.more(L) + '</span></li>';
   }
   // your money, in one line
   function mine(c) { var m = c.money(c.me); return '<div class="rm-my"><span><b class="num">' + c.fm(m.m) + '</b> left</span><span><b class="num">' + m.s + '</b> open spots</span><span><b class="num">' + c.fm(m.max) + '</b> most on one player</span><span><b class="num">' + m.leads.length + '</b> you lead</span><span><b class="num">' + c.noms() + '</b> to put up</span></div>'; }
@@ -111,7 +111,7 @@
       var m = c.money(c.me), L = c.lots().sort(function (a, b) { return a.bid - b.bid; }), have = m.won.map(function (d) { return [d.pid, d.pay, 1]; }).concat(m.leads.map(function (l) { return [l.pid, l.bid, 0]; })), cells = have.map(function (x) { return '<li class="' + (x[2] ? 'won' : 'maybe') + '"><span class="rm-pos">' + c.pos(x[0]) + '</span> ' + c.nm(x[0], true) + '<br><span class="small num">' + c.fm(x[1]) + (x[2] ? ' won' : ' leading') + '</span></li>'; });
       for (var i = 0; i < m.s; i++) cells.push('<li class="free">open</li>');
       return '<h2 class="rm-h">Your ' + (cells.length) + ' spots <span class="faint small">' + m.s + ' still open, ' + c.fm(m.m) + ' left, ' + c.fm(m.s ? Math.floor(m.m / m.s / 10) * 10 : 0) + ' each</span></h2><ul class="rm-spots">' + cells.join('') + '</ul><div class="rm-line"><span class="small muted">Nobody you want is up?</span> ' + c.put() + '</div><div class="grid g3">' + [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].map(function (p) {
-        var P = L.filter(function (l) { return c.pos(l.pid) === p[0]; }); return '<section class="card"><h2>' + p[1] + ' up <span class="faint small">' + P.length + '</span></h2>' + (P.length ? '<ul class="rm-list tight">' + P.map(function (l) { return row(c, l); }).join('') + '</ul>' : '<p class="muted small">None right now.</p>') + '</section>'; }).join('') + '</div><details class="fine" data-open="cash"><summary>Everybody\'s money</summary>' + money(c) + '</details>';
+        var P = L.filter(function (l) { return c.pos(l.pid) === p[0]; }); return '<section class="card"><h2>' + p[1] + ' up <span class="faint small">' + P.length + '</span></h2>' + (P.length ? '<ul class="rm-list tight">' + P.map(function (l) { return row(c, l, true); }).join('') + '</ul>' : '<p class="muted small">None right now.</p>') + '</section>'; }).join('') + '</div><details class="fine" data-open="cash"><summary>Everybody\'s money</summary>' + money(c) + '</details>';
     }, after: keepOpen });
 
   // ------------------------------------------------------------------ 7. one thumb

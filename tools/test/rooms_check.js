@@ -37,6 +37,7 @@ const BAD = /project(ed|ion)|estimate|worth \$|market value|\bWAR\b|dynasty valu
       ok(put, at + ': a button to put a player up');
       if (put && can > 0) { await page.waitForSelector('#rm-find'); await page.fill('#rm-find', 'g'); const u = await st('X.S.lots.length'); await page.click('#rm-found [data-nompid] >> nth=0'); await page.waitForTimeout(80); ok(await st('X.S.lots.length') === u + 1 && await st('X.S.lots[X.S.lots.length-1].by===X.me'), at + ': put up, and you lead'); ok(!await page.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')), at + ': the box is closed again'); }
     }
+    if (phone) { const say = () => page.locator('#main .sub').isVisible(); const was = await say(); await page.click('.sub-more'); ok(!was && await say(), 'phone: what the room is for comes with "More"'); }
     // the things to do, from the first to the last, in the draft room; then the questions
     await page.evaluate(() => { location.hash = '#/try-rooms?r=draft'; }); await page.waitForSelector('.rk-draft'); await page.evaluate(() => { document.querySelector('.rm-set').open = true; }); await page.click('#rm-again'); await page.waitForTimeout(100); await page.click('[data-t=go]');
     const right = () => page.evaluate(() => { const T = DP.rooms.state().task; return T.right[0]; }), ans = async () => { const r = await right(); await page.click('[data-ans="' + r.replace(/"/g, '\\"') + '"]'); };
