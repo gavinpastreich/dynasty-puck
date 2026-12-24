@@ -25,7 +25,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     const m = /You'd be \$(\d+\.\d\d)M over the cap once your injured players are back, (the same as without this deal|and \$2\.00M without this deal)\./.exec(x), s = /Your cap space after (-?)\$([\d.]+)M/.exec(x);
     return s && (s[1] ? s[2] === '2.00' && !m || m && m[1] === s[2] && +m[1] < 2 && /^and/.test(m[2]) : !m || false);
   }), 'each card has the space after it; only one that makes it better says so', D[0]);
-  { const T = await page.$$eval('#ds-out .cap-mine', (l) => l.map((x) => x.textContent)); ok(T.length === 1 && /^You are \$2\.00M over the cap once your injured players are back, with or without a deal\./.test(T[0]), 'that the team is over without a deal too stands once, over the deals', T); }
+  { const T = await page.$$eval('#ds-out .cap-mine', (l) => l.map((x) => x.textContent)); ok(T.length === 1 && /^You are \$2\.00M over the cap once your injured players are back, with or without a deal\. Nothing here makes that worse\.$/.test(T[0]), 'that the team is over without a deal too stands once, over the deals', T); }
   for (const w of ['F', 'D', 'G', 'young', 'pick']) {
     await page.selectOption('#ds-want', w); await K.settle(page, 8000);
     const c = (await page.$$('#ds-out .deal')).length; if (c) ok(D.length > 0, 'a narrower choice (' + w + ') finds ' + c + ', and so does "Anything"');
@@ -62,6 +62,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
   ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.every((b) => !/^you still/.test(b[0]) || /Without the deal it is \$/.test(b[1])) && !B.some((b) => /^you still/.test(b[0]) && /Without the deal it is the same/.test(b[1])) && (await page.$$('#f-out .cap-mine')).length === 1,
     'Trade away: over today and over once players are back are told apart, and what the team has anyway is called that', B.slice(0, 4));
+
+  { const T = await page.innerText('#f-out .cap-mine'); ok(/with or without a deal\. A deal that makes it worse says so\.$/.test(T), 'and this list, which has deals that make it worse, doesn\'t say that none does', T); }
 
   // every return on the list (a player, a player with a pick to even it out, one or two picks): both numbers are the Trade Machine's for the deal
   // its Open button opens, it is about even, and nobody is on it twice
