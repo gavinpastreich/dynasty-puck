@@ -36,10 +36,10 @@ module.exports = { CASES };
 if (require.main === module) (async () => {
   const S = await K.open({ team: 'ROO', first: 'rules' });
   const { page, errs, browser } = S;
-  if (!only) { // the league guide (tools/guide/guide.html) names pages as [[route|name]]: each has to be there under that name
-    const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
-    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || ![].concat(...DP.NAV.map((g) => g[1].filter((x) => x[0] === r).map((x) => x[2])), ...DP.HUBS.map((h) => h[3].filter((x) => x[1].includes(r)).map((x) => x[0]))).includes(t); }), L);
-    ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
+  if (!only) { // the league guide (tools/guide/guide.html) links pages, some with the name it gives them: each has to be there under that name
+    const N = require('../guide/names'), L = N.links(fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8')), W = await page.evaluate(N.where, L.map((x) => x.a));
+    const bad = L.filter((x) => !W.where[x.a] || (x.name && !W.names[x.a].includes(x.name))).map((x) => [x.a, x.name || '']);
+    ok(L.length > 15 && !bad.length, `the league guide's ${L.length} links are pages of the site, under the names it gives them`, bad);
   }
   if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named
     const broke = []; for (const a of ['trade?team=constructor', 'alerts?team=nobody', 'cap?team=constructor', 'schedule?tab=opp&w=99', 'schedule?tab=opp&w=x', 'pickup?w=0', 'matchup?w=99', 'fa?view=constructor', 'radar?view=constructor', 'radar?tab=constructor', 'draft?tab=constructor', 'records?view=constructor']) { errs.length = 0; await K.go(page, a, 15000); if (errs.length || /Something went wrong/.test(await page.innerText('#main'))) broke.push([a, errs[0]]); }

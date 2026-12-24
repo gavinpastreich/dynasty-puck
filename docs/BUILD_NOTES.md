@@ -3282,20 +3282,22 @@ needs. Something that shouldn't print gets the class `noprint`; a list folded on
 # 11. Alerts, offline copy, preview, going live and guides
 
 ## League guide PDF (assets/Dynasty-Puck-HQ-Guide.pdf)
-Rewritten 2026-12-23 for the new menu: seven tall pages (6 x 13.3 in, like the auction guide) that read on a phone, in place of
-32 Letter pages. Rebuild it after a change to the menu, the rules or the look: `python3 tools/guide/build_guide.py` (about a
-minute; `--work DIR --no-shots` for the text only).
-- Text: `tools/guide/guide.html`. `[[race|Playoff Race]]` is a link to that page. The build stops if the site has no page of
-  that name there, and `moved_check.js` checks the same on every push.
-- Pictures: `tools/guide/shoot.js`, one card of the site each, at a phone's width, cut to `h` pixels from `y` down. After a change
-  of a card's layout look at the bottom edges once and move `h` to the end of a row. `node tools/guide/shoot.js <dir> race cap`
-  takes only those.
-- Rules, dates and the list of moved pages come from the site (`facts.json`), so a change in config/league.json reaches the guide
-  with the next build.
+Rewritten 2026-12-24 for a manager who has never opened the site and gets the PDF in the group chat: eight tall pages (6 x 14 in,
+the same look as the auction guides), by what somebody wants to do, not by page. Rebuild it after a change to the menu, the rules or
+the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR --no-shots` for the text only, `--draft --out FILE` to try).
+- Text: `tools/guide/guide.html`. `{{go:pickup}}` writes the way there in the menu, in the site's own words, as a link;
+  `[[weekly|The Weekly]]` is a link in a sentence. The build stops if a link, a name or a button isn't there (`tools/guide/names.js`),
+  and `moved_check.js` checks the links on every push.
+- Pictures: `tools/guide/shoot.js`, a part of the site each, 360 px wide, up to `h` pixels and cut where no line is cut through, with an orange
+  ring around the thing to tap (`mark`; the build stops if it isn't there). `node tools/guide/shoot.js <dir> space drop` takes only those.
+- "Before and now" (page 7) takes its old pictures from the site before the new menu: the tag `before-new-site`, or main while that is
+  still the old one (`--old REF` for another).
+- Rules, dates, the number of pages in the menu and the list of moved pages come from the site (`facts.json`), so a change in
+  config/league.json reaches the guide with the next build.
 
 ## Guide PDF, the first version (2026-11-10)
 
-**Replaced on 2026-12-23: see "League guide PDF".**
+**Replaced: see "League guide PDF".**
 
 - Guide PDF (tools/guide): 15 pages, new Category Insights and Prospect Radar pages, the Live Scoreboard shot is the
   real week in progress (the demo hack in shoot.js is gone). Needs Pillow built for the running Python
