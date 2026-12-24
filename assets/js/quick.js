@@ -54,7 +54,7 @@
     }
     C.season = h; C.form = DP.formLine ? DP.formLine(p) : ''; C.games = DP.nextGames ? DP.nextGames(p) : '';
     C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
-      (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
+      DP.tradeBtn(p) + '</div>';
     C.foot = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
     C.foot += '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>';
     var look = DP.CARDS && DP.CARDS[DP.cardLook()];

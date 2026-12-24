@@ -111,8 +111,7 @@
       DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       (DP.watch && DP.watchKey ? DP.watch.btn(DP.watchKey(p)) : '') + '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
-      (!p.gm ? '' : p.gm === DP.state.team ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>'   // (your own player: the quick view's button)
-        : '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>') +
+      DP.tradeBtn(p, 'btn sm') +
       (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + DP.chat.btn('player', p.id, 'Copy') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
     // key numbers

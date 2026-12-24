@@ -281,7 +281,7 @@
       (row.d[w] && W.length ? '<p class="small"><b>Last ' + w + ' days:</b> ' + W.join(' · ') + '</p>' : '') +
       (row.news.length ? '<ul class="list-plain small">' + newsLi(row.news[0]) + '</ul>' : '') +
       '<div class="qv-b"><a class="btn primary" href="' + x.href + '">Full report</a>' + (row.x.inPool ? '<a class="btn" href="#/player/' + encodeURIComponent(p.id) + '">Player page</a>' : '') + (DP.watch ? DP.watch.btn(row.key).replace('btn sm star', 'btn star') : '') +
-      (!row.x.owned ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>' + (row.x.inPool && DP.notes ? DP.notes.box(p) : '');
+      (row.x.owned ? DP.tradeBtn(p) : '') + '</div>' + (row.x.inPool && DP.notes ? DP.notes.box(p) : '');
     return x;
   };
 

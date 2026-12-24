@@ -905,7 +905,7 @@ if (PART) (async () => {
     s1 = await S();
     ok(s1.hash === '#/players' && s1.y === 900, 'Back to a list returns to where you were (' + s1.y + ')');
     await np.evaluate(() => document.querySelector('#main a.plink').click()); await np.waitForTimeout(500);
-    await np.evaluate(() => [...document.querySelectorAll('#modal-body a.btn')].find((a) => /Trade for/.test(a.textContent)).click()); await np.waitForTimeout(1500);
+    await np.evaluate(() => [...document.querySelectorAll('#modal-body a.btn')].find((a) => /Trade$/.test(a.textContent)).click()); await np.waitForTimeout(1500);
     s1 = await S();
     ok(!s1.card && /^#\/trade/.test(s1.hash), 'a link inside the card closes it and goes there');
     await np.goBack(); await np.waitForTimeout(1500); s1 = await S();

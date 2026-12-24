@@ -5600,3 +5600,13 @@ are built, and each person picks one: at the bottom of any card ("Another look f
 - `LOSES` (1.5 category wins, pages-dealkit.js): "for you +0.3" stood over a deal that took 3.8 category wins and 7 points of playoff odds from a team at 87%, because later seasons paid for it. A contender, or a team in the
   mix at 60% or more, is now sent into no deal that costs it more than that this season, on either side; with the aim "Build for later" the user's own side may. Every team still gets eight deals. Test: `check_deals.js` (`stays`).
 - An injured player's games in Try a lineup are the Team Hub's "~1.8" (`DP.avTag`), not the engine's "if he's back" number.
+
+## Trade pages: one button, one card shut, deals nobody wants out of the way (December 24, 2026)
+
+- **`DP.tradeBtn(p, cls)` (ui.js)** is the one "Trade" button on a player, in the quick view, on his page and in the Prospects list: your own
+  player opens the Trade Finder with what he could bring, anybody else's the Trade Machine with him in the deal. A deal with one player coming
+  and nothing going back has a link to the Trade Finder's offers for him (`.tr-one`). The search box still takes "trade for" and "trade away".
+- **`fold-w`** on a card with `data-fold`: it starts shut on a computer too, not only on a phone. In the Trade Machine: "How this
+  league values things". ("Impact by team" stays open: the owner isn't sure yet.)
+- **Trade away and Acquire** leave out the deals that are worse for both teams as the page rounds them (`worse()`), with "Show the rest" under
+  the list. When every deal is like that they're all shown, with the warning that was there before.
