@@ -68,7 +68,7 @@ const text = (P) => P.evaluate(() => document.querySelector('#toast').textConten
       const pay = ros.map((p) => p.cy && +p.cy[over ? 1 : 0] || 0).sort((a, b) => b - a), li = el.querySelector('ul li'); if (pay[0] && !(li && li.textContent.includes(U.m(pay[0])))) bad('the biggest contract', li && li.textContent);
       const up = part(2); if (!K.list.every((x) => up.includes(x.p.n)) || !(K.list.length ? up.includes(K.list.length + ' decision') : /No contract decisions/.test(up))) bad('who is up', up);
       const gone = ros.filter(DP.pendingUFA); if (gone.length > 8 ? !up.includes('and ' + (gone.length - 8) + ' more') : !gone.every((p) => up.includes(p.n))) bad('who leaves', up);
-      const near = ros.filter((p) => p.ct === 'MNR').map((p) => E.graduation(p)).filter((g) => g.status !== 'graduated' && g.cgp).sort((a, b) => b.cgp / b.thr - a.cgp / a.thr)[0]; if (near && !part(3).includes(near.cgp + ' of the ' + near.thr + ' NHL games')) bad('the closest prospect', part(3));
+      const near = ros.filter((p) => p.ct === 'MNR').map((p) => E.graduation(p)).filter((g) => g.status !== 'graduated' && g.cgp).sort((a, b) => b.cgp / b.thr - a.cgp / a.thr)[0]; if (near && !part(3).includes(near.cgp + ' of ' + near.thr + ' games')) bad('the closest prospect', part(3));
       if (el.querySelectorAll('ol li').length !== 3) bad('three things to do'); el.querySelectorAll('a[href^="#/"]').forEach((a) => { const h = U.parseHash(a.getAttribute('href')); if (!DP.pages[h.route] && h.route !== 'player') bad('a link that goes nowhere', a.getAttribute('href')); });
       if (!!el.querySelector('[data-myteam]') !== (t !== DP.state.team)) bad('"Make it my team" is only for another team');
     });
