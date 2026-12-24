@@ -2297,6 +2297,10 @@ if (!DP.liveRound()) {
     if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
+  { // an injured player's own starts don't count against his IR slot, and that slot comes before a Minors slot Fantrax may refuse (BULLIES: Castagna to the minors before Kane to IR)
+    const P3 = E.P.filter((p) => p.gm).slice(0, 3), st = (p, how, use) => ({ p, how, free: 1, dead: [], v: 0, lu: how === 'IR' ? null : 0, use });
+    const R = M.pick([st(P3[0], 'IR', 9), st(P3[1], 'minors', 0), st(P3[2], 'IR', 5)], 2), one = M.pick([st(P3[0], 'minors', 0), st(P3[1], 'IR', 9)], 1); ok(R.two[0].parts.every((x) => x.how === 'IR') && one.one[0].parts[0].how === 'IR', 'make room: IR slots first');
+    ok(M.amounts(14.95).join() === '20,25,30,35' && M.amounts(4.45)[0] === 5 && M.amounts(4.5)[0] === 5 && M.amounts(4.51)[0] === 8 && M.amounts(0)[0] === 1, 'make room: the first amount asks for half a million or more'); }
       if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]}, if he's back)`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}, and as one who has to be back`, tx(needs).slice(0, 200));
       if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
     });

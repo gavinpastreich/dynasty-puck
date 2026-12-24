@@ -102,11 +102,12 @@
   };
 
   // the order: what it costs in steps of 0.5 (dynasty value, or the lineup if that is more), then the ones that need nobody's yes, then
-  // E.dropKey's: less dead cap, fewer starts, less dynasty value
+  // E.dropKey's: less dead cap, fewer starts (an injured player sent to IR has none to lose), an IR slot before a Minors slot Fantrax
+  // may refuse, less dynasty value
   function cost(x) { return Math.max(0, x.how === 'trade' ? -x.d.mine : x.v, x.lu || 0); }
   function key(X) {
     var E = DP.E, s = function (f) { return E.sum(X.map(f)); };
-    return [Math.floor(s(cost) / 0.5 + 1e-9), s(function (x) { return x.how === 'trade' ? 1 : 0; }), Math.round(s(function (x) { return E.sum(x.dead); }) * 100), s(function (x) { return x.use || 0; }), s(function (x) { return x.how === 'IR' || x.how === 'minors' ? 0 : x.p.DV || 0; })];
+    return [Math.floor(s(cost) / 0.5 + 1e-9), s(function (x) { return x.how === 'trade' ? 1 : 0; }), Math.round(s(function (x) { return E.sum(x.dead); }) * 100), s(function (x) { return x.how === 'IR' ? 0 : x.use || 0; }), s(function (x) { return x.how === 'minors' ? 1 : 0; }), s(function (x) { return x.how === 'IR' || x.how === 'minors' ? 0 : x.p.DV || 0; })];
   }
   function order(a, b) { return DP.E.cmpKeys(a.key, b.key); }
   function set(X) { return { parts: X, free: DP.E.sum(X.map(function (x) { return x.free; })), key: key(X) }; }
@@ -165,8 +166,10 @@
     var at = {}, out = []; L.forEach(function (s) { var x = s.parts[0], k = x.p.id; if (!at[k]) out.push(at[k] = { p: x.p, L: [] }); at[k].L.push(x); }); return out;
   }
 
+  // the amounts to tap: at least half a million more than there is (PuckLuck, with $14.95M, was asked for "$0.05M more". 2026-12-24)
+  M.amounts = function (have) { return STEPS.filter(function (v) { return v >= have + 0.5 - EPS; }).slice(0, 4); };
   M.card = function (t, q, own) {
-    var S = M.seasons(t), s = S.filter(function (x) { return x.k === q.for; })[0] || S[0], n = q.need === undefined || q.need === '' ? NaN : +q.need, chips = STEPS.filter(function (v) { return v > s.have + EPS; }).slice(0, 4);
+    var S = M.seasons(t), s = S.filter(function (x) { return x.k === q.for; })[0] || S[0], n = q.need === undefined || q.need === '' ? NaN : +q.need, chips = M.amounts(s.have);
     if (isNaN(n)) n = s.have < -EPS ? 0 : chips[0]; n = Math.max(0, Math.min(200, n));
     if (s.have < -EPS) chips = [0].concat(chips.slice(0, 3));
     return { s: s, need: n, html: '<div class="card" id="cap-room" data-tv="room"><h2>Make room</h2><div class="hint">How much cap space ' + (own ? 'do you' : 'does this team') + ' want, and in which season? The cheapest ways to get there come first.</div>' +
@@ -216,7 +219,7 @@
     function capTrade(amt) {
       var T = E.teams.filter(function (u) { return u !== t; }).map(function (u) { return { u: u, r: E.capWithIR(u).low }; }).filter(function (x) { return x.r >= amt - EPS; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3); if (!T.length) return '';
       var v = E.tradeUse([{ from: T[0].u, to: t, asset: { kind: 'cap', amt: amt } }], E.LENS_MODEL)[t].cap, pk = E.picksOf(t).map(function (k) { return { k: k, v: E.pickValue(k) }; }).sort(function (a, b) { return Math.abs(a.v - v) - Math.abs(b.v - v); })[0];
-      return '<h3>Or trade for the cap space itself</h3><p class="small">' + T.map(function (x) { return '<span class="nw">' + U.teamBadge(x.u) + ' ' + esc(U.teamName(x.u)) + ' (' + U.m(x.r) + ')</span>'; }).join(', ') + (T.length === 1 ? ' has' : ' have') + ' that much to spare' + (T.length === 1 ? '' : ', the most of all') + '. ' + U.m(amt) + ' of room for the rest of ' + DP.sy(0) + ' is worth about ' + U.fmt(v, 1) + ' in dynasty value to ' + (own ? 'you' : 'this team') +
+      return '<h3>Or trade for the cap space itself</h3><p class="small">' + T.map(function (x) { return '<span class="nw">' + U.teamBadge(x.u) + ' ' + esc(U.teamName(x.u)) + ' (' + U.m(x.r) + ')</span>'; }).join(', ') + (T.length === 1 ? ' has' : ' have') + ' that much to spare' + (T.length === 1 ? '' : ', the most of all') + '. ' + U.m(amt) + ' of room for the rest of ' + DP.sy(0) + ' is worth ' + (v < 0.05 ? 'next to nothing' : 'about ' + U.fmt(v, 1) + ' in dynasty value') + ' to ' + (own ? 'you' : 'this team') +
         (pk && v >= 0.05 && Math.abs(pk.v - v) <= Math.max(0.2, 0.25 * v) ? ', about what ' + (own ? 'your ' : 'its ') + esc(E.pickLabel(pk.k)) + ' is' : '') + '. <a class="nw" href="#/trade">Trade Machine →</a></p>';
     }
   };
