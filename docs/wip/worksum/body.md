@@ -13,12 +13,9 @@ The "Yesterday at the World Juniors" card went live today, as you said. It fills
 **All documents are in one folder now, with dates:** [2026-12-24-new-site-and-auction](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-site-and-auction). Start with the first one.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
-about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. **Send this copy**, not an earlier one from the chat:
-a tester who had never seen the room got through with it alone, and this morning's last review of the room found nothing left that should stop a test night. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick. Nothing in it can touch Fantrax. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
 The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
 **Where it runs:** your own PC for now, nothing new gets built. [Two pages to share](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) have all the options, for the day somebody else takes it over.
-
-Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about fifteen minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
 
 **2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It shows the new version, so send it when that is live.
 
@@ -37,7 +34,7 @@ what your managers will notice and has the message for the chat. One step takes 
 
 **5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). Three fixes came with it: the Weekly Calendar goes by the lineup that locked, cap space is right the hour a player
 moves on or off IR, and a win chance no longer reads 100% while games are left.
-I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams.
+I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
