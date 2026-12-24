@@ -71,7 +71,9 @@ The real auction isn't this one started over: it's set up new, on a server that 
 
 ## Good to know
 
-- **The address changes each time you start it.** Send the new link; the passwords stay the same.
+- **The computer restarted, or the window got closed?** Start it again with the same line (way A: open the codespace again). The test goes on where it was: after
+  more than a minute away it's **paused**, so tell everyone, then press **Resume**. If the time it should open by itself went by meanwhile, it opens as soon as it's back.
+- **The address changes each time you start it.** Send everyone the new link, and open it yourself too: the passwords stay the same, yours is in the file you saved.
 - The room may say **Connected (checking every few seconds)** instead of **Live** (on a phone, just a green dot). These free addresses hold live updates back, so bids show up to four seconds
   late. Nothing else is different.
 - **Not tried yet**: a real `trycloudflare.com` address (that's why you go first, alone), and the sounds on an iPhone or an Android phone. Try those with the phone on

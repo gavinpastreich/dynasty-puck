@@ -642,6 +642,7 @@ One folder, one server: a second one started on the same folder stops itself wit
      answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
      Announce, then resume.
+   - If the start time went by while it was down, the auction opens as soon as the server is back, not paused: every clock starts then.
    - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
      itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
      history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
