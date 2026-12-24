@@ -4,7 +4,7 @@
 
 > Follow docs/GO_LIVE.md. Yes, put the new site live on December 30.
 
-That one yes covers the new pages and the six [model changes](MODEL_CHANGES.md). Want one of the six left out? Add "without model change 3", for example.
+That one yes covers the new pages and the seven [model changes](MODEL_CHANGES.md). Want one of the seven left out? Add "without model change 3", for example.
 Two small things are yours on the day: open the site once on your own phone, and send the league the message at the end of
 ["What managers will notice"](#what-managers-will-notice).
 
@@ -18,8 +18,8 @@ on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour
 ## Before (the day before, and again right before)
 
 1. The owner has said yes, and knows that a merged page is hard to bring back later ([STAGING_REVIEW.md](STAGING_REVIEW.md)). A model change they
-   don't want is taken out on the preview branch first, with its checks: 1 is `ROS_ICE`, 2 `ROS_K_NEW` and 6 `AV_PART` in `tools/build_data.py`, 5 is `E.SEASON_NOISE` in
-   `assets/js/engine.js`; 3 and 4 have no switch ([`wip/model-changes.md`](wip/model-changes.md), 9 and 10, says what they changed).
+   don't want is taken out on the preview branch first, with its checks: in `tools/build_data.py` 1 with `ROS_ICE = {}`, 2 with `ROS_K_NEW = (1, 120)` and 6 with `AV_PART = False`; in
+   `assets/js/engine.js` 5 with `E.SEASON_NOISE = 0.035` and 7 with `return null;` as the first line of `E.nextShare`; 3 and 4 have no switch ([`wip/model-changes.md`](wip/model-changes.md), 9 and 10, says what they changed).
 2. In a fresh, full clone of the repository (about 250 MB), with an account that may push to it:
 
    ```
@@ -109,15 +109,16 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** ([six changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun):
-  half a point on average, more than 2 for 30 of 622 owned players, with all six together ([MODEL_CHANGES.md](MODEL_CHANGES.md) has what each does alone). The preview doesn't
-  show most of it: three of the six, the ice time, the rookies and the week just begun, are worked out in the nightly build. So they come with the first refresh. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+8), Stian Solberg and Cole Hutson
-  (+6 each). Down most: Porter Martone (-9), Jesper Wallstedt and Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
-- **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with all six, Wags8210's playoff odds go from 35% to 46%, Kalamazoo
-  Kangaroo's from 90% to 83%, everybody else's by 4 points at most. Title odds move by 2 points at most (nebsnave 12% to 10%).
+- **Player values move a little** ([seven changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game):
+  0.6 points on average, more than 2 for 40 of 622 owned players, with all seven together ([MODEL_CHANGES.md](MODEL_CHANGES.md) has what each does alone). The preview shows
+  four of the seven. The ice time, the rookies and the week just begun are worked out in the nightly build, so they come with the first refresh. Up most: Stian Solberg (+13), Michael Brandsegg-Nygard (+12),
+  Anton Silayev (+10), Zayne Parekh (+9), Connor Bedard and Matthew Schaefer (+8 each). Down most: Porter Martone (-9), Simon Edvinsson (-5), Nathan MacKinnon, Jesper Wallstedt, Anton Frondell and
+  Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
+- **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with all seven, Wags8210's playoff odds go from 34% to 46%, Kalamazoo
+  Kangaroo's from 90% to 84%, everybody else's by 4 points at most. Title odds move by 2.5 points at most (Wags8210 4.5% to 6.9%).
 - **A note on What moved**: on the night the new version goes live it says "Projection update" and leaves that night's step out of everybody's change. It isn't
   hockey news. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new
-  week yet), so the 7- and 30-day changes of a few of them are off by up to about 4 points until those nights are out of the window. Saturday to Monday there is next to none.
+  week yet), so their 7- and 30-day changes are off a little, by less than a point, until those nights are out of the window. Saturday to Monday there is next to none.
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 

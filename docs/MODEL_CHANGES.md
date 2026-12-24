@@ -16,8 +16,8 @@ new site is live. Each line has what that change does alone.
 | 6 | **A new week no longer pushes the old ones aside before it is played.** How often a player plays is read from the last weeks, the newest counting most. On Tuesdays the week that had just begun already counted as a whole one, also for teams that hadn't played in it, so values jumped without a game. | How many of the next 7 days' games he plays, asked on every morning from October 20 to December 16: 8% closer on Tuesdays, 4% on Wednesdays, 2% over all days | Fewer jumps early in the week: 20 of 100 skaters moved clearly on a Tuesday, now 3. On December 24: Solberg 10.5 → 14.9, Victor Eklund 10.6 → 14.4, T.J. Hughes 0.4 → 2.4, everybody else by less than 2 |
 | 7 | **One missed game no longer moves the next six seasons.** How often a skater plays in later seasons was read from his last few weeks. Now most of it is his whole season so far and his preseason number, and the weeks he misses go to a replacement. | How many of the next season's games 1,575 skaters played, asked in the middle of nine past seasons: 3% closer, and better in all nine | Values stand still when a healthy player sits out a night: since December 13 jumps of more than a quarter in one night went from 24 to 7. Victor Eklund 15.0 → 25.5, Silayev 2.3 → 8.7, Rantanen -2.5 → 3.1, Faber 11.2 → 6.4; 25 players by more than 2 |
 
-With the first six together, 30 of the 622 players on our rosters move by more than 2 points of dynasty value, and the odds move a little further: Wags8210 35% → 46%, Kalamazoo 90% → 83%
-(data of December 24).
+**All seven together** (data of December 24): 40 of the 622 players on our rosters move by more than 2 points of dynasty value, and the average move is 0.6. Most up: Solberg 9.0 → 21.8,
+Brandsegg-Nygard 19.4 → 31.8, Silayev 2.3 → 12.6. Most down: Martone 28.4 → 19.7, Edvinsson 5.8 → 0.8. Playoff odds: Wags8210 34% → 46%, Kalamazoo 90% → 84%, nobody else by more than 4 points.
 
 ## Can you trust the rest?
 
@@ -26,7 +26,7 @@ With the first six together, 30 of the 622 players on our rosters move by more t
 | When the site says 73%, does that team win 73% of the time? | All 1,092 pairings of our 14 locked lineups, weeks 1 to 12 | Favorites were given 72.9% and won 72.3% |
 | Are the injury estimates right? | 681 new entries on the injury lists since December 11 | 2.49 missed games expected, 2.44 missed |
 | Are the auction prices right? | 148 contracts of the 2025 auction, which the model never saw | The range is honest: half of the prices landed in it (52%). A single estimate is still rough: half of the 2026 players went for 0.6 to 1.2 times theirs |
-| Do the trade values fit how our league trades? | Each of our 28 trades, left out once | The league's own values came closer than the plain model on 18 of 28. Probably real, not proven |
+| Do the trade values fit how our league trades? | Each of our 28 trades, left out once | Neither is clearly better: the prices our trades paid came closer on 14, the site's model on 13, one was level. So every trade page opens on the model, and Trade Values shows "Our trades paid" in a column next to it |
 
 **Weak spots, said plainly.** Penalty minutes and takeaways are close to coin flips in a single week. Save percentage is mostly luck, for every model. One season and one playoff race are little
 proof for our own league, which is why the tests lean on past NHL seasons.

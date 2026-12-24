@@ -138,7 +138,8 @@ picks count four times the model's value, this season counts double. No trade ha
 there is nothing to refit. What was missing was a test on trades it hadn't seen.
 
 - Leaving one trade out at a time, the league's values made the left-out trade look more even than the model's values did
-  (0.105 against 0.135; difference -0.030, range -0.074 to +0.014; closer on 18 of 28). Probably real, not proven.
+  (0.105 against 0.135; difference -0.030, range -0.074 to +0.014; closer on 18 of 28). Probably real, not proven. **With model change 7 in (section 13)** neither is clearly better: 0.113 against 0.121,
+  range of the difference -0.048 to +0.030, closer on 14 and further off on 13. So every trade page opens on the model.
 - Fitted only on trades before this season, it was closer on all four trades made since.
 - The pick number is loose: anywhere from 2 to 8 times fits nearly as well. Cap space counting for nothing is fairly firm.
 - **Tested, not used:** letting this season count up to four times, and later years without a discount, was a little better
@@ -384,7 +385,8 @@ anybody moves (1 skater in 100 or fewer by more than 0.05 in how often he plays;
 To leave it out: `AV_PART = False` in `tools/build_data.py`. Checks: `tools/test/check_avail.py`, and `check_why.js` for the note on What moved.
 
 **The night it goes live** What moved books the step from the night before to the projections. Saturday to Monday that step is close to nothing; on a Wednesday
-to Friday the night before still has the old model's jump in it, and the 7- and 30-day changes of those players are off by that much until the night has left the window.
+to Friday the night before still has the old model's jump in it, and the 7- and 30-day changes of those players are off by that much until the night has left the window. With model change 7 in (section 13), which
+takes little from the last weeks, that is less than a point (December 24, built with and without this change).
 
 ## 13. One missed game moved every later season
 
@@ -413,7 +415,30 @@ Nights with a jump of more than 25%, December 13 to 24: 24 before, 7 now.
 **Left as it was:** goalies (level, and their injuries can't be rebuilt), and the games left this season: skaters without a preseason number who had played nearly every game went on to play 81% this season
 (16 players) and 74% in the past (157), where the site says 70 to 74%.
 
-To leave it out: revert its commit, then `bash tools/rescore_staging.sh`. Script: `tools/research/next_share.py`. Notes: `docs/BUILD_NOTES.md`, "Later seasons: one missed game is one missed game".
+To leave it out: `return null;` as the first line of `E.nextShare` in `assets/js/engine.js`, then `bash tools/rescore_staging.sh`. Every value and every season odd is then the
+one from before the change (compared on December 24), the Rules page says the old rule, and `check_trade.js` tests it. Script: `tools/research/next_share.py`. Notes: `docs/BUILD_NOTES.md`, "Later seasons: one missed game is one missed game".
+
+## All seven together
+
+The live site's build and formulas against this branch's, both from the night of December 24 (rebuilt here, the live one gives the published values to the last digit). 622 owned players: 0.58 on
+average, 85 by more than 1, 40 by more than 2, 10 by more than 5. Up: Solberg 9.0 → 21.8, Brandsegg-Nygard 19.4 → 31.8, Silayev 2.3 → 12.6, Parekh 8.4 → 17.1, Bedard -11.0 → -2.8, Schaefer 101.6 → 109.6.
+Down: Martone 28.4 → 19.7, Edvinsson 5.8 → 0.8, MacKinnon 6.0 → 1.6, Wallstedt 39.8 → 35.9, Frondell 15.6 → 11.7, Oettinger 19.9 → 16.3. The first six alone, the same way: 0.47 on average, 33 by more than 2.
+
+| Odds, 40,000 seasons each | Playoffs | Title |
+|---|---|---|
+| mcianfrani | 100.0 → 100.0 | 16.5 → 18.5 |
+| South Philly Gravy | 99.9 → 99.6 | 18.3 → 18.5 |
+| nebsnave | 99.5 → 98.4 | 10.6 → 8.8 |
+| TommyG1095 | 98.7 → 97.2 | 10.8 → 11.4 |
+| Upper Darby Rats | 98.4 → 96.6 | 15.2 → 14.2 |
+| Cake Eaters | 97.6 → 95.6 | 12.6 → 11.3 |
+| Kalamazoo Kangaroo | 90.1 → 83.6 | 3.3 → 2.7 |
+| Book Hockey HC | 79.9 → 76.0 | 8.2 → 7.3 |
+| Wags8210 | 34.2 → 45.6 | 4.5 → 6.9 |
+| Beginner's Luck | 1.3 → 4.8 | 0.0 → 0.1 |
+| Worcester Gators | 0.5 → 1.8 | 0.0 → 0.1 |
+| Milwaukee Musketeers | 0.2 → 0.8 | 0.0 → 0.0 |
+| Colganites, Bethesda Bullies | 0.0 → 0.0 | 0.0 → 0.0 |
 
 ## When this goes live
 
