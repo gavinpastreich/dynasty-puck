@@ -76,7 +76,7 @@
     // ---- IR slots: injured players outside one, healthy players still in one
     if (X.toIR.length && !over) {
       var free = E.sum(X.toIR.map(function (o) { return o.free; }));
-      add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
+      add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot in Fantrax: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
     }
     X.rows.forEach(function (r) {
       if (r.st === 'out' || r.st === 'none' || over) return;
