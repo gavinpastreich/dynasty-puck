@@ -207,7 +207,7 @@
           return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? DP.oddsText(m[1], m[2], od) : ''].filter(Boolean).join(' · ') };
         }) : DP.weekResults(done).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
-        DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
+        DP.shareCard({ title: U.wkIs(weekLabel(w), fin), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
       });
       var rf = U.qs('#lv-refresh', el);
       if (rf) rf.addEventListener('click', function () { rf.disabled = true; rf.textContent = 'Checking…'; feed.pull(function (changed) { if (changed) DP.render(); else { rf.disabled = false; rf.textContent = '↻ Refresh'; stamp(); U.toast('Already up to date'); } }); });

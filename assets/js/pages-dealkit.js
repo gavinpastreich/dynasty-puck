@@ -103,6 +103,13 @@
     var T = DP.league.trades || [], n = T.filter(function (t) { return t.moves.some(function (m) { return m.kind === 'pick'; }); }).length;
     return { n: n, of: T.length, usual: T.length >= 10 && n > T.length / 2 };
   };
+  // what this league's own trades paid for a pick next to a player, as times the model's price of one: the lens fitted to them weighs picks ×4,
+  // but this season's production ×2 as well, so ×4 alone says too much (2026-12-24: 2.2 times). null with too few trades to say
+  DP.pickPremium = function () {
+    var E = DP.E, f = E.fitLeagueLens(), LL = E.tradeL(f), L = E.tradeL(E.LENS_MODEL), k = E.pickByKey && (DP.league.picks || []).filter(function (p) { return p.year > E.Y0; })[0]; if (!k || f.n < 10) return null;
+    var a = E.P.filter(function (p) { return p.gm && E.dvWith(p, L) >= 3; }).map(function (p) { return E.dvWith(p, LL) / E.dvWith(p, L); }).sort(function (x, y) { return x - y; }); if (a.length < 20) return null;
+    return { x: E.pickValue(k, LL) / E.pickValue(k, L) / a[a.length >> 1], n: f.n };
+  };
 
   /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | 'cat:Hit' (a category:
      what the deal adds to my expected wins in it over the weeks left, most first) | '', aim: 'now' (gains category wins this season) |

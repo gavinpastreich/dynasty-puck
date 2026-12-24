@@ -45,7 +45,7 @@
       var E = E0(), g = liveGame(t);
       if (g) {
         var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? DP.scoreNow(t, g.opp, od) : [0, 0, E.NC], fin = !!g.sc.final;
-        box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">' + U.wk(E.weeks[g.n - 1]) + (fin ? ' final' : ' so far') + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
+        box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">' + U.wkIs(U.wk(E.weeks[g.n - 1]), fin) + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
           (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + DP.oddsText(t, g.opp, od, true) + (DP.liveOver(od) ? '' : ' · ' + U.pct(od.tie) + ' tie') + '</p>' : '') + (od ? catChips(od) : '');
         return;
       }
@@ -74,7 +74,7 @@
   reg('allgames', { name: 'Every matchup', ic: '📺', cat: 'week', size: 2, desc: 'All seven matchups this week with the live score and win chances.', link: function () { return '#/live'; },
     render: function (box) {
       var sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
-      box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.E.weekGames(sc.week).map(function (m) {
+      box.innerHTML = (sc.est || sc.gap ? '<p class="small">' + U.scEst(sc) + U.scGap(sc) + '</p>' : '') + list(DP.E.weekGames(sc.week).map(function (m) {
         var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? DP.scoreNow(m[1], m[2], od) : [0, 0, 0];
         return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? (DP.liveOver(od) ? 'over' : esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.odds(Math.max(od.win, od.loss))) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));

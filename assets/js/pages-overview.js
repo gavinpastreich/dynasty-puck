@@ -100,7 +100,7 @@
     var sc = DP.league.score, g = sc && sc.week && sc.teams && DP.liveNow && !DP.E.seasonOver() ? DP.E.weekGames(sc.week).filter(function (m) { return m[1] === t || m[2] === t; })[0] : null; if (!g) return '';
     var lo = g[1] === t ? g[2] : g[1], nw = DP.liveNow(t, lo); if (!nw) return '';
     var ls = DP.scoreNow(t, lo, nw), w = DP.weekName(sc.week - 1); od = od || (nw.win === undefined ? null : nw);
-    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + w.charAt(0).toUpperCase() + w.slice(1) + (sc.final ? (/final$/.test(w) ? ' is over' : ' final') : ' so far') + U.scEst(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
+    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(w.charAt(0).toUpperCase() + w.slice(1), sc.final) + U.scEst(sc) + U.scGap(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
       (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final ? ' · ' + U.odds(od.win) + ' to win' : '');
   };
   // the page behind each of the other tiles, on the spot where the tile's number stands (tools/test/tiles_check.js): the table's column, the
@@ -123,8 +123,9 @@
     var line = function (y, l, say) { return ' <span class="pk-y"><b>' + y + '</b> <span>' + (l.length ? l.sort(byR).map(say).join(', ') : 'none') + '</span></span>'; }, at = function (y, f) { return P.filter(function (p) { return p.year === y && f(p); }); };
     var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : '') + worth(p); }); });
     var gone = yrs.map(function (y) { var l = at(y, function (p) { return p.orig === t && p.owner !== t; }); return l.length ? line(y, l, function (p) { return 'R' + p.round + ' to ' + esc(U.teamName(p.owner)); }) : ''; }).join('');
-    mine = full ? DP.E.picksOf(t) : [];
+    mine = full ? DP.E.picksOf(t) : []; var pp = mine.length && DP.pickPremium ? DP.pickPremium() : null;
     return '<p class="small"><b>Draft picks owned' + (mine.length ? ' and what each is worth, ' + U.fmt(DP.E.sum(mine.map(function (p) { return DP.E.pickValue(p); })), 1) + ' in all' : '') + ':</b>' + own.join('') + (gone ? '<b class="pk-g">Own picks traded away:</b>' + gone : '') + ' ' +
+      (pp && (pp.x >= 1.5 || pp.x <= 0.67) ? '<span class="pk-pp">Our own ' + pp.n + ' trades paid about ' + (pp.x < 1 ? U.fmt(pp.x, 1) + ' times' : Math.round(pp.x) === 2 ? 'twice' : Math.round(pp.x) + ' times') + ' that for a pick, next to players (<a href="#/values">Trade Values</a>).</span> ' : '') +
       (full ? '<a class="nw" href="#/draft?at=dc-mine">Who might be there →</a>' : '<a href="#/picks">All picks →</a>') + '</p>';
   };
   DP.minorsNote = function (ps) {
@@ -430,7 +431,7 @@
             var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
             yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + DP.oddsText(me, lo, od, true) + '</div>' + gmLine(sc, me) : ''; };
             if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
-            live = '<div class="yw-live"><a class="yw-in" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + wkT(sc.week) + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
+            live = '<div class="yw-live"><a class="yw-in" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(wkT(sc.week), sc.final) + U.scEst(sc) + U.scGap(sc) + '</div>' +
               '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
               '<div class="small">vs ' + esc(U.teamName(lo)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</div>' +
               '<div data-yodds>' + yOdds(od) + '</div>' +
