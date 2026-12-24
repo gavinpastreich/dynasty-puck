@@ -2066,7 +2066,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 /* (on a phone each line's name stands over its two numbers, so both teams are always in sight) */
 @media (max-width: 600px) {
   .aur-trt thead tr, .aur-trt tbody tr { display: grid; grid-template-columns: 1fr 1fr; } #main .aur-trt tr > :first-child { grid-column: 1 / -1; position: static; box-shadow: none; max-width: none; border-bottom: 0; padding-bottom: 0; color: var(--muted); }
-  .aur-trt thead tr > :first-child { display: none; } .aur-trt tr > .num { text-align: left; white-space: normal; }
+  .aur-trt thead tr > :first-child { display: none; } #main .aur-trt tr > .num { text-align: left; white-space: normal; }
 }
 .aur-trl { list-style: none; margin: 0 0 8px; padding: 0; }
 .aur-trl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line2); }
