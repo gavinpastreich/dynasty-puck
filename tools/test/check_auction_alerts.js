@@ -461,6 +461,9 @@ async function unused() {
     A.tick(X, to1 - 16 * 6e4); Z.scan(); sent.push(pend());
     A.tick(X, to1 - 14 * 6e4); Z.scan(); sent.push(pend());
     ok(/^Last players .+: nobody new goes up after that$/.test(sent[0].join('|')) && sent[1].join() === sent[0].join() && /^Soon: last players .+\. Put up anybody you still want before then$/.test(sent[2].join('|')), 'the reminder about 15 minutes before takes the place of the first alert: ' + JSON.stringify(sent));
+    // ... and it's told once: nobody hears it again at every bid of the last quarter of an hour
+    const when1 = () => JSON.parse(fs.readFileSync(path.join(dir, 'alerts.json'), 'utf8')).teams.ROO.q.pend.map((x) => x.at).join(), w1 = when1();
+    await sleep(20); ok(cmd({ type: 'chat', text: 'hello' }, to1 - 81e4).ok, 'the reminder: something else happens'); Z.scan(); ok(when1() === w1 && pend().join() === sent[2].join(), 'the reminder is told once, not again at the next change');
     // called by hand with nobody up, before its time: over within the second, and not "no set time any more"
     ok(cmd({ type: 'cm.last' }, to1 - 13 * 6e4).ok, 'the reminder: called by hand'); Z.scan(); ok(pend().join() === sent[2].join(), 'the last players called before their time, nobody up: nothing about the time: ' + JSON.stringify(pend()));
     // a time that goes by before the auction opens: the opening says nothing of it
