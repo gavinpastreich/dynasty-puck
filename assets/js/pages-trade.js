@@ -373,7 +373,7 @@
           var to = teams.find(function (x) { return x !== from; });
           var m = decode(v + '>' + to)[0];
           if (m && !moves.some(function (x) { return key(x) === key(m); })) moves.push(m);
-          go(null, m ? named(m.asset) + ' added' : '');
+          go(null, m ? (m.asset.kind === 'cap' ? U.m(m.asset.amt, 1) + ' of cap space' : named(m.asset)) + ' added' : '');
         });
       });
       el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) { own = Date.now(); tell = 'The deal is changed'; } if (r) { var gone = moves.filter(function (m) { return key(m) === r.dataset.rm; })[0]; moves = moves.filter(function (m) { return m !== gone; }); go(null, gone ? named(gone.asset) + ' taken out' : ''); } });
@@ -448,7 +448,7 @@
     };
     h = h.replace('\u0001SHORT\u0001', function () {
       return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return overBy(x.t, x.space, y0); })) + SUM.map(crowd).join('') + '</ul>' +
-        '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? esc(U.teamAbbr(t)) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? U.teamShort(t) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Helps this team by', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Trade value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (at the prices chosen above)') +
         (late ? '' : line('Category wins this season', function (x) { return ui.delta(x.cats, 1); }, 'Change in expected category wins over the weeks still to lock') +

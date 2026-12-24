@@ -5330,6 +5330,8 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 - **Colors and team letters**: a leader shown by a green number has " (ahead)" in `.sr-only` behind it, `U.teamShort(code)` shows the letters and says the name.
 - **The keyboard after what was pressed is gone**: a page reached by a press gets the focus on its heading, even when the button is no longer there (`U.acted`). Refresh on the scoreboard is `aria-disabled` while it looks, not
   `disabled`: a disabled button drops the keyboard. The search box remembers where it was called from (`came` in jump.js), and gives it back when it is left or the card it opened is closed.
+- **Not too much either**: the line under a bid field ("At $4.5M: 3 yrs ...") is written again with every bid that redraws the card, and was read out each time. It is `aria-live="off"` then, `polite` while somebody types
+  (`hintFor()` in pages-auctionroom.js). The clocks are in no live part at all: "One minute left on ..." and "Ten seconds left on ..." are said instead.
 - **A phone's menu**: closed it is `visibility: hidden` (it was only pushed off the screen, and could be walked into); open it has the keyboard, and Escape gives the button back (`menu()` in app.js).
 - A card's heading with a button in it needs an `aria-label` of its own, or the button is read as part of the title. Cards that fold (`foldCards()`) get theirs there.
 
@@ -5337,3 +5339,7 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 - **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
   dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
   which makes such an entry the page's; so must any other `history.replaceState` with a new address.
+
+**The first page asks before it uses later code (2026-12-24).** `check_names.js` reads `index.html`'s `part:` blocks and fails when a first-page file calls something only a later part defines without asking whether it is there. Two such
+calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP.pendingUFA`/`DP.makeRoom.href` left five teams without "What needs me today" on the published site (its files come in parts; a local copy has everything at once).
+What is fine without asking is listed there with its file (`OK`).

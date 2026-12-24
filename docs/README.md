@@ -1,6 +1,6 @@
 # Which document is for what
 
-**Short on time?** Read page one of [WORK_SUMMARY.pdf](WORK_SUMMARY.pdf). It says what is new, what waits for your answer, and links to the rest.
+**Short on time?** Read page one of [WORK_SUMMARY.pdf](WORK_SUMMARY.pdf). It says what is new, what waits for your answer, and links to the rest. The other five pages have the details.
 
 ## To send to somebody
 
@@ -32,6 +32,6 @@
 
 ## Not for reading, kept for the work
 
-[BUILD_NOTES.md](BUILD_NOTES.md) (how everything is built and tested), [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md), [OVERNIGHT_PLAN.md](OVERNIGHT_PLAN.md) and
+[WORK_LOG.md](WORK_LOG.md) (what was done step by step since September, and every commit), [BUILD_NOTES.md](BUILD_NOTES.md) (how everything is built and tested), [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md), [OVERNIGHT_PLAN.md](OVERNIGHT_PLAN.md) and
 [NEXT_TIME.md](NEXT_TIME.md) (where the work stands), [REBUILD_PLAN.md](REBUILD_PLAN.md) (the first plan, September 2026), [APP_GOING_LIVE.md](APP_GOING_LIVE.md) (the hidden fantasy
 app), [MM_PICKS_CHECK.md](MM_PICKS_CHECK.md) (one team's picks, traced by hand) and `wip/`.

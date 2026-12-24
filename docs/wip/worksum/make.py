@@ -1,4 +1,4 @@
-"""Build docs/WORK_SUMMARY.md and docs/WORK_SUMMARY.pdf in the main worktree.
+"""Build docs/WORK_SUMMARY.md and .pdf (body.md) and docs/WORK_LOG.md (log.md, then every commit by date) in the main worktree.
    python3 make.py <main worktree>   (needs origin/main and origin/claude/happy-lamport-cxojhx fetched)"""
 import os, subprocess, sys, datetime, html, re
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "py"))
@@ -27,8 +27,13 @@ prev = rows(PREV, "--not", "origin/main", "--no-merges")
 now = datetime.datetime.now(datetime.timezone.utc)
 updated = now.strftime("%b %-d, %Y, %H:%M UTC")
 
-body = open(os.path.join(HERE, "body.md")).read()
-body = body.replace("{{UPDATED}}", updated).replace("{{NOWC}}", __import__("datetime").datetime.now(__import__("zoneinfo").ZoneInfo("America/Chicago")).strftime("%-I:%M %p")).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
+chi = now.astimezone(__import__("zoneinfo").ZoneInfo("America/Chicago")).strftime("%-I:%M %p")
+
+
+def text(name):   # one of the two sources, with its numbers filled in
+    t = open(os.path.join(HERE, name)).read()
+    return t.replace("{{UPDATED}}", updated).replace("{{NOWC}}", chi).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
+
 
 by = {}
 for d, s in main:
@@ -46,15 +51,20 @@ for d in sorted(by):
     if p:
         app.append("\nStaging only, %d:\n" % len(p))
         app += ["- " + s.replace("|", "\\|") for s in p]
-md = body.rstrip() + "\n" + "\n".join(app) + "\n"
-# a blank line before a list that follows a sentence (Python-Markdown needs it; GitHub doesn't mind)
 LI = re.compile(r"^\s*(?:-|\d+\.) ")
-out = []
-for line in md.split("\n"):
-    if LI.match(line) and out and out[-1].strip() and not LI.match(out[-1]) and not out[-1].startswith(" ") and not out[-1].startswith("|"):
-        out.append("")
-    out.append(line)
-md = "\n".join(out)
+
+
+def spaced(md):   # a blank line before a list that follows a sentence (Python-Markdown needs it; GitHub doesn't mind)
+    out = []
+    for line in md.split("\n"):
+        if LI.match(line) and out and out[-1].strip() and not LI.match(out[-1]) and not out[-1].startswith(" ") and not out[-1].startswith("|"):
+            out.append("")
+        out.append(line)
+    return "\n".join(out)
+
+
+md = spaced(text("body.md").rstrip() + "\n")
+open(os.path.join(ROOT, "docs", "WORK_LOG.md"), "w").write(spaced(text("log.md").rstrip() + "\n" + "\n".join(app) + "\n"))   # the history: no PDF of it
 open(os.path.join(ROOT, "docs", "WORK_SUMMARY.md"), "w").write(md)
 
 # Python-Markdown nests lists at 4 spaces: double the leading spaces for the PDF
@@ -74,10 +84,9 @@ tr { break-inside: avoid; }
 code { font: 9pt Menlo, Consolas, monospace; background: #f1f4f7; padding: 0 2pt; border-radius: 2px; }
 a { color: #0b5394; text-decoration: none; }
 """
-# the appendix is long: set it smaller
-h = h.replace('<h2>Appendix: every commit</h2>', '<h2 style="break-before: page">Appendix: every commit</h2><div class="apx">')
-h += "</div>" if 'class="apx"' in h else ""
-css += ".apx { font-size: 8.6pt; line-height: 1.3; } .apx h3 { font-size: 10pt; margin-top: 8pt; } .apx li { margin: 0; }"
+h = h.replace('<h2>In one minute</h2>', '<h2 class="pg">In one minute</h2>')   # page one is the report
+css += ".pg { break-before: page; }"
+h = re.sub(r'href="(?!https?:|#|mailto:)([^"]+)"', r'href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/\1"', h)   # in the PDF a link to a file beside it needs its address
 page = "<!doctype html><html><head><meta charset='utf-8'><title>Dynasty Puck: work summary</title><style>" + css + "</style></head><body>" + h + "</body></html>"
 tmp = os.path.join(HERE, "summary.html")
 open(tmp, "w").write(page)
