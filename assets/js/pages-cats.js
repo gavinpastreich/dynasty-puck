@@ -34,7 +34,7 @@
     // in the playoffs no regular-season week is left to project: the projected side is then an average week (E.teamCats)
     var po = DP.E.openFrom() >= DP.E.REG_WEEKS;
     if (S.mode === 'proj') return (po ? 'An average week' : 'Rest of season') + ' on today\'s rosters: best weekly lineups, projections already blended with this season\'s play.';
-    return H.nReg ? 'Ranks weigh both: ' + Math.round(S.wA * 100) + '% what has happened (' + H.nReg + ' weeks) + ' + Math.round((1 - S.wA) * 100) + '% ' + (po ? 'projection for an average week on today\'s rosters.' : 'rest-of-season projection. The actual side counts more every week.') : 'No finished weeks yet, so this is the projection.';
+    return H.nReg ? 'Ranks weigh both: ' + Math.round(S.wA * 100) + '% what has happened (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ') + ' + Math.round((1 - S.wA) * 100) + '% ' + (po ? 'projection for an average week on today\'s rosters.' : 'rest-of-season projection. The actual side counts more every week.') : 'No finished weeks yet, so this is the projection.';
   }
 
   // league players' weekly category contributions (rest of season), standardised per category so they can be mixed
@@ -167,7 +167,7 @@
       }).join('') + '</tbody></table></div>';
     if (H.nReg) {
       var w = H.wl[me], lk = H.luck[me];
-      h += '<p class="small muted">Record ' + w.W + '-' + w.L + '-' + w.T + ' over ' + H.nReg + ' weeks. Against the whole league each week you would have averaged ' + U.fmt(H.allPlay[me] / H.nReg, 1) + ' category wins a week; the schedule has been worth ' + U.sgn(lk, 1) + ' category wins to you so far (' + (lk > 1.5 ? 'lucky draws' : lk < -1.5 ? 'tough draws' : 'about neutral') + ').</p>';
+      h += '<p class="small muted">Record ' + w.W + '-' + w.L + '-' + w.T + ' over ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + '. Against the whole league each week you would have averaged ' + U.fmt(H.allPlay[me] / H.nReg, 1) + ' category wins a week; the schedule has been worth ' + U.sgn(lk, 1) + ' category wins to you so far (' + (lk > 1.5 ? 'lucky draws' : lk < -1.5 ? 'tough draws' : 'about neutral') + ').</p>';
     }
     return h + '</div>';
   }

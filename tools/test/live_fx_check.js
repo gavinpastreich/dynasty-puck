@@ -171,15 +171,15 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
     L.moves.filter((m) => !m.live && m.d >= d).forEach((m) => { m.d = d; m.seen = m.prev = m.rest = undefined; }); });
   const log = await page.evaluate(async (id) => {
     const T = DP.league.trades, t = T[0], P = DP.E.byId['*' + id + '*'], has = async (h, s) => { location.hash = h; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); const e = document.querySelector(s); if (e && e.innerText.includes(P.n)) return true; } return false; };
-    return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)),
+    return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: ((all) => { DP.league.trades = all.filter((x) => x.live); const is = DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)); DP.league.trades = all; return is; })(T),
       fit: DP.E.fitLeagueLens().n, feed: await has('#/feed', '#main .feed'), past: await has(DP.tradeHref(t), '#h-one'), day: await has(DP.tradeHref(t).replace(t.date, new Date(Date.parse(t.date) - 864e5).toISOString().slice(0, 10)), '#h-one'), home: await has('#/home', '#main') };
   }, mover.id);
   ok(log.n === n0 + 1 && log.live === 1 && log.kinds === 'cap,pick,player' && log.M === 'cap,move,pick' && log.of, `the log has it as one trade (${JSON.stringify(log)})`);
   ok(log.his === 'trade' && log.since && log.feed && log.past && log.day && log.home && log.fit <= n0, `... for the League Feed, Past trades, the Dashboard and his own page (${JSON.stringify(log)})`);
   // the morning after, the nightly build has the same trade with its own, later time: whoever saw it live isn't told again, somebody who wasn't here is
   const twice = await page.evaluate(() => {
-    const L = DP.league, t = L.trades[0], M = L.moves.filter((m) => m.live), was = [L.trades, L.moves], at = DP.live.toldAt(t), seen = new Date(at + 20 * 36e5).toISOString(), n = (x) => Object.assign({}, x, { live: undefined, seen, prev: t.seen, date: seen.slice(0, 10) });
-    L.trades = [n(t)].concat(was[0].slice(1)); L.moves = was[1].filter((m) => !m.live).concat(M.map(n), [{ d: seen.slice(0, 10), type: 'add', id: M[0].id, n: 'x', to: t.teams[0], prev: t.seen, seen }]);
+    const L = DP.league, t = L.trades[0], M = L.moves.filter((m) => m.live), was = [L.trades, L.moves], at = DP.live.toldAt(t), seen = new Date(at + 20 * 36e5).toISOString(), n = (x) => Object.assign({}, x, { live: undefined, seen, prev: t.seen, date: seen.slice(0, 10) }), old = (x) => !(Date.parse(x.rest || x.seen) > at - 864e5);   // (a real trade or pickup of the last day isn't what is asked here)
+    L.trades = [n(t)].concat(was[0].slice(1).filter(old)); L.moves = was[1].filter((m) => !m.live && old(m)).concat(M.map(n), [{ d: seen.slice(0, 10), type: 'add', id: M[0].id, n: 'x', to: t.teams[0], prev: t.seen, seen }]);
     const say = (since) => DP.sinceData(DP.state.team, since).items.map((x) => x.html.replace(/<[^>]*>/g, '')).filter((x) => /trade|pickup/.test(x)).map((x) => x.slice(0, 22)).join(' / '), out = [say(at + 60e3), say(at - 36e5)];
     [L.trades, L.moves] = was; return out;
   });
@@ -237,6 +237,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const had = await page.evaluate(() => { const n = DP.live.changes.length; window.old = 1; document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); return n; });
   await page.waitForFunction(() => !window.old && window.DP && DP.live && DP.live.state === 'off', null, { timeout: 15000 }); const back = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.changes.length; });
   ok(had > 0 && back === 0, 'switched off with newer rosters on the page: back to the nightly\'s (' + had + ' changes, then ' + back + ')');
+
+  // only a slot has changed (a paid player came off IR): the cap space is the new one everywhere, on the page that is open and in what was
+  // worked out before Fantrax's rosters came (the Team Hub's "over the cap", New to this team?)
+  { const back = JSON.parse(JSON.stringify(base.rosters)), it = tids.map((k) => back[k].rosterItems.find((x) => x.status === 'INJURED_RESERVE' && x.salary > 1e6)), at = it.findIndex(Boolean), team = base.teamIds[tids[at]];
+    if (at >= 0) {
+      it[at].status = 'RESERVE'; fx = { at: new Date().toISOString(), period: base.period, rosters: back, standings: null }; let go2; held = new Promise((res) => { go2 = res; });
+      await page.goto(BASE + '?v=' + (++visit) + '#/cap'); await page.waitForFunction(() => window.DP && DP.live && DP.E.teams && document.querySelector('#main table.t'), null, { timeout: 15000 });
+      const row = (t) => page.evaluate((c) => { const E = DP.E, a = [...document.querySelectorAll('#main tr')].find((x) => x.querySelector('[data-team="' + c + '"], a[href*="' + encodeURIComponent(c) + '"]')); return { sum: +DP.teamSummary()[c].space.toFixed(3), now: +E.teamCap(c)[0].space.toFixed(3), row: a ? a.innerText.replace(/\s+/g, ' ') : '', say: DP.U.m(E.teamCap(c)[0].space), state: DP.live.state }; }, t);
+      const was = await row(team); held = null; go2(); await page.waitForFunction(() => DP.live.state === 'ok', null, { timeout: 15000 }); await page.waitForTimeout(700); const is = await row(team);
+      ok(was.state === 'loading' && was.row.includes(was.say) && is.now < was.now - 1 && is.sum === is.now && is.row.includes(is.say), `a player off IR: the cap space is the new one on the page and in the summary (${JSON.stringify([it[at].salary, was, is])})`);
+    } }
 
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);
