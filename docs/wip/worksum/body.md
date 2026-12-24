@@ -7,8 +7,8 @@ staging, listed in [the work log](WORK_LOG.md).
 
 *Last updated at {{NOWC}} Central. The run is still going; Latvia's World Juniors roster comes on December 25.*
 
-**One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait, the four questions under "What needs you" too.
+**Waiting for your answer:** may the new site go live? Today and tomorrow are the best days for weeks: no NHL games until Saturday, no lineup lock until Monday. See point 3.
+The "Yesterday at the World Juniors" card went live today, as you said. It fills from the morning of December 27.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
 about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. **Send this copy**, not an earlier one from the chat:
@@ -27,7 +27,7 @@ auction room's from 12 to 7. Old links still work. [This list](https://github.co
 - **[Your picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft):** where each should fall, what it is worth, and who is likely still there.
 - **[The league's year](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?at=league-year):** what is due, when, and the page for it.
 
-**To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
+**To say yes:** *"Follow docs/GO_LIVE.md. Yes, put the new site live."* After Friday the next good day is Wednesday, December 30. [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
 what your managers will notice and has the message for the chat. One step takes it back.
 
 **4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.

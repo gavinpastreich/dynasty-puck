@@ -521,7 +521,26 @@ The server needs to be:
 It needs no database and little of a machine. Anything that sleeps when idle or has no lasting disk won't do (free tiers usually
 have one or both).
 
-Three setups are ready in `tools/auction-server/deploy/`:
+### Could it run on GitHub alone?
+
+The pages do, and stay there. The part that runs the clocks, keeps maximum bids secret and says who was first has to run somewhere for as long as the auction lasts,
+and GitHub Pages only hands out files. The ways to do it (looked up on December 24, 2026):
+
+| Way | Cost | Good for | The catch |
+| --- | --- | --- | --- |
+| GitHub Codespaces ([the test night](AUCTION_TEST_NIGHT.md) uses it) | free, about 60 hours a month | a test night, an auction in one evening | [stops after 12 hours](https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces); GitHub's [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features) mean it for testing, not for the real thing. Set up here, not tried in a real codespace yet |
+| GitHub Actions | free | nothing here | [six hours a run](https://docs.github.com/en/actions/reference/limits), and the same terms rule it out |
+| Your own computer, with Cloudflare's free tunnel | free | any length | it has to stay on and awake day and night; the tunnel itself hasn't been tried yet |
+| Cloudflare Workers with a Durable Object | [the free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) allows it on paper | any length, nothing to look after | **not built**: the server would have to be written again for it |
+| Fly.io | [about $2.35 a month](https://docs.fly.io/about/pricing) | any length | set-up file ready, not tried on Fly itself |
+| A small rented server | [from about €5.50 a month](https://www.hetzner.com/cloud/regular-performance/) | any length | 20 minutes to set up; tested the most |
+
+Google's Firebase doesn't fit: its [free plan](https://firebase.google.com/pricing) runs no code of ours, so nothing could keep a maximum secret. Supabase would work like Cloudflare, but
+[pauses a free project](https://supabase.com/pricing) after a week without use.
+
+### The three setups that are ready
+
+They are in `tools/auction-server/deploy/`:
 
 | Setup | What it takes | Tested here |
 | --- | --- | --- |
