@@ -96,11 +96,14 @@
     z.spots = tm.spots - r.won - z.others.length;
     // down the list in the manager's order: who the money and the spots still cover (the room keeps the minimum bid back for
     // every other open spot, so this does too)
-    var cum = 0, n = 0;
+    // (and, for a hometown player led now for less than the minimum bid, the difference: A.room's low)
+    var cum = 0, n = 0, kept = function (pay) { return set.reserve ? Math.max(0, set.minBid - pay) : 0; };
+    on.forEach(function (x) { x.low = x.lead ? kept(A.payFor(S, me, x.id, x.amt)) : 0; });
+    z.low = z.others.reduce(function (s, l) { return s + kept(A.payFor(S, me, l.pid, l.bid)); }, 0) + on.reduce(function (s, x) { return s + x.low; }, 0);
     on.forEach(function (x) {
       x.pay = A.payFor(S, me, x.id, x.amt); z.cost += x.pay; z.stop += A.payFor(S, me, x.id, Math.max(x.s, x.amt));
       var keep = set.reserve ? Math.max(0, z.spots - n - 1) * set.minBid : 0;
-      x.fits = n < z.spots && cum + x.pay + keep <= z.money;
+      x.fits = n < z.spots && cum + x.pay + keep + z.low - x.low <= z.money;
       if (x.fits) { cum += x.pay; n++; } else z.out.push(x);
     });
     z.left = z.money - z.cost; z.more = z.spots - on.length;
@@ -334,7 +337,7 @@
         var led = z.on.filter(function (x) { return x.lead; }), held = led.length ? z.money - z.room.money : 0;
         o += '<p><b class="aur-gpv' + (bad ? ' bad' : '') + '">' + fm(z.cost) + '</b> of ' + fm(Math.max(0, z.money)) + (held > 0 && z.room.money > 0 ? ' (the ' + fm(z.room.money) + ' left and the ' + fm(held) + ' your lead' + (led.length > 1 ? 's' : '') + ' on ' + names(led) + ' hold' + (led.length > 1 ? '' : 's') + ')' : '') + ' if you win ' + (n === 1 ? names(z.on) : 'all ' + n) + ' at your target price' + (n === 1 ? '' : 's') + '.</p>';
         if (bad || many) o += '<div class="callout bad">' + ui.icon('alert') + ' <b>' + (bad ? fm(-z.left) + ' over your ' + what : '') + (bad && many ? ', and ' : '') + (many ? plural(-z.more, 'more player') + ' than you have spots for' : '') + '.</b> ' + (z.out.length === n ? 'It doesn\'t cover anyone at these prices.' : 'Going down your list, it covers ' + (z.out.length * 2 > n ? 'only ' + names(z.on.filter(function (x) { return x.fits; })) : 'everyone but ' + outN) + '.') + '</div>';
-        else if (keep) o += '<div class="callout warn">' + ui.icon('alert') + ' <b>It fits, but only just.</b> The room keeps ' + fm(set.minBid) + ' of your ' + what + ' for each other open spot, so you couldn\'t bid your target on ' + outN + '.</div>';
+        else if (keep) o += '<div class="callout warn">' + ui.icon('alert') + ' <b>It fits, but only just.</b> The room keeps ' + fm(set.minBid) + ' of your ' + what + ' for each other open spot' + (z.low ? ', and ' + A.lowTxt(z.low, 'you') : '') + ', so you couldn\'t bid your target on ' + outN + '.</div>';
         else o += '<p class="good">' + ui.icon('check') + ' Leaves ' + fm(z.left) + (z.more ? ' for ' + plural(z.more, 'more spot') : ' and no open spots') + '.</p>';
         if (z.late.length) o += '<div class="callout ' + (set.futureCap === 'block' ? 'bad' : 'warn') + '">' + ui.icon('alert') + ' <b>Over a later cap: ' + z.late.map(function (x) { return esc(x.season) + ' by ' + fm(x.over); }).join(', ') + '.</b> ' + (set.futureCap === 'block' ? 'The room refuses a bid that does that.' : 'The room lets you, but you\'d have to clear that much by then.') + ' Fewer years or less money on someone fixes it.</div>';
         var sug = z.on.filter(function (x) { return !x.r.t; }).length, off = X.filter(function (x) { return !x.over && !x.on; });
