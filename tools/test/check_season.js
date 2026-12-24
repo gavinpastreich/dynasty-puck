@@ -1247,7 +1247,7 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
 // ---- Rankings Hub: ranks are permutations, consensus = the mean of the three season ranks
 {
   const R = DP.rankingsData(E.baseSim(), null), n = E.teams.length;
-  ['ptsR', 'pwR', 'poR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
+  ['ptsR', 'pwR', 'poR', 'dpR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
   ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.poR) / 3, 1e-9)), 'rankings: consensus = average of standings, power, playoffs');
   ok(R.every((r, i) => !i || R[i - 1].cons <= r.cons), 'rankings: ordered by consensus');
 }

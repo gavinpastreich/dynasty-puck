@@ -95,7 +95,7 @@
       two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
   // the page behind each of the other tiles
-  DP.TILE = { power: '#/power', finish: '#/standings', odds: '#/playoffs', value: '#/power?at=pw-all', pool: '#/prospects?tab=pipes' };
+  DP.TILE = { power: '#/power?at=pw-all&col=dp', finish: '#/standings', odds: '#/playoffs', value: '#/power?at=pw-all&col=dv', pool: '#/prospects?tab=pipes' };
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
   // traded away. The picks grid shows one year on a phone and the Team Hub had none (HQ usability test 10)
   // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)

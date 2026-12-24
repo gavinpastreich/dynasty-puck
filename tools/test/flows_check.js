@@ -467,6 +467,14 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.simPreFor || !DP.simPreFor(DP.simPre) || DP.E.version > 1 || !!(DP.E._bsim && DP.E._bsim.pre)), 'boot: the precomputed season simulation is used when it matches');
   await go('power', 7000);
   ok(await page.evaluate(() => { const n = DP.E.teams.length; return document.querySelectorAll('.pwlist li').length === n && document.querySelectorAll('#pw-luck .luckbars').length === n && document.querySelectorAll('#pw-all .rkhub tbody tr').length === n && document.querySelectorAll('.rkhub .rk-n.top').length >= 9; }), 'power rankings: the list, every ranking side by side, schedule luck');
+  // the Dashboard's two dynasty tiles, on a phone: their number is in the team's own row, on the screen
+  const vp = page.viewportSize(); await page.setViewportSize({ width: 390, height: 844 });
+  for (const [k, l] of [['prank', 'Dynasty power'], ['dv', 'Dynasty value']]) {
+    await go('home', 2500); await page.evaluate((x) => [...document.querySelectorAll('#main a.stat')].find((a) => a.querySelector('.l').textContent === x).click(), l);
+    const see = await page.waitForFunction(([key, x]) => { const v = DP.teamSummary()[DP.state.team][key], n = key === 'dv' ? DP.U.fmt(v, 0) : String(v), i = [...document.querySelectorAll('.rkhub thead th')].findIndex((h) => h.textContent === x), c = (document.querySelectorAll('.rkhub tr.mine td')[i] || {}), r = c.getBoundingClientRect && c.getBoundingClientRect(); return r && r.width && r.left > 60 && r.right <= innerWidth && r.top > 0 && r.bottom < innerHeight && c.innerText.trim().split(/\s+/).pop() === n ? c.innerText.trim() : ''; }, [k, l], { timeout: 15000 }).then((x) => x.jsonValue(), () => '');
+    ok(see, 'dashboard: the tile ' + l + ' opens the table with its number on the screen (' + see + ')');
+  }
+  await page.setViewportSize(vp);
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && p.ct === 'MNR').sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => !!document.querySelector('.dvr .dvr-r') && /Floor/.test(document.querySelector('.dvr').innerText) && /Ceiling/.test(document.querySelector('.dvr').innerText)), 'player page: dynasty floor and ceiling');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G && p.age < 22 && DP.devCurve(p)).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);

@@ -66,7 +66,8 @@
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, H = E.history(), done = H.weeks.filter(function (w) { return w.games && w.games.length; });
       var h = '<div class="page-head"><h1>' + DP.pageHead('power') + '</h1><p class="sub">Every team ranked after each week, with movement and a line on each. A model, not an opinion: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% rest-of-season projected strength of today\'s roster.</p></div>';
-      if (!done.length) { el.innerHTML = h + '<div class="callout">Power rankings start after week 1.</div>'; return; }
+      var col = hsh.q.col; if (col) U.setQuery({ col: '' });
+      if (!done.length) { el.innerHTML = h + '<div class="callout">Power rankings start after week 1.</div>' + (DP.dynastyTable ? DP.dynastyTable(me) : ''); return; }
       var n = +hsh.q.w || done[done.length - 1].n; if (!done.some(function (w) { return w.n === n; })) n = done[done.length - 1].n;
       var proj = projPct(), P = DP.powerAfter(n, proj), prev = n > 1 ? DP.powerAfter(n - 1, proj) : null;
       h += '<div class="controls"><label>After <select id="pw-w">' + done.slice().reverse().map(function (w) { return '<option value="' + w.n + '"' + (w.n === n ? ' selected' : '') + '>Week ' + w.n + '</option>'; }).join('') + '</select></label><button class="btn sm" id="pw-img">' + ui.icon('image') + 'Share as image</button><button class="btn sm" id="pw-copy">' + ui.icon('copy') + 'Copy for the chat</button></div>';
@@ -80,10 +81,10 @@
           '<span class="u-right small muted" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' <span class="no-ph">weeks </span>' + U.pct(r.recent) + ' · <span class="no-ph">strength </span>ahead ' + U.ord(r.projRank) + '</span></div>' +
           '<div class="pw-blurb small" data-blurb="' + esc(r.t) + '">' + DP.powerBlurb(r.t, n, P, prev, null) + '</div></div></li>';
       }).join('') + '</ol></div>';
-      h += '<div class="u-mt card flush" id="pw-all" data-fold="Standings, playoff odds, report card, dynasty value, luck and the schedule left"><h2>Every ranking side by side</h2><div class="hint">Where each team ranks today by everything the site keeps. Consensus = the average of the standings, power and playoff-odds ranks. The report card, dynasty value, luck and the schedule left are there for context.</div><div class="pw-all" style="--n:' + E.teams.length + '"><p class="muted small u-pad">Working out the odds and loading the weeks…</p></div></div>';
+      h += '<div class="u-mt card flush" id="pw-all" data-fold="Standings, playoff odds, report card, dynasty value, luck and the schedule left"><h2>Every ranking side by side</h2><div class="hint">Where each team ranks today by everything the site keeps. Consensus = the average of the standings, power and playoff-odds ranks. The report card, dynasty power and value, luck and the schedule left are there for context.</div><div class="pw-all" style="--n:' + E.teams.length + '"><p class="muted small u-pad">Working out the odds and loading the weeks…</p></div></div>';
       if (DP.luckCard) h += '<div class="u-mt card" id="pw-luck" data-fold="Who has had a kind schedule so far, and who a hard one">' + DP.luckCard() + '</div>';
       el.innerHTML = h;
-      if (DP.rankingsTable) DP.rankingsTable(U.qs('.pw-all', el));
+      if (DP.rankingsTable) DP.rankingsTable(U.qs('.pw-all', el), col);
       U.qs('#pw-w', el).addEventListener('change', function (e) { DP.go('power', null, { w: e.target.value }); });
       // the week's standouts need the week's player lines
       var wk = E.weeks[n - 1], addD = function (d, k) { return new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10); };
