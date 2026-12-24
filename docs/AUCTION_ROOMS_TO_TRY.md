@@ -2,9 +2,11 @@
 
 *For anybody in the league who has ten minutes, and for whoever collects the answers.*
 
-**Open this: https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms**
+**Open this: https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1**
 
 It's one practice auction, shown in 13 different ways. You play your own team against the computer, with real players and practice money. Nothing you do reaches anybody, and you can start over at any time.
+
+**Would you rather build your own?** [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms) has the auction room as 18 numbered pieces: players up, bid box, everybody's money, chat and so on. Drag them where you want them, pull their edges, and press "Try it". Best on a laptop. The line at the bottom says your whole layout in words, so a screenshot is enough, or "Copy it all" for a link that opens the same room.
 
 ## What to do
 
@@ -42,4 +44,4 @@ At the bottom of the same page, open **Everybody's answers** and paste all the m
 
 **How to read it:** where people couldn't find something counts more than which room they liked. Five people are enough to see the big problems. Ask at least one person who has never done an auction, one who only uses a phone, and the commissioner. If you can sit next to somebody, let them do it alone and say nothing; what they look for first is worth more than what they tell you after.
 
-**What happens next:** the best parts go into one real room. It doesn't have to be one of the 13 as it is: "the draft room on a laptop, What needs me on a phone" is a fine answer.
+**What happens next:** the best parts go into one real room. It doesn't have to be one of the 13 as it is: "the draft room on a laptop, What needs me on a phone" is a fine answer, and so is a room somebody built.

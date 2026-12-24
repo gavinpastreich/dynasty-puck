@@ -11,10 +11,10 @@ The winning bid sets the contract's length, a team can't bid more than its cap s
 ## Where things are
 
 - Repository: https://github.com/gavinpastreich/dynasty-puck, branch `claude/happy-lamport-cxojhx` (the test version; `main` is the live site)
-- Try it: https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1 (the room, against the computer) and https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms (13 drafts of how it could look)
+- Try it: https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1 (the room, against the computer) and https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1 (13 drafts of how it could look; without `?all=1` the same page is a builder that puts a room together from pieces)
 - The rules as code, used by the browser and the server alike: `assets/js/auction-core.js`
 - The server, one Node file without packages: `tools/auction-server/server.js`
-- The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `assets/js/pages-rooms.js`, `assets/js/rooms-kinds.js`
+- The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `assets/js/pages-rooms.js`, `assets/js/rooms-kinds.js`; the builder: `assets/js/pieces.js`, `assets/js/rooms-build.js`
 - How it works and where it could run: `docs/AUCTION_ROOM.md`, `docs/AUCTION_HOSTING_OPTIONS.pdf`. Rules still open: `docs/AUCTION_DECISIONS.md`
 - Tests: `tools/test/check_auction_*.js` run with plain Node; the ones named `*_browser_check.js` need Playwright. `tools/test/auction_referee.py` is a second set of the money rules, written separately, that checks the first
 

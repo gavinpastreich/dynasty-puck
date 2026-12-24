@@ -25,7 +25,7 @@ from build_auction_guide import facts as guide_facts
 
 OUT = os.path.join(ROOT, "docs", "AUCTION_FOR_THE_COMMISSIONER.pdf")
 LINK = "https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1"
-ROOMS = LINK.split("#")[0] + "#/try-rooms"   # "Rooms to try": page 4
+ROOMS = LINK.split("#")[0] + "#/try-rooms?all=1"   # "Rooms to try": page 4
 
 
 def facts(s):

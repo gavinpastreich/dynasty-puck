@@ -348,7 +348,7 @@
     m = m || mem(); var L = R.list.filter(function (r) { return m[r.k] && (m[r.k].t || m[r.k].ease || m[r.k].use || m[r.k].note); });
     return 'Auction rooms I tried' + (m._who ? ' (' + m._who + ')' : '') + ':\n' + L.map(function (r) {
       var x = m[r.k], t = x.t || {}; return '- ' + r.n + ' [' + [DEV(x.w || 0), x.ease ? 'easy ' + x.ease + '/5' : '', x.use ? 'use it: ' + x.use : ''].concat(TASKS.filter(function (T) { return t[T.k] !== undefined; }).map(function (T) { return T.k + ' ' + (t[T.k] === 'x' ? 'not found' : t[T.k] + 's'); })).filter(Boolean).join(', ') + ']' + (x.note ? ' ' + x.note.replace(/\s+/g, ' ') : '');
-    }).join('\n') + (m._fav ? '\nMy pick: ' + (R.by[m._fav] || {}).n : '') + '\n' + location.href.replace(/#.*/, '') + '#/try-rooms';
+    }).join('\n') + (m._fav ? '\nMy pick: ' + (R.by[m._fav] || {}).n : '') + '\n' + location.href.replace(/#.*/, '') + '#/try-rooms?all=1';
   };
   // the texts people sent, pasted one after the other -> {room: {n, ease: [], use: {yes, maybe, no}, t: {task: [secs]}, x: {task: not found}, notes: [], fav}}
   R.read = function (txt) {
