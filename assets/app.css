@@ -1829,8 +1829,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .lv-tag > :is(.small, .badge) { white-space: nowrap; }
 }
 @media (min-width: 1100px) { /* your matchup: the categories on the left, what they mean on the right */
-  .lv-card.mine-card .lv-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 24px; align-content: start; }
-  .lv-card.mine-card .lv-body > .tbl-wrap:first-child { grid-row: 1 / span 12; } .lv-card.mine-card .lv-body > [id] { grid-column: 1 / -1; }
+  .lv-card.mine-card .lv-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: repeat(11, auto) 1fr; gap: 0 24px; align-content: start; }
+  .lv-card.mine-card .lv-body > .tbl-wrap:has(> .lv-cats) { grid-column: 1; grid-row: 1 / span 12; } .lv-card.mine-card .lv-body > [id] { grid-column: 1 / -1; }
 }
 #live-games { min-height: 70vh; }
 @media (max-width: 520px) { .lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 70px; } table.t.lv-cats thead th, table.t.lv-cats tbody td { padding-left: 4px; padding-right: 4px; } table.t.lv-cats thead th { white-space: normal; } table.t.lv-cats td.num { white-space: nowrap; } }
