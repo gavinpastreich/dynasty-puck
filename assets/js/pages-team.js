@@ -382,10 +382,12 @@
       }, alive);
     };
     // a contender before the deadline: who helps most this season for a small price. The buy targets are ranked over every season, so
-    // they are the league's young stars, most of them for next year. Small = no more, at market value, than your best pick
+    // they are the league's young stars, most of them for next year. Small = no more, at market value, than your best pick.
+    // The same for a team nearly sure of the playoffs: "small upgrades fit" stood above a list of whom to sell, and none of small upgrades
     var best = E.picksOf(me).map(function (pk) { return { pk: pk, v: E.pickValue(pk) }; }).sort(function (x, y) { return y.v - x.v; })[0];
+    var buys = !ky && (sy[me].tier === 'contender' || st.key === 'in');
     var help = function (done) {
-      if (ky || sy[me].tier !== 'contender' || !best) return done(null);
+      if (!buys || !best) return done(null);
       var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV <= best.v && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = Math.max(0, E.capWithIR(me).low);   // (once your own injured players are back, as the Trade Finder counts it)
       U.inTurns(L, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt); x.g = a.g0; x.now = a.now; x.over = x.p.sal26 - sp; }, function () {
         done(L.filter(function (x) { return x.g >= 0.3 && x.now > 0; }).sort(function (a, b) { return b.now - a.now; }).slice(0, 6));
@@ -407,7 +409,7 @@
       if (sy[me].tier !== 'early') h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers; cap space once their IR players are back)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + DP.poPct(sy[u].odds, 0) + ' · ' + U.m(ky ? E.teamCap(u)[1].space : E.capWithIR(u).low) + (ky ? ' ' + esc(E.YEARS[1]) : '') + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
       box.innerHTML = h;
     };
-    var doSell = function () { if (sy[me].tier === 'contender') return help(function (r) { now = r; finish(); }); sell(function (r) { sl = r; finish(); }); };
+    var doSell = function () { if (buys || sy[me].tier === 'contender') return help(function (r) { now = r; finish(); }); sell(function (r) { sl = r; finish(); }); };
     if (sy[me].tier !== 'out') buy(function (r) { b = r; doSell(); }); else doSell();
   }
 
