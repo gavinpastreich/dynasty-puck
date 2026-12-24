@@ -261,6 +261,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
   money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
+- **Enter a trade** (Teams): two teams, what each gives, and both teams' cap space and open spots before and after. It moves contracts,
+  players won here and cap space in one step, with **Take it back** next to each trade entered. The rule is [below](#a-trade-while-the-auction-is-on).
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
@@ -349,7 +351,7 @@ answer once. The trades don't have to be taken back in order, but it's refused w
 **What everybody sees.**
 
 - The history has it in words: "Trade: Kalamazoo Kangaroo gives … to Upper Darby Rats for …", each player with his salary in the first season.
-  Taken back, that line is struck out and a new one says so.
+  Taken back, that line is struck out and a new one says so. The two teams are told as well, in the room and in their 🔔 Alerts.
 - **Teams & cap** has each contract and player with the team that has him now. **Results** keeps the team that won him, with "then traded to …"
   (the last column of the results file, **Traded to**). The rows for the contract sheet have the team that has him now under GM.
 - **Enter on Fantrax** has each contract with the team that won or kept him, for typing it in, and then the trades, each with its own box, to
@@ -878,6 +880,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
+| `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |

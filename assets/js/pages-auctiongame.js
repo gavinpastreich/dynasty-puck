@@ -77,7 +77,7 @@
     var x = { r: r, i: i, id: r.id, n: q.n || r.n || hq.n || r.id, v: q.v || 0, k: A.sheetPos(q.pos || hq.pos) || 'F', q: q, L: L, d: d, cl: cl, lead: !!L && L.by === c.me }, g = hint(S, x.v);
     x.t = r.t || (r.s ? Math.min(g.t, r.s) : g.t); x.s = r.s || Math.max(g.s, x.t);
     x.own = !c.live && !!cl && cl.t === c.me;                       // the team's own, by its calls in the Offseason Planner
-    x.st = d ? (d.by === c.me ? 'won' : 'lost') : L ? 'up' : p && !p.out ? (S.status === 'done' ? 'never' : 'pool') : cl && cl.pick == null && S.status !== 'done' ? (x.own ? 'kept' : 'call') : cl && cl.pick !== 0 ? 'kept' : 'gone';
+    x.st = d ? (A.holder(d) === c.me ? 'won' : 'lost') : L ? 'up' : p && !p.out ? (S.status === 'done' ? 'never' : 'pool') : cl && cl.pick == null && S.status !== 'done' ? (x.own ? 'kept' : 'call') : cl && cl.pick !== 0 ? 'kept' : 'gone';
     x.over = /won|lost|never|kept|gone/.test(x.st);                 // nothing left to decide
     x.now = !L ? 0 : x.lead ? L.bid : A.nextBid(S, L);              // what leading costs now
     x.past = x.now > x.s;
@@ -134,7 +134,7 @@
     POS.forEach(function (k) { if (P.B[k] != null) typed += P.B[k]; else wt += w(k); });
     var rest = Math.max(0, total - typed);
     POS.forEach(function (k) { o.rows[k] = { k: k, typed: P.B[k], sug: wt ? Math.round(rest * w(k) / wt / 10) * 10 : 0, won: 0, plan: 0 }; });
-    A.results(S).forEach(function (r) { if (r.t === c.me) o.rows[A.sheetPos(r.pos) || 'F'].won += r.pay; });
+    A.results(S).forEach(function (r) { if (r.now === c.me) o.rows[A.sheetPos(r.pos) || 'F'].won += r.pay; });
     z.others.forEach(function (l) { o.rows[A.sheetPos((S.pool[l.pid] || {}).pos) || 'F'].plan += A.payFor(S, c.me, l.pid, l.bid); });
     z.on.forEach(function (x) { o.rows[x.k].plan += x.pay; });
     o.sum = 0; POS.forEach(function (k) { var r = o.rows[k]; r.b = r.typed != null ? r.typed : r.sug; r.left = r.b - r.won - r.plan; o.sum += r.b; });
@@ -148,8 +148,10 @@
   // him: the War Room's sum (E.gain), over a whole season, so it still says something in the summer
   var FIT = { k: null, m: {}, base: null, ros: null };
   function squad(c) {
-    var E = DP.E, S = c.S, out = (E.rosters[c.me] || []).filter(function (p) { var cl = A.call(S, String(p.id)); return cl ? cl.pick < 0 || A.callNow(cl).c[0] > 0 : p.yCost && typeof p.yCost[1] === 'number'; });
-    A.results(S).forEach(function (r) { var p = E.byId[r.pid]; if (r.t === c.me && p && out.indexOf(p) < 0) out.push(p); });
+    // (a contract traded in the room counts for the team it went to, whatever roster HQ still has the player on)
+    var E = DP.E, S = c.S, tr = A.tradedTo(S), all = (E.rosters[c.me] || []).slice(); Object.keys(tr).forEach(function (id) { var p = E.byId[id], i = all.indexOf(p); if (p && !A.sale(S, id)) { if (tr[id].t === c.me) { if (i < 0) all.push(p); } else if (i >= 0) all.splice(i, 1); } });
+    var out = all.filter(function (p) { var cl = A.call(S, String(p.id)); return cl ? cl.pick < 0 || A.callNow(cl).c[0] > 0 : p.yCost && typeof p.yCost[1] === 'number'; });
+    A.results(S).forEach(function (r) { var p = E.byId[r.pid]; if (r.now === c.me && p && out.indexOf(p) < 0) out.push(p); });
     return out;
   }
   // a starting spot nobody is signed for gets what the lowest price buys: a real player at replacement level (WAR nearest 0,
@@ -170,7 +172,7 @@
     });
     return { tot: tot, by: by };
   }
-  function fitKey(c) { return DP.E.version + '|' + (c.live ? '' : HQS.k) + '|' + c.me + '|' + c.S.pv + '|' + A.results(c.S).filter(function (r) { return r.t === c.me; }).map(function (r) { return r.pid; }).join(); }
+  function fitKey(c) { return DP.E.version + '|' + (c.live ? '' : HQS.k) + '|' + c.me + '|' + c.S.pv + '|' + A.results(c.S).filter(function (r) { return r.now === c.me; }).map(function (r) { return r.pid; }).join() + '|' + A.tradesOn(c.S).map(function (x) { return x.id; }).join(); }
   function fitKnown(c, id) { var k = fitKey(c); if (FIT.k !== k) FIT = { k: k, m: {}, base: null, ros: null }; return FIT.m[id]; }
   function fitWork(c, id) {
     var p = DP.E.byId[id]; if (fitKnown(c, id) !== undefined) return;
@@ -209,7 +211,7 @@
   function lastTxt(c, X, plain) {
     var d = X.filter(function (x) { return x.d; }).sort(function (a, b) { return b.d.soldAt - a.d.soldAt; })[0]; if (!d) return '';
     var n = plain ? esc(d.n) : '<b>' + esc(d.n) + '</b>';
-    return d.st === 'won' ? 'You won ' + n + ' for ' + fm(d.d.bid) : n + ' went to ' + esc(h.tname(d.d.by)) + ' for ' + fm(d.d.bid);
+    return d.d.to && (d.st === 'won' || d.d.by === c.me) ? n + (d.st === 'won' ? ' came to you in a trade' : ' was traded to ' + esc(h.tname(d.d.to))) : d.st === 'won' ? 'You won ' + n + ' for ' + fm(d.d.bid) : n + ' went to ' + esc(h.tname(d.d.by)) + ' for ' + fm(d.d.bid);
   }
   // past the stop: '' when it isn't, or when that question has been answered for this stop
   function overStop(pid, amt) {
@@ -385,7 +387,7 @@
         if (open.length) o += '<p class="small muted" data-o="gray">' + (open.some(function (x) { return !x.r.t || !x.r.s; }) ? 'In $M, best first. Prices in gray are HQ\'s suggestions: type your own over them.' : 'In $M, best first.') + '</p><ol class="aur-gpol">' + (open.filter(function (x) { return x.L && !x.lead && !x.past; }).slice(0, 1).forEach(function (x) { x.hot = 1; }), '') + open.map(function (x, i) { return row(c, x, i + 1, !i, i === open.length - 1); }).join('') + '</ol>';
         else if (!X.length) o += '<p class="muted">List the players you want, best first. HQ suggests a target price and a price to stop at; type your own over them. On auction night both show on the player\'s card in the room, and a bid past your stop asks you once.</p>';
         if (shut.length) o += '<h3 class="aur-h3">Settled</h3><ul class="aur-pl aur-gpz">' + shut.map(function (x) {
-          var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up (your target was ' + fm(x.t) + ')' : 'Not in this auction\'s pool';
+          var d = x.d, t = x.st !== 'won' && d && d.by === c.me ? 'Won for ' + fm(d.bid) + ', then traded to ' + esc(h.tname(d.to)) : x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up (your target was ' + fm(x.t) + ')' : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';
         }).join('') + '</ul>';
         if (open.length) o += '<p class="controls"><button type="button" class="btn sm" data-gp="print">Print this plan</button></p><details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. A starting spot you have nobody for counts as filled by a player at the lowest price, so the number is what he adds over one of those. Use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
