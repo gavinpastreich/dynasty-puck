@@ -2420,7 +2420,7 @@
         else if (d.remind) {
           b.disabled = true;
           api('POST', '/api/remind', {}).then(function (j) {
-            if (j && j.ok) { AU.v.free = j.free; U.toast('Reminder sent to ' + j.teams.map(tname).join(', '), 7000); } else U.toast((j && j.err) || 'Couldn\'t reach the auction server', 6000);
+            if (j && j.ok) { AU.v.free = j.free; U.toast('Reminder sent to ' + j.teams.map(tname).join(', ') + (j.miss ? '. ' + plural(j.miss, 'more team') + (j.miss === 1 ? ' has' : ' have') + ' no alerts on, or switched reminders off: write to ' + (j.miss === 1 ? 'it' : 'them') + ' yourself' : ''), j.miss ? 10000 : 7000); } else U.toast((j && j.err) || 'Couldn\'t reach the auction server', 6000);
             b.disabled = false; freeDraw(el);
           });
         } else if (d.srv) serverTool(d.srv, b);

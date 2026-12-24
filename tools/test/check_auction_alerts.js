@@ -143,8 +143,10 @@ async function unused() {
   r = c.Z.remind(); await c.go(14 * H); n = await c.news(); ok(r.code === 409 && /no reminders/.test(r.err) && !n.some((x) => /reminder/.test(x)) && !('nag' in JSON.parse(JSON.stringify(c.Z.view({ t: 'ROO', sid: 'ROO' }).names))), 'off (as it is unless the commissioner turns it on): refused, nothing is sent, and no choice for it under Alerts: ' + r.err);
   act(null, { type: 'cm.settings', patch: { remind: true }, force: true }); await c.go(H); n = await c.news(); ok(!n.some((x) => /reminder/.test(x)) && /commissioner/.test(c.Z.view({ t: 'ROO', sid: 'ROO' }).names.nag), 'on: still nothing by itself');
   await c.post('T8', { kinds: { nag: false } }); act('T7', { type: 'nominate', pid: 'p5', amt: 100 }); c.Z.track(); await c.settle(); c.seen(); r = c.Z.remind(); n = await c.news();
-  ok(r.teams && r.teams.includes('ROO') && r.teams.includes('T8') && !r.teams.includes('T7') && n.length === 1 && /^ROO: 🎯 A reminder from the commissioner: you can put a player up \(1 nomination, free for 18 h\)$/.test(n[0]), 'the button: one alert to each team free for an hour or more; not to one that put somebody up just now, or switched it off: ' + n.join(' | '));
-  r = c.Z.remind(); await c.go(2 * H); const r2 = c.Z.remind(); n = await c.news(); ok(r.code === 409 && r2.teams.join() === 'T7' && !n.some((x) => /^ROO: .*reminder/.test(x)), 'again within 12 hours: only a team not reminded yet: ' + (r2.teams || r2.err));
+  ok(r.teams && r.teams.join() === 'ROO' && n.length === 1 && /^ROO: 🎯 A reminder from the commissioner: you can put a player up \(1 nomination, free for 18 h\)$/.test(n[0]), 'the button: one alert to each team free for an hour or more; not to one that put somebody up just now, or switched it off: ' + n.join(' | '));
+  const fr = c.Z.free(); ok(r.miss === Object.keys(fr).length - 2 && r.miss > 1 && fr.ROO.nag && !fr.T8.nag, 'the answer names only the teams it got to; the ones with no alerts on, or this one switched off, are counted and don\'t count as reminded: ' + JSON.stringify([r.teams, r.miss]));
+  r = c.Z.remind(); ok(/^No reminder went out: the \d+ teams that are due for it have no alerts on, or have switched reminders off\. Write to them yourself$/.test(r.err), 'nobody it gets to: said, with no team named: ' + r.err);
+  await c.go(2 * H); const r2 = c.Z.remind(); n = await c.news(); ok(r.code === 409 && r2.teams.join() === 'T7' && !n.some((x) => /^ROO: .*reminder/.test(x)), 'again within 12 hours: only a team not reminded yet: ' + (r2.teams || r2.err));
   await c.end();
 }
 

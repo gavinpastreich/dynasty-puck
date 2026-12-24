@@ -183,7 +183,8 @@ start time.
 **Nominations nobody uses.** In a slow auction (clocks of two hours or more, nominations rather than turns) the Commissioner page has a closed line,
 **Nominations not used**, with how long each team has had one free. Only you see it. **Remind teams that haven't used a nomination** (under Nominations, off unless
 you switch it on) adds a button there: each team with one free for an hour or more gets one alert, at most every 12 hours. Nothing goes out by itself,
-and each team can switch these off under 🔔 Alerts. With the setting on, a team also sees its own time under Nominate.
+and each team can switch these off under 🔔 Alerts. The answer names the teams it got to and says how many it didn't (no alerts on, or this one
+switched off): write to those yourself. With the setting on, a team also sees its own time under Nominate.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
 Commissioner page. Nothing is refused:
