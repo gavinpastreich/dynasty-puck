@@ -476,6 +476,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 29.3 | Auction: a team is outbid on one player while its max on another waits for the same money. The max answers where it was just outbid (a setting) | The last answer on the decision sheet that needed building | Done, staging, in the rules, the referee and the random auctions |
 | 29.4 | 380 whole mock auctions with new seeds, after every change to the money rules | Three of them broke a rule: $0.1M saved on a hometown player was spent, he was lost, and a roster spot couldn't be filled | Done, staging: the minimum is kept in full until he's won |
 | 29.5 | The evening's changes read by three people who wrote none of them: the site, the auction, the build | Every earlier reading found real faults | Under way |
+| 29.6 | The site and the auction room compared with what managers praise and miss in other tools | Fresh ideas from outside, comfort first | Done: about 15 gaps. Choosing which phone alerts you get is built; under way: an "ending soon" alert, quiet hours, a nudge for unused nominations, hiding a player, sorting the players up for bids, a notice from the commissioner, dated rule changes, the summer's dates in the calendar, a card for whoever takes over a team |
 | 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
 
 ## Ready for New Year's?
@@ -523,6 +524,8 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Going live, step by step, and the way back: `docs/GO_LIVE.md` (`tools/go_live.sh` runs the graduation check's history, 4.9, too).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
+- Auction results into Fantrax as a file, if its Commissioner menu has an import (an old Fantrax page says so; the owner has to look). Then the exact columns.
+- For spring, because they touch the money rules: "one of these two" max bids (a max on B counts only if A is lost), and a trade made during the auction entered in one form for both teams.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
