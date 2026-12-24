@@ -32,8 +32,9 @@
   }
   DP.cardKinds = kinds;
   var frame = function (h) { return '<div class="cf qv">' + h + '</div>'; };
-  // a card on the page: without the chooser at its foot, which is this page
-  function draw(box, h, p) { box.innerHTML = h; U.qsa('.qv-set', box).forEach(function (x) { x.remove(); }); if (DP.fillWhy) DP.fillWhy(box); DP.fillCard(box); box.dataset.p = p.id; }
+  // a card on the page: without the chooser at its foot, which is this page, and its buttons only to look at: a dozen times "Compare" and
+  // "Note" would be a long way for the keyboard and a screen reader
+  function draw(box, h, p) { box.innerHTML = h; U.qsa('.qv-set', box).forEach(function (x) { x.remove(); }); U.qsa('.qv-b, .nbox, .nbox ~ .controls', box).forEach(function (x) { x.inert = true; }); if (DP.fillWhy) DP.fillWhy(box); DP.fillCard(box); box.dataset.p = p.id; }
 
   // ------------------------------------------------------------ whose card
   function picker(p) {
@@ -59,16 +60,17 @@
     return '**Player cards: what I think**\n' + L.map(function (d) { var m = M[d[0]]; return '- ' + (m.v === 'up' ? '👍 ' : m.v === 'down' ? '👎 ' : '') + '**' + (d[1] ? d[1] + ' ' : '') + nameOf(d[0]) + '**' + (m.t ? ': ' + String(m.t).replace(/\s+/g, ' ').trim() : ''); }).join('\n') + (L.length ? '\n' : '') +
       '- The one I use: ' + (now === 'own' ? 'my own (' + o.parts.map(function (k) { return part(k)[1]; }).join(', ') + ')' : letter(now) + ' ' + nameOf(now));
   }
+  var useIt = function (on) { return on ? '✓ You use this one' : 'Use this one'; };
   function compare(el, p) {
     var now = DP.cardLook(), M = say();
     var one = function (d) {
       var k = d[0], m = M[k] || {}, id = 'lk-' + k; return '<section class="lk" id="' + id + '" data-k="' + k + '" aria-labelledby="' + id + '-h"><div class="lk-h"><h2 id="' + id + '-h">' + (d[1] ? '<span class="lk-l">' + d[1] + '</span> ' : '') + esc(nameOf(k)) + (d[4] ? ' <span class="badge info">new</span>' : '') + '</h2><p>' + d[2] + '</p><p class="small muted">' + (d[1] ? 'Gives up: ' : '') + d[3] + '</p></div>' +
-        '<div class="lk-b"><button type="button" class="btn sm' + (k === now ? ' on' : '') + '" data-use="' + k + '" aria-pressed="' + (k === now) + '">' + (k === now ? '✓ You use this one' : 'Use this one') + '</button>' + (d[1] ? '' : '<a class="btn sm" href="' + U.hash('try-cards', null, { view: 'build', p: p.id }) + '">' + ui.icon('sliders') + 'Build it</a>') +
+        '<div class="lk-b"><button type="button" class="btn sm' + (k === now ? ' on' : '') + '" data-use="' + k + '" aria-pressed="' + (k === now) + '" aria-label="' + useIt(k === now) + ': ' + esc(nameOf(k)) + '">' + useIt(k === now) + '</button>' + (d[1] ? '' : '<a class="btn sm" href="' + U.hash('try-cards', null, { view: 'build', p: p.id }) + '">' + ui.icon('sliders') + 'Build it</a>') +
         '<span class="lk-t"><button type="button" class="btn sm" data-v="up" aria-pressed="' + (m.v === 'up') + '" aria-label="I like ' + esc(nameOf(k)) + '">👍</button><button type="button" class="btn sm" data-v="down" aria-pressed="' + (m.v === 'down') + '" aria-label="I don\'t like ' + esc(nameOf(k)) + '">👎</button></span></div>' +
         '<input type="text" class="lk-note" maxlength="300" placeholder="A note, if you like" aria-label="Your note on ' + esc(nameOf(k)) + '" value="' + esc(m.t || '') + '"><div class="lk-c">' + frame('') + '</div></section>';
     };
     var own = ['own', '', 'Put together from ' + DP.CARD_PARTS.length + ' pieces, in the order you like.', S.get('cardOwn', null) ? 'This is yours as it is now.' : 'It starts as the hockey card.'];
-    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own.</p></div>' + tabs('') + picker(p) +
+    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('') + picker(p) +
       '<nav class="lk-j" aria-label="Go to a design">' + ALL.concat([own]).map(function (d) { return '<button type="button" data-to="' + d[0] + '" aria-label="' + (d[1] ? d[1] + ', ' : '') + esc(nameOf(d[0])) + '">' + (d[1] || 'Own') + '</button>'; }).join('') + '</nav>' +
       '<div class="lk-all">' + ALL.concat([own]).map(one).join('') + '</div>' +
       '<div class="card" id="lk-mine"><h2>' + ui.icon('note') + 'My notes</h2><p class="small muted">Your thumbs and notes stay on this device until you copy them: into the group chat, or into a file on GitHub.</p><pre class="lk-txt" id="lk-txt"></pre><button type="button" class="btn primary" id="lk-copy">' + ui.icon('copy') + 'Copy my notes</button></div>';
@@ -85,7 +87,7 @@
     var put = function (k, o) { var A = say(), m = Object.assign({}, A[k], o); if (!m.v && !m.t) delete A[k]; else A[k] = m; if (!S.set('cardSay', A)) U.notKept(); tx(); };
     U.qs('.lk-all', el).addEventListener('click', function (e) {
       var s = e.target.closest('.lk'), b = e.target.closest('[data-use], [data-v], .lk-more'); if (!b || b.closest('.cf')) return; var k = s.dataset.k;
-      if (b.dataset.use) { use(k); U.qsa('[data-use]', el).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); x.textContent = on ? '✓ You use this one' : 'Use this one'; }); tx(); }
+      if (b.dataset.use) { use(k); U.qsa('[data-use]', el).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); x.textContent = useIt(on); x.setAttribute('aria-label', useIt(on) + ': ' + nameOf(x.dataset.use)); }); tx(); }
       else if (b.dataset.v) { var on = b.getAttribute('aria-pressed') !== 'true'; U.qsa('[data-v]', s).forEach(function (x) { x.setAttribute('aria-pressed', String(on && x === b)); }); put(k, { v: on ? b.dataset.v : '' }); }
       else { var c = U.qs('.lk-c', s); c.classList.add('all'); c.classList.remove('cut'); b.remove(); }
     });
@@ -104,71 +106,71 @@
   }
   function build(el, p, sent) {
     var o = sent || DP.cardOwn(), back = function (was) { if (was) S.set('cardOwn', was); else S.del('cardOwn'); DP.render(); };
-    var opt = function (k, L, label) { return '<div class="pz-o"><span class="lab" id="pz-' + k + '">' + label + '</span><div class="seg" role="group" aria-labelledby="pz-' + k + '">' + L.map(function (x) { return '<button type="button" data-' + k + '="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
+    var opt = function (k, L, label) { return '<div class="cz-o"><span class="lab" id="cz-' + k + '">' + label + '</span><div class="seg" role="group" aria-labelledby="cz-' + k + '">' + L.map(function (x) { return '<button type="button" data-' + k + '="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">' + (sent ? 'A card somebody sent you, shown with <b id="lk-n">' + esc(p.n) + '</b>.' : 'Put a card together from ' + DP.CARD_PARTS.length + ' pieces. It shows <b id="lk-n">' + esc(p.n) + '</b> while you build, and it stays on this device.') + '</p></div>' + tabs('build') + picker(p) +
-      '<div class="pz-g"><div class="pz-c" tabindex="0" role="region" aria-label="The card as it is now">' + frame('') + '</div><div class="pz-p">' + (sent
-        ? '<div class="callout" id="pz-sent"><b>Do you want this card?</b><p>' + o.parts.map(function (k) { return esc(part(k)[1]); }).join(', ') + '.</p><p class="lk-b"><button type="button" class="btn primary" id="pz-take">Take it as mine</button><a class="btn" href="' + U.hash('try-cards', null, { view: 'build' }) + '">No, show me mine</a></p></div>'
-        : '<div class="pz-a"><button type="button" class="btn" id="pz-use"></button><button type="button" class="btn" id="pz-see">' + ui.icon('eye') + 'See it</button><button type="button" class="btn" id="pz-copy">' + ui.icon('copy') + 'Copy it</button></div>' +
-          '<div class="pz-o"><span class="lab" id="pz-st">Start from</span><div class="lk-kinds" role="group" aria-labelledby="pz-st">' + DP.CARD_STARTS.map(function (s) { return '<button type="button" class="chip" data-start="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div></div>' +
-          opt('top', DP.CARD_TOPS, 'Top') + '<div class="pz-2">' + opt('rows', [['n', 'Normal'], ['t', 'Closer']], 'Rows') + opt('lines', [['1', 'Yes'], ['0', 'No']], 'Lines between') + '</div>' +
-          '<h2 class="pz-h">On your card <span class="muted small" id="pz-n"></span></h2><p class="small muted" id="pz-hint">Drag a piece by its dots, or use its arrows. Two small pieces next to each other share a row.</p><ul class="pz" data-xy="1" aria-describedby="pz-hint"></ul>' +
-          '<h2 class="pz-h">More pieces</h2><p class="small muted">As they look for <span id="pz-pn">' + esc(p.n) + '</span>. Tap one to put it on the card.</p><ul class="pz-t"></ul>') + '</div></div><p class="sr-only" aria-live="polite" id="pz-say"></p>';
-    var box = U.qs('.pz-c .cf', el), ul = U.qs('.pz', el), tray = U.qs('.pz-t', el), tell = function (t) { U.qs('#pz-say', el).textContent = t; };
+      '<div class="cz-g"><div class="cz-c" tabindex="0" role="region" aria-label="The card as it is now">' + frame('') + '</div><div class="cz-p">' + (sent
+        ? '<div class="callout" id="cz-sent"><b>Do you want this card?</b><p>' + o.parts.map(function (k) { return esc(part(k)[1]); }).join(', ') + '.</p><p class="lk-b"><button type="button" class="btn primary" id="cz-take">Take it as mine</button><a class="btn" href="' + U.hash('try-cards', null, { view: 'build' }) + '">No, show me mine</a></p></div>'
+        : '<div class="cz-a"><button type="button" class="btn" id="cz-use"></button><button type="button" class="btn" id="cz-see">' + ui.icon('eye') + 'See it</button><button type="button" class="btn" id="cz-copy">' + ui.icon('copy') + 'Copy it</button></div>' +
+          '<div class="cz-o"><span class="lab" id="cz-st">Start from</span><div class="lk-kinds" role="group" aria-labelledby="cz-st">' + DP.CARD_STARTS.map(function (s) { return '<button type="button" class="chip" data-start="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div></div>' +
+          opt('top', DP.CARD_TOPS, 'Top') + '<div class="cz-2">' + opt('rows', [['n', 'Normal'], ['t', 'Closer']], 'Rows') + opt('lines', [['1', 'Yes'], ['0', 'No']], 'Lines between') + '</div>' +
+          '<h2 class="cz-h">On your card <span class="muted small" id="cz-n"></span></h2><p class="small muted" id="cz-hint">Drag a piece by its dots, or use its arrows. Two small pieces next to each other share a row.</p><ul class="cz" data-xy="1" aria-describedby="cz-hint"></ul>' +
+          '<h2 class="cz-h">More pieces</h2><p class="small muted">As they look for <span id="cz-pn">' + esc(p.n) + '</span>. Tap one to put it on the card.</p><ul class="cz-t"></ul>') + '</div></div><p class="sr-only" aria-live="polite" id="cz-say"></p>';
+    var box = U.qs('.cz-c .cf', el), ul = U.qs('.cz', el), tray = U.qs('.cz-t', el), tell = function (t) { U.qs('#cz-say', el).textContent = t; };
     // the card, with the piece that was moved in sight
     var show = function (k) {
       draw(box, DP.cardOwnHtml(p, o, true), p); if (sent) return;
-      var c = box.parentNode, e = k && U.qs('[data-pc="' + k + '"]', box); if (e) { if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top - c.clientHeight / 3); e.classList.add('pz-new'); }
-      var used = DP.cardLook() === 'own', b = U.qs('#pz-use', el); b.innerHTML = used ? '✓ You use it' : 'Use it'; b.classList.toggle('primary', !used); b.setAttribute('aria-pressed', String(used)); U.qs('#pz-n', el).textContent = many(o.parts.length, 'piece');
-      [['top', o.top], ['rows', o.rows], ['lines', o.lines ? '1' : '0']].forEach(function (x) { U.qsa('.pz-o [data-' + x[0] + ']', el).forEach(function (q) { var on = q.dataset[x[0]] === x[1]; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); }); });
+      var c = box.parentNode, e = k && U.qs('[data-pc="' + k + '"]', box); if (e) { if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top - c.clientHeight / 3); e.classList.add('cz-new'); }
+      var used = DP.cardLook() === 'own', b = U.qs('#cz-use', el); b.innerHTML = used ? '✓ You use it' : 'Use it'; b.classList.toggle('primary', !used); b.setAttribute('aria-pressed', String(used)); U.qs('#cz-n', el).textContent = many(o.parts.length, 'piece');
+      [['top', o.top], ['rows', o.rows], ['lines', o.lines ? '1' : '0']].forEach(function (x) { U.qsa('.cz-o [data-' + x[0] + ']', el).forEach(function (q) { var on = q.dataset[x[0]] === x[1]; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); }); });
       U.qsa('li', ul).forEach(function (l) { var none = !U.qs('[data-pc="' + l.dataset.k + '"]', box); l.classList.toggle('none', none); U.qs('small', l).textContent = none ? 'Nothing for him' : ''; });
     };
     if (sent) {
       show(); pickOn(el, function (q) { p = q; show(); mark(el, p); });
-      U.qs('#pz-take', el).addEventListener('click', function () { var was = S.get('cardOwn', null); if (!S.set('cardOwn', o)) return U.notKept(); DP.go('try-cards', null, { view: 'build', p: p.id }); U.undo('It is your own card now', function () { back(was); }); });
+      U.qs('#cz-take', el).addEventListener('click', function () { var was = S.get('cardOwn', null); if (!S.set('cardOwn', o)) return U.notKept(); DP.go('try-cards', null, { view: 'build', p: p.id }); U.undo('It is your own card now', function () { back(was); }); });
       return;
     }
     var keep = function (k) { if (!S.set('cardOwn', o)) U.notKept(); show(k); };
     var tile = function (k) {
       var x = part(k), n = esc(x[1]);
-      return '<li class="pz-' + x[3] + '" data-k="' + k + '"><span class="tc-h" aria-hidden="true" title="Drag to move">⠿</span><span class="pz-nm">' + n + '<small></small></span><span class="pz-m"><button type="button" class="btn sm ghost" data-mv="-1" aria-label="Move ' + n + ' up">↑</button><button type="button" class="btn sm ghost" data-mv="1" aria-label="Move ' + n + ' down">↓</button>' +
+      return '<li class="cz-' + x[3] + '" data-k="' + k + '"><span class="tc-h" aria-hidden="true" title="Drag to move">⠿</span><span class="cz-nm">' + n + '<small></small></span><span class="cz-m"><button type="button" class="btn sm ghost" data-mv="-1" aria-label="Move ' + n + ' up">↑</button><button type="button" class="btn sm ghost" data-mv="1" aria-label="Move ' + n + ' down">↓</button>' +
         (k === 'btns' ? '' : '<button type="button" class="btn sm ghost" data-off="' + k + '" aria-label="Take ' + n + ' off the card">✕</button>') + '</span></li>';
     };
     // the pieces that aren't on the card, as they look for this player
     // (each is drawn once: a piece that goes on or comes off is the only one that changes)
     var made = {}, piece = function (x) {
-      var l = document.createElement('li'), k = x[0]; l.className = 'pz-' + x[3]; l.dataset.add = k;
-      l.innerHTML = '<button type="button" class="pz-add" data-k="' + k + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button><div class="pz-pv" inert aria-hidden="true">' + DP.cardPiece(p, k) + '</div>';
+      var l = document.createElement('li'), k = x[0]; l.className = 'cz-' + x[3]; l.dataset.add = k;
+      l.innerHTML = '<button type="button" class="cz-add" data-k="' + k + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button><div class="cz-pv" inert aria-hidden="true">' + DP.cardPiece(p, k) + '</div>';
       if (DP.fillWhy) DP.fillWhy(l); DP.fillCard(l); return l;
     };
     var more = function (all) {
       if (all) { made = {}; tray.innerHTML = ''; } var at = 0, rest = DP.CARD_PARTS.filter(function (x) { return o.parts.indexOf(x[0]) < 0; });
-      U.qsa('.pz-t > li', el).forEach(function (l) { if (!l.dataset.add || o.parts.indexOf(l.dataset.add) >= 0) l.remove(); });
+      U.qsa('.cz-t > li', el).forEach(function (l) { if (!l.dataset.add || o.parts.indexOf(l.dataset.add) >= 0) l.remove(); });
       rest.forEach(function (x) { var l = made[x[0]] || (made[x[0]] = piece(x)); if (tray.children[at] !== l) tray.insertBefore(l, tray.children[at] || null); at++; });
       if (!rest.length) tray.innerHTML = '<li class="muted small">Every piece is on your card.</li>';
     };
     ul.innerHTML = o.parts.map(tile).join(''); setTimeout(function () { if (el.contains(tray)) more(); }, 0);   // (the card first)
     var again = DP.tset.sorter(ul, function (li) { o.parts = U.qsa('li', ul).map(function (l) { return l.dataset.k; }); keep(li.dataset.k); tell(part(li.dataset.k)[1] + ' is number ' + (o.parts.indexOf(li.dataset.k) + 1) + ' of ' + o.parts.length); });
     var lists = function () { ul.innerHTML = o.parts.map(tile).join(''); again(); more(); };
-    show(); pickOn(el, function (q) { p = q; show(); more(true); U.qs('#pz-pn', el).textContent = p.n; mark(el, p); });
+    show(); pickOn(el, function (q) { p = q; show(); more(true); U.qs('#cz-pn', el).textContent = p.n; mark(el, p); });
     ul.addEventListener('click', function (e) {
       var b = e.target.closest('[data-off]'); if (!b) return; var k = b.dataset.off, i = o.parts.indexOf(k); o.parts.splice(i, 1); lists(); keep(); tell(part(k)[1] + ' is off the card');
-      var L = U.qsa('li', ul), to = L[Math.min(i, L.length - 1)]; (U.qs('[data-off]', to) || U.qs('[data-mv]:not([disabled])', to) || U.qs('.pz-add', tray)).focus({ preventScroll: true });
+      var L = U.qsa('li', ul), to = L[Math.min(i, L.length - 1)]; (U.qs('[data-off]', to) || U.qs('[data-mv]:not([disabled])', to) || U.qs('.cz-add', tray)).focus({ preventScroll: true });
     });
     tray.addEventListener('click', function (e) {
       var b = e.target.closest('[data-add]'); if (!b) return; var k = b.dataset.add, at = U.qsa('[data-add]', tray).indexOf(b), n = o.parts.length, i = o.parts[n - 1] === 'btns' ? n - 1 : n;   // (above the buttons when they are last)
       o.parts.splice(i, 0, k); var y = b.getBoundingClientRect().top; lists(); keep(k); tell(part(k)[1] + ' is on the card, number ' + (i + 1) + ' of ' + (n + 1)); if (!wide()) U.toast(part(k)[1] + ' is on your card');
-      var L = U.qsa('.pz-add', tray), to = L[Math.min(at, L.length - 1)]; if (to) { window.scrollBy(0, to.closest('li').getBoundingClientRect().top - y); to.focus({ preventScroll: true }); }   // (the list above grew: the next piece stands where this one was)
+      var L = U.qsa('.cz-add', tray), to = L[Math.min(at, L.length - 1)]; if (to) { window.scrollBy(0, to.closest('li').getBoundingClientRect().top - y); to.focus({ preventScroll: true }); }   // (the list above grew: the next piece stands where this one was)
     });
-    U.qs('.pz-p', el).addEventListener('click', function (e) {
-      var b = e.target.closest('[data-start], .pz-o [data-top], .pz-o [data-rows], .pz-o [data-lines]'); if (!b) return; var d = b.dataset;
+    U.qs('.cz-p', el).addEventListener('click', function (e) {
+      var b = e.target.closest('[data-start], .cz-o [data-top], .cz-o [data-rows], .cz-o [data-lines]'); if (!b) return; var d = b.dataset;
       if (d.start) { var was = S.get('cardOwn', null); o = DP.cardStart(d.start); lists(); keep(); U.undo('Your card starts from: ' + b.textContent, function () { back(was); }); return; }
       if (d.top) o.top = d.top; else if (d.rows) o.rows = d.rows; else o.lines = d.lines === '1'; keep(); if (d.top) box.parentNode.scrollTop = 0;
     });
-    U.qs('#pz-use', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) return U.notKept(); use('own'); show(); });
-    U.qs('#pz-see', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) U.notKept(); DP.quickView(p.id, 'own'); });
-    U.qs('#pz-copy', el).addEventListener('click', function () { U.copy(words(o), 'Your card is copied, with a link that shows it'); });
+    U.qs('#cz-use', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) return U.notKept(); use('own'); show(); });
+    U.qs('#cz-see', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) U.notKept(); DP.quickView(p.id, 'own'); });
+    U.qs('#cz-copy', el).addEventListener('click', function () { U.copy(words(o), 'Your card is copied, with a link that shows it'); });
   }
-  var wide = function () { return window.matchMedia('(min-width: 1000px)').matches; };   // the card stands beside its pieces (app.css .pz-g)
+  var wide = function () { return window.matchMedia('(min-width: 1000px)').matches; };   // the card stands beside its pieces (app.css .cz-g)
 
   DP.pages['try-cards'] = {
     title: 'Player cards',

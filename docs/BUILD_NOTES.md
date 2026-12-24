@@ -5583,6 +5583,7 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - The page `#/try-cards` (`assets/js/pages-trycards.js`): all looks side by side for any player, with thumbs, a note each (`dp_cardSay`) and "Copy my notes" as Markdown; `?view=build` puts one's own card
   together from the pieces, `?card=top.rows.lines.piece-piece` shows a card somebody sent. In no menu (as the style guide): the foot of a card and Settings lead there, and the search. `DP.CARD_DESIGNS`
   there has each look's letter (A to K, for talking about them), what it is for and what it gives up: a new look needs a row. The letters stay with their looks.
+  The buttons on the sample cards are only to look at (`inert`). Its classes are `.lk-…`, `.cf` and `.cz-…`; `.pz-…` belongs to the room builder, whose styles are its own (`check_names.js` watches that app.css and a page's own `<style>` share no name).
 - `node tools/guide/card_pictures.js <folder>` makes a picture of every look and one of all the pieces, for GitHub: with a drawn figure instead of the NHL's photos, which aren't ours to keep in the repository.
 - `tools/test/cards_check.js` (only the page: `... page`): eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
 
