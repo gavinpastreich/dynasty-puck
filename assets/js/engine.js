@@ -2819,10 +2819,13 @@
     // a season's n-th playoff game between x (the higher seed) and y: who goes through. The stakes play the bracket again from other
     // seeds with the same random numbers: a game that comes back is the same game (kept: gone[n, x, y], cleared every season), a new
     // one starts where the n-th game's numbers did (gameAt)
+    // (the round being played has a known chance for each side: the seasons are shared out by it, in steps that fall evenly between 0 and 1
+    // and differ from game to game. By plain chance 1,500 seasons came out 2 points off: 78% in the bracket, 80% in the table under it)
+    var share = function (n) { return (0.5 + sn * Math.sqrt([2, 3, 5, 7, 11, 13, 17][n])) % 1; };
     var over = {}, gameAt = [0, 1, 2, 3, 4, 5, 6].map(function () { return new Float64Array(3); }), gone = new Int8Array(7 * nt * nt);
     var play = function (x, y, wi, n, first) {
       if (poWk[wi]) { var w = wi + '|' + x + '|' + y; return over[w] === undefined ? (over[w] = E.poWinner(teams[x], teams[y], wi) === teams[y] ? y : x) : over[w]; }   // (already played)
-      if (opts.round) { if (opts.round.wi === wi) { var pg = opts.round.p[teams[x] + '|' + teams[y]]; if (pg !== undefined) return unif(R) < pg ? x : y; } }
+      if (opts.round) { if (opts.round.wi === wi) { var pg = opts.round.p[teams[x] + '|' + teams[y]]; if (pg !== undefined) return share(n) < pg ? x : y; } }
       else if (both.length) { var k = (n * nt + x) * nt + y; if (first) hold(gameAt[n]); else if (gone[k]) return gone[k] - 1; else back(gameAt[n]); }
       drawWeek(P[x][wi], eps[x], R, VA, false); drawWeek(P[y][wi], eps[y], R, VB, false);
       var r = weekScore(VA, VB, minGP), g = lost(r) > won(r) ? y : x; if (k !== undefined) gone[k] = g + 1; return g;

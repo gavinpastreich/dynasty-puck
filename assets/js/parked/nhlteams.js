@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - NHL Standings: put away (docs/STAGING_REVIEW.md), not loaded. The page as it was: the 32 clubs' standings, team stats and fantasy schedule. DP.loadNhlTeams (data/nhlteams.js) is in pages-nhlteams.js. */
+/* Dynasty Puck HQ - NHL Standings: put away (docs/wip/staging-pages.md), not loaded. The page as it was: the 32 clubs' standings, team stats and fantasy schedule. DP.loadNhlTeams (data/nhlteams.js) is in pages-nhlteams.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;

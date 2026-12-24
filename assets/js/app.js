@@ -32,7 +32,7 @@
   // search finds it by that, and shows it as "Schedule: goalies". Its heading is '<h1>' + DP.pageHead('fa') + '</h1>'
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['League Feed', ['feed']], ['My Page', ['mypage']]]],
-    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Contracts & Cap', ['cap']], ['Offseason', ['offseason']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']],
       ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return DP.E.lockWeek() === null; }]], 'Free Agents'],   // (for good once no lineup can be set any more this season)
       ['Schedule', [['calendar', 'My week'], ['schedule', 'NHL games'], ['schedule?tab=goalie', 'Goalies'], ['schedule?tab=opp', 'Opponents'], ['fixtures', 'The league\'s season']]], ['The Weekly', ['weekly']]]],
@@ -50,7 +50,7 @@
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
     ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['Practice & sign in', ['auction-setup']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Teams & cap', ['auction-teams']], ['Results', [['auction-results', 'Who won whom'], ['auction-recap', 'How it went'], ['auction-log', 'Every bid']]], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']]], 'new']
   ];
-  // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
+  // Pages that were put away or went into another page (docs/wip/staging-pages.md). Their old addresses (links in chats,
   // bookmarks, favorites, the phone bar) open the new place (the first time, a short message says so to
   // somebody who knew the old menu: DP.sayMoved): old route -> function of the old link's
   // query (and argument) giving [route, query, argument], with the parts that still mean something there. `at` in a

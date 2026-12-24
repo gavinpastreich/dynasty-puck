@@ -736,17 +736,17 @@ try:
     # an NHL report that comes back empty in the middle of a week: asked for once more, then what this run read earlier, then without
     # it, saying so (and such a week is nobody's result)
     full, asked = SB.API.range_report, []
-    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", [])):
+    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", []), ("summary", ["skater numbers"])):
         def holes(kind, report, *a, gone=gone, **k):
             asked.append((kind, report, k.get("max_age_days")))
-            return [] if gone in (kind, report) else full(kind, report, *a, **k)
+            return [] if gone == kind or (gone, kind) == (report, "skater") else full(kind, report, *a, **k)   # (the goalies' report is called summary too)
         SB.API.range_report = holes
         c2, said = dict(cache), []
         del asked[:]
         ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=c2)["teams"] == sc["teams"], f"an empty {gone} report on a Thursday night: the finished days stay as this run read them before")
-        ok(gone == "goalie" or [a for a in asked if a[1] == gone][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
+        ok(gone == "goalie" or [a for a in asked if a[:2] == ("skater", gone)][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
         j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=said.append)
-        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"], f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
+        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and (gone == "summary" or j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"]), f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
     SB.API.range_report = full
     ok("gap" not in sc and "gap" not in SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet), "... and nothing of the kind when every report came")
     # any of the feeds without what it should have: no crash, the finished days stay, and what did come is counted
@@ -1008,6 +1008,10 @@ try:
     FX._fetch, FX.LEAGUE_SERVER = was
     FX._fetch = lambda ep: {"rosters": None}
     ok(SB.period_bench(12, T2) is None, "the bench when Fantrax sends no rosters: none")
+    for ans in (None, [], "busy", {"rosters": []}, {"rosters": {"t1": None}}, {"rosters": {"t1": {"rosterItems": [{"status": "RESERVE"}]}}}):
+        FX._fetch = lambda ep, ans=ans: ans
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok(SB.period_bench(12, T2) is None, f"the bench when Fantrax answers {str(ans)[:50]}: none, and no crash")
     ok([SB.plan({"live": {"games": [{"st": "pre", "start": f"2026-12-18T{t}Z"}]}}, thu, 3600) for t in ("01:33:59", "01:34:30", "02:34:00", "02:34:01")] == [("poll", 0), ("wait", 30), ("wait", 3600), ("done", 0)], "plan: there four minutes before the puck drops")
 finally:
     SB.API.range_report, SB.API.get, SB.API.OFFLINE, SB.PC.day_cor, SB.PC.game_cor, SB.PC._text, FX._fetch = real

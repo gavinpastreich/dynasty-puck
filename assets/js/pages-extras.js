@@ -145,17 +145,27 @@
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
   // at the foot of a page whose table is also one of the Google Sheet formulas (Data & Updates); tv: the view of the page it belongs to
   DP.sheetLink = function (tv) { return '<p class="small muted u-mt"' + (tv ? ' data-tv="' + tv + '"' : '') + '>These numbers in your own Google Sheet, kept up to date: <a href="#/data?at=sheets">copy a formula →</a></p>'; };
+  // one team on one line, on top of Standings and Playoff odds: the number of the Dashboard's and the Team Hub's tile that opens the
+  // page (tools/test/tiles_check.js). On a phone the table shows neither the projected place nor, for a low team, its row
+  DP.oddsLine = function (t, sim) {
+    var E = DP.E, PS = DP.poStatus(t), s = PS ? null : E.expStandings.filter(function (x) { return x.t === t; })[0], r = sim && sim.filter(function (x) { return x.t === t; })[0], b = function (x) { return '<b>' + esc(x) + '</b>'; }, L = [], act = E.actual(), a = act && !act.odd ? act.rec[t] : null;
+    if (PS) { L.push(b(U.ord(DP.standPlace(t))) + ' of ' + E.teams.length + (a ? ' (' + U.wlt(a) + ')' : '')); if (PS.made) L.push(U.ord(PS.seed) + ' seed'); L.push('playoffs: ' + b(PS.short)); if (PS.by) L.push('lost to ' + esc(U.teamName(PS.by))); if (!PS.out && !PS.champ) L.push('title odds ' + b(r ? DP.poPct(r.champ, 1) : '…')); }
+    else { if (a) L.push(U.ord(DP.standPlace(t)) + ' now (' + U.wlt(a) + ')'); L.push('projected finish ' + b(U.ord(s.rank)) + ' (' + U.wlt(s) + ')', 'playoff odds ' + b(r ? DP.poPct(r.po) : '…'), 'title odds ' + b(r ? DP.poPct(r.champ, 1) : '…')); }
+    return b(U.teamName(t) + ':') + ' ' + ui.facts(L);
+  };
   DP.pages.standings = {
     title: 'Standings',
-    render: function (el) {
+    render: function (el, hsh) {
       // over: every regular-season week is in, so nothing here is a projection any more except the title odds
-      var E = DP.E, act = E.actual(), PO = DP.meta.playoffs || {}, FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds(), soon = !!DP.early(0);   // soon: before the auction, no projections
+      var E = DP.E, act = E.actual(), PO = DP.meta.playoffs || {}, FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds(), soon = !!DP.early(0), one = soon ? '' : hsh.q.team || me;   // soon: before the auction, no projections; one: the team of the line on top
       var h = '<div class="page-head"><h1>' + DP.pageHead('standings') + '</h1><p class="sub">' + (over ? 'How the regular season ended, and where each team stands in the <a href="#/playoffs">playoffs</a>. ' : soon ? '' : 'Where every team stands, where it should finish and its playoff odds. ') + 'The records come from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + ')' + (over || soon ? '.' : ', the rest from a simulation of the weeks left.') + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
+      var line = one ? '<div id="st-me">' + DP.oddsLine(one) + '</div>' : '';   // (in one box with the weeks played, when that is all there is to say)
       if (soon) h += DP.earlyHtml(0, me);
       else if (!act && E.nowWeek() > 0) h += '<div class="callout">The standings aren\'t in the data right now, so this page shows projections only.</div>';
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until its results are in, this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
-      else if (!over) h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
+      else if (!over) { h += '<div class="callout">' + line + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>'; line = ''; }
+      if (line) h += '<div class="callout">' + line + '</div>';
       h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '') + DP.sheetLink();
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card" id="st-race"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
@@ -199,7 +209,7 @@
       DP.getSim(function (sim) {
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         rows.forEach(function (r) { r.sim = by[r.t]; });
-        tbl.update();
+        tbl.update(); if (one) U.qs('#st-me', el).innerHTML = DP.oddsLine(one, sim);
         var box = U.qs('#st-why', el), why = DP.oddsWhy(sim);
         if (box && why) { box.innerHTML = why; box.hidden = false; }
       }, 1500);

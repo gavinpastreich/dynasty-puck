@@ -50,7 +50,7 @@
   var DO = { pick: ['🧢', 'Pick your team'], install: ['📱', 'Add it to your home screen'] };
 
   // Pages that went into another page or were put away: the name they had -> where that is now (DP.MOVED in app.js)
-  var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
+  var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck', 0, 'The Elo ratings are a block for My Page.'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
   DP.WENT = WENT;
@@ -128,7 +128,7 @@
     if (!DP.knewOld()) return;
     var x = DP.tourWent().filter(function (y) { return y[0] === r; })[0], to = named(location.hash), said = U.store.get('went', []) || [];
     if (!x || !to || said.indexOf(r) >= 0) return;
-    U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to + '.' : x[1] + ' is part of ' + to + ' now.', 5000);
+    U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to + '.' : x[1] + ' is part of ' + to + ' now.' + (x[3] ? ' ' + x[3] : ''), 5000);   // (x[3]: where the other half went)
   };
   DP.tourSteps = STEPS;
   DP.pages.tour = {

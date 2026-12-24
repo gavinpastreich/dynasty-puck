@@ -19,6 +19,20 @@ stamp_css() {
   local h; h=$(sha1sum "$1/assets/app.css" | cut -c1-10)
   sed -i "s|href=\"assets/app.css\"|href=\"assets/app.css?v=$h\"|" "$1/index.html"
 }
+# own_numbers: the preview's own stored numbers, not the live site's: its formulas may be other ones. The season odds are worked out here, on tonight's
+# data (about 5 seconds; if that stops, each device works them out itself). The histories of values and prospects come from the preview
+# branch when they go up to the same night (tools/rescore_staging.sh makes them); else the live site's stay
+nights() { grep -o '"dates":\[[^]]*\]' | head -n 1; }
+own_numbers() {
+  local s=_site/staging f a
+  mkdir -p "$s/tools"; git show FETCH_HEAD:tools/presim.js > "$s/tools/presim.js"; rm -f "$s/data/sim.js"
+  (cd "$s" && timeout 120 node tools/presim.js) || rm -f "$s/data/sim.js"
+  [ -s "$s/data/sim.js" ] || printf 'window.DP=window.DP||{};\n' > "$s/data/sim.js"
+  rm -r "$s/tools"
+  for f in values radar; do
+    a=$(nights < "data/$f.js"); if [ -n "$a" ] && [ "$a" = "$(git show "FETCH_HEAD:data/$f.js" 2>/dev/null | nights)" ]; then git show "FETCH_HEAD:data/$f.js" > "$s/data/$f.js"; echo "Preview: its own data/$f.js"; fi
+  done
+}
 rm -rf _site && mkdir -p _site
 cp -r index.html manifest.json sw.js shinylive-sw.js assets data fa prospects _site/
 touch _site/.nojekyll
@@ -44,6 +58,7 @@ HTML
   else
     git archive FETCH_HEAD index.html manifest.json assets | tar -x -C _site/staging
     cp -r data _site/staging/
+    own_numbers || echo "The preview shows the live site's stored odds and histories this time"
     echo "Preview: $(git rev-parse --short FETCH_HEAD) from $PREVIEW_BRANCH published at /staging/"
     if [ "$BUNDLE" = staging ] || [ "$BUNDLE" = all ]; then bundle_js _site/staging; fi
     stamp_css _site/staging

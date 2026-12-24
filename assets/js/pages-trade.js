@@ -82,6 +82,8 @@
       (two ? E.YEARS[0] + ' and ' + E.YEARS[1] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' and ×' + U.fmt(c.k[1], 2) + ' to you (×1 = its worth to an average team), but up to ×' + U.fmt(top, 2) + ' and ×' + U.fmt(top1, 2) + ' to a contender, so players whose value comes in those two seasons (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
         : E.YEARS[0] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' to you but up to ×' + U.fmt(top, 2) + ' to a contender, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
   };
+  // the same in two or three words, for a team that isn't selling (Trade Deadline: a team at 98% of the playoffs was told to pick a lane)
+  DP.laneText = function (t) { return { buy: 'buying', in: 'small upgrades' }[DP.strategy(t).key] || 'pick a lane'; };
   // "Team context" card for a trade: use value (roster fit x window) for each team
   // the deal in a line for one team, in the parts Team context adds up: category wins this season (g0, the Δ of Impact by team), what
   // this season's salary and cap space add to that or take off it (the rest of u.now), and the later seasons with the picks (u.later).

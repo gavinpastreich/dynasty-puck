@@ -1440,6 +1440,10 @@ after each day against the final result (70 matchups, 413 mid-week points).
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
+  Until December 24 its season odds were the live site's too (data/sim.js). `own_numbers()` in tools/assemble_site.sh now works them out at each deploy, with
+  the preview's formulas on tonight's data, and takes the preview branch's own data/values.js and data/radar.js when they go up to the same night
+  (tools/rescore_staging.sh). What `tools/build_data.py` works out can't be shown there at all: model changes 1, 2 and 6 (docs/MODEL_CHANGES.md) come with
+  the first refresh after the switch.
 
 # 6. Prospects, the draft and World Juniors
 
@@ -2687,8 +2691,8 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
 - **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
   somebody opens is kept in `dp_folds` (page and heading without its badges and small print, or the card's id; the last 40), so a card opened on one player's page is open on the next one's. A card
   that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
-  should be the card's answer where there is one. Test: `folds_check.js`. Before adding a card, a tile or a paragraph to a page: `docs/STAGING_REVIEW.md`
-  "Inside the pages" says what was taken out and why. Closed on a phone is whatever isn't the page's own question; a row of tiles that only counts the
+  should be the card's answer where there is one. Test: `folds_check.js`. Before adding a card, a tile or a paragraph to a page: `docs/wip/staging-pages.md`,
+  "Inside the pages", says what was taken out and why. Closed on a phone is whatever isn't the page's own question; a row of tiles that only counts the
   lists under it isn't worth its place; how something is worked out goes behind a `details.fine` line; a table with something under it starts short (`phPage`).
 - **assets/js/deals.js**: trades somebody keeps on the Trade Machine (plan 19.1), in `dp_deals` on this device only: the address's own `t` and `a`, who
   had each piece, the day and what it was worth to the team then. `DP.deals.now(x)` says what is still to be made of it and what has happened since;
@@ -2733,7 +2737,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
 
 ## Fewer pages (staging, December 23, 2026)
 
-`docs/STAGING_REVIEW.md` says what and why; its "Built on staging" table says where each page is now and how to get it back.
+`docs/STAGING_REVIEW.md` says what and why; `docs/wip/staging-pages.md` where each page is now and how to get it back.
 
 - **Old addresses**: `DP.MOVED` in `assets/js/app.js`, one line per old route: a function of the query and argument that gives
   `[new route, query, argument]`. `render()` swaps the address in place (`replaceState`, so Back skips the old one). A query
@@ -4930,7 +4934,10 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
 - **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
   whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
   would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
-- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.tileTo(which, team)`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  The number has to stand there, in the team's own line, column or box, on a phone's first screen: `node tools/test/tiles_check.js` reads all of them off the pages for the 14 teams (45 s;
+  `--at=` another day of the season). A new tile on the Dashboard or the Team Hub is in it by itself. Standings and Playoff odds start with the team's line (`DP.oddsLine`), "Roster by slot"
+  with what its starters add up to (`DP.starterSum`, the same lineup as the tile's: `DP.bestWeek`).
   `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
   Make room when they wouldn't fit.
 - **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts

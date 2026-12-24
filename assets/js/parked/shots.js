@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Shot Quality: put away (docs/STAGING_REVIEW.md), not loaded. Expected goals and chances (MoneyPuck) and NHL EDGE speed and zone time, as a page. The data and
+/* Dynasty Puck HQ - Shot Quality: put away (docs/wip/staging-pages.md), not loaded. Expected goals and chances (MoneyPuck) and NHL EDGE speed and zone time, as a page. The data and
    the player-page lines are still in pages-shots.js (load that one first). */
 (function () {
   'use strict';

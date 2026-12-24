@@ -1,38 +1,40 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 06:04 UTC. **Commits:** 469 on the live site and 1577 more only on
+**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 07:15 UTC. **Commits:** 472 on the live site and 1642 more only on
 staging, listed by date at the end.
 
 ## Morning report: Thursday, December 24
 
-*Last updated at 12:04 AM Central. The run is still going, and this page is updated as work finishes.*
+*Last updated at 1:15 AM Central. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
+prospects did the day before, every morning from December 27 to January 6. It's tested and ready, and I'd say yes: answer "Yes to the World Juniors card". Without an answer
+the live site goes without it until the new version is live. Everything else can wait.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
-about ten minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. Every step was tried on a (simulated)
-phone and laptop. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
-The nudge is built and off. The commissioner can turn it on, and gets one button; nothing goes out by itself.
+about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. Somebody who had only the PDF got through all of it on a (simulated)
+phone; what they missed is in this newer copy, so **send this one**, not the one from the chat before 1 AM. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
 
-Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about ten minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
+Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about fifteen minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
 
 **2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It goes by what a manager wants to do, and shows the new version of the site, so send it when that is live.
 
-**3. Fewer tools, and the new version is ready for your yes.** I held every page against our own year on Fantrax. The menu goes from 69 pages to **30** (three of them only in their season), and the
-auction room's from 12 to 7. Every old link still works. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
+**3. Fewer tools, and the new version is ready for your yes.** The menu goes from 69 pages to **30** (three of them only in their season), and the
+auction room's from 12 to 7. Old links still work. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
 
 - **[Make room](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap?view=room):** say how much cap space you need, and see the cheapest ways to free it.
 - **[Call him up or keep him down](https://gavinpastreich.github.io/dynasty-puck/staging/#/prospects?at=callup):** a clear answer for each of your minor leaguers before the next lock.
 - **[Your picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft):** where each should fall, what it is worth, and who is likely still there.
 - **[The league's year](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?at=league-year):** what is due, when, and the page for it.
 
-Say yes by Tuesday, December 29, and it goes live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
+**To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* That is all you type; [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
+what your managers will notice and has the message for the chat. Nothing goes live without your yes, and one step takes it back.
 
-**4. Six model changes wait for your yes,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd say yes to all six.
+**4. Six model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd take all six. To leave one out, add "without model change 3" to your yes.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
-smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams. Last night's: The Weekly had Wags8210's playoff odds going up after a 3-10-2 loss.
+smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
@@ -118,7 +120,7 @@ smaller things weren't and are fixed. The biggest: the Pickup Planner's "Cap aft
 - **Your tags count:** a player you mark "untouchable" is the last one named to drop, and one you're not interested in isn't named as your best pickup. The tables still list everybody.
 - **Lineup advice** names only changes that are worth it one by one. It used to bring a pointless swap along with a good one.
 - **Shorter pages on a phone:** the 15 longest are a third shorter. Long cards start closed, with their answer in the title, and nothing is gone for good:
-  [what went where, and six more I'd drop if you agree](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md).
+  [what went where, and two more that could go](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md).
 - **One lineup on every page:** the Team Hub, Weekly Matchup, Pickup Planner and the alerts name the same players to start, and count the same chance to win.
 - **Smaller things:** a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 - **Type a trade** in the search box the way you'd write it in the chat ("Leonard and a 1st for Makar"), and it opens with both sides filled in.
@@ -156,14 +158,14 @@ site until you say so.
 
 | # | Piece | What to check |
 |---|---|---|
-| 9 | The **nine-hub menu** | Easier to find things than the live site's menu? |
+| 9 | The **shorter menu**, eight parts and the auction room | Easier to find things than the live site's menu? |
 | 10 | **Auction room** → Practice | Run a practice auction with bot teams: settings, bid rules, bid history, results export, hometown discount, cap view. |
 | 11 | **Contract calls** (tick "Make my contract calls first" when you start a practice) | **New.** Are the prices per length right for your own ELC and RFA players? Keep or let go, and watch your cap change. |
 | 12 | **Commissioner** → clocks | **New.** Set how long a nomination lasts and how much time a bid adds, as "leaves at least X" or "adds X". Which one does the league want? |
 | 13 | **Nomination queue**, **Market**, **Board** | **New.** Line players up; see prices against HQ's estimates; put the Board on a TV. Tap any name for his card. |
 | 14 | **Results** → Enter on Fantrax (after a practice auction, signed in as commissioner) | **New.** The list of contracts to type into Fantrax, by team, with ticks. Is it in the order you'd enter them? |
 | 15 | `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) | **New.** Read it as a manager would, on a phone. It says alerts can come by email, which needs mail set up on the host. |
-| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 22 questions to decide, and the hosting choice ("What needs you" #2-3). |
+| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 23 questions to decide, and the hosting choice ("What needs you" #2-3). |
 
 **Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
 left out. `docs/COMMISSIONER.md` is the upkeep guide.
@@ -2390,7 +2392,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 6:
+Live site (`main`), 9:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2398,8 +2400,11 @@ Live site (`main`), 6:
 - Morning report: the commissioner's PDF, final edition; the plan
 - The commissioner's PDF: 233 made-up auctions, trades among them
 - Odds history: a week that is over counts with its result, also while Fantrax's table is behind
+- Weekly scores: a week isn't counted from an NHL report that came back empty
+- Morning report and plan, December 24, midnight Central
+- Live scoreboard: an NHL report that comes back empty mid-week is asked for again, and the last complete numbers stay
 
-Staging only, 373:
+Staging only, 438:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2774,3 +2779,68 @@ Staging only, 373:
 - The lock message says what a drop costs in dead cap, as the Team Hub does
 - Python checks: scores published on every change and again after a failure, one refresh a night, used picks from last season's log, a sheet pasted a season off
 - Notes: a week isn't counted from an empty NHL report
+- Contracts & Cap says what is left with the IR players back
+- Goalie of the week: the best in the four goalie categories, two games at least
+- Six sentences the reader doubted: a lane, the noise, best pickups, lineup WAR, two lenses
+- Data build check: same contract or not, teams by an old name, a swap plus a one-way leg, no game logs yet
+- Morning report: page one fits again
+- The Weekly's preview: a team without an edge has "none"; its closest categories are the swing ones, named right after
+- Plan: planted faults done, the commissioner's walk under way
+- docs/README.md: which document is for whom, and when
+- Small doubles: the injury badge's two shares, the report card's letters, a player's 7 seasons
+- Plan: the reviewer's part done, two new items
+- Season check: the preview's side without an edge reads "none" since 8d099b5e
+- Auction checks in Safari's and Firefox's engines: one Chromium-only setting, cards counted before they were drawn, a room read before it was there
+- Odds noise: the comment says how many deals it was measured on (six)
+- Live scoreboard: an NHL report that comes back empty mid-week is asked for again, the last complete numbers stay, and the page says what is missing
+- Live scoreboard: days with a missing report aren't called exact
+- Auction room: each change costs a phone less than half the work
+- News: the six oldest of the first file go with the older ones, and a check that says when it is time again
+- Auction guard check: the reminder step repeats until its message is there
+- Plan: log of 06:25
+- Plan: the log entry's time
+- One category: the order can be read from the number a phone shows
+- The hidden app's shared league: a device that joined could stay on "connecting"
+- The hidden app's note: what check_shared.js failed on
+- Checks: a port something still listens on is passed over, and the bad-network check says when another server answered
+- The undo question names the team whose bid it was
+- On a phone "Enter on Fantrax" shows the years, and a bid's history its last column
+- The practice auction opened from Contract calls goes to the room
+- The Commissioner page on a phone has "Top" beside Pause, and a sale says who went where
+- Small counts in the auction room that were wrong
+- Auction evening check: the end and the phone's message are two lines, with what the phone had
+- Docs: Top beside Pause on the Commissioner page
+- hub_check: a browser that loses everything is told apart from a page that loses its layout
+- Ice time: underused scorers are a record, the points don't usually follow
+- Soak check: a room's work is counted, not timed by the clock
+- Notes: the auction room on a slow phone; a pointer that led nowhere
+- The commissioner's PDF: what a tester with only the PDF asked (if it breaks, what a skipped question means, dates), and fifteen minutes, not ten
+- Live scoreboard: a Fantrax answer about the bench that can't be read leaves the bench out, and doesn't stop the scores
+- Auction: a leader whose limit a trade put below his bid is told his max can't go higher
+- The commissioner's PDF is built by a team's code: the list of teams now shows each one's limit
+- Auction pages: who is level is named, and five sentences say what their number is
+- The commissioner's PDF, second edition: if the room breaks, what a skipped question means, mistyped bids, dates to settle, fifteen minutes
+- The preview's playoff odds are the preview's own
+- Going live: one sentence for the yes, and a refused push scores the histories again
+- The yes: the same sentence everywhere, and what the preview can't show
+- Work summary: 23 auction questions, two pages left to drop, a menu of eight parts
+- Playoffs: one chance for a matchup in the bracket and in the table under it; between rounds the Dashboard names the next one
+- Tiles: every number stands on the page and the spot it opens, and a check that reads them all
+- Season check: how many trades Make room finds is the night's doing
+- Round-trip check: a quick machine told to slow down isn't a fault; plan and report
+- Trade Deadline: a bubble team nearly sure of the playoffs isn't told to pick a lane
+- Settings: the red number of My team no longer lands at the top of the page
+- Preview: odds before and after a trade come from the same simulation
+- Going live: the check for old histories has its test, and needs no node
+- Elo & Luck's old address says where the Elo ratings went too
+- Lineup check: the cap before the moves and the cap after them are told apart
+- The preview shows its own season odds and histories, worked out at each deploy with its own formulas
+- Trade Finder: a goalie "to win more this season" is one who helps this season
+- Histories scored with today's formulas; the models' page as a PDF again; the World Juniors card as a patch for the live site; plan and report
+- The tab over Contracts & Cap has the page's name
+- Take back the preview's exception for the saved season simulation
+- Search box on a phone: its word is whole again ("Searc", "Jump to.")
+- The guide says where to send a screenshot, like the message for the chat; log entry
+- One category: its two tables fit beside each other on a laptop
+- Dashboard: this week's score stands right under the title; the first-page check waits until the odds are in
+- Dashboard: a day-to-day player to start is named as one who has to be back

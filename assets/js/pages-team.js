@@ -23,7 +23,7 @@
         U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
         return;
       }
-      var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek();
+      var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek(), wkS = E.weeks[hsh.q.wk - 1] ? hsh.q.wk - 1 : wk0;   // wkS: the week "Roster by slot" opens on
       // once the season is over there is no lineup to set: no "This week", and what to do with the team first (the choice is kept
       // apart, so in autumn the page opens where it used to)
       var off = E.seasonOver(), VW = off ? ['strat', 'roster', 'season'].map(function (k) { return HUB.views.filter(function (v) { return v[0] === k; })[0]; }) : HUB.views;
@@ -46,7 +46,7 @@
           })() + '</div>';
         },
         recs: function () { return '<div class="card" id="tj-recs"><h2>Strengths and contract notes</h2><div id="recs"></div></div>'; },
-        slots: function () { return '<div class="card span2" id="tj-slots" data-fold="' + esc('The best lineup for ' + DP.weekName(wk0) + ', player by player, and who sits') + '"><h2>Roster by slot</h2><div class="hint">The best lineup for the week you pick (' + U.rule('lineup') + ' + ' + E.RULES.lineup.bench + ' bench), MNR players included. G = NHL games that week. Tags show a player\'s current Fantrax slot when it isn\'t Active.</div><div class="controls"><label>Week <select id="t-week">' + E.weeks.map(function (w, i) { return '<option value="' + i + '"' + (i === wk0 ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' (' + U.date(new Date(w.start + 'T12:00:00Z')) + ')</option>'; }).join('') + '</select></label></div><div id="t-lineup"></div></div>'; },
+        slots: function () { return '<div class="card span2" id="tj-slots" data-fold="' + esc('The best lineup for ' + DP.weekName(wkS) + ', player by player, and who sits') + '"><h2>Roster by slot</h2><div class="hint">The best lineup for the week you pick (' + U.rule('lineup') + ' + ' + E.RULES.lineup.bench + ' bench), MNR players included. G = NHL games that week. Tags show a player\'s current Fantrax slot when it isn\'t Active.</div><div class="controls"><label>Week <select id="t-week">' + E.weeks.map(function (w, i) { return '<option value="' + i + '"' + (i === wkS ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' (' + U.date(new Date(w.start + 'T12:00:00Z')) + ')</option>'; }).join('') + '</select></label></div><div id="t-lineup"></div></div>'; },
         pipe: function () { return '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div>' + DP.picksSummary(t) + '</div>'; },
         ir: function () { return DP.irCard ? DP.irCard(t) : ''; },
         new: function () { return DP.newTeamCard ? DP.newTeamCard(t) : ''; },   // pages-newteam.js
@@ -54,7 +54,7 @@
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)
         radar: function () { return !DP.radarTeamCard ? '' : edit ? DP.radarTeamCard(t) : '<div id="t-radar" hidden></div>'; },
         usage: function () { return '<div class="card" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>'; },
-        roster: function () { return '<div class="card span2" id="tj-roster"><h2>Full roster <a class="u-right btn sm" href="' + U.hash('cap', null, { view: 'cap', team: t === DP.state.team ? undefined : t }) + '">Cap by season →</a></h2><div class="hint">Contracts: ' + ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'].map(function (k) { return '<b>' + k + '</b> ' + esc(ui.CT_DESC[k]); }).join(' · ') + '. <b>Thru</b> = last season of the deal.</div><div id="t-roster"></div></div>'; }
+        roster: function () { return '<div class="card span2" id="tj-roster"><h2>Full roster <span class="faint small">' + ros.length + ' players</span> <a class="u-right btn sm" href="' + U.hash('cap', null, { view: 'cap', team: t === DP.state.team ? undefined : t }) + '">Cap by season →</a></h2><div class="hint">Contracts: ' + ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'].map(function (k) { return '<b>' + k + '</b> ' + esc(ui.CT_DESC[k]); }).join(' · ') + '. <b>Thru</b> = last season of the deal.</div><div id="t-roster"></div></div>'; }
       };
       // a box of a card just built, once: a card that is put in later finds its own, not the ones that are full already
       var take = function (id) { var b = U.qs(id, el); if (!b || b._took) return null; b._took = true; return b; };
@@ -102,7 +102,7 @@
         season: function () {
           var sc = U.qs('#tj-season', el); if (DP.fillWeekFlows) DP.fillWeekFlows(sc); weeks();
         },
-        slots: function () { lineup(wk0); U.qs('#t-week', el).addEventListener('change', function (e) { lineup(+e.target.value); }); },
+        slots: function () { lineup(wkS); U.qs('#t-week', el).addEventListener('change', function (e) { lineup(+e.target.value); }); },
         radar: function () {   // (its lists are in the part of the data that comes after the first page)
           (DP.loadPart || function (k, f) { f(); })('more', function () { setTimeout(function () {
             var rb = U.qs('#t-radar', el); if (!rb) return;
@@ -146,12 +146,13 @@
         return L.length ? '<p class="small muted" id="t-marks">' + L.join('.<br>') + '.<br>More on each: point at the mark, or hold a finger on it.</p>' : '';
       }
       function lineup(wi) {
-        var chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null, agg = chk ? chk.opt : E.baseline[t][wi], lu = agg.lu;   // the next lock: the lineup the check above suggests
+        var agg = DP.bestWeek(t, wi), lu = agg.lu;   // the next lock: the lineup the check above suggests
         var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });
         DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
-        U.qs('#t-lineup', el).innerHTML = '<h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
+        var sum = DP.starterSum(lu);
+        U.qs('#t-lineup', el).innerHTML = '<p class="small">Its ' + sum.n + ' starters: <b>' + U.fmt(sum.war, 1) + '</b> season WAR, average age ' + U.fmt(sum.age, 1) + '.</p><h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
           '<h3 class="u-mts small muted">Defense (6)</h3><div class="lineup">' + lu.D.map(slot).join('') + '</div>' +
           '<h3 class="u-mts small muted">Goalies (2)</h3><div class="lineup">' + lu.G.map(slot).join('') + '</div>' +
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.odds(1 - agg.r.gFail) + ' chance of reaching ' + (E.RULES.goalieMinGP || 2) + ' goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +
@@ -181,17 +182,19 @@
       var tabs = TV.html.replace('tvrow', 'tvrow stay'), need = DP.needsCard ? DP.needsCard(t) : '';
       if (t === DP.state.team && DP.noticeHtml) h = DP.noticeHtml() + h;   // the commissioner's line, on your own team
       h += C.phone() ? tabs + need : need + tabs;
-      var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
+      var HL = off ? null : DP.hubLineup(t), PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
       h += '<div id="hub-now" data-tvph="1"><div class="stats stats6">' +
-        (DP.early(0) ? DP.earlyTile(t) : DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record', '', DP.TILE.finish) +
-        (PS && !PS.out && !PS.champ ? DP.statTile('Playoffs', PS.short, { h: U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span>' }, '', DP.TILE.odds)
-          : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it', '', DP.TILE.odds)
-          : DP.statTile('Playoff odds', '…', { h: '<span id="t-champ">title odds …</span>' }, '', DP.TILE.odds, 'id="t-po"'))) +
+        (DP.early(0) ? DP.earlyTile(t) : DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record', '', DP.tileTo('finish', t)) +
+        (PS && !PS.out && !PS.champ ? DP.statTile('Playoffs', PS.short, { h: U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span>' }, '', DP.tileTo('odds', t))
+          : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it', '', DP.tileTo('odds', t))
+          : DP.statTile('Playoff odds', '…', { h: '<span id="t-champ">title odds …</span>' }, '', DP.tileTo('odds', t), 'id="t-po"'))) +
         DP.capTile(t) +
-        DP.statTile('Week ' + (DP.planWeek ? DP.planWeek() : 1) + ' lineup', U.fmt(s.war, 1) + ' <span class="unit">WAR</span>', (DP.planWeek && DP.lockWeekNo && DP.planWeek() < DP.lockWeekNo() ? 'under way · ' : '') + 'its starters\' season WAR · average age ' + U.fmt(s.age, 1), '', U.hash('team', t, { view: 'roster', at: 'tj-roster' })) +
-        DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.TILE.value) +
-        DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.TILE.pool) + '</div>';
-      h += '<details class="small muted" style="margin:-4px 0 10px"><summary>What WAR and dynasty value mean</summary><b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (Rules &amp; Methods, section 4). A team\'s dynasty value adds up its players\'. The lineup\'s WAR counts only the starters of that one week. Contention Windows takes the best ' + U.rule('lineup') + ' of the whole roster over a full season, so its number is higher.</details>' +
+        // the lineup of the week in progress or to come; once the season is over, what the roster holds
+        (off ? DP.statTile('Roster', String(ros.length), 'players, ' + s.nMnr + ' of them MNR', '', U.hash('team', t, { view: 'roster', at: 'tj-roster' }))
+          : DP.statTile('Week ' + DP.planWeek() + ' lineup', U.fmt(HL.war, 1) + ' <span class="unit">WAR</span>', (DP.planWeek() < DP.lockWeekNo() ? 'under way · ' : '') + 'its starters\' season WAR · average age ' + U.fmt(HL.age, 1), '', U.hash('team', t, { view: 'week', wk: DP.planWeek() - 1 === wk0 ? undefined : DP.planWeek(), at: 'tj-slots' }))) +
+        DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.tileTo('value', t)) +
+        DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.tileTo('pool', t)) + '</div>';
+      h += '<details class="small muted" style="margin:-4px 0 10px"><summary>What WAR and dynasty value mean</summary><b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (Rules &amp; Methods, section 4). A team\'s dynasty value adds up its players\'. The lineup\'s WAR counts only the starters of that one week. Power Rankings, This year or later, takes the best ' + U.rule('lineup') + ' of the whole roster over a full season, so its number is higher.</details>' +
         '<details class="small muted" id="t-why" hidden style="margin:-4px 0 12px"><summary>Why the title odds are where they are</summary><span></span></details></div>';
       h += '<div id="hub-v"></div>';
       el.innerHTML = h;

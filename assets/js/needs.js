@@ -50,7 +50,7 @@
         // who goes out for them is named too: the ones the line opens with are, the others here (Colganites: two to start, and only
         // Pettersson, OUT, named; the Team Hub sat McKenna as well)
         var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();
-        var swap = worth ? 'start ' + names(up, 3, function (p) { return p.inj ? inj(p) : '<b>' + esc(p.n) + '</b>'; }) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(DP.lineupGain(chk), 2) + ' expected categories vs the lineup set now' + fit + ')' : '';
+        var swap = worth ? 'start ' + names(up, 3, function (p) { return p.inj ? inj(p).replace(/\)$/, ', if he\'s back)') : '<b>' + esc(p.n) + '</b>'; }) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(DP.lineupGain(chk), 2) + ' expected categories vs the lineup set now' + fit + ')' : '';
         if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
@@ -76,7 +76,7 @@
     // ---- IR slots: injured players outside one, healthy players still in one
     if (X.toIR.length && !over) {
       var free = E.sum(X.toIR.map(function (o) { return o.free; }));
-      add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
+      add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot in Fantrax: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
     }
     X.rows.forEach(function (r) {
       if (r.st === 'out' || r.st === 'none' || over) return;

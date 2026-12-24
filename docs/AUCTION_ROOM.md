@@ -12,7 +12,7 @@ the summer of 2027.
 
 **For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
-**For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in ten minutes, then the rules to decide.
+**For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in fifteen minutes, then the rules to decide.
 
 **On this page:** [For the managers](#for-the-managers) · [For the commissioner](#for-the-commissioner) · [Fixing things](#fixing-things) ·
 [Results](#results) · [Hosting](#hosting-needed-before-the-real-auction) · [Auction-day runbook](#auction-day-runbook) (also: the server goes down, a big mistake) ·
@@ -410,8 +410,9 @@ What the room does where the rules above don't say. The league can want any of t
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning, first on the player the commissioner bid on last. Nobody can
-  pass a turn either.
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up. The maxes answer in the morning: first on the players the commissioner bid on
+  that night, in the order each was first bid on, as they would have by day; then on the others, the clock that ends first going first. (With the setting that gives the money to the clock that ends
+  first, that decides here too.) Nobody can pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
 ### The player pool and budgets
@@ -481,7 +482,7 @@ bidding, bids against HQ's estimates (said to be a model's guess), where the mon
 team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
 - Everything is counted from the public bid history and sales as they stand now: undone bids are out, a corrected sale has
-  its new price and team, a sale given back is gone. Max bids, queues and plans are never used, not even your own.
+  its new price and team, a sale given back is gone. Where two are level for a "most", both are named. Max bids, queues and plans are never used, not even your own.
 - "Under ten seconds left" is worked out by replaying each clock. A player whose clock was changed by hand or by an undo is
   left out, and the card says how many. With clocks over an hour it counts the last ten minutes instead.
 - Before there is anything to show (or signed out), **Show me an example** plays an auction between the computer's teams in the
@@ -897,6 +898,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
+| `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room), and every auction shown held against the server's (`SOAK_STALE=1` plants an old one) | Playwright; the first also Docker |
 

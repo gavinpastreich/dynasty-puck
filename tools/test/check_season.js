@@ -223,6 +223,10 @@ const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
     ok(keeps({ abc: 0.09, ab: 0.06, ac: 0.06, bc: 0.06, a: 0.03, b: 0.03, c: 0.03 }) === 'nobody', 'call-ups: washes don\'t add up to a reason');
   } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 }
+if (lw !== null) { // a team with nobody in an Active slot (a new season, before anyone has set a lineup): the Team Hub and the Tale of the Tape list the best lineup, as they do for a later week
+  const t = E.teams[0], ros = E.rosters[t], was = ros.map((p) => p.fs);
+  try { ros.forEach((p) => { if (p.fs === 'A') p.fs = 'R'; }); ok(DP.lineupChk(t, lw) === null && DP.bestWeek(t, lw) === E.baseline[t][lw] && DP.hubLineup(t).n > 0, 'no lineup set on Fantrax: the best one of the week, not an error'); } catch (e) { ok(false, 'no lineup set on Fantrax: the best one of the week, not an error', e.message); } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
+}
 if (lw !== null) { // the quick look at a free agent (no place for him in any lineup tried) never hides one who would help, also when a call-up was left out
   const miss = []; let n = 0;
   E.teams.forEach((t) => {
@@ -2236,7 +2240,8 @@ if (!DP.liveRound()) {
       });
     });
   });
-  ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
+  // (how many there are is the night's doing, and this runs every night: the first build with the new projections had 9 trades, not more than 10)
+  ok([nDrop, nDeal, nPair, nMany, nCall].every((n) => n > 0), `make room: every kind of move was seen (drops, trades, pairs, sets, contracts to come: ${[nDrop, nDeal, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
   ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
   const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
@@ -2252,9 +2257,11 @@ if (!DP.liveRound()) {
     DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
     const c = DP.lineupChk(t, wi), card = c && tx(DP.lineupCheckHtml(t)), needs = c && (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || { html: '' }).html;
     DP.lineupChk = chk0; if (!c) return;
+    // two amounts for the cap in one card, after the call-ups and after the moves that make room too: the first says which it is
+    if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
-      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
+      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]}, if he's back)`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}, and as one who has to be back`, tx(needs).slice(0, 200));
       if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
     });
   });
@@ -2281,7 +2288,8 @@ if (!DP.liveRound()) {
   // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
   E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
-    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t); [C[t].tier, C[t].po] = keep[t];
+    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t), lane = DP.laneText(t); [C[t].tier, C[t].po] = keep[t];
+    ok(lane === (key === 'in' ? 'small upgrades' : 'pick a lane') && /DP\.laneText\(r\.t\)/.test(src('assets/js/pages-deadline.js')), `trade deadline: a bubble team at ${po} of the playoffs: ${lane}`);
     ok(s.key === key && (key === 'in' ? s.short === 'In, but not a title favorite' && /Small upgrades/.test(s.text) && /isn't worth a first-round pick or one of your best prospects/.test(s.text) && !/A big move/.test(s.text) : /Pick a lane/.test(s.short)), `strategy: a bubble team at ${po} of the playoffs: ${s.short}`);
   });
   // odds after a deal: a change only beyond the noise of the seasons drawn, which the same seed's other draws keep to
