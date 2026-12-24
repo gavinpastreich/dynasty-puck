@@ -510,6 +510,7 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .badge.capb { display: block; width: fit-content; max-width: 100%; padding: 0; background: none; border: 0; white-space: normal; text-align: left; }   /* who a deal puts over the cap, under its pieces */
 @media (min-width: 861px) { #f-t .pc ~ :is(.f-plus, .capb) { margin-left: 32px; } }   /* in line with the name */
 @media (max-width: 600px) { .controls > label.f-who:has(> select) { flex-basis: 100%; } .deal-h > .d-with { flex: 1 1 60%; } }
+.tradecol h3.th-h { display: flex; align-items: center; gap: 6px; } .th-h > .u-right { margin-left: auto; flex: none; }
 .fair-t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .tr-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } .tr-acts > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tr-short .list-plain li > .gi { flex: none; } .tr-short .callout { margin: 8px 0; } .tr-px { margin-left: auto; }

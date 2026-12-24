@@ -59,7 +59,7 @@
   // few words. sides = [{m, gm, l, gl}] (got and gave on each lens); '' when the two agree on who is ahead
   DP.lensNote = function (sides) {
     var split = sides.some(function (s) { var a = s.m - s.gm, b = s.l - s.gl; return a * b < 0 && Math.abs(a) >= 0.5 && Math.abs(b) >= 0.5; });
-    return split ? '<p class="small muted lens-note">The grade and our league\'s own prices don\'t agree here. The grade counts what each piece is worth in the site\'s model today; the other number counts what teams in this league have paid for such pieces in their own trades.</p>' : '';
+    return split ? '<p class="small muted lens-note">The grade and our league\'s own prices don\'t agree here: the grade goes by the site\'s model today, the other by what teams in this league have paid for such pieces.</p>' : '';
   };
   // A team on the edge (in the mix, the playoffs not sure): which way it leans, from numbers the site has already. Buy small when the playoffs
   // are likely (LIKELY) and next season doesn't look clearly better; sell what ends this season when it misses them more often than not; level
@@ -850,7 +850,7 @@
       h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value given), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
       h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label>' + (SE.length > 1 ? '<label>Season <select id="h-season"><option value="">All seasons</option>' + SE.map(function (x) { return '<option' + (x === fs ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' : '') +
         ui.choice('h-sort', 'Order', [['', 'Newest first'], ['big', 'Biggest first']], big ? 'big' : '') + '</div>' +
-        '<p class="small muted">' + (big ? 'Biggest = the most value moved: everything all sides got, at today\'s values. ' : '') + 'The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
+        '<p class="small muted">' + (big ? 'Biggest = the most value moved: everything all sides got, at today\'s values. ' : '') + 'The letter is got minus gave at today\'s values, as a share of the deal\'s size (2 at least): A = 40% or more ahead, B = 15%, C = about even, D = 15% behind, F = 40%.</p><div id="h-list"></div>';
       el.innerHTML = h;
       // how each team deals: picks and cap space it got minus gave, and whom it trades with most (the same count twice: none)
       var how = {}; cards.forEach(function (c) {
@@ -878,22 +878,24 @@
       if (big) list.sort(function (a, b) { return moved(b) - moved(a); });
       var card = function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
-        var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
+        var two = ts.length === 2, grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
         return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + (big ? ' · <span class="nw">value moved <b class="num">' + U.fmt(moved(c), 1) + '</b></span>' : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
             var s = c.sides[t], net = +U.fmt(s.m, 1) - +U.fmt(s.gm, 1);   // (of the two numbers as shown: 2.6 - 21.1 read -18.4)
-            return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(net, 1) + ' in dynasty value today (the site\'s model), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 && grade[t].l !== 'C' ? '<span class="badge good">wins today</span>' : '') + '</h3>' +
+            return '<div class="tradecol"><h3 class="small th-h">' + U.teamBadge(t) + ' <span>' + esc(U.teamName(t)) + ' received</span> ' + (grade[t] ? '<span class="u-right" title="Net ' + U.sgn(net, 1) + ' in dynasty value today (the site\'s model), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span>' : '') + '</h3>' +
               '<div class="small th-net">Got <b>' + U.fmt(s.m, 1) + '</b>, gave <b>' + U.fmt(s.gm, 1) + '</b>: ' + ui.delta(net, 1) + '</div>' + s.items.map(function (x) {
               var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + U.teamName(x.m.from) : '';
               var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + U.teamName(a.p.gm) : 'now a free agent') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
-              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
+              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub([frm, tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
             }).join('') +
               // with three teams nobody's list is what another one gave
               (ts.length > 2 && s.gave.length ? '<div class="u-mts small"><span class="muted">Gave</span> ' + s.gave.map(function (x) { return thing(x.m) + ' <span class="faint">' + U.fmt(c.v(x, DP.E.LENS_MODEL), 1) + '</span>'; }).join(', ') + '</div>' : '') +
-              '<div class="u-mts small muted">At our own trades\' prices: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
-          }).join('') + '</div>' + DP.lensNote(ts.map(function (t) { return c.sides[t]; })) + '<div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
+              (two ? '' : '<div class="u-mts small muted">At our own trades\' prices: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div>') + '</div>';
+          }).join('') + '</div>' +
+          // (between two teams one side's numbers are the other's turned round: once)
+          (two ? '<div class="u-mts small muted">At our own trades\' prices: ' + esc(U.teamName(ts[0])) + ' got <b>' + U.fmt(c.sides[ts[0]].l, 1) + '</b>, gave <b>' + U.fmt(c.sides[ts[0]].gl, 1) + '</b></div>' : '') + DP.lensNote(ts.map(function (t) { return c.sides[t]; })) + '<div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
       // (a link made before the night's build: a trade seen live late in the evening is dated the next day in the log)
@@ -926,7 +928,7 @@
             return k ? { t: t, v0: v0, v1: v1 } : null;
           }).filter(Boolean);
           if (!parts.length) return;
-          box.innerHTML = '<b>Since the trade</b> (players received, valued the night of the trade → tonight): ' + parts.map(function (x) { return U.teamLabel(x.t) + ' ' + U.fmt(x.v0, 1) + ' → ' + U.fmt(x.v1, 1) + ' (' + ui.delta(x.v1 - x.v0, 1) + ')'; }).join(' · ') + ' <a href="#/movers?w=s">What moved</a>';
+          box.innerHTML = '<b>Since the trade</b> (players received, value that night → tonight): ' + parts.map(function (x) { return U.teamLabel(x.t) + ' ' + U.fmt(x.v0, 1) + ' → ' + U.fmt(x.v1, 1) + ' (' + ui.delta(x.v1 - x.v0, 1) + ')'; }).join(' · ') + ' <a href="#/movers?w=s">What moved</a>';
         }); }; since();
       });
     }
