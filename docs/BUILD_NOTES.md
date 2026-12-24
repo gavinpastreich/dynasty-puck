@@ -5438,3 +5438,6 @@ docs/AUCTION_ROOM.md says a leader's place doesn't go that way. `resolve()` now 
 
 An auction in which nobody puts anybody up any more pauses by itself, and the commissioner ends it from there. Every team then read "The auction is running again. The auction is over". The first sentence is only said now when it runs (`alerts()` and `saySt()`
 in pages-auctionroom.js; the alerts of the server had it right). Someone with the view-only link hears the end too. Test: `ear_check.js`, part `room`.
+
+**A false alarm in `auction_monkey_check.js`** (2026-12-24): "another team's max in the stream", seed 9912, was that team's money left, which everybody may see: $106.95M less $12.1M paid and $7.56M led is $87.29M, by chance one of the
+amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5). The check does that sum itself now and leaves such a number out. A list of maxes by player outside a team's own part is noticed by its name too. `--plant=leak` and `--plant=shown` are still found.

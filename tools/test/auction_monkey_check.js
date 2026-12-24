@@ -33,11 +33,14 @@ function first(o) {
   window.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !/^#/.test(a.getAttribute('href'))) e.preventDefault(); }, true);
   window.open = () => null; window.print = () => {}; Element.prototype.requestFullscreen = () => Promise.resolve();
   // everything the server sends, looked through: a private part of another team's, or one of the amounts no one else may know
-  const seen = window.__leak = [], amt = new RegExp('[:\\[,](' + (o.amts.join('|') || 'x') + ')(?=[,}\\]])');
-  const walk = (x, at, my) => { if (!x || typeof x !== 'object') return; Object.keys(x).forEach((k) => { if (/^(maxes|nq|mn|gone|_\w+)$/.test(k) && !(k === 'maxes' && Object.values(x[k]).every((y) => !Object.keys(y).length)) && !(my && /view\.my$/.test(at))) seen.push(['private "' + k + '" in ' + at]); walk(x[k], at + '.' + (Array.isArray(x) ? '#' : k), my); }); };
+  const seen = window.__leak = [], sums = window.__sums = {}, amt = new RegExp('[:\\[,](' + (o.amts.join('|') || 'x') + ')(?=[,}\\]])');
+  const walk = (x, at, my) => { if (!x || typeof x !== 'object') return; Object.keys(x).forEach((k) => { if (/^(maxes|nq|mn|gone|_\w+)$/.test(k) && !(k === 'maxes' && Object.values(x[k]).every((y) => y && typeof y === 'object' && !Object.keys(y).length)) && !(my && /view\.my$/.test(at))) seen.push(['private "' + k + '" in ' + at]); walk(x[k], at + '.' + (Array.isArray(x) ? '#' : k), my); }); };
   const look = (raw, from) => {
-    const m = raw.match(amt); if (m) seen.push(['another team\'s max in ' + from + ': ' + raw.slice(Math.max(0, m.index - 60), m.index + 20), +m[1]]);
-    let d; try { d = JSON.parse(raw); } catch (e) { return; } const my = d && d.view && d.view.my;
+    let d = null, m = raw.match(amt); try { d = JSON.parse(raw); } catch (e) { /* not JSON */ }
+    // (what a team has left is everybody's to see, and hometown prices don't end in 0 or 5: it can be one of these amounts by chance. It counts as that only where the sum is right)
+    if (m && d && d.view && Array.isArray(d.view.teams)) { const min = (d.view.settings || {}).minBid; d.view.teams.forEach((t) => { if (t.money !== t.budget - t.paid - t.lead) return; if (t.maxNow === t.money || t.maxNow === t.money - min * Math.max(0, t.spotsLeft - 1)) t.maxNow = 0; sums[t.money] = 1; t.money = 0; }); raw = JSON.stringify(d); m = raw.match(amt); }
+    if (m) seen.push(['another team\'s max in ' + from + ': ' + raw.slice(Math.max(0, m.index - 60), m.index + 20), +m[1]]);
+    if (!d) return; const my = d.view && d.view.my;
     if (my && my.t !== o.team) seen.push(['the private part of ' + my.t + ' in ' + from]); walk(d, from, !!my);
   };
   const F = window.fetch; if (F) window.fetch = function (u) { return F.apply(this, arguments).then((r) => { if (/\/api\//.test(String(u.url || u))) r.clone().text().then((t) => look(t, String(u.url || u).replace(/^.*\/api\//, ''))).catch(() => {}); return r; }); };
@@ -86,7 +89,7 @@ async function job(u, v) {
 // what is on screen now
 function state(o) {
   const m = document.getElementById('main'), open = document.querySelector('#modal-bg.open'), b = open ? document.getElementById('modal-body') : m, t = ((b || {}).innerText || '').replace(/\s+/g, ' ').trim(), all = document.body.innerText || '', AU = (window.DP && DP.AU) || {}, c = AU.conn;
-  const near = (j) => j ? t.slice(Math.max(0, j.index - 50), j.index + 50) : null, L = new RegExp(o.load), html = document.body.innerHTML, amt = o.amts.length && html.match(new RegExp('\\b(' + o.amts.map((a) => (a / 100).toFixed(2).replace('.', '\\.')).join('|') + ')\\b'));
+  const near = (j) => j ? t.slice(Math.max(0, j.index - 50), j.index + 50) : null, L = new RegExp(o.load), html = document.body.innerHTML, amts = o.amts.filter((a) => !(window.__sums || {})[a]), amt = amts.length && html.match(new RegExp('\\b(' + amts.map((a) => (a / 100).toFixed(2).replace('.', '\\.')).join('|') + ')\\b'));
   const stuck = b && L.test(t) && [...b.querySelectorAll('*')].some((e) => !e.children.length && L.test(e.textContent) && e.getClientRects().length) ? t.match(L)[0] : null;
   return { n: ((m || {}).innerText || '').trim().length, open: !!open, empty: !!open && t.length < 2, ask: !!document.querySelector('dialog.ask[open]'), junk: near(t.match(new RegExp(o.junk))), wrong: /Something went wrong rendering|Server error/.test(all) ? all.match(/.{0,80}(Something went wrong rendering|Server error).{0,80}/)[0] : null,
     dup: [...document.querySelectorAll('[id]')].filter((e) => !e.closest('#modal-bg:not(.open)')).map((e) => e.id).filter((x, i, l) => l.indexOf(x) !== i),   // (a box and the page under it with the same id: a button then works on the wrong one)
