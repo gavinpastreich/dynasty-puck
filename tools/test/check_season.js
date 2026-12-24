@@ -1995,6 +1995,10 @@ if (E.actual() && !E.actual().odd) {
       const g0 = E.weekGames(wk)[0], TM = DP.tapeMeetings(g0[1], g0[2]); ok(TM.next.indexOf(wk) < 0 && TM.real.some((g) => g.n === wk), 'two teams side by side: a week that is over is a result, not the next meeting');
       DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
+      { // the score under the Dashboard's title: the playoff final on its last night, and gone once the season is over
+        const wg = E.weekGames, wn = DP.weekName, no = DP.nowOverride, [x, y] = E.teams, l = E.weeks[E.weeks.length - 1], say = (at) => { DP.nowOverride = at; return DP.scoreLine(x).replace(/<[^>]*>/g, ''); };
+        try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
+      }
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }
