@@ -3573,7 +3573,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
 - **Questions to the user** ("Drop him?", "Bid $5M?") are `ui.ask(message, okLabel, options)` in assets/js/ui.js, never the browser's own
   confirm() or prompt(): those stop the page's clocks, and some phones block them. It gives back a Promise: `true`, the typed text, or
-  `null` for no. `{careful: true}` puts the keyboard on "Cancel". In a browser test, `require('./ask_kit')` answers them.
+  `null` for no. `{careful: true}` puts the keyboard on "Cancel"; `{careful: 'anyway'}`, for a yes that goes against a rule, also takes the orange off it. In a browser test, `require('./ask_kit')` answers them.
 - **Safari and Firefox** open the pages from a small web server that tools/test/other_browser.js starts, not from files: they refuse
   the site's own live data on `file://`. `DP_BROWSER=http` does the same in Chromium.
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.

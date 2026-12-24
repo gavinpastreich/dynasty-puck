@@ -26,6 +26,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(), who = t || 'commissioner'; pg.setDefaultTimeout(12000); pg.asked = []; pg.yes = true;
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(who + ': ' + m.text()); }); pg.on('pageerror', (e) => errs.push(who + ' pageerror: ' + e.message));
     onAsk(pg, (d) => { pg.asked.push(d.message()); if (pg.yes) d.accept(d.defaultValue()); else d.dismiss(); });
+    await pg.addInitScript(() => { window.__or = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeName === 'DIALOG' && n.classList.contains('ask')) setTimeout(() => window.__or.push(!!n.querySelector('[value="ok"].primary')), 0); }))).observe(document, { childList: true, subtree: true }); });
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t || '*commish*'); await pg.fill('#aur-lp', t ? su.passwords[t] : 'commish-pass-1'); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => window.DP && DP.AU && DP.AU.live === 'live'); return pg;
   };
@@ -105,6 +106,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.selectOption(sel('k', 0), '0'); await cm.fill(sel('c', 0), String(big / 100));
   cm.yes = false; await cm.click('#aur-trk'); await cm.waitForTimeout(400); ok(/^Do it anyway\?/.test(cm.asked[0]) && await cm.evaluate(() => DPA.tradesOn(DP.AU.state()).length) === 1, 'the button asks, and Cancel enters nothing: ' + cm.asked[0]);
   cm.yes = true; await cm.click('#aur-trk'); ok(await until(cm, () => DPA.tradesOn(DP.AU.state()).length === 2), 'do it anyway'); ok(await until(cm, () => document.querySelectorAll('#aur-trh [data-trback]').length === 2), 'both are listed');
+  // it goes against a rule: its yes isn't the page's orange button (the ones before were, the plain questions still are)
+  const or1 = await cm.evaluate(() => window.__or.slice(-2)); ok(or1.length === 2 && !or1[0] && !or1[1], '"Do it anyway" isn\'t the orange button: ' + or1.join());
   // a team over its cap: red, and in words, in Teams & cap, on its cap sheet and in the commissioner's list
   await go(a, 'auction-teams?team=' + ta.t, '#aur-tt [data-team="' + ta.t + '"]'); await a.waitForTimeout(200);
   const ov = (pg, f, x) => pg.evaluate(([f1, x1]) => { const e = new Function('t', 'return ' + f1)(x1), r = e && e.querySelector('.bad'); return r ? r.innerText.replace(/\s+/g, ' ') + (getComputedStyle(r).color !== getComputedStyle(document.querySelector('main')).color ? ', in red' : '') : e ? 'plain: ' + e.innerText : 'none'; }, [f, x]);
@@ -120,6 +123,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // each season whose money changes, by name, with what the team then has in it
   const nowL = await left(), want = await cm.evaluate(([w, n]) => w.map((x, i) => x.map((v, k) => v === n[i][k] ? '' : DPA.fmtM(n[i][k]) + ' in ' + DPA.season(DP.AU.state(), k)).filter(Boolean)), [was, nowL]);
   ok(want.every((x) => x.length > 1 && x.every((y) => cm.asked[2].indexOf(y) > 0)), '... in every season it changes: ' + JSON.stringify(want));
+  ok((await cm.evaluate(() => window.__or.slice(-3))).every(Boolean), 'taking back a trade that puts nobody over is a plain question, with the orange button');
   ok(await cm.evaluate(([x, y]) => DPA.holder(DPA.sale(DP.AU.state(), y)) === x, [ta.t, w1.id]) && !await cm.$('#aur-trh [data-trback]') && await cm.$('#aur-cd [data-ap="' + w1.id + '"]') !== null, 'all three back: he\'s with the team that won him, and his sale can be corrected again');
   await go(a, 'auction-room', '.aur-feed'); ok(await until(a, () => document.querySelectorAll('.aur-feed li.k-untrade').length === 3 && [...document.querySelectorAll('.aur-feed li.k-trade')].every((x) => x.classList.contains('undone'))), 'the history has every one struck out, and why it says so: ' + await text(a, '.aur-feed li.k-untrade'));
 

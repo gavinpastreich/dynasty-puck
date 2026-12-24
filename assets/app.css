@@ -1964,6 +1964,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-snl .aur-alk { flex: 1; min-height: 40px; align-items: center; margin: 0; } .aur-snl .aur-alk input { margin-top: 0; } .aur-snl .btn { flex: none; }
 @media (max-width: 860px) { #aur-snd { bottom: auto; top: calc(var(--top-h) + 52px); } .aur-goa { bottom: calc(62px + env(safe-area-inset-bottom)); } }
 @media (min-width: 861px) { body:has(.aur-goa) #aur-snd { margin-bottom: 60px; } }
+body:has(.aur-goa) #toast { margin-bottom: 58px; }   /* a message stands over the last-10-seconds line, not on it ("You won ..." hid it) */
 .aur-lh .aur-pn { flex: 1; min-width: min-content; } .aur-lh .aur-clkw { flex: 0 1 auto; } .aur-pline { display: block; } .aur-pos, .aur-htd { display: inline-block; } .aur-pos { white-space: nowrap; }
 /* his position line starts under his name, whatever the star takes */
 .aur-lh .aur-pn:has(.aur-star) { display: grid; grid-template-columns: auto minmax(min-content, 1fr); align-items: center; } .aur-lh .aur-star { grid-row: 1 / 3; align-self: start; } .aur-lh .aur-star ~ * { grid-column: 2; } .aur-lh .aur-star + .aur-pl1 { max-width: none; }
@@ -1994,6 +1995,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-isbig #aur-since, .aur-isbig #aur-alhint, .aur-isbig #aur-filter, .aur-isbig #aur-done, .aur-isbig .aur-gps { display: none !important; }
 body:has(.aur-isbig[data-sec=bids]) :is(#famtabs, .aur-bar) { display: none; }
 body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]) :is(#toast, #aur-snd) { bottom: auto; top: calc(var(--top-h) + 46px); }
+body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-1l { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; } .aur-1l > .btn { flex: none; }
 .aur-f { display: flex; gap: 4px; flex: 1 1 130px; min-width: 0; }
 .aur-f input { width: 0; flex: 1; min-width: 60px; min-height: 36px; }

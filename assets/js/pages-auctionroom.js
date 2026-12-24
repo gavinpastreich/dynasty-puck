@@ -2827,7 +2827,7 @@
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
       act(a, 'Cap sheet saved', btn).then(function (r) {
         if (r.ok) { shut(btn); return; }
-        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) shut(btn); }); }, { careful: true });
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) shut(btn); }); }, { careful: 'anyway' });
       });
     });
   }
@@ -2855,7 +2855,7 @@
       if (!(a.amt > 0)) { U.toast('Type the winning bid in $M'); return; }
       var go = function () { act(a, 'Sale corrected', b).then(function (r) {
         if (r.ok) { shut(b); return; }
-        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) shut(b); }); }, { careful: true });
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) shut(b); }); }, { careful: 'anyway' });
       }); };
       if (a.amt !== d.bid) sureBid(d.pid, a.amt, 'Enter', go); else go();
     });
@@ -3147,7 +3147,7 @@
     if (fc && fc.checked) a.force = true;
     var saved = function (res) { if (res.ok && document.contains(f)) fillSettings(); };
     act(a, 'Settings saved', btn).then(function (res) {
-      if (!res.ok && /change anyway/.test(res.err || '') && !a.force) sure('Change them anyway? ' + res.err.replace(/: tick "change anyway" to.*$/, '.'), 'Change anyway', function () { a.force = true; act(a, 'Settings saved', btn).then(saved); }, { careful: true });
+      if (!res.ok && /change anyway/.test(res.err || '') && !a.force) sure('Change them anyway? ' + res.err.replace(/: tick "change anyway" to.*$/, '.'), 'Change anyway', function () { a.force = true; act(a, 'Settings saved', btn).then(saved); }, { careful: 'anyway' });
       else saved(res);
     });
   }
@@ -3433,8 +3433,8 @@
         var caps = s.settings.caps;
         s.teams.forEach(function (x) {
           var raw = String(U.qs('[data-sb="' + x.t + '"]', box).value), b = parseM(raw.replace(/^\s*-/, '')), neg = /^\s*-/.test(raw);
-          if (!(b >= 0)) bad = bad || x.name + '\'s budget'; else x.budget = neg ? -b : b;
-          var sp = +U.qs('[data-ss="' + x.t + '"]', box).value; if (!(sp >= -50 && sp <= 99)) bad = bad || x.name + '\'s open spots'; else x.spots = sp;
+          if (!(b >= 0)) bad = bad || U.poss(x.name) + ' budget'; else x.budget = neg ? -b : b;
+          var sp = +U.qs('[data-ss="' + x.t + '"]', box).value; if (!(sp >= -50 && sp <= 99)) bad = bad || U.poss(x.name) + ' open spots'; else x.spots = sp;
           // the budget is the cap space: what's typed over the cap sheet's number is an adjustment to the first season's cap
           if (caps.length && x.cap) x.cap.adj[0] = x.budget - caps[0] + (x.cap.com[0] || 0);
         });
