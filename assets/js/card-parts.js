@@ -60,7 +60,7 @@
   }
   DP.fillCard = function (root) {
     if (!root || !U.qs('[data-cpw]', root)) return;
-    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); });   // (without a connection: nothing in its place)
+    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); DP.noValues = false; });   // (without a connection: nothing in its place, and the next card asks again)
   };
 
   // ------------------------------------------------------------ the last two weeks beside his season, a game
