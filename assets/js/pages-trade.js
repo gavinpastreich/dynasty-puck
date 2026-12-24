@@ -660,14 +660,28 @@
         cands.push({ kind: 'picks', picks: list.map(function (z) { return z.pk; }), t: t, v: pv, mine: loseX + pv, theirs: getX(t) - pv });
       });
     });
+    // a player worth less than him and one of the same team's picks to even it out: the most common trade in this league (one for a player and a
+    // pick: 10 of the first 28), and never on this list until 2026-12-24. Within 15% of his value; of a team's picks the one that suits both best
+    if (vx > 1) {
+      var made = {}; cands.forEach(function (c) { if (c.kind === 'player') made[c.p.id] = c; });
+      E.P.filter(function (p) { var v = p.gm && p.gm !== me && !DP.notes.off(p) ? E.dvWith(p, L) : 0; return v > 0.3 * vx && v < vx; }).map(function (p) { return { p: p, v: E.dvWith(p, L), k: E.picksOf(p.gm).map(function (pk) { return { pk: pk, v: E.pickValue(pk, L) }; }) }; })
+        .map(function (c) { c.k = c.k.filter(function (a) { return a.v > 0.3 && Math.abs(c.v + a.v - vx) <= 0.15 * vx; }); return c; }).filter(function (c) { return c.k.length; })
+        .sort(function (a, b) { return b.v - a.v; }).slice(0, 40).forEach(function (c) {
+          var t = c.p.gm, m = made[c.p.id], mine = m ? m.mine : E.useValue(me, [c.p], [x], L, punt).total, theirs = m ? m.theirs : E.useValue(t, [x], [c.p], L).total, by = null;
+          c.k.forEach(function (a) { var s = mutual(mine + a.v, theirs - a.v); if (!by || s > by.s) by = { s: s, a: a }; });
+          cands.push({ kind: 'player', p: c.p, plus: by.a.pk, t: t, v: c.v + by.a.v, mine: mine + by.a.v, theirs: theirs - by.a.v });
+        });
+      // (he is on the list once: alone or with the pick, whichever suits both teams better)
+      cands = cands.filter(function (c) { return c.kind !== 'player' || !cands.some(function (d) { return d !== c && d.kind === 'player' && d.p === c.p && (mutual(d.mine, d.theirs) - mutual(c.mine, c.theirs) || (d.plus ? -1 : 1)) > 0; }); });
+    }
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future' + (C.phone() ? ' (the Fit column)' : '') + '. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (a player, a player and a pick, or one or two picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future' + (C.phone() ? ' (the Fit column)' : '') + '. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
-        { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
+        { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) + (c.plus ? '<div class="small f-plus">+ ' + esc(E.pickLabel(c.plus)) + ' <span class="faint">~#' + E.pickOverall(c.plus) + '</span></div>' : '') : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
         { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return C.phone() ? U.teamLabel(c.t) + '<br>' + (DP.tierBadge(c.t, 1) + capBadge(c.fit, c.t, false)).replace(/class="badge /g, 'style="white-space:normal;min-width:0" class="badge ') : U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t, 1); } },   // (stacked on a phone, and in two lines, so Open is on the screen; who would be over the cap with it: the Salary column is off it)
         { k: 'v', l: 'Market value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
@@ -675,7 +689,7 @@
         { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
         { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
         { k: 'score', ph: 1, l: C.phone() ? 'Fit' : 'Mutual fit', cls: 'num', title: 'What the deal gives both teams for their own situation', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
-        { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, lens: L.key === 'league' ? 'league' : undefined, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me] : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
+        { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, lens: L.key === 'league' ? 'league' : undefined, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me].concat(c.plus ? ['k:' + E.pickKey(c.plus) + '>' + me] : []) : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
       ]
     });
   }

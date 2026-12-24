@@ -60,6 +60,16 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.some((b) => /^you still \$[\d.]+M over with IR back$/.test(b[0]) && /Without the deal it is /.test(b[1])),
     'Trade away: over today and over once players are back are told apart, and what the team has anyway is called that', B.slice(0, 4));
 
+  // every return on the list (a player, a player with a pick to even it out, one or two picks): both numbers are the Trade Machine's for the deal
+  // its Open button opens, it is about even, and nobody is on it twice
+  const GV = await page.evaluate(() => { const E = DP.E, L = E.LENS_MODEL, col = [...document.querySelectorAll('#f-t th')].map((h) => h.textContent.trim()), at = (n) => col.findIndex((c) => c.indexOf(n) === 0), num = (x) => +x.replace('−', '-').replace(/[^-\d.]/g, ''), bad = [], seen = {}; let mix = 0;
+    [...document.querySelectorAll('#f-t tbody tr')].forEach((r) => { const u = new URLSearchParams(r.querySelector('a.btn').getAttribute('href').split('?')[1]), mv = u.get('a').split('|').map((m) => { const [k, to] = m.split('>'), p = k[0] === 'p' ? E.byId[k.slice(2)] : null, pk = p ? null : E.pickByKey(k.slice(2)); return { asset: p ? { kind: 'player', p } : { kind: 'pick', pk }, from: p ? p.gm : pk.owner, to }; });
+      const me = DP.state.team, th = mv[0].to, U2 = E.tradeUse(mv, L), got = mv.filter((m) => m.to === me), v = got.reduce((s, m) => s + E.assetValue(m.asset, L), 0), vx = E.assetValue(mv[0].asset, L), plus = !!r.querySelector('.f-plus'), who = got.map((m) => (m.asset.p ? m.asset.p.id : 'pick')).filter((x) => x !== 'pick')[0];
+      if (plus) mix++; if (Math.abs(num(r.cells[at('For you')].textContent) - U2[me].total) > 0.051 || Math.abs(num(r.cells[at('For them')].textContent) - U2[th].total) > 0.051) bad.push([r.cells[0].innerText, U2[me].total, U2[th].total]);
+      if (Math.abs(v - vx) > (plus ? 0.15 * vx : Math.max(1.5, 0.3 * Math.abs(vx))) + 1e-6 || plus !== (got.length === 2 && !!who) || got.some((m) => m.from !== th) || (who && seen[who])) bad.push(['uneven, someone else\'s, or twice', r.cells[0].innerText, v, vx]); if (who) seen[who] = 1; });
+    return { n: document.querySelectorAll('#f-t tbody tr').length, mix, bad }; });
+  ok(GV.n > 5 && GV.mix > 0 && !GV.bad.length, 'Trade away: a player with a pick is on the list, and every row is worth what the Trade Machine says of it', GV);
+
   // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
   const R = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');
