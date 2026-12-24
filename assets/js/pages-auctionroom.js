@@ -1717,7 +1717,9 @@
   // his line for the season just played (HQ's own season, or the one before it once HQ has moved on to the auction's)
   function lastLine(pid) {
     var p = DP.E && DP.E.byId[pid]; if (!p) return null;
-    var moved = AU.v && AU.v.settings.firstSeason === DP.E.YEARS[0], x = moved ? p.s25 : p.ytd; return x && x[0] ? x : null;
+    var moved = AU.v && AU.v.settings.firstSeason === DP.E.YEARS[0], x = moved ? p.s25 : p.ytd; if (!x || !x[0]) return null;
+    // (HQ's own line has the league's category there, points by defensemen: a forward's is 0. Here it's everybody's points)
+    if (A.sheetPos(p.pos) !== 'G') { x = x.slice(); x[1] = x[2] + x[3]; } return x;
   }
   AU.lastLine = lastLine; AU.byStat = byStat; AU.STATS = STATS; AU.GSTATS = GSTATS;
   AU.lineSeason = function () { return DP.sy(AU.v && AU.v.settings.firstSeason === DP.E.YEARS[0] ? -1 : 0); };
