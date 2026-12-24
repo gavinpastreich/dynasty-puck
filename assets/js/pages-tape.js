@@ -151,7 +151,7 @@
         rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
       });
       if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.odds(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.odds(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
-      DP.shareCard({ title: 'Tale of the Tape', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('rivals', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
+      DP.shareCard({ title: 'Head to head', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('rivals', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
     });
   };
 })();
