@@ -310,10 +310,10 @@
   DP.valueSpark = function (id, w, h, from) { var o = DP.values && DP.values.p[id]; return o ? spark(o.v, w, h, undefined, undefined, from) : ''; };
 
   DP.pages.movers = {
-    title: 'Market Movers',
+    title: 'What moved',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('movers') + 'Market Movers</h1><p class="sub">Every player\'s dynasty value, night by night: who is rising, who is falling and why, and which teams gained or lost the most. Values are model estimates.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('movers') + '</h1><p class="sub">Every player\'s dynasty value, night by night: who is rising, who is falling and why, and which teams gained or lost the most. Values are model estimates.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history…</p></div>';
       DP.loadValues(function (V) {
         var box = U.qs('.lz', el); if (!box) return;

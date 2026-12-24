@@ -57,7 +57,8 @@
           DP.statTile('Within 10 GP of the line', String(rows.filter(function (x) { return x.g.need > 0 && x.g.need <= 10; }).length), 'career GP') + DP.statTile('ELC cap impact', U.m(rows.filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; }).length * (E.RULES.elcSalary || 1.5)), 'next season, if all ' + rows.filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; }).length + ' graduated or projected are signed') +
           DP.statTile('In the NHL now', String(rows.filter(nhlNow).length), 'NHL games in the last ' + (((DP.league || {}).form || {}).days || 14) + ' days · ' + rows.filter(function (x) { return nhlNow(x) && x.p.fs === 'M'; }).length + ' in a Minors slot') + '</div>';
         // your own players first on a phone, the league's totals under them
-        body.innerHTML = (late ? '' : league) + (mine ? '<h2 class="lab' + (late ? '' : ' u-mt') + '">Your team first <span class="muted">(pick All under Team for everyone)</span></h2>' : '') + '<div id="gt"></div>' + (late ? league : '');
+        body.innerHTML = (own ? DP.callUp.html(own) : '') + (late ? '' : league) + (mine ? '<h2 class="lab' + (late ? '' : ' u-mt') + '">Your team first <span class="muted">(pick All under Team for everyone)</span></h2>' : '') + '<div id="gt"></div>' + (late ? league : '');
+        if (own) DP.callUp.run(U.qs('#callup', body), own);
         ui.table(U.qs('#gt', body), {
           rows: rows, sort: 'wk', desc: false, csv: 'mnr-graduation-tracker.csv', search: function (x) { return x.p.n + ' ' + x.p.gm; }, filters: [teamF,
             { l: 'Status', opts: [['', 'All'], ['proj', 'Projected to graduate'], ['stay', 'Stays MNR'], ['none', 'No NHL projection'], ['done', 'Graduated']], fn: function (x, v) { return v === 'proj' ? x.g.week !== null : v === 'done' ? x.g.status === 'graduated' : v === 'stay' ? x.g.status === 'stays MNR' : x.g.status === 'not projected'; } },

@@ -127,44 +127,44 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Team Hub | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
 | Contracts & Cap | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
 | Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
-| Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | |
+| Weekly Calendar | Thursday to Sunday: which nights my players play | ✓ **Joins** Schedule, as its first button | |
 | Alerts | Once, to switch them on | ✓ **Joins** Settings | Gone from Settings: its card that only led to Alerts |
 | **THIS WEEK** | | | |
 | Live Scoreboard | Game nights | **Stays** | |
-| Weekly Matchup | Before the lock: who to start against this opponent | **Stays** | |
-| Pickup Planner | Weekly: who helps me next week, and who makes room | **Stays**, called Free Agents, "For next week" | |
-| Free Agents | A few times a season: who is worth keeping | **Joins** it, "For good" | |
-| Schedule Tools | Before a pickup, above all goalies | **Stays**, called Schedule. Buttons: My week, NHL games, Goalies, Opponents, The league's season | |
-| Season Grid | Rarely: who plays whom, and how likely each win is | **Joins** Schedule | |
+| Weekly Matchup | Before the lock: who to start against this opponent | ✓ **Stays** | A link to all the meetings of the two teams |
+| Pickup Planner | Weekly: who helps me next week, and who makes room | ✓ **Stays**, called Free Agents, "For next week" | |
+| Free Agents | A few times a season: who is worth keeping | ✓ **Joins** it, "For good" | Once no lineup can be set any more this season, the menu opens this one |
+| Schedule Tools | Before a pickup, above all goalies | ✓ **Stays**, called Schedule. Buttons: My week, NHL games, Goalies, Opponents, The league's season | |
+| Season Grid | Rarely: who plays whom, and how likely each win is | ✓ **Joins** Schedule | |
 | The Weekly | Mondays, for the chat | **Stays** | |
 | **PLAYERS** | | | |
-| Players | Any time | **Stays** | |
-| Player Rater | Who has really produced so far | **Joins** Players | |
-| Compare | A pickup or a trade between two names | **Joins** Players | |
-| Hot & Cold | Weekly: who on my team is off his usual level | **Joins** Buy or Sell, as its first button | Gone: "Do streaks carry on?" (one sentence in the intro). "Everyone" closed on a computer too |
-| Buy Low / Sell High | Before a trade: is it luck? | **Stays**, called Buy or Sell | |
-| Breakout Watch | Before a trade or a pickup, for the young ones | **Joins** Buy or Sell | Gone: the second list (each player's page says it) |
-| Injuries & Depth | Before the lock | **Stays**, called Injuries & Lines | |
-| Lines & Ice Time | Before a pickup: who got a bigger role | **Joins** it | Gone: "Free agents moving up" (Free Agents has "on the rise") |
-| A player's page | Any time | **Stays** | Gone: "Plays like" ("seasons like his" says what happened next) |
+| Players | Any time | ✓ **Stays** | Buttons: All players, Best so far, Compare |
+| Player Rater | Who has really produced so far | ✓ **Joins** Players, as "Best so far" | |
+| Compare | A pickup or a trade between two names | ✓ **Joins** Players | |
+| Hot & Cold | Weekly: who on my team is off his usual level | ✓ **Joins** Buy or Sell, as its first button | Gone: "Do streaks carry on?" (one sentence in the intro). "Everyone" is closed on a computer too |
+| Buy Low / Sell High | Before a trade: is it luck? | ✓ **Stays**, called Buy or Sell | Buttons: Hot & cold, Buy low, sell high, Breakouts |
+| Breakout Watch | Before a trade or a pickup, for the young ones | ✓ **Joins** Buy or Sell | Gone: the second list (each player's page says it) |
+| Injuries & Depth | Before the lock | ✓ **Stays**, called Injuries & Lines | Buttons: Injuries, Line changes, Ice time |
+| Lines & Ice Time | Before a pickup: who got a bigger role | ✓ **Joins** it | Gone: "Free agents moving up" (Free Agents has "on the rise") |
+| A player's page | Any time | ✓ **Stays** | Gone: "Plays like" ("seasons like his" says what happened next) |
 | **TRADES** | | | |
 | Trade Machine | Is this deal fair, for both | **Stays** | |
 | Trade Finder | Who to call | **Stays** | |
-| Trade Value Chart | What is he worth | **Stays**, called Trade Values | |
-| Market Movers | Whose value moved, and why | **Joins** Trade Values | Gone: "Everyone" (Trade Values gets a "30 days" column instead) |
-| Draft Picks | Before a trade with picks in it | **Stays** | The curve is closed on a computer too |
-| Trade History | For talk, and to see what a player like him cost | **Joins** League History, with a link from Trade Machine | |
+| Trade Value Chart | What is he worth | **Done: stays**, called Trade Values. Buttons: Values, What moved, Past trades | |
+| Market Movers | Whose value moved, and why | **Done: joined** Trade Values, "What moved" | Gone: "Everyone" (Trade Values has a "30 days" column instead; what moved can show your team only) |
+| Draft Picks | Before a trade with picks in it | ✓ **Stays** | The curve is closed on a computer too |
+| Trade History | For talk, and to see what a player like him cost | **Done: joined** Trade Values, "Past trades" (not League History: it is used to see what a player like him cost), with a link from Trade Machine | |
 | Trade Deadline | January | **Stays**, in season | |
 | **LEAGUE** | | | |
-| Standings | Weekly | **Stays**. Buttons: Table, This week's race, Playoff odds | |
-| Playoff Race | February and March: who to cheer for | **Joins** Standings | "What if these teams win?" is closed |
-| Playoff Picture | From January | **Joins** Standings | |
-| Power Rankings | Mondays, for the chat | **Stays** | |
-| Contention Windows | Before the deadline and in summer: buy or build | **Joins** Power Rankings, "This year or later" | |
-| Category Insights | Before a trade: what my team lacks | **Stays** | |
-| Record Book | For fun | **Stays**, called League History. Buttons: This season, Records, Rivalries, Report cards, Trades | Its six buttons become two; badges are closed in "This season" |
-| Rivalries | The week you play them | **Joins** League History; Weekly Matchup links to your pair | |
-| GM Report Cards | A few times a season, for fun | **Joins** League History | |
+| Standings | Weekly | **Done: stays**. Buttons: Table, This week's race, Playoff odds | |
+| Playoff Race | February and March: who to cheer for | **Done: joined** Standings | "What if these teams win?" is closed, and worked out only when somebody opens it |
+| Playoff Picture | From January | **Done: joined** Standings | |
+| Power Rankings | Mondays, for the chat | **Done: stays**. Buttons: Ranking, This year or later | |
+| Contention Windows | Before the deadline and in summer: buy or build | **Done: joined** Power Rankings, "This year or later" | |
+| Category Insights | Before a trade: what my team lacks | ✓ **Stays** | One row of buttons, and what the numbers go by is a list |
+| Record Book | For fun | **Done: stays**, called League History. Buttons: This season, Records, Rivalries, Report cards | Its six buttons became two; the kind of record is a list; badges are closed in "This season" |
+| Rivalries | The week you play them | **Done: joined** League History; Weekly Matchup links to your pair | Who has whose number is a closed card above the two teams (it was a second button) |
+| GM Report Cards | A few times a season, for fun | **Done: joined** League History, "Report cards" | |
 | **PROSPECTS** | | | |
 | Prospect Radar | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
 | Prospects & MNR | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
@@ -196,10 +196,10 @@ button opens the right one. Giving a page its own place in the menu again is a s
 
 | When | What is missing | What would be there |
 |---|---|---|
-| A cap crunch | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
-| A prospect is close to 84 games | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
-| All year | Each date was on a page of its own, and no page had the whole year | ✓ **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "no date set yet" until the commissioner puts them into the settings file (`dates`): one with "auction", "calls" or "draft" in its name takes that place |
-| The rookie draft | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
+| A cap crunch (**built**) | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
+| A prospect is close to 84 games (**built**) | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
+| All year (**built**) | Each date was on a page of its own, and no page had the whole year | **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "no date set yet" until the commissioner puts them into the settings file (`dates`): one with "auction", "calls" or "draft" in its name takes that place |
+| The rookie draft (**built**) | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
 
 ## Only in season
 
