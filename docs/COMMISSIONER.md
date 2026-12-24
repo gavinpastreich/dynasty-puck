@@ -272,7 +272,7 @@ steps already run on Node 24.
 - In the offseason the live scoreboard can be switched off: **Actions** → **Wake the live scoreboard** → **⋯** → **Disable workflow**, then the same for **Live scoreboard**. Switch both on again in September.
 - The preview, https://gavinpastreich.github.io/dynasty-puck/staging/, is the branch `claude/happy-lamport-cxojhx` with the live site's data. It has a purple banner, saves its own settings and is
   rebuilt with every deploy. Going live and back: [`GO_LIVE.md`](GO_LIVE.md).
-- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
+- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospects → News → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
 ## The numbers in a Google Sheet

@@ -280,6 +280,9 @@
   };
   ui.needTeam = function (el, what) { el.innerHTML = ui.teamAsk(what); };
 
+  // short facts in a row, each kept in one piece, with the dot in front of the next one (at the end of a line it looked like a slip)
+  ui.facts = function (L) { return L.map(function (x, i) { return '<span' + (x.replace(/<[^>]*>/g, '').length < 34 ? ' class="nw"' : '') + '>' + (i ? '· ' : '') + x + '</span>'; }).join(' '); };
+
   // ---------------------------------------------------------------- tooltip (delegated, for any [data-tip])
   var tipEl;
   function tipShow(e, html) {

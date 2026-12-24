@@ -76,7 +76,7 @@
     { k: /^draftday_\d{4}$/, g: 'mine', d: {}, say: function (v, k) { return 'the ' + k.slice(-4) + ' draft day board, ' + many((v.o || []).filter(function (x) { return x.p; }).length, 'pick', 'picks'); }, ok: function (v) { var b = DP.draftDay && DP.draftDay.clean(v); if (b) delete b.u; return b && b.o ? b : undefined; } },
     { k: /^dealkeep:/, g: 'mine', d: [], say: function (v, k) { return many(v.length, 'player or pick', 'players or picks') + ' you won\'t offer' + whose(k); }, ok: function (v, k) { return ofTeam(k) ? list(word, 80)(v) : undefined; } },
     { k: 'tradeWith', g: 'mine', d: '', say: function (v) { return 'the team you last built a trade with (' + U.teamName(v) + ')'; }, ok: function (v) { return team(v) ? v : undefined; } },
-    { k: 'radarShow', g: 'how', d: '', say: function () { return 'whose prospects the Radar shows'; }, ok: function (v) { return DP.radarShowOk && DP.radarShowOk(v) ? v : undefined; } },
+    { k: 'radarShow', g: 'how', d: '', say: function () { return 'whose prospects Stock watch and News show'; }, ok: function (v) { return DP.radarShowOk && DP.radarShowOk(v) ? v : undefined; } },
     { k: /^finder_(give|get)$/, g: 'mine', d: '', say: function () { return 'the last player in the Trade Finder'; }, ok: function (v) { return word(v) ? v : undefined; } }
   ];
   var spec = function (k) { return DP.SETUP.filter(function (x) { return typeof x.k === 'string' ? x.k === k : x.k.test(k); })[0] || null; };

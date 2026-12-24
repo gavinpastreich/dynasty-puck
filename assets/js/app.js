@@ -42,7 +42,7 @@
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', [['values', 'Values'], ['movers', 'What moved'], ['history', 'Past trades']], 'Trade Values'], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', [['standings', 'Table'], ['race', 'This week\'s race'], ['playoffs', 'Playoff odds']]], ['Power', [['power', 'Ranking'], ['windows', 'This year or later']], 'Power Rankings'], ['Categories', ['cats']],
       ['History', [['records?view=review', 'This season'], ['records', 'Records'], ['rivals', 'Rivalries'], ['grades', 'Report cards']], 'League History']]],
-    ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
+    ['prospects', '🌱', 'Prospects', [['Prospects', [['radar', 'Stock watch'], ['radar?tab=rank', 'Rankings'], ['prospects', 'Graduation'], ['prospects?tab=pipes', 'Teams'], ['radar?tab=news', 'News'], ['radar?tab=watch', 'Watchlist']]], ['Draft', ['draft']], ['Mock Draft', ['mock']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings & Alerts', [['settings', 'Settings'], ['alerts', 'Alerts']]],
       ['Rules & Methods', [['rules', 'League rules'], ['rules?view=methods', 'How the numbers are made'], ['data', 'Data & updates'], ['scorecard', 'How good are the odds?'], ['aging', 'Aging curves']]], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
@@ -82,6 +82,7 @@
   // parts of a page that went to another page, by the page's own address: gives the new place, or null when the rest stays
   DP.MOVED_PART = {
     rules: function (q) { return q.view === 'sources' ? ['data', { at: 'data-sources' }] : null; },
+    prospects: function (q) { return q.tab === 'rank' ? ['radar', { tab: 'rank', scope: q.team }] : null; },
     records: function (q) { return q.view === 'badges' ? ['records', { view: 'review', at: 'rb-badges' }] : null; },
     cap: function (q) { return q.view === 'summer' ? ['offseason', { tab: 'dec', team: q.team }] : null; },
     schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
@@ -255,7 +256,7 @@
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
-  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start', settings: 'Settings' };
+  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Prospects', prospects: 'Graduation', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start', settings: 'Settings' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four places in the bottom bar can be chosen (Settings, My Page): DP.tabList in stars.js; the menu is always the last button
   // the page the site opens on (Settings, My Page), or a starred view of one, as a star (stars.js); DP.startPage: just its page

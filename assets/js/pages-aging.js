@@ -102,6 +102,30 @@
   var svCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 905; return '<span class="' + (d >= 2 ? 'good' : d <= -2 ? 'bad' : 'muted') + '">' + U.chg(d, 1) + '</span>'; };
   var pctCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 100; return '<span class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : 'muted') + '">' + U.chg(d, 0) + '%</span>'; };
 
+  // a team's players of 27 and older, from this age to the next: here for your own team, and in a closed card of the Team Hub
+  var VETSAY = 'The average change from this age to the next for a player of his position, per game (ten NHL seasons), next to the change the dynasty values assume (Model). A typical player, not a projection for him.';
+  DP.agingVets = function (t, CV, CP, G) {
+    var VK = G ? ['sv', 'w'] : ['g', 'a', 'sog', 'hit', 'blk', 'pim', 'toi'], vets = (DP.E.rosters[t] || []).filter(function (p) { return !!p.G === G && p.age >= 27; }).map(function (p) { return { p: p, nx: DP.agingNext(p, CV) }; }).filter(function (x) { return x.nx; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
+    return !vets.length ? '' : '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Player</th><th class="num">Age</th>' + VK.map(function (k) { return '<th class="num">' + (k === 'sv' ? 'Saves per 1,000 shots' : esc(LAB[k])) + '</th>'; }).join('') + '<th class="num">Model</th><th class="num" title="Of his eight historical comps (similar seasons at his age, on his page): how many fell 20%+ in points per game (goalies: .005+ in save % against the league) or played under 20 games the next season">Comps fell</th></tr></thead><tbody>' +
+      vets.map(function (x) { var sl = x.p.G ? 'G' : x.p.pos === 'D' ? 'D' : 'F', m = DP.E.ageRatio(sl, x.nx.age, x.nx.age + 1); return '<tr><td>' + ui.pcell(x.p, { pos: 1 }) + '</td><td class="num">' + x.nx.age + '</td>' + VK.map(function (k) { return '<td class="num">' + (k === 'sv' ? svCell(x.nx.sv) : pctCell(x.nx[k])) + '</td>'; }).join('') + '<td class="num">' + pctCell(m) + '</td><td class="num">' + compsFell(CP, x.p) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  };
+  // the Team Hub's card (#/team/<team>?at=tj-age): closed, and its data only fetched when it's opened
+  DP.agingCard = function (t) {
+    var n = DP.E.rosters[t].filter(function (p) { return p.age >= 27; }).length;
+    return !n ? '' : '<details class="card fold span2" id="tj-age"><summary><h2>What does age do to ' + (t === DP.state.team ? 'your' : 'its') + ' veterans? <span class="faint small">' + n + ' players of 27 or older</span></h2></summary><div id="t-vets"></div></details>';
+  };
+  DP.agingFill = function (t, box) {
+    var d = box && box.closest('details'); if (!d) return;
+    var fill = function () {
+      if (!d.open || box.innerHTML) return; box.innerHTML = '<p class="muted small">Loading ten seasons of NHL data…</p>';
+      DP.loadAging(function (A) { (DP.loadComps || function (cb) { cb(null); })(function (CP) {
+        var CV = DP.agingCurves(A), h = CV ? DP.agingVets(t, CV, CP, false) + DP.agingVets(t, CV, CP, true).replace('<div class="tbl-wrap">', '<h3>Goalies</h3><div class="tbl-wrap">') : '';
+        box.innerHTML = h ? '<p class="small muted">' + VETSAY + '</p>' + h + '<p class="small u-mb0"><a href="#/aging">Aging curves, category by category →</a></p>' : '<p class="small muted">' + (CV ? 'Nobody here is of an age the curves cover.' : 'The aging data arrives with the next nightly update.') + '</p>';
+      }); });
+    };
+    d.addEventListener('toggle', fill); fill();
+  };
+
   DP.pages.aging = {
     title: 'Aging Curves',
     render: function (el, hsh) {
@@ -139,14 +163,8 @@
           '<tr><td class="nw faint">Season pairs</td><td></td>' + ages.map(function (a) { return '<td class="num faint">' + (o.n[a] || '') + '</td>'; }).join('') + '</tr></tbody></table></div></div>';
         if (DP.ageDriftCard && !G) hh += DP.ageDriftCard(CV, me);
         // veterans next season
-        if (me && DP.E.rosters[me]) {
-          var vets = DP.E.rosters[me].filter(function (p) { return !!p.G === G && p.age >= 27; }).map(function (p) { return { p: p, nx: DP.agingNext(p, CV) }; }).filter(function (x) { return x.nx; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
-          if (vets.length) {
-            var VK = G ? ['sv', 'w'] : ['g', 'a', 'sog', 'hit', 'blk', 'pim', 'toi'];
-            hh += '<div class="u-mt card flush"><h2 class="u-pad u-padt">' + esc(U.teamName(me)) + ': your veterans next season</h2><div class="u-pad hint">The average change from this age to the next for a player of his position, per game (data above), next to the change the dynasty values assume. A typical player, not a projection for him.</div><div class="tbl-wrap"><table class="t small"><thead><tr><th>Player</th><th class="num">Age</th>' + VK.map(function (k) { return '<th class="num">' + (k === 'sv' ? 'Saves per 1,000 shots' : esc(LAB[k])) + '</th>'; }).join('') + '<th class="num">Model</th><th class="num" title="Of his eight historical comps (similar seasons at his age, on his page): how many fell 20%+ in points per game (goalies: .005+ in save % against the league) or played under 20 games the next season">Comps fell</th></tr></thead><tbody>' +
-              vets.map(function (x) { var sl = x.p.G ? 'G' : x.p.pos === 'D' ? 'D' : 'F', m = DP.E.ageRatio(sl, x.nx.age, x.nx.age + 1); return '<tr><td>' + ui.pcell(x.p, { pos: 1 }) + '</td><td class="num">' + x.nx.age + '</td>' + VK.map(function (k) { return '<td class="num">' + (k === 'sv' ? svCell(x.nx.sv) : pctCell(x.nx[k])) + '</td>'; }).join('') + '<td class="num">' + pctCell(m) + '</td><td class="num">' + compsFell(CP, x.p) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-          }
-        }
+        var vt = me && DP.agingVets(me, CV, CP, G);
+        if (vt) hh += '<div class="u-mt card flush"><h2 class="u-pad u-padt">' + esc(U.teamName(me)) + ': your veterans next season</h2><div class="u-pad hint">' + VETSAY + '</div>' + vt + '</div>';
         hh += '<details class="fine"><summary>How the curves are made</summary><p>' + A.players + ' skaters' + (A.goalies ? ' and ' + A.goalies + ' goalies' : '') + ', seasons ' + esc(U.season(A.seasons[0])) + ' to ' + esc(U.season(A.seasons[A.seasons.length - 1])) + '. For every player with two straight seasons of ' + A.minGP + '+ games, his per-game rate in each category, relative to the league\'s that season (so league-wide changes don\'t look like aging), second season over first, weighted by the two seasons\' games; averaged by position and age on Dec 31; smoothed over neighbouring ages and chained into a curve (peak = 100; ages need ' + MIN_N + '+ pairs). Players who drop out of the NHL never give a second season, so the decline is if anything understated' + (A.dropouts ? '; tick “Count players who leave the NHL” to add the ' + A.dropouts.toLocaleString() + ' cases where a player with 20+ games had fewer (or none) the next season, counted as falling to replacement level (the average rate of the bottom quarter by ice time at his position the next season, or his own rate in a category where that is lower)' + (SV ? ' (on now)' : '') : '') + '. STP for defensemen is a small sample. Corsi is left out (it can be negative). Goalies: save % and wins per game relative to the league\'s goalies (20+ games) that season; because a goalie keeps his job after a good year and then falls back, his first season is shrunk toward the league first (save % by shots faced, half signal at 3,000; wins by games, half at 40). Fewer goalies, so their curves are noisier. The dashed line is the age curve the dynasty values use (Rules &amp; Methods).</p></details>';
         box.innerHTML = hh;
       }); });

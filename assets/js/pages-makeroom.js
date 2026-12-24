@@ -136,14 +136,14 @@
   function does(x) { return x.how === 'call' ? (/^ELC$/.test(x.call) ? 'Don\'t sign his ELC' : 'Don\'t re-sign') : DOES[x.how]; }
   function wins(v) { return v < 0.05 ? 'lineup unchanged' : U.fmt(v, 1) + ' category wins lost this season'; }
   function costs(x) {
-    var o = [], b = function (h, bad) { o.push('<span class="nw' + (bad ? ' bad' : '') + '">' + h + '</span>'); };
+    var o = [], b = function (h, bad) { o.push(bad ? '<span class="bad">' + h + '</span>' : h); };
     if (x.how === 'IR') return 'nothing lost' + (x.back === null || x.back === undefined ? '' : ', until he is back (about week ' + DP.E.weeks[x.back].n + ')');
-    if (x.how === 'minors') return 'if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games) · ' + (x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down'));
-    if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return o.concat(['no dead cap']).join(' · '); }
+    if (x.how === 'minors') return ui.facts(['if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games)', x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down')]);
+    if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return ui.facts(o.concat(['no dead cap'])); }
     b(x.v < 0.05 ? 'no dynasty value lost' : U.fmt(x.v, 1) + ' dynasty value lost', x.v >= 1);
     if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5);
     if (x.how === 'drop') b(M.deadWords(x.dead));
-    return o.join(' · ');
+    return ui.facts(o);
   }
   function line(x, own) {
     var d = x.d, h = '<div class="mr-x"><b>' + does(x) + '</b> <span class="mr-f">frees ' + U.m(x.free) + '</span><div class="small">';
@@ -161,7 +161,7 @@
     if (isNaN(n)) n = s.have < -EPS ? 0 : chips[0]; n = Math.max(0, Math.min(200, n));
     if (s.have < -EPS) chips = [0].concat(chips.slice(0, 3));
     return { s: s, need: n, html: '<div class="card" id="cap-room" data-tv="room"><h2>Make room</h2><div class="hint">How much cap space ' + (own ? 'do you' : 'does this team') + ' want, and in which season? The cheapest ways to get there come first.</div>' +
-      '<div class="controls"><label>Team ' + ui.teamSelect('mr-team', t) + '</label><label>Season <select id="mr-for">' + S.map(function (x) { return '<option value="' + x.k + '"' + (x === s ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></label><label>Space $M <input type="number" id="mr-need" inputmode="decimal" min="0" max="200" step="0.5" value="' + n + '"></label></div>' +
+      '<div class="controls"><label>Team ' + ui.teamSelect('mr-team', t) + '</label><label class="mr-sp">Space $M <input type="number" id="mr-need" inputmode="decimal" min="0" max="200" step="0.5" value="' + n + '"></label><label class="mr-se">Season <select id="mr-for">' + S.map(function (x) { return '<option value="' + x.k + '"' + (x === s ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="nb-r" role="group" aria-label="Amounts to tap">' + chips.map(function (v) { return '<button type="button" class="chip' + (v === n ? ' on' : '') + '" data-mr="' + v + '" aria-pressed="' + (v === n) + '">' + (v ? '$' + v + 'M' : 'Back under the cap') + '</button>'; }).join('') + '</div><div id="mr-out"></div></div>' };
   };
 
