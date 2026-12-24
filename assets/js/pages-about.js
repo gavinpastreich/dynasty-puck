@@ -405,7 +405,7 @@
   function sheetCard(me) {
     return '<details class="u-mb card fold" id="sheets"><summary><h2>In your own Google Sheet</h2></summary><div id="sheets-off"></div><p>Copy a formula, paste it into an empty cell, and press "Allow access" the first time. The numbers stay current by themselves: ' +
       'the site writes them again with every nightly update, and Google looks for new ones every hour while the sheet is open.</p>' +
-      (me ? '<div class="controls"><div class="seg" role="group" aria-label="Whose rows"><button type="button" class="on" aria-pressed="true" data-sh="">Whole league</button><button type="button" aria-pressed="false" data-sh="1">Only ' + esc(U.teamName(me)) + '</button></div></div>' : '') +
+      (me ? '<div class="controls"><div class="seg" role="group" aria-label="Whose rows"><button type="button" class="on" aria-pressed="true" data-sh="">Whole league</button><button type="button" aria-pressed="false" data-sh="1">Only my team</button></div></div>' : '') +
       '<ul class="list-plain sheet-l">' + DP.SHEETS.map(function (x, i) { return '<li><span><b>' + esc(x[1]) + '</b> <span class="muted small">' + esc(x[2]) + '</span></span><button type="button" class="btn sm" data-shc="' + i + '" aria-label="Copy the formula: ' + esc(x[1]) + '">' + ui.icon('copy') + 'Copy</button></li>'; }).join('') + '</ul>' +
       '<p class="small muted">In Excel: Data → From Web, with the address inside the formula. Leave the cells to the right and below empty: the table fills them. Your own notes go on another tab, because rows move when rosters change.</p></details>';
   }

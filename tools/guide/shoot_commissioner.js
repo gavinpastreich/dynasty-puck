@@ -19,16 +19,17 @@ async function walk(browser, wide) {
   const box = () => pg.locator('dialog[open], #modal-bg:visible').last();
   // a button or a link by the name on it, as somebody reading would look for it
   const tap = async (name, where) => { const re = name instanceof RegExp ? name : new RegExp('^\\W*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\W*$'); await (where || pg).locator('button:visible, a:visible, [role=button]:visible').filter({ hasText: re }).last().click(); await wait(500); };
-  const page = async (name) => { if (wide) await pg.locator('nav a:visible, aside a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); else { await tap('More', pg.locator('.aur-dock, nav, body').last()); await tap(name); } await wait(900); };   // (phone: More, then its name; laptop: the menu on the left)
+  const bar = async (name) => { await pg.locator('a[href^="#/auction-room?s="]:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*\\d*\\W*$') }).last().click(); await wait(600); };   // (the phone's row at the bottom; its names carry a number)
+  const page = async (name) => { if (wide) await pg.locator('nav a:visible, aside a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); else { const L = await pg.locator('button:visible, a:visible').filter({ hasText: /^\W*More\W*$/ }).all(), y = await Promise.all(L.map(async (e) => (await e.boundingBox() || { y: -1 }).y)); await L[y.indexOf(Math.max(...y))].click(); await wait(700); await pg.locator('nav a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); } await wait(900); };   // (phone: More, then its name; laptop: the menu on the left)
   const st = (fn, a) => pg.evaluate(fn, a), until = (fn, a, ms) => pg.waitForFunction(fn, a, { timeout: ms || 15000 });
   const shot = async (sel, name, h, y0, pad) => {
     if (wide) return;
     const el = typeof sel === 'string' ? pg.locator(sel).first() : sel, g = pad || 0;
     const modal = await el.evaluate((e) => { const m = !!e.closest('dialog, #modal-bg'); document.querySelectorAll('body *').forEach((x) => { const p = getComputedStyle(x).position; if (p === 'sticky') x.style.position = 'static'; else if (p === 'fixed' && !(m && (x.contains(e) || e.contains(x)))) { x.dataset.v = 1; x.style.visibility = 'hidden'; } }); if (document.activeElement) document.activeElement.blur(); return m; });
-    if (!modal) await el.scrollIntoViewIfNeeded(); await wait(250);
-    const b = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; });
-    const c = { x: Math.max(0, b.x - g), y: Math.max(0, b.y + (y0 || 0) - g), width: Math.min(b.w + 2 * g, 390 - Math.max(0, b.x - g)), height: Math.min(b.h - (y0 || 0), h || 1e5) + 2 * g };
-    await pg.screenshot({ path: path.join(OUT, name + '.png'), clip: c, fullPage: !modal });
+    if (!modal) await el.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 60)); await wait(300);
+    const b = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), y = Math.max(0, b.y + (y0 || 0) - g), x = Math.max(0, b.x - g);
+    const c = { x, y, width: Math.min(b.w + 2 * g, 390 - x), height: Math.min(Math.min(b.h - (y0 || 0), h || 1e5) + 2 * g, 844 - y) };
+    await pg.screenshot({ path: path.join(OUT, name + '.png'), clip: c });
     await pg.evaluate(() => document.querySelectorAll('[data-v]').forEach((e) => { e.style.visibility = ''; delete e.dataset.v; }));
     console.log('       shot', name, Math.round(c.width) + 'x' + Math.round(c.height));
   };
@@ -42,11 +43,13 @@ async function walk(browser, wide) {
     await shot('#aur-pr0', 'start');
     await tap('Start a practice auction'); await until(() => DP.AU.v && DP.AU.v.status === 'live' && /auction-room/.test(location.hash)); step('the practice auction is open');
     // (the rules as the real room sets them up from HQ, and the practice room's own clocks)
-    if (!wide) fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(await st(() => Object.assign({ practice: [DP.AU.v.settings.openSecs, DP.AU.v.settings.extSecs] }, DP.AU.hqSetup({ noPool: 1 }).settings))));
+    if (!wide) fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(await st(() => Object.assign({ practice: [DP.AU.v.settings.openSecs, DP.AU.v.settings.extSecs] }, DP.AU.hqSetup({ noPool: 1 }).settings, {
+      // question 21: the players it is about, and the one the text takes as its example
+      rfa21: ((L) => { const x = L.find((c) => /Edvinsson/.test(c.n)) || L[0]; return { n: x.n, salary: x.sal / 100, opts: x.opts, names: L.map((c) => c.n) }; })(DP.AU.hqSetup().calls.filter((c) => c.kind === 'rfa')) }))));
     // ---- 2  one of your own free agents, with a max
     const me = await st(() => DP.AU.me().t), P = await st((t) => { const L = Object.values(DP.AU.pool).filter((p) => p.htd === t).sort((a, b) => b.v - a.v), g = L.filter((p) => p.v >= 150 && p.v <= 280)[0] || L[0]; return { id: g.id, n: g.n, v: g.v }; }, me);
     const find = P.n.split(' ').pop(), max = (Math.ceil(P.v / 50) * 0.5 + 1).toFixed(1);
-    if (!wide) await tap('Nominate', pg.locator('a:visible').filter({ hasText: 'My team' }).last().locator('xpath=..'));
+    if (!wide) await bar('Nominate');
     await pg.locator('input:visible[placeholder="Name, team or position"]').fill(find); await wait(500);
     const row = pg.locator('#aur-nom').locator('li, div').filter({ hasText: P.n }).filter({ has: pg.locator('button') }).last();
     need(/Hometown discount: you'd pay 10% less/.test(await row.innerText()), 'the green line by your own player: ' + (await row.innerText()));
@@ -55,41 +58,50 @@ async function walk(browser, wide) {
     await shot(pg.locator('#modal-bg > *').last(), 'nominate'); await clearSticky();
     await tap('Put him up'); await until((id) => DP.AU.v.lots.some((l) => l.pid === id), P.id); step(P.n + ' is up, max $' + max + 'M (HQ estimate $' + P.v / 100 + 'M)');
     // ---- 3  the max answers by itself
-    if (!wide) await tap(/^\s*Players/, pg.locator('a:visible').filter({ hasText: 'My team' }).last().locator('xpath=..'));
+    if (!wide) await bar('Players');
     await until((id) => { const l = DP.AU.v.lots.find((x) => x.pid === id); return l && l.n >= 3; }, P.id, 90000);
     const card = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); need(/You lead/.test(await card.innerText()) && /Your max: \$/.test(await card.innerText()), 'you lead, and the card shows your max'); step('outbid and answered: ' + (await card.innerText()).replace(/\s+/g, ' ').slice(0, 120));
-    await shot(card, 'lead', 0, 0, 0); await clearSticky();
     // ---- 4  more than the cap allows
     const other = pg.locator('.aur-lot:visible').filter({ hasNotText: P.n }).first();
     if (wide) { await other.locator('input[placeholder="bid $M"]').fill('60'); await wait(400); need(/The most you can bid on him is \$/.test(await other.innerText()), 'the refusal under the box'); await other.locator('input[placeholder="bid $M"]').fill(''); }
     else {
       await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
-      await shot(pg.locator('#modal-bg > *').last(), 'refused'); await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
+      await shot(pg.locator('#modal-bg > *').last(), 'refused', 316); await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
     }
     step('a $60M bid refused');
-    if (!wide) { await st(() => scrollTo(0, 0)); await wait(200); const y = await pg.locator('#aur-bar').boundingBox(); await pg.screenshot({ path: path.join(OUT, 'room.png'), clip: { x: 0, y: y.y, width: 390, height: 844 - y.y } }); console.log('       shot room 390x' + Math.round(844 - y.y)); }
+    if (!wide) {   // (the room as it stands: the money line, the players; the one-time notes above them are left out)
+      await st(() => { document.activeElement.blur(); scrollTo(0, 0); [...document.querySelectorAll('main .card, main details, main div')].filter((e) => /^\s*(Hear it when you|Things to try)/.test(e.innerText || '') && e.offsetHeight && e.offsetHeight < 200).forEach((e) => { e.style.display = 'none'; }); }); await wait(400);
+      const y = (await pg.locator('main').getByText('Can bid up to').locator('visible=true').first().boundingBox()).y - 9; await pg.screenshot({ path: path.join(OUT, 'room.png'), clip: { x: 0, y: y, width: 390, height: 844 - y } }); console.log('       shot room 390x' + Math.round(844 - y));
+    }
     // ---- 5  the commissioner: pause
     await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
-    await shot(pg.locator('#aur-cs').locator('xpath=ancestor::div[contains(@class,"card")][1]'), 'pause', 250); await clearSticky();
+    if (!wide) {   // (the bar that stays at the top, the row of buttons and the first card, as they stand)
+      need(await pg.locator('.aur-cjump button', { hasText: 'Players up' }).isVisible(), 'the row of buttons on a phone'); await wait(5000);
+      const a = await pg.locator('.aur-cjump').boundingBox(), b = await pg.locator('#aur-cs').boundingBox(), y = a.y - 58; await pg.screenshot({ path: path.join(OUT, 'pause.png'), clip: { x: 0, y: y, width: 390, height: b.y + 98 - y } }); console.log('       shot pause');
+      await pg.locator('#aur-ct').scrollIntoViewIfNeeded(); await wait(300); need(await pg.locator('button:visible', { hasText: 'Resume' }).evaluateAll((L) => L.some((e) => { const q = e.getBoundingClientRect(); return q.top >= 0 && q.bottom < 200; })), 'Pause and Resume stay at the top of the screen on a phone'); await st(() => scrollTo(0, 0)); await wait(300);
+    }
     // ---- 6  the clocks
     await tap('Change the clocks'); await box().locator('input').first().fill('5'); await tap('Save the clocks'); await until(() => DP.AU.v.settings.openSecs === 300); step('clocks changed to 5 minutes');
     // ---- 7  take back a bid
-    const was = await st((id) => DP.AU.v.lots.find((l) => l.pid === id).bid, P.id), mine = pg.locator('#aur-cl li').filter({ hasText: P.n }).first();
+    const part = async (name) => { if (!wide) { await st(() => scrollTo(0, 0)); await wait(200); await pg.locator('.aur-cjump button').filter({ hasText: new RegExp('^' + name + '$') }).click(); await wait(900); need(await pg.locator('h2:visible').filter({ hasText: name }).first().evaluate((e) => { const q = e.getBoundingClientRect(); return q.top >= 0 && q.top < 420; }), 'the button ' + name + ' goes there'); } };
+    if (wide) need(await pg.locator('h2:visible').filter({ hasText: /^Players up/ }).isVisible(), 'Players up on a laptop'); await part('Players up'); const was = await st((id) => DP.AU.v.lots.find((l) => l.pid === id).bid, P.id), mine = pg.locator('#aur-cl li').filter({ hasText: P.n }).first();
     await shot(mine, 'undo', 0, 0, 8); await clearSticky();
     await tap('Undo last bid', mine); await tap('Undo it', box()); await until((a) => DP.AU.v.lots.find((l) => l.pid === a[0]).bid < a[1], [P.id, was]); step('a bid taken back');
     // ---- 8  a sale by hand, then corrected
-    const S = await st((t) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && x.v >= 200).sort((a, b) => a.v - b.v)[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, htd: v.teams.find((x) => x.t === p.htd).name, to: T[0].name }; }, me), f = pg.locator('#aur-assign');
+    await part('Enter a sale'); const S = await st((t) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && x.v >= 200).sort((a, b) => a.v - b.v)[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, htd: v.teams.find((x) => x.t === p.htd).name, to: T[0].name }; }, me), f = pg.locator('#aur-assign');
     await pg.getByPlaceholder('Find a player in the pool').fill(S.n.split(' ').pop()); await wait(600); const opt = await f.locator('select[name=pid] option').evaluateAll((L, n) => L.filter((o) => o.text.indexOf(n) === 0).map((o) => o.value)[0], S.n); await f.locator('select[name=pid]').selectOption(opt);
-    await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0'); await shot(f.locator('xpath=ancestor::div[contains(@class,"card")][1]'), 'sale'); await clearSticky();
+    await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0');
     await tap('Enter the sale'); await until(() => DP.AU.v.done.length > 0); step(S.n + ' sold to ' + S.to + ' by hand');
-    const sold = pg.locator('#aur-cd li').filter({ hasText: S.n }).first(); await tap('Correct the sale', sold); await box().locator('select').first().selectOption({ label: S.htd }); await tap('Save', box()); await until((n) => /\$/.test(document.querySelector('#aur-cd').innerText) && document.querySelector('#aur-cd').innerText.indexOf(n) >= 0, S.htd); step('corrected: he went to ' + S.htd);
+    await part('Sales'); const sold = pg.locator('#aur-cd li').filter({ hasText: S.n }).first(); await tap('Correct the sale', sold); await box().locator('select').first().selectOption({ label: S.htd }); await tap('Save', box()); await until((n) => /\$/.test(document.querySelector('#aur-cd').innerText) && document.querySelector('#aur-cd').innerText.indexOf(n) >= 0, S.htd); step('corrected: he went to ' + S.htd);
     // ---- 9  finish
     await tap('Last players'); await tap('Call the last players'); await until(() => !!DP.AU.v.last); await tap('Resume'); await tap('Resume', box()); await until(() => !DP.AU.v.paused); const nUp = await st(() => DP.AU.v.lots.length), tr = Date.now(); step('last players, clocks on again, ' + nUp + ' up');
     await until(() => DP.AU.v.status === 'done', null, 6e5); step('over by itself after ' + Math.round((Date.now() - tr) / 1000) + ' s');
     // ---- 10  the results
     await page('Results'); await until(() => /auction-results/.test(location.hash)); const res = await pg.locator('main').innerText(); need(/players sold for/.test(res) && /Enter on Fantrax/.test(res), 'Results lists the sales and what to enter on Fantrax');
-    await shot(pg.locator('#aur-rs .card').first(), 'results', 470); await clearSticky();
+    await shot(pg.locator('#aur-rs .card').first(), 'results', await st(() => { const t = document.querySelector('#aur-rs .card'), y = t.getBoundingClientRect().top, b = [...t.querySelectorAll('tbody tr')].map((e) => e.getBoundingClientRect().bottom - y).filter((x) => x < 390); return b[b.length - 1]; }));   // (whole rows) await clearSticky();
+    if (!wide) await st(() => scrollTo(0, 0));
+    await tap('How it went'); await until(() => /auction-recap/.test(location.hash)); await tap('Every bid'); await until(() => /auction-log/.test(location.hash) && document.querySelectorAll('#aur-lt li').length > 10); await tap('Who won whom'); await until(() => /auction-results/.test(location.hash)); await wait(600); step('How it went, Every bid, Who won whom');
     const [dl] = await Promise.all([pg.waitForEvent('download'), tap('Results CSV')]), csv = fs.readFileSync(await dl.path(), 'utf8'); need(csv.split('\n').length > 5 && /Winning bid/.test(csv), 'the results file has the sales'); step('results file: ' + dl.suggestedFilename() + ', ' + (csv.trim().split('\n').length - 1) + ' sales');
     // ---- 11  once more, with contract calls
     await pg.goto(URL0 + LINK); await pg.waitForSelector('#aur-pcalls'); await wait(800); await pg.locator('label', { hasText: 'Make my contract calls first' }).click(); need(await pg.locator('#aur-pcalls').isChecked(), 'the box is ticked'); await tap('Start a new practice auction'); await tap('Start over', box());
@@ -107,6 +119,6 @@ async function walk(browser, wide) {
     const f = path.join(REPO, decodeURIComponent(q.url.split('?')[0]).replace(SUB, '/').replace(/\/$/, '/index.html'));
     fs.readFile(f.startsWith(REPO) ? f : '', (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); r.end(e ? '' : b); });
   }).listen(PORT);
-  const px = arg('url') && (process.env.HTTPS_PROXY || process.env.https_proxy), browser = await chromium.launch(px ? { proxy: { server: px } } : {});
+  const px = /^https:/.test(arg('url')) && (process.env.HTTPS_PROXY || process.env.https_proxy), browser = await chromium.launch(px ? { proxy: { server: px } } : {});
   try { if (arg('only') !== 'laptop') await walk(browser, false); if (arg('only') !== 'phone') await walk(browser, true); console.log('every step of the PDF works as written'); } finally { await browser.close(); if (srv) srv.close(); }
 })().catch((e) => { console.error('FAIL ' + e.message); process.exit(1); });

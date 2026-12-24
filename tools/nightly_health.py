@@ -40,10 +40,13 @@ HEALTH = os.path.join(ROOT, "data", "health.json")
 CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draft.js", "check_weekly.js", "check_season.js",
           "check_fantrax.py", "check_depthlog.py", "check_nhlmoves.py", "check_gamelog.py", "check_nhlteams.py", "check_wjclog.py",
           "check_wjcresults.py", "check_live.py", "check_pbpcor.py", "check_avail.py", "check_dfo.py", "check_gate.js",
-          "check_nightly.py", "check_lastgood.py")
+          "check_nightly.py", "check_lastgood.py", "check_sheetfeeds.js")
+# run after them, and only told in the run itself, never by email: they compare two sources that can be a night apart
+REPORTS = ("check_facts.py",)
 # these look at a season that is being played (odds, weights, the next lock): after the last regular week's lock their
-# questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
-IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")
+# questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July;
+# the Google Sheet files' and the facts' go by Fantrax's standings, which start over with its new league)
+IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js", "check_sheetfeeds.js", "check_facts.py")
 # from the day the site moves to a new season until EARLY weeks are played these have too little to look at (no games, no
 # results, no draft board): they run and the run shows what they say, but nobody is emailed about it
 EARLY, YOUNG = 4, IN_SEASON + ("check_draft.js", "check_gamelog.py", "check_nhlteams.py", "check_pbpcor.py")
@@ -114,7 +117,7 @@ def gate_notes():
     ran("held")
 
 
-def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
+def run_checks(names=CHECKS + REPORTS, secs=CHECK_SECS, now=None):
     """Runs the checks and notes the failures by name. Never stops the job: the site has its data by now."""
     try:
         with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
@@ -143,7 +146,10 @@ def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
             print(f"{name}: not counted, the season has fewer than {EARLY} weeks to check")
         elif code:
             rows = [x.strip() for x in text.splitlines() if x.strip()]
-            bad = [x for x in rows if x.startswith("FAIL")] or [x for x in rows if "Error" in x] or rows[-1:]
+            bad = [x for x in rows if x.startswith(("FAIL", "✗ "))] or [x for x in rows if "Error" in x] or rows[-1:]
+            if name in REPORTS:
+                print(f"::warning title={name}::" + clean(" | ".join(bad[:3])))
+                continue
             note("checks:" + name.split(".")[0], f"{name}: " + " | ".join(bad[:2]))
     ran("checks")
 
