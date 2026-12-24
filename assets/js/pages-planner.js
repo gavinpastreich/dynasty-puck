@@ -177,7 +177,7 @@
     var E = DP.E; if (!E.seasonOver()) return '';
     var M = DP.auctionMoney(t), mine = Object.keys(DP.planOf(t)).length;
     return DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>',
-      (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls'));
+      { h: (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls') }, '', U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }));
   };
 
   // ---------------------------------------------------------------- page
@@ -281,7 +281,14 @@
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
             '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + cents(now) - cents(cost(o))) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
-    if (gone.length) h += '<p class="small u-mt"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + gone.map(function (r, i) { return (i === 5 && gone.length > 6 ? '<span> <button type="button" class="linkbtn" id="pl-gone">and ' + (gone.length - 5) + ' more</button></span><span hidden>' : '') + (i ? ', ' : '') + ui.plink(r.p) + ' <span class="faint">' + U.m(r.cost[0] || 0) + '</span>'; }).join('') + (gone.length > 6 ? '</span>' : '') + ' (' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all). Their rights end, so there\'s no call to make. <a href="' + here(t, 'auction') + '">Win someone back</a></p>';
+    // (they sounded lost: what each would cost to win back, with the discount only this team has, stood a page further on)
+    if (gone.length) {
+      var htd = gone.some(function (r) { return E.htdTeam(r.p) === t; }), who = mine ? 'you' : 'this team';
+      h += '<div class="u-mt pl-gone"><p class="small"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all. Their contracts and rights end, so there\'s no call to make now, but ' + who + ' can win them back in the auction like any other team' + (htd ? ', and ' + (mine ? 'pay ' : 'pays ') + U.rule('htd') + ' less than the winning bid with the hometown discount' + U.htdIf(1) : '') + '.</p><ul class="list-plain small">' + gone.map(function (r, i) {
+        var a = E.auctionPrice(r.p, 1), own = E.htdTeam(r.p) === t;
+        return '<li' + (i >= 5 ? ' class="xrow"' : '') + '>' + ui.plink(r.p) + ' <span class="faint">makes ' + U.m(r.cost[0] || 0) + '</span><span class="pl-back">' + (a ? who + (mine ? ' pay' : ' pays') + ' about <b>' + U.m(own ? E.htdPrice(a.mid) : a.mid) + '</b>' + (own ? ' <span class="faint">with the discount</span>' + U.htdQ(r.p) : '') : '<span class="faint">no price estimate yet</span>') + '</span></li>';
+      }).join('') + '</ul>' + ui.xmore2(gone.length, 5, 5, 'players') + '<p class="small u-mb0"><a href="' + here(t, 'auction') + '">Win someone back →</a></p></div>';
+    }
     if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to HQ\'s calls</button></p>';
     return h + '</div>';
   }
@@ -362,7 +369,6 @@
       if (c) c.focus({ preventScroll: true });
       b.classList.remove('pl-here'); void b.offsetWidth; b.classList.add('pl-here');
     };
-    var mg = U.qs('#pl-gone', box); if (mg) mg.addEventListener('click', function () { var s = mg.parentNode.nextElementSibling, a = U.qs('a', s); s.hidden = false; mg.parentNode.remove(); if (a) a.focus({ preventScroll: true }); });
     U.qsa('[data-tocall]', box).forEach(function (b) { b.addEventListener('click', function () { toCall(b.dataset.tocall); }); });
     U.qs('#os-step', box.parentNode).onclick = function (e) { if (e.target.closest('[data-step]')) toCall(''); };
     if (MP) MP.watch(function () { if (!document.body.contains(box)) return false; DP.render(); });
