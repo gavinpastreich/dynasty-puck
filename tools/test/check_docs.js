@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'IDEAS'].map((x) => 'docs/' + x + '.md');
+const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'IDEAS'].map((x) => 'docs/' + x + '.md');
 const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
@@ -73,6 +73,12 @@ GUIDES.forEach((f) => {
   for (const m of s.matchAll(/\[\[([\w-]+)[^|\]]*\|/g)) ok(routes.has(m[1]), f + ' links to a page that isn\'t there: ' + m[1]);
   for (const m of s.matchAll(/(?:[Pp]ress|[Tt]ap|→) <b>([^<{]+)<\/b>/g)) { const t = plain(m[1]).replace(/[.,:]$/, ''); ok(shown(t), f + ' nothing on the screen says "' + t + '"'); }
 });
+
+// ---- docs/README.md says which document is for whom: every file of the folder is in it (or its other format is)
+{
+  const idx = read('docs/README.md');
+  fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
+}
 
 // ---- the PDF for the league's commissioner: its questions are the ones in docs/AUCTION_DECISIONS.md (same number, same page: the
 // league's five, then the rest), with the same names and measured lengths; its link opens a page; no step number is missing
