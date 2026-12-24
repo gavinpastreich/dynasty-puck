@@ -129,17 +129,24 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // ---- 3. the trade buttons on a player: the quick view, the full card and his page say and do the same
   const P = await page.evaluate(() => { const r = (t) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[2].id; return { mine: r('CGN'), his: r('M.M'), free: DP.E.P.filter((p) => !p.gm)[0].id }; });
   for (const k of ['mine', 'his', 'free']) {
-    const get = (id) => page.evaluate((x) => { const f = (h) => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('a.btn')].filter((a) => /^Trade (for|away)$/.test(a.textContent.trim())).map((a) => a.textContent.trim() + ' ' + a.getAttribute('href')).join(); }; return [f(DP.quickHtml(DP.E.byId[x])), f(document.querySelector('#main').innerHTML)]; }, id);
+    const get = (id) => page.evaluate((x) => { const f = (h) => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('a.btn')].filter((a) => /^Trade$/.test(a.textContent.trim())).map((a) => a.textContent.trim() + ' ' + a.getAttribute('href')).join(); }; return [f(DP.quickHtml(DP.E.byId[x])), f(document.querySelector('#main').innerHTML)]; }, id);
     await go('player/' + encodeURIComponent(P[k])); const b = await get(P[k]);
-    ok(b[0] === b[1] && (k === 'mine' ? /^Trade away #\/finder\?mode=give&p=/ : k === 'his' ? /^Trade for #\/trade\?p=/ : /^$/).test(b[0]), { mine: 'your own player: "Trade away" on his page as in the quick view', his: 'another team\'s: "Trade for" on both', free: 'a free agent: neither' }[k], b);
+    ok(b[0] === b[1] && (k === 'mine' ? /^Trade #\/finder\?mode=give&p=/ : k === 'his' ? /^Trade #\/trade\?p=/ : /^$/).test(b[0]), { mine: 'your own player: "Trade" opens what he could bring, on his page as in the quick view', his: 'another team\'s: "Trade" opens a deal with him, on both', free: 'a free agent: neither' }[k], b);
+  }
+
+  // a deal with one side leads on to offers; the deals that are worse for both teams wait for a tap
+  await go('trade?p=' + encodeURIComponent(P.his)); ok(await page.evaluate(() => /^#\/finder\?.*mode=get/.test((document.querySelector('.tr-one a') || { getAttribute: () => '' }).getAttribute('href'))), 'nothing goes back yet: the way to offers for him');
+  for (const [m, id] of [['get', P.his], ['give', P.mine]]) {
+    await go('finder?mode=' + m + '&p=' + encodeURIComponent(id)); const R = () => page.evaluate(() => { const T = document.querySelector('#f-get table, #f-t table'), H = [...T.querySelectorAll('thead th')].map((x) => x.textContent.replace(/[▾▴]/g, '').trim()), i = H.indexOf('For you'), j = H.indexOf('For them'), n = (x) => +x.textContent.replace('−', '-').replace('+', ''); const L = [...T.querySelectorAll('tbody tr')].filter((r) => r.getClientRects().length && r.cells.length > j).map((r) => [n(r.cells[i]), n(r.cells[j])]); return { n: L.length, bad: L.filter((x) => x[0] < 0 && x[1] < 0).length, more: !!document.querySelector('.f-rest') }; });
+    const a = await R(); if (a.more) await page.tap('.f-rest button'); const b = await R(); ok(a.n > 0 && (a.more ? !a.bad && b.bad > 0 && b.n > a.n && !b.more : a.bad === 0 || a.bad === a.n), m + ': a deal worse for both teams only after "Show the rest"', [a, b]);
   }
 
   // ---- 4. another deal opened while the page is scrolled shows from the top; a change to the deal on it leaves the page where it is
   const y = () => page.evaluate(() => [Math.round(scrollY), Math.round(document.querySelector('#tr-cols').getBoundingClientRect().top)]), down = async () => { await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(3100); };
   const X = await page.evaluate(() => { const r = (t, i) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[i]; return { a: r('CGN', 9).id, b: r('M.M', 2).id, c: r('M.M', 4).id }; });
   await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down(); const y0 = (await y())[0];
-  await page.evaluate((id) => DP.quickView(id), X.c); await page.tap('.qv-b a:has-text("Trade for")'); await page.waitForTimeout(1200); let Y = await y();
-  ok(y0 > 1000 && Y[0] === 0 && Y[1] > 0 && Y[1] < 700, '"Trade for" from further down the page: the new deal is on the screen', [y0, Y]);
+  await page.evaluate((id) => DP.quickView(id), X.c); await page.tap('.qv-b a:has-text("Trade")'); await page.waitForTimeout(1200); let Y = await y();
+  ok(y0 > 1000 && Y[0] === 0 && Y[1] > 0 && Y[1] < 700, '"Trade" from further down the page: the new deal is on the screen', [y0, Y]);
   await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down();
   await page.evaluate(() => document.querySelector('#tr-res a[href*="#/trade"]').click()); await K.settle(page, 8000); Y = await y();
   ok(Y[0] > 400, 'a piece from "Balance it" is added where the reader is', Y); await down();
