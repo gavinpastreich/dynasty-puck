@@ -241,8 +241,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 
 ### Fixing things
 
-- On a phone the page is long: the buttons at its top go to each part (Players up, Sales, Teams, Server…), and **Pause** or **Resume**
-  stays on the screen all the way down, with **↑ Top** beside it to get back to them.
+- The page is long: the buttons at its top go to each part (Players up, Sales, Teams, Server…). On a laptop they stay on the screen all the way
+  down. On a phone **Pause** or **Resume** does, with **↑ Top** beside it to get back to them.
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
 - Undo the last bid on a player (the room asks for a reason; the history shows it). The price, the leader and the clock go

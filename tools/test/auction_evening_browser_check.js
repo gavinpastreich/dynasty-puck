@@ -36,6 +36,7 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
 
   const cm = await login('*commish*'), a = await login(TEAMS[0], phone); await go(cm, 'auction-admin', '[data-cm=end]');
+  await require('./page_kit.js').jumps(cm, ok, 'the commissioner without a team, on a laptop'); await shot(cm, 'evening-cmlaptop');
   // ---- the computer keeps the board full; End can't end it, and says what to do instead
   for (const [i, t] of [TEAMS[1], TEAMS[3]].entries()) await act({ type: 'cm.nominate', team: t, pid: 'p' + (2 + i * 2), amt: 100 }); let v = await view(); ok(v.lots.length >= 2, 'players are up');
   await a.evaluate(() => DP.AU.queueSet([{ pid: 'p40' }], '', null)); await said(a); await cm.waitForSelector('[data-cm=last]'); await cm.click('[data-cm=end]'); await cm.waitForSelector('#aur-lpf');

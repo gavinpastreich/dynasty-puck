@@ -55,6 +55,9 @@ const FILES = /\bdocs\/|\braw\/|\bconfig\/|GitHub|\.md\b|\.json\b|repositor|cont
     await P.click('[data-cm=clocks]'); await P.waitForSelector('#aur-ckf'); await P.waitForTimeout(300);
     if (!phone) { const f = await P.evaluate(() => { const e = document.activeElement; return [e.name, e.value.slice(e.selectionStart, e.selectionEnd) === e.value]; }); ok(f.join() === 'openH,true', at + 'the clocks open with the first box ready to type in', f); }
     await box('#aur-ckf [name=openH]', 'the clocks'); await shut();
+    if (phone) for (const w of [390, 320]) { await P.setViewportSize({ width: w, height: 844 }); await P.locator('[data-tcap]').first().click(); await P.waitForSelector('#aur-capf'); await P.waitForTimeout(300); const c = await P.evaluate(() => { const b = document.querySelector('#aur-capf .tbl-wrap'), r = b.getBoundingClientRect(), i = [...b.querySelectorAll('[data-ccom]')]; return [i.length, b.scrollWidth - b.clientWidth, Math.max(...i.map((e) => Math.round(e.getBoundingClientRect().right - r.right)))]; }); ok(c[0] > 1 && c[1] <= 1 && c[2] <= 0, at + 'a cap sheet has "On the books" on a ' + w + ' px screen too', c); if (w === 390) await shot('capsheet'); await shut(); }
+    if (phone) { await P.setViewportSize({ width: 390, height: 844 }); await P.waitForTimeout(300); }
+    else await K.jumps(P, ok, at + 'as the commissioner with a team');
     await P.click('[data-fixs]'); await P.waitForSelector('#aur-fxa'); await P.waitForTimeout(300); await box('#aur-fxa', 'the price of a sale'); await shut();
     await box('[data-tb]', 'a budget'); await box('[data-ts]', 'open spots'); await box('[data-tk]', 'nominations');
     await P.evaluate(() => { document.querySelector('#aur-setd').open = true; }); await box('#aur-setd [name=minBid]', 'the lowest bid'); await K.go(P, 'auction-room?s=nom');

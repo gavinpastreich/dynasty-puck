@@ -2028,10 +2028,20 @@
   var isDn = false;
   document.addEventListener('scroll', function () { var y = window.scrollY > 500; if (y !== isDn) { isDn = y; document.documentElement.classList.toggle('aur-dn', y); } }, { passive: true });
   function toView(x) {
-    var m = U.qs('#aur-bar .aur-me'), cs = m && getComputedStyle(m);
-    if (cs && cs.position === 'sticky') x.style.scrollMarginTop = Math.ceil(m.offsetHeight + parseFloat(cs.top) + 8) + 'px';
+    var m = U.qs('#aur-bar .aur-me'), cs = m && getComputedStyle(m), j = jumpRow();
+    if (j) x.style.scrollMarginTop = '';   // (app.css: under that row)
+    else if (cs && cs.position === 'sticky') x.style.scrollMarginTop = Math.ceil(m.offsetHeight + parseFloat(cs.top) + 8) + 'px';
     x.scrollIntoView({ behavior: U.glide(), block: 'start' });
   }
+  // the Commissioner page on a laptop: its buttons to each part stay in sight too, right under the line that stays at the top (one row or two of
+  // it, or the one that says the server is out of reach). app.css has the places: --aur-jy is where they stand, --aur-jb where they end
+  function jumpRow() {
+    var j = U.qs('.aur-jrow'), box = j && j.parentNode; if (!j || getComputedStyle(j).position !== 'sticky') return null;
+    var y = 0; U.qsa('.aur-off, #aur-bar .aur-me').forEach(function (m) { var c = getComputedStyle(m); if (c.position === 'sticky' && m.offsetHeight) y = Math.max(y, m.offsetHeight + parseFloat(c.top)); });
+    if (y) box.style.setProperty('--aur-jy', Math.ceil(y) + 'px'); else box.style.removeProperty('--aur-jy');
+    box.style.setProperty('--aur-jb', Math.ceil(parseFloat(getComputedStyle(j).top) + j.offsetHeight) + 'px'); return j;
+  }
+  window.addEventListener('resize', jumpRow);
   function lotHistory(lid, kept) {   // kept: { S, log } of a finished auction the site holds (pages-auctionrecap.js)
     var v = kept ? kept.S : AU.v, L = v && (v.lots.filter(function (x) { return x.id === lid; })[0] || v.done.filter(function (x) { return x.id === lid; }).slice(-1)[0]);
     var rows = (kept ? kept.log : AU.log).filter(function (e) { return e.l === lid; });
@@ -2593,6 +2603,7 @@
           return;
         }
         if (!formsDrawn) { box.innerHTML = adminHtml(); formsDrawn = true; fillSettings(); }
+        jumpRow();
         paint(U.qs('#aur-cs', box), controlsHtml()); paint(U.qs('#aur-csaid', box), saidHtml());
         freeDraw(box);
         paint(U.qs('#aur-cpre', box), DP.AU.beforeHtml ? DP.AU.beforeHtml() : '');
@@ -2780,7 +2791,7 @@
     var c = AU.conn, v = AU.v;
     // (the page is four screens long on a laptop, seven on a phone: one tap to each part of it)
     var to = [['aur-cl', 'Players up'], ['aur-cd', 'Sales'], ['aur-assign', 'Enter a sale']].concat(c.mode === 'server' ? [['aur-crep', 'Reports']] : [], [['aur-ct', 'Teams'], ['aur-setd', 'Bid rules'], ['aur-pool', 'Player pool']], c.mode === 'server' ? [['aur-srv', 'Server']] : []);
-    return ui.moreRow('<nav class="aur-chips aur-cjump" aria-label="On this page">' + to.map(function (x) { return '<button type="button" class="btn sm ghost" data-cjump="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</nav>', 'pj') +
+    return ui.moreRow('<button type="button" class="btn sm ghost aur-jup" data-cjump="top" aria-label="Back to the top of the page">↑ Top</button><nav class="aur-chips aur-cjump" aria-label="On this page">' + to.map(function (x) { return '<button type="button" class="btn sm ghost" data-cjump="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</nav>', 'pj aur-jrow') +
       '<div class="grid g2 aur-two"><div class="pstack"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><details id="aur-cfree" hidden><summary class="small"></summary><div></div></details></div>' +
       '<div class="card o3"><h2>Sales</h2><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(saleQ) + '"></p><div id="aur-cd"></div></div>' +
       '<div class="card o4"><h2>Enter a sale, or put a player up for a team</h2>' +
@@ -2955,7 +2966,7 @@
         '<td class="num"><input type="text" inputmode="decimal" data-ccom="' + k + '" value="' + inM(x.cap.com[k] || 0) + '" aria-label="' + esc(A.season(S, k)) + ' contracts on the books"></td></tr>';
     }
     ui.modal('<h2>Cap sheet: ' + esc(x.name) + '</h2><p class="small muted">Contracts on the books include dead cap. Traded cap and adjustments add to that season\'s cap (negative takes it away). The first season\'s cap space is the team\'s budget. A change is logged.</p>' +
-      '<form id="aur-capf" class="aur-form"><div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Season</th><th class="num">Cap</th><th class="num">Traded cap & adjustments $M</th><th class="num">On the books $M</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<form id="aur-capf" class="aur-form"><div class="tbl-wrap"><table class="t aur-tedit aur-capt"><thead><tr><th>Season</th><th class="num">Cap</th><th class="num">Traded cap & adjustments $M</th><th class="num">On the books $M</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p><button class="btn primary" id="aur-capok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     U.qs('#aur-capf').addEventListener('submit', function (e) {
       e.preventDefault();

@@ -90,4 +90,18 @@ function tooWide() {
   return { over, who };
 }
 
-module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, routes, tooWide, chromium };
+// the auction's Commissioner page on a laptop: its buttons to each part stay in sight, under the line at the top and over nothing
+async function jumps(P, ok, what) {
+  const still = async () => { for (let a = -1, i = 0; i < 40; i++) { const b = await P.evaluate(() => Math.round(scrollY)); if (b === a) return b; a = b; await P.waitForTimeout(150); } };
+  const at = (id) => P.evaluate((id) => {
+    const q = (e) => e.getBoundingClientRect(), row = q(document.querySelector('.aur-jrow')), me = document.querySelector('#aur-bar .aur-me'), x = document.querySelector('#' + id), c = x.closest('.card') || x, b = document.querySelector('.aur-cjump button'), r = q(b), th = c.querySelector('.tbl-wrap.fits thead th');
+    return { over: me ? Math.round(row.top - q(me).bottom) : Math.round(row.top - q(document.querySelector('.top')).bottom), row: Math.round(row.bottom), h2: Math.round(q(c.querySelector('h2')).top), end: innerHeight + scrollY >= document.documentElement.scrollHeight - 2, free: document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2) === b, th: th ? Math.round(q(th).top) : null };
+  }, id);
+  await P.evaluate(() => scrollTo(0, 0)); const parts = await P.$$eval('.aur-cjump [data-cjump]', (x) => x.map((b) => b.dataset.cjump)), off = [];
+  for (const p of parts) { await P.click('.aur-cjump [data-cjump="' + p + '"]'); await still(); const g = await at(p); if (g.over < -1 || !g.free || g.h2 < g.row || (g.h2 > g.row + 60 && !g.end)) off.push(p + ' ' + JSON.stringify(g)); }
+  ok(parts.length > 5 && !off.length, what + ': the buttons to each part stay in sight, and each part begins under them: ' + (off.join('; ') || parts.length));
+  await P.click('.aur-cjump [data-cjump="aur-ct"]'); await still(); await P.evaluate(() => scrollBy(0, 330)); await still(); const t = await at('aur-ct'); ok(t.free && t.over >= -1 && (t.th === null || t.th >= t.row - 1), what + ': further down the teams the table\'s header stops under them', t);
+  await P.click('.aur-jup'); const y = await still(); ok(y < 5 && await P.isHidden('.aur-jup'), what + ': "↑ Top" goes back up, and is gone there: ' + y);
+}
+
+module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, routes, tooWide, jumps, chromium };
