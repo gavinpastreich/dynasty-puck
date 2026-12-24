@@ -1162,7 +1162,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .cal th.cal-d { text-align: center; line-height: 1.1; }
 .cal th.cal-d span, .cal th.cal-d b { display: block; }
 .cal td.cal-g { text-align: center; background: color-mix(in srgb, var(--link) 16%, transparent); font-weight: 600; white-space: nowrap; }
-.cal td.cal-g.b2b { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+.cal td.cal-g.b2b { background: color-mix(in srgb, var(--warn) 22%, transparent); } .cal td.cal-g.cal-out { background: none; color: var(--faint); font-weight: 400; }
 .cal td.cal-x { background: transparent; }
 .cal tr.cal-bench td:first-child { color: var(--muted); font-style: italic; }
 .cal tr.cal-sum td { border-bottom: 2px solid var(--line); } .cal tr.cal-sum td:nth-child(n+3) { text-align: center; } .cal td:first-child > .pos { margin-right: 6px; } @media (max-width: 860px) { .t.cal td.nw:first-child { white-space: normal !important; } }   /* (a long name's "minors" stood in the next column) */

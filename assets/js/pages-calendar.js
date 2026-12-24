@@ -57,10 +57,12 @@
       var sc = p.nt26 && p.r && DP.nhl.sched[p.nt26], by = {}, has = {};
       (sc || []).forEach(function (r) { has[r[0]] = 1; if (r[0] >= d0 && r[0] <= d1) by[r[0]] = r; });
       var g = days.filter(function (d) { return by[d]; });
-      return { p: p, start: !!start[p.id], ir: p.fs === 'IR' && !start[p.id] && !past, gone: p.gm !== t, by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };
+      return { p: p, start: !!start[p.id], out: !past && E.injuredOut(p, wi), ir: p.fs === 'IR' && !start[p.id] && !past, gone: p.gm !== t, by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };
     }).sort(function (a, b) { return (b.start - a.start) || ((a.p.G ? 2 : a.p.pos === 'D' ? 1 : 0) - (b.p.G ? 2 : b.p.pos === 'D' ? 1 : 0)) || b.n - a.n || (b.p.WAR || 0) - (a.p.WAR || 0); });
-    var perDay = days.map(function (d) { return rows.filter(function (r) { return r.start && !r.p.G && r.by[d]; }).length; });   // skaters, like the GP total beside them (the days counted goalies too, so they added up to more: third HQ usability test)
-    return { w: w, wi: wi, days: days, rows: rows, perDay: perDay, set: !!set, past: past, asPlayed: !!T, starts: E.sum(rows.filter(function (r) { return r.start && !r.p.G; }).map(function (r) { return r.n; })), gStarts: E.sum(rows.filter(function (r) { return r.start && r.p.G; }).map(function (r) { return r.n; })) };
+    // one who is out (E.injuredOut, the lineups' own rule) has no game from today on: "11 of your starting skaters have a game" counted Elias Pettersson, OUT
+    var td = E.dayIndex(etNow()), plays = function (r, d) { return !!r.by[d] && !(r.out && d >= td); };
+    var perDay = days.map(function (d) { return rows.filter(function (r) { return r.start && !r.p.G && plays(r, d); }).length; });   // skaters, like the GP total beside them (the days counted goalies too, so they added up to more: third HQ usability test)
+    return { w: w, wi: wi, days: days, rows: rows, plays: plays, perDay: perDay, set: !!set, past: past, asPlayed: !!T, starts: E.sum(perDay), gStarts: E.sum(rows.filter(function (r) { return r.start && r.p.G; }).map(function (r) { return r.n; })) };
   };
 
   function etNow() { return DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
@@ -87,7 +89,7 @@
       var rest = C.rows.filter(function (r) { return !r.start; }), idle = rest.filter(function (r) { return !r.n; }), busy = rest.filter(function (r) { return r.n; });
       var row = function (r) {
         return '<tr class="' + (r.start ? '' : 'cal-bench') + '"><td class="nw">' + ui.pos(r.p) + ui.plink(r.p) + (r.p.inj ? ' ' + ui.injBadge(r.p) : '') + (r.start ? r.gone && !C.past ? ' <span class="faint small">left, still counts</span>' : '' : ' <span class="faint small">' + (C.past ? 'didn\'t start' : r.ir ? 'IR slot' : r.p.fs === 'M' ? 'minors' : C.asPlayed && r.p.fs === 'A' ? 'in the next lineup' : 'bench') + '</span>') + '</td><td class="num"><b>' + r.n + '</b></td>' +
-          C.days.map(function (d) { var g = r.by[d]; return g ? '<td class="cal-g' + (r.b2b.indexOf(d) >= 0 ? ' b2b' : '') + '" title="' + esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' (second night of a back-to-back)' : '') + '">' + (g[2] ? '' : '@') + esc(g[1]) + (r.b2b.indexOf(d) >= 0 ? ui.icon('bolt') : '') + '</td>' : '<td class="cal-x"></td>'; }).join('') + '</tr>';
+          C.days.map(function (d) { var g = r.by[d]; return g ? '<td class="cal-g' + (C.plays(r, d) ? '' : ' cal-out') + (r.b2b.indexOf(d) >= 0 ? ' b2b' : '') + '" title="' + esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' (second night of a back-to-back)' : '') + (C.plays(r, d) ? '' : ', out') + '">' + (g[2] ? '' : '@') + esc(g[1]) + (r.b2b.indexOf(d) >= 0 ? ui.icon('bolt') : '') + '</td>' : '<td class="cal-x"></td>'; }).join('') + '</tr>';
       };
       if (idleD.length) {   // the whole NHL off: say so, with the range of games teams play that week
         var gs = Object.keys(E.wg).map(function (k) { return E.wg[k][wi]; }), gmin = Math.min.apply(null, gs), gmax = Math.max.apply(null, gs);
@@ -100,7 +102,7 @@
         '<tr class="cal-sum"><td><b>' + (C.set ? 'Starters playing' : 'Projected starters playing') + '</b>' + (C.gStarts ? ' <span class="faint small">skaters</span>' : '') + '</td><td class="num"><b>' + C.starts + '</b></td>' + C.perDay.map(function (n) { return '<td class="num"><b>' + n + '</b></td>'; }).join('') + '</tr>' +
         C.rows.filter(function (r) { return r.start; }).map(row).join('') + (busy.length ? '<tr><td class="small muted" style="padding-top:10px">' + (C.past ? 'Bench and minors, with a game that week' : 'Bench, minors and IR') + '</td><td colspan="' + (C.days.length + 1) + '"></td></tr>' + busy.map(row).join('') : '') + '</tbody></table></div></div>' +
         (idle.length ? '<p class="small u-mts"><span class="muted">No NHL games that week for ' + idle.length + ' on the bench, in the minors or on IR:</span> ' + idle.map(function (r) { return ui.plink(r.p); }).join(', ') + '.</p>' : '');
-      h += '<p class="small muted">GP in the starters row = skater games from the ' + (C.set ? '' : 'projected ') + 'starters; goalies are left out of it' + (C.gStarts ? ' (the starting goalies\' teams have ' + C.gStarts + ' games between them)' : '') + ', since goalies play only the nights they start. Players in a Fantrax IR slot are listed with their NHL team\'s games, but they do not play while hurt. ' + (C.set ? 'Starters = the lineup that locked for this week in Fantrax.' : 'Starters = the optimal lineup by weekly value (games × per-game value), as on the Team Hub; your Fantrax lineup may differ.') + '</p>';
+      h += '<p class="small muted">GP in the starters row = skater games from the ' + (C.set ? '' : 'projected ') + 'starters; goalies are left out of it' + (C.gStarts ? ' (the starting goalies\' teams have ' + C.gStarts + ' games between them)' : '') + ', since goalies play only the nights they start. Players in a Fantrax IR slot are listed with their NHL team\'s games, but they do not play while hurt. ' + (C.rows.some(function (r) { return r.start && r.out; }) ? 'A starter who is out isn\'t counted from today on (his games are pale). ' : '') + (C.set ? 'Starters = the lineup that locked for this week in Fantrax.' : 'Starters = the optimal lineup by weekly value (games × per-game value), as on the Team Hub; your Fantrax lineup may differ.') + '</p>';
       el.innerHTML = h;
       ui.toNow(U.qs('.tbl-wrap', el));
       U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value, w: hsh.q.w }); });

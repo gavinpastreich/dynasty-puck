@@ -1370,6 +1370,18 @@ E.teams.slice(0, 4).forEach((t) => {
     const D = DP.calendarData(t, sc.week - 1); ok(ids(D) === ids(C) && D.rows.find((r) => r.p === p).gone && D.starts === C.starts, `calendar ${t}: ${p.n}, traded away, still counts this week`); E.rosters[t] = ros; p.gm = gm;
   });
   if (n) {
+// one who is out isn't counted as playing, today and later in the week; the games he had before today stand. His next lineup's rule, E.injuredOut
+{
+  const t = E.teams[0], wi = E.nowWeek(), w = E.weeks[Math.max(0, wi)], was = DP.nowOverride, p = wi >= 0 && DP.calendarData(t, wi).rows.find((r) => r.start && !r.p.G && !r.out && r.n > 1 && !r.p.inj);
+  if (p) {
+    const at = (d) => { DP.nowOverride = new Date(Date.parse(w.start + 'T17:00:00Z') + d * 864e5).toISOString(); return DP.calendarData(t, wi); }, sum = (C) => E.sum(C.perDay), n = Math.round((Date.parse(w.end) - Date.parse(w.start)) / 864e5) + 1;
+    try {
+      const full = at(0), days = full.days.filter((d) => p.by[d]); p.p.inj = ['OUT', 'Lower body', '', w.start, 0];
+      if (E.injuredOut(p.p, wi)) for (let d = 0; d < n; d++) { const C = at(d), td = full.days[0] + d, lost = days.filter((x) => x >= td).length; ok(sum(C) === sum(full) - lost && C.starts === sum(C) && C.rows.find((r) => r.p === p.p).n === p.n, `calendar: ${p.p.n} out on day ${d + 1}: ${lost} games fewer (${sum(full)} -> ${sum(C)})`); }
+    } finally { p.p.inj = null; DP.nowOverride = was; }
+    ok(!p.p.inj, 'calendar: put back');
+  }
+}
     eval(fs.readFileSync(path.join(__dirname, '../../data/weeks/w' + (n < 10 ? '0' : '') + n + '.js'), 'utf8')); const W = DP.weekDetail[n];
     E.teams.forEach((t) => { const C = DP.calendarData(t, n - 1), T = W.teams[t], has = (l) => l.filter((id) => E.byId[id]).sort().join(); ok(C.past && ids(C) === has(T.active) && ids(C, () => true) === has(T.active.concat(Object.keys(T.bench || {}), Object.keys(T.minors || {}))), `calendar ${t}: week ${n} with the players it was played with`); });
   }
