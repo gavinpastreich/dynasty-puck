@@ -2,7 +2,7 @@
    code or link that carries the whole setup to another device. Every choice acts at once and is kept on this device; the places
    that offered it before (the ☾ button, My Page → Customize, the quick view, the Data page) read the same keys.
    The look itself is set by window.dpLook in index.html, before the first paint. Keys: 'theme' dark | light | auto,
-   'look' { text: l | xl, rows: c | r, calm: 1, scheme: DP.SCHEMES or DP.CLEAR, accent: team | #hex, page: #hex, menu: s | #hex }, 'paint' the
+   'look' { text: l | xl, rows: c | r, calm: 1, scheme: DP.SCHEMES, DP.LOOKS or DP.CLEAR, accent: team | #hex, page: #hex, menu: s | #hex }, 'paint' the
    colors worked out from those (look.js), 'menu' what the menu shows (menu.js), 'zone' own.
    What a code may carry is the list DP.SETUP below and nothing else: a new feature that keeps something worth taking along
    adds its key there, with a check of its value. Test: tools/test/settings_check.js. */
@@ -182,8 +182,15 @@
   // the ready-made schemes, each shown in its own colors; the ones that are easier to tell apart with their good, careful and bad
   var schemes = function (list, cur, name, clear) {
     var th = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    return '<div class="sch-g' + (clear ? ' four' : '') + '" role="group" aria-label="' + name + '">' + list.map(function (x) { return '<button type="button" class="sch" data-set="scheme" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"><span class="sch-p' + (clear ? ' sch-c' : '') + '" aria-hidden="true" data-theme="' + th + '"' + (x[0] ? ' data-scheme="' + x[0] + '"' : '') + '><i></i><i></i><i></i></span>' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    return '<div class="sch-g' + (clear ? ' four' : '') + '" role="group" aria-label="' + name + '">' + list.map(function (x) { var M = DP.lookPic(x[0], th); return '<button type="button" class="sch" data-set="scheme" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"><span class="sch-p' + (clear ? ' sch-c' : '') + (M && M['--m-bg'] ? ' sch-n' : '') + '" aria-hidden="true" data-theme="' + th + '"' + (M ? ' style="' + Object.keys(M).map(function (v) { return v + ':' + M[v]; }).join(';') + '"' : x[0] ? ' data-scheme="' + x[0] + '"' : '') + '><i></i><i></i><i></i></span>' + esc(x[1]) + '</button>'; }).join('') + '</div>';
   };
+  // all of them in groups, one group on the screen: the one with the scheme that is on, or the one just opened
+  var schAt = null, inGroup = function (k) { var g = DP.LOOKS.filter(function (x) { return x[2].some(function (y) { return y[0] === k; }); })[0]; return g ? g[0] : ''; };
+  function looks(L) {
+    var cur = L.scheme || '', at = schAt === null ? inGroup(cur) : schAt, G = [['', 'Classic', DP.SCHEMES]].concat(DP.LOOKS), g = G.filter(function (x) { return x[0] === at; })[0] || G[0], n = G.reduce(function (a, x) { return a + x[2].length; }, DP.CLEAR.length);
+    return '<div class="sch-t"><div class="seg tviews" role="group" aria-label="Groups of color schemes">' + G.map(function (x) { return '<button type="button" data-schg="' + x[0] + '" aria-pressed="' + (x === g) + '"' + (x === g ? ' class="on"' : '') + '>' + x[1] + ' <span class="muted">' + x[2].length + '</span></button>'; }).join('') + '</div>' +
+      '<button type="button" class="btn" id="sch-any" title="One of all ' + n + '">Surprise me</button></div>' + schemes(g[2], cur, 'Color scheme: ' + g[1]);
+  }
   // a part of the colors: as the scheme has it, or a color of your own (k: page, menu, accent)
   var part = function (k, L, opts, name) {
     var v = L[k] || '', own = /^#[0-9a-f]{6}$/i.test(v), css = getComputedStyle(document.documentElement), now = own ? v : css.getPropertyValue({ page: '--bg', menu: '--card2', accent: '--accent' }[k]).trim();
@@ -217,11 +224,11 @@
     var os = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, clear = DP.CLEAR.filter(function (x) { return x[0] === L.scheme; })[0];
     return '<div class="card"><h2 aria-label="Look">' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
       line('Dark or light', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
-      line('Color scheme', schemes(DP.SCHEMES, L.scheme || '', 'Color scheme'), 'Each has a dark and a light side. Only you see it, on this device.', 'set-scheme') +
+      line('Color scheme', looks(L), 'Each has a dark and a light side. Only you see it, on this device.', 'set-scheme') +
       line('Easier to tell apart', schemes(DP.CLEAR, L.scheme || '', 'Schemes that are easier to tell apart', true), 'For color blindness: good, bad and careful, the contracts and the charts change too. Red-green is for both kinds (deutan and protan), Light and dark works without seeing color. High contrast has no grays that are hard to read.', 'set-clear') +
       line('Accent', part('accent', L, [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green, red and yellow') + ', the categories and the teams keep their own colors.') +
       line('Background and menu', '<details class="sch-w"' + (L.page || L.menu ? ' open' : '') + '><summary>' + (L.page || L.menu ? 'Your own colors' : 'Pick your own colors') + '</summary>' +
-        [['Background', part('page', L, [['', 'The scheme\'s']], 'Background')], ['Menu and bars', part('menu', L, [['', 'Like the page'], ['s', 'In color']], 'Menu and bars')]].map(function (x) { return '<p class="sch-l"><b>' + x[0] + '</b></p>' + x[1]; }).join('') +
+        [['Background', part('page', L, [['', 'The scheme\'s']], 'Background')], ['Menu and bars', part('menu', L, [['', (DP.lookPic(L.scheme, 'dark') || {})['--m-bg'] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars')]].map(function (x) { return '<p class="sch-l"><b>' + x[0] + '</b></p>' + x[1]; }).join('') +
         '<p class="small muted">They go on top of the scheme. A color that would make words hard to read is made a little lighter or darker. Choosing another scheme takes your own colors off again.</p></details>', '', 'set-own') +
       line('Good and bad', clear ? '<span class="small">' + esc(clear[1]) + ' has its own: <b class="good">+2.4</b> <b class="bad">-1.8</b></span>' : seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), clear ? '' : '<b class="good">+2.4</b> <b class="bad">-1.8</b> Hard to tell apart? The four schemes above that are easier to tell apart change more than these two.') +
       line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
@@ -270,9 +277,14 @@
       on('[data-set]', 'click', function (x) {
         var k = x.dataset.set, v = x.dataset.v, L, old, own = false;
         if (k === 'theme' || k === 'zone') S.set(k, v); else { L = Object.assign({}, S.get('look', {})); old = Object.assign({}, L); if (v) L[k] = v; else delete L[k];
-          if (k === 'scheme') ['page', 'menu', 'accent'].forEach(function (p) { if (/^#/.test(L[p] || '')) { delete L[p]; own = true; } });   // (a scheme is a whole look: a color of your own over it would hide it)
+          if (k === 'scheme') ['page', 'menu', 'accent'].forEach(function (p) { if (/^#/.test(L[p] || '') || (L[p] && inGroup(v))) { delete L[p]; own = true; } });   // (a scheme is a whole look: a color of your own over it would hide it)
           S.set('look', L); }
         DP.applyLook(); DP.render(); if (own) U.undo('Your own colors are off', function () { S.set('look', old); DP.applyLook(); DP.render(); });
+      });
+      on('[data-schg]', 'click', function (x) { schAt = x.dataset.schg; DP.render(); var b = U.qs('[data-schg="' + schAt + '"]'); if (b) b.focus({ preventScroll: true }); });
+      on('#sch-any', 'click', function () {
+        var A = DP.LOOKS.reduce(function (a, g) { return a.concat(g[2]); }, DP.SCHEMES).filter(function (x) { return x[0] !== ((S.get('look', {}) || {}).scheme || ''); }), pick = A[Math.floor(Math.random() * A.length)], old = Object.assign({}, S.get('look', {})), L = Object.assign({}, old);
+        ['page', 'menu', 'accent', 'scheme'].forEach(function (p) { delete L[p]; }); if (pick[0]) L.scheme = pick[0]; schAt = null; S.set('look', L); DP.applyLook(); DP.render(); U.undo(pick[1], function () { schAt = null; S.set('look', old); DP.applyLook(); DP.render(); }); var b = U.qs('#sch-any'); if (b) b.focus({ preventScroll: true });
       });
       // a color of your own: seen at once while it is being picked, kept when the picker is closed
       on('[data-own]', 'input', function (x) { var L = Object.assign({}, S.get('look', {})); L[x.dataset.own] = x.value; DP.applyLook(L); });

@@ -25,8 +25,10 @@
   var seen = function (h, eyes) { var c = rgb(h).map(lin), M = EYES[eyes]; return M ? ofLin(M.map(function (r) { return Math.min(1, Math.max(0, r[0] * c[0] + r[1] * c[1] + r[2] * c[2])); })) : lab(h); };
   var farAs = function (a, b, eyes) { return apart(seen(a, eyes), seen(b, eyes)); };
 
+  // (as strong as a screen can show it at that lightness: only cut off, a dark orange turned red, and a red stopped getting darker)
+  function fit(x) { var y = x.slice(); for (var n = 0; n < 60 && !toLin(y).every(function (v) { return v > -0.002 && v < 1.002; }); n++) { y[1] *= 0.95; y[2] *= 0.95; } return unlab(y); }
   // v, made lighter (dark theme) or darker (light theme) until it has `need` to 1 on every ground
-  function push(v, G, t, need) { var x = lab(v), n = 0; while (!G.every(function (g) { return contrast(v, g) >= need; }) && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; v = unlab(x); } return v; }
+  function push(v, G, t, need) { var x = lab(v), n = 0; while (!G.every(function (g) { return contrast(v, g) >= need; }) && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; v = fit(x); } return v; }
   var SURF = ['bg', 'card', 'card2', 'line', 'line2'], TEXT = ['ink', 'ink2', 'muted', 'faint'], MEAN = ['good', 'bad', 'warn', 'link', 'accent2', 'ct-bid', 'ct-mnr', 'ct-elc', 'ct-rfa'], NEED = 4.6;
   // the two themes as they stand in the style sheet (the Settings page needs no file): surfaces and texts
   var BASE = {
@@ -44,7 +46,7 @@
   function mean(o, t, from) {
     MEAN.forEach(function (v) {
       var h = from[v], G = grounds(o), n = 0, x = lab(h), low = function () { return G.concat(G.slice(1).map(function (g) { return mix(h, g, o.soft ? 0.1 : 0.15); })).concat(o.soft ? [mix(h, mix(from.warn, o.card, 0.1), 0.1), mix(h, mix(from.warn, o.bg, 0.1), 0.1)] : []).some(function (g, i) { return contrast(h, g) < (i < G.length ? NEED : 4.5); }); };
-      while (low() && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; h = unlab(x); } o[v] = h;
+      while (low() && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; h = fit(x); } o[v] = h;
     });
     return o;
   }
@@ -60,5 +62,54 @@
     finish(o, t, accent); return words(o, t, a, c, X);
   }
   function finish(o, t, accent) { o.accent = push(accent, [o.bg, o.card, o.card2], t, NEED); o['on-accent'] = contrast('#ffffff', o.accent) >= contrast('#0d1117', o.accent) ? '#ffffff' : t === 'd' && contrast(o.bg, o.accent) >= NEED ? o.bg : '#0d1117'; o.seq0 = o.card2; o.grid = o.line2; o.axis = o.line; return o; }
-  return { rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
+  // ---- a color by its lightness, strength and hue
+  var polar = function (h) { var x = lab(h); return [x[0], Math.sqrt(x[1] * x[1] + x[2] * x[2]), Math.atan2(x[2], x[1])]; }, of = function (L, C, a) { return fit([L, C * Math.cos(a), C * Math.sin(a)]); };
+  function rest(o, S, th) { finish(o, th, S.accent); return mean(o, th, S); }
+  // The menu (and the bar at the top, and a phone's at the bottom) in a color of its own, light words on a dark one and the other way
+  // round. One in the middle, on which neither can be read, is made darker or lighter
+  function menuBg(color) { var x = polar(color), d = x[0] < 0.64, to = d ? '#ffffff' : '#0d1117', L = x[0]; while (contrast(of(L, x[1], x[2]), to) < 8.2 && L > 0 && L < 1) L += d ? -0.01 : 0.01; return of(L, x[1], x[2]); }
+  function menu(color, S) {
+    var y = polar(color), th = y[0] < 0.64 ? 'd' : 'l', d = th === 'd', o = { bg: menuBg(color) }, L = lab(o.bg)[0], C = y[1], a = y[2]; o.card = of(L + (d ? 0.05 : -0.035), C, a); o.card2 = of(L + (d ? 0.09 : -0.065), C, a); o.line = of(L + (d ? 0.17 : -0.16), C, a); o.line2 = of(L + (d ? 0.11 : -0.1), C, a);
+    words(o, th, a, Math.min(5, C / 0.012)); var M = {}; MEAN.forEach(function (v) { M[v] = S[v]; }); M.accent = far(S.accent, o.bg) < 22 ? o.ink : S.accent; return words(rest(o, M, th), th, a, Math.min(5, C / 0.012));
+  }
+  // ---- more looks than the style sheet holds: worked out when somebody picks one (look.js), so that the file stays small.
+  // name, menu (or '': like the page), accent in the dark and in the light theme, and the page: hue in degrees, how much of it dark and light.
+  // Without the last three the page takes a little of the menu's own color. The clubs in their own colors (Wikipedia, "Module:Sports color/ice hockey"); where the only second color is red or green, which mean bad and good here, the accent is white or black, and orange is a lighter one, under dark words: darkened it would be brown
+  var PRESETS = {
+    // a menu in color, a quiet page
+    eggplant: ['Eggplant', '#4a154b', '#e8a9e6', '#7a2a7c'], grape: ['Grape', '#4b2a86', '#c9b0ff', '#5a35a8'], blueberry: ['Blueberry', '#2b3a8f', '#a9b8ff', '#2b3a8f'], cobalt: ['Cobalt', '#0b4fa8', '#8fc1ff', '#0b4fa8'],
+    ocean: ['Ocean', '#0a5f8a', '#7fd0f5', '#0a5f8a'], lagoon: ['Lagoon', '#0b6b6b', '#74dcd6', '#0b6b6b'], spruce: ['Spruce', '#14532d', '#ffd9a0', '#7a3b10'], moss: ['Moss', '#4a5d23', '#f3c98b', '#54420f'],
+    pumpkin: ['Pumpkin', '#f29a5b', '#ffb98a', '#a3410f'], brick: ['Brick', '#8c2f1f', '#ffc2ab', '#6e2a1a'], cherry: ['Cherry', '#9b1c31', '#ffc0cf', '#7a1f3a'], raspberry: ['Raspberry', '#a01e5c', '#ff9ccb', '#a01e5c'],
+    espresso: ['Espresso', '#3e2a20', '#eec7a2', '#5f3d28'], slate: ['Slate', '#334155', '#b7c7de', '#43597a'], nightfall: ['Nightfall', '#0f172a', '#8fd3ff', '#1f4f8f'], charcoal: ['Charcoal', '#26262a', '#f0883e', '#a3410f'],
+    butter: ['Butter', '#f3e2a4', '#ffe9b0', '#6a4a00'], sand: ['Sand', '#dcc9a3', '#f1d9ae', '#6b4a1f'], mint: ['Mint', '#a6ddc5', '#a6f0df', '#0b5f5f'], bluesky: ['Sky', '#a9d3f2', '#a9d8ff', '#0f4c75'],
+    lavender: ['Lavender', '#c3b6ee', '#cfc0ff', '#5a35a8'], bubblegum: ['Bubblegum', '#f3a6c8', '#ffb3d6', '#a01e5c'], peach: ['Peach', '#f6c3a0', '#ffc9a6', '#8a3d12'], silver: ['Silver cup', '#c5ccd6', '#d7dee8', '#3f4a59', 250, 0.3, 0.6],
+    // hockey
+    freshice: ['Fresh ice', '', '#c5ecff', '#0b5a86', 215, 1.3, 3.4], pond: ['Frozen pond', '', '#9fe6ea', '#0d5f69', 205, 2.7, 3.2], blueline: ['Blue line', '#0033a0', '#8fb6ff', '#0033a0', 260, 0.3, 0.2], redline: ['Red line', '#b3122a', '#ffc3c9', '#7d1026', 20, 0.3, 0.2],
+    goallight: ['Goal light', '#7f0d1c', '#ffb8a8', '#7f0d1c', 22, 2.2, 2.6], overtime: ['Overtime', '#101013', '#ff9b52', '#a3410f', 280, 0.6, 0.4], zamboni: ['Zamboni', '#1d4e89', '#ffe08a', '#1d4e89', 245, 1.4, 1.6], penalty: ['Penalty box', '#1c1d20', '#ffe45c', '#3b3b40', 95, 0.6, 1.6],
+    barn: ['The old barn', '#4a2c17', '#f0c48a', '#7b4a12', 60, 1.7, 3.4], sweater: ['Vintage sweater', '#5b1a24', '#ecd9b0', '#5b1a24', 82, 1.1, 4.4], outdoor: ['Winter classic', '#23395b', '#d5e6ff', '#23395b', 240, 2, 1.8], aurora: ['Northern lights', '', '#c4a7ff', '#5b3fb0', 170, 2.6, 2.6],
+    morning: ['Morning skate', '', '#ffd9a6', '#7c4a14', 90, 0.9, 3.2], locker: ['Locker room', '#2f3640', '#9adcf5', '#2f4a63', 255, 0.9, 1], nightgame: ['Night game', '#0a1a33', '#e4f58a', '#1d3b63', 262, 3.2, 1.2], twilight: ['Twilight', '', '#ffb3d9', '#8d2a78', 312, 3, 3],
+    road: ['Road trip', '#5a6470', '#f2c9a0', '#4d5560', 60, 0.4, 1.4], victory: ['Victory lap', '#6b4fa0', '#ffd6f2', '#6b3fa0', 285, 1.8, 2],
+    // the clubs
+    ana: ['Ducks', '#f28252', '#89734c'], bos: ['Bruins', '#010101', '#ffb81c'], buf: ['Sabres', '#003087', '#ffb81c'], cgy: ['Flames', '#c8102e', '#f1be48'], car: ['Hurricanes', '#000000', '#f4f4f5', '#18181b', 22, 2.4, 2.6], chi: ['Blackhawks', '#ce1126', '#f4f4f5', '#18181b'], col: ['Avalanche', '#8a2432', '#236093'], cbj: ['Blue Jackets', '#041e42', '#041e42'],
+    dal: ['Stars', '#00823e', '#f4f4f5', '#18181b'], det: ['Red Wings', '#c8102e', '#f4f4f5', '#18181b', 20, 0, 0], edm: ['Oilers', '#00205b', '#d14520'], fla: ['Panthers', '#c8102e', '#b9975b'], lak: ['Kings', '#010101', '#a2aaad'], min: ['Wild', '#0e4431', '#ddc9a3'], mtl: ['Canadiens', '#a6192e', '#001e62'], nsh: ['Predators', '#ffb81c', '#041e42'],
+    njd: ['Devils', '#cc0000', '#f4f4f5', '#18181b', 22, 2, 2.2], nyi: ['Islanders', '#003087', '#fc4c02', '#003087'], nyr: ['Rangers', '#154b94', '#154b94'], ott: ['Senators', '#010101', '#f4f4f5', '#18181b', 60, 1, 1.4], phi: ['Flyers', '#f9803f', '#d24303'], pit: ['Penguins', '#000000', '#ffb81c'], sjs: ['Sharks', '#00778b', '#00778b'], sea: ['Kraken', '#001425', '#96d8d8'],
+    stl: ['Blues', '#006ac6', '#ffb81c', '#004986'], tbl: ['Lightning', '#00205b', '#00205b'], tor: ['Maple Leafs', '#00205b', '#00205b', '#00205b', 262, 0.1, 0.1], uta: ['Mammoth', '#010101', '#7ab2e0'], van: ['Canucks', '#00205b', '#046a38'], vgk: ['Golden Knights', '#333f48', '#b9975b'], wsh: ['Capitals', '#c8102e', '#041e42'], wpg: ['Jets', '#041e42', '#004a98']
+  };
+  var CLUB = /^[a-z]{3}$/, BLUE = { d: '#35bdf2', l: '#0069a8' };   // (the blue "good" of the Settings page)
+  // An accent nobody takes for good, bad or a warning: a club's red, gold or green becomes a paler one on a dark page, a deeper one on a
+  // light page, as little as it takes, and turns its hue a little where that isn't enough (red towards rose or rust)
+  function own(h, o, t) {
+    var m = [BASE[t].good, BASE[t].bad, BASE[t].warn, BLUE[t]], G = [o.bg, o.card, o.card2], x = polar(push(h, G, t, NEED)), best = null, few = 1e9;
+    for (var i = 0; i <= 24; i++) for (var j = -8; j <= 8; j++) {
+      var c = of(x[0] + (t === 'd' ? 0.01 : -0.01) * i, x[1] * Math.pow(0.97, i), x[2] + j * 0.07), cost = i + Math.abs(j) * 1.5; if (cost >= few || !G.every(function (g) { return contrast(c, g) >= NEED; }) || m.some(function (v) { return far(c, v) < 7.5; })) continue; best = c; few = cost;
+    }
+    return best || push(h, G, t, NEED);
+  }
+  // the page of one of them, as the style sheet has it for a scheme (quick: only the surfaces, the grays and the accent, for a picture of it)
+  function preset(k, t, quick) {
+    var X = PRESETS[k], l = t === 'l', m = polar(X[1] || '#808080'), a = X[4], c = l ? X[6] : X[5], acc = (l && X[3]) || X[2], b = polar(acc);
+    if (a === undefined) { a = (m[1] > 0.03 ? m[2] : b[2]) * 180 / Math.PI; c = m[1] < 0.03 && b[1] < 0.03 ? 0 : l ? 0.9 : 1.1; }
+    var o = scheme(t, a, c, '#808080'); finish(o, t, own(acc, o, t)); words(o, t, a * Math.PI / 180, c); return quick ? o : mean(o, t, BASE[t]);
+  }
+  return { polar: polar, of: of, rest: rest, menu: menu, menuBg: menuBg, PRESETS: PRESETS, CLUB: CLUB, preset: preset, rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
 });
