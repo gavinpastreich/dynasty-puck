@@ -360,7 +360,6 @@ if (PART) (async () => {
   }
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /This season in Dynasty Puck/.test(h.innerText)) && /Total/.test(document.querySelector('#main').innerText)), 'player page: this season in the league');
-  ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Plays like/.test(h.innerText))), 'player page: similar players');
   await go('fa', 2500);
   ok(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => /Last 14 days/.test(t.innerText))), 'free agents: last 14 days column');
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
@@ -753,11 +752,11 @@ if (PART) (async () => {
   ok(rh > 0 && rh < 120, 'phone: 2026 NHL Draft rows stay short (' + rh + ' px on average)');
   const cl = await pp.evaluate(async () => { const b = document.querySelector('#main .tcl-more'); if (!b) return null; const tr = b.previousElementSibling, h0 = tr.offsetHeight; b.click(); await new Promise((r) => setTimeout(r, 150)); const h1 = tr.offsetHeight, t1 = b.textContent; b.click(); await new Promise((r) => setTimeout(r, 150)); return [h0, h1, t1, tr.offsetHeight, b.getAttribute('aria-expanded')]; });
   ok(cl && cl[1] > cl[0] && cl[2] === 'less' && cl[3] === cl[0] && cl[4] === 'false', 'phone: a long scouting note shows three lines, "more" opens it and "less" closes it (' + cl + ')');
-  // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
+  // player page on a phone: "seasons like his" starts at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
   if (pid) {
     await pp.goto(URL + 'player/' + pid); await pp.waitForTimeout(3500);
-    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /Plays like|seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
+    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
     const r0 = await rows();
     ok(r0.length >= 2 && r0.every((x) => x[0] <= 4 || x[1] <= 4), 'phone: player page tables start short (' + JSON.stringify(r0) + ')');
     const btn = await pp.$('#main .card .xm [data-xrows]');
