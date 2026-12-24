@@ -283,6 +283,7 @@
 
   // ------------------------------------------------------------ Trade Machine
   var own = 0, tell = '';   // when the page last changed its own deal (a piece added, or one of the pieces its answer offers), and what to say of it
+  function myMove(say) { own = Date.now() + (DP.simDue() ? DP.partWait : 0); tell = say || ''; }   // (newer rosters just came: the page is drawn once the season odds are there, seconds later on a slow phone, and went to its top)
   DP.pages.trade = {
     title: 'Trade Machine',
     render: function (el, hsh) {
@@ -309,7 +310,7 @@
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
       // say: what was just done, for a screen reader; the page is drawn again, and what the deal comes to is said with it
-      var go = function (o, say) { own = Date.now(); tell = say || ''; if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
+      var go = function (o, say) { myMove(say); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { U.setQuery(state({ p: '' })); } catch (e) { /* the page still works */ } }
@@ -379,7 +380,7 @@
           go(null, m ? (m.asset.kind === 'cap' ? U.m(m.asset.amt, 1) + ' of cap space' : named(m.asset)) + ' added' : '');
         });
       });
-      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) { own = Date.now(); tell = 'The deal is changed'; } if (r) { var gone = moves.filter(function (m) { return key(m) === r.dataset.rm; })[0]; moves = moves.filter(function (m) { return m !== gone; }); go(null, gone ? named(gone.asset) + ' taken out' : ''); } });
+      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) myMove('The deal is changed'); if (r) { var gone = moves.filter(function (m) { return key(m) === r.dataset.rm; })[0]; moves = moves.filter(function (m) { return m !== gone; }); go(null, gone ? named(gone.asset) + ' taken out' : ''); } });
       U.qsa('[data-dest]', el).forEach(function (s) { s.addEventListener('change', function () { moves.forEach(function (m) { if (key(m) === s.dataset.dest) m.to = s.value; }); go(); }); });
       U.qsa('input[data-cap]', el).forEach(function (inp) {
         inp.addEventListener('change', function () {

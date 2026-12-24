@@ -449,6 +449,18 @@
     // (it still opens by itself if the code comes after that; the Dashboard, which needs it for a line or two, waits six seconds)
     if (left && !off) late = setTimeout(function () { if (route === 'home' && parts.join() === 'rest' && !CODE.rest.here) CODE.rest.lost = Date.now(); no(); }, route === 'home' ? Math.min(6000, DP.partWait + 50) : DP.partWait + 50);
   }
+  // the page on screen, drawn again (newer rosters, a piece added to a deal, a Mock Draft pick) while the odds are still to come: it stays as it
+  // is until they are there. Emptied for the wait, as for another page, it put the reader back at its top
+  var turn = 0;
+  function oddsHere() {
+    var box = U.qs('#main'), here = location.hash, my = ++turn, T = U.qs('#toast'), SAY = 'Working out the season odds with the newest rosters…', on = function () { return U.qs('#main') === box && my === turn; };
+    box._old = 1; waits = function () { return on() && location.hash === here; };
+    var t = setTimeout(function () { if (on() && (!T || getComputedStyle(T).display === 'none')) U.toast(SAY, DP.partWait); }, 400);
+    DP.simFirst(function () {
+      clearTimeout(t); if (!on()) return; waits = null; if (T && T.textContent === SAY) T.style.display = 'none';
+      if (document.querySelector('.modal-bg.open')) { box._soon = 0; DP.renderSoon(); } else render();
+    });
+  }
   // the Dashboard was opened without the later code, which says more: once it has come it is drawn again where it stands
   // (it went on saying "Nothing needs you today" in the summer, with eight contract calls to make). Not under a dialog or
   // while something is being typed: a moment later, then. Another page, or Home opened again, has it anyway
@@ -732,7 +744,9 @@
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
     if (at) landed = { here: location.hash, at: at };
-    var parts = partsOf(h.route, h.q.arrange); if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
+    var parts = partsOf(h.route, h.q.arrange), J = joined(h.route);
+    if (parts.join() === 'odds' && current === h.route && !k && !at && !mv && !ui.restore && (J && button(h.route, h.q)) === nav.btn) { oddsHere(); return; }
+    if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home

@@ -83,7 +83,8 @@
   };
   DP.withOdds = function (fn) { if (DP.simDue()) DP.simFirst(fn); else fn(); };   // the same for a part of a page that comes a moment later
   DP.simFirst = function (done) {
-    var E = DP.E, v = E.version, over = false, again = function () { if (!over) { over = true; setTimeout(function () { DP.simFirst(done); }, 0); } }, end = function () { simTried = v; done(true); },
+    var E = DP.E, v = E.version, over = false, again = function () { if (!over) { over = true; clearTimeout(late); setTimeout(function () { DP.simFirst(done); }, 0); } }, end = function () { if (over) return; over = true; clearTimeout(late); simTried = v; done(true); },
+      late = setTimeout(end, DP.partWait),   // (a run that broke off never answers: the page is drawn without it, and says itself what is wrong)
       run = function (o, put, then) { o.n = 1500; o.alive = function () { if (E.version === v) return true; again(); return false; }; o.then = function (r) { put(r); then(); }; E.simSeason(o); },
       open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); run({ poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, end); };
     setTimeout(function () {

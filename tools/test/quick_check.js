@@ -576,6 +576,27 @@ PARTS.once = async (open) => {
     await p.evaluate((h) => { DP.E.version++; location.hash = '#/' + h; }, h); await p.waitForFunction(() => DP.oddsReady() && !DP.simDue() && document.querySelector('#main .foot'), null, { timeout: 20000 }).catch(() => 0); await idle(200);
     const g = await p.evaluate(() => [window.oneGo.splice(0), document.querySelector('#main').innerText.length]); ok(!g[0].length && g[1] > 400, 'once: ' + h + ' waits for the season odds instead of standing still', g);
   }
+  // a page that is on the screen already stays there while they are worked out, and the reader where they were: emptied for it, as for a page just
+  // opened, Draft Picks and the Trade Machine went back to their top at the first press after a live roster change
+  const again = (what, press) => p.evaluate(async ([what, press]) => {
+    const wait = (ms) => new Promise((f) => setTimeout(f, ms)), m0 = document.querySelector('#main'); scrollTo(0, 700); await wait(150); const y = scrollY; DP.E.version++; eval(press); await wait(30);
+    const mid = [scrollY, document.querySelector('#main') === m0 && !!m0.querySelector('.foot')], t0 = Date.now(); while ((DP.simDue() || document.querySelector('#main') === m0) && Date.now() - t0 < 20000) await wait(30); await wait(300);
+    return { what, y, mid, after: scrollY, drawn: document.querySelector('#main') !== m0 && !!document.querySelector('#main .foot'), hash: location.hash, toast: getComputedStyle(document.querySelector('#toast')).display };
+  }, [what, press]);
+  for (const [h, press] of [['picks', 'DP.render()'], ['values', 'DP.renderSoon()'], ['draft', "DP.go('draft', null, { pos: 'D' })"]]) {
+    await go(h); await idle(300); const r = await again(h, press), g = await p.evaluate(() => window.oneGo.splice(0)); ok(r.y > 300 && r.mid[0] === r.y && r.mid[1] && Math.abs(r.after - r.y) < 3 && r.drawn && r.toast === 'none' && !g.length, 'once: ' + h + ' stays where it is while the season odds are worked out again', [r, g]);
+  }
+  // the Trade Machine too when that takes longer than three seconds (a slow phone): a piece taken out of a deal
+  const slowDeal = await p.evaluate(() => { const E = DP.E, B = E.teams.find((t) => t !== 'ROO'), a = E.rosters.ROO.slice(0, 2), b = E.rosters[B][0], f = E.simSeason; E.simSeason = window.slowSim = function (o) { const g = o && o.then; return f.call(this, g ? Object.assign({}, o, { then: (r) => setTimeout(() => g(r), 3200) }) : o); }; window.quickSim = f;
+    return 'trade?t=ROO,' + encodeURIComponent(B) + '&a=' + encodeURIComponent(a.map((x) => 'p:' + x.id + '>' + B).concat('p:' + b.id + '>ROO').join('|')); });
+  await go(slowDeal, '#main [data-rm]'); { const r = await again('trade', "document.querySelector('#main [data-rm]').click()"); ok(r.y > 100 && r.mid[1] && r.after > 60 && r.drawn && await p.evaluate(() => document.querySelectorAll('#main [data-rm]').length) === 2, 'once: a piece taken out of a deal while the odds are worked out: the page stays where it is', r); }
+  await p.evaluate(() => { DP.E.simSeason = window.quickSim; window.oneGo.splice(0); });
+  // a run that breaks off: the page is drawn without it after DP.partWait, not "Working out the season odds…" for good
+  await go('rules'); const broke = await p.evaluate(async () => {
+    const E = DP.E, f = E.simSeason, was = DP.partWait; DP.partWait = 1200; E.simSeason = function (o) { return (o || {}).then ? undefined : f.apply(this, arguments); }; E.version++; location.hash = '#/picks';
+    const t0 = Date.now(); while (!document.querySelector('#main .foot') && Date.now() - t0 < 8000 || location.hash !== '#/picks' || Date.now() - t0 < 500) await new Promise((f) => setTimeout(f, 50));
+    const r = [Date.now() - t0, document.querySelector('#main').innerText.length]; E.simSeason = f; DP.partWait = was; E.version++; return r;
+  }); ok(broke[0] < 4000 && broke[1] > 400, 'once: a season simulation that breaks off doesn\'t keep a page waiting for good', broke); await go('rules');
   // My Page: a layout kept with the old blocks still has them, under names that say what they show
   await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
   ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));
