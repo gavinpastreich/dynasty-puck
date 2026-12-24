@@ -7,9 +7,9 @@
   DP.pages = DP.pages || {};
   var KIND = { add: ['Add', 'good'], drop: ['Drop', 'bad'], move: ['Trade', 'info'], pick: ['Pick', 'info'], cap: ['Cap space', 'warn'] };
 
-  // value of a player on the first night on file on or after date d (null = not on file)
+  // value of a player on the first night on file on or after date d (null = not on file, or before the nights scored again so far)
   DP.valueAt = function (id, d) {
-    var V = DP.values, o = V && V.p[id]; if (!o) return null;
+    var V = DP.values, o = V && V.p[id]; if (!o || (V.half && d < V.dates[0])) return null;
     for (var i = 0; i < V.dates.length; i++) if (V.dates[i] >= d) return i === V.dates.length - 1 ? DP.valueNow(id) : o.v[i];
     return DP.valueNow(id);
   };

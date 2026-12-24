@@ -18,7 +18,9 @@
 
    History keeps every night for the last 21 days and Mondays before that. The file records the engine version it
    was scored with; when engine.js changes, the next run fetches the git history (the nightly job's checkout is
-   shallow) and re-scores every night by itself. If that fails, the page warns until someone runs --backfill.
+   shallow) and re-scores this season's nights by itself, the kept ones and the last build before each lock, the newest
+   first; what doesn't fit in its time it does on the nights after ("from"). If the fetch fails, the page warns until someone
+   runs --backfill.
 
    Why a value moved (P[id].y, one entry per window in `why.j`): tools/value_why.js, from the earlier nights' files. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), { execSync, execFileSync } = require('child_process');
@@ -28,6 +30,7 @@ const RAW = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), 'val
 const HIST = path.join(RAW, 'history.json'), OUT = path.join(ROOT, 'data', 'values.js');
 const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
 const ENGINE_V = crypto.createHash('sha1').update(ENGINE).digest('hex').slice(0, 10);
+const SECS = +process.env.DP_VALUES_SECS || 900;   // a re-score stops here: the nightly stops this script after 1200 seconds, and what isn't saved by then is lost
 const DAILY_DAYS = 21, SERIES = ['v', 'w', 'o', 'c'], WINDOWS = [1, 7, 30];
 // Projection-model changes in the data build: see tools/model_breaks.js (the Prospect Radar shifts its history the same way)
 const BREAKS = require('./model_breaks.js');
@@ -102,11 +105,14 @@ function put(hist, snap, live) {
   });
   Object.keys(hist.p).forEach((id) => { if (!snap.rows[id]) SERIES.forEach((k) => { hist.p[id][k][i] = null; }); });
 }
+// every night for the last 21 days, Mondays (and the first night) before that, and the two nights around a model break:
+// is the night of `d` kept when the last one is `end` and the one after it is `after`?
+function kept(d, end, after) {
+  const day = (x) => new Date(x + 'T12:00:00Z');
+  return (day(end) - day(d)) / 864e5 <= DAILY_DAYS || day(d).getUTCDay() === 1 || BREAKS.some((b) => b.date === d || b.date === after);
+}
 function thin(hist) {
-  const last = new Date(hist.dates[hist.dates.length - 1] + 'T12:00:00Z');
-  const brk = BREAKS.map((b) => b.date);
-  const keep = hist.dates.map((d, i) => i === 0 || (last - new Date(d + 'T12:00:00Z')) / 864e5 <= DAILY_DAYS || new Date(d + 'T12:00:00Z').getUTCDay() === 1 ||
-    brk.includes(d) || brk.includes(hist.dates[i + 1]));
+  const keep = hist.dates.map((d, i) => i === 0 || kept(d, hist.dates[hist.dates.length - 1], hist.dates[i + 1]));
   hist.dates = hist.dates.filter((_, i) => keep[i]);
   Object.values(hist.odds || {}).forEach((o) => { o.po = o.po.filter((_, i) => keep[i]); o.ch = o.ch.filter((_, i) => keep[i]); });
   Object.keys(hist.p).forEach((id) => {
@@ -119,7 +125,7 @@ function save(hist) {
   const body = ids.map((k) => '    ' + JSON.stringify(k) + ': ' + JSON.stringify(hist.p[k])).join(',\n');
   fs.mkdirSync(RAW, { recursive: true });
   fs.writeFileSync(HIST, '{\n  "_what": ' + JSON.stringify('Market Movers history (tools/value_history.js). Per Fantrax player id, aligned with "dates": v = dynasty value, w = projected WAR this season, o = owner (team code, empty = free agent), c = contract type and 2026-27 salary; "odds" = every team\'s playoff and title odds from the season simulation that night; "calls" = per week, every matchup\'s win chance, tie chance and expected categories (first team) on the last night before the lineup lock. Every date is scored with the engine version in "engine".') +
-    ',\n  "engine": ' + JSON.stringify(hist.engine) + ',\n  "dates": ' + JSON.stringify(hist.dates) + ',\n  "odds": ' + JSON.stringify(hist.odds || {}) + ',\n  "calls": ' + JSON.stringify(hist.calls || {}) + ',\n  "asCalled": ' + JSON.stringify(hist.asCalled || {}) + ',\n  "p": {\n' + body + '\n  }\n}\n');
+    ',\n  "engine": ' + JSON.stringify(hist.engine) + ',\n' + (hist.from ? '  "from": ' + JSON.stringify(hist.from) + ',\n' : '') + '  "dates": ' + JSON.stringify(hist.dates) + ',\n  "odds": ' + JSON.stringify(hist.odds || {}) + ',\n  "calls": ' + JSON.stringify(hist.calls || {}) + ',\n  "asCalled": ' + JSON.stringify(hist.asCalled || {}) + ',\n  "p": {\n' + body + '\n  }\n}\n');
 }
 // a night whose build lost the league's rosters (Fantrax refusing requests on 2026-12-16 blanked every team) scores
 // almost nobody: it isn't a night of the history (its odds and matchup calls would be wrong too)
@@ -127,14 +133,14 @@ function valued(snap) { return Object.values(snap.rows).filter((r) => Number.isF
 function broken(snap, prev) { const n = valued(snap); return n < 300 || (prev > 0 && n < prev * 0.5); }
 function tracked(hist) { const i = hist.dates.length - 1; return i < 0 ? 0 : Object.values(hist.p).filter((o) => o.v[i] !== null).length; }
 
-// the lineup lock instants (ms) from tonight's schedule
+// the lineup lock instants (ms) from tonight's schedule; .games = the weeks with matchups
 function lockTimes() {
   const ctx = vm.createContext({ console }); ctx.window = ctx; ctx.self = ctx;
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8'), ctx);
   vm.runInContext(ENGINE, ctx);
   const E = ctx.DP.E; E.init();
-  return E.weeks.map((w, i) => E.lockTime(i).getTime());
+  return Object.assign(E.weeks.map((w, i) => E.lockTime(i).getTime()), { games: new Set(ctx.DP.meta.h2h.map((g) => g[0])) });
 }
 // weeks already locked with no call as made: rebuild it from git (the last league.js build before the lock, scored
 // with the engine.js that was live at the lock). Needs the history (a full clone); the nightly's shallow one skips it.
@@ -156,39 +162,46 @@ function fillAsCalled(hist, force) {
   });
 }
 
-function backfill(hist) {
+/* This season's nights scored again from their data files in git, the newest first: the nights the history keeps (800 seasons
+   each for the odds) and, for the calls, the last build before each lineup lock. The season before is another league: its
+   values and title odds stay out. Out of time (secs, counted from the start of the script) it stops there: hist.from is the
+   commit the next run goes on from, and the nights before it are missing until then, not mixed in with the old formulas'. */
+function backfill(hist, secs) {
   const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
   if (git('rev-parse --is-shallow-repository').trim() === 'true') console.log('  ! shallow clone: only the nights in the fetched history can be re-scored (git fetch --unshallow for all of them)');
-  const byDay = {}, log = git('log --format=%H_%cI -- data/league.js').trim().split('\n').map((l) => { const [h, t] = l.split('_'); return { h, t, ms: Date.parse(t) }; });
-  // the newest commit of each day (by the commit's own UTC date)
-  log.forEach((c) => { const d = new Date(c.ms).toISOString().slice(0, 10); if (!byDay[d]) byDay[d] = c.h; });
-  // and the last build before each lineup lock: on a lock day the newest commit is usually after the lock, and its call
-  // is for the next week, so the week's own call came from the day before (eighth data audit: weeks 3, 7, 10-12)
-  const preLock = {};
-  lockTimes().forEach((L) => { const c = log.find((x) => x.ms < L); if (c) { const d = new Date(c.ms).toISOString().slice(0, 10); if (byDay[d] !== c.h) (preLock[d] = preLock[d] || []).push(c.h); } });
-  // this season's nights only (the builds are in order, so the first one is found by halving): the history starts anew with the
-  // season, and after an engine change in the new one last season's 300 nights came in too, with its title odds
-  const own = (h) => { const m = /"season":"(\d{4}-\d\d)"/.exec(git('show ' + h + ':data/league.js')); return !m || !cfg.season || m[1] === cfg.season; };
-  let days = Object.keys(byDay).sort(), lo = 0, hi = days.length;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (own(byDay[days[mid]])) hi = mid; else lo = mid + 1; }
-  days = days.slice(lo);
-  if (!days.length) { console.log('  backfill: no night of ' + cfg.season + ' on file yet'); return; }
-  // odds only for the nights the history keeps (every night for 21 days, Mondays before, the first night), 800 seasons each
-  const lastT = Date.parse(days[days.length - 1] + 'T12:00:00Z');
-  const kept = (d) => d === days[0] || (lastT - Date.parse(d + 'T12:00:00Z')) / 864e5 <= DAILY_DAYS || new Date(d + 'T12:00:00Z').getUTCDay() === 1;
-  let ok = 0, last = 0;
-  days.forEach((d) => {
-    (preLock[d] || []).forEach((h) => {   // calls only: the day's newest build below sets the day's values and odds
-      try { const snap = score(git('show ' + h + ':data/league.js'), git('show ' + h + ':data/prospects.js'), true, 0); if (!broken(snap, last)) put(hist, snap); }
-      catch (e) { console.log('  ! pre-lock build ' + h.slice(0, 7) + ' could not be scored: ' + String(e.message).slice(0, 120)); }
-    });
+  const log = git('log --format=%H_%cI -- data/league.js').trim().split('\n').map((l) => { const [h, t] = l.split('_'); return { h, t, ms: Date.parse(t) }; });
+  // the newest commit of each day (by the commit's own UTC date), and the last build before each lineup lock: on a lock day the
+  // newest commit is usually after the lock, and its call is for the next week (eighth data audit: weeks 3, 7, 10-12)
+  const locks = lockTimes(), pick = new Set(), seen = {};
+  log.forEach((c) => { const d = new Date(c.ms).toISOString().slice(0, 10); if (!seen[d]) { seen[d] = 1; pick.add(c); } });
+  locks.forEach((L) => { const c = log.find((x) => x.ms < L); if (c) pick.add(c); });
+  const from = hist.from ? Date.parse(hist.from) : Infinity, list = log.filter((c) => pick.has(c) && c.ms <= from), week = (ms) => locks.findIndex((L) => L > ms) + 1;
+  if (!list.length) return;
+  const end = hist.dates[hist.dates.length - 1] || new Date(list[0].ms).toISOString().slice(0, 10);
+  let ok = 0, calls = 0, next = Object.values(hist.p).filter((o) => o.v[0] !== null).length, i = 0;
+  const DONE = 1, LAST_SEASON = 2;
+  const night = (c, any) => {
     try {
-      const snap = score(git('show ' + byDay[d] + ':data/league.js'), git('show ' + byDay[d] + ':data/prospects.js'), true, kept(d) ? 800 : 0);
-      if (broken(snap, last)) { console.log('  ! ' + d + ' skipped: only ' + valued(snap) + ' players (a build that lost the league\'s rosters)'); return; }
-      put(hist, snap); ok++; last = valued(snap);
-    } catch (e) { console.log('  ! ' + d + ' (' + byDay[d].slice(0, 7) + ') could not be scored: ' + String(e.message).slice(0, 120)); }
-  });
-  console.log('  backfill: ' + ok + ' of ' + days.length + ' nights re-scored (' + days[0] + ' to ' + days[days.length - 1] + ')');
+      const league = git('show ' + c.h + ':data/league.js'), own = /"season":"(\d{4}-\d\d)"/.exec(league), t = (/"built":"([^"]+)"/.exec(league) || [0, c.t.slice(0, 16)])[1], at = t.slice(0, 10);
+      if (own && cfg.season && own[1] !== cfg.season) return LAST_SEASON;
+      const row = !hist.dates.includes(at) && (any || kept(at, end, hist.dates[0])), n = week(Date.parse(t + ':00Z'));
+      if (!row && (!locks.games.has(n) || (hist.calls || {})[n])) return DONE;   // (a later build before the same lock made that week's call)
+      const snap = score(league, git('show ' + c.h + ':data/prospects.js'), true, row ? 800 : 0);
+      if (broken(snap, next)) { console.log('  ! ' + at + ' skipped: only ' + valued(snap) + ' players (a build that lost the league\'s rosters)'); return 0; }
+      const was = snap.call && (hist.calls || {})[snap.call.n]; if (was && was.t >= snap.call.t) snap.call = null;
+      if (row) { put(hist, snap); ok++; next = valued(snap); } else if (snap.call) { (hist.calls = hist.calls || {})[snap.call.n] = snap.call; calls++; }
+      return DONE;
+    } catch (e) { console.log('  ! ' + c.t.slice(0, 10) + ' (' + c.h.slice(0, 7) + ') could not be scored: ' + String(e.message).slice(0, 120)); return 0; }
+  };
+  delete hist.from;
+  for (; i < list.length; i++) {
+    if (ok && process.uptime() > secs) { hist.from = list[i].t; break; }   // one night at least each time, so it gets there
+    if (night(list[i]) === LAST_SEASON) break;
+  }
+  // the season's first night is kept too, whatever its weekday
+  if (!hist.from) for (let j = i - 1; j >= 0 && night(list[j], true) !== DONE; j--);
+  console.log('  backfill: nights re-scored: ' + ok + (ok ? ' (' + hist.dates[0] + ' to ' + hist.dates[hist.dates.length - 1] + ')' : '') + ', and ' + calls + ' more for a week\'s call, ' + Math.round(process.uptime()) + ' s' +
+    (hist.from ? '; out of time, the next run goes on from ' + hist.from.slice(0, 10) : ''));
 }
 
 // a copy of the history with every value and WAR before each break shifted by the player's step at the break
@@ -304,16 +317,20 @@ function main() {
   if (!doBackfill && old) hist = old;
   const asCalled = (old && old.asCalled) || {};   // calls as made: kept through every re-score
   let stale = hist.engine !== ENGINE_V, again = doBackfill;
-  if (stale && !doBackfill) {
+  if ((stale || hist.from) && !doBackfill) {
     // the valuation changed: re-score every night with it so old and new values compare. The nightly job checks out
     // only the last commit, so fetch the history first (about 250 MB; only on the nights the engine changed).
-    console.log('value history was scored with engine ' + hist.engine + ', the engine is now ' + ENGINE_V + ': re-scoring every night');
+    console.log(stale ? 'value history was scored with engine ' + hist.engine + ', the engine is now ' + ENGINE_V + ': re-scoring every night' :
+      'the nights up to ' + hist.from.slice(0, 10) + ' are still to be re-scored: going on from there');
     try {
-      if (execSync('git rev-parse --is-shallow-repository', { cwd: ROOT }).toString().trim() === 'true') execSync('git fetch --unshallow --quiet origin', { cwd: ROOT, stdio: 'inherit', timeout: 600000 });
-      again = true; hist = { engine: ENGINE_V, dates: [], p: {}, asCalled };
+      if (execSync('git rev-parse --is-shallow-repository', { cwd: ROOT }).toString().trim() === 'true') execSync('git fetch --unshallow --quiet origin', { cwd: ROOT, stdio: 'inherit', timeout: Math.max(60, Math.round(SECS - process.uptime())) * 1000 });
+      again = true;
     } catch (e) { console.log('!! could not fetch the history (' + String(e.message).slice(0, 100) + '): run  node tools/value_history.js --backfill  in a full clone'); }
   }
-  if (again) { hist.engine = ENGINE_V; hist.asCalled = asCalled; backfill(hist); stale = false; }
+  if (again) {
+    if (stale || doBackfill) hist = { engine: ENGINE_V, dates: [], p: {}, asCalled };   // nothing of the old formulas' but the calls as made
+    backfill(hist, doBackfill ? Infinity : SECS); stale = false;
+  }
   try { fillAsCalled(hist, process.argv.includes('--as-called')); } catch (e) { console.log('!! as-called calls: ' + String(e.message).slice(0, 120)); }
   if (broken(today, tracked(hist))) console.log('!! tonight\'s build has only ' + valued(today) + ' players (the league\'s rosters are missing): the history keeps its last good night');
   else put(hist, today, true);
@@ -332,7 +349,7 @@ function main() {
   // under 0.5 isn't scored tonight, but his old team's total that night counted him (V.teams, the chart), so the team
   // value then needs him too
   const ids = new Set(Object.keys(today.rows));
-  Object.keys(hist.p).forEach((id) => { const o = hist.p[id]; if (ref.some((i) => o.o[i] && o.v[i] !== null)) ids.add(id); });
+  Object.keys(hist.p).sort().forEach((id) => { const o = hist.p[id]; if (ref.some((i) => o.o[i] && o.v[i] !== null)) ids.add(id); });
   ids.forEach((id) => {
     const o = hist.p[id]; if (!o) return;
     P[id] = { v: o.v, m: ref.map((i) => (o.v[i] === null ? null : [o.w[i], o.o[i], o.c[i]])) };
@@ -340,12 +357,12 @@ function main() {
   });
   // each team's total value on every kept night (the players it owned that night)
   const teams = {};
-  Object.keys(hist.p).forEach((id) => {
+  Object.keys(hist.p).sort().forEach((id) => {   // (in the saved file's order: the sums' last digit goes by it)
     const o = hist.p[id];
     o.o.forEach((t, i) => { if (t && o.v[i] !== null) { (teams[t] = teams[t] || new Array(n).fill(0))[i] += o.v[i]; } });
   });
   Object.keys(teams).forEach((t) => { teams[t] = teams[t].map((x) => Math.round(x * 10) / 10); });
-  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, dates: hist.dates, ref: ref, windows: WINDOWS, why: { min: WHY.MIN, j: why.j }, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), p: P };
+  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, half: hist.from ? 1 : undefined, dates: hist.dates, ref: ref, windows: WINDOWS, why: { min: WHY.MIN, j: why.j }, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), p: P };
   const js = '/* generated by tools/value_history.js - do not edit */\nwindow.DP=window.DP||{};DP.values=' + JSON.stringify(out) + ';\n';
   const strip = (s) => s.replace(/"built":"[^"]*"/, '');
   if (!fs.existsSync(OUT) || strip(fs.readFileSync(OUT, 'utf8')) !== strip(js)) fs.writeFileSync(OUT, js);
