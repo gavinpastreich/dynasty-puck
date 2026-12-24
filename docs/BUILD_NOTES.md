@@ -4639,7 +4639,7 @@ How it hangs together, for whoever changes it:
 - **`WEEK[number of the player]`** (`weekOf`) keeps his games, his share of the team's totals and his value for every week. It is dropped when anything it comes from is another
   object or number (his rates, share of games, injury, NHL team, the schedule, the category weights, `E.version`). Something new that `skaterPart`, `E.games` or `weeklyValue` reads
   has to be added to that list. The number comes from his id, so a page's changed copy of a player shares it and the entry is worked out again when the two take turns.
-- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, or the two lines in `E.lineupCheck`). That second
+- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, as `E.toSet` does for the lineup as set). That second
   caller was missed at first: a starter stood on the bench, and only after thousands of other lineups. Compare old and new in one process that has done other work too.
 - **`DP.getSim(cb)`** runs the season in slices when the nightly simulation doesn't fit, once for all who ask; after a move `live.js` waits for it before it draws the page again.
   `E.baseSim()` still answers at once and runs in one piece: only for what can't wait.
@@ -4651,6 +4651,10 @@ How it hangs together, for whoever changes it:
 Tried or looked at, and left:
 - One small object per player and week for what is kept: `E.init` got no faster, the memory clean-up ate it. One array per player did.
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
+- Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
+  the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
+- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
+  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
