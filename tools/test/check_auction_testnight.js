@@ -96,6 +96,12 @@ async function testAuction() {
   ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
   ok((await act(cm, { type: 'cm.lastat', off: 1 })).ok && (await call('POST', '/api/test-reset', cm, {})).ok && !(await view(cm)).lastAt, 'taken back, it doesn\'t return with the next start'); v = await view(aa);
   ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
+  // another auction's setup in the file: that one isn't what comes back
+  { const sf = path.join(dir, 'setup.json'), was = fs.readFileSync(sf, 'utf8'), v0 = (await view(cm)).v; fs.writeFileSync(sf, JSON.stringify(Object.assign(JSON.parse(was), { id: 'another-test' }))); const x = await call('POST', '/api/test-reset', cm, {});
+    ok(x.http === 409 && /wasn't kept/.test(x.err) && (await view(cm)).v === v0, 'another auction\'s setup is not started in its place: ' + x.err); fs.writeFileSync(sf, was); }
+  // opened by its start time, then started over: that time has gone by, so it waits for the Start button instead of opening again at once
+  ok((await act(cm, { type: 'cm.settings', patch: { startAt: Date.now() + 1200 } })).ok && !!await until(async () => (await view(cm)).status === 'live', 8000), 'opened by itself at its start time');
+  ok((await call('POST', '/api/test-reset', cm, {})).ok, 'started over'); await sleep(900); { const x = await view(cm); ok(x.status === 'setup' && !x.settings.startAt, 'a start time that has gone by is off: it waits (' + x.status + ')'); v = await view(aa); }
   ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
   ok(!!await until(() => heard.some((x) => x.created === v.created && x.log.includes('start')), 5000), 'a room open all along hears the new auction\'s news line by line'); ctl.abort();
   await sleep(1500);
@@ -118,8 +124,10 @@ async function realAuction() {
   const r = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { test: true } } }), b = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { bots: true } } });
   ok(!r.ok, 'a real auction can\'t become a test'); await sleep(6000);
   const v = (await call('GET', '/api/state', cm)).view; ok(v.bots === undefined && !v.lots.length, 'the computer never plays in a real auction, even with the setting forced on (' + (b.ok ? 'taken' : b.err) + ')');
-  ok((await call('POST', '/api/test-reset', cm, {})).http === 409, 'and it can\'t be started over');
+  { const x = await call('POST', '/api/test-reset', cm, {}); ok(x.http === 409 && /real auction, not a test/.test(x.err), 'and it can\'t be started over: ' + x.err); }
   ok(!fs.existsSync(path.join(dir, 'setup.json')), 'no test setup is kept for it');
+  fs.writeFileSync(path.join(dir, 'setup.json'), JSON.stringify(doc(false)));
+  { const x = await call('POST', '/api/test-reset', cm, {}), w = (await call('GET', '/api/state', cm)).view; ok(x.http === 409 && w.status === 'live' && w.created === v.created, 'not even with a setup file left behind'); }
   // a backup of this auction with a team the one set up now doesn't have (set up again with other teams since): the
   // commissioner can give that team a password. ("No such team", and nobody could ever sign in for it)
   const B = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')), X = B.teams.find((x) => x.t === 'AA'), f = 'auction-2099-01-01T00-00-00-000Z-v1-old.json';
