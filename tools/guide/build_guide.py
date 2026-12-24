@@ -63,7 +63,7 @@ def rules(f):
         ("Salary cap", " · ".join(f"{s}: {m(c)}" for s, c in f["caps"]) + " (the last one projected). Players in IR and Minors slots don't count this season."),
         ("Prospects (MNR)", f"$0, and they can play. At {r['gradSkater']} career NHL games ({r['gradGoalie']} for goalies) a prospect graduates: he stays at $0 for that season, then needs an entry-level deal."),
         ("Entry-level (ELC)", f"{m(r['elcSalary'])} a season for 1 or 2 years. When it's up: {menu}, or one more year at {m(r['elcExt'])}, then the auction."),
-        ("Re-signing (RFA)", f"Under {r['rfaAge']} on June 30: 2 to 6 years at {prem:g} times his price, {hi:g} times for {first_hi} years or more. {r['rfaAge']} or older: the auction. Deals that began at the auction have their own table, on the Rules page."),
+        ("Re-signing (RFA)", f"Under {r['rfaAge']} on June 30: 2 to 6 years at {prem:g} times his price, {hi:g} times for {first_hi} years or more. {r['rfaAge']} or older: the auction. Deals that began at the auction have their own table, on the site under Rules & Methods."),
         ("Auction", f"The winning bid sets the years. <br>{bands}"),
         ("Hometown discount", f"{pct(r['htdPct'])} off the winning bid for the team that had him from the trade deadline until he became a free agent. The full bid still sets the years."),
         ("Dropping a player", f"{pct(r['deadCapPct'])} of his salary stays on your cap for every season he had left. Nothing for a player signed as a free agent during the season."),
@@ -84,7 +84,7 @@ def tr(L):
 def moved(L):
     """Every old name and where that page is now (L: [old name, new name, gone], as on Start Here)."""
     L = [(a, b.split(":")[0], away) for a, b, away in L]   # "Schedule: goalies" is a button of Schedule
-    rows = [f"<p>{H.escape(a)} <b>{H.escape(b)}</b></p>" for a, b, away in sorted(L) if not away and a != b]
+    rows = [f"<p>{H.escape(a)} <b>{H.escape(b)}</b></p>" for a, b, away in sorted(L) if not away and a not in b and b not in a]
     gone = [H.escape(a) for a, b, away in sorted(L) if away]
     return f'<div class="went">{"".join(rows)}</div>' + (f'<p class="pc">Gone: {", ".join(gone)}. A link to one of them opens the closest page.</p>' if gone else "")
 
@@ -120,6 +120,7 @@ def main():
     html = open(os.path.join(HERE, "guide.html"), encoding="utf-8").read()
     for name in set(re.findall(r"\{\{img:(\w+)\}\}", html)):
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a screenshot is missing
+        im = im.resize((900, round(im.height * 900 / im.width)), Image.LANCZOS) if im.width > 900 else im   # 300 dots an inch in the PDF
         im.save(os.path.join(page, "img", name + ".jpg"), "JPEG", quality=84, optimize=True)
         html = html.replace("{{img:%s}}" % name, "img/%s.jpg" % name)
     segno.make(SITE, error="m").save(os.path.join(page, "qr.svg"), scale=6, border=1, dark="#0d1117")
@@ -143,7 +144,7 @@ def main():
         if not w:
             miss(f"the site has no page at #/{x[1]}")
             w = ["?", x[1]]
-        way = w + ([x[2]] if x[2] else [])
+        way = [y for i, y in enumerate(w) if not i or y != w[i - 1]] + ([x[2]] if x[2] else [])   # (Prospects is a section and a page)
         return f'<a class="at" href="{SITE}#/{H.escape(x[1])}">' + " <em>›</em> ".join(f"<span>{H.escape(y)}</span>" for y in way) + "</a>"
 
     def link(x):
