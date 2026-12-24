@@ -94,6 +94,15 @@
       U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' : '') + DP.deadNote(t),
       two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
+  // this week's score of a team in one line, linked to Live: "Week 13 so far: 6–7 vs Upper Darby Rats · 2 tied · 34% to win" (od: the odds,
+  // once they are worked out). Nothing without a score
+  DP.scoreLine = function (t, od) {
+    var sc = DP.league.score, g = sc && sc.week && sc.teams && DP.liveNow ? DP.E.weekGames(sc.week).filter(function (m) { return m[1] === t || m[2] === t; })[0] : null; if (!g) return '';
+    var lo = g[1] === t ? g[2] : g[1], nw = DP.liveNow(t, lo); if (!nw) return '';
+    var ls = DP.scoreNow(t, lo, nw), w = DP.weekName(sc.week - 1); od = od || (nw.win === undefined ? null : nw);
+    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + w.charAt(0).toUpperCase() + w.slice(1) + (sc.final ? ' final' : ' so far') + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
+      (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final ? ' · ' + U.odds(od.win) + ' to win' : '');
+  };
   // the page behind each of the other tiles, on the spot where the tile's number stands (tools/test/tiles_check.js): the table's column, the
   // team's own line at the top of the page (team= when it isn't yours) or its card
   DP.tileTo = function (k, t) {
@@ -367,9 +376,12 @@
         dlDays = dl && dl > E.now() ? Math.round(etDay(dl) - etDay(E.now())) : null, days = Math.round(Date.parse(E.weeks[0].start) / 864e5 - etDay(E.now()));   // both in Eastern days, whatever the visitor's time zone
       // the playoff round being played; on the Monday before the lock, when the week before it is over, the round to come
       var wk0 = E.weeks[E.nowWeek()], next = wk0 && Date.parse(wk0.end) / 864e5 < etDay(E.now()) ? E.weeks[E.nowWeek() + 1] : null, po = next || wk0;
-      h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub">' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
+      // with a team, this week's score is the line under the title: it's what somebody who comes back every day looks for first, and on a
+      // phone its card is a swipe down, under what needs doing (errand test of December 24)
+      var sLine = me && !edit && on('week') ? DP.scoreLine(me) : '';
+      h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub"' + (sLine ? ' id="home-score">' + sLine : '>' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
         (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : po && po.po ? U.wk(po, 'in') + (next ? ' is next' : ' this week') : 'season underway') +
-        (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
+        (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '')) + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
       if (!edit && DP.noticeHtml) h += DP.noticeHtml();   // the commissioner's line, before anything else (league-notes.js)
@@ -503,7 +515,7 @@
       var next = function () {
         var pr = oddsLater.shift(); if (!pr || !document.body.contains(el)) return;
         var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: DP.scoreNow(pr.a, pr.b, od) } : null;
-        if (pr.hero) { var yo = U.qs('[data-yodds]', el); if (yo) yo.innerHTML = yOdds(od); }
+        if (pr.hero) { var yo = U.qs('[data-yodds]', el), hs = U.qs('#home-score', el); if (yo) yo.innerHTML = yOdds(od); if (hs) hs.innerHTML = DP.scoreLine(me, od); }
         else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
         if (oddsLater.length) setTimeout(next, 0); else stakesLine();
       };

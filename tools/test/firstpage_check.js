@@ -21,7 +21,8 @@ const DAYS = { now: built + H, lock: next && L(next) - H, deadline: dl - 5 * H, 
 let n = 0, bad = 0; const ok = (c, m, more) => { n++; if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || more === undefined ? '' : ': ' + (typeof more === 'string' ? more : JSON.stringify(more)).slice(0, 1500))); };
 const ONLY = process.argv.slice(2).filter((a) => !/^-/.test(a)), REST = /\/assets\/rest\.min\.js/;
 const text = (p) => p.evaluate(() => document.querySelector('#main').innerText.replace(/\s+/g, ' ').replace(/\b\d+ (sec|min)\w* ago/g, 'ago').trim());
-const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3; i++) { await p.waitForTimeout(350); const t = await text(p); k = t === a ? k + 1 : 0; a = t; } return a; };
+// (not while the odds are still being worked out: on a busy machine a second goes by without a change)
+const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 60 && k < 5; i++) { await p.waitForTimeout(350); const t = await text(p); k = t === a && !/odds …/.test(t) ? k + 1 : 0; a = t; } return a; };
 (async () => {
   const t0 = Date.now(), browser = await K.chromium.launch(); let same = 0; const waits = [];
   ok(b.status === 0 && fs.existsSync(D + '/assets/rest.min.js') && !/rest\.min\.js"><\/script>/.test(fs.readFileSync(D + '/index.html', 'utf8')), 'the later code is a file of its own that the page doesn\'t load itself', b.stdout + b.stderr);

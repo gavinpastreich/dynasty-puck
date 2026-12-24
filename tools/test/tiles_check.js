@@ -15,6 +15,15 @@ let n = 0, bad = 0;
 const tiles = (page) => page.waitForFunction(() => { const v = [...document.querySelectorAll('#main a.stat')]; return v.length && !v.some((a) => /…/.test(a.querySelector('.v').innerText + a.querySelector('.d').innerText)); }, null, { timeout: 15000 }).catch(() => {})
   .then(() => page.evaluate(() => [...document.querySelectorAll('#main a.stat')].filter((a) => a.getClientRects().length).map((a) => ({ l: a.querySelector('.l').innerText.trim(), v: a.querySelector('.v').innerText.replace(/\s+/g, ' ').trim(), h: a.getAttribute('href') }))));
 
+// the line under the Dashboard's title says what the week's card says: the score, the opponent, the chance to win
+const scoreLine = async (page, t) => {
+  const read = () => page.evaluate(() => { const a = document.querySelector('#home-score'), b = document.querySelector('#main .yw-live'), x = (e) => e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; return { a: x(a), b: x(b), s: b ? [...b.querySelectorAll('.yw-score b')].map((e) => e.innerText).join('–') : '', o: b ? DP.U.teamName(DP.E.weekGames(DP.league.score.week).filter((g) => g[1] === DP.state.team || g[2] === DP.state.team).map((g) => g[1] === DP.state.team ? g[2] : g[1])[0]) : '' }; });
+  let r; for (let i = 0; i < 40; i++) { r = await read(); if (!r.b || /final/.test(r.b) || /to win/.test(r.a)) break; await page.waitForTimeout(150); }
+  if (!r.b) return;   // no score this week: no line either
+  const od = (r.a.match(/([<>]?\d+%) to win/) || [])[1]; n++;
+  if (r.a.indexOf(r.s + ' vs ' + r.o) < 0 || (!/final/.test(r.b) && (!od || r.b.indexOf(od) < 0))) { bad++; console.log('❌ ' + t + ': under the title "' + r.a + '", on the card "' + r.b.slice(0, 160) + '"'); }
+};
+
 // where the page shows each of these values for this team: 'on screen', 'off screen' (the team's own part, further down or to the side), or 'missing'
 function look(o) {
   const nameOf = DP.U.teamName(o.t), main = document.querySelector('#main'), W = document.documentElement.clientWidth, H = innerHeight, top = (document.querySelector('.topbar, header') || main).getBoundingClientRect().bottom;
@@ -46,7 +55,7 @@ function look(o) {
   for (const [me, t] of jobs) {   // (the Team Hub opens on the view it was left on, and the tiles are on the first one)
     await page.evaluate((x) => { if (DP.state.team !== x) DP.setTeam(x); Object.keys(localStorage).filter((k) => /teamView/.test(k)).forEach((k) => localStorage.removeItem(k)); }, me);
     const L = [];
-    for (const r of me === t ? ['home', 'team'] : ['team']) { await K.go(page, r === 'team' ? 'team/' + t : r); (await tiles(page)).forEach((x) => L.push(Object.assign(x, { p: r === 'home' ? 'Dashboard' : me === t ? 'Team Hub' : 'Team Hub, seen by another team' }))); }
+    for (const r of me === t ? ['home', 'team'] : ['team']) { await K.go(page, r === 'team' ? 'team/' + t : r); if (r === 'home') await scoreLine(page, me); (await tiles(page)).forEach((x) => L.push(Object.assign(x, { p: r === 'home' ? 'Dashboard' : me === t ? 'Team Hub' : 'Team Hub, seen by another team' }))); }
     if (L.length < 4 * (me === t ? 2 : 1)) { bad++; console.log('❌ ' + t + ': only ' + L.length + ' tiles with an arrow'); }
     for (const h of L.map((x) => x.h).filter((x, i, a) => a.indexOf(x) === i)) {
       const mine = L.filter((x) => x.h === h);
