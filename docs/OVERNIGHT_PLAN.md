@@ -584,13 +584,6 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 24, 07:02** (1:02 AM Central) *Two of the three fresh walks are done.* The **commissioner**, with nothing but the PDF: every step and every extra found, 57 taps. Fixed: "Undo last bid" named the
-  wrong team, "Enter on Fantrax" hid the years on a phone, seven swipes back to the top (now one button). The PDF has a second edition that answers what was asked. The **owner**, from the report to
-  going live: yes, with one sentence that is now the same everywhere. Found on the way: the **preview showed the live site's playoff odds**, so nearly every trade there seemed to cost a few points of
-  title odds (it now works out its own at each deploy, tried here with both versions); one check would have failed every night after the switch; a refused push left old numbers behind. **Live site**: an
-  answer from Fantrax about the bench that can't be read no longer stops the live scores. The auction's own sentences and every tile's number are now checked against the records by two new checks.
-  Ready for a yes: the World Juniors card for the live site. GitHub's marks on the 06:38 version: 11 of 12 green, the twelfth was the check's own hurry. *In progress:* three managers on go-live day, less to
-  send at each bid in the auction. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 09:02** (3:02 AM Central) *The Trade Finder, once more by the league's own trades.* "Trade away" and "Acquire" asked only for even value on the model's scale, which gives a pick half of
   what this league pays next to a player: on 30 lists tried, 91 of the 233 returns among the first eight were even by its trades (two 1st-round picks for Gabe Perreault stood on top). Now those come
   first and the others say "more than usual here". On a phone Open is on the screen in both. A fresh reader of the night's code found four faults, all fixed: a team without a lineup got an error on its
@@ -602,6 +595,13 @@ Newest first: date and time (UTC), what was finished, what is in progress, what 
   numbers are missing. **Made for this league**: 25 of its 28 trades had a draft pick in them, and only 11 of the Trade Finder's 112 suggestions did; now 54 do, the best deal still first. Auction: overnight bids
   the commissioner enters are answered in the order they came in, an alert lost to a restart goes out at the next start, and a bid costs a phone 8 KB instead of 73 (the last one still being tested). Nine small
   things on the HQ list done. *In progress:* the last of the small lists, a fresh read of the night's code. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
+- **Dec 24, 07:02** (1:02 AM Central) *Two of the three fresh walks are done.* The **commissioner**, with nothing but the PDF: every step and every extra found, 57 taps. Fixed: "Undo last bid" named the
+  wrong team, "Enter on Fantrax" hid the years on a phone, seven swipes back to the top (now one button). The PDF has a second edition that answers what was asked. The **owner**, from the report to
+  going live: yes, with one sentence that is now the same everywhere. Found on the way: the **preview showed the live site's playoff odds**, so nearly every trade there seemed to cost a few points of
+  title odds (it now works out its own at each deploy, tried here with both versions); one check would have failed every night after the switch; a refused push left old numbers behind. **Live site**: an
+  answer from Fantrax about the bench that can't be read no longer stops the live scores. The auction's own sentences and every tile's number are now checked against the records by two new checks.
+  Ready for a yes: the World Juniors card for the live site. GitHub's marks on the 06:38 version: 11 of 12 green, the twelfth was the check's own hurry. *In progress:* three managers on go-live day, less to
+  send at each bid in the auction. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 06:22** (12:22 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
   before, finished days would have shown 0 hits, blocks and takeaways for up to half an hour. The new version also says so on the page. **Staging**: the auction room does less than
   half the work at each bid on a phone (only the rows that changed are drawn, and only the part that is open); the goalie of the week goes by all four goalie categories; small moves in
