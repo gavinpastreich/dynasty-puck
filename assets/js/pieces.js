@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - DP.pieces: a page somebody puts together from pieces. It knows nothing about what is in them (first used by "Build your
    room", rooms-build.js).
    A layout is a tree. A group puts its parts side by side ({d: 'R', k: [parts]}) or under each other (d: 'C'); a leaf is one piece
-   ({i: its id, p: which piece, s: which style, t: a name of one's own}). w = the share of the room each has in its group, in percent. So
+   ({i: its id, p: which piece, s: which style, c: how many side by side in it, t: a name of one's own}). w = the share of the room each has in its group, in percent. So
    there are never holes, nothing lies on top of anything, and the whole always fills the window. p '_' = an empty place.
    First half: the tree, without a page (norm, add, take, swap, share, place, spotAt, code, read, words, format).
    Second half: DP.pieces.board, the same with the mouse, a finger and the keyboard. */
@@ -88,8 +88,9 @@
   };
 
   // ---- as text: a short code (letters, digits: safe in an address) and a line to read
-  // R or C, how many, then for each its share in two digits and itself; a piece is its letter and the number of its style
-  P.code = function (t) { if (!t) return ''; if (!t.k) return t.p + (t.s || 0); var W = whole(t.k.map(function (x) { return x.w; })); return t.d + t.k.length.toString(36) + t.k.map(function (x, i) { return ('0' + W[i]).slice(-2) + P.code(x); }).join(''); };
+  // R or C, how many, then for each its share in two digits and itself; a piece is its letter and the number of its style,
+  // and w6 when it shows six side by side (nothing: as many as fit)
+  P.code = function (t) { if (!t) return ''; if (!t.k) return t.p + (t.s || 0) + (t.c ? 'w' + t.c.toString(36) : ''); var W = whole(t.k.map(function (x) { return x.w; })); return t.d + t.k.length.toString(36) + t.k.map(function (x, i) { return ('0' + W[i]).slice(-2) + P.code(x); }).join(''); };
   function whole(W) { var s = W.reduce(function (a, b) { return a + b; }, 0) || 1, R = W.map(function (w) { return clamp(Math.round(100 * w / s), 1, 99); }); var d = 100 - R.reduce(function (a, b) { return a + b; }, 0), m = R.indexOf(Math.max.apply(null, R)); R[m] = clamp(R[m] + d, 1, 99); return R; }
   // back again, or null when it isn't one. known: { letter: { styles: [...], many: true } }; texts: the names given to pieces that take one, in order
   P.read = function (s, known, texts) {
@@ -97,12 +98,14 @@
     var t = (function go(deep) {
       var a = s.charAt(p); if (deep > 8 || bad) { bad = true; return null; }
       if (a === 'R' || a === 'C') { var c = parseInt(s.charAt(p + 1), 36), g = { d: a, k: [] }; p += 2; if (!(c >= 2 && c <= MAX)) { bad = true; return null; } for (var i = 0; i < c && !bad; i++) { var w = s.substr(p, 2); if (!/^\d\d$/.test(w)) { bad = true; return null; } p += 2; var x = go(deep + 1); if (x) { x.w = Math.max(1, +w); g.k.push(x); } } return g; }
-      var m = /^([a-z_])(\d)$/.exec(s.substr(p, 2)); p += 2; if (!m || ++n > MAX) { bad = true; return null; }
+      var m = /^([a-z_])(\d)$/.exec(s.substr(p, 2)); p += 2; if (!m || ++n > MAX) { bad = true; return null; } var wide = /^w([0-9a-z])/.exec(s.substr(p, 2)); if (wide) p += 2;
       if (m[1] === EMPTY) return { i: EMPTY + n, p: EMPTY, s: 0 }; var K = known[m[1]]; if (!K || had[m[1]] && !K.many) return null;   // (a piece that is gone, or twice: the rest still stands)
-      had[m[1]] = (had[m[1]] || 0) + 1; var l = { i: K.many ? m[1] + had[m[1]] : m[1], p: m[1], s: +m[2] < (K.styles || [0]).length ? +m[2] : 0 }; if (K.many) l.t = String(texts.shift() || '').slice(0, 60); return l;
+      had[m[1]] = (had[m[1]] || 0) + 1; var l = { i: K.many ? m[1] + had[m[1]] : m[1], p: m[1], s: +m[2] < (K.styles || [0]).length ? +m[2] : 0 }; if (wide && P.across(K, l.s).indexOf(parseInt(wide[1], 36)) >= 0) l.c = parseInt(wide[1], 36); if (K.many) l.t = String(texts.shift() || '').slice(0, 60); return l;
     })(0);
     return bad || p !== s.length ? null : P.norm(t);
   };
+  // how many side by side one can choose in this style of a piece (across: { style: [3, 4, 5] })
+  P.across = function (K, s) { return K && K.across && K.across[s] || []; };
   // "Three columns · left 16%: 11 Nominations left · middle 62%: 6 My money, 1 Players up · right 22%: ...". name(leaf)
   var NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
   P.words = function (t, name) {
@@ -128,7 +131,7 @@
   };
 
   // ================================================================== the board: the same with the mouse, a finger, the keyboard
-  // o: { pieces: { letter: { n, name, styles, min: [w, h], want: [w, h], many, free } }, tree, shelf: an element for what isn't on the board,
+  // o: { pieces: { letter: { n, name, styles, across: { style: [how many side by side] }, min: [w, h], want: [w, h], many, free } }, tree, shelf: an element for what isn't on the board,
   //      paint(leaf, body, w, h): fills a piece, change(tree): after every step, say(text): what just happened, narrow: under this width
   //      the pieces simply stand under each other }
   P.board = function (host, o) {
@@ -145,7 +148,7 @@
     function lay(t) {
       t = t || B.shown(); var flat = B.flat(), O = flat ? null : P.place(t, host.clientWidth, host.clientHeight, G, min), ids = {}, order = P.leaves(t); host.classList.toggle('pz-flat', flat); host.classList.toggle('pz-build', B.build);
       order.forEach(function (l, n) {
-        ids[l.i] = 1; var e = El[l.i] || (El[l.i] = piece(l)), r = O && O.L[l.i], id = l.p + l.s + l.t; if (e.id !== id) { e.id = id; head(e, l); e.html = null; } e.l = l;
+        ids[l.i] = 1; var e = El[l.i] || (El[l.i] = piece(l)), r = O && O.L[l.i], id = [l.p, l.s, l.c, l.t].join(); if (e.id !== id) { e.id = id; head(e, l); e.html = null; } e.l = l;
         if (flat) { e.el.style.cssText = ''; if (host.children[n + 2] !== e.el) host.insertBefore(e.el, host.children[n + 2] || null); }
         else if (!drag || drag.i !== l.i) { e.el.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; }
         var w = flat ? host.clientWidth : r.w; e.w = w; e.h = flat ? 0 : r.h; e.el.classList.toggle('pz-s', w < 330); e.el.classList.toggle('pz-m', w >= 330 && w < 620);
@@ -159,6 +162,7 @@
       e.bar.innerHTML = l.p === EMPTY ? '<button type="button" class="pz-n" data-pz="here">Drop a piece here</button><button type="button" class="pz-t" data-pz="off" aria-label="Take this empty place away">×</button>'
         : '<h2><button type="button" class="pz-n" data-pz="hold" title="Drag it. Or: arrow keys change places, Enter picks it up, + and − size, Delete takes it off"><b>' + (k.free ? nm.split(' ')[0] + '</b>' : nm.replace(' ', '</b> ')) + '</button></h2>' + (k.free ? '<input class="pz-in" data-pz="name" maxlength="60" aria-label="What it is" placeholder="Say what it is" value="' + esc(l.t || '') + '">' : '') +
           (k.styles && k.styles.length > 1 ? '<select data-pz="style" aria-label="How ' + nm + ' looks">' + k.styles.map(function (x, i) { return '<option value="' + i + '"' + (i === l.s ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '') +
+          (P.across(k, l.s).length ? '<select data-pz="across" aria-label="How many side by side in ' + nm + '"><option value="">auto</option>' + P.across(k, l.s).map(function (x) { return '<option value="' + x + '"' + (x === l.c ? ' selected' : '') + '>' + x + ' wide</option>'; }).join('') + '</select>' : '') +
           '<span class="pz-ts"><button type="button" class="pz-t pz-mv" data-pz="up" aria-label="' + nm + ' up">↑</button><button type="button" class="pz-t pz-mv" data-pz="down" aria-label="' + nm + ' down">↓</button><button type="button" class="pz-t pz-sz" data-pz="less" aria-label="' + nm + ' smaller">−</button><button type="button" class="pz-t pz-sz" data-pz="more" aria-label="' + nm + ' bigger">+</button><button type="button" class="pz-t" data-pz="off" aria-label="Take ' + nm + ' off">×</button></span>';
     }
     function lines(O) {
@@ -203,7 +207,7 @@
           if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return; if (B.flat()) { end(); return; }
           disarm(); drag = { i: l.i }; var q = host.getBoundingClientRect(), r = on ? base.L[l.i] : null, k = want(l); w = r ? Math.min(r.w, 420) : Math.min(420, Math.max(min(l)[0], k[0] * q.width)); h = r ? Math.min(r.h, 300) : Math.min(300, Math.max(min(l)[1], k[1] * q.height));
           dx = r ? clamp((x0 - q.left - r.x) * w / r.w, 10, w - 10) : w / 2; dy = r ? clamp((y0 - q.top - r.y) * h / r.h, 8, h - 8) : 14;
-          if (!on) { El[l.i] = piece(l); El[l.i].l = l; head(El[l.i], l); El[l.i].id = l.p + l.s + l.t; } go = El[l.i]; go.el.classList.add('pz-drag'); document.body.classList.add('pz-dragging'); go.w = w; go.h = h; go.el.classList.toggle('pz-s', w < 330); if (!on) o.paint(l, go.b, w, h, go);
+          if (!on) { El[l.i] = piece(l); El[l.i].l = l; head(El[l.i], l); El[l.i].id = [l.p, l.s, l.c, l.t].join(); } go = El[l.i]; go.el.classList.add('pz-drag'); document.body.classList.add('pz-dragging'); go.w = w; go.h = h; go.el.classList.toggle('pz-s', w < 330); if (!on) o.paint(l, go.b, w, h, go);
         }
         var c = local(ev); go.el.style.cssText = 'left:0;top:0;width:' + w + 'px;height:' + h + 'px;transform:translate(' + (c[0] - dx) + 'px,' + (c[1] - dy) + 'px)';
         var out = !inside(c); spot = out ? null : base && Object.keys(base.L).length ? P.spotAt(base, c[0], c[1], c[2], c[3], on) : { edge: 'l' }; if (on && spot && spot.i === l.i) spot = null; if (!on && spot && spot.side === 'x' && base.L[spot.i].l.p !== EMPTY) spot.side = 't';
@@ -254,7 +258,7 @@
       if (k === 'off') off(i); else if (k === 'more' || k === 'less') { B.to(P.grow(B.tree, i, k === 'more' ? 1.25 : 0.8)); } else if (k === 'up' || k === 'down') step(i, k === 'up' ? -1 : 1); else if (k === 'here') say('Take a piece from the shelf and put it here', true);
     });
     host.addEventListener('dblclick', function (e) { var s = B.build && !arm && e.target.closest('.pz'); if (s && s.dataset.i && !s.classList.contains('pz-none') && !e.target.closest('input,select,.pz-t')) B.arm(P.find(B.tree, s.dataset.i).l, true); });
-    host.addEventListener('change', function (e) { var k = e.target.dataset.pz, s = e.target.closest('.pz'); if (!B.build || !s || k !== 'style' && k !== 'name') return; var t = copy(B.tree), l = P.find(t, s.dataset.i).l; if (k === 'style') l.s = +e.target.value; else l.t = e.target.value.trim(); B.to(t); });
+    host.addEventListener('change', function (e) { var k = e.target.dataset.pz, s = e.target.closest('.pz'); if (!B.build || !s || ['style', 'across', 'name'].indexOf(k) < 0) return; var t = copy(B.tree), l = P.find(t, s.dataset.i).l; if (k === 'style') { l.s = +e.target.value; if (P.across(K(l), l.s).indexOf(l.c) < 0) delete l.c; } else if (k === 'across') { if (e.target.value) l.c = +e.target.value; else delete l.c; } else l.t = e.target.value.trim(); B.to(t); });
     // what is in a piece can be looked at with the wheel while it can't be pressed
     host.addEventListener('wheel', function (e) { var s = B.build && !B.flat() && e.target.closest('.pz'); if (!s) return; var b = s.lastChild, c = [b].concat(U.qsa('*', b)).filter(function (x) { return x.scrollHeight > x.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(x).overflowY); })[0]; if (c) c.scrollTop += e.deltaY; }, { passive: true });
     // the line between two parts
@@ -287,7 +291,7 @@
       '.pz.pz-drag{z-index:9;transition:none;opacity:.94;box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:var(--accent);cursor:grabbing;pointer-events:none}.pz.pz-out{opacity:.5}.pz.pz-land{z-index:8}.pz-dragging,.pz-dragging *{cursor:grabbing !important;user-select:none;-webkit-user-select:none}.pz-ew,.pz-ew *{cursor:col-resize !important;user-select:none}.pz-ns,.pz-ns *{cursor:row-resize !important;user-select:none}.pz-bin{outline:2px dashed var(--bad);outline-offset:-2px}' +
       '.pz-bar{position:absolute;z-index:3;touch-action:none}.pz-bar::after{content:"";position:absolute;border-radius:3px;background:var(--axis);opacity:.55}.pz-R{cursor:col-resize}.pz-C{cursor:row-resize}.pz-R::after{left:3px;right:3px;top:calc(50% - 16px);height:32px}.pz-C::after{top:3px;bottom:3px;left:calc(50% - 16px);width:32px}.pz-bar:hover::after,.pz-bar:focus-visible::after{background:var(--accent);opacity:1}.pz-R:hover::after{top:0;height:100%}.pz-C:hover::after{left:0;width:100%}.pz-live .pz-bar{visibility:hidden}' +
       '.pz-build:not(.pz-flat) .pz-h{touch-action:none}@keyframes pzflash{30%{box-shadow:0 0 0 4px var(--accent)}}.pz-flash{animation:pzflash .7s}' +
-      '.pz-chip{display:flex;gap:6px;align-items:center;width:100%;white-space:nowrap;min-height:0;line-height:1.35;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-size:var(--fs-sm);padding:2px 5px;text-align:left;cursor:grab;touch-action:none}.pz-chip b{min-width:1.4em;text-align:center;background:var(--accent);color:var(--on-accent);border-radius:5px;padding:0 3px}.pz-chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pz-chip{position:relative}.pz-chip i{position:absolute;right:3px;top:1px;color:var(--good);font-style:normal;font-size:.7rem;font-weight:700}.pz-chip.on span{color:var(--muted)}.pz-chip.on b{background:var(--line);color:var(--ink)}.pz-chip.armed{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.pz-chip:hover{border-color:var(--accent)}' +
+      '.pz-chip{display:flex;gap:6px;align-items:center;width:100%;white-space:nowrap;min-height:0;line-height:1.35;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-size:var(--fs-sm);padding:2px 5px;text-align:left;cursor:grab;touch-action:none}.pz-strip .pz-chip{padding:2px 0;justify-content:center}.pz-strip .pz-chip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-strip .pz-chip i{right:0;top:-3px}.pz-chip b{min-width:1.4em;text-align:center;background:var(--accent);color:var(--on-accent);border-radius:5px;padding:0 3px}.pz-chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pz-chip{position:relative}.pz-chip i{position:absolute;right:3px;top:1px;color:var(--good);font-style:normal;font-size:.7rem;font-weight:700}.pz-chip.on span{color:var(--muted)}.pz-chip.on b{background:var(--line);color:var(--ink)}.pz-chip.armed{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.pz-chip:hover{border-color:var(--accent)}' +
       '.pz-flat .pz{position:static;margin:0 0 10px;transition:none}.pz-flat .pz-b{max-height:62vh}.pz-flat .pz-mv{display:block}.pz-flat .pz-sz,.pz-flat .pz-bars,.pz-flat .pz-ghost{display:none}.pz-flat .pz-h{min-height:42px}.pz-flat .pz-t{width:38px;height:38px}.pz-flat .pz-n{min-height:38px}.pz-flat .pz-h select,.pz-flat .pz-in{height:36px}.pz-gap{display:block;width:100%;min-height:44px;margin:0 0 10px;border:2px dashed var(--accent);border-radius:10px;background:var(--info-bg);color:inherit;font:inherit}';
     document.head.appendChild(s);
   }
