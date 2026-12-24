@@ -7,31 +7,28 @@ staging, listed in [the work log](WORK_LOG.md).
 
 *Last updated at {{NOWC}} Central.*
 
-**Four short decisions are in one place:** [new decisions, December 24](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-decisions) (numbers 12 to 15). Only the first has a date.
+**1. One decision has a date: may the new site go live on Saturday?** (number 12 in [the decisions folder](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-decisions)) Look at [staging](https://gavinpastreich.github.io/dynasty-puck/staging/) first; ten minutes are enough, and the folder says
+what is new. Before noon Central on Saturday is best, because the World Juniors start then. To say yes: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
 
-**1. Saturday: may the new site go live?** (number 12) Look at [staging](https://gavinpastreich.github.io/dynasty-puck/staging/) today; ten minutes are enough, and the folder says what is new. Before noon Central on Saturday is best, because the
-World Juniors start at noon Central. To say yes: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
+**2. Two things to play with, both made for a screenshot:**
 
-**2. New on staging since your messages yesterday:**
+- **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** the auction room as 18 numbered puzzle pieces, best on a laptop. Drag them, resize them, press "Try it". The line at the bottom says your layout in words, so one screenshot tells me everything. What's missing goes
+  into "What I'd change", and an empty piece can be named anything.
+- **[Player cards](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards):** every design as a picture, with room for your notes. [Build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) works like the room.
 
-- **Colors:** 90 looks instead of 16, with every NHL club's, and "make your own". Each person has their own.
-- **The auction room, your way:** nominations on the left, six players across with the least time left first, any team's roster and money on the right, chat and activity in a strip of their own at the bottom. No
-  projected prices anywhere until the auction is over. [Try it on your laptop](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1).
-- **[13 auction rooms to click through](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms)** (number 15), for the commissioner and whoever else you like. Each has five quick things to do and three questions, and "Copy my answers"
-  makes a message for the chat. [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md) explains them; [this one](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md) is for your friend's Claude.
-- **Six looks for the player card** (number 13): tap a player, then "Another look for this card" at the bottom.
-- **World Juniors:** your prospects first, then everybody else's by team, the draft eligibles, and the drafted players nobody here has. Goes live with the rest on Saturday; rosters and schedule are on the live site already.
-- **The eight model changes** you said yes to are in the numbers there, worked out again every night. [Which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md).
+**3. What I made of your answers last night, all on staging:**
 
-**3. With 42 players up at once,** a bid reaches the other screens in about an eighth of a second on one network (0.37 at the slowest), and in under a second on a slow line. That was measured with 15 browsers here, not over the
-internet. The time a bid adds was right to the second in all 11 clock settings I tried.
+- **The hockey card** (your B) is cleaned up, with the photo on it, and is the card everybody sees first. The colors are the player's NHL club's.
+- **Trades:** every idea says what speaks for it and what stands in the way, for both teams. A player has all the teams that could want him, not one. Young players under control, and those somebody paid a lot for, aren't blocked, but they come last,
+  under "Probably not a thing", with the reason.
+- **[Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors):** our 14 colors were the site's own pick. Now each manager can choose one. The page has a message for the group chat and puts the answers together.
+- **One "Trade" button on a player,** the league's values folded shut, and deals that are worse for both teams hidden (14 a, b, e). c and d stay as they are.
 
-**4. Waiting for your word:** the small trade page changes (number 14) are built and tested, but not on staging.
+**4. New on staging the day before:** 90 color looks, the draft room with six players across and no projected prices, the World Juniors page, and the eight model changes ([which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)). With 42 players up at once, a bid
+reaches the other screens in about an eighth of a second on one network (0.37 at the slowest), and in under a second on a slow line, measured with 15 browsers here, not over the internet.
 
-**5. To send the commissioner:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf), with your answers in it; three rule questions are left for the league. Hosting stays aside, as you said;
-[the options](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) are there when you want them. No real person has used the room yet, so go through it yourself first.
-
-**6. For the league:** [the new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf). It shows the new version, so send it once that is live.
+**5. To send around, when you like:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf) for the commissioner, [the auction brief](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md) for your friend's Claude, and, once it is live,
+[the new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf) for the league. No real person has used the auction room yet, so go through it yourself first. Hosting stays aside, as you said.
 
 ## In one minute
 
