@@ -607,6 +607,15 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   way into Try a lineup) starts from it too since that evening: it had kept a choice of its own, "5.5 expected cats now"
   where the Team Hub said 5.57. A free agent's gain is that lineup against the one `E.toSet` picks with him on the roster;
   when that one doesn't start him or gets no more, the lineup stays as it was and he adds 0.
+  Advice read as a manager for all 14 teams (Dec 23): a call-up who can't go back down (`E.upForGood`: an MNR player past the
+  graduation limit, or past it by the end of that week) needs 0.1 as well, for he keeps a roster spot for good (Kalamazoo was told
+  to call up Perreault for 0.07), and "What needs me today" says so. The best pickup, on the Dashboard and the Pickup Planner, is
+  the best for what he costs: his gain less 0.1 per player who has to be dropped for him alone (`r.net`, `r.go`), named only
+  when that is more than a wash. (Over the four weeks ahead another player came first for 3 of 56 team-weeks on Dec 23 and 7
+  of 56 at the deadline, mostly for a drop less.) The lock alert names who has to leave Active + Bench; a player in an IR slot
+  is "taken off IR", not "called up". The IR card lists the ways off the roster in `E.roomMoves`' order, so an MNR player who
+  can go back down comes before any drop, and the Team Hub's buy and sell lists start at the Trade Finder's own line
+  (`DP.DEAL_MIN`, 0.2 category wins).
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)

@@ -40,12 +40,15 @@
     // ways to make room: an injured player still on the active roster can go to IR (frees his salary and a spot);
     // otherwise the least-used salaried players: sent to a Minors slot (off this season's cap, if he's eligible) or dropped
     var toIR = onRoster.filter(hurt).map(function (p) { return { p: p, free: p.sal26 || 0 }; });
+    // an MNR player who can go back down costs nobody: the lineup check and the Pickup Planner name him first (E.roomMoves), and this
+    // card went straight to a drop (the Rats: Karlsson before Barkey)
+    var toMin = E.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
     var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
-    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, low: low, asOf: asOf, wi: wi,
+    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
   };
   function statusText(r, asOf) {
@@ -70,7 +73,7 @@
     if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + X.toIR.map(toIRLine).join('') + '</ul>';
     if (X.full && X.rows.length) {
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      h += X.toIR.map(toIRLine).join('');
+      h += X.toIR.map(toIRLine).join('') + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + (x.of ? ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup' : '') + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
       X.low.forEach(function (o) {
         h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
       });

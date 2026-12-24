@@ -1862,16 +1862,20 @@
   // a week's lineup that gets less than this many expected categories more than another one: a wash
   E.WASH = 0.05;
   // what call-ups from the minors or IR have to bring in a week to be suggested, on every page: more than a wash, and
-  // DROP_WORTH for each player who has to be dropped to make room for them (a move to IR or the minors costs nobody). Set by
-  // hand: a player is gone for good and the week is one of many. big, small = the two lineups' starters (ids), with and without them
+  // DROP_WORTH for each player who has to be dropped to make room for them (a move to IR or the minors costs nobody) and for
+  // each of them who can't go back down after it (E.upForGood). Set by hand: a player is gone, or up, for good and the week is one
+  // of many (Kalamazoo at the deadline: "start Perreault", for 0.07, who then keeps a roster spot for the rest of the season).
+  // big, small = the two lineups' starters (ids), with and without them
   E.DROP_WORTH = 0.1;
+  // an MNR player in a Minors slot who has graduated, or does by the end of week wi: called up for it, he can't go back down
+  E.upForGood = function (p, wi) { if (p.fs !== 'M' || p.ct !== 'MNR') return false; var g = E.graduation(p); return g.status === 'graduated' || (g.week !== null && g.week <= wi); };
   E.upFloor = function (team, wi, big, small) {
-    var drops = function (ids) {
+    var cost = function (ids) {
       var over = E.spots(team, ids).over;
       if (over) E.rosters[team].forEach(function (p) { if (over && (p.fs === 'A' || p.fs === 'R') && ids.indexOf(p.id) < 0 && /IR|minors/.test(wayOff(p, wi))) over--; });
-      return over;
+      return over + ids.filter(function (id) { var p = E.byId[id]; return p && p.fs === 'M' && E.upForGood(p, wi); }).length;
     };
-    return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
+    return Math.max(E.WASH, E.DROP_WORTH * (cost(big) - cost(small)));
   };
   // A suggested lineup with only the changes that earn their place. A = the lineup, was = who may start without a word (ids: the
   // lineup as set, or everybody in an Active or Bench slot); every other starter in A has to bring in what E.upFloor asks with
