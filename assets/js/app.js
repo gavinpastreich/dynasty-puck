@@ -858,7 +858,9 @@
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
   DP.simPreFor = function (SP) {
     var Eb = DP.E;
-    if (!SP || !SP.res || SP.built !== DP.meta.built || DP.overrideInfo) return null;
+    // (never on the preview: its data files are the live site's, simulated with the live site's engine. Set beside odds after a
+    // trade from this one, a deal that adds 1.1 points of title odds showed as costing 2.1)
+    if (!SP || !SP.res || SP.built !== DP.meta.built || DP.overrideInfo || DP.STAGING) return null;
     var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Eb.now());
     var lw = Eb.lockWeek(), nw = Eb.nowWeek();
     var hit = [SP].concat(SP.alt || []).filter(function (x) { return x.day === day && x.lw === lw && x.nw === nw; })[0];
