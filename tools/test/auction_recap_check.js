@@ -32,6 +32,7 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 });
     if (theme) await ctx.addInitScript((t) => localStorage.setItem('dp_theme', JSON.stringify(t)), theme);
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
+    await pg.route(/live-data/, (q) => q.abort());   // (today's real trades: they reached one page before the auction was set up and another after it, and the two didn't add up)
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); onAsk(pg, (d) => d.accept()); return pg;
   };
