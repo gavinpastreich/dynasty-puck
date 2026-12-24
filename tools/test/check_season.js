@@ -1320,6 +1320,20 @@ E.teams.slice(0, 4).forEach((t) => {
   const R = DP.usageData();
   ok(R.every((x) => !x.p.G && x.p.ytd[0] >= 5), 'ice time: skaters with 5+ GP');
   ok(R.every((x) => near(x.o.toi, x.p.ice[0], 1e-9) && near(x.o.pp, x.p.ice[1], 1e-9) && (x.p.ice.length > 2 ? near(x.o.dS, x.p.ice[0] - x.p.ice[2], 1e-9) && near(x.o.dPp, x.p.ice[1] - x.p.ice[3], 1e-9) : x.o.dS === null) && (x.p.i14 ? near(x.o.d14, x.p.i14[0] - x.p.ice[0], 1e-9) : x.o.d14 === null)), 'ice time: deltas = this season minus last, last 14 days minus the season');
+  // every number of the table again from the NHL's own rows, a game at a time (raw/<season>/gamelog: goals 3, assists 4, power play 12, ice time 14);
+  // the 14 days end on the last one the build counted. (Three players in a hundred may differ: a correction the NHL made later)
+  const CF = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/league.json'), 'utf8')), GD = path.join(ROOT, CF.rawFolder, 'gamelog');
+  if (R.length && fs.existsSync(GD)) {
+    const days = fs.readdirSync(GD).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => [f.slice(0, 10), JSON.parse(fs.readFileSync(path.join(GD, f), 'utf8')).s || {}]);
+    const tot = (id, a, b) => { const t = [0, 0, 0, 0]; days.forEach(([d, s]) => { const r = s[id]; if (!r || d < a || d > b) return; t[0]++; t[1] += r[14]; t[2] += r[12]; t[3] += r[3] + r[4]; }); return t; };
+    const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), last = days[days.length - 1][0], same = (v, t, k) => near(v, t[k] / t[0], 0.0151);
+    const off = R.filter(({ p, o }) => { const t = tot(p.nhl, '', '9'), s = DP.per60(p); return !(o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02))); }).map((x) => x.p.n);
+    ok(off.length <= R.length * 0.03, `ice time: games, minutes, power play and points per 60 are the NHL's game rows, ${R.length} skaters; not so: ${off.slice(0, 6)}`);
+    const off14 = [0, 1, 2, 3, 4, 5].map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
+    ok(Math.min(...off14) <= R.length * 0.03, 'ice time: the last 14 days are the NHL\'s game rows of 14 days; not so for: ' + off14);
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'assets/js/pages-usage.js'), 'utf8'), big = /dcell\(x\.o\.dPp, 0\.5\)/.test(src);
+  ok(big === /half a minute for the power play \(Δ PP\)/.test(src) && !/points usually follow\./.test(src), 'ice time: the note under the table says from where Δ PP is colored');
   if (E.P.some((p) => p.ice)) {
     ok(R.length > 200, `ice time: ${R.length} skaters`);
     ok(R.every((x) => x.o.toi > 3 && x.o.toi < 32 && x.o.pp >= 0 && x.o.pp < x.o.toi), 'ice time: sane minutes (3-32 a game, PP below all situations)');
