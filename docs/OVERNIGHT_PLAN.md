@@ -502,7 +502,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | Done, staging: "Enter a trade" on the Commissioner page. The second set of rules, written from the text alone, knows trades too and agrees |
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
-| 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | Under way |
+| 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | Done: on a slowed phone something to read after 2.1 seconds, against 2.75 on the live site; 45 of the 50 pages both have are done clearly sooner. The Trade Finder takes longer (readable after 2 seconds, 6.5 until its own search is through). What could still go faster is in `BUILD_NOTES.md`, for after the switch |
 | 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | ed61b069 (14:06 on the 24th): 12 of 12 green. To be repeated on the last push |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
@@ -515,7 +515,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | The commissioner: done. With only the PDF, 57 taps from the link to the results file, all ten steps and six extras found; six stumbles fixed, and the PDF says what was missing (if the room breaks, what a skipped question means). The owner: done; the verdict was yes. The six documents now give one sentence to say yes with. The walk also found that the preview showed the live site's playoff odds (fixed: it works out its own), a check that would have failed every night after the switch, and a gap after a refused push. Three managers, old site against new: all three glad; the next matchup, the lineup and a player take fewer taps. Eight stumbles fixed, and this week's score now stands under the Dashboard's title |
 | 31.18 | [docs/README.md](README.md): which document is for whom, and when | 25 files, and nothing said which to send, which to decide on and which to leave alone | Done |
 | 31.19 | Every tile's number is on the page it opens, by script, for all 14 teams | "Dynasty power #5" opened a list with the team in 7th | Done, staging: four of the tiles opened a page without their number; `tiles_check.js` keeps it so |
-| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Done, waiting for a yes: [`wip/wjc-live.patch`](wip/wjc-live.patch), 419 checks. In a checkout of main: `git am docs/wip/wjc-live.patch` (take the file from the preview branch), push, then merge main into the preview branch at once and keep the preview's side of the six files it touches there |
+| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Done, live since December 24 (32.1) |
 | 31.21 | Less to send at each bid: the parts of the auction that didn't change are left out | A phone got about 73 MB in a full-size auction | Done, staging: a bid is 8 KB for a phone instead of 72 KB |
 | 31.22 | The small things on the list "found, not fixed" (HQ): the same lock line twice on the Team Hub, one card on two pages, a second open tab that stays on the old team, long team names on a phone, links that change the address without the Back button | About twenty of them, each a minute of somebody's puzzling | Done, staging |
 | 31.23 | The same for the auction room: a commissioner on a new device, several bids entered for one player in a closed night, a max set on another device, dropped players nobody listed | They come up in a real auction, not in a test | Done, staging: all ten |
@@ -547,10 +547,19 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.49 | No page stands still after a live roster change: the season odds are worked out a slice at a time before the page draws | Measured at 14:14 on the 24th: the Trade Finder stood still for 8 seconds on a slow phone, thirteen other pages for about two | Done, staging |
 | 31.50 | The auction room's changes since its last review read once more by fresh eyes, before people try it | Four helpers changed it since | Done, staging: nothing left that should stop a test night. Four faults fixed, one of them a rule (equal maximums) |
 
+## 32. The owner's message of December 24, 10 AM Central (comes before everything else)
+
+| # | What | In their words | State |
+|---|---|---|---|
+| 32.1 | The World Juniors card on the live site | "something that can go to the live site" | Done, live |
+| 32.2 | Staging final today: last fixes in, every check green, then nothing but what the owner names | "Am i able to review staging today and potentially push it?" | Under way |
+| 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
+| 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Done: [two pages to share](AUCTION_HOSTING_OPTIONS.pdf). The owner: no building for now, act as if it runs on their own PC; somebody else may take it over later |
+| 32.5 | What changes between staging and live, and what is needed from the owner | "give me an update on whats changing between the staging and live and what input is needed from me to continue on" | Answered in the chat |
+
 ## Ready for New Year's?
 
-The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
-it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so nothing moves before that.
+The owner decides; this is only a proposal. **December 24 and 25 are the best two days**: no NHL games until the 26th, no lineup lock until the 28th. After that, Wednesday, December 30.
 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
@@ -564,12 +573,11 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 22 questions | Practice room only, or wait for spring |
-| Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
-| Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
-| Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
-| Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
-| Model change: the playoff and title odds are less sure (11) | Tested, better on six seasons of practice leagues and on our own 12 weeks. **This changes numbers:** the odds of the teams near the line move toward 50% (Wags8210's playoff odds 34% to 42%, Kalamazoo Kangaroo's 90% to 87%); no matchup's odds move | The owner's yes | Yes, with the rest |
+| Make room, Call him up or keep him down, Your picks, The league's year (30.4) | On staging, tested; pages of the site, no new menu lines | A look from the owner | Yes, with the menu |
+| Auction room | On staging, tested by scripts and by a tester who had only the PDF; the last review (December 24) found nothing that should stop a test night | A test night with people, a host by March, the 23 questions | Practice room and test nights now; the real one waits for summer |
+| **The seven model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | The owner's yes; 1, 2 and 6 show only after the first refresh on the live site | Yes, with the rest, never on a lock day |
+
+Together the seven move 40 of 622 owned players by more than 2 points of dynasty value; playoff odds move most for Wags8210 (34% to 46%) and Kalamazoo Kangaroo (90% to 84%).
 
 ## Only the owner can do these
 
@@ -605,6 +613,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 16:24** *The owner:* no building for the auction's hosting now, act as if it runs on their own PC; a document of the options to share (done, two pages); what changes between staging and live (answered); and all these documents in one
+  dated folder on GitHub (`docs/2026-12-24-new-site-and-auction/` on main, made by `docs/wip/worksum/folder.py`). Staging has the last review's fixes: a page being read stays put while the season odds are worked out again, three more places
+  wait for them, a reopened sale counts its nomination right. Checked: 46 of 46, the auction's referee 0 differences. *Next:* GitHub's twelve marks on this version, then the owner's yes.
+- **Dec 24, 15:57** *The owner's message:* the World Juniors card may go live (done at 15:47: tested on the live code, pushed, looked at there); can staging be reviewed today and maybe go live today (yes: no NHL games until the 26th, no lock until
+  Monday, so today and tomorrow are the best two days); and can the auction run on GitHub alone (a list of options, section 32). So staging gets only small, tested fixes from now on.
 - **Dec 24, 14:40** *The auction room was read once more by fresh eyes: nothing left that should stop a test night.* Four faults found and fixed, one in the rules: a team could lose a player at the same price to
   somebody with an equal, later maximum by taking its own off. Random tapping ended without a finding, every errand in the room works by ear on a phone, 576 more made-up auctions were played again without a difference (910 so far),
   and the auction that has been running in real time since yesterday replays exactly under today's rules. On the site: after a live roster change the Trade Finder stood still for 8 seconds on a slow phone and 13 other pages for two;
