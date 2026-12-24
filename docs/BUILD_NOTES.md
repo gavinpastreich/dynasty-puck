@@ -5343,3 +5343,33 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 **The first page asks before it uses later code (2026-12-24).** `check_names.js` reads `index.html`'s `part:` blocks and fails when a first-page file calls something only a later part defines without asking whether it is there. Two such
 calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP.pendingUFA`/`DP.makeRoom.href` left five teams without "What needs me today" on the published site (its files come in parts; a local copy has everything at once).
 What is fine without asking is listed there with its file (`OK`).
+
+
+## A tab left open (2026-12-24, staging)
+
+The site keeps what it has worked out (`E._hist`, `DP._ts`, `DP.liveOddsCache` and many more). Each is right as long as everything it was worked out from is still the same, and a tab lives through a trade, a lineup
+lock, a newer score. `node tools/test/check_warm.js` (no browser, about 20 s on a quiet machine) looks for one that lives too long:
+
+- One process is the tab. It loads the published parts in their order (start.js and the Dashboard's code, then the rest), asks every function of `DP` and `E` that takes nothing, a team, a player, a week, a pick or two teams (about 390,
+  read from the source, so a new one is in at once), and then goes through 15 changes, each by the site's own way in: `DP.live.start()` with an fx.json, `DP.scoreFeed.pull()` with a score.json, `DP.mycats.set`, the clock.
+- After each change it asks everything again, and a second process that starts with the changed data is asked the same. Every answer has to be the same, to six decimals.
+- `PLANT` is a value kept for good on purpose: a run that doesn't find it after a trade, a drop, a change of slots or a new season fails.
+
+The changes: the later code and data arriving after the Dashboard, another team chosen, a trade with a pick and cap space, a second trade and a drop, both trades taken back and the dropped player claimed elsewhere, only slots, contracts and
+standings, a newer score, settings and tags, those taken back, the lock, the deadline, another night's numbers, the summer with the rookie draft done, the next season's first day. The last three replace the data in place, which the site
+itself never does (a tab that finds newer numbers says so and opens again).
+
+**What may differ** (`MAY`), both only after the clock has moved in an open tab, and gone with the next change of rosters or a reload: a player's floor and ceiling take the part of the season left when they are first asked for, his value the part
+left when the page was opened; and the fit to our own trades is worked out once.
+
+**What it found**: with only a slot changed, `DP.teamSummary` kept the old cap space (Team Hub, New to this team?, Tale of the Tape; fixed the same day, before this check: the code of the day before fails it); the draft board's "last 30 days" kept counting from the day the tab was opened; the Radar's list
+of send-downs was read once.
+
+A cache needs a key made of everything that goes into it: `E.version` for rosters, contracts, standings; the day or `E.openFrom()` for what the clock decides; the object itself (`cache.D === D`) for a data file. What a change of slots alone
+decides has no version: `live.js` clears `DP._ts` by hand.
+
+## Two notes on the checks (2026-12-24, staging)
+
+- **A browser that loses everything.** Once or twice, on a machine doing far too much, everything Chromium had kept for the site was gone after a reload, which reads like a choice the site didn't save. It saves in the press itself
+  (`U.store.set`); `quick_check.js notes` reads it back right after the press. `keepsStorage(page, lost)` in page_kit.js leaves a mark of its own before every reload: gone as well, and the check (in quick_check.js, the part) starts once more.
+- **"1 games".** `quick_check.js ones` draws the pages with one trade in the log, one prospect a team, a week with one game and one game left. A count next to a word needs its "one" form even where today's number is 295.
