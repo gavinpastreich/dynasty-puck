@@ -51,7 +51,10 @@ first four lines were put away whole and come back quickly; one that became part
   league has. The tournament starts December 26.
 - **Your own colors** (Settings, Look): 90 looks, the 32 NHL clubs among them, four that are easier to tell apart for color-blind people, or your own background, menu and
   accent. Everybody picks for themselves; the site stays as it is for whoever changes nothing.
-- **Your own player cards** ("Another look for this card", at the bottom of any card): six looks. The one everybody starts with is the one there is now, until you pick another.
+- **Player cards** (tap any name): the hockey card, with his club's colors and his photo, is the one everybody starts with. There are ten other looks, and one you put together from 25 pieces
+  ("Another look for this card", at the bottom of any card). [All of them side by side](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards).
+- **Team colors** (Settings, Team colors): each manager can pick the color of their team; a message for the group chat and the answers put together. Nothing changes until answers are in.
+- **Trade ideas with reasons:** what speaks for a deal and what stands in the way, every team that could want a player, and "Probably not a thing" for young players under control and for those a lot was paid for.
 - **Advanced stats** on a player's page, behind a closed line "Advanced".
 - **Your own menu** ("Change this menu" at its bottom): hide pages, change the order, add favorites. What is hidden waits under "Hidden".
 
