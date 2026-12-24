@@ -143,7 +143,7 @@
         { k: 'gsax', l: 'Goals saved vs proj', cls: 'num', v: function (r) { return r.f.gsax; }, f: function (r) { return '<b>' + ui.delta(r.f.gsax, 1) + '</b>'; } }
       ];
       var all = U.qs('#fm-all', el), draw = function () { if (all.open && !tbl) tbl = ui.table(U.qs('#fm-t', el), {
-        rows: rows, sort: k === 'G' ? 'gsax' : 'extra', csv: 'hot-cold-' + (k === 'G' ? 'goalies' : 'skaters') + '.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
+        rows: rows, keepQ: ['k'], sort: k === 'G' ? 'gsax' : 'extra', csv: 'hot-cold-' + (k === 'G' ? 'goalies' : 'skaters') + '.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }]
           .concat(k === 'S' ? [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D']], fn: function (r, v) { return v === 'D' ? r.p.D || r.p.fd : !r.p.D; } }] : []),

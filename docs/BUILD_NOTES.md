@@ -1892,7 +1892,7 @@ Market Check is put away).**
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
     `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
-    Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
+    Also used by Breakout Watch (History column), the Team Hub's card on age (Comps fell) and the My Page widget
     `comps` (History says).
   - Market Check (pages-market.js, route `adp`): the build's `apply_adp()` reads Fantrax `getAdp?sport=NHL` (cached a day
     as tools/cache/fantrax_adp.json) through `FX.adp_map()` -> `p.adp` for ADP < `FX.ADP_MAX` (280; above that is
@@ -3531,7 +3531,9 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 ## Auction: the menu follows the auction (2026-12-24)
-- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+- Until a device is in an auction (`in`: signed in, watching or practising) the menu has Practice & sign in and My plan only: every other page is a door then, Auction rules
+  too. After that Contract calls, Commissioner and Practice & sign in come and go (the rules: `DP.MENU_WHEN` in app.js). A section's own line in the menu opens the first page it
+  shows now (`hubFront`). What they go by is `aur_menu` on the device, written by
   `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
   A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
 

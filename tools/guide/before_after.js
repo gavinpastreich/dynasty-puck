@@ -17,7 +17,7 @@ const PH = [
 ];
 const PC = [['home', 'The first page on a computer'], ['trade', 'A trade on a computer'], ['team', 'Your team on a computer'], ['players', 'Players on a computer']];
 const LOSE = ['Leaderboards: the top-10 list for each statistic. Players sorts by any column instead.', 'NHL Standings with the NHL teams\' own stats, and NHL Team Stacks.', 'Punt Planner. The Trade Finder keeps a small version, and you can tell the site which categories you\'re giving up.',
-  'Market Check: the whole list next to other leagues\' drafts. A player\'s page still has his own line.', 'A few cards: who trades with whom, how active each GM is, what a win costs in the draft race.'];
+  'Market Check: the whole list next to other leagues\' drafts. A player\'s page still has his own line.', 'A few cards: who trades with whom, how active each GM is, what a win costs in the draft race, the awards for contract, trade and pickup of the year, which categories come together.'];
 
 async function shoot(b, root) {
   const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); r.end(e ? '' : d); }); });
@@ -27,7 +27,8 @@ async function shoot(b, root) {
     await ctx.addInitScript(() => { if (localStorage.getItem('dp_team')) return; const o = { team: 'ROO', theme: 'light', newlook: { at: Date.now(), ok: 1 }, newsTop: '*', tourSeen: 1, visitAt: Date.now() - 864e5 }; Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); });
     await ctx.route((u) => !u.href.startsWith(url) && !/assets\.nhle\.com/.test(u.href), (r) => r.abort());
     const p = await ctx.newPage(); await p.goto(url + '#/home'); await p.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .page-head'), null, { timeout: 30000 }); await p.waitForTimeout(3000);
-    if (ph) R.pages = await p.evaluate(() => DP.NAV.reduce((a, g) => a + g[1].filter((x) => DP.pages[x[0]] && !/^(app|auction)-/.test(x[0]) && (!DP.inSeason || DP.inSeason(x[0]))).length, 0));
+    // a page made of several counts once; the auction room's and the hidden app's don't
+    if (ph) R.pages = await p.evaluate(() => { const on = (r) => DP.pages[r] && !/^(app|auction)-/.test(r) && (!DP.inSeason || DP.inSeason(r)); return DP.JOINED ? DP.HUBS.reduce((n, h) => n + h[3].reduce((k, t) => k + (t.J ? +t[1].some(on) : t[1].filter(on).length), 0), 0) : DP.NAV.reduce((a, g) => a + g[1].filter((x) => on(x[0])).length, 0); });
     const id = await p.evaluate(() => { const E = DP.E, top = (t, i) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[i].id; return { p: (E.P.find((x) => x.n === 'Cale Makar') || E.P[0]).id, a: top('ROO', 1), b: top('SPG', 2) }; });
     const at = { player: 'player/' + id.p, trade: 'trade?t=ROO,SPG&a=p:' + id.b + '>ROO|p:' + id.a + '>SPG', menu: 'standings' };
     for (const [n] of ph ? PH : PC) {
@@ -44,7 +45,7 @@ async function shoot(b, root) {
 
 (async () => {
   const b = await chromium.launch(), [O, N] = await Promise.all([shoot(b, oldRoot), shoot(b, newRoot)]), scr = (x) => x < 9.95 ? x.toFixed(1) : String(Math.round(x));
-  const FACTS = [['Pages in the menu', O.pages, N.pages], ['First page on a phone, in screens', scr(O.len.home), scr(N.len.home)], ['Your team on a phone, in screens (new: the first of four views)', scr(O.len.team), scr(N.len.team)], ['First visit on a slow phone (simulated)', '8.7 s', '5.0 s']];
+  const FACTS = [['Pages in the menu now', O.pages, N.pages], ['First page on a phone, in screens', scr(O.len.home), scr(N.len.home)], ['Your team on a phone, in screens (new: the first of four views)', scr(O.len.team), scr(N.len.team)], ['First visit on a slow phone (simulated)', '8.7 s', '5.0 s']];
   const pair = (k, x) => { const l = O.len[x[0]] ? '<p class="len">On a phone: ' + scr(O.len[x[0]]) + ' screens today, ' + scr(N.len[x[0]]) + ' in the new version' + (x[0] === 'team' ? ' (the first view)' : '') + '.</p>' : ''; return '<section class="pair ' + k + '"><div><h2>' + x[1] + '</h2>' + (x[2] ? '<p>' + x[2] + '</p>' : '') + (k === 'p' ? l : '') + '</div><div class="two"><figure><figcaption>Today</figcaption><img src="' + O[k + x[0]] + '" alt=""></figure><figure><figcaption class="n">New</figcaption><img src="' + N[k + x[0]] + '" alt=""></figure></div></section>'; };
   const day = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
   const html = '<!doctype html><meta charset="utf-8"><title>Today\'s site and the new one</title><style>@page{size:Letter;margin:.55in}*{box-sizing:border-box}body{font:11pt/1.45 -apple-system,"Segoe UI",Inter,"DejaVu Sans",Arial,sans-serif;color:#1c2128;margin:0}h1{font-size:24pt;margin:0 0 4pt;letter-spacing:-.01em}h2{font-size:14pt;margin:0 0 3pt}p{margin:0 0 6pt}.sub{color:#57606a}' +

@@ -282,17 +282,18 @@ values, draft picks and dead cap. Paste it into an empty cell and press "Allow a
 Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
 only the years in their names move on. They start on the day the new version goes live.
 
-## Pictures and films for the group chat
+## Guides and pictures to send
 
-Made from the site's own pages by one command each, in a copy of the repository (they need Playwright; the films ffmpeg too). Run one again after a change to what it shows, and look at it before you send it.
+PDFs first; the two short films are an extra. Each is made from the site's own pages by one command, in a copy of the repository (they need Playwright; the films ffmpeg
+too). Run one again after a change to what it shows, and look at it before you send it.
 
-| What | Command |
-| --- | --- |
-| [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4), the new site | `node tools/guide/build_video.js site` |
-| [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4), how to bid | `node tools/guide/build_video.js auction` |
-| [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py site` |
-| [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py auction` |
-| The league guide and the auction guide (PDF) | `python3 tools/guide/build_guide.py`, `python3 tools/guide/build_auction_guide.py` |
+| What | For whom | Command |
+| --- | --- | --- |
+| [`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), the site by what you want to do | every manager | `python3 tools/guide/build_guide.py` |
+| [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), the auction room to try alone, and the rules to decide | the league's commissioner | `python3 tools/guide/build_auction_commissioner.py` |
+| [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), how to bid | every manager, before the auction | `python3 tools/guide/build_auction_guide.py` |
+| [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
+| [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4) and [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) | an extra | `node tools/guide/build_video.js site` or `auction` |
 
 ## For whoever changes the code: a new season
 

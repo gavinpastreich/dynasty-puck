@@ -102,7 +102,7 @@
   var svCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 905; return '<span class="' + (d >= 2 ? 'good' : d <= -2 ? 'bad' : 'muted') + '">' + U.chg(d, 1) + '</span>'; };
   var pctCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 100; return '<span class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : 'muted') + '">' + U.chg(d, 0) + '%</span>'; };
 
-  // a team's players of 27 and older, from this age to the next: here for your own team, and in a closed card of the Team Hub
+  // a team's players of 27 and older, from this age to the next: a closed card of the Team Hub
   var VETSAY = 'The average change from this age to the next for a player of his position, per game (ten NHL seasons), next to the change the dynasty values assume (Model). A typical player, not a projection for him.';
   DP.agingVets = function (t, CV, CP, G) {
     var VK = G ? ['sv', 'w'] : ['g', 'a', 'sog', 'hit', 'blk', 'pim', 'toi'], vets = (DP.E.rosters[t] || []).filter(function (p) { return !!p.G === G && p.age >= 27; }).map(function (p) { return { p: p, nx: DP.agingNext(p, CV) }; }).filter(function (x) { return x.nx; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
@@ -135,7 +135,7 @@
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading ten seasons of NHL data…</p></div>';
       U.qsa('[data-pos]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('aging', null, { pos: b.dataset.pos === 'F' ? undefined : b.dataset.pos, surv: q.surv }); }); });
       var sv = U.qs('#ag-surv', el); if (sv) sv.addEventListener('change', function () { DP.go('aging', null, { pos: q.pos, surv: sv.checked ? '1' : undefined }); });
-      DP.loadAging(function (A) { (DP.loadComps || function (cb) { cb(null); })(function (CP) {
+      DP.loadAging(function (A) {
         var box = U.qs('.lz', el); if (!box) return;
         var SV = q.surv === '1' && !G, CV = DP.agingCurves(A, SV);
         if (!CV || !CV[pos] || !CV[pos].ages.length) { box.innerHTML = '<div class="callout">The aging data arrives with the next nightly update.</div>'; return; }
@@ -162,12 +162,10 @@
           '<tr><td class="nw muted">Dynasty value model</td><td class="num muted">' + ages.filter(function (a, i) { return model[i] >= 0.999; })[0] + '</td>' + model.map(function (v) { return '<td class="olc" style="--v:' + v.toFixed(2) + '">' + Math.round(v * 100) + '</td>'; }).join('') + '</tr>' +
           '<tr><td class="nw faint">Season pairs</td><td></td>' + ages.map(function (a) { return '<td class="num faint">' + (o.n[a] || '') + '</td>'; }).join('') + '</tr></tbody></table></div></div>';
         if (DP.ageDriftCard && !G) hh += DP.ageDriftCard(CV, me);
-        // veterans next season
-        var vt = me && DP.agingVets(me, CV, CP, G);
-        if (vt) hh += '<div class="u-mt card flush"><h2 class="u-pad u-padt">' + esc(U.teamName(me)) + ': your veterans next season</h2><div class="u-pad hint">' + VETSAY + '</div>' + vt + '</div>';
+        if (me) hh += '<p class="small">' + ui.icon('team') + ' What the next year does to each of your veterans is on your <a href="' + U.hash('team', me, { view: 'roster', at: 'tj-age' }) + '">Team Hub</a>.</p>';
         hh += '<details class="fine"><summary>How the curves are made</summary><p>' + A.players + ' skaters' + (A.goalies ? ' and ' + A.goalies + ' goalies' : '') + ', seasons ' + esc(U.season(A.seasons[0])) + ' to ' + esc(U.season(A.seasons[A.seasons.length - 1])) + '. For every player with two straight seasons of ' + A.minGP + '+ games, his per-game rate in each category, relative to the league\'s that season (so league-wide changes don\'t look like aging), second season over first, weighted by the two seasons\' games; averaged by position and age on Dec 31; smoothed over neighbouring ages and chained into a curve (peak = 100; ages need ' + MIN_N + '+ pairs). Players who drop out of the NHL never give a second season, so the decline is if anything understated' + (A.dropouts ? '; tick “Count players who leave the NHL” to add the ' + A.dropouts.toLocaleString() + ' cases where a player with 20+ games had fewer (or none) the next season, counted as falling to replacement level (the average rate of the bottom quarter by ice time at his position the next season, or his own rate in a category where that is lower)' + (SV ? ' (on now)' : '') : '') + '. STP for defensemen is a small sample. Corsi is left out (it can be negative). Goalies: save % and wins per game relative to the league\'s goalies (20+ games) that season; because a goalie keeps his job after a good year and then falls back, his first season is shrunk toward the league first (save % by shots faced, half signal at 3,000; wins by games, half at 40). Fewer goalies, so their curves are noisier. The dashed line is the age curve the dynasty values use (Rules &amp; Methods).</p></details>';
         box.innerHTML = hh;
-      }); });
+      });
     }
   };
 })();
