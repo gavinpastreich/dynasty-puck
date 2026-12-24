@@ -162,4 +162,6 @@ features below are now part of another page, and a few are put away. `docs/STAGI
 - [x] From the commissioner to everybody (2026-12-24, staging): a notice above the Dashboard and the Team Hub until its last day; what changed in the rules, and when; the league's
       own dates in every calendar feed and on the Weekly Calendar. All three are written in config/league.json (docs/COMMISSIONER.md).
 - [x] "New to this team?" on the Team Hub (2026-12-24, staging): for whoever takes a team over, its roster, cap, summer, prospects and picks, and three things to do first.
+- [x] Easier to find (2026-12-24, staging): the Google Sheet formulas from Contracts & Cap and Standings, "What became of it" from your saved deals and the League Feed, both by more words
+      in the search box.
 - [ ] Next ideas: see docs/IDEAS.md (trade block when a storage option is chosen).

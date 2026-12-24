@@ -336,10 +336,18 @@ PARTS.jump = async (open) => {
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
     ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', '~Category Insights'], ['who to cheer for', 'Playoff Race'], ['clinch', '~Playoff Race'], ['season sim', 'Season Sim'], ['title path', '~Which one player would help most?'], ['ice time', '~Ice Time'], ['shot quality', '~Buy Low / Sell High'], ['leaderboards', '~Players'], ['nhl standings', '~Schedule Tools'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
     ['trade block', 'Trade Finder'], ['sell mackinnon', 'Nathan MacKinnon'], ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', 'Settings'], ['text size', 'Settings'], ['move my setup', 'Move my setup to another device'], ['favorite', '~Add this page to favorites'],
-    ['new owner', '~New to this team?'], ['take over a team', '~New to this team?']];
+    ['new owner', '~New to this team?'], ['take over a team', '~New to this team?'], ['google sheet', '~Your own Google Sheet'], ['cap sheet', '~Your own Google Sheet'], ['sheet formulas', '~Your own Google Sheet'], ['what became of it', '~Trade History'], ['who won the trade', '~Trade History']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
   ok(!miss.length, 'jump: ' + T.length + ' things people type find the page, team or action', miss);
+  // two things that are easy to miss have a link where somebody would want them, and it opens them
+  for (const r of ['cap', 'standings']) {
+    await page.goto(URL + r); const a = page.locator('#main a[href="#/data?at=sheets"]'); await a.waitFor(); await a.click(); await page.waitForSelector('#sheets[open]');
+    ok(await page.evaluate(() => { const b = document.querySelector('#sheets').getBoundingClientRect(); return b.height > 200 && b.top < innerHeight; }), 'jump: the foot of ' + r + ' leads to the Google Sheet formulas');
+  }
+  await page.goto(URL + 'feed?k=trade&days=all'); await page.waitForSelector('#main .feed'); ok(await page.evaluate(() => [...document.querySelectorAll('#main .small a[href="#/history"]')].some((a) => /players and picks went next/.test(a.parentNode.textContent))), 'jump: the League Feed\'s trades lead to Trade History');
+  await page.goto(URL + 'feed?k=result&days=all'); await page.waitForSelector('#main .feed, #main .feed-day, .lz p'); ok(!(await page.$('#main .lz a[href="#/history"]')), 'jump: without a trade on the feed, no word of it');
+  await page.goto(URL + 'standings');
   // players: 60 of them without their accents, with a slip in the last name, by last name + club
   const pl = await page.evaluate(() => {
     const E = DP.E, bad = [], plain = DP.jumpNorm, L = E.P.filter((p) => p.gm), has = (q, p, n) => DP.jumpFind(q).filter((x) => x.p).slice(0, n).some((x) => x.p === p);

@@ -134,6 +134,8 @@
   };
 
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
+  // at the foot of a page whose table is also one of the Google Sheet formulas (Data & Updates); tv: the view of the page it belongs to
+  DP.sheetLink = function (tv) { return '<p class="small muted u-mt"' + (tv ? ' data-tv="' + tv + '"' : '') + '>These numbers in your own Google Sheet, always current: <a href="#/data?at=sheets">copy a formula →</a></p>'; };
   DP.pages.standings = {
     title: 'Standings',
     render: function (el) {
@@ -145,7 +147,7 @@
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until its results are in, this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else if (!over) h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
-      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '');
+      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '') + DP.sheetLink();
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
