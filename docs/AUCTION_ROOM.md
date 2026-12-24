@@ -66,7 +66,7 @@ The quick guide has what they need. This is how each thing works, for when someb
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
-   **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV.
+   **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV; once it is over, the biggest sales and what every team won and has left.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
 To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in

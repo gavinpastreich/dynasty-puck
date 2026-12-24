@@ -3578,7 +3578,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
   owner column say what the page says. `look_check.js` (a minute or two; `all` = every page): a phone (also with
   "Larger" text), a tablet upright (dark and light) and sideways, a laptop, a 1,920 px screen, and the auction's pages with a
-  practice auction, its TV board included. It looks for cards that touch, text on a card's edge, text that runs into the next
+  practice auction, its TV board included (while it runs, and once it is over with about 100 sales). It looks for cards that touch, text on a card's edge, text that runs into the next
   column, a name broken mid-word or cut off, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without
   its green and red, a menu name on two lines, a card empty on one side, a chart drawn far from its own size, lines over 175
   letters, a page that scrolls sideways, and letters on the TV board under 1.1% of the screen's width.
