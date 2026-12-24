@@ -208,7 +208,7 @@ function install() {
     await go('home');
     let s = await text(), h = await page.evaluate(() => __AG.txt(document.querySelector('#main .yw')));
     let m = h.match(/(\d+-\d+-\d+) · (\d+)\w\w of 14/); if (m) { add('home', T0 + 'record', m[1], 'text'); add('home', T0 + 'place', m[2]); }
-    if ((m = h.match(re('· vs TEAM \\(expected ([\\d.]+) of 15')))) { add('home', wk(t, L.lock, 'opponent'), NAME[m[1]], 'text'); add('home', wk(t, L.lock, 'expected cats, both best lineups'), m[2]); }
+    if ((m = h.match(re('(?:·|Week \\d+) vs TEAM \\(expected ([\\d.]+) of 15')))) { add('home', wk(t, L.lock, 'opponent'), NAME[m[1]], 'text'); add('home', wk(t, L.lock, 'expected cats, both best lineups'), m[2]); }
     one('home', T0 + 'live win chance', h, /(\S+%) to win the week/);
     if ((m = h.match(/Stakes: win → (\S+%) playoff odds, lose → (\S+%)/))) { add('home', T0 + 'playoff odds with a win this week', m[1]); add('home', T0 + 'playoff odds with a loss this week', m[2]); }
     if ((m = h.match(/worth \+([\d.]+) expected cats \(([\d.]+) → ([\d.]+) vs/))) { add('home', T0 + 'expected cats the lineup fix adds', m[1]); add('home', T0 + 'lineup as set, expected cats', m[2]); add('home', T0 + 'best lineup, expected cats', m[3]); }
@@ -237,7 +237,7 @@ function install() {
     one('team', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('team', T0 + 'contract calls', s, /(\d+) contract calls? next summer/);
     if ((m = s.match(/Roster: (\d+) of 23 Active \+ Bench/))) add('team', T0 + 'active and bench players', m[1]);
     if ((m = s.match(/Committed (\$\S+M) (\$\S+M).*? Space (-?\$\S+M) (-?\$\S+M)/))) { add('team', T0 + 'cap hit', m[1]); add('team', T0 + 'committed next season', m[2]); add('team', T0 + 'cap space', m[3]); add('team', T0 + 'space next season', m[4]); }
-    if ((m = s.match(/On the edge|\((\S+%) title odds, win-now weight/))) if (m[1]) add('team', T0 + 'title odds', m[1]);
+    if ((m = s.match(/Trade strategy .*?([<\d.]+%) title odds/))) add('team', T0 + 'title odds', m[1]);   // (contender, on the edge or out of it: each sentence has them)
     const picksOf = (pg, x) => { const y0 = x.match(/Draft picks owned: (.*?)(?:Own picks traded away|All picks|Who owns|$)/); if (!y0) return; y0[1].split(/ (?=20\d\d )/).forEach((seg) => { const y = seg.match(/^\s*(20\d\d) /); if (!y) return; let r; const rr = re('R(\\d)(?: \\(from TEAM\\))?', 'g'); while ((r = rr.exec(seg))) add(pg, 'pick ' + y[1] + ' R' + r[1] + ' of ' + (r[2] ? NAME[r[2]] : t) + ' | owner', t, 'text'); }); };
     picksOf('team', s);
     // each starter's games in the lineup for the next lock
