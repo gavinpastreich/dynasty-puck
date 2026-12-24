@@ -2351,7 +2351,7 @@ the league's 40 most valuable players.
   - Tables: "Show all N" next to "Show more" when more than one page is left.
   - Dashboard "New on the site" card from DP.NEWS in pages-info.js (dismissed per device: dp_newsSeen); full list on
     Data & Updates. Add an entry at the top of DP.NEWS when something worth announcing ships.
-  - Trade Finder opens on the player picked last on this device, or in "Acquire a target" on the best player two of
+  - Trade Finder opens on the player picked last on this device, or in "Acquire" on the best player two of
     the team's assets could match (it used to open on the league's most valuable player, which never returns a
     package). The data build time is shown in the reader's time zone ("data updated Nov 12, 8:33 PM").
 
@@ -4726,7 +4726,9 @@ and its address, and only the one that is open runs. The page is one entry in `H
 - `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
   place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
-- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
+- On a phone a row that doesn't fit fades at the side where it goes on (`rowFade()` in app.js: `.more-l`, `.more-r`) and has an arrow at its end that brings the next buttons (`.famnext`). A page's own row
+  gets the same from `ui.moreRow(row)`: `ui.views()`, the Offseason Planner, Draft day, the chips of a player's page. A choice of a few (`.seg`) should fit 360 px: short labels; when it doesn't, it fades.
+- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone, and taps the arrows at 360 px. `look_check.js` names a row that goes on without saying so.
 
 ## The league's year (2026-12-24, staging)
 

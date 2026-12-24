@@ -3,7 +3,8 @@
 //   the middle of a word · stand under a heading that is set to the other side of its colored cells · lose its green or red in
 //   your own row · take two lines in the side menu · touch the card above or below it, or its own card's edge · lose the end of
 //   a name or a button's words · leave one side of a card empty · draw a chart much larger or smaller than it was made for (its
-//   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways
+//   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways · hide some of a row
+//   of buttons without saying so (it fades, or has an arrow: ui.moreRow)
 //   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
 //   enough to read from the couch, nothing below the screen)
 //   node tools/test/look_check.js              the pages these were found on, a minute or two
@@ -82,6 +83,7 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
         const tv = document.fullscreenElement && document.querySelector('#aur-bd');
         if (tv) { words(tv, (word, R, e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (R.length && !e.closest('.tbadge, .sr-only') && f < innerWidth * 0.011) say('"' + word + '" on the TV board is ' + Math.round(f) + ' px'); }); if (tv.getBoundingClientRect().bottom > innerHeight + 1) say('the TV board is taller than the screen'); }
         if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) say('the page scrolls sideways');
+        document.querySelectorAll('#famtabs *, #main *').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 4 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !/more-/.test(e.className) && !e.matches('table, select, textarea, pre') && !e.querySelector('table') && e.querySelector('button, a') && seen(e)) say('a row of buttons goes on past the side and nothing says so: ' + e.textContent.trim().slice(0, 50)); });
         document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
         return out;
       })).forEach((f) => add(f, h + at));

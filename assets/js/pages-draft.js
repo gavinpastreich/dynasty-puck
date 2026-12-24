@@ -18,7 +18,7 @@
     return ALIAS[s] || s;
   };
   var TAGCLS = { 'call-up': 'good', hot: 'good', honor: 'info', contract: 'info', trade: 'info', 'sent down': 'warn', injury: 'bad' };
-  var WIN = [['pre', 'Since September'], ['30', 'Last 30 days'], ['up', 'Last board update']];
+  var WIN = [['pre', 'Since September'], ['30', '30 days'], ['up', 'Last update']];
   var CHL = { OHL: 1, WHL: 1, QMJHL: 1 };
   // "Tri-City (WHL)" already says its league: there are two Tri-Citys
   function inLg(x) { var t = x.team || ''; return t + (x.lg && t.indexOf('(' + x.lg + ')') < 0 ? ' (' + x.lg + ')' : ''); }
@@ -265,7 +265,7 @@
     var shown = list.filter(function (g) { return (!cls || g.cls[cls]) && (!tag || (g.it.k || []).indexOf(tag) >= 0); });
     var set = function (o) { DP.go('draft', null, Object.assign({ tab: 'news', cls: cls || undefined, tag: tag || undefined }, o)); };
     var h = '<p class="small muted">Headlines that name a player in the ' + DP.yr(1) + ', ' + DP.yr(2) + ' or ' + DP.yr(3) + ' draft class, or a ' + DP.yr(0) + ' draftee, from NHL.com and ' + (D ? D.sources.length - 1 : 'about 50') + ' public feeds (league sites, junior and college hockey, scouting services, team blogs), checked every night' + (D && D.newsAsOf ? ', last ' + esc(U.date(new Date(D.newsAsOf))) : '') + '. A headline counts when the player\'s full name is in it, or in the summary under a headline about prospects or the draft. Only the headline and link are kept, and headlines never change a ranking. Kept for 45 days.</p>';
-    h += '<div class="controls"><div class="seg">' + [['', 'All classes'], [DP.yr(1), DP.yr(1)], [DP.yr(2), DP.yr(2)], [DP.yr(3), DP.yr(3)], [DP.yr(0), DP.yr(0) + ' draftees']].map(function (c) { return '<button data-cls="' + c[0] + '" class="' + (c[0] === cls ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+    h += '<div class="controls"><div class="seg">' + [['', 'All'], [DP.yr(1), DP.yr(1)], [DP.yr(2), DP.yr(2)], [DP.yr(3), DP.yr(3)], [DP.yr(0), DP.yr(0) + ' draftees']].map(function (c) { return '<button data-cls="' + c[0] + '" class="' + (c[0] === cls ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (Object.keys(tags).length ? '<label>Tag <select id="nw-tag"><option value="">All</option>' + Object.keys(tags).sort().map(function (t) { return '<option value="' + esc(t) + '"' + (t === tag ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select></label>' : '') + '</div>';
     h += '<div class="card">' + (shown.length ? '<ul class="list-plain">' + shown.slice(0, 120).map(function (g, i) { return newsLi(g.it, g.who.join(', ')).replace('<li class="newsitem', '<li class="newsitem' + ui.xm2(i, 20, 50)); }).join('') + '</ul>' + ui.xmore2(Math.min(shown.length, 120), 20, 50, 'headlines') : '<p class="muted">No headlines for this filter in the last 45 days.</p>') + '</div>';
     box.innerHTML = h;
