@@ -55,6 +55,15 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 60 && k < 5
   ok(same > 0, same + ' Dashboards are the whole site\'s, word for word' + (waits.length ? '; ' + waits.length + ' of them, with the season over, waited for the later code' : ''));
   if (!ONLY.length || ONLY.includes('now')) {
     const S = await serve({}), at = built + H;
+    // "What needs me today" of all fourteen teams, as they are and over the cap, and in the weeks before the trade deadline (a team out of the
+    // race is asked whom it will sell): the same with and without the later code. It isn't there at all when something in it is missing
+    { const list = (p) => p.evaluate(() => { const E = DP.E, cap = E.teamCap, me = DP.state.team, dl = E.RULES.tradeDeadline, out = []; E.baseSim();
+        for (const d of [dl, new Date(+E.now() + 30 * 864e5).toISOString(), new Date(+E.now() + 10 * 864e5).toISOString()]) for (const over of [0, 1]) { E.RULES.tradeDeadline = d;
+          E.teamCap = over ? (t) => { const c = cap(t).map((x) => Object.assign({}, x)); c[0].space = -1.25; return c; } : cap;
+          E.teams.forEach((t) => { DP.state.team = t; const b = document.createElement('div'); b.innerHTML = DP.needsCard(t); b.querySelectorAll('[data-lean]').forEach((x) => x.remove()); out.push(t + (over ? ' over the cap' : '') + ': ' + b.innerHTML); }); }
+        E.teamCap = cap; E.RULES.tradeDeadline = dl; DP.state.team = me; return out; });
+      const A = await page(S, at, { hold: 1, team: 'ROO', phone: true }), B = await page(S, at, { team: 'ROO', phone: true }); await B.p.waitForFunction(() => !!DP.summerStep, null, { timeout: 8000 }).catch(() => 0); const x = await list(A.p), y = await list(B.p), odd = x.filter((l, i) => l !== y[i] || !/<section/.test(l));
+      ok(x.length === 6 * M.gms.length && !odd.length && y.some((l) => /who to sell/.test(l)) && y.some((l) => /over the cap: .*view=room/.test(l)) && !A.errs.length, 'what needs each of the ' + M.gms.length + ' teams today is there before the later code', odd.map((l) => l.slice(0, 60)).concat(A.errs)); await A.close(); await B.close(); }
     let A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); for (let i = 0; i < 40 && !A.asked.length; i++) await A.p.waitForTimeout(200); await A.p.waitForTimeout(300); ok(A.up && A.asked.length === 1, 'it is asked for right after the Dashboard', A.asked.length);
     const tapOn = (p) => p.evaluate(() => { const a = [...document.querySelectorAll('#main [data-pid]')].find((x) => x.offsetWidth); a.click(); return a.textContent.trim(); }), card = async (p) => { await p.waitForSelector('#modal-bg.open', { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); return p.evaluate(() => document.querySelector('#modal-body').innerText.replace(/\s+/g, ' ').trim()); };
     const tap = await tapOn(A.p); await A.p.waitForTimeout(500); const before = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')); A.let();

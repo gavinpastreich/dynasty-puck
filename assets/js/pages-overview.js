@@ -105,6 +105,17 @@
     return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(w.charAt(0).toUpperCase() + w.slice(1), sc.final) + U.scEst(sc) + U.scGap(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
       (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final ? ' · ' + U.odds(od.win) + ' to win' : '');
   };
+  // Two that "What needs me today" on the Dashboard asks for before the later code is there (part:rest in index.html): a team over the cap,
+  // and five of the fourteen that were out of the race, had no such card there at all (2026-12-24; firstpage_check.js)
+  // - the way to Make room (pages-makeroom.js has the rest of it) from wherever something doesn't fit under this season's cap today:
+  //   short = $M missing, on top of what there is
+  DP.makeRoom = { href: function (t, short) { return U.hash('cap', null, { view: 'room', for: 'now', need: Math.max(0, Math.ceil(Math.round((DP.E.teamCap(t)[0].space + (short || 0)) * 1e4) / 100) / 100), team: t === DP.state.team ? undefined : t }); } };
+  // - a contract that ends this season with no rights left: an RFA or ELC whose team can re-sign him (his first decision is
+  //   next summer and not the 27+ age rule) isn't a rental, even when the model's call is to let him walk (fifth HQ usability test)
+  DP.pendingUFA = function (p) {
+    if (!(p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR')) return false;
+    var d = DP.E.nextDecision(p); return !(d && d.y === 1 && d.why !== 'age');
+  };
   // the page behind each of the other tiles, on the spot where the tile's number stands (tools/test/tiles_check.js): the table's column, the
   // team's own line at the top of the page (team= when it isn't yours) or its card
   DP.tileTo = function (k, t) {

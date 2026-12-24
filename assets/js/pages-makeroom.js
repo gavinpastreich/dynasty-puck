@@ -4,6 +4,7 @@
    less. It only puts together what other pages already work out: the space (E.capWithIR, DP.auctionMoney, DP.planFor), what a drop
    costs (E.dropCost, E.dropKey's order, E.deadCap), the lineup (E.gain) and what a trade is worth to both (E.useValue, as in the
    Trade Finder). A link to it: #/cap?view=room&need=5&for=back (for: back = this season with the IR players back, now, 1, 2).
+     DP.makeRoom.href(t, short)      the link to it (in pages-overview.js: the Dashboard has it before this file is there)
      DP.makeRoom.seasons(t)          the seasons it can be asked for, with the space the team has in each
      DP.makeRoom.steps(t, s)         every single move that frees something in that season
      DP.makeRoom.deal(t, p)          the team to trade him to and the pick to ask for, or null
@@ -11,7 +12,7 @@
    Test: tools/test/check_season.js, tools/test/makeroom_check.js */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, M = DP.makeRoom = {}, EPS = 0.0005;
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, M = DP.makeRoom, EPS = 0.0005;
   var STEPS = [1, 2, 3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 75, 90, 110];
 
   function num(v) { return typeof v === 'number' ? v : 0; }
@@ -28,9 +29,6 @@
     for (y = 1; y < 3 && E.YEARS[y]; y++) L.push({ k: String(y), y: y, l: DP.sy(y), have: y === 1 ? DP.auctionMoney(t).space / 100 : DP.planFor(t, DP.planOf(t)).yrs[y].space });
     return L;
   };
-
-  // the way here from wherever something doesn't fit under this season's cap today: short = $M missing, on top of what there is
-  M.href = function (t, short) { return U.hash('cap', null, { view: 'room', for: 'now', need: Math.max(0, Math.ceil(Math.round((DP.E.teamCap(t)[0].space + (short || 0)) * 1e4) / 100) / 100), team: t === DP.state.team ? undefined : t }); };
 
   // dynasty value from season y on, and the same with what a drop's dead cap is worth on top (E.dropCost, from season y on)
   function later(p, y) { var E = DP.E, v = 0; for (var k = y; k < 7; k++) v += Math.pow(E.DISCOUNT, k) * num((p.yVal || [])[k]); return v; }

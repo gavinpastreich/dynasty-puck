@@ -11,12 +11,6 @@
     var pctOff = E.RULES.htdPct || 0, yrs = A.term || 1;
     return { price: A.mid, lo: A.lo, hi: A.hi, term: yrs, perYr: A.mid * pctOff, total: A.mid * pctOff * yrs };
   };
-  // a contract that ends this season with no rights left: an RFA or ELC whose team can re-sign him (his first decision is
-  // next summer and not the 27+ age rule) isn't a rental, even when the model's call is to let him walk (fifth HQ usability test)
-  DP.pendingUFA = function (p) {
-    if (!(p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR')) return false;
-    var d = DP.E.nextDecision(p); return !(d && d.y === 1 && d.why !== 'age');
-  };
   DP.pages.deadline = {
     title: 'Trade Deadline',
     render: function (el, hsh) {
