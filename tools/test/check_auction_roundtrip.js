@@ -53,7 +53,8 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   for (const d of dead) if (!(await cm.evaluate((id) => !!DP.AU.pool[id], d.p.id))) { const e = await act({ type: 'cm.pool', add: { id: d.p.id, n: d.p.n, pos: d.p.pos, nhl: d.p.nt || d.p.t } }); if (e) ok(false, e); await cm.waitForFunction((id) => !!DP.AU.pool[id], d.p.id); }
   const pool = await cm.evaluate(() => Object.values(DP.AU.pool).filter((p) => DP.E.byId[p.id]).sort((a, b) => (b.v || 0) - (a.v || 0)).map((p) => ({ id: p.id, n: p.n, pos: p.pos, htd: p.htd, from: p.from })));
   const codes = CFG.teams.map((t) => t.code), used = new Set(), sales = [], bids = [100, 290, 300, 440, 450, 740, 750, 990, 1000, 1390, 1400, 1720, 110, 250, 310, 815, 100, 100, 100, 130].concat(Array.from({ length: 40 }, (_, i) => (i === 9 ? 0 : 100 + 10 * (i % 13))));   // (60 sales, about what a summer has; one at $0)
-  const sell = async (p, t, amt) => { used.add(p.id); let e; for (let k = 0; k < 6; k++) { e = await act({ type: 'cm.assign', pid: p.id, team: t, amt, force: true }); if (!/Slow down/.test(e)) break; await cm.waitForTimeout(2000); } if (e) ok(false, 'sale of ' + p.n + ': ' + e); else sales.push([p.id, t, amt]); await cm.waitForTimeout(220); };   // (the server takes 60 moves in 10 seconds from one device)
+  let slow = 0;   // (a quick machine is told to slow down now and then; the browser writes each such answer down as an error)
+  const sell = async (p, t, amt) => { used.add(p.id); let e; for (let k = 0; k < 6; k++) { e = await act({ type: 'cm.assign', pid: p.id, team: t, amt, force: true }); if (!/Slow down/.test(e)) break; slow++; await cm.waitForTimeout(2000); } if (e) ok(false, 'sale of ' + p.n + ': ' + e); else sales.push([p.id, t, amt]); await cm.waitForTimeout(+process.env.PACE || 220); };   // (the server takes 60 moves in 10 seconds from one device)
   if (dead[0]) await sell(pool.find((p) => p.id === dead[0].p.id), dead[0].gm, 320);
   if (dead[1]) await sell(pool.find((p) => p.id === dead[1].p.id), codes.find((t) => t !== dead[1].gm), 180);
   const odd = pool.filter((p) => /[^A-Za-z .-]/.test(p.n)).slice(0, 2), goalies = pool.filter((p) => p.pos === 'G').slice(0, 2), letgo = pool.filter((p) => made.some(([c, y]) => c.id === p.id && y === 0)).slice(0, 2), fa = pool.filter((p) => !p.from).slice(0, 2);
@@ -179,6 +180,7 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
     const again = (await hq.evaluate(() => { const S = DP.AU.state(); return DP.AU.sheetCopy(S); }));
     ok(again === tsv, 'the copies for the sheet read the same from the new season\'s site');
   }
+  for (; slow > 0; slow--) { const i = errs.findIndex((x) => /^cm: .*status of 429/.test(x)); if (i >= 0) errs.splice(i, 1); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await browser.close(); web.close(); await new Promise((r) => { proc.once('exit', r); proc.kill(); });
   if (fail) console.log('  files kept in ' + SP); else fs.rmSync(SP, { recursive: true, force: true, maxRetries: 5 });

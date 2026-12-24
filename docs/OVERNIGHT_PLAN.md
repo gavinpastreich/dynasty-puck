@@ -512,9 +512,11 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Done: of 130 faults each, the checks now catch 116 in the scoreboard (47 before), 119 in the Fantrax reader (96) and 116 in the data build's contracts, caps, picks and trades (32). One real gap found and closed, on the live site too |
 | 31.15 | Every sentence the site writes itself, read by a doubtful fan, for all 14 teams | The Weekly said a team that had lost 3-10-2 had better playoff odds than before. The night on file was one on which Fantrax hadn't answered and the week wasn't booked. Fixed, on the live site too | Under way |
 | 31.16 | Two test runs on this machine never share a port, and a merge is checked for names used twice | A helper's run answered on another run's port and looked like a fault in the auction server | Done |
-| 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | The commissioner is under way; the other two after 31.7 |
+| 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | The commissioner: done. With only the PDF, 57 taps from the link to the results file, all ten steps and six extras found; six stumbles fixed, and the PDF says what was missing (if the room breaks, what a skipped question means). The manager and the owner: under way |
 | 31.18 | [docs/README.md](README.md): which document is for whom, and when | 25 files, and nothing said which to send, which to decide on and which to leave alone | Done |
 | 31.19 | Every tile's number is on the page it opens, by script, for all 14 teams | "Dynasty power #5" opened a list with the team in 7th | Under way |
+| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Under way |
+| 31.21 | Less to send at each bid: the parts of the auction that didn't change are left out | A phone got about 73 MB in a full-size auction | Under way; only if it stays without a fault in every test |
 
 ## Ready for New Year's?
 
