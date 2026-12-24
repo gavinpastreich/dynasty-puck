@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 24, 2026, 13:11 UTC.
+**Last updated:** Dec 24, 2026, 14:45 UTC.
 
 ## The live site, step by step
 
@@ -2191,7 +2191,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 19:
+Live site (`main`), 22:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2212,8 +2212,11 @@ Live site (`main`), 19:
 - Two nightly checks: a lineup a trade left too long, and a day without games
 - Work summary and the commissioner's PDF, December 24, 6:40 AM Central
 - Work summary: six pages instead of 57; the history and the commit list are in WORK_LOG.md
+- Work summary: links to the log and the plan work in the PDF too
+- A player on or off IR since the nightly update: the cap space on the page is the new one
+- Win chances never read 100% or 0% while the week can still turn
 
-Staging only, 617:
+Staging only, 671:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2832,3 +2835,57 @@ Staging only, 617:
 - Matchup odds read out in the words used everywhere
 - Agreement check: reads the opponent on the Dashboard and the title odds in the Strategy sentence again
 - Plan: progress
+- Team letters over a column are said as the team's name
+- Auction room: the line under a bid field is read once, not with every bid
+- Work summary's source: a short one and a log
+- What needs me today was missing on the Dashboard for teams with players to sell or over the cap
+- Docs' index: the work log
+- One of a thing is one: trades, veterans, prospects, headlines and players too many
+- Names check: the first page asks before it uses code that comes later
+- The sample reminder on the Alerts page no longer says "projects 7.6 (optimal 7.6)"
+- In the regular season's last week: "the one week left", not "none of the 1 weeks left"
+- Call-ups: an injured player on the bench makes room only while an IR slot is open
+- Prospects: after a switch of teams the table shows the new team's players, not the last team's
+- A cap sheet and the sell rows fit a narrow phone with a wide font; two checks don't mind a real trade or a slow WebKit
+- Plan: progress
+- Docs check: no PDF links to the folder it was built in; the work summary's builder gives such links their address
+- A player on or off IR since the nightly update: the cap space on the page is the new one
+- live_fx_check: a real trade of the last hours no longer fails the made-up one
+- After Week 1 of a season: "1 week", not "1 weeks", in seven places
+- A table's number of rows isn't read out over a card opened meanwhile
+- Dashboard: the picks tile says how many more picks there are
+- The auction's second rule book plays on from a backup as the server does
+- Auction room: an undo on a full roster can't use up what a team keeps for a hometown player either
+- Trade ideas: nobody who came by trade days ago, and one rule for whom a team is built around
+- agree_check reads the Dashboard's opponent again ("Next: Week 14 vs …" has no dot before it)
+- Auction room: of two equal maxes the first still leads once its team takes it off
+- Merge: of two equal maxes the first still leads once its team takes it off
+- Notes: who came by trade days ago, and whom a team is built around
+- auction_monkey_check.js: more bids and maxes, trades and corrected sales among the taps
+- Histories scored again with the call-up rule that knows the IR limit
+- Plan: what is done, what is open
+- The auction server and the data build refuse an option they don't know, and --help only prints; the two-tabs check waits for its note
+- Auction room: the keyboard stays where it was after a bid, a call or a pause
+- Auction room: a screen reader hears a pause once, and whose turn it is
+- Commissioner page: each button says which player or team it is for
+- Auction room by ear: that you lead, that your max held, how many a search finds
+- Contract calls: a call says the cap space and open spots it leaves
+- ear_check: a real auction by ear, on a phone with a server, and notes
+- GitHub's checks: every run ends by itself in time and names what it didn't get to
+- Trade Machine: the ✕ buttons and the messages name the player again
+- go_live.sh switch stops when the histories weren't scored with the new formulas
+- A tab left open over midnight: the draft board's 30 days count from today, the Radar reads the latest send-downs
+- One of a thing is one: "NYR's last game", "1 game", "1 trade", "the one prospect of ..."
+- quick_check: "1 games" on pages with one of everything; a browser that loses everything it kept is told apart from the page
+- check_warm.js: a tab left open says what a fresh start says
+- Auction room: a leader keeps its place at the price when a max was as high as its bid
+- Auction room: ended during a pause, nobody reads "running again"
+- Auction server: --help names every option, and a check keeps the list complete
+- The pages that read the season odds wait for them instead of standing still after a live roster change
+- quick_check: names check_names knows
+- ear_check: both devices open their page at once
+- Draft Picks says on a phone where the squares are; the mock draft says where a pick lands on average; quieter subtitles
+- auction_monkey_check.js: a team's money left is no leaked max when the sum is right
+- GO_LIVE: the auction set-up's addresses, later
+- Plan and notes: the auction room's last review, by ear, the speed after a live change
+- Morning report: the day's newest
