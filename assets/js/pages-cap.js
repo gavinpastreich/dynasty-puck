@@ -50,12 +50,12 @@
       var top = d.opts.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
       h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Option</th><th class="num">AAV</th><th class="num">Total</th><th class="num">Surplus</th></tr></thead><tbody>' + d.opts.map(function (o) {
         var on = d.pick && d.pick === o, keep = !d.pick || on || top.indexOf(o) >= 0;
-        return '<tr class="' + (on ? 'mine' : '') + (keep ? '' : ' xrowm') + '"><td>' + esc(o.label) + (on ? ' <span class="badge good">model pick</span>' : '') + '</td><td class="num">' + U.m(o.price) + '</td><td class="num">' + U.m(o.price * o.L, 1) + '</td><td class="num">' + ui.delta(o.v, 1) + '</td></tr>';
+        return '<tr class="' + (on ? 'mine' : '') + (keep ? '' : ' xrowm') + '"><td>' + esc(o.label) + (on ? ' <span class="badge good">site\'s pick</span>' : '') + '</td><td class="num">' + U.m(o.price) + '</td><td class="num">' + U.m(o.price * o.L, 1) + '</td><td class="num">' + ui.delta(o.v, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (d.pick && d.opts.length > 3 ? ui.xmore(d.opts.length, 3, 'options') : '');
-      if (!d.pick) h += '<p class="small bad">No option projects positive surplus: the model lets him walk.</p>';
+      if (!d.pick) h += '<p class="small bad">No option projects positive surplus: the site\'s pick is to let him go.</p>';
     }
     var ap = d.y === 1 ? E.auctionPrice(p, 1) : null;
-    if (ap) h += '<p class="small muted">If he reaches the ' + DP.yr(1) + ' UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.' + (d.pick && DP.cheaperBack(p, d.pick.price) ? ' Against the model pick\'s ' + U.m(d.pick.price) + ' he should be ' + DP.cheaperBack(p, d.pick.price) + ', if nobody outbids his team.' : '') + '</p>';
+    if (ap) h += '<p class="small muted">If he reaches the ' + DP.yr(1) + ' UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.' + (d.pick && DP.cheaperBack(p, d.pick.price) ? ' Against the site\'s pick at ' + U.m(d.pick.price) + ' he should be ' + DP.cheaperBack(p, d.pick.price) + ', if nobody outbids his team.' : '') + '</p>';
     return h + '</div>';
   };
   function bandsTable(y) {

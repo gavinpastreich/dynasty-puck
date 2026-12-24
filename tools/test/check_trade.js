@@ -459,6 +459,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     eq(mk({ cgp: -200 }), [null, [0, 0, 0, 0, 0, 0, 0], ['MNR', 'MNR', 'MNR', 'MNR', 'MNR']], '... never in the window: $0 throughout');
     eq(path({ gm: null, cy: [4, 4] }), [pad([]), new Array(7).fill('FA'), []], 'a free agent has no contract to follow');
     ok(near2(E.ageJune30({ age: 26 }, 1), 26.79) && E.ageJune30({ dob: Y - 26 + '-06-30' }, 1) === 27 && near(E.ageJune30({ dob: Y - 26 + '-01-01' }, 1), 27.5, 0.01), 'age on June 30, by birthday or, without one, by the age on file in mid-September');
+    ok(['-07-01', '-07-02', '-07-15'].every((d) => { const a = E.ageJune30({ dob: Y - 26 + d }, 1); return a.toFixed(1) === '26.9' && a > 26.9; }), 'born in July: 26.9 on June 30, not "27.0" beside "RFA"');
     // dead cap: half of every season left, for an auction, RFA or ELC deal; nothing for the rest
     eq(['BID', 'RFA1', 'ELC1', 'FA', 'MNR'].map((ct) => E.deadCap({ ct, cy: pad([10, 8, 'UFA']) }).slice(0, 3)), [[5, 4, 0], [5, 4, 0], [5, 4, 0], [0, 0, 0], [0, 0, 0]], 'dead cap: 50% of each season left on BID, RFA1 and ELC contracts only');
     E.RULES.deadCapContracts = ['FA']; eq(['BID', 'FA'].map((ct) => E.deadCap({ ct, cy: pad([10]) })[0]), [0, 5], '... or whichever contracts the league file lists'); E.RULES.deadCapContracts = ['BID', 'ELC1', 'RFA1'];
