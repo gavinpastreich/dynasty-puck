@@ -336,6 +336,7 @@
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
+      if (!edit && DP.noticeHtml) h += DP.noticeHtml();   // the commissioner's line, before anything else (league-notes.js)
       var top = h; h += needs;
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test

@@ -246,7 +246,7 @@
       open: 'What the site goes by until the league decides'
     };
     return '<div data-tv="rules"><div class="rl-i" role="group" aria-label="Rules by subject">' + S.map(function (s) { return '<button type="button" class="btn sm" data-rl="' + s[0] + '">' + T[s[0]][1] + '</button>'; }).join('') + '</div>' +
-      '<div class="grid g2 rl">' + S.map(function (s) { return '<div class="card' + (s[3] ? ' span2' : '') + '" id="rl-' + s[0] + '"' + (ln[s[0]] ? ' data-fold="' + esc(ln[s[0]]) + '"' : '') + '><h2 tabindex="-1">' + s[1] + '</h2>' + s[2] + '</div>'; }).join('') + '</div></div>';
+      '<div class="grid g2 rl">' + S.map(function (s) { return '<div class="card' + (s[3] ? ' span2' : '') + '" id="rl-' + s[0] + '"' + (ln[s[0]] ? ' data-fold="' + esc(ln[s[0]]) + '"' : '') + '><h2 tabindex="-1">' + s[1] + '</h2>' + s[2] + '</div>'; }).join('') + '</div>' + (DP.ruleChangesHtml ? DP.ruleChangesHtml() : '') + '</div>';
   }
   function bindRules(el) {
     var E = DP.E, R = E.RULES, bid = U.qs('#rl-bid', el), out = U.qs('#rl-out', el); if (!bid) return;

@@ -91,7 +91,7 @@
   D.fill = function (box, busy) {
     var L = box._L = D.list(); if (!L.length) { box.innerHTML = ''; return; }
     var was = U.qs('details', box), open = was ? was.open : !busy;
-    box.innerHTML = '<details class="card fold u-mt"' + (open ? ' open' : '') + '><summary><h2>Deals you\'re working on <span class="faint small">' + L.length + '</span></h2></summary><ul class="list-plain deals">' + L.map(row).join('') + '</ul><p class="small muted">Kept on this device only. Worth is in dynasty value, for that team\'s roster and window.</p></details>';
+    box.innerHTML = '<details class="card fold u-mt"' + (open ? ' open' : '') + '><summary><h2>Deals you\'re working on <span class="faint small">' + L.length + '</span></h2></summary><ul class="list-plain deals">' + L.map(row).join('') + '</ul><p class="small muted">Kept on this device only. Worth is in dynasty value, for that team\'s roster and window. What became of the trades that went through: <a href="#/history">Trade History →</a></p></details>';
     var i = 0, me = DP.state.team, alive = function () { return document.body.contains(box) && U.qs('.deals', box); }, ul = U.qs('.deals', box);
     (function next() {   // one deal at a time, so a phone stays quick
       if (!alive() || U.qs('.deals', box) !== ul) return;
