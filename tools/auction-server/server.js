@@ -707,7 +707,7 @@ function keysNote(text) {
 }
 
 const routes = {
-  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '' }),
   'GET /api/dates.ics': (req, res) => {
     const x = datesIcs(); if (!x) return send(res, 404, { ok: false, err: 'No date is set' });
     res.setHeader('Content-Disposition', 'inline; filename="auction.ics"'); send(res, 200, x, 'text/calendar; charset=utf-8');
@@ -732,6 +732,7 @@ const routes = {
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
     switchTo(N, '');
     Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; ended(k, 'the auction was set up again from the start', x.w ? 'Ask the commissioner for the new view-only link' : x.c ? 'Sign in again with the new commissioner password' : NEWPW); });
+    acc.room = rand(9);   // this setup's public name: a page tells by it that a test night at a new address is the one it was in
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
@@ -739,7 +740,7 @@ const routes = {
     try { if (fs.existsSync(F_REP)) fs.renameSync(F_REP, F('reports-' + stamp() + '.jsonl')); countReps([]); } catch (e) { console.error('old reports not put aside:', e.message); }   // problems reported in the one before
     saveAcc(); try { backup('setup'); } catch (e) { console.error('backup:', e.message); } AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
-    const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
+    const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true }, test: !!S.settings.test, room: acc.room };
     lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
     send(res, 200, resp);
   },
@@ -768,7 +769,7 @@ const routes = {
       bot = { since: left, to: nowMs() };
       broadcast();
     }
-    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC }, bot });
+    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC }, bot, test: !!S.settings.test, room: acc.room || '' });
   },
   'POST /api/elevate': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Sign in first' });
