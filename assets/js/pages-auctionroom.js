@@ -417,7 +417,7 @@
   function wantFrom(j) {
     if (!j || !Array.isArray(j.want) || wantBusy) return;
     if (j.wn < wantN && wantTry++ < 2) { AU.alertsLoad(); return; }   // (changed again since this answer was written)
-    wantTry = 0; wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); emit();
+    wantTry = 0; wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); if (j.hide) hideSet(j.hide); emit();
   }
   AU.wantToggle = function (pid) {
     var w = AU.want(), on = !w[pid];
@@ -439,6 +439,27 @@
   var star = function (pid, n) {
     var on = !!AU.want()[pid];
     return '<button type="button" class="aur-star" data-want="' + esc(pid) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'On my list: ' : 'Add to my list: ') + esc(n || pn(pid)) + '" title="' + (on ? 'On your list (tap to take him off)' : 'Add to your list: see him under My team and get told when he\'s put up') + '">' + (on ? '★' : '☆') + '</button>';
+  };
+
+  // ---- "Hide him": players up that a team doesn't want in its list. Private and kept the way the ★ list is ({pid: when}).
+  // Never one it leads, has a max on or was outbid on in the last 24 hours, and a bid on him since brings him back
+  var hideKey = function () { var k = wantKey(); return k && k.replace('_want_', '_hide_'); };
+  AU.hides = function () { var k = hideKey(); return k ? U.store.get(k, {}) || {} : {}; };
+  function hideSet(h) { var k = hideKey(); if (k) U.store.set(k, h); }
+  // when this team's last bid on him was, and when it was passed (0: it wasn't)
+  function lastBid(L, me) { var at = 0, lost = 0; AU.log.forEach(function (e) { if (e.l !== L.id || !isBid(e)) return; if (e.t === me) { at = e.at; lost = 0; } else if (at && !lost) lost = e.at; }); return { at: at, lost: lost }; }
+  AU.canHide = function (v, L, me) { return !!me && L.by !== me && !myMax(v, L, me) && !(AU.now() - lastBid(L, me).lost < 864e5); };
+  AU.isHid = function (v, L, me) { var t = me && AU.hides()[L.pid]; return !!t && AU.canHide(v, L, me) && lastBid(L, me).at < t; };
+  AU.hideToggle = function (pid, on) {
+    var h = AU.hides(), was = h[pid]; if (on) h[pid] = AU.now(); else delete h[pid];
+    hideSet(h); AU.lotSig = null; emit();
+    var c = AU.conn; if (!(c && c.mode === 'server' && c.token && AU.me().t)) return;
+    var o = {}; o[pid] = on; wantBusy++;
+    api('POST', '/api/alerts', { hide: o }).then(function (j) {
+      wantBusy--; if (j && j.ok && j.hide) { wantFrom(j); return; }
+      var h2 = AU.hides(); if (was) h2[pid] = was; else delete h2[pid]; hideSet(h2); AU.lotSig = null; emit();
+      U.toast(((j && j.err) || 'Couldn\'t reach the auction server') + ': your list wasn\'t changed', 5000);
+    });
   };
 
   // ------------------------------------------------------------------ 📋 the nomination queue: players a team wants put up
@@ -1000,7 +1021,7 @@
   function upSet(k, x) { upf[k] = x; U.store.set(UPF, upf); AU.lotSig = null; }
   function upPos(L) { return A.sheetPos((AU.pool[L.pid] || {}).pos); }
   function upSort(lots, o) { var k = { F: 1, D: 2, G: 3 }, at = lots.slice(); return !o ? lots : lots.sort(function (a, b) { return (o === 'bid' ? b.bid - a.bid : (k[upPos(a)] || 4) - (k[upPos(b)] || 4)) || at.indexOf(a) - at.indexOf(b); }); }
-  AU.reveal = function () { AU.filter = 'all'; upSet('p', ''); AU.redraw(); };   // (a line elsewhere goes to one player's card: nothing leaves him out)
+  AU.reveal = function () { AU.filter = 'all'; AU.hidOpen = true; upSet('p', ''); AU.redraw(); };   // (a line elsewhere goes to one player's card: nothing leaves him out)
   function lotOf(id, pid) { return AU.v ? AU.v.lots.filter(function (l) { return l.id === id && (!pid || l.pid === pid); })[0] : null; }   // pid: only if it's still him (after a restore the numbers begin again)
   // phones and small tablets: the room shows one part at a time (the bar at the bottom), and a card has one row of buttons
   var MQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
@@ -1386,9 +1407,12 @@
         var f = me ? AU.filter || 'all' : 'all', mine = {}, want = AU.want();
         AU.log.forEach(function (e) { if (e.t === me && e.l && isBid(e)) mine[e.l] = 1; });
         var isIn = { all: function () { return true; }, mine: function (L) { return mine[L.id] || (v.my && v.my.maxes[L.pid]); }, lead: function (L) { return L.by === me; }, list: function (L) { return !!want[L.pid]; } };
-        var lots = AU.order(v).filter(isIn[f] || isIn.all), big = bigOn() && v.status === 'live', many = !!me && v.lots.length > 6, pos = many && POSN[upf.p] ? upf.p : '', inAll = lots.length;
+        var lots = AU.order(v).filter(isIn[f] || isIn.all), big = bigOn() && v.status === 'live', many = !!me && v.lots.length > 6, pos = many && POSN[upf.p] ? upf.p : '', inAll, hid = {}, away;
+        lots.forEach(function (L) { if (AU.isHid(v, L, me)) hid[L.id] = 1; });
+        inAll = lots.filter(function (L) { return !hid[L.id]; }).length;
         if (pos) lots = lots.filter(function (L) { return upPos(L) === pos; });
         if (many) lots = upSort(lots, upf.o);
+        away = lots.filter(function (L) { return hid[L.id]; }); lots = lots.filter(function (L) { return !hid[L.id]; });
         U.qs('.aur', el).classList.toggle('aur-isbig', big);
         paint(U.qs('#aur-filter', el), v.status === 'done' || big ? '' : '<div class="aur-filter"><h2 class="aur-h">Up for bids <span class="faint">(' + v.lots.length + ')</span></h2>' + (me && v.lots.length ? '<div class="aur-chips" role="group" aria-label="Which players to show">' + (narrow() && v.status === 'live' ? '<button type="button" class="btn sm aur-bigin" data-act="big">' + ui.icon('gavel') + ' Big buttons</button>' : '') + ['all', 'mine', 'lead', 'list'].map(function (k) {
           var n = v.lots.filter(isIn[k]).length, on = f === k, no = k === 'mine' ? v.lots.filter(function (L) { return isIn.mine(L) && !isIn.lead(L); }).length : 0;
@@ -1400,7 +1424,7 @@
         // whose price just changed takes no quick bid for a moment (manager usability test: a rival's bid slid another
         // player's card under a thumb, and the tap bid on him)
         var sig = {}, tnow = Date.now(), bl = big ? bigLot(S, v, me) : null;
-        (big ? bl ? [bl] : [] : lots).forEach(function (L, i) {
+        (big ? bl ? [bl] : [] : AU.hidOpen ? lots.concat(away) : lots).forEach(function (L, i) {
           var x = sig[L.id] = (big ? 'b' : i) + ':' + A.nextBid(S, L) + ':' + L.by, was = AU.lotSig && AU.lotSig[L.id]; if (!AU.lotSig || was === x) return;
           AU.lotMoved[L.id] = tnow; AU.lotHold[L.id] = was && was.split(':')[0] === x.split(':')[0] ? 1000 : 1500;   // (only the price: read faster than which player it is)
         });
@@ -1415,8 +1439,10 @@
         var lh = '';
         if (bl) lh += bigHtml(S, v, bl, me, now);
         else if (!v.lots.length) lh += (big ? '<p class="aur-bigt"><button type="button" class="btn sm" data-act="big">Full room</button></p>' : '') + '<div class="card muted">' + (v.status === 'setup' ? 'Nobody is up yet: the auction opens ' + (v.settings.startAt ? esc(when(v.settings.startAt)) + ', your time' : 'when the commissioner starts it') + '.' + (me ? ' Get ready: ' + (AU.planLine ? '<a href="#/auction-plan">My plan</a> holds the players you want and your prices, and under ' : 'under ') + '<a href="#/auction-room?nom=1">Nominate</a> you can set max bids now.' : '') : v.status === 'done' ? 'The auction is over. <a href="#/auction-results">Results</a> has every sale and contract, <a href="#/auction-teams">Teams &amp; cap</a> what each team has left.' : noRoom(v, S) ? 'No players are up, and every team is out of open spots or cap space. The commissioner ends the auction when nothing is left to fix.' : poolOut(v, S) ? 'No players are up, and nobody is left in the pool. The commissioner ends the auction when nothing is left to fix.' : 'No players are up right now.' + (me && !cantNom(S, me, now) ? ' <a href="#/auction-room?nom=1">Put one up</a>.' : '')) + '</div>';
-        else if (!lots.length) lh += pos && inAll ? '<div class="card muted">No ' + POSN[pos] + ' here right now.</div>' : '<div class="card muted">' + { mine: 'You haven\'t bid on anyone who\'s up now.', lead: 'You aren\'t leading on anyone right now.', list: 'Nobody on your list is up. Tap ☆ by a player to put him on it.' }[f] + ' <button class="btn sm" data-filter="all">Show all</button></div>';
+        else if (!lots.length) lh += away.length && !(pos && inAll) ? '<div class="card muted">Everybody here is hidden.</div>' : pos && inAll ? '<div class="card muted">No ' + POSN[pos] + ' here right now.</div>' : '<div class="card muted">' + { mine: 'You haven\'t bid on anyone who\'s up now.', lead: 'You aren\'t leading on anyone right now.', list: 'Nobody on your list is up. Tap ☆ by a player to put him on it.' }[f] + ' <button class="btn sm" data-filter="all">Show all</button></div>';
         else lh += '<div class="aur-lots">' + lots.map(function (L) { return lotCard(S, v, L, me, now); }).join('') + '</div>';
+        if (away.length && !bl) lh += '<p class="aur-hidn"><button type="button" class="linkbtn" data-act="hid" aria-expanded="' + !!AU.hidOpen + '">' + away.length + ' hidden, ' + (AU.hidOpen ? 'put away' : 'show') + '</button></p>' +
+          (AU.hidOpen ? '<div class="aur-lots">' + away.map(function (L) { return lotCard(S, v, L, me, now, true); }).join('') + '</div>' : '');
         paint(U.qs('#aur-lots', el), lh);
         // the last sales
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice(-8).reverse();
@@ -1583,6 +1609,8 @@
         var b = e.target.closest('button, a'); if (!b || !el.contains(b)) return;
         var d = b.dataset, v = AU.v;
         if (d.sec) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); section(d.sec); return; }
+        if (d.act === 'hid') { AU.hidOpen = !AU.hidOpen; AU.lotSig = null; draw(); return; }
+        if (d.unhide) { AU.hideToggle(d.unhide, false); return; }
         if (d.upp) { upSet('p', upf.p === d.upp ? '' : d.upp); draw(); return; }
         if (d.upo) { upSet('o', upf.o === 'bid' ? 'pos' : upf.o === 'pos' ? '' : 'bid'); draw(); return; }
         if (d.filter) { AU.filter = d.filter; if (upf.p && b.closest('.aur-since')) upSet('p', ''); AU.lotSig = null; draw(); if (b.closest('.aur-since')) U.qs('#aur-filter', el).scrollIntoView({ block: 'start' }); return; }
@@ -1651,7 +1679,7 @@
     var x = short ? (mine ? pc + '% off for you' : badge(p.htd) + '<span class="hn">' + esc(tname(p.htd)) + ': </span>' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
     return ' <span class="aur-htd' + (mine ? ' good' : '') + '"' + (short ? ' title="Hometown discount"' : '') + '>' + ui.icon('home') + ' ' + x + '</span>';
   }
-  function lotCard(S, v, L, me, now) {
+  function lotCard(S, v, L, me, now, hid) {
     var set = v.settings, p = AU.pool[L.pid] || { n: L.pid }, lead = L.by === me, term = A.term(S, L.bid), mx = me ? myMax(v, L, me) : 0;
     var htd = p.htd, pay = A.payFor(S, L.by, L.pid, L.bid), next = A.nextBid(S, L), cap = me ? A.capFor(S, me, L.pid) : 0, closed = !v.paused && L.ends <= now;   // (paused, his time stands still however long it lasts)
     // overnight: the clock is stopped until morning, and with bids closed overnight so are the Bid buttons
@@ -1681,7 +1709,7 @@
       if (say) h += '<div class="small aur-meta">' + say + '</div>';
       if (!narrow()) h += '<div class="small aur-hint" aria-live="polite"></div>';
     }
-    h += '<div class="small faint aur-foot"><button type="button" class="linkbtn" data-hist="' + esc(L.id) + '" title="Every bid on him, in order">' + plural(L.n, 'bid') + '</button>' + htdTag(p, me) + '</div>';
+    h += '<div class="small faint aur-foot"><button type="button" class="linkbtn" data-hist="' + esc(L.id) + '" title="Every bid on him, in order">' + plural(L.n, 'bid') + '</button>' + (hid ? '<button type="button" class="linkbtn" data-unhide="' + esc(L.pid) + '">Stop hiding him</button>' : '') + htdTag(p, me) + '</div>';
     return h + '</div>';
   }
   // ---- the big buttons, for a phone in one hand while the auction runs: one player at a time, with his price, who leads,
@@ -1692,16 +1720,17 @@
   AU.bigShow = function (lid) { if (!bigOn() || !lotOf(lid)) return false; AU.bigLid = lid; AU.lotSig = null; AU.redraw(); return true; };   // (the "10 seconds left" line's Show)
   // the player it shows: the one picked, until he's sold; then the one that matters most (outbid, then the plan and the
   // list), and of those the next to close
+  function seen(v, me, id) { var a = AU.order(v), b = a.filter(function (l) { return l.id === id || !AU.isHid(v, l, me); }); return b.length ? b : a; }   // (all of them hidden: then all of them)
   function bigLot(S, v, me) {
     var L = AU.bigLid && lotOf(AU.bigLid); if (L) return L;
     var want = AU.want(), rank = function (l) { return l.by === me ? 3 : myTop(l, me) || myMax(v, l, me) ? 0 : want[l.pid] || (AU.planLine && AU.planLine(S, l)) ? 1 : 2; };
-    L = v.lots.map(function (l) { return [rank(l), l]; }).sort(function (a, b) { return a[0] - b[0] || a[1].ends - b[1].ends; })[0];
+    L = seen(v, me).map(function (l) { return [rank(l), l]; }).sort(function (a, b) { return a[0] - b[0] || a[1].ends - b[1].ends; })[0];
     AU.bigLid = L ? L[1].id : ''; return L ? L[1] : null;
   }
   function bigHtml(S, v, L, me, now) {
     var set = v.settings, p = AU.pool[L.pid] || { n: L.pid }, lead = L.by === me, mx = myMax(v, L, me), nx = A.nextBid(S, L), cap = A.capFor(S, me, L.pid), closed = !v.paused && L.ends <= now, un = set.unit || 1;
     var night = A.asleep(set, now), shut = shutTxt(v, now), out = !lead && (!!mx || myTop(L, me) > 0), can = !lead && !shut && !closed && cap >= nx, wake = night && A.wakeAt(set, now);
-    var h = '<div class="aur-big"><div class="aur-bigt"><div class="aur-bigc" role="group" aria-label="Players up">' + (v.lots.length > 1 ? AU.order(v).map(function (l) {
+    var h = '<div class="aur-big"><div class="aur-bigt"><div class="aur-bigc" role="group" aria-label="Players up">' + (v.lots.length > 1 ? seen(v, me, L.id).map(function (l) {
       var o = l.by !== me && (myTop(l, me) || myMax(v, l, me)), n = pn(l.pid).split(' ');
       return '<button type="button" class="btn sm' + (l.id === L.id ? ' on' : '') + '" data-bigl="' + esc(l.id) + '" aria-pressed="' + (l.id === L.id) + '"><b>' + esc(n.slice(1).join(' ') || n[0]) + '</b><span class="' + (l.by === me ? 'good' : o ? 'bad' : 'muted') + '">' + fm(l.bid) + ' · ' + clk(l.ends, v.paused, wake) + '</span></button>';
     }).join('') : '') + '</div><button type="button" class="btn sm ghost" data-act="big">Full room</button></div>';

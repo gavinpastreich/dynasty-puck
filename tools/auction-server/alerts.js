@@ -368,9 +368,9 @@ function make(o) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: kindsOf(sess.t), names: KINDS, quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), wn: wantN(sess.t) };
+      kinds: kindsOf(sess.t), names: KINDS, quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), wn: wantN(sess.t) };
   }
-  // a number that moves with a team's list, in its own rooms' view only: its other devices fetch the list again when it does
+  // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
   const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
   const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
@@ -399,6 +399,13 @@ function make(o) {
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
       x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
+      return done('Saved');
+    }
+    // players up the team doesn't want in its list (only what its own pages show: alerts go on as they are)
+    if (b.hide && typeof b.hide === 'object' && !Array.isArray(b.hide)) {
+      const pool = (S() && S().pool) || {}, x = team(t), h = Object.assign({}, x.hide);
+      Object.keys(b.hide).slice(0, WANT_MAX).forEach((pid) => { if (b.hide[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) h[pid] = Date.now(); else if (b.hide[pid] === false) delete h[pid]; });
+      x.hide = {}; Object.keys(h).sort((a, c) => h[c] - h[a]).slice(0, WANT_MAX).forEach((pid) => { x.hide[pid] = h[pid]; }); save(); wn.set(t, wantN(t) + 1);
       return done('Saved');
     }
     if (b.sub) {

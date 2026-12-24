@@ -29,6 +29,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
+   - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
+     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours brings
+     him back. It hides him from the list only: alerts you turned on still come.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
    - **Can bid up to** (the bar at the top) is the most you can bid on one player: your money left, less the minimum bid for each other open spot. The
@@ -544,7 +547,7 @@ What it keeps (`alerts.json`, readable only by the server): the signing keys; ea
 (the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
 computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
 runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices, its quiet hours
+itself is kept only as a keyed hash, for a day); each team's ★ list and the players it hides (up to 200 each); and each team's choices, its quiet hours
 included, with the notifications waiting for them to end.
 
 What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
@@ -738,7 +741,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 - **Setup key**: the server prints it at its first start. It sets the auction up, and again to start over (signed in as the commissioner; type START OVER).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
-- **What stays private**: a max bid, a queue, the ★ list, alert choices and quiet hours. When one changes, only that team's own devices
+- **What stays private**: a max bid, a queue, the ★ list, the players a team hides, alert choices and quiet hours. When one changes, only that team's own devices
   hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
   the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
   commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it

@@ -225,6 +225,11 @@ async function quietHours() {
   ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
   v = await al(tok.TommyG10, { want: { p7: false } });
   ok(v.want.join() === 'p6', 'a player taken off the list');
+  // ---- players up that a team hides from its list: kept with the list, its own alone, and its alerts go on
+  v = await al(tok.TommyG10, { hide: { p6: true, p9: true, nobody: true, p8: 'yes' } }); const hid0 = v.hide;
+  ok(v.status === 200 && Object.keys(v.hide).join() === 'p6,p9' && Math.abs(v.hide.p6 - Date.now()) < 5000 && v.want.join() === 'p6', 'a team hides players (since when; not one outside the pool), and its list stays: ' + JSON.stringify(v.hide));
+  v = await al(tok.TommyG10, { hide: { p9: false } }); ok(Object.keys(v.hide).join() === 'p6' && v.hide.p6 === hid0.p6 && v.wn > 0, '... one shown again');
+  ok(!Object.keys((await al(tok.ROO)).hide).length && !/hide/.test(JSON.stringify(await call('GET', '/api/devices', cm))), '... which no other team and no commissioner gets');
   // ---- the team's choices: Tommy turns off wins
   v = await al(tok.TommyG10, { kinds: { won: false, bogus: true } });
   ok(v.status === 200 && v.kinds.won === false && v.kinds.bids === true && !('bogus' in v.kinds), 'a team turns one kind off (unknown kinds ignored)');

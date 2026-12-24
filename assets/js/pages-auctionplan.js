@@ -304,7 +304,7 @@
     var box = document.createElement('div'); box.className = 'callout aur-pcard'; body.insertBefore(box, body.firstChild); var was = '';
     function draw() {
       var v = AU.v, S = AU.state(); if (!v || !S || !U.qs('#modal-bg').classList.contains('open')) return;
-      var me = AU.me().t, L = A.openLot(S, pid), p = AU.pool[pid], c = call(pid), d = v.done.filter(function (x) { return x.pid === pid && !x.ret && !x.void; }).pop(), t = '', b = '';
+      var me = AU.me().t, L = A.openLot(S, pid), hid = L && AU.isHid(v, L, me), p = AU.pool[pid], c = call(pid), d = v.done.filter(function (x) { return x.pid === pid && !x.ret && !x.void; }).pop(), t = '', b = '';
       // (the price that changes under a finger holds the button back a moment, as on the room's own cards: quickBid)
       var sig = L ? L.id + ':' + A.nextBid(S, L) + ':' + L.by : ''; if (L && was && was !== sig) { AU.lotMoved[L.id] = Date.now(); AU.lotHold[L.id] = 1000; } was = sig;
       if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
@@ -321,12 +321,13 @@
         b = (L && L.by !== me && v.status === 'live' && !h.shutTxt(v, AU.now()) && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }
-      h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : ''));
+      h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : '') + (hid || (L && v.status === 'live' && AU.canHide(v, L, me)) ? '<p class="small aur-hidp">' + (hid ? 'Hidden from your list of players up. ' : '') + '<button type="button" class="linkbtn" data-hide="' + (hid ? 0 : 1) + '">' + (hid ? 'Stop hiding him' : 'Hide him from my list of players up') + '</button></p>' : ''));
     }
     draw(); h.live(box, draw);
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
+      else if (b.dataset.hide) { var on = b.dataset.hide === '1'; AU.hideToggle(pid, on); if (on) { ui.closeModal(); U.toast(h.pn(pid) + ' is hidden from your list. To see him again: "hidden, show" at the end of it', 6000); } else draw(); }
       else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
       else if (b.dataset.cbid) h.quickBid(b.dataset.lot, +b.dataset.cbid, b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);

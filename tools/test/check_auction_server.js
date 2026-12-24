@@ -142,12 +142,13 @@ function setupDoc() {
   const seen0 = await look(), sig = () => S14.concat([SC]).map((s) => s.views + '/' + s.bytes), s0 = sig(), t2 = T2.views, w0 = T2.last.wn, acts = [];
   acts.push(await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 778 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 300 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 0 }), await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 777 }),
     await act(tok.BULLIES, { type: 'queue', on: '', items: [{ pid: 'p30' }, { pid: 'p31', amt: 150 }] }), await act(tok.BULLIES, { type: 'queue', on: '', items: [] }),
-    await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: true } }), await call('POST', '/api/alerts', tok.BULLIES, { kinds: { bids: false } }), await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: false }, kinds: { bids: true } }));
+    await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: true } }), await call('POST', '/api/alerts', tok.BULLIES, { kinds: { bids: false } }), await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: false }, kinds: { bids: true } }),
+    await call('POST', '/api/alerts', tok.BULLIES, { hide: { p31: true } }), await call('POST', '/api/alerts', tok.BULLIES, { quiet: { on: true, from: 1380, to: 480, tz: 'UTC' } }), await call('POST', '/api/alerts', tok.BULLIES, { hide: { p31: false } }), await call('POST', '/api/alerts', tok.BULLIES, { quiet: { on: false } }));
   await sleep(4200);   // (long enough for the clock to tick and a timed backup to be made)
-  ok(acts.every((r) => r.ok), 'private moves: two maxes set and changed, a queue, the ★ list, the alerts');
+  ok(acts.every((r) => r.ok), 'private moves: two maxes set and changed, a queue, the ★ list, a hidden player, the alerts, quiet hours');
   const s1 = sig(), bi = TEAMS.indexOf('BULLIES'); s0[bi] = s1[bi] = '';
   ok(s1.join() === s0.join(), 'no other room gets a single message, the commissioner\'s included (' + s0.filter((x, i) => x !== s1[i]).join(' ') + ')');
-  ok(T2.views === t2 + 7 && T2.last.wn > w0 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one, the ★ list\'s new number too (' + (T2.views - t2) + ')');
+  ok(T2.views === t2 + 9 && T2.last.wn > w0 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one, the ★ list\'s and the hidden players\' new number too (' + (T2.views - t2) + ')');
   ok((await look()) === seen0, 'the status, the sign-in page, another team\'s view, the commissioner\'s view, the history and the backups list are the same to the letter');
   ok(fs.readdirSync(path.join(DIR, 'backups')).some((f) => /-own\.json$/.test(f)), 'they\'re in a backup all the same, one the commissioner\'s list leaves out'); T2.ctl.abort();
   const own0 = S14[0].views; ok((await act(tok.BULLIES, { type: 'chat', text: 'hello all' })).ok, 'a public move after them'); await sleep(300);
