@@ -30,8 +30,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
    - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
-     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours brings
-     him back. It hides him from the list only: alerts you turned on still come.
+     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
+     a ★, brings him back. While he's hidden you get no alerts about him either.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.

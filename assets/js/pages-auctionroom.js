@@ -448,6 +448,7 @@
   AU.wantToggle = function (pid) {
     var w = AU.want(), on = !w[pid];
     if (on) w[pid] = 1; else delete w[pid];
+    var h = AU.hides(), hid = on && h[pid]; if (hid) { delete h[pid]; hideSet(h); AU.lotSig = null; }   // (a ★ on somebody hidden: after him again)
     AU.wantSet(w); emit();
     var c = AU.conn;
     if (c && c.mode === 'server' && c.token && AU.me().t) {
@@ -456,7 +457,7 @@
         wantBusy--;
         if (j && j.ok && j.want) { if (AU.al) AU.al.want = j.want; wantFrom(j); return; }
         // not saved: put the star back the way it was (the server's list is the team's, and comes back at the next sign-in)
-        var w2 = AU.want(); if (on) delete w2[pid]; else w2[pid] = 1; AU.wantSet(w2); emit();
+        var w2 = AU.want(); if (on) delete w2[pid]; else w2[pid] = 1; AU.wantSet(w2); if (hid) { h = AU.hides(); h[pid] = hid; hideSet(h); AU.lotSig = null; } emit();
         U.toast(((j && j.err) || 'Couldn\'t reach the auction server') + ': your list wasn\'t changed', 5000);
         if (!wantBusy && wantN > wantGot) AU.alertsLoad();   // (changed on another device meanwhile)
       });
@@ -473,6 +474,8 @@
   var hideKey = function () { var k = wantKey(); return k && k.replace('_want_', '_hide_'); };
   AU.hides = function () { var k = hideKey(); return k ? U.store.get(k, {}) || {} : {}; };
   function hideSet(h) { var k = hideKey(); if (k) U.store.set(k, h); }
+  // the list without the hidden ones: who the room says something about
+  function wantTold() { var w = AU.want(), h = AU.hides(), o = {}; Object.keys(w).forEach(function (p) { if (!h[p]) o[p] = 1; }); return o; }
   // when this team's last bid on him was, and when it was passed (0: it wasn't)
   function lastBid(L, me) { return bidsOf(me)[L.id] || { at: 0, lost: 0 }; }
   AU.canHide = function (v, L, me) { return !!me && L.by !== me && !myMax(v, L, me) && !(AU.now() - lastBid(L, me).lost < 864e5); };
@@ -643,7 +646,7 @@
     // one you were after went to another team: his card is gone the same second, and nothing said for how much
     v.done.forEach(function (d) {
       if (had[d.id + ':' + d.soldAt] || d.by === me || d.ret || d.void || pv.done.some(function (z) { return z.pid === d.pid && !z.ret && !z.void; })) return;
-      if (myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || AU.want()[d.pid]) msgs.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid));
+      if (myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || wantTold()[d.pid]) msgs.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid));
     });
     var was = pv.turn && pv.order[pv.turn.i] === me, is = v.turn && v.order[v.turn.i] === me;
     if (is && !was && v.status === 'live') msgs.push('Your turn to nominate');
@@ -658,7 +661,7 @@
     else if (la && log.some(function (e) { return e.s > pv.seq && e.k === 'lastat' && e.soon; })) msgs.push('In ' + plural(Math.max(1, Math.round((la.at - AU.now()) / 6e4)), 'minute') + ', ' + atTxt(la.at) + ', nobody new goes up any more: the last players');
     if (la0 && !v.lastAt && !v.last && v.status !== 'done') msgs.push('There\'s no set time for the last players any more');
     if (!v.last && v.settings.nomMode === 'tokens' && v.status === 'live' && pv.status === 'live' && !(pv.tok || {})[me] && (v.tok || {})[me] > 0) msgs.push('You can put a player up again');
-    var w = AU.want(), up = {}; pv.lots.forEach(function (l) { up[l.id] = 1; });
+    var w = wantTold(), up = {}; pv.lots.forEach(function (l) { up[l.id] = 1; });
     v.lots.forEach(function (l) { if (!up[l.id] && w[l.pid] && l.nomBy !== me && !(did[l.id] && did[l.id].k === 'reopen')) msgs.push('From your list, ' + pn(l.pid) + ' is up: ' + fm(l.bid) + ' (' + tname(l.by) + ')'); });
     var nq = (pv.my && pv.my.nq && pv.my.nq.items) || [];
     v.lots.forEach(function (l) { if (!up[l.id] && l.nomBy === me && nq.some(function (i) { return i.pid === l.pid; }) && !(v.my && v.my.nq && v.my.nq.items.some(function (i) { return i.pid === l.pid; }))) msgs.push('From your queue, ' + pn(l.pid) + ' is up at ' + fm(l.bid)); });
@@ -951,16 +954,16 @@
   // for a screen reader (U.say): what a look at the room tells everybody else. The bids on a player you're after, or on
   // everybody while at most three are up; and a minute and ten seconds before one of those clocks runs out, for a clock that
   // ran past the mark (not one that a bid has just set to ten seconds)
-  function follows(v, l) { var me = v.me && v.me.t; return v.lots.length <= 3 || (me && (l.by === me || myTop(l, me) > 0 || (v.my && v.my.maxes[l.pid]) || AU.want()[l.pid])); }
+  function follows(v, l) { var me = v.me && v.me.t; return v.lots.length <= 3 || (me && (l.by === me || myTop(l, me) > 0 || (v.my && v.my.maxes[l.pid]) || wantTold()[l.pid])); }
   function sayBids(pv, v) {
     if (!U.qs('#aur-bar') || pv.status !== 'live') return;
     var me = v.me && v.me.t, was = {}, L = []; pv.lots.forEach(function (l) { was[l.id] = l; });
     v.lots.forEach(function (l) {
       var o = was[l.id]; if (!follows(v, l) || l.by === me || (o && (o.by === me || l.bid <= o.bid))) return;   // (outbid, and your own bids, are said by their messages)
-      if (!o && AU.want()[l.pid]) return;
+      if (!o && wantTold()[l.pid]) return;
       L.push(pn(l.pid) + (o ? ': ' : ' is up: ') + fm(l.bid) + ', ' + tname(l.by));
     });
-    if (v.lots.length <= 3) v.done.forEach(function (d) { if (d.by !== me && was[d.id] && !d.ret && !d.void && !(myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || AU.want()[d.pid])) L.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid)); });
+    if (v.lots.length <= 3) v.done.forEach(function (d) { if (d.by !== me && was[d.id] && !d.ret && !d.void && !(myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || wantTold()[d.pid])) L.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid)); });
     if (L.length) U.say(L.slice(0, 3).join('. '));
   }
   var CKSAY = 0;
@@ -1635,7 +1638,7 @@
         var gone = (v.my && v.my.gone) || [], lost = sales.filter(function (e) { return e.t !== me && (mineL[e.l] || gone.indexOf(e.l) >= 0); });   // (gone: it had a max on him, set on any device)
         var outbid = v.lots.filter(function (L) { return (mineB[L.id] || maxes[L.pid]) && L.by !== me && es.some(function (e) { return e.l === L.id && e.t && e.t !== me && /^(bid|auto|cm|open)$/.test(e.k); }); });
         var opened = es.filter(function (e) { return e.k === 'open'; }), home = opened.filter(function (e) { return (AU.pool[e.p] || {}).htd === me && A.openLot(S, e.p); });
-        var want = AU.want(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
+        var want = wantTold(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
         lost = lost.concat(sales.filter(function (e) { return e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
         var chats = es.filter(function (e) { return (e.k === 'chat' && e.t !== me) || e.k === 'note'; }).length;
         var ownUp = opened.filter(function (e) { return e.t === me; }), li = [], nm = function (pid) { return '<b>' + esc(pn(pid)) + '</b>'; };
