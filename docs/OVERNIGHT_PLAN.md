@@ -547,6 +547,15 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.49 | No page stands still after a live roster change: the season odds are worked out a slice at a time before the page draws | Measured at 14:14 on the 24th: the Trade Finder stood still for 8 seconds on a slow phone, thirteen other pages for about two | Done, staging |
 | 31.50 | The auction room's changes since its last review read once more by fresh eyes, before people try it | Four helpers changed it since | Done, staging: nothing left that should stop a test night. Four faults fixed, one of them a rule (equal maximums) |
 
+## 32. The owner's message of December 24, 10 AM Central (comes before everything else)
+
+| # | What | In their words | State |
+|---|---|---|---|
+| 32.1 | The World Juniors card on the live site | "something that can go to the live site" | Done, live |
+| 32.2 | Staging final today: last fixes in, every check green, then nothing but what the owner names | "Am i able to review staging today and potentially push it?" | Under way |
+| 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
+| 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Answered in the chat; the pick is the owner's |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -604,6 +613,8 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 15:57** *The owner's message:* the World Juniors card may go live (done, 16:02: tested on the live code, pushed, looked at there); can staging be reviewed today and maybe go live today (yes: no NHL games until the 26th, no lock until
+  Monday, so today and tomorrow are the best two days); and can the auction run on GitHub alone (a list of options, section 32). So staging gets only small, tested fixes from now on.
 - **Dec 24, 14:40** *The auction room was read once more by fresh eyes: nothing left that should stop a test night.* Four faults found and fixed, one in the rules: a team could lose a player at the same price to
   somebody with an equal, later maximum by taking its own off. Random tapping ended without a finding, every errand in the room works by ear on a phone, 576 more made-up auctions were played again without a difference (910 so far),
   and the auction that has been running in real time since yesterday replays exactly under today's rules. On the site: after a live roster change the Trade Finder stood still for 8 seconds on a slow phone and 13 other pages for two;
