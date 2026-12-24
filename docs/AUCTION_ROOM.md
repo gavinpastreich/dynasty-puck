@@ -339,7 +339,7 @@ numbers, times are dates (UTC), and a name or a message that starts like a formu
   2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
   the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
-- **Print**.
+- **Print**, also at the top of the page.
 
 **Enter on Fantrax** (under the downloads) is the checklist for typing the results into Fantrax, which has no import for
 them. It lists every contract won, and every one kept in the contract calls, by team: player, salary after a hometown
