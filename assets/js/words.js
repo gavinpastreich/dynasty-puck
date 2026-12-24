@@ -56,7 +56,7 @@
     add('Worth $', 'What his WAR this season would cost at the league\'s prices, in cap dollars.', 'worth, market value, worth $, auction estimate', nums + '&at=m-3', /Worth \$|Market \$|Auction estimate/);
     add('Surplus', 'Worth $ minus his salary. Above zero, he gives more than he costs.', 'surplus value', nums + '&at=m-3', /\bsurplus\b/i);
     add('Replacement level', 'The kind of player anybody can pick up as a free agent. It counts as zero.', 'replacement, replacement player', nums + '&at=m-3', /\breplacement\b/i);
-    add('Title window', 'Contender, bubble or not contending, from a team\'s title odds. It sets how much this season counts for that team in trades.', 'contender, bubble, not contending', 'windows', /title window|\bcontender\b/i);
+    add('Title window', 'Contender, in the mix or not contending, from a team\'s title odds. It sets how much this season counts for that team in trades.', 'contender, in the mix, bubble, not contending', 'windows', /title window|\bcontender\b/i);
     add('Swing', 'How much one matchup matters: playoff odds with a win minus playoff odds with a loss.', 'stakes', 'race');
     add('Expected categories', 'How many of the ' + E.NC + ' categories a team should win, from its lineup\'s projections. Half a category means a coin flip.', 'exp cats, exp. cats, expected cats', nums + '&at=m-17', /\bexp(?:ected|\.)? cat(?:s|egor\w+)\b/i);
     add('Category wins added', 'The change in expected category wins if you make the move.', 'wins added, change in cats, delta cats, d cats, fit', nums + '&at=m-21', /Δ (?:exp\. )?(?:cat|wins)|\b(?:category )?wins added\b/i);

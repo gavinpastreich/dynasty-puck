@@ -2646,7 +2646,7 @@
     E._cont = { v: E.version, d: d };
     return d;
   };
-  E.TIER = { contender: 'Contender', bubble: 'Bubble', out: 'Not contending', early: 'Auction to come' };
+  E.TIER = { contender: 'Contender', bubble: 'In the mix', out: 'Not contending', early: 'Auction to come' };
   // What incoming / outgoing players are worth to ONE team, given its roster, needs and window ("use value"):
   //   2026-27: change in expected category wins with weekly lineups re-optimised (E.gain: depth, positions, category fit)
   //   later:   change in the team's best projected 12F/6D/2G WAR (seasons it controls the player)
