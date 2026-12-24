@@ -91,17 +91,17 @@
   // ---------------------------------------------------------------- report a problem
   function reportModal() {
     ui.modal('<h2>Report a problem</h2><p class="small muted">It goes to the commissioner, with the page you\'re on and the time. Say what you did, what you expected and what happened.</p>' +
-      '<form id="aur-rf" class="aur-form"><label>What went wrong? <textarea id="aur-rt" rows="5" maxlength="2000" required></textarea></label><p class="controls"><button class="btn primary">Send</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form><div id="aur-rmine"></div>');
+      '<form id="aur-bugf" class="aur-form"><label>What went wrong? <textarea id="aur-bugt" rows="5" maxlength="2000" required></textarea></label><p class="controls"><button class="btn primary">Send</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form><div id="aur-rmine"></div>');
     // what this team reported before, and whether the commissioner has ticked it off
     var mine = U.qs('#aur-rmine');
     AU.api('GET', '/api/my-reports').then(function (j) {
       if (!j.ok || !j.reports.length || !document.body.contains(mine)) return;
       mine.innerHTML = '<h3 class="aur-h3">What you reported</h3><ul class="aur-adm aur-reps">' + j.reports.map(function (r) { return '<li><div class="small">' + (r.done ? '<b class="good">' + ui.icon('check') + ' Seen by the commissioner</b>' : '<b>Sent</b>') + ' <span class="faint">' + esc(h.when(r.at)) + '</span><div class="aur-rept">' + esc(r.text.length > 160 ? r.text.slice(0, 150) + '…' : r.text) + '</div></div></li>'; }).join('') + '</ul>';
     });
-    var f = U.qs('#aur-rf'), page = location.hash.slice(0, 80), was = { live: AU.live, err: AU.err };
-    U.qs('#aur-rt').focus();
+    var f = U.qs('#aur-bugf'), page = location.hash.slice(0, 80), was = { live: AU.live, err: AU.err };
+    U.qs('#aur-bugt').focus();
     f.addEventListener('submit', function (e) {
-      e.preventDefault(); var b = U.qs('button', f), t = U.qs('#aur-rt').value.trim(); if (!t) return;
+      e.preventDefault(); var b = U.qs('button', f), t = U.qs('#aur-bugt').value.trim(); if (!t) return;
       b.disabled = true;
       AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: (was.err || '') + (AU.missed ? ' [parts missing: ' + AU.missed + ']' : ''), size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
         b.disabled = false; if (!j.ok) { U.toast(j.err || 'It didn\'t send: try again', 6000); return; }
