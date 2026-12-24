@@ -81,12 +81,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ================================================================ the page stays where it is
   for (const [pg, nm] of [[ph, 'phone'], [dk, 'computer']]) {
-    await go(pg, 'auction-room', '.aur-lot'); await wait(300);
+    const size = pg.viewportSize(); if (nm === 'computer') await pg.setViewportSize({ width: 1280, height: 640 });   // (a window low enough that the list scrolls in every browser's letters)
+    await go(pg, 'auction-room', '.aur-lot'); await pg.waitForFunction(() => { const b = document.querySelector('.adr-scroll'); return !b || b.scrollHeight > b.clientHeight + 60; }, null, { timeout: 5000 }).catch(() => {}); await wait(300);
     await pg.evaluate(() => { const s = document.querySelector('.aur-lot button[data-star], .aur-lot button'); s.focus(); const b = document.querySelector('.adr-scroll'); if (b) { b.scrollTop = 1500; b.dispatchEvent(new Event('scroll')); } else window.scrollTo(0, 1500); });   // (WebKit tells a window behind another nothing about its scrolling)
     await wait(400);
     // (a computer's players have a list of their own that scrolls)
     const at = () => pg.evaluate(() => { const b = document.querySelector('.adr-scroll'); return b ? b.scrollTop : scrollY; }), y0 = await at(); await rival(pg); const y1 = await at();
-    ok(y0 > (nm === 'phone' ? 300 : 50) && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
+    ok(y0 > (nm === 'phone' ? 300 : 50) && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1}${y0 ? '' : ', ' + JSON.stringify(await pg.evaluate(() => { const b = document.querySelector('.adr-scroll'); return b ? [b.scrollHeight, b.clientHeight, b.querySelectorAll('.adr-lot').length, innerWidth, innerHeight] : 'no list'; }))})`);
+    await pg.setViewportSize(size);
   }
   // lists that scroll inside the page (a finger's scroll is told to the page with the next picture; WebKit draws none for a window behind another, so it is told here)
   await dk.evaluate(() => window.scrollTo(0, 0));

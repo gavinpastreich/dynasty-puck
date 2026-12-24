@@ -2303,7 +2303,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
 .aur-pcard { margin-right: 44px; }
 .aurapp button.chip.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 /* the board: sized off its own width, so it fills a TV and still reads on a laptop */
-.aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); }
+.aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); margin: 0 auto; }
 .aur-board:fullscreen, #aur-bds:fullscreen { padding: 1.2vw; overflow: auto; background: var(--bg); } #aur-bds:fullscreen .aur-off { top: 0; font-size: clamp(1rem, 1.7vw, 2.2rem); }
 /* in a window of its own (alone=1) it covers everything else of the page */
 body.bdalone { overflow: hidden; } body.bdalone #aur-bds { position: fixed; inset: 0; z-index: 70; overflow: auto; padding: 1.2vw; background: var(--bg); } body.bdalone #toast { display: none !important; } body.bdalone #aur-bds .aur-off { top: 0; }

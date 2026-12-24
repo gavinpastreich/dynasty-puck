@@ -349,7 +349,14 @@
       el.innerHTML = h.pageHead('📺 Board', 'The whole auction on one screen, for a TV or a second monitor. It updates by itself. The commissioner can make a view-only link for it.') +
         (alone ? '' : '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p>') + '<div id="aur-bds">' + (alone ? '<button type="button" class="btn sm bd-fs" id="aur-fs">Full screen</button>' : '') + '<div id="aur-bd" class="aur-board"></div></div>';
       var bd = U.qs('#aur-bd', el), full = U.qs('#aur-bds', el), off = U.qs('#aur-off', el), lock = null;
-      function draw() {
+      // filling a screen, everything on it is shown at once: every size on the board goes by its width, so where the browser's letters
+      // make it too tall it is drawn a little narrower
+      function fit() {
+        bd.style.maxWidth = ''; if (full.clientWidth < 960 || !(document.fullscreenElement === full || alone && document.body.classList.contains('bdalone'))) return;
+        for (var k = 1, i = 0, over; i < 4 && k > 0.7 && (over = full.scrollHeight - full.clientHeight) > 0; i++) { k = Math.max(0.7, k * (1 - (over + 2) / bd.offsetHeight)); bd.style.maxWidth = (k * 100).toFixed(1) + '%'; }
+      }
+      function draw() { fill(); fit(); }
+      function fill() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(); if (alone) { document.body.classList.toggle('bdalone', !!(v && S)); if (v) document.title = 'Board · ' + v.settings.name; } if (!v || !S) { h.paint(bd, ''); return; }
         if (v.status === 'done' && A.results(S).length) { h.paint(bd, (document.fullscreenElement === full ? h.annHtml(v) : '') + over(v, S)); return; }
@@ -386,6 +393,7 @@
       }
       if (alone) full.insertBefore(off, bd);
       draw(); h.live(el, draw);
+      window.addEventListener('resize', function rs() { if (!document.contains(bd)) window.removeEventListener('resize', rs); else fit(); });
       // the screen stays on while the board fills it (where the browser can)
       function awake() { if (document.fullscreenElement === full && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== full && lock) { lock.release(); lock = null; } }
       U.qs('#aur-fs', el).addEventListener('click', function () { if (full.requestFullscreen) full.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
