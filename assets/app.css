@@ -2036,6 +2036,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }
+.aur-form select { overflow: hidden; text-overflow: ellipsis; }   /* (in Safari a long choice counted as wider than its box, and the page moved sideways) */
 .aur-form p { margin: 4px 0 0; }
 .aur-setg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; align-items: end; }
 .aur-rows input { width: 80px; }
