@@ -307,7 +307,7 @@
       h += '</div><div id="wk-flow"></div>';
       var X = D.isLatest ? nowBits(n) : {};
       var W2 = [];
-      if (X.hot) W2.push('<b>Sell-high alert:</b> ' + ui.plink(X.hot.p) + ' (' + esc(U.teamName(X.hot.p.gm)) + '): ' + esc(DP.luckWhy(X.hot)) + '. <a href="#/luck">Buy Low / Sell High →</a>');
+      if (X.hot) W2.push('<b>Sell-high alert:</b> ' + ui.plink(X.hot.p) + ' (' + esc(U.teamName(X.hot.p.gm)) + '): ' + esc(DP.luckWhy(X.hot)) + '. <a href="#/luck">Buy low, sell high →</a>');
       if (X.cold) W2.push('<b>Buy-low watch:</b> ' + ui.plink(X.cold.p) + ' (' + esc(U.teamName(X.cold.p.gm)) + '): ' + esc(DP.luckWhy(X.cold)) + '.');
       if (X.prospect) W2.push('<b>Prospect of the week:</b> <a href="' + U.hash('radar', null, { p: X.prospect.key }) + '">' + esc(X.prospect.p.n) + '</a>' + (X.prospect.x.owned ? ' (' + esc(U.teamName(X.prospect.p.gm)) + ')' : ' (unowned)') + ', up ' + U.fmt(X.prospect.d['7'].dv, 1) + ' in Radar stock over 7 days.');
       if (X.draft) W2.push('<b>' + DP.yr(1) + ' draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');

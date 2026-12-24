@@ -4673,6 +4673,30 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
   its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
 - **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
 
+## This Week and Players: fewer pages (2026-12-24, staging)
+
+Notes above and below still say the names the pages had. What each is now (the routes haven't changed, how a join works:
+"One page, one row of buttons"):
+
+| In the notes | In the menu | Button | Route |
+|---|---|---|---|
+| Weekly Calendar | Schedule (This Week) | My week | `calendar` |
+| Schedule Tools | Schedule | NHL games, Goalies, Opponents | `schedule`, `?tab=goalie`, `?tab=opp` |
+| Season Grid | Schedule | The league's season | `fixtures` |
+| Pickup Planner | Free Agents (This Week) | For next week | `pickup` |
+| Free Agents, Free-Agent Finder | Free Agents | For good | `fa` |
+| Players, Player Rater, Compare | Players | All players, Best so far, Compare | `players`, `rater`, `compare` |
+| Hot & Cold, Buy Low / Sell High, Breakout Watch | Buy or Sell (Players) | Hot & cold, Buy low, sell high, Breakouts | `form`, `luck`, `breakout` |
+| Injuries & Depth, Lines & Ice Time | Injuries & Lines (Players) | Injuries, Line changes, Ice time | `injuries`, `lines?view=moves`, `lines?view=ice` |
+
+- One row of buttons: what these pages switched with buttons of their own is a list box now, `ui.choice(id, label, [[value, text]],
+  value)`: the season grid's order (`#fx-sort`), the opponents' weeks (`#op-span`), the line changes' days (`#ln-days`), the
+  columns of Players (`#pl-view`), the seasons of Compare (`#c-span`), totals or per game on Best so far (`#rt-per`), skaters or
+  goalies on Hot & cold (`#fm-k`) and Buy low, sell high (`#lk-k`; its old "Show" is "Signal").
+- Free Agents opens on "For next week" while a lineup lock is still to come this season (`E.lockWeek()`), then on "For good".
+- Gone from these pages: "Do streaks carry on?" (a sentence in Hot & cold), "Ahead of the development curve" (Breakouts), "Free
+  agents moving up" (line changes), "Plays like" (a player's page; `DP.similarPlayers` stays for Compare's "Like …" buttons).
+
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)

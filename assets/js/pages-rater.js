@@ -78,13 +78,13 @@
   }
 
   DP.pages.rater = {
-    title: 'Player Rater',
+    title: 'Players',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, per = q.per === '1', D = DP.raterData();
-      var h = '<div class="page-head"><h1>' + ui.icon('rater') + 'Player Rater</h1><p class="sub">Who has actually produced the most in our categories this season: real ' + DP.sy(0) + ' NHL stats, each category against the league\'s regulars, added up. ' + (per ? 'Per game, so part-timers and injured players are judged on their games.' : 'Season totals, so games played count.') + ' What happened, not a projection. <b>vs preseason</b>: his value per game against what the preseason projection implied (* = he had none: against the average regular).</p></div>';
-      h += '<div class="controls"><div class="seg"><button data-per="0" class="' + (per ? '' : 'on') + '">Season totals</button><button data-per="1" class="' + (per ? 'on' : '') + '">Per game</button></div><span class="small muted">Players with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP and goalies with 5+ GP.' + (D.lgSV === null || D.lgGAA === null ? '' : ' League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.') + '</span></div><div id="rt-t"></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('rater') + '</h1><p class="sub">Who has actually produced the most in our categories this season: real ' + DP.sy(0) + ' NHL stats, each category against the league\'s regulars, added up. ' + (per ? 'Per game, so part-timers and injured players are judged on their games.' : 'Season totals, so games played count.') + ' What happened, not a projection. <b>vs preseason</b>: his value per game against what the preseason projection implied (* = he had none: against the average regular).</p></div>';
+      h += '<div class="controls">' + ui.choice('rt-per', 'Count', [['', 'Season totals'], ['1', 'Per game']], per ? '1' : '') + '<span class="small muted">Players with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP and goalies with 5+ GP.' + (D.lgSV === null || D.lgGAA === null ? '' : ' League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.') + '</span></div><div id="rt-t"></div>';
       el.innerHTML = h;
-      U.qsa('[data-per]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('rater', null, { per: b.dataset.per === '1' ? '1' : undefined }); }); });
+      U.qs('#rt-per', el).addEventListener('change', function (e) { DP.go('rater', null, { per: e.target.value || undefined }); });
       var k = per ? 'pg' : 'tot';
       ui.table(U.qs('#rt-t', el), {
         rows: D.rows, sort: k, csv: 'player-rater.csv', empty: 'Nobody has played ' + MIN_SHOW + ' NHL games this season yet.', search: function (r) { return r.p.n + ' ' + (r.p.nt || '') + ' ' + (r.p.gm || ''); },

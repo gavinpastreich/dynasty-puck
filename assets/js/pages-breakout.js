@@ -37,15 +37,15 @@
   };
 
   DP.pages.breakout = {
-    title: 'Breakout Watch',
+    title: 'Buy or Sell',
     render: function (el, hsh) {
       var me = DP.state.team, q = hsh.q;
-      var h = '<div class="page-head"><h1>' + ui.icon('breakout') + 'Breakout Watch</h1><p class="sub">Young skaters (25 and under, 5+ NHL games) showing the signs that come before a breakout: more production than projected, a bigger role, promotions in the last 30 days, more ice time than last season, a hot two weeks. A reason to look closer, not a forecast (the weights are under the table).</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('breakout') + '</h1><p class="sub">Young skaters (25 and under, 5+ NHL games) showing the signs that come before a breakout: more production than projected, a bigger role, promotions in the last 30 days, more ice time than last season, a hot two weeks. A reason to look closer, not a forecast (the weights are under the table).</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth charts…</p></div>';
       DP.loadDepthLog(function (L) { (DP.loadComps || function (cb) { cb(null); })(function (CP) {
         var box = U.qs('.lz', el); if (!box) return;
         var B = DP.breakoutData(L);
-        box.innerHTML = '<div id="bo-t"></div><details class="fine"><summary>How the signal adds up</summary><p>Signal = ' + Wt.prod + ' × production vs projection (half the Player Rater difference per game, -2.5 to +2.5) + ' + Wt.role + ' × role now (top-six / top pair +1, PP1 +1, PP2 +½) + ' + Wt.trend + ' × role trend (net promotions to PP1, the top six or the top pair in the last 30 days) + ' + Wt.form + ' × the last 14 days against his projection (-100% to +100%) + ' + Wt.ice + ' × ice time (minutes a game more than last season, halved, -1 to +1; 0 without 10+ NHL games last season). Rookies with no projection are measured against the average regular at their position.</p></details>';
+        box.innerHTML = '<div id="bo-t"></div><details class="fine"><summary>How the signal adds up</summary><p>Signal = ' + Wt.prod + ' × production vs projection (half the difference per game on the scale of Players, Best so far, -2.5 to +2.5) + ' + Wt.role + ' × role now (top-six / top pair +1, PP1 +1, PP2 +½) + ' + Wt.trend + ' × role trend (net promotions to PP1, the top six or the top pair in the last 30 days) + ' + Wt.form + ' × the last 14 days against his projection (-100% to +100%) + ' + Wt.ice + ' × ice time (minutes a game more than last season, halved, -1 to +1; 0 without 10+ NHL games last season). Rookies with no projection are measured against the average regular at their position.</p></details>';
         ui.table(U.qs('#bo-t', el), {
           rows: B, sort: 'score', phPage: 15, csv: 'breakout-watch.csv', empty: 'Nobody 25 or under has played ' + MIN_GP + ' NHL games this season yet.', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },
           rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },

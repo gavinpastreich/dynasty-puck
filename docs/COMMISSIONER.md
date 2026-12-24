@@ -50,7 +50,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | --- | --- |
 | `capByYear`, `capNote` | The cap per season, and the text under it on Contracts & Cap. Add the new season each year. |
 | `notice` | One line from you on top of everybody's Dashboard and Team Hub ([how](#a-notice-to-everybody)). |
-| `dates` | The league's own dates, the summer's above all: in every calendar feed and on the Weekly Calendar ([how](#the-leagues-dates)). |
+| `dates` | The league's own dates, the summer's above all: in every calendar feed and on Schedule, My week ([how](#the-leagues-dates)). |
 | `ruleChanges` | The list "What changed in the rules, and when" on Rules & Methods ([how](#a-rule-changes)). |
 | `minSalary` | The smallest salary and the smallest bid. |
 | `deadCapPct`, `deadCapContracts` | Dead cap on dropped contracts: the share of each remaining year, and which contract types leave it. |
@@ -99,7 +99,7 @@ the next refresh.
 ```
 
 (These days are made up.) With a time it is Eastern; without one it's the whole day. Each goes into every team's calendar feed and the league's within a
-few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, in "The league's year" on Start Here (with "calls", "auction" or "draft"
+few hours of the next refresh, with a reminder the day before; on the site it stands on Schedule, My week, in "The league's year" on Start Here (with "calls", "auction" or "draft"
 in its name it is the day of that step there), on the Dashboard when it is the next one, and from three days before under "What needs me today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
 A date that can't be read is left out, never the others, and Commissioner Checks says which.
 

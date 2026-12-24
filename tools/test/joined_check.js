@@ -32,7 +32,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
           `${phone ? 'phone' : 'desk'}: ${J.name}, ${label} (#/${h})`, Object.assign(r, { stuck, errs }));
       }
       if (phone) continue;
-      const found = await page.evaluate((J) => J.was.filter((x) => x[1]).map(([r, was]) => { const f = DP.jumpFind(was)[0]; return f && f.route === r ? null : [was, f && f.label]; }).filter(Boolean), J);
+      const found = await page.evaluate((J) => J.was.filter((x) => x[1]).map(([r, was]) => { const f = DP.jumpFind(was)[0]; return f && (f.route === r || was === J.name && f.route === J.r[0]) ? null : [was, f && f.label]; }).filter(Boolean), J);
       ok(!found.length, `the search finds ${J.name} by the names its parts had: ${J.was.map((x) => x[1]).filter(Boolean).join(', ')}`, found);
       const kept = await page.evaluate((J) => { const U = DP.U; U.store.set('favs', J.r); U.store.set('tabs', ['home', 'team', J.r[J.r.length - 1], 'live']); DP.render(); const nav = [...document.querySelectorAll('#nav a[data-star]')].map((a) => a.getAttribute('href').slice(2)), bar = [...document.querySelectorAll('#tabbar a')].map((a) => a.getAttribute('href').slice(2)), names = DP.stars().map((x) => x.n); U.store.set('favs', []); U.store.set('tabs', null); DP.render(); return { nav, bar, names }; }, J);
       ok(kept.nav.join() === J.r.join() && kept.bar[2] === J.r[J.r.length - 1] && new Set(kept.names).size === J.r.length, `${J.name}: favorites and the phone's bar keep each part, under a name of its own`, kept);

@@ -16,7 +16,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 const CASES = [
   ['auction', 'offseason?tab=auction', '#au-plan', 'Who fits'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-plan', 'Who fits'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
   ['rules?view=sources', 'data', '#data-sources', 'Fantrax'], ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
-  ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
+  ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Free Agents'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
   ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
   ['scout', 'matchup', '#m-beat', 'Lineup to beat'], ['scout?team=CGN&w=15', 'matchup?a=CGN&w=15', '#main .stats', 'Colganites'],
@@ -24,7 +24,7 @@ const CASES = [
   ['outlook', 'cats?v=next', '#ct-next', 'by category'], ['outlook?w=16', 'cats?v=next&w=16', '#ct-next', 'Week 16 by category'],
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['moves', 'feed?view=moves', '#fd-moves', 'got away'], ['moves?team=SPG', 'feed?view=moves&team=SPG', '#fd-moves', 'got away'], ['preview', 'weekly?w=next', '#pv-out', ''], ['preview?w=2', 'weekly?w=2', '.page-head', 'The Weekly'],
-  ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
+  ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy or Sell'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy or Sell'],
   ['trophies', 'records?view=review', '#rb-badges[open]', 'badge'], ['records?view=badges', 'records?view=review', '#rb-badges[open]', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
   ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],

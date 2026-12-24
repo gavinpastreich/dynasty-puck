@@ -32,9 +32,13 @@
   // search finds it by that, and shows it as "Schedule: goalies". Its heading is '<h1>' + DP.pageHead('fa') + '</h1>'
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['League Feed', ['feed']], ['My Page', ['mypage']]]],
-    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
-    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
-    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
+    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']],
+      ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return DP.E.lockWeek() === null; }]], 'Free Agents'],   // (for good once no lineup can be set any more this season)
+      ['Schedule', [['calendar', 'My week'], ['schedule', 'NHL games'], ['schedule?tab=goalie', 'Goalies'], ['schedule?tab=opp', 'Opponents'], ['fixtures', 'The league\'s season']]], ['The Weekly', ['weekly']]]],
+    ['players', '📋', 'Players', [['Players', [['players', 'All players'], ['rater', 'Best so far'], ['compare', 'Compare']]],
+      ['Buy or sell', [['form', 'Hot & cold'], ['luck', 'Buy low, sell high'], ['breakout', 'Breakouts']], 'Buy or Sell'],
+      ['Injuries & lines', [['injuries', 'Injuries'], ['lines?view=moves', 'Line changes'], ['lines?view=ice', 'Ice time']], 'Injuries & Lines']]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', [['values', 'Values'], ['movers', 'What moved'], ['history', 'Past trades']], 'Trade Values'], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', [['standings', 'Table'], ['race', 'This week\'s race'], ['playoffs', 'Playoff odds']]], ['Power', [['power', 'Ranking'], ['windows', 'This year or later']], 'Power Rankings'], ['Categories', ['cats']],
       ['History', [['records?view=review', 'This season'], ['records', 'Records'], ['rivals', 'Rivalries'], ['grades', 'Report cards']], 'League History']]],
@@ -86,8 +90,8 @@
   // script line back in there, the page is in the menu again and its line in DP.MOVED is no longer used.
   // [route, icon, name, hub, tab]
   var PARKED = [
-    ['stacks', '🧱', 'NHL Team Stacks', 'players', 'Lineups'], ['leaders', '🥇', 'Leaderboards', 'players', 'Rankings'], ['nhlteams', '🏒', 'NHL Standings', 'week', 'Schedule'],
-    ['adp', '🏷️', 'Market Check', 'trades', 'Values'], ['punt', '🎯', 'Punt Planner', 'league', 'Categories'], ['shots', '🎯', 'Shot Quality', 'players', 'Signals']
+    ['stacks', '🧱', 'NHL Team Stacks', 'players', 'Injuries & lines'], ['leaders', '🥇', 'Leaderboards', 'players', 'Players'], ['nhlteams', '🏒', 'NHL Standings', 'week', 'Schedule'],
+    ['adp', '🏷️', 'Market Check', 'trades', 'Values'], ['punt', '🎯', 'Punt Planner', 'league', 'Categories'], ['shots', '🎯', 'Shot Quality', 'players', 'Buy or sell']
   ];
   PARKED.forEach(function (x) {
     if (!(DP.pages || {})[x[0]]) return;
