@@ -92,7 +92,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **A new menu**: 30 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** ([changes to the model](wip/model-changes.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
+- **Player values move a little** ([changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
   on average, more than 2 for 33 of 622 owned players. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+7), Jamie Drysdale (+6). Down
   most: Porter Martone (-9), Victor Eklund, Jesper Wallstedt and Jake Oettinger (-4 each). Measured on December 23, both
   versions built from the same night's data.

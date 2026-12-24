@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Build the league guide (assets/Dynasty-Puck-HQ-Guide.pdf): seven tall pages that read on a phone and print on Letter.
+"""Build the league's guide for its managers (assets/Dynasty-Puck-HQ-Guide.pdf): eight tall pages that read on a phone and
+print on Letter, by what somebody wants to do, not by page of the site.
 
-    python3 tools/guide/build_guide.py                 screenshots and PDF (about a minute)
-    python3 tools/guide/build_guide.py --work DIR --no-shots     the text only, with the screenshots already in DIR
+    python3 tools/guide/build_guide.py                 pictures and PDF (about two minutes)
+    python3 tools/guide/build_guide.py --work DIR --no-shots     the text only, with the pictures already in DIR
+    python3 tools/guide/build_guide.py --out FILE.pdf --draft    try it out: a link or a button that isn't there is only said
 
 It runs shoot.js on this checkout, fills guide.html with the pictures, the rules and the dates as the site itself has them
-(facts.json, from config/league.json and the Fantrax schedule), and prints it with Chromium (pdf.js).
+(facts.json, from config/league.json and the Fantrax schedule), and prints it with Chromium (pdf.js). In guide.html:
+    {{go:pickup}}                   the way there in the menu ("This Week, Free Agents, For next week") as a link, in the site's own words
+    {{go:cap?view=tools|A button}}  the same, and then a button on that page
+    [[weekly|The Weekly]]           a link in a sentence; the build stops if the site calls that page something else
+"Before and now" (page 7) needs the site before the new menu: --old REF, by default the tag before-new-site (docs/GO_LIVE.md),
+or main as long as that isn't the new site yet.
 Needs: Pillow, segno, Node 22 + Playwright (PW_PATH to point at it), and the Inter font (installed, or --font path/to/Inter.woff2).
 """
 import argparse
@@ -67,21 +74,49 @@ def rules(f):
     dates = [("Regular season", f"{day(wk[0]['start'])} to {day(reg[-1]['end'], True)}, {len(reg)} weeks" + "".join(f" (week {w['n']} lasts two)" for w in reg if w["days"] > 8)),
              ("Trade deadline", f"{day(r['tradeDeadline'], True)}, {clock(r['tradeDeadline'])}"),
              ("Playoffs", f"{day(pos[0]['start'])} to {day(pos[-1]['end'], True)}, {len(pos)} rounds")]
-    tr = lambda L: "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in L)
     return tr(rows), tr(dates)
+
+
+def tr(L):
+    return "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in L)
+
+
+def moved(L):
+    """Every old name and where that page is now (L: [old name, new name, gone], as on Start Here)."""
+    L = [(a, b.split(":")[0], away) for a, b, away in L]   # "Schedule: goalies" is a button of Schedule
+    rows = [f"<p>{H.escape(a)} <b>{H.escape(b)}</b></p>" for a, b, away in sorted(L) if not away and a != b]
+    gone = [H.escape(a) for a, b, away in sorted(L) if away]
+    return f'<div class="went">{"".join(rows)}</div>' + (f'<p class="pc">Gone: {", ".join(gone)}. A link to one of them opens the closest page.</p>' if gone else "")
+
+
+def old_site(ref, to):
+    """The files of the site before the new menu, out of the repository, for the "before" pictures."""
+    for r in [ref] if ref else ["before-new-site", "origin/main"]:
+        if subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "-q", r + "^{commit}"], stdout=subprocess.DEVNULL).returncode == 0:
+            break
+    else:
+        raise SystemExit("no copy of the old site here (git fetch --tags), or name one with --old")
+    os.makedirs(to, exist_ok=True)
+    tar = subprocess.run(["git", "-C", ROOT, "archive", r, "index.html", "assets", "data", "config"], check=True, stdout=subprocess.PIPE).stdout
+    subprocess.run(["tar", "-x", "-C", to], input=tar, check=True)
+    return to
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="folder for the screenshots and the filled page (default: a temporary one)")
     ap.add_argument("--no-shots", action="store_true", help="use the screenshots already in --work")
+    ap.add_argument("--old", help="the commit, branch or tag with the site before the new menu")
+    ap.add_argument("--draft", action="store_true", help="say what is missing instead of stopping")
+    ap.add_argument("--out", default=OUT, help="where the PDF goes")
     ap.add_argument("--font", help="Inter as a .woff2, if it isn't installed")
     o = ap.parse_args()
     work = os.path.abspath(o.work or tempfile.mkdtemp(prefix="dp-guide-"))
     shots, page = os.path.join(work, "shots"), os.path.join(work, "page")
     os.makedirs(os.path.join(page, "img"), exist_ok=True)
     if not o.no_shots:
-        subprocess.run(["node", os.path.join(HERE, "shoot.js"), shots], check=True)
+        cmd = ["node", os.path.join(HERE, "shoot.js"), shots, "--old=" + old_site(o.old, os.path.join(work, "old"))]
+        subprocess.run(cmd + (["--draft"] if o.draft else []), check=True)
     html = open(os.path.join(HERE, "guide.html"), encoding="utf-8").read()
     for name in set(re.findall(r"\{\{img:(\w+)\}\}", html)):
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a screenshot is missing
@@ -90,17 +125,32 @@ def main():
     segno.make(SITE, error="m").save(os.path.join(page, "qr.svg"), scale=6, border=1, dark="#0d1117")
     f = json.load(open(os.path.join(shots, "facts.json"), encoding="utf-8"))
     table, dates = rules(f)
-    rows = [f"<tr><td>{H.escape(a)}</td><td>{H.escape(b)}</td></tr>" for a, b, put_away in f["moved"]]
-    half = (len(rows) + 1) // 2
-    moved = "".join(f'<table class="g">{"".join(x)}</table>' for x in (rows[:half], rows[half:]))
-    fill = {"season": f["season"], "summer": f"summer {f['y0'] + 1}", "site": SITE, "qr": "qr.svg", "rules": table, "dates": dates, "moved": moved, "date": dt.date.today().strftime("%B %-d, %Y")}
+    r = f["rules"]
+    fill = {"season": f["season"], "summer": f"summer {f['y0'] + 1}", "site": SITE, "qr": "qr.svg", "rules": table, "dates": dates, "moved": moved(f["moved"]),
+            "date": dt.date.today().strftime("%B %-d, %Y"), "gmingp": str(r["goalieMinGP"]), "gmin": f["gmin"], "dead": f"{round(r['deadCapPct'] * 100)}%",
+            "grad": str(r["gradSkater"]), "gradg": str(r["gradGoalie"]), "elc": m(r["elcSalary"]), "deadline": f"{day(r['tradeDeadline'], True)}, {clock(r['tradeDeadline'])}",
+            "menuold": str(f.get("menuOld", "?")), "menunew": str(f["menu"]), "practice": SITE + "#/auction-setup?practice=1", "auctionpdf": SITE + "assets/Auction-Quick-Guide.pdf"}
     for k, v in fill.items():
         html = html.replace("{{%s}}" % k, v)
+
+    def miss(s):
+        if not o.draft:
+            raise SystemExit(s + ": reword guide.html")
+        print("  !", s)
+
+    def go(x):
+        w = f["where"].get(x[1])
+        if not w:
+            miss(f"the site has no page at #/{x[1]}")
+            w = ["?", x[1]]
+        way = w + ([x[2]] if x[2] else [])
+        return f'<a class="at" href="{SITE}#/{H.escape(x[1])}">' + " <em>›</em> ".join(f"<span>{H.escape(y)}</span>" for y in way) + "</a>"
+
     def link(x):
-        route, name = x[1], x[2]
-        if name not in f["names"].get(route.split("?")[0], []):
-            raise SystemExit(f"the site has no page called {name} at #/{route}: reword guide.html")
-        return f'<a class="n" href="{SITE}#/{route}">{H.escape(name)}</a>'
+        if x[2] not in f["names"].get(x[1], []):
+            miss(f"the site has no page called {x[2]} at #/{x[1]}")
+        return f'<a href="{SITE}#/{H.escape(x[1])}">{H.escape(x[2])}</a>'
+    html = re.sub(r"\{\{go:([^|}]+)(?:\|([^}]+))?\}\}", go, html)
     html = re.sub(r"\[\[([^|\]]+)\|([^\]]+)\]\]", link, html)
     left = re.findall(r"\{\{.*?\}\}", html)
     if left:
@@ -110,8 +160,8 @@ def main():
     src = os.path.join(page, "guide.html")
     with open(src, "w", encoding="utf-8") as fh:
         fh.write(html)
-    subprocess.run(["node", os.path.join(HERE, "pdf.js"), src, OUT], check=True)
-    print("wrote", OUT, f"{os.path.getsize(OUT) / 1e6:.2f} MB")
+    subprocess.run(["node", os.path.join(HERE, "pdf.js"), src, os.path.abspath(o.out)], check=True)
+    print("wrote", o.out, f"{os.path.getsize(o.out) / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
