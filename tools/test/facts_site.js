@@ -39,7 +39,7 @@ if (process.argv.includes('--pages')) (async () => {
   for (const r of named) {
     const stuck = await K.go(page, r, 15000);
     if (stuck) errs.push(r + ': still ' + stuck);
-    await page.evaluate(() => { document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); document.querySelectorAll('#main [data-more="all"], #main [data-xrows]').forEach((b) => b.click()); });
+    await page.evaluate(() => { document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); document.querySelectorAll('#main [data-more="all"], #main [data-xrows], #main #h-more').forEach((b) => b.click()); });
     await K.settle(page, 8000);
     pages[r] = await page.evaluate(() => {
       const M = document.getElementById('main');

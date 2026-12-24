@@ -1767,7 +1767,10 @@ def referee_file(path):
             has.pop(e['l'], None)       # (a sale reopened keeps its number)
             n['sales'] += 1
             who, price = e['t'], e['a']
-            pay = sorted({price, R.less(price)}) if e['p'] in byhand else [R.pay(who, e['p'], price)]
+            # (sold by hand before the start, his team's call on his contract still open: his hometown team is written down when the call is made, and
+            # the record keeps the last pool only)
+            early = (R.pool.get(e['p']) or {}).get('from') and not any(y['k'] == 'start' for y in log[:i])
+            pay = sorted({price, R.less(price)}) if e['p'] in byhand or early else [R.pay(who, e['p'], price)]
             if R.years(price) != e['term']:
                 bad(e, 'sold for %s: %d years by the rules, the room says %d' % (say.m(price), R.years(price), e['term']))
             if e['pay'] not in pay:
