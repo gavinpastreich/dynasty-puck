@@ -5452,3 +5452,32 @@ The three in build_data.py were each built once on December 24 with the line cha
   when it is there). Found by raising `E.version` before each of the 88 routes, now and in a playoff round, and noting every `E.simSeason` without `then`. All three are in `quick_check.js once`.
 - **`DP.callUpCap(team, chk)`** is the cap space with the call-ups in and the Roster-room moves made. Every "clear $X of cap first" uses it (What needs me today, Team Hub, the Dashboard's to-do list): `chk.irCap.space` alone leaves out the injured
   starter who goes to the IR slot that opens.
+
+## How fast each page opens, on a quiet machine (2026-12-24, staging)
+
+62 pages of the menu on a phone (390 px, processor slowed 4 times, 10 Mbit/s and 60 ms, empty cache), three times each, 14:46 to 15:41 UTC, 522 loads without a page error: the live site (b966f162), the version of the last table (189265fa) and bd9f2742.
+
+| Seconds, middle of the pages | Live | Last | New |
+|---|---|---|---|
+| Opened fresh: something to read | 2.75 | 2.05 | 2.13 |
+| Opened fresh: nothing moves any more | 2.89 | 2.18 | 2.30 |
+| Longest freeze while it opens | 1.19 | 0.82 | 0.92 |
+| Another page tapped from there: nothing moves any more | 0.40 | 0.32 | 0.35 |
+
+The ten slowest opened fresh, until nothing moves any more (live, last, new): Trade Finder 2.8, 5.9, 6.5 (the live one has no search that runs by itself; something to read after 2.1); The league's season 9.3, 5.5, 5.5; Trade Values 6.5, 5.7, 5.0; Free Agents 5.2, 4.0, 3.9;
+a player's page 5.0, 5.0, 3.8; Records, the year in review –, 3.3, 3.5; Team Hub 7.6, 3.6, 3.5; The Weekly 5.0, 3.3, 3.3; grades 3.4, 3.2, 2.9; Dashboard 4.1, 2.6, 2.9. Of the 50 pages both have, 45 are done more than 10% sooner than live; only the Trade Finder is later.
+
+- **Against the last table** a page opens about 0.1 s later: the code at the start grew by 38 KB, the style sheet by 13 KB, the rest by 66 KB (packed: 14, 3 and 24), and the longest freeze with it.
+- **The season odds**: with `data/sim.js` in place none of the 22 pages opened first that read them waits for a simulation or starts one (`E.simSeason` counted; only the Playoff Race runs its own, as always).
+- **Fixed**: The league's season drew its whole table again after every week it had worked out. `DP.gridWarm`'s `step` now replaces only the cells that got their number (`td[data-w]`); the table is drawn twice instead of 8 to 10 times and ends as the same HTML. Tapped from another page,
+  old and new in turns on a busy machine: 3.7, 3.3, 3.7 s before, 2.5, 2.2, 2.2 after. `flows_check.js` part 4 counts the tables.
+
+**Tried, left for after the switch** (none of it is in the site):
+
+- The published style sheet without its comments (`bundle_site.py`): 62 to 47 KB packed. Every deploy runs that file, so it waits. To check: the browser's `cssRules` with and without are the same, `parts_check.js`, `oldphone_check.js`, light and dark.
+- Trade history tapped runs 50 ms more script (processor not slowed) than in the last table: `DP.ourPrices` prices every owned player three times, each time it is asked. Keep the answer per `E.version`, `E.openFrom()`, `E.nextOnly()` and the fitted lens.
+- Trade Finder: the search writes its percentage after every slice of 30 ms; steps of 5% are enough. The exact pass over 73 to 370 deals a team stays the bulk of it.
+- Trade Values: draws its 100 rows again after every 200 assets; after the first 100, after 400 and at the end is enough.
+- `DP.poExact` counts each team's games left some 40 times; once does (Playoff odds, 10 ms of script).
+- Team Hub tapped: 1.8 s in the table, 0.5 to 1.7 when measured again. Something arrives late now and then; not looked into. Free Agents tapped (1.5 to 2.0) neither.
+- `speed_check.js`'s limits were not lowered: the machine wasn't quiet any more.
