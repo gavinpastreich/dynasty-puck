@@ -188,6 +188,7 @@
     W['auction-calls'] = function () { return on() && a().calls !== 0; };
     W['auction-admin'] = function () { return !!a().cm; };
     W['auction-setup'] = function () { return !a().on; };
+    W['try-rooms'] = function () { return !on(); };   // (the drafts of how it could look: nothing to do with an auction that is open here)
   })(DP.MENU_WHEN);
   DP.inSeason = function (r) {
     if (DP.MENU_WHEN[r]) return !!DP.MENU_WHEN[r]();
