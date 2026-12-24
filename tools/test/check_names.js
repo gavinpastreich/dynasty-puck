@@ -1,5 +1,5 @@
 // Every name the code uses exists: a helper that stayed behind when a page moved to a file of its own, a misspelled DP.…,
-// a variable nothing reads any more. A page that uses one only on some days is found here, not by its first visitor.
+// a variable nothing reads any more, two functions with one name in one place. A page that uses one only on some days is found here, not by its first visitor.
 //   node tools/test/check_names.js          (10 s; needs ESLint: npm i -g eslint. Without it: not run, exit 77)
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
@@ -17,11 +17,12 @@ const MORE = words(`DOMParser confirm prompt NodeFilter SVGElement DP StorageEve
 const NODE = words(`require module exports process console Buffer __dirname __filename global globalThis setTimeout clearTimeout setInterval clearInterval setImmediate URL URLSearchParams fetch
   AbortController TextEncoder TextDecoder performance structuredClone crypto queueMicrotask Response Blob FormData WebSocket AbortSignal`);
 const rules = (unused) => ({ 'no-undef': 2, 'no-unused-vars': unused ? [2, { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }] : 0, 'no-dupe-keys': 2, 'no-dupe-args': 2, 'no-duplicate-case': 2, 'no-unreachable': 2, 'no-func-assign': 2,
-  'no-const-assign': 2, 'no-self-assign': 2, 'no-dupe-else-if': 2, 'valid-typeof': 2, 'use-isnan': 2, 'no-unsafe-negation': 2, 'no-compare-neg-zero': 2, 'no-sparse-arrays': 2 });
+  'no-const-assign': 2, 'no-self-assign': 2, 'no-dupe-else-if': 2, 'valid-typeof': 2, 'use-isnan': 2, 'no-unsafe-negation': 2, 'no-compare-neg-zero': 2, 'no-sparse-arrays': 2, 'no-redeclare': [2, { builtinGlobals: false }] });
 const lint = (files, globals, unused, sourceType) => files.forEach((f) => {
   const src = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^#!.*/, ''); n++;
   new Linter().verify(src, [{ files: ['**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: sourceType || 'script', globals: Object.assign({}, globals, words([...new Set((sourceType ? src.match(/\b__[A-Za-z]\w*/g) || [] : []).concat('Object'))].join(' '))) }, linterOptions: { reportUnusedDisableDirectives: 'off' }, rules: rules(unused) }], { filename: 'x.js' })
-    .filter((m) => m.ruleId || m.fatal).forEach((m) => fail(f + ':' + m.line + '  ' + m.message));
+    // (two functions of one name in one place: the later one is used everywhere, also by the code written for the first. A `var` said twice is fine)
+    .filter((m) => m.ruleId === 'no-redeclare' ? /\bfunction $/.test(src.split('\n')[m.line - 1].slice(0, m.column - 1)) : m.ruleId || m.fatal).forEach((m) => fail(f + ':' + m.line + '  ' + m.message));
 });
 const APP = /\/parked\/|\/fx[-\w]*\.js$|\/pages-fantasy/, site = list('assets/js', true), both = site.filter((f) => /auction-(core|bots)\.js$|fx-/.test(f));
 lint(site.filter((f) => !APP.test(f) && !both.includes(f)).concat('sw.js'), PAGE, true);
