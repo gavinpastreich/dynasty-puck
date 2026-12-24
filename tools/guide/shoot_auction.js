@@ -80,7 +80,7 @@ let srv = null;
   await tryShot(a, lot(a, Q.n), 'lotbid', 420);
   // my list
   await go(a, 'auction-room?s=nom', '#aur-nom [data-want]');
-  for (const p of [P, R, W]) { const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.evaluate((x) => x.click()); /* a phone shows one part of the room at a time: his star may be on another */ await a.waitForTimeout(250); } }
+  for (const p of [P, R, W]) { await a.fill('#aur-q', p.n); await a.waitForTimeout(300); const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.evaluate((x) => x.click()); /* a phone shows one part of the room at a time: his star may be on another */ await a.waitForTimeout(250); } }
   await go(a, 'auction-room?s=team', '#aur-mine .aur-want'); await a.waitForTimeout(400); await a.$eval('#aur-mine .aur-want', (x) => { x.style.padding = '8px 12px'; }); await tryShot(a, '#aur-mine .aur-want', 'mylist', 160);
   // the commissioner: two sales, the correction form, Enter on Fantrax
   await act(cm, { type: 'cm.assign', pid: R.id, team: T2, amt: 520 }); await act(cm, { type: 'cm.assign', pid: W.id, team: T1, amt: 310 });

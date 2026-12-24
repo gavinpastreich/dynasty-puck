@@ -1289,10 +1289,10 @@
   // a tap is for what was on the screen as the finger set off: how long one on this card is still held back, in ms
   function heldFor(lid) { return (AU.lotHold[lid] || 1500) - Math.abs(Date.now() - (AU.lotMoved[lid] || 0)); }
   // a bid in one tap: the next step on a card, and the big buttons' larger ones. Held back when the card has only just
-  // changed, then the same limits and questions as a typed bid
-  function quickBid(lid, amt, btn) {
+  // changed, then the same limits and questions as a typed bid. held: from a window of his own, how long that one still holds it back
+  function quickBid(lid, amt, btn, held) {
     var S = AU.state(), L = lotOf(lid), me = AU.me().t; if (!S || !L || !me) return;
-    if (heldFor(lid) > 0) { U.toast((AU.lotHold[lid] === 1000 ? 'The bid on ' + pn(L.pid) + ' just changed: ' + fm(L.bid) + ', ' + (L.by === me ? 'you lead' : tname(L.by) + ' leads') + '. Tap' : 'The card just changed (another player moved there). Check who it is, and tap') + ' again if you still want to', 4000); return; }
+    if ((held === undefined ? heldFor(lid) : held) > 0) { U.toast((held !== undefined || AU.lotHold[lid] === 1000 ? 'The bid on ' + pn(L.pid) + ' just changed: ' + fm(L.bid) + ', ' + (L.by === me ? 'you lead' : tname(L.by) + ' leads') + '. Tap' : 'The card just changed (another player moved there). Check who it is, and tap') + ' again if you still want to', 4000); return; }
     if (tooMuch(L.pid, amt)) return;
     if (isJump(S, L, me, amt)) { jumpModal(S, L, amt); return; }
     sureBid(L.pid, amt, 'Bid', function () { act({ type: 'bid', lot: lid, pid: L.pid, amt: amt }, afterBid(lid, 'Bid in: ' + fm(amt)), btn); });
