@@ -417,6 +417,7 @@ ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("B",
    "trades: a deal where the other two teams also send something is one three-team trade")
 ok(_groups([_mv("N", "M"), _mv("M", "N"), _mv("M", "B"), _mv("N", "B"), _mv("B", "N")]) == [["B", "M", "N"]],
    "trades: a three-team deal with a one-way leg stays one trade (Nov 12, 2026)")
+ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "A")]) == [["A", "B", "C"]], "trades: a swap and a one-way leg to the same team are one trade")
 ok(_groups([_mv("A", "B"), _mv("C", "A")]) == [["A", "B", "C"]], "trades: a three-way cycle stays one trade")
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A", "B"], ["C", "D"]], "trades: unconnected swaps are separate")
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
@@ -753,6 +754,9 @@ try:
         got = BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "F", "nhl": 99, "cgp": cgp, "ytd": [ytd], "fs": "A"}}, {"p1": log_}, "2026-10-14")
         ok(got == {"*p1*": want}, f"graduates: {say}: {got}")
     ok(BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "F", "nhl": 99, "cgp": 83, "ytd": [4]}}, {}, "2026-10-14") == {}, "graduates: one game short is not a graduate")
+    BD.GL_DIR = os.path.join(_tmp, "none")
+    ok(BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "F", "nhl": 99, "cgp": 84, "ytd": [4], "fs": "M"}}, {}, "2026-10-14") == {"*p1*": ["2026-10-14", "M", 0, None]}, "graduates: before the season's first game log")
+    BD.GL_DIR = _tmp
     ok(list(BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "G", "nhl": 99, "cgp": 42, "ytd": [4]}}, {}, "2026-10-14")) == ["*p1*"], "graduates: a goalie at 42")
 finally:
     BD.GL_DIR = _gl
@@ -958,11 +962,17 @@ try:
     BD.BAND_SETS = {2026: {"bands": "a"}, 2029: {"bands": "b"}}
     ok([BD.bands_for(y) for y in (2025, 2026, 2028, 2029, 2031)] == [BD.BANDS_2026, "a", "a", "b", "b"], "the bands of an auction: the newest set that isn't later")
     BD.BAND_SETS = {Y: {"bands": [[1, 9, 7]]}, Y + 1: {"bands": [[1, 9, 9]]}}
-    ok(BD.band_term(5) == 7, "a winning bid's years: this summer's bands when none are named")
+    ok(BD.band_term(5) == 7 and BD.band_term(5, [[1, 9, 3]]) == 3, "a winning bid's years: this summer's bands when none are named")
 finally:
     BD.BAND_SETS = _bs
 _t0c = BD.CFG["teams"][0]
 ok([BD.team_code(x) for x in (_t0c["name"], f" {_t0c['name']} ", _t0c["code"].upper(), _t0c["code"].lower(), "Nobody FC", "", None)] == [_t0c["code"]] * 4 + [None] * 3, "a team by its name or its code")
+_old = BD.OLD_TEAM_NAMES
+try:
+    BD.OLD_TEAM_NAMES = {"Former Name": C4[1]}
+    ok(BD.team_code("Former Name ") == C4[1], "a team by a name it had before")
+finally:
+    BD.OLD_TEAM_NAMES = _old
 
 # a cell of the contract sheet
 ok([BD.cell(x) for x in ("$4,500,000", " 2027 ", "4.5", "1,500", "1500", "RFA", "12,34", "", 3, None)] == [4500000, 2027, 4.5, 1500, 1500, "RFA", "12,34", "", 3, None], "sheet cell: a number kept as text is that number")
@@ -996,6 +1006,7 @@ _wanted = [_r("Al One", "TOR", "C", C4[0], 24, 4500000, "BID", Y, 3, False, None
 _rows, _notes = BD.sheet_rows(Book({"Contract Sheet": _main}))
 ok(_rows == _wanted, f"contract sheet by hand: {[(a, b) for a, b in zip(_rows, _wanted) if a != b]}")
 ok(len(_notes) == 3 and "Bo Two" in _notes[0] and f"{Y} (a BID deal" in _notes[0] and all("left unknown" in x for x in _notes[1:]), f"contract sheet by hand: what the build report says about odd years ({_notes})")
+ok([r["signed"] for r in BD.sheet_rows(Book({"Contract Sheet": Tab(HEAD, ["Hal Eight", "BOS", "C", C4[0], 25, 3e6, "RFA1", "TBD", 2, None, None, 3, "RFA", None, None, None, None, None])}))[0]] == [None], "contract sheet: words where the year should be")
 ok([r["name"] for r in BD.auction_deals(_rows)] == ["Al One", "Bo Two"], "this summer's sales on the sheet")
 ok(BD.auction_deals([dict(gm=g, ct=c, signed=y) for g, c, y in ((None, "BID", Y), (C4[0], "RFA1", Y), (C4[0], "BID", Y - 1))]) == [], "... not a player nobody has, another kind of contract or another summer's")
 
@@ -1058,6 +1069,8 @@ _three = [_c(signed=Y - 3, first="UFA"), _c(signed=Y), _c("D", signed=Y - 3)]
 ok(BD.pick_row(_p, _three) is _three[1] and [bool(r.get("old")) for r in _three] == [True, False, False], "his contract: his earlier deal is marked, not a namesake's")
 
 ok(BD.same_deal({"gm": None, "ct": "FA", "sal": 1e6}, _c()) and not BD.same_deal({"gm": None, "ct": "FA", "sal": 1e6}, None), "his contract: a player nobody has keeps the row he left")
+ok(BD.same_deal(dict(_p, ct="RFA1", sal=9e6), _c()) and BD.same_deal(dict(_p, gm=C4[1]), _c()) and not BD.same_deal(dict(_p, gm=C4[1], sal=9e6), _c()) and not BD.same_deal(dict(_p, gm=C4[1], ct="RFA1"), _c()),
+   "his contract: his team's row whatever Fantrax says he makes; another team's only with the same type and salary")
 
 # a trade's season, by its day
 ok([BD.trade_season(f"{Y + a}-{d}") for a, d in ((0, "06-30"), (0, "07-01"), (0, "09-30"), (0, "10-01"), (0, "12-31"), (1, "01-01"), (1, "06-30"), (1, "07-01"))]
@@ -1209,6 +1222,9 @@ finally:
         BD.CFG["hometownDiscount"] = _ld
 ok(_L["picks"] == [_mk(Y, 1, A4, A4), _mk(Y + 1, 1, A4, B4), _mk(Y + 1, 1, B4, B4), _mk(Y + 2, 1, A4, C5)] and _L["pickYears"] == [Y, Y + 1, Y + 2] and "in 2 of 3 picks" in _L["note"], f"Fantrax's picks over the replay, a new year's added ({_L['picks']}, {_L['note']})")
 ok([m["id"] for m in _L["moves"]][:6] == ["*i5*", "*i6*", "*i7*", "*i8*", "*i9*", "*i10*"] and len(_L["moves"]) == 405, f"the moves log: the last 400, and all since the week before the trade deadline ({len(_L['moves'])})")
+_L4 = {"trades": [], "picks": [], "pickYears": []}
+said_by(BD.apply_fantrax_league, _L4, [], {}, dict(_SN, picks=[]), _mvl[:20])
+ok(len(_L4["moves"]) == 20, "the moves log: all of them while there are fewer than 400")
 ok([m["n"] for m in _L["moves"][-7:]] == ["i403", "On File", "From Fantrax", "i406", "Old Name", f"{Y + 1} R1 pick ({A4})", "Cap space $2.50M"], f"the moves log: every line has a name ({[m['n'] for m in _L['moves'][-7:]]})")
 ok(_L["fantrax"] == {"id": "lid", "url": "lurl", "fetched": _SN["fetched"], "period": 17, "teamIds": {"t1": A4, "t2": B4}, "divisions": {A4: "E", B4: "W"}, "roster": {"r": 1}, "playoffs": {"p": 1}, "source": "fantrax", "keyed": True, "newer": {"year": Y + 1, "leagueId": "n"},
                      "renamed": _L["fantrax"].get("renamed")} and B4 in json.dumps(_L["fantrax"]["renamed"]) and A4 not in json.dumps(_L["fantrax"]["renamed"]) and _L["standings"] == [{"t": A4}] and _L["capAdj"] == {}, f"the league's details from Fantrax ({_L['fantrax']})")
