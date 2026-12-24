@@ -14,7 +14,7 @@ const fs = require('fs');
 const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), PART = ['--phone', '--desk', '--keys'].filter((a) => ARG.includes(a)), on = (p) => !PART.length || PART.includes(p);
 const AXE = process.env.AXE ? fs.readFileSync(process.env.AXE, 'utf8') : null, TEAM = 'ROO', t0 = Date.now();
-const AUCTION = ['auction-setup', 'auction-plan', 'auction-room', 'auction-teams', 'auction-market', 'auction-board', 'auction-rules', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-admin'];
+const AUCTION = ['auction-setup', 'auction-plan', 'auction-room', 'auction-teams', 'auction-market', 'auction-board', 'auction-rules', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-admin', ...['draft', 'inbox', 'stage', 'chat', 'board', 'sheet', 'desk', 'arena'].map((r) => 'try-rooms?r=' + r)];
 const found = {}; let nPages = 0, nLook = 0, nKeys = 0;
 const say = (what, where) => { (found[what] = found[what] || new Set()).add(where); };
 const ok = (c, m, more) => { nKeys++; if (!c) say('keyboard: ' + m + (more === undefined ? '' : ' (' + JSON.stringify(more).slice(0, 200) + ')'), 'keys'); };

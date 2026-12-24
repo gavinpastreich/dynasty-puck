@@ -54,7 +54,7 @@ const server = http.createServer((q, r) => {
   }
   ok(id.length === 2 && !stuck.length, 'no card is left loading', stuck);
   console.log('    ' + all.length + ' pages; needing the internet: ' + (needs.join(', ') || 'none')); ok(!odd.length, 'every page opens without a connection, or says that it needs one', odd);
-  ok(needs.every((r) => /^auction-/.test(r)), 'only the auction room\'s pages need one', needs);
+  ok(needs.every((r) => /^(auction-|try-rooms)/.test(r)), 'only the auction room\'s pages need one', needs);
   ok(!errs.length, 'no page errors', errs.slice(0, 4));
   cut('hang'); const t1 = Date.now(); await p.goto(AT + '#/standings', { timeout: 60000 }).catch(() => 0); await p.reload({ timeout: 60000, waitUntil: 'commit' }).catch(() => 0); const got = await up(45000), took = Math.round((Date.now() - t1) / 1000); ok(got && /Standings/.test(await h1()), 'a connection that hangs: the saved copy opens (' + took + ' s)');
   cut('sick'); await p.goto(AT + '?sick#/rules').catch(() => 0); await p.goto(AT + '#/standings').catch(() => 0); ok(await up(15000) && /Standings/.test(await h1()), 'the site answers with an error: the saved copy opens', await p.evaluate(() => document.body.innerText.slice(0, 60)));

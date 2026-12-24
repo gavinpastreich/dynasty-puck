@@ -16,7 +16,7 @@ BLOB = "https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport
 # (file in the new version, its name in the folder, what it is, for whom)
 SITE = [("docs/STAGING_REVIEW.md", "1-whats-changing-START-HERE.md", "What goes, what's new, and how to say yes", "You"),
         ("docs/BEFORE_AND_AFTER.pdf", "2-old-and-new-side-by-side.pdf", "Pictures of the live site next to the new one", "You"),
-        ("docs/MODEL_CHANGES.pdf", "3-model-changes.pdf", "The seven changes to player values and odds, and who moves", "You"),
+        ("docs/MODEL_CHANGES.pdf", "3-model-changes.pdf", "The eight changes to player values and odds, and who moves", "You"),
         ("docs/GO_LIVE.md", "4-going-live-steps.md", "How the switch is done and undone, and a message for the league chat", "You, and Claude on the day"),
         ("assets/Dynasty-Puck-HQ-Guide.pdf", "5-guide-for-the-league.pdf", "The new site explained", "The league, **once it's live**")]
 ROOM = [("docs/AUCTION_FOR_THE_COMMISSIONER.pdf", "6-auction-for-the-commissioner.pdf", "What the auction room does, a 15-minute try-out, and the rule questions to tick", "The league commissioner"),

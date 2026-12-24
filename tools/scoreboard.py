@@ -62,6 +62,7 @@ def skater_rows(summ, real, shot, toi):
             "stp": (r.get("ppPoints") or 0) + (r.get("shPoints") or 0),
             "hit": re_.get("hits") or 0, "blk": re_.get("blockedShots") or 0, "tk": re_.get("takeaways") or 0,
             "gv": re_.get("giveaways") or 0,
+            "att": re_.get("totalShotAttempts") or 0,   # every try, on net or not (none on file before 2022-23)
             "sat": sh.get("satTotal") or 0, "satf": sh.get("satFor") or 0, "sata": sh.get("satAgainst") or 0,
             "pp": (ti.get("ppTimeOnIce") or 0) / 60.0, "shtoi": (ti.get("shTimeOnIce") or 0) / 60.0,
             "toi": (ti.get("timeOnIce") or 0) / 60.0, "team": r.get("teamAbbrevs"), "pos": r.get("positionCode"),

@@ -357,6 +357,10 @@ if (WJ) {
   { const say = (L) => L.map((r) => [r.p.id, r.nat, r.named, r.out && r.out.why, r.onFile, r.g, r.owned].join()).join(' | '), odd = E.teams.filter((t) => say(DP.wjcMine(t).rows) !== say(WJ.rows.filter((r) => r.p.gm === t)));
     ok(!odd.length && E.teams.some((t) => DP.wjcMine(t).rows.length > 3), 'World Juniors: a team\'s own players as the whole list has them, in its order: ' + odd.join(', ')); }
   // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
+  // the draft eligibles there: each on a roster, once, next summer's class first and by its rank, nobody who has an NHL club already
+  load(['assets/js/pages-draft.js']); { const L = DP.wjcClass(WJ.W), R = WJ.W.rosters || {}, had = new Set(WJ.rows.filter((r) => r.named).map((r) => DP.draftKey(r.p.n)));
+    ok(L.every((x) => (R[x.c] || []).includes(x.n)) && new Set(L.map((x) => x.n)).size === L.length && L.every((x) => !had.has(x.k)), 'World Juniors: draft eligibles on a roster, once, and not drafted yet: ' + L.length);
+    ok(L.every((x, i) => !i || +L[i - 1].y < +x.y || (+L[i - 1].y === +x.y && (L[i - 1].rk || 999) <= (x.rk || 999))), 'World Juniors: draft eligibles by class and rank'); }
   if (DP.wjcTodo) {
     const save = DP.nowOverride, has = (t) => WJ.rows.some((r) => r.p.gm === t && (r.named || r.out)), on = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
     DP.nowOverride = on(WJ.W.start, -16) + 'T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing more than two weeks out');

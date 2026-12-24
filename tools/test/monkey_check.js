@@ -52,11 +52,14 @@ if (require.main === module) (async () => {
       window.open = () => null; window.print = () => {}; window.confirm = () => true; window.prompt = () => '5'; window.alert = () => {};
     }); } return S[scr]; };
   const routes = async () => K.routes((await get('desktop')).page);
+  // a page that went full screen can't be resized (Chromium: an error, or no answer at all)
+  const small = (page) => page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : null)).catch(() => {});
+  let now = [], dead = false;   // (the steps so far; a tab hangs: the run ends there)
   const ALL = REPLAY[1] ? [REPLAY[1]] : ONLY.length ? ONLY : (await routes()).concat(['team/ROO?view=season', 'team/ROO?view=strat', 'team/ROO?view=roster', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine']);
 
   async function run(r, scr, sd) {
-    const X = await get(scr), page = X.page, R = rng(sd + '|' + r + '|' + scr), log = [], id = scr + ':' + r + ':' + sd; nRuns++; lastSeed = sd;
-    const size = scr === 'phone' ? K.PHONE : K.DESK; await page.setViewportSize(size);
+    const X = await get(scr), page = X.page, R = rng(sd + '|' + r + '|' + scr), log = now = [], id = scr + ':' + r + ':' + sd; nRuns++; lastSeed = sd;
+    const size = scr === 'phone' ? K.PHONE : K.DESK; await small(page); await page.setViewportSize(size);
     const team = R() < 0.25 ? null : await page.evaluate((u) => DP.meta.gms[Math.floor(u * DP.meta.gms.length)].code, R());
     // fresh data for this page: nothing carried over from the page before
     await page.evaluate((t) => { if (document.querySelector('#modal-bg.open')) DP.ui.closeModal(true); localStorage.clear(); sessionStorage.clear(); DP.state.team = t; if (t) DP.U.store.set('team', t); document.documentElement.dataset.theme = 'dark'; if (location.hash !== '#/rules') location.hash = '#/rules'; }, team);
@@ -87,7 +90,7 @@ if (require.main === module) (async () => {
       else if (p < 0.83) did = await page.evaluate(new Function('a', 'return (' + act + ')(...a)'), ['hover', u, v, WORDS]);
       else if (p < 0.86) did = await page.evaluate(new Function('a', 'return (' + act + ')(...a)'), ['menu', u, v, WORDS]);
       else if (p < 0.90) { const back = u < 0.7; did = back ? 'back' : 'forward'; await page.evaluate((b) => { if (b) history.back(); else history.forward(); }, back); await page.waitForTimeout(40); if (await page.evaluate(() => !location.hash || location.hash === '#/rules')) await page.evaluate((x) => { location.hash = '#/' + x; }, r); }
-      else if (p < 0.94) { const w = scr === 'phone' ? 340 + Math.floor(u * 110) : 700 + Math.floor(u * 800); await page.setViewportSize({ width: w, height: size.height }); did = 'resize to ' + w; }
+      else if (p < 0.94) { const w = scr === 'phone' ? 340 + Math.floor(u * 110) : 700 + Math.floor(u * 800); await small(page); await page.setViewportSize({ width: w, height: size.height }); did = 'resize to ' + w; }
       else if (p < 0.96) { await page.evaluate(() => { const b = document.querySelector('#themebtn'); if (b) b.click(); }); did = 'switch theme'; }
       else { const a = ADDR(r.split(/[/?]/)[0], u, v); await page.evaluate((x) => { location.hash = '#/' + x; }, a); did = 'address #/' + a; }
       if (!did) continue; nSteps++; log.push(did);
@@ -97,12 +100,14 @@ if (require.main === module) (async () => {
   }
 
   if (REPLAY[0]) await run(REPLAY.slice(1, -1).join(':'), REPLAY[0], +REPLAY[REPLAY.length - 1]);
-  else for (; Date.now() - t0 < MS; seed++) {
+  else for (; !dead && Date.now() - t0 < MS; seed++) {
     const R = rng('order' + seed), order = []; ALL.forEach((r) => ['phone', 'desktop'].forEach((s) => order.push([R(), r, s]))); order.sort((a, b) => a[0] - b[0]);
     for (const [, r, s] of order) { if (Date.now() - t0 >= MS) break;
-      try { await run(r, s, seed); } catch (e) { const k = 'the tab stopped answering @' + r; if (!found[k]) found[k] = { o: k + ' ' + e.message.split('\n')[0], id: s + ':' + r + ':' + seed, log: [], h: r, n: 1 }; try { await S[s].ctx.close(); } catch (x) { /* gone */ } S[s] = null; } }
+      // (a page caught in an endless loop never answers: named after a minute and a half, not after the whole run's ten minutes)
+      let bell; const late = new Promise((_, no) => { bell = setTimeout(() => no(new Error('no answer for 90 s')), 9e4); });
+      try { await Promise.race([run(r, s, seed), late]); } catch (e) { const k = 'the tab stopped answering @' + r; if (!found[k]) found[k] = { o: k + ' ' + e.message.split('\n')[0], id: s + ':' + r + ':' + seed, log: now.slice(), h: r, n: 1 }; if (/90 s/.test(e.message)) { dead = true; break; } try { await S[s].ctx.close(); } catch (x) { /* gone */ } S[s] = null; } finally { clearTimeout(bell); } }
   }
-  await browser.close();
+  await Promise.race([browser.close().catch(() => {}), new Promise((ok) => setTimeout(ok, 5000))]);
   const F = Object.values(found);
   F.forEach((f) => console.log('✗ ' + f.o.slice(0, 300) + (f.n > 1 ? '  (x' + f.n + ')' : '') + '\n    at ' + f.h + ', team ' + f.team + '\n    steps: ' + f.log.join(' → ') + '\n    replay: node tools/test/monkey_check.js \'--replay=' + f.id + '\'' + ' --steps=' + STEPS + (f.log.length < 2 && f.prev ? '   (or left behind by the page before: ' + f.prev + ')' : '')));
   console.log(`${F.length ? '✗' : '✓'} ${nRuns} page runs, ${nSteps} random steps, seeds ${SEED}${lastSeed !== SEED ? '-' + lastSeed : ''}, ${F.length} findings (${Math.round((Date.now() - t0) / 1000)} s)`);

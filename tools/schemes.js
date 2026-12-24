@@ -31,7 +31,7 @@ const SCHEMES = [
 const CLEAR = [
   ['rg', 'Red-green', { eyes: ['protan', 'deutan'],
     d: { good: '#5a9fff', bad: '#f07b28', warn: '#fce67c', link: '#c2caff', accent2: '#b9a5ff', 'ct-bid': '#a9dcff', 'ct-elc': '#ffdb5a', 'ct-mnr': '#8f93f5', 'ct-rfa': '#e2801f', s1: '#3f80e6', s2: '#c06a12', s3: '#8df0ea', s4: '#f3d02a', s5: '#95698f', s6: '#8fb84a', s7: '#c299ff', s8: '#eaaca5' },
-    l: { good: '#1261db', bad: '#9a5012', warn: '#443c00', link: '#22206e', accent2: '#5a48b0', 'ct-bid': '#2f66c2', 'ct-elc': '#3a2c00', 'ct-mnr': '#251a78', 'ct-rfa': '#a15200', s1: '#3a86f3', s2: '#592300', s3: '#66938f', s4: '#756416', s5: '#521c4e', s6: '#778e00', s7: '#350d8b', s8: '#694545' } }],
+    l: { good: '#1261db', bad: '#9a5012', warn: '#3e3700', link: '#22206e', accent2: '#5a48b0', 'ct-bid': '#2f66c2', 'ct-elc': '#342700', 'ct-mnr': '#251a78', 'ct-rfa': '#a15200', s1: '#3a86f3', s2: '#592300', s3: '#66938f', s4: '#756416', s5: '#521c4e', s6: '#778e00', s7: '#350d8b', s8: '#694545' } }],
   ['by', 'Blue-yellow', { eyes: ['tritan'],
     d: { good: '#2fe6cf', bad: '#ff6a52', warn: '#e0bd30', link: '#8ea6ff', accent2: '#c39bff', 'ct-bid': '#5fe9f2', 'ct-elc': '#7db13a', 'ct-mnr': '#ffb7ff', 'ct-rfa': '#fa695c', s1: '#3f76d2', s2: '#d5502c', s3: '#3deee2', s4: '#ffcd1a', s5: '#9a6b8b', s6: '#34c97a', s7: '#ba88ff', s8: '#fd8298' },
     l: { good: '#00705a', bad: '#c40a0a', warn: '#5c3802', link: '#2e2f9a', accent2: '#7a2fb0', 'ct-bid': '#006e92', 'ct-elc': '#23400a', 'ct-mnr': '#6d0e62', 'ct-rfa': '#bc2e27', s1: '#1d83e2', s2: '#dd5f20', s3: '#0a3a28', s4: '#6e5120', s5: '#5c1238', s6: '#077826', s7: '#a463d6', s8: '#af244c' } }],

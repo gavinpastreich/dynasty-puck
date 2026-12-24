@@ -784,5 +784,8 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     L.moves = [list[0], list[1], list[2], M({ type: 'move', id: 'q', d: y0 + '-12-01' }), M({ type: 'move', id: 'r', d: y0 + '-12-01', from: b, to: c }), M({ type: 'drop', id: 's', d: y0 + '-12-02', to: null })]; const n = E.tradeCount(); eq([n[a], n[b], n[c]], [2, 2, 1], 'trades made: one trade once, whatever nights its parts were seen on');
   } finally { [L.trades, L.moves] = k0; }
 }
+// the bar under a deal leans to the better side, also when both sides lose by it (it named the wrong team then)
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'assets', 'js', 'pages-trade.js'), 'utf8'), m = src.match(/(?:function lean\(ia, ib\) \{ return (.*?); \}|lean = function \(ia, ib\) \{ return (.*?); \})/), lean = m && Function('ia', 'ib', 'return ' + (m[1] || m[2]));
+  ok(!!lean && lean(4, 1) > 0 && lean(1, 4) < 0 && lean(-1, -4) > 0 && lean(-4, -1) < 0 && lean(3, -2) === 1 && lean(-2, 3) === -1 && lean(2, 2) === 0 && lean(0, 0) === 0, 'the balance bar leans to the side that gains more, or loses less'); }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

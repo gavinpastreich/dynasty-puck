@@ -36,12 +36,15 @@
 
   DP.quickHtml = function (p) {
     var E = DP.E, me = DP.state.team, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
-    var h = '<div class="qv-grab" aria-hidden="true"></div><div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
-    h += '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.m(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
-    h += DP.injLine(p);
-    h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || DP.dvAfter(p) || 'over 7 seasons') +
+    // the card's parts; card-looks.js puts the same ones together in other ways
+    var C = { grab: '<div class="qv-grab" aria-hidden="true"></div>' }, h;
+    C.head = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
+    C.own = '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.m(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
+    C.inj = DP.injLine(p);
+    C.tiles = '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || DP.dvAfter(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
-    if (DP.whySlot) h += DP.whySlot(p.id);   // why his value moved
+    C.why = DP.whySlot ? DP.whySlot(p.id) : '';   // why his value moved
+    h = '';
     if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
     else {
       // no NHL games this season: the line from the club played for, as on the player page's Career by league
@@ -49,23 +52,31 @@
       if (c) h += '<h3 class="lab">' + DP.sy(0) + ' so far, ' + esc(c[2]) + ' (' + esc(c[1]) + ')</h3>' + cells(p.G ? [['GP', c[3]], ['W', c[4]], ['GAA', c[5] ? c[5].toFixed(2) : '–'], ['SV%', c[6] ? U.rate(c[6]) : '–'], ['SO', c[7]]] : [['GP', c[3]], ['G', c[4]], ['A', c[5]], ['P', c[6]], ['PIM', c[7]]]);
       else h += '<p class="small muted">No NHL games in ' + DP.sy(0) + ' yet.</p>';
     }
-    if (DP.formLine) h += DP.formLine(p);
-    if (DP.nextGames) h += DP.nextGames(p);
-    h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
+    C.season = h; C.form = DP.formLine ? DP.formLine(p) : ''; C.games = DP.nextGames ? DP.nextGames(p) : '';
+    C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
-    if (DP.notes) h += DP.notes.box(p);
-    h += '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
-    h += '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
-    return h;
+    C.foot = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
+    C.foot += '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>';
+    var look = DP.CARDS && DP.CARDS[DP.cardLook()];
+    return look ? look(p, C, S) : C.grab + C.head + C.own + C.inj + C.tiles + C.why + C.season + C.form + C.games + C.btns + C.foot;
   };
 
+  // how the card looks: as built here, or one of card-looks.js; kept on this device (dp_cardLook)
+  var LOOKS = [['', 'Classic'], ['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet']];
+  DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : ''; };
   DP.quickSettingsHtml = function () {
-    var m = DP.quickMode();
-    return '<div class="qset small"><label>Tapping a player\'s name opens <select data-qset="mode">' + MODES.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    var m = DP.quickMode(), lk = DP.cardLook();
+    return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Tapping a player\'s name opens <select data-qset="mode">' + MODES.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<label><input type="checkbox" data-qset="enter"' + (U.store.get('quickEnter', false) ? ' checked' : '') + '> The Enter key on a name always opens the full page</label></div>';
   };
   document.addEventListener('change', function (e) {
     var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
+    if (c.dataset.qset === 'look') {
+      if (!U.store.set('cardLook', c.value)) return U.notKept(); var b = bg();
+      if (cur && b.classList.contains('open') && b.classList.contains('qv') && b.contains(c)) { DP.quickView(cur); var d = U.qs('.qv-set', b); if (d) { d.open = true; var q = U.qs('[data-qset=look]', d); if (q) q.focus({ preventScroll: true }); } }
+      return U.toast('The quick view: ' + LOOKS.filter(function (x) { return x[0] === c.value; })[0][1]);
+    }
     if (c.dataset.qset === 'mode') { if (!U.store.set('quick', c.value)) return U.notKept(); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }
     else { if (!U.store.set('quickEnter', c.checked)) return U.notKept(); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
@@ -78,11 +89,12 @@
   }
   // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
   DP.sidePanel = function (html) { show(html); return U.qs('#modal-body'); };
+  var cur = null;   // whose card is open
   DP.quickView = function (id) {
-    if (id.indexOf(':') > 0) return prosView(id);
+    cur = null; if (id.indexOf(':') > 0) return prosView(id);
     var p = DP.E.byId[id]; if (!p) return;
     if (DP.waitParts && DP.waitParts(['rest'], function () { DP.quickView(id); })) return;   // why his value moved, his form and ice time: a second after the Dashboard, at most
-    var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
+    cur = id; var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
     if (DP.fillWhy) DP.fillWhy(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };

@@ -627,7 +627,7 @@ def nhl_report(kind, report, start, end, game_type=2, max_age_days=0.02):
                 f = {"goals": x[0], "assists": x[1], "points": x[0] + x[1], "penaltyMinutes": x[2], "shots": x[3], "ppPoints": x[4], "shPoints": x[5]}
                 r.update(teamAbbrevs="NJD", positionCode="C")
             elif report == "realtime":
-                f = {"hits": x[6], "blockedShots": x[7], "takeaways": x[8], "giveaways": 1}
+                f = {"hits": x[6], "blockedShots": x[7], "takeaways": x[8], "giveaways": 1, "totalShotAttempts": 7}
             elif report == "summaryshooting":
                 f = {"satTotal": 10, "satFor": 30, "satAgainst": 20}
             else:
@@ -698,14 +698,14 @@ try:
 
     # the reports as rows: every field, and what a report leaves out is 0
     sk, gk = SB.range_stats("2026-12-14", "2026-12-16")
-    ok(sk[101] == {"gp": 2, "g": 1, "a": 2, "pts": 3, "pim": 2, "sog": 5, "stp": 3, "hit": 2, "blk": 3, "tk": 3, "gv": 2, "sat": 20, "satf": 60, "sata": 40, "pp": 3, "shtoi": 1, "toi": 30, "team": "NJD", "pos": "C"},
+    ok(sk[101] == {"gp": 2, "g": 1, "a": 2, "pts": 3, "pim": 2, "sog": 5, "stp": 3, "hit": 2, "blk": 3, "tk": 3, "gv": 2, "att": 14, "sat": 20, "satf": 60, "sata": 40, "pp": 3, "shtoi": 1, "toi": 30, "team": "NJD", "pos": "C"},
        f"by hand: two games of one skater ({sk[101]})")
     ok(sk[102] == dict(sk[102], gp=1, stp=0, hit=0, blk=0, tk=0, gv=0, pp=0, shtoi=0, sat=10, toi=15) and set(sk) == {*range(101, 108), 150}, "by hand: a skater one report doesn't have, or has nulls for")
     ok(gk[201] == {"gp": 2, "gs": 2, "w": 1, "ga": 5, "sa": 50, "sho": 0, "gaa": 9.9, "sv": 0.5, "svs": 46, "toi": 119, "team": "NJD"}, f"by hand: two games of one goalie ({gk[201]})")
     ok({x[3] for x in reads} == {0.02} and len(reads) == 5, f"by hand: four skater reports and one of goalies, at most half an hour old ({reads})")
 
     bare = SB.skater_rows({7: {"playerId": 7, "gamesPlayed": 1, "goals": 1, "assists": 0, "points": 1, "penaltyMinutes": 0, "shots": 2}}, {}, {7: {"satTotal": None}}, {7: {"timeOnIce": None}})[7]
-    ok(bare == {"gp": 1, "g": 1, "a": 0, "pts": 1, "pim": 0, "sog": 2, "stp": 0, "hit": 0, "blk": 0, "tk": 0, "gv": 0, "sat": 0, "satf": 0, "sata": 0, "pp": 0, "shtoi": 0, "toi": 0, "team": None, "pos": None}, f"a skater with nothing but the goals report ({bare})")
+    ok(bare == {"gp": 1, "g": 1, "a": 0, "pts": 1, "pim": 0, "sog": 2, "stp": 0, "hit": 0, "blk": 0, "tk": 0, "gv": 0, "att": 0, "sat": 0, "satf": 0, "sata": 0, "pp": 0, "shtoi": 0, "toi": 0, "team": None, "pos": None}, f"a skater with nothing but the goals report ({bare})")
     ok(SB.goalie_rows([{"playerId": 8, "gamesPlayed": 1, "wins": 0, "goalsAgainst": 0, "shotsAgainst": 0, "shutouts": 0, "goalsAgainstAverage": None, "savePct": None, "timeOnIce": None}])[8]["toi"] == 0, "a goalie without ice time")
     ok([SB._sec(x) for x in ("12:05", "61:30", "00:00", None, "", "--")] == [725, 3690, 0, 0, 0, 0], "ice time in seconds, 0 when it can't be read")
     ok(SB.team_totals([("f1", "F")], WHO.get, {101: dict(sk[101], g=0)}, {}, lambda h: 1 / 3)[0] == {"tot": dict({k: 0 for k in SB.TOT_KEYS}, A=2, GA2=2, PIM=2, SOG=5, STP=3, Hit=2, Blk=3, Tk=3, Cor=0.33, SGP=2), "pl": {"*f1*": [2, 0, 2, 2, 5, 3, 2, 3, 3, 0.3]}, "active": ["*f1*"]}, "a modeled Cor is rounded")

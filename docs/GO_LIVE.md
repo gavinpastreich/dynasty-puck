@@ -80,9 +80,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 ## A week later
 
-- `CLAUDE.md`, the instructions Claude reads first, still describes the rebuild and names pages and checks that have changed. A shorter one lies
-  ready ([`docs/wip/CLAUDE_MD_PROPOSAL.md`](wip/CLAUDE_MD_PROPOSAL.md)): the ground rules and league facts word for word, only the middle is new. It's your file, so tell Claude "Use the
-  new CLAUDE.md" if you want it.
+- `CLAUDE.md`, the instructions Claude reads first, comes along in its shorter version (your yes of December 24). Nothing to do.
 - The auction server's set-up files (`tools/auction-server/deploy`, `test-night.js`) still name the preview branch and its address. Both go on working. Before
   the real auction Claude points them at `main` and the live address: "Point the auction set-up at the live site".
 
@@ -113,12 +111,12 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** ([seven changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game):
-  0.6 points on average, more than 2 for 40 of 622 owned players, with all seven together ([MODEL_CHANGES.md](MODEL_CHANGES.md) has what each does alone). The preview shows
-  four of the seven. The ice time, the rookies and the week just begun are worked out in the nightly build, so they come with the first refresh. Up most: Stian Solberg (+13), Michael Brandsegg-Nygard (+12),
+- **Player values move a little** ([eight changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):
+  0.6 points on average, more than 2 for 40 of 622 owned players, with the first seven together ([MODEL_CHANGES.md](MODEL_CHANGES.md) has what each does alone; the eighth
+  moves Brock Faber down by 3 and nobody else we own by more than 1.4). The preview shows them all. Up most: Stian Solberg (+13), Michael Brandsegg-Nygard (+12),
   Anton Silayev (+10), Zayne Parekh (+9), Connor Bedard and Matthew Schaefer (+8 each). Down most: Porter Martone (-9), Simon Edvinsson (-5), Nathan MacKinnon, Jesper Wallstedt, Anton Frondell and
   Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
-- **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with all seven, Wags8210's playoff odds go from 34% to 46%, Kalamazoo
+- **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with the first seven, Wags8210's playoff odds go from 34% to 46%, Kalamazoo
   Kangaroo's from 90% to 84%, everybody else's by 4 points at most. Title odds move by 2.5 points at most (Wags8210 4.5% to 6.9%).
 - **A note on What moved**: on the night the new version goes live it says "Projection update" and leaves that night's step out of everybody's change. It isn't
   hockey news. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new

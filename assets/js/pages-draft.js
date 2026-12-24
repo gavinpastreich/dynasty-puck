@@ -70,6 +70,15 @@
     var by = {}; rows.forEach(function (x) { by[x.k] = x; });
     return (cache = { v: E.version, D: D, day: day, own: !!D && D.ranked === false, rows: rows, by: by, last: last, refs: refs });
   };
+  // the names on the World Juniors rosters no NHL club has drafted yet: next summer's class (the tracker) and the boards of the years after: for the World Juniors page (pages-season.js)
+  DP.wjcClass = function (W) {
+    if (!W) return [];
+    var V = DP.draftView(), B = (DP.prospects || {}).boards || {}, by = {}, y0 = DP.yr(1), out = [];
+    Object.keys(B).sort().reverse().forEach(function (y) { if (y < y0) return; B[y].players.forEach(function (b) { by[DP.draftKey(b.name)] = { y: y, rk: b.rank || null, pos: b.pos, lg: b.league, team: b.team, k: DP.draftKey(b.name) }; }); });
+    V.rows.forEach(function (r) { by[r.k] = { y: y0, rk: r.rk || null, pos: r.pos, lg: r.lg, team: r.team, s: r.s, k: r.k, gm: r.gm }; });
+    Object.keys(W.rosters || {}).forEach(function (c) { (W.rosters[c] || []).forEach(function (n) { var x = by[DP.draftKey((W.aliases || {})[n] || n)] || by[DP.draftKey(n)]; if (x) out.push(Object.assign({ n: n, c: c }, x)); }); });
+    return out.sort(function (a, b) { return a.y - b.y || (a.rk || 999) - (b.rk || 999) || (a.n < b.n ? -1 : 1); });
+  };
   function moveHtml(m) {
     if (!m) return '';
     if (m.off) return '<span class="bad" title="No longer on Tankathon\'s board">off</span>';

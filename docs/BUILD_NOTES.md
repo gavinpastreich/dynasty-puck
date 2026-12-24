@@ -1438,12 +1438,16 @@ after each day against the final result (70 matchups, 413 mid-week points).
   main's, run `bash tools/rescore_staging.sh` after every merge of main's nightly data (or in the middle of it: it settles the conflicts in data/ and
   raw/ with main's side), then commit the five files it names. The matchup calls "as made" (`asCalled`) stay the live site's.
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
-  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
-  shutouts: change them when another formula is what differs.
+  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so.
+
   Until December 24 its season odds were the live site's too (data/sim.js). `own_numbers()` in tools/assemble_site.sh now works them out at each deploy, with
   the preview's formulas on tonight's data, and takes the preview branch's own data/values.js and data/radar.js when they go up to the same night
-  (tools/rescore_staging.sh). What `tools/build_data.py` works out can't be shown there at all: model changes 1, 2 and 6 (docs/MODEL_CHANGES.md) come with
-  the first refresh after the switch.
+  (tools/rescore_staging.sh). What `tools/build_data.py` works out (model changes 1, 2 and 6, docs/MODEL_CHANGES.md)
+  comes from `tools/preview_numbers.sh`: the nightly job builds the same night once more with the preview branch's code, after the live data is committed
+  (no Fantrax, its own settings with the live league's values over them, a check of rosters, contracts and projections against the live file), and
+  `own_players()` in tools/assemble_site.sh puts the files that differ into /staging/data/. A deploy between two nights takes them from the published
+  preview again when they belong to the same night (data/preview.txt has the sum of the live league.js); if not, the preview shows the live numbers. If
+  that second build fails the live site doesn't notice.
 
 # 6. Prospects, the draft and World Juniors
 
@@ -5439,7 +5443,7 @@ that a slice at a time (`DP.getSim`); the ones that read `E.contention()`, `E.pi
 **A false alarm in `auction_monkey_check.js`** (2026-12-24): "another team's max in the stream", seed 9912, was that team's money left, which everybody may see: $106.95M less $12.1M paid and $7.56M led is $87.29M, by chance one of the
 amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5). The check does that sum itself now and leaves such a number out. A list of maxes by player outside a team's own part is noticed by its name too. `--plant=leak` and `--plant=shown` are still found.
 
-**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2) and `AV_PART = False` (6) in build_data.py,
+**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2), `AV_PART = False` (6) and, since the eighth, `ROS_SOG_ATT = None` (8) in build_data.py,
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
 The three in build_data.py were each built once on December 24 with the line changed: every build ran through and moved the players it should. With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
 
@@ -5515,6 +5519,56 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - The arithmetic is in `assets/js/paint.js` (no page in it), for the site and for `tools/schemes.js`.
 - Paper is white in every scheme; the four keep their meaning colors on it.
 - Tests: `check_schemes.js` (contrast, distances, one source), `settings_check.js`, and `DP_SCHEME=ice node tools/test/<any browser check>.js` runs that check in a scheme (`a11y_check.js --phone` was run in all 16).
+
+## All shot attempts in the shots projection (2026-12-24, staging)
+- `ROS_SOG_ATT = (0.5, 200)` (tools/build_data.py): the evidence for a skater's shots is half his shots so far, half all his attempts so far x his share on
+  net (his own, pulled toward his position's with 200 attempts). `None` turns it off. The attempts are `totalShotAttempts` of the NHL's realtime report,
+  which the build reads anyway (`att` in `skater_rows()`, tools/scoreboard.py); the NHL has none before 2022-23. `p.ytd` keeps his real shots.
+- **Fallback**: `on_net_share()` wants attempts for 95% of the skaters who shot, never fewer than their shots, and a believable share on net. Else the night's
+  projection is the one from shots alone, to the byte, the build log says "Shot attempts not used tonight (...)", and `league.ros.sogAtt` is null, so the Rules page
+  and the player pages don't claim it.
+- Test: `tools/research/shot_attempts.py [--past]`. Matchups: `asof_weeks.py --cfg '{"att":null}'` against `asof_weeks.py`, then `pairs_check.py --cats`:
+  1,092 pairings, matchup log loss 0.5243 -> 0.5241 (-0.0007 to +0.0004), shots category 0.5538 -> 0.5492 (-0.0106 to +0.0011).
+- `asof.py` needs the attempts of every past day: the game logs keep them as the last column of a skater's row. Days filed before get them from one report each, 8 days
+  a night (`patch_att()` in game_log.py), so the backtests above say "shots alone" for about ten nights after this goes live.
+- Goals: the same idea gave 0.988-0.994 over past seasons and nothing this season (1.000-1.003), so goals keep his shots.
+
+## How his line is doing (2026-12-24, staging)
+- `tools/research/mp_lines.py` (nightly, after moneypuck.py, same rules: the listed season file `lines.csv` only, at most every 12 hours, the last good file stays) -> data/mplines.js
+  (`DP.mpl`, 14 KB): lines and pairs with 100+ minutes at 5 on 5, most minutes first, by NHL ids; the page puts our names to them. Credit "Data: MoneyPuck.com".
+- Shown in "Advanced" at the end of a player's numbers (`DP.advBox`, `DP.fillAdv` in pages-shots.js): a closed line of its own, on a phone the last part of the closed card "More numbers".
+  Nothing is loaded before somebody opens it. The expected goals and NHL EDGE lines stay where they were.
+- Why it says "little about what comes next": 543 forward lines with 100+ minutes in two seasons in a row (MoneyPuck, 2008-2025): the quarter that scored most went from 4.32 goals an hour to 3.20,
+  all of them scored 2.94. Next season's goals correlate .31 with this season's goals and .30 with the expected ones (pairs .27 and .33). No projection reads it.
+
+## His team's share of the shot attempts, for goalie wins: waiting for February (2026-12-24, staging)
+- `nhl_teams.py` files every team's average share of the shot attempts at 5 on 5 as it stood each morning: `raw/<season>/teamshots/share.json`, a line a day, filled in from the first game day on. A day on file
+  isn't touched again. The build has fetched the same per-game report just before, so it costs no request.
+- Test: `python tools/research/goalie_share.py` (stored files only), `--past` for the nine seasons. Past: wins 0.967 (0.939-0.995) in the season left out, better in 6 of 9, +0.84 wins a game for each 1.00 of
+  share (a team at 55% instead of 50%: 0.04 a game); goals against 0.985 (0.966-1.004). This season to December 22: wins 0.994 (0.927-1.065), goals against 0.976 (0.932-1.015).
+- **The rule for putting it in** stands at the top of that script, set with the games to December 22 seen and the rest not. Then: `season_to_date()` in the build (`w_r`), `goalie_rates()` in asof.py, a key in model_breaks.js, and pairs_check.py.
+- A goalie's "Advanced" line shows his team's share and its place, and that his projection leaves it out.
+- Tests of all three advanced stats: `check_advanced.py`, `advanced_check.js` (Playwright).
+
+## Rooms to try: 13 drafts of the auction room, to compare (2026-12-24, staging)
+- Asked for by the owner: many formats people can click through and say what they think. `#/try-rooms` (gallery), `?r=<room>` (one room), `&t=live` (the one-evening auction). Part `rooms` in index.html, needs the part `auction`.
+- `pages-rooms.js`: one practice auction on the real rules (`auction-core.js`, teams from `DP.AU.hqSetup()`, computer teams from `auction-bots.js`), $45M and 9 open spots for every team, starting 37 hours in, always from the same seed. It lives in the
+  page only: nothing is sent or kept, and it stops while the tab is hidden. `rooms-kinds.js`: the rooms, each a `draw(c)` that returns HTML; what `c` offers is at the top of pages-rooms.js. The styles are in pages-rooms.js, added when the page opens.
+- The five things to do are the same in every room and timed: who closes next, bid, who has the most money, notice being outbid (the room makes another team do it), put a player up. The arena only has the two to look up.
+  Answers stay on the device (`dp_rooms`); "Copy my answers" makes a text, `DP.rooms.read()` reads many of them back into a table.
+- No projected price or value in any room; a player's line is his real season so far. `rooms_check.js` looks for the words.
+- When the owner has picked: the parts people liked go into the real room, and this page, its two files, its test and its two documents go.
+- Tests: `rooms_check.js` (every room on a laptop and a phone), and a11y_check and look_check walk the rooms too.
+
+## The looks of a player's card (December 24, 2026)
+The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)
+are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`; '' = the classic one.
+- `quick.js` makes the parts once (`C.head`, `C.own`, `C.inj`, `C.tiles`, `C.why`, `C.season`, `C.form`, `C.games`, `C.btns`, `C.foot`); `card-looks.js` (in the "rest" part) only puts
+  them in another order, and adds a banner, bars or a table. A new fact on the card goes into a part, and every look has it. Until that file is there the card is the classic one.
+- The bars: `DP.catRank(p)`, this season per game against the players of his position with 15 games or more (goalies 8), "better than x%". GAA counts turned around. Three
+  shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
+- The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do) and writes in white or dark, whichever reaches 4.6:1 on both of its parts.
+- `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 

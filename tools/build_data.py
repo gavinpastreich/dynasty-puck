@@ -1103,6 +1103,18 @@ ROS_K_NEW = (0.25, 120)   # (1, 120): the same k for everyone, the rule until th
 # ros_goals_backtest.py; same three splits): 3.6% lower goal error than goals only at k = 40, better in all three splits;
 # backed by MoneyPuck's 2018-2025 season summaries (year-to-year, docs/BUILD_NOTES.md "Goals in the rest-of-season blend")
 ROS_G_MIX = 0.3
+# shots evidence = 0.5 x shots so far + 0.5 x all his shot attempts so far (blocked and wide ones too) x his normal share
+# on net (his own share this season, pulled toward this season's share for his position with 200 attempts). Whether a try
+# gets through is partly luck, how often he shoots isn't. Tested 2026-12-24 (tools/research/shot_attempts.py), squared
+# error against shots only: this season on the site's own projection, games to Oct 26 / Nov 9 / Nov 23 against those to
+# Dec 22 (548-577 skaters) 0.959 (0.942-0.975) / 0.970 (0.955-0.986) / 0.985 (0.973-0.997); four whole seasons (2022-23
+# to 2025-26, games to Dec 21 against the rest, a stand-in preseason projection, 2,525 skater-seasons) 0.964
+# (0.956-0.971), better in all four. The whole seasons alone would take attempts only and k = 8 (0.939 in the season left
+# out), but on this season's projection that is no surer than shots only (0.966 / 0.981 / 0.997), so half and half, and
+# ROS_K stays. Goals gain nothing from it this season (1.000-1.003) and keep his shots. Every pairing of the 12 finished
+# weeks' lineups (pairs_check.py): the shots category's log loss 0.5538 -> 0.5492, the matchup's 0.5243 -> 0.5241.
+# If the NHL's attempts don't come, shots alone count, the rule until then, and the build report says so.
+ROS_SOG_ATT = (0.5, 200)   # None: shots only
 # SH_PRIOR: the normal shooting % is pulled toward the league rate with this many shots. 120 until 2026-12-12; 300 fitted
 # then on four seasons of next-season goals given shots (tools/research/edge_predict.py part A, 2,380 player-seasons:
 # goal error 2.7% lower, lower in all four held-out halves, best 200-400; 800+ worse) and on this season's splits
@@ -1495,6 +1507,34 @@ def ice_line(rows):
     return [a[i][3] for i in range(3)]
 
 
+SOG_ATT = {"on": False}   # did tonight's build use the attempts (league.ros.sogAtt)
+
+
+def on_net_share(sk):
+    """Shots per attempt by position over every skater so far, {is defenseman: share}, or (None, why) when the NHL's
+    attempts aren't there: missing for the skaters who shot, or fewer than their shots."""
+    shot = [h for h in sk.values() if h["sog"]]
+    if not shot:
+        return None, "no shots yet"
+    have = sum(1 for h in shot if (h.get("att") or 0) >= h["sog"])
+    if have < 0.95 * len(shot):
+        return None, f"the NHL's report has them for {have} of {len(shot)} skaters"
+    out = {}
+    for d in (True, False):
+        rows = [h for h in shot if (h.get("pos") == "D") == d and h.get("att")]
+        s_, a_ = sum(h["sog"] for h in rows), sum(h["att"] for h in rows)
+        if not a_ or not 0.3 < s_ / a_ < 0.8:   # (about .53 for forwards, .43 for defensemen)
+            return None, "the share on net can't be right"
+        out[d] = s_ / a_
+    return out, None
+
+
+def shots_evidence(sog, att, share):
+    """ROS_SOG_ATT: a skater's shots so far as the projection counts them (his real ones when his attempts are missing)"""
+    m, k = ROS_SOG_ATT
+    return m * sog + (1 - m) * att * (sog + k * share) / (att + k) if att >= sog else sog
+
+
 def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, avail_long=None, avail_inj=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
@@ -1560,6 +1600,9 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
     def k_share(nid):   # ROS_K_NEW: the share of k his preseason number gets
         gp3 = sum(r["gp"] for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON)
         return min(1.0, ROS_K_NEW[0] + (1 - ROS_K_NEW[0]) * gp3 / ROS_K_NEW[1])
+
+    on_net, why = on_net_share(sk) if ROS_SOG_ATT else (None, "off")   # ROS_SOG_ATT
+    SOG_ATT["on"] = bool(on_net)
 
     # PROJ_LEVEL: what projected skaters have done so far against their preseason rates over the same games
     lvl_c = {c: cats.index(c) for c in PROJ_LEVEL}
@@ -1666,6 +1709,8 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             new = [round(tot_gp, 1)]
             ev = ytd[1:]
             ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
+            if on_net:
+                ev[4] = shots_evidence(h["sog"], h.get("att") or 0, on_net[p["pos"] == "D"])
             kf = k_share(nid)
             rr = [(ROS_K[cat] * kf * base[c] + ev[c]) / (ROS_K[cat] * kf + h["gp"]) for c, cat in enumerate(cats)]
             new += [round(r * tot_gp, 2) for r in rr]
@@ -1740,7 +1785,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             v = mu + sh * (r[c] - mu)
             p["p26"][c + 1] = round(v * tgp, nd) if total else round(v, nd)
     lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, less with little NHL history {ROS_K_NEW}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
+    sog_txt = (f"{ROS_SOG_ATT[0]} x shots + {1 - ROS_SOG_ATT[0]:.1f} x attempts x share on net (F {on_net[False]:.3f} D {on_net[True]:.3f})" if on_net else "shots only")
+    if ROS_SOG_ATT and not on_net:
+        log(f"  ! Shot attempts not used tonight ({why}): shots are projected from shots alone, as before")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, less with little NHL history {ROS_K_NEW}, goalies {ROS_K_G}; shots evidence {sog_txt}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
     log(f"  rest-of-season games: {n_mis[0]} injured players expected to miss {n_mis[1]:.0f} more games in all ("
         f"{'curves from ' + os.path.relpath(INJ_CURVES, ROOT) if curves else 'no injury curves'})")
     return n
@@ -2949,7 +2997,7 @@ def main():
     league["score"] = score
     league["hist"] = hist
     league["fxWeeks"] = fx_week_scores(h2h)
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW if ROS_K_NEW[0] < 1 else None,   # (None: left out, so no page says it's in)
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "sogAtt": ROS_SOG_ATT if SOG_ATT["on"] else None, "kNew": ROS_K_NEW if ROS_K_NEW[0] < 1 else None,   # (None: left out, so no page says it's in)
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE or None, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"], league["ros"]["avPart"] = AV_SK, AV_G, AV_PART
