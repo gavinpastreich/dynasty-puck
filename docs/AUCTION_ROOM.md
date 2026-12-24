@@ -51,7 +51,8 @@ The quick guide has what they need. This is how each thing works, for when someb
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when a player
    you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
-   or ends, and when the commissioner sets a time for the last players.
+   or ends, and when the commissioner sets a time for the last players. If the auction is set to have it, also when the commissioner reminds teams of a
+   nomination they haven't used.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -177,6 +178,11 @@ is sold, to his nominator or his winner; when they go to the winner and the boar
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
+
+**Nominations nobody uses.** In a slow auction (clocks of two hours or more, nominations rather than turns) the Commissioner page has a closed line,
+**Nominations not used**, with how long each team has had one free. Only you see it. **Remind teams that haven't used a nomination** (under Nominations, off unless
+you switch it on) adds a button there: each team with one free for an hour or more gets one alert, at most every 12 hours. Nothing goes out by itself,
+and each team can switch these off under 🔔 Alerts. With the setting on, a team also sees its own time under Nominate.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
 Commissioner page. Nothing is refused:
