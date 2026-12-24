@@ -520,6 +520,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.22 | The small things on the list "found, not fixed" (HQ): the same lock line twice on the Team Hub, one card on two pages, a second open tab that stays on the old team, long team names on a phone, links that change the address without the Back button | About twenty of them, each a minute of somebody's puzzling | Under way |
 | 31.23 | The same for the auction room: a commissioner on a new device, several bids entered for one player in a closed night, a max set on another device, dropped players nobody listed | They come up in a real auction, not in a test | Under way |
 | 31.24 | [STAGING_REVIEW.md](STAGING_REVIEW.md) as one page for the owner, the long list moved behind it | 4,000 words nobody reads | Done, staging: 670 words; every page's story is in [`wip/staging-pages.md`](wip/staging-pages.md) |
+| 31.25 | The Trade Finder suggests the kind of deal this league makes | 25 of its 28 trades had a draft pick in them, one suggestion in ten did | Done, staging |
 
 ## Ready for New Year's?
 
@@ -586,6 +587,12 @@ Newest first: date and time (UTC), what was finished, what is in progress, what 
   answer from Fantrax about the bench that can't be read no longer stops the live scores. The auction's own sentences and every tile's number are now checked against the records by two new checks.
   Ready for a yes: the World Juniors card for the live site. GitHub's marks on the 06:38 version: 11 of 12 green, the twelfth was the check's own hurry. *In progress:* three managers on go-live day, less to
   send at each bid in the auction. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
+- **Dec 24, 08:45** (2:45 AM Central) *A usage limit stopped the work from 07:25 to 08:30; the real-clock auction sat it out with its clocks stopped and was resumed.* GitHub's marks on the 07:15
+  version: 6 of 12 green, and three real faults behind the others, all fixed: the score line hid "playoffs round 1 is next" on the Mondays between rounds, a team without players couldn't open its Team
+  Hub, and one page's tables were 9 pixels too wide with wider letters. **Live site**: if the NHL's skater report comes back empty, the finished days' goals no longer turn into zeros, and the page says when
+  numbers are missing. **Made for this league**: 25 of its 28 trades had a draft pick in them, and only 11 of the Trade Finder's 112 suggestions did; now 54 do, the best deal still first. Auction: overnight bids
+  the commissioner enters are answered in the order they came in, an alert lost to a restart goes out at the next start, and a bid costs a phone 8 KB instead of 73 (the last one still being tested). Nine small
+  things on the HQ list done. *In progress:* the last of the small lists, a fresh read of the night's code. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 06:22** (12:22 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
   before, finished days would have shown 0 hits, blocks and takeaways for up to half an hour. The new version also says so on the page. **Staging**: the auction room does less than
   half the work at each bid on a phone (only the rows that changed are drawn, and only the part that is open); the goalie of the week goes by all four goalie categories; small moves in
