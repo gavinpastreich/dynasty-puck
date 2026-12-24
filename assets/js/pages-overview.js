@@ -100,7 +100,7 @@
     var sc = DP.league.score, g = sc && sc.week && sc.teams && DP.liveNow && !DP.E.seasonOver() ? DP.E.weekGames(sc.week).filter(function (m) { return m[1] === t || m[2] === t; })[0] : null; if (!g) return '';
     var lo = g[1] === t ? g[2] : g[1], nw = DP.liveNow(t, lo); if (!nw) return '';
     var ls = DP.scoreNow(t, lo, nw), w = DP.weekName(sc.week - 1); od = od || (nw.win === undefined ? null : nw);
-    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + w.charAt(0).toUpperCase() + w.slice(1) + (sc.final ? (/final$/.test(w) ? ' is over' : ' final') : ' so far') + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
+    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + w.charAt(0).toUpperCase() + w.slice(1) + (sc.final ? (/final$/.test(w) ? ' is over' : ' final') : ' so far') + U.scEst(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
       (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final ? ' · ' + U.odds(od.win) + ' to win' : '');
   };
   // the page behind each of the other tiles, on the spot where the tile's number stands (tools/test/tiles_check.js): the table's column, the
