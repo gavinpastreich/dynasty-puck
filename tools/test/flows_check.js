@@ -522,6 +522,7 @@ if (PART) (async () => {
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const b = await head();
     ok(/^Points/.test(a) && a === b, `playoff race: the table stays sorted through a pick and a reload (${a} -> ${b})`);
     // ... and sorted again after the pick
+    await page.waitForSelector('.scn-b[data-v="1"]');   // (the what-if card comes after the page's first draw, by now often later than the table)
     await page.evaluate(() => { const x = document.querySelector('.scn-b.on[data-v="1"], .scn-b[data-v="1"]'); x.click(); }); await page.waitForTimeout(300); await tap('Team'); const c = await head(); await page.reload();
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Team/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const d = await head();
     ok(/^Team/.test(c) && c === d, `playoff race: sorted after the pick, the same (${c} -> ${d})`);

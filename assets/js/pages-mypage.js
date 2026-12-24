@@ -83,14 +83,14 @@
   reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
-      DP.getSim(function (res) {
+      DP.getSim(function (res) { DP.warmOdds(function () {
         if (!alive(box)) return;
         var S = DP.stakes ? DP.stakes(res) : null;
         if (!S || !S.games) { box.innerHTML = '<p class="small muted">No regular-season week left to decide.</p>'; return; }
         box.innerHTML = list(S.games.slice(0, o.n || 5).map(function (g) {
           return li(U.teamChip(g.a.t, { link: 1 }) + ' vs ' + U.teamChip(g.b.t, { link: 1 }), g.a.sure && g.b.sure ? 'as good as decided' : 'playoff swing ' + Math.round(g.a.sw * 100) + ' / ' + Math.round(g.b.sw * 100) + ' pts');
         }));
-      });
+      }, function () { return alive(box); }); });
     } });
   reg('countdown', { name: 'Countdowns', ic: '⏳', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
     render: function (box) {

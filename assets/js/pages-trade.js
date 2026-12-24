@@ -154,28 +154,32 @@
     }).join('; ') + '. Contract' + (pend.length > 1 ? 's end' : ' ends') + ' this season: the team that has him at the trade deadline (' + esc(E.deadlineText()) + ') and keeps him until he becomes a free agent pays ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than its winning bid at the ' + DP.yr(1) + ' auction.</div>';
     if (teams.length === 2 && fairMkt && cls === 'good') h += '<div class="callout good">Fair by market value <b>and</b> good for both teams\' situations: the kind of deal that gets accepted.</div>';
     else if (teams.length === 2 && cls === 'good') h += '<div class="callout">Good for both teams\' situations even though the market value isn\'t even: the team getting less on paper may still say yes.</div>';
-    if (teams.length === 2) h += counterOffer(teams, moves, L, UV);
+    if (teams.length === 2 && counterFor(teams, UV)) h += '<div id="tr-co"><p class="small muted">Searching for a counteroffer…</p></div>';   // (filled in after the page is drawn: results)
     h += '<p class="small muted">Same units as dynasty value (discounted category wins). ' + (late ? 'Later seasons count nearly the same for every team.' : 'A contender gains more from this-season production than a rebuilding team does; future seasons count about the same for everyone.') + ' <a href="#/windows">Who is contending →</a></p></div>';
     return h;
   }
   // Counteroffer: when one side loses for its situation, the single extra piece from the other side that turns the deal
   // into a gain for it while costing the giver the least (both sides scored on use value: roster fit x window).
-  function counterOffer(teams, moves, L, UV) {
-    var E = DP.E, u = function (t) { return (UV[t] || { total: 0 }).total; };
-    var loser = u(teams[0]) < u(teams[1]) ? teams[0] : teams[1], giver = loser === teams[0] ? teams[1] : teams[0];
-    if (u(loser) >= -0.3 || u(giver) <= 0) return '';
+  function counterFor(teams, UV) {   // who loses and who could add something; null when the deal needs no counteroffer
+    var u = function (t) { return (UV[t] || { total: 0 }).total; }, loser = u(teams[0]) < u(teams[1]) ? teams[0] : teams[1], giver = loser === teams[0] ? teams[1] : teams[0];
+    return u(loser) >= -0.3 || u(giver) <= 0 ? null : { loser: loser, giver: giver, gap: -u(loser) };
+  }
+  // its text; with then(html), worked out a few pieces a turn (all of them in the page's first draw held it up on a phone)
+  function counterOffer(teams, moves, L, UV, then, alive) {
+    var E = DP.E, who = counterFor(teams, UV); if (!who) return '';
+    var loser = who.loser, giver = who.giver, gap = who.gap;
     var used = {}, nOff = 0; moves.forEach(function (m) { used[key(m)] = 1; });
-    var gap = -u(loser);
     var cands = E.rosters[giver].filter(function (p) { return p.r || p.ct === 'MNR'; }).map(function (p) { return { a: { kind: 'player', p: p }, k: 'p:' + p.id, v: E.dvWith(p, L), lab: p.n }; })
       .concat(E.picksOf(giver).map(function (pk) { return { a: { kind: 'pick', pk: pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
       .filter(function (c) { if (used[c.k] || c.v <= 0.2 || c.v > gap * 3 + 2) return false; if (!c.a.p || !DP.notes || !DP.notes.off(c.a.p)) return true; nOff++; return false; })   // (your own tags: a player you called Untouchable was the first one it offered)
       .sort(function (x, y) { return x.v - y.v; }); // each check re-optimizes both lineups (~1-2 ms; a team has under 50
       // pieces worth trying). Only the 36 cheapest used to be tried, which missed real counteroffers and printed a false
       // "none" (eleventh data audit: Sergachev for M.M in a Gauthier deal)
-    var ok = cands.map(function (c) {
+    var all = [], one = function (c) {
       var mv2 = moves.concat([{ asset: c.a, from: giver, to: loser }]), U2 = E.tradeUse(mv2, L);
-      return { c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 };
-    }).filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
+      all.push({ c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 });
+    }, say = function () {
+    var ok = all.filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
     var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '';
     if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.' + off + '</p>';
     return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(U.teamName(giver)) + ' adds ' + ok.map(function (x) {
@@ -183,6 +187,9 @@
     }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.' +
       // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
       (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + esc(U.teamName(giver)) + '</b>: no single extra piece leaves both teams better off.' : '') + off + '</p>';
+    };
+    if (!then) { cands.forEach(one); return say(); }
+    U.inTurns(cands, one, function () { then(say()); }, alive);
   }
 
   DP._counterOffer = counterOffer;   // for tools/test/check_season.js
@@ -433,6 +440,8 @@
     if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card" data-fold="Which team comes out ahead in which season"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
       C.lines(E.YEARS.slice(y1).map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: C.full(), zero: true, title: 'Net value by season' }) + '</div>';
     box.innerHTML = h; DP.deals.wire(box, teams, moves);
+    var co = U.qs('#tr-co', box), here = function () { return document.body.contains(co); };
+    if (co) setTimeout(function () { if (here()) counterOffer(teams, moves, L, USE, function (t) { co.innerHTML = t; }, here); }, 0);
     U.qs('#tr-share', box).addEventListener('click', function () {
       U.copy(location.href, 'Link copied. Paste it in the league chat.');
     });
