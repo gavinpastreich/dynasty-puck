@@ -139,7 +139,7 @@ class Referee:
             self.closing = {'end': b['last']['end'], 'on': self.last if b['last'].get('t') else None}
         if b.get('turn'):
             self.turn = {'t': self.order[b['turn']['i']], 'ends': b['turn'].get('ends') or 0}
-        self.wait = bool(b.get('wait'))
+        self.wait = b.get('wait') or False
         self.quiet, self.empty = b.get('idle') or 0, b.get('dry') or 0      # (when the wait of an empty board is over)
         if b.get('paused'):
             p = b['paused']
@@ -329,7 +329,8 @@ class Referee:
     def settle(self, now, just=None):
         """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again).
         just: the player somebody just bid on. By the setting, the maxes on him answer before any other, or the clock that ends first decides"""
-        self.wait = self.nights.asleep(now) and not self.set['sleepBids']       # "bids closed overnight": the maxes answer in the morning
+        # "bids closed overnight": the maxes answer in the morning, first on the player the commissioner bid on last (OPEN)
+        self.wait = self.nights.asleep(now) and not self.set['sleepBids'] and (just.id if just and self.set.get('outbid') == 'same' else self.wait or True)
         if self.wait or self.status != 'live' or self.paused:
             return
         for _ in range(200):
@@ -444,7 +445,7 @@ class Referee:
             return
         if self.wait and not self.nights.asleep(now):
             self.new_move()
-            self.settle(now)
+            self.settle(now, next((l for l in self.lots if l.id == self.wait), None))
         self.run(now)
 
     def run(self, now):

@@ -1734,6 +1734,14 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     if (o === 'same') { must(go(S, T0 + 6, 'C', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 900 }), w + 'C bids 9.0, more than A has'); eq(['p1', 'p2'].map((p) => [lotFor(S, p).by, lotFor(S, p).bid]), [['A', 310], ['C', 900]], w + 'then the money is free for p1'); }
   });
   no(cm(T0 + 7, { type: 'cm.settings', patch: { outbid: 'both' } }), 'outbid: only the two', /same player first/);
+  // the same when the commissioner bids for a team in the night, with bids closed: in the morning the max answers there first
+  ['same', 'clock'].forEach((o) => {
+    const N = Date.UTC(2027, 6, 14, 2, 0), M = Date.UTC(2027, 6, 14, 12, 0), w = 'outbid in the night, ' + o + ': ', S = mk({ settings: { reserve: false, openSecs: 12 * 3600, extSecs: 60, sleepBids: false, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' }, outbid: o } }), cm = h(S);
+    must(cm(N, { type: 'cm.start' }), w + 'start'); must(cm(N, { type: 'cm.team', team: 'A', budget: 800 }), w + 'A has 8.0'); must(go(S, N + 1, 'B', { type: 'nominate', pid: 'p1', amt: 300 }), w + 'B leads p1'); must(go(S, N + 2, 'A', { type: 'nominate', pid: 'p2', amt: 300, max: 700 }), w + 'A leads p2, up to 7.0');
+    must(go(S, N + 3, 'A', { type: 'max', pid: 'p1', amt: 700 }), w + 'and p1 up to 7.0'); must(cm(N + 4, { type: 'cm.clock', lot: lotFor(S, 'p1').id, secs: 3 * 3600 }), w + 'p1 ends first'); eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 310], w + 'A leads both');
+    must(cm(M - 6 * 3600e3, { type: 'cm.bid', lot: lotFor(S, 'p1').id, team: 'B', amt: 450 }), w + 'the commissioner bids 4.5 on p1 for B'); must(cm(M - 5 * 3600e3, { type: 'cm.bid', lot: lotFor(S, 'p2').id, team: 'C', amt: 450 }), w + 'and 4.5 on p2 for C'); A.tick(S, M - 3600e3); eq(S.lots.map((l) => l.by), ['B', 'C'], w + 'nobody answers in the night');
+    A.tick(S, M + 1); eq(['p1', 'p2'].map((p) => [lotFor(S, p).by, lotFor(S, p).bid]), o === 'same' ? [['B', 450], ['A', 460]] : [['A', 460], ['C', 450]], w + 'the morning');
+  });
   // a hometown player led at the minimum costs less than the minimum: the rest is kept while somebody can still outbid the team on him, and
   // free once he's won (found by the mock auctions: a team spent it, was outbid, and couldn't fill its last spot)
   S = mk({ htd: { 1: 'A' }, settings: { openSecs: 1800, extSecs: 60, nomPerTeam: 3 } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'kept: start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 400, spots: 4 }), 'kept: A has 4.0 for four'); eq([A.capFor(S, 'A', 'p1'), A.capFor(S, 'A', 'p2')], [111, 100], 'kept: before he is up');
