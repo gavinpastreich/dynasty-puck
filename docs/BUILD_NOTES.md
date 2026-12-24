@@ -5159,4 +5159,7 @@ gives the auction and the dice, but bids and clocks go on by themselves, so a re
 - **The referee was wrong about an auction that goes on from a backup** (the server was right): it took a plain bid in the file for a max somebody had chosen,
   didn't know the queues kept before the opening, nor which sales had cost nobody a nomination. `check_auction_referee.js` plays every third of its auctions from the
   middle on as well now, with the room's file at that moment as all it gets of the first half.
+- **Two equal maxes, and the leader takes his off** (found by playing random auctions through both rule books): with maxes of $5.0M from two teams the one set first leads, but
+  clearing it handed the player on to the other team at the same price, which docs/AUCTION_ROOM.md says can't happen. The room now keeps when the leader's max was set (`_from` on the
+  player: private, not in the pages' view or the download; an auction already under way goes by the old moment until the next bid).
 - **An undo on a full roster** could put a team back in the lead without the $0.1M it keeps on a hometown player it leads for $0.9M (only counted with an open spot left). Refused now, with the sum.

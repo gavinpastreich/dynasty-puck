@@ -705,7 +705,7 @@
     L._u = L._u || [];
     var top = L._u[L._u.length - 1];
     if (top && top.g === g) return;
-    L._u.push({ g: g, bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, pre: cpMaxes(S, L.pid), post: null });
+    L._u.push({ g: g, bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, _from: L._from, pre: cpMaxes(S, L.pid), post: null });
     if (L._u.length > UNDO_KEEP) L._u.shift();
   }
   function sealGroup(S, g) { S.lots.forEach(function (L) { var top = L._u && L._u[L._u.length - 1]; if (top && top.g === g && !top.post) top.post = cpMaxes(S, L.pid); }); }
@@ -725,7 +725,8 @@
     L.ends = e;
   }
   // the teams that could lead lot L, best first: each one's max (the leader's own bid counts as one) held to what it can
-  // afford, of equal ones the earlier
+  // afford, of equal ones the earlier. _from: when the max that made the leading bid was set (private; none: he bid by hand, at leadAt).
+  // Between equal maxes the lead goes by that, and it still does once the leader has taken his off
   function cands(S, L) {
     var out = [];
     S.teams.forEach(function (x, i) {
@@ -733,7 +734,7 @@
       if (t === L.by && a < L.bid) { a = L.bid; mt = L.leadAt; }
       if (!a && t !== L.by) return;   // (a sale entered at $0 and reopened: its team leads at $0)
       var eff = Math.min(a, A.capFor(S, t, L.pid)); eff -= eff % (S.settings.unit || 1);
-      if (t === L.by) { eff = Math.max(eff, L.bid); if (eff === L.bid) mt = Math.min(mt, L.leadAt - 1); }   // (the lead isn't lost by changing the max)
+      if (t === L.by) { eff = Math.max(eff, L.bid); if (eff === L.bid) mt = Math.min(mt, (L._from || L.leadAt) - 1); }   // (the lead isn't lost by changing the max)
       else if (eff < L.bid) return;
       out.push({ t: t, eff: eff, at: mt, i: i });
     });
@@ -780,14 +781,14 @@
       var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, nx(s2.eff));
       bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
       if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g);
-      L.bid = p; bump(S, L, at, g);
+      L.bid = p; L._from = W.at; bump(S, L, at, g);
       return true;
     }
     touch(S, L, g);
     var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(nx(old), s2 ? nx(s2.eff) : 0));
     if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
     bidLog(S, L, at, W.t, p2, 'auto', g);
-    L.by = W.t; L.bid = p2; L.leadAt = at; bump(S, L, at, g);
+    L.by = W.t; L.bid = p2; L.leadAt = at; L._from = W.at; bump(S, L, at, g);
     return true;
   }
   // every open lot, most urgent first, until nothing moves (a team outbid on one lot may have room for its max on another).
@@ -1145,7 +1146,7 @@
     touch(S, L, g);
     setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at);
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
-    L.by = t; L.bid = amt; L.leadAt = at; bump(S, L, at, g);
+    L.by = t; L.bid = amt; L.leadAt = at; delete L._from; bump(S, L, at, g);
     resolveAll(S, at, g, L);
   }
   function topWhy(set) { return 'The most anyone can bid on one player is ' + A.fmtM(set.maxBid) + ': a max over that can never be used'; }
@@ -1455,9 +1456,9 @@
         if (!u) return 'Nothing to undo on him (his opening bid is undone by taking him down)';
         // (n: his bids so far, as the page showed them when it asked. One more came in on the way here: that one isn't undone in its place)
         if (a.n !== undefined && a.n !== L.n) return 'A new bid came in first, so nothing was undone. Look at him again and undo what\'s wrong';
-        var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, mx: S.maxes };
+        var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, _from: L._from, mx: S.maxes };
         S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = Object.assign({}, keep.mx[x.t]); });   // (a refused undo puts the very same ones back)
-        L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt;
+        L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt; L._from = u._from;
         S.teams.forEach(function (x) {
           var cur = S.maxes[x.t][L.pid] || null, post = u.post ? u.post[x.t] : null;
           if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
@@ -1469,7 +1470,7 @@
         var low = A.room(S, L.by, L).low, resv = set.reserve && back.spotsLeft >= 0 && back.money >= 0 && back.money - low < back.spotsLeft * set.minBid;
         // (one who leads him now as well only pays less by it)
         if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
-          L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
+          L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt; L._from = keep._from;
           S.maxes = keep.mx;
           if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left ' + (back.spotsLeft ? 'for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it') : '') + ')' : '(it keeps ' + lowTxt(low, 'it') + ')') + ' after what it has spent since. Take him down, or bid for a team, instead';
           // (its contracts are over the cap by themselves: it led because the commissioner said "anyway", or a trade or drop came in since)
