@@ -104,12 +104,21 @@ ok(abs(out[2] - 1.0) < 1e-9, "a player who played every game is at 1.0 (%s)" % o
 # player 3: no games in week 1 (his team now, AAA: 0 of 4); two teams in week 2: his team now (AAA: 3 of 4)
 ok(abs(out[3] - round((2 + 0.5 * 0 + 3) / (2 + 0.5 * 4 + 4), 3)) < 1e-9, "no games, and two teams in one week: his team now (%s)" % out[3])
 
+# the morning after a week's first night: BBB (day 15) hasn't played yet, so nothing is known about its players that
+# wasn't known the night before. The new week used to count as a whole one from its first day, which halved everything
+# before it: values jumped every Tuesday for teams that had only been off (Victor Eklund, Dec 21 -> 22, 2026)
+sun, sun_long = out, out_long
+out, out_long, _ = run(D(2026, 10, 20))
+ok(out[1] == sun[1] and out_long[1] == sun_long[1], "no game played, nothing changes on the first Tuesday of a week (%s -> %s)" % (sun[1], out[1]))
+# AAA has played 1 of its 2 games: player 3 sat it out, and the weeks before moved back by half a week
+ok(abs(out[3] - round((2 + 0.5 ** 0.5 * 3) / (2 + 0.5 ** 1.5 * 4 + 0.5 ** 0.5 * 4 + 1), 3)) < 1e-9, "half the week's games played: earlier weeks half a week older (%s)" % out[3])
+
 # a copy read the day after the week ended, one game short (as week 11 on 2026-12-14), is read again and corrected
 W["2"]["gp"]["2"] = [3, ""]
 json.dump(W, open(os.path.join(B.AV_DIR, "weeks.json"), "w"))
 out, _, _ = run(D(2026, 10, 21))
 ok(any(c[1] == "2026-10-12" for c in calls), "week 2 read again (stored the day after it ended)")
-ok(not any(c[1] == "2026-10-05" for c in calls), "week 1 not read again (read 8 days after it ended)")
+ok(not any(c[1] == "2026-10-05" for c in calls), "week 1 not read again (read 8+ days after it ended)")
 ok(stored()["2"]["gp"]["2"][0] == 4 and stored()["2"]["f"] == "2026-10-21", "the late game is picked up")
 ok(abs(out[2] - 1.0) < 1e-9, "and his availability is back to 1.0 (%s)" % out[2])
 
@@ -125,11 +134,11 @@ json.dump(W, open(os.path.join(B.AV_DIR, "weeks.json"), "w"))
 answer["on"] = False
 out, _, _ = run(D(2026, 10, 22))
 ok(stored()["2"]["gp"] == W["2"]["gp"], "an empty answer leaves the stored week alone")
-# player 2 played every game: 4 of 4 in the stored weeks 1 (0.25) and 2 (0.5). Week 3 couldn't be read, so it says nothing
+# player 2 played every game: 4 of 4 in the stored weeks 1 (0.5) and 2 (1). Week 3 couldn't be read, so it says nothing
 # about anyone (it read as 0 of AAA's 2 until 2026-12-22)
 ok(abs(out[2] - 1.0) < 1e-9, "a week that couldn't be read isn't a week missed (%s)" % out.get(2))
 # player 1: the stored weeks are still used, 2 of AAA's 4, then 3 of BBB's 3
-ok(abs(out[1] - round((2 + 0.25 * 2 + 0.5 * 3) / (2 + 0.25 * 4 + 0.5 * 3), 3)) < 1e-9, "the stored week is still used (%s)" % out.get(1))
+ok(abs(out[1] - round((2 + 0.5 * 2 + 3) / (2 + 0.5 * 4 + 3), 3)) < 1e-9, "the stored week is still used, and an unread week ages nothing (%s)" % out.get(1))
 answer["on"] = True
 
 # the NHL's player report trails last night's late game (2026-12-22 06:07 UTC, Carolina at Vegas): on Oct 22 AAA's game
@@ -138,8 +147,9 @@ late = {pid: list(g) for pid, g in games.items()}
 games[2] = [x for x in games[2] if x[0] != 16]
 out, _, _ = run(D(2026, 10, 22))
 ok(abs(out[2] - 1.0) < 1e-9, "a game whose stats aren't in yet is nobody's missed game (%s)" % out[2])
-# player 3 did miss AAA's Oct 19 game (day 14), which is in: week 3 counts 0 of 1
-w3 = (2 + 0.25 * 0 + 0.5 * 3) / (2 + 0.25 * 4 + 0.5 * 4 + 1)
+# player 3 did miss AAA's Oct 19 game (day 14), which is in: week 3 counts 0 of 1, and with 1 of AAA's 2 games played the
+# earlier weeks have moved back half a week
+w3 = (2 + 0.5 ** 0.5 * 3) / (2 + 0.5 ** 1.5 * 4 + 0.5 ** 0.5 * 4 + 1)
 ok(abs(out[3] - round(w3, 3)) < 1e-9, "a game that is in still counts against who sat it out (%s)" % out[3])
 games.update(late)
 out, _, _ = run(D(2026, 10, 22))

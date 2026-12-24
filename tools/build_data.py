@@ -1150,7 +1150,11 @@ PROJ_LEVEL_K = 500
 G_LEVEL_K = (500, 1000)
 AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseason availability as k games of evidence
 # Availability = the share of his team's remaining games a player plays. Evidence by fantasy week, the latest week
-# weighted 1, the one before lam, then lam^2 ...; weeks he spent on the injury list (IR/OUT) and missed games are left
+# weighted 1, the one before lam, then lam^2 ... The week in progress moves the earlier ones back only by the share of
+# its team games already played: until 2026-12-24 it counted as a whole week from its first day, so on every Tuesday the
+# evidence of a team that hadn't played yet was halved and its players' values jumped without a game (Victor Eklund's
+# 0.80 -> 0.70 -> 0.74 on Dec 21-23). His next 7 days' games, every morning of Oct 20 - Dec 16: squared error 8% lower
+# on Tuesdays, 2% over all days, no worse on any (docs/BUILD_NOTES.md). Weeks he spent on the injury list (IR/OUT) and missed games are left
 # out (tonight's injuries are handled from the injury list itself); his preseason projected share (GP / 84) counts as
 # k games; for skaters, being in tonight's Daily Faceoff lineup counts as one more game played (out of it: one missed).
 # Fitted 2026-12-12 on this season (cutoffs after weeks 4-8, target = his GP over the next 1 / 2 weeks and the rest of
@@ -1361,15 +1365,15 @@ def availability(players, sched, season_start, weeks, today):
                 elif _inj_dtd(st):
                     dtd[who[key]].add(wk_of[d])
     # team games per fantasy week (games already played)
-    tg = {}
+    tg, plan = {}, {}                                # and the whole week's games on the schedule
     for t, rows in sched.items():
-        c = Counter()
+        tg[t], plan[t] = Counter(), Counter()
         for r in rows:
-            if r[0] < tday:
-                dd = (season_start + dt.timedelta(days=r[0])).isoformat()
-                if dd in wk_of:
-                    c[wk_of[dd]] += 1
-        tg[t] = c
+            dd = (season_start + dt.timedelta(days=r[0])).isoformat()
+            if dd in wk_of:
+                plan[t][wk_of[dd]] += 1
+                if r[0] < tday:
+                    tg[t][wk_of[dd]] += 1
     depth_ok = set()
     if dep:
         for t, d in (dep.get("teams") or {}).items():
@@ -1417,16 +1421,18 @@ def availability(players, sched, season_start, weeks, today):
         dw = set() if goalie else dtd.get(p["id"], set())
         num = den = num2 = den2 = 0.0
         played_any = False
-        for i, w in enumerate(order):
+        age = 0.0                                    # weeks' worth of his team's games since the week looked at
+        for w in reversed(order):
             row = gp[w].get(str(nid))
             g = row[0] if row else 0
             tt = week_team(w, nid, row, team)
             t_games = tg[tt].get(w, 0)
+            wt = P["lam"] ** age
+            age += t_games / plan[tt][w] if plan[tt].get(w) else 0
             if not t_games:
                 continue
             if w in hw and g < t_games:
                 continue
-            wt = P["lam"] ** (len(order) - 1 - i)
             played_any = played_any or g > 0
             if not (w in dw and g < t_games):
                 num2 += wt * min(g, t_games)

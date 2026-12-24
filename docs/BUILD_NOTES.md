@@ -4938,3 +4938,13 @@ December 21 its table ended with week 11 although week 12 was over, and the sim 
 after the week). `bookLate()` in tools/value_history.js now adds such weeks as the site scored them before the night's sim, up to the last but one regular
 week (the final seeds come from Fantrax's table). The pages themselves still say it in words while it lasts (`DP.midWeekNote`) and show the odds with the
 week's result beside them. Checked in check_why.js.
+
+## Availability in the first days of a week (2026-12-24)
+
+`availability()` weighs the weeks by age (each one half of the next for skaters). The week in progress counted as a whole week from its first day, also for
+teams that hadn't played in it, so every Tuesday morning the evidence of some 20% of the skaters moved by 0.05 or more without a game: Victor Eklund's
+value went 16.6 -> 7.7 -> 13.8 on December 14-16, and The Weekly's "Prospect of the week", the Risers and the League Feed told it as news. The week in
+progress now ages the earlier ones by the share of the team's games played in it. Tested on every morning from October 20 to December 16, his games over
+the next 7 days, players on the injury report left out: squared error 8% lower on Tuesdays (0.549 -> 0.504), 4% on Wednesdays, level from Friday to Monday,
+2% over all days; goalies 0.1%. A finished week weighs what it did. The nights on file before this (data/values.js) keep their bumps until the 7- and
+30-day windows have passed them.
