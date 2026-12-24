@@ -3458,15 +3458,22 @@
         return s;
       }
       function draw() {
-        var c = AU.conn; paint(U.qs('#aur-bar', el), c && (c.mode === 'practice' ? AU.v : c.token && !(anew && c === was)) ? barHtml() : ''); drawSignIn(); drawPractice(); drawNew();
+        var c = AU.conn; paint(U.qs('#aur-bar', el), c && (c.mode === 'practice' ? AU.v : c.token && !(anew && c === was)) ? barHtml() : ''); drawSignIn(); drawPractice(); drawNew(); already();
         if (opened && url0 && !hello && !asking && !(c && (c.token || c.was))) check(url0);   // signed out with this page open: it said "Looking for the auction…" until a reload
+      }
+      // the test night's own link, opened again later: the form looked as if nothing had been set up
+      function already() {
+        var b = U.qs('#aur-new', el), c = AU.conn, v = AU.v, me = AU.me(), here = !!(v && c && c.mode === 'server' && c.url === url0 && (me.t || me.c)), nm = here ? v.settings.name : hello && hello.ok && hello.setup ? hello.name : '';
+        if (!hsh.q.test || !nm || !b || U.qs('#aur-already', b)) return;
+        U.qs('details', b).open = false;
+        b.insertAdjacentHTML('afterbegin', '<div class="callout" id="aur-already"><p><b>' + esc(nm) + '</b> is set up already. ' + (here ? '' : 'Sign in below: your own password is in the file you saved. ') + 'Setting it up again would replace it, with new passwords.</p>' + (here ? '<p><a class="btn primary" href="#/auction-' + (me.c ? 'admin">To the Commissioner page' : 'room">Go to the room') + '</a></p>' : '') + '</div>');
       }
       // a server with nothing on it yet: whoever is here is most likely the commissioner, so the form is open
       function notYet() { var d = U.qs('#aur-new > details', el); if (d && hello && hello.ok && !hello.setup) d.open = true; }
       function check(u) {
         u = cleanUrl(u); if (!u) { U.toast('Type the server address'); return; }
         url0 = u; U.store.set('aur_url', u); asking++;
-        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; if (hello.ok) { door = { url: u, at: Date.now(), j: hello }; menuNow(); } drawSignIn(); notYet();
+        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; if (hello.ok) { door = { url: u, at: Date.now(), j: hello }; menuNow(); } drawSignIn(); notYet(); already();
           // ready to type on a computer; on a phone the keyboard would cover the form before anyone has read it
           var t = U.qs('#aur-lt', el), p = U.qs('#aur-lp', el); if (p && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) (t.value ? p : t).focus(); });
       }
