@@ -33,11 +33,11 @@ for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path
   ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5)); }
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-had-')), had = path.join(tmp, back(10)); fs.mkdirSync(had);
 const morning = (cut) => {   // yesterday's files = today's without what cut() takes out
-  const c = JSON.parse(JSON.stringify({ moves: DP.league.moves, players: DP.players.map((p) => ({ id: p.id, n: p.n, inj: p.inj })), events: (DP.depthLog || {}).events || [], ev: (DP.nhlmoves || {}).ev || [] })); cut(c);
+  const c = JSON.parse(JSON.stringify({ moves: DP.league.moves, players: DP.players.map((p) => ({ id: p.id, n: p.n, inj: p.inj, cgp: p.cgp })), events: (DP.depthLog || {}).events || [], ev: (DP.nhlmoves || {}).ev || [] })); cut(c);
   fs.writeFileSync(path.join(had, 'league.js'), 'window.DP=window.DP||{};DP.league=' + JSON.stringify({ moves: c.moves }) + ';DP.players=' + JSON.stringify(c.players));
   fs.writeFileSync(path.join(had, 'depthlog.js'), 'window.DP=window.DP||{};DP.depthLog=' + JSON.stringify({ events: c.events })); fs.writeFileSync(path.join(had, 'nhlmoves.js'), 'window.DP=window.DP||{};DP.nhlmoves=' + JSON.stringify({ ev: c.ev }));
   const r = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools/alerts.js'), '--dry', '--force', 'daily', '--now', noon], { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '', DP_HAD: had }) });
-  ok(r.status === 0 && !/not known/.test(r.stdout), 'the morning message against yesterday\'s files: stopped', (r.stderr + r.stdout).slice(-300)); return r.stdout.split('\n').filter((l) => l && !/^(\[dry\]|Graduation watch|daily done)/.test(l));
+  ok(r.status === 0 && !/not known/.test(r.stdout), 'the morning message against yesterday\'s files: stopped', (r.stderr + r.stdout).slice(-300)); return r.stdout.split('\n').filter((l) => l && !/^(\[dry\]|daily done)/.test(l));
 };
 const same = morning(() => {}); ok(!same.length, 'told yesterday, told again', same.slice(0, 4));
 const mine = (id) => E.byId[id] && E.byId[id].gm && E.rosters[E.byId[id].gm], near = (day) => day >= back(9) && day <= built;
@@ -45,6 +45,10 @@ const inj = DP.players.filter((p) => p.inj && p.r && mine(p.id) && near(p.inj[3]
 if (inj) { const g = morning((c) => { c.players.forEach((p) => { if (p.id === inj.id) p.inj = null; }); }); ok(g.length === 1 && g[0].indexOf('Injury: ' + inj.n) === 0, 'a new injury, whatever its day: told once', g); const h = morning((c) => { c.players.forEach((p) => { if (p.id === inj.id) p.inj[0] = 'Better'; }); }); ok(h.length === 1, 'an injury that changed: told', h); }
 if (mv) { const g = morning((c) => { c.moves = c.moves.filter((x) => !(x.id === mv.id && x.d === mv.d && x.type === mv.type)); }); ok(g.length >= 1 && g.every((l) => l.indexOf(mv.n) >= 0), 'a new roster move: told', g); }
 if (nm) { const g = morning((c) => { c.ev = c.ev.filter((x) => x[1] !== nm[1] || x[0] !== nm[0]); }); ok(g.length >= 1 && g.every((l) => l.indexOf(nm[2]) >= 0), 'a new NHL roster move: told', g); }
+// a prospect close to graduating is told when he has played, not every morning, and not at all in the summer
+const gw = E.P.filter((p) => p.gm && p.ct === 'MNR' && ((g) => g.status !== 'graduated' && g.need > 0 && g.need <= 3)(E.graduation(p)))[0];
+if (gw) { const g = morning((c) => { c.players.forEach((p) => { if (p.id === gw.id) p.cgp--; }); }); ok(g.length === 1 && g[0].indexOf('Graduation watch: ' + gw.n) === 0, 'a game closer to graduating: told once', g); }
+ok(!/Graduation watch/.test(run('daily', (Y + 1) + '-06-15T15:00:00Z').stdout), 'no graduation watch in the summer');
 fs.rmSync(tmp, { recursive: true });
 const src = fs.readFileSync(path.join(ROOT, 'tools/alerts.js'), 'utf8'), to = [...new Set([...src.matchAll(/#\/([a-z-]+)/g)].map((m) => m[1]))]; ok(to.length >= 4 && to.every(isPage) && !isPage('nosuchpage'), 'a link to a page there isn\'t', to.filter((r) => !isPage(r)));
 // ---- really sending, with a stand-in for ntfy, GitHub and Fantrax (nothing leaves this machine): SCENE says what goes wrong
