@@ -258,6 +258,8 @@ the box they reported it in. The reports aren't part of the auction's public his
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
+- When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
+  says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
@@ -711,7 +713,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
 | `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
-| `--verify` | | replay the record file, compare it with the saved state, then stop. Ends with 0: all fine, 1: they don't match, 2: they match, and a team is over its cap space or spots (the commissioner can allow that) |
+| `--verify` | | replay the record file, compare it with the saved state, then stop. Ends with 0: all fine, 1: they don't match, 2: they match, and the sums have a remark, which it prints: mostly a team over its cap space or spots (the commissioner can allow that); a sale with a wrong salary, years or team, or nominations under zero, would be a fault in the room |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop. In the real auction, a test's backup is refused and `latest` passes over it |
 
 ### Files in the data folder

@@ -1162,6 +1162,48 @@ function mkCalls(o) {
   no(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] } }, 1), 'low cap: a cap under B\'s commitments is asked about', /Team B/); must(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] }, force: 1 }, 1), 'low cap: anyway');
 })();
 
+// a hometown player won for less than the minimum bid, and the rest of what was kept for his spot spent since: the sale going (back up and lost, given
+// back, moved to another team) leaves his team short, and it can't bid. The commissioner's question says how much; it is never refused
+(function () {
+  const mkS = (p2, set, o) => {
+    const S = mk(Object.assign({ budget: 500, spots: 3, htd: { 1: 'A' }, settings: Object.assign({ openSecs: 600, extSecs: 60, nomPerTeam: 5 }, set || {}) }, o || {})), cm = (at, a) => go(S, at, null, a, 1); must(cm(T0, { type: 'cm.start' }), 'short: started');
+    must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'short: A opens p1'); A.tick(S, T0 + 11 * M); if (p2) must(go(S, T0 + 12 * M, 'A', { type: 'nominate', pid: 'p2', amt: p2 }), 'short: A on p2 at ' + p2); return S;
+  };
+  const S = mkS(310); eq([A.room(S, 'A').money, A.capFor(S, 'A', 'p3'), A.backShort(S, 'L1')], [100, 100, { t: 'A', name: 'Team A', short: 10, spots: 2, min: 100 }], 'short: p1 cost $0.9M, the $0.1M went to p2: without him A is $0.1M short for its two spots');
+  for (const [what, a] of [['back up', { type: 'cm.unsell', lot: 'L1', how: 'reopen' }], ['given back', { type: 'cm.unsell', lot: 'L1', how: 'pool' }], ['moved to B', { type: 'cm.fixsale', lot: 'L1', team: 'B' }]]) {
+    const X = JSON.parse(JSON.stringify(S)); must(go(X, T0 + 13 * M, null, a, 1), 'short: ' + what + ': not refused'); eq([A.capFor(X, 'A', 'p3'), A.audit(X)], [90, []], 'short: ' + what + ': A can\'t bid the minimum on anybody else');
+    if (what === 'back up') must(go(X, T0 + 13 * M, 'B', { type: 'bid', lot: 'L1', amt: 110 }), 'short: B outbids A'); if (what !== 'moved to B') eq(A.capFor(X, 'A', 'p3'), 90, 'short: ' + what + ', without him: $0.9M at most');
+    must(go(X, T0 + 14 * M, null, { type: 'cm.team', team: 'A', budget: 510 }, 1), 'short: $0.1M more budget'); eq(A.capFor(X, 'A', 'p3'), 100, 'short: ' + what + ': that puts it right');
+    const Y = JSON.parse(JSON.stringify(X)); must(go(Y, T0 + 15 * M, null, { type: 'cm.team', team: 'A', budget: 500, spots: 2 }, 1), 'short: or a spot less'); eq(A.capFor(Y, 'A', 'p3'), 190, 'short: ' + what + ': that does too');
+  }
+  eq([A.backShort(mkS(0), 'L1'), A.backShort(mkS(300), 'L1'), A.backShort(mkS(305), 'L1').short], [null, null, 5], 'short: nothing spent, or nothing that was kept: no word of it; half of it: half');
+  eq([A.backShort(mkS(300, { htdPct: 0 }), 'L1'), A.backShort(mkS(310, { reserve: false }), 'L1'), A.backShort(S, 'L2'), A.backShort(S, 'nobody')], [null, null, null, null], 'short: a player at the full price, no money kept for spots, a player who is up, no such sale: nothing');
+  const D = JSON.parse(JSON.stringify(S)); A.tick(D, T0 + 30 * M); must(go(D, T0 + 31 * M, null, { type: 'cm.end' }, 1), 'short: over'); eq(A.backShort(D, 'L1'), null, 'short: with the auction over nobody bids any more: nothing');
+})();
+
+// the auction's own check of its sums (A.audit): each planted fault is found, and nothing the commissioner is allowed to do is taken for one
+(function () {
+  const S = mk({ htd: { 1: 'A', 4: 'B' }, budget: 3000, settings: { openSecs: 600, extSecs: 60, nomPerTeam: 3 } }), cm = (at, a) => must(go(S, at, null, a, 1), 'audit: ' + a.type), bad = (m, f, re, X) => { X = JSON.parse(JSON.stringify(X || S)); f(X, X.done.filter((d) => !d.ret && !d.void)); const r = A.audit(X); ok(r.length === 1 && re.test(r[0]), 'audit: ' + m + ': ' + JSON.stringify(r)); };
+  cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 300 }), 'audit: p1'); must(go(S, T0, 'B', { type: 'nominate', pid: 'p2', amt: 500 }), 'audit: p2'); A.tick(S, T0 + H);
+  cm(T0 + H, { type: 'cm.assign', pid: 'p3', team: 'C', amt: 50 }); eq([S.done.map((d) => [d.by, d.bid, d.pay, d.term]), A.audit(S)], [[['A', 300, 270, 2], ['B', 500, 500, 3], ['C', 50, 50, 1]], []], 'audit: three sales, one with the discount, one entered under the minimum: right');
+  const said = (X, i, o) => Object.assign(X.log.filter((e) => e.k === 'sold')[i], o);
+  bad('a wrong salary', (X, d) => { d[0].pay = 271; }, /^p1 costs A \$2\.71M/); bad('no discount', (X, d) => { d[0].pay = 300; d[0].htd = 0; }, /^p1 costs A \$3\.0M/); bad('a discount nobody has', (X, d) => { d[1].pay = 450; d[1].htd = 1; }, /^p2 costs B/);
+  bad('a wrong salary in the history too', (X, d) => { d[1].pay = 490; said(X, 1, { pay: 490 }); }, /^p2 costs B \$4\.9M/); bad('a salary that is no number', (X, d) => { d[1].pay = null; }, /^p2 costs B/);
+  bad('wrong years', (X, d) => { d[1].term = 4; }, /^p2 has 4 years/); bad('wrong years in the history too', (X, d) => { d[1].term = 2; said(X, 1, { term: 2 }); }, /^p2 has 2 years/); bad('no years', (X, d) => { d[2].term = 0; }, /^p3 has 0 years/);
+  bad('a team there isn\'t', (X, d) => { d[1].by = 'Z'; }, /^p2 is sold to Z, no team here/); bad('no team at all', (X, d) => { d[1].by = null; }, /^p2 is sold to null, no team here/); bad('another team than the history says', (X, d) => { d[1].by = 'D'; }, /^p2 is sold to D for \$5\.0M, and the history says B, \$5\.0M/);
+  bad('nominations under zero', (X) => { X.tok.D = -1; }, /^D has -1 nominations/); bad('half a nomination', (X) => { X.tok.D = 1.5; }, /^D has 1\.5 nominations/);
+  // corrections, trades and rules changed after a sale: all allowed, and the sales from before stay as they were made
+  cm(T0 + H + 1, { type: 'cm.fixsale', lot: S.done[0].id, amt: 450 }); eq(A.audit(S), [], 'audit: a price corrected by hand'); cm(T0 + H + 2, { type: 'cm.fixsale', lot: S.done.filter((d) => d.pid === 'p1' && !d.ret)[0].id, team: 'D' }); eq(A.audit(S), [], 'audit: moved to a team without the discount');
+  cm(T0 + H + 3, { type: 'cm.fixsale', lot: S.done.filter((d) => d.pid === 'p2')[0].id, amt: 1200 }); cm(T0 + H + 4, { type: 'cm.assign', pid: 'p4', team: 'B', amt: 400 }); eq(A.audit(S), [], 'audit: a sale at $12.0M, and one to the hometown team');
+  cm(T0 + H + 5, { type: 'cm.settings', force: 1, patch: { htdPct: 50, bands: [[100, null, 1]], minSalary: 20 } }); eq(A.audit(S), [], 'audit: another discount and other years from now on: the sales before keep theirs');
+  bad('... and one of those with a wrong salary is still found', (X, d) => { d.filter((x) => x.pid === 'p4')[0].pay = 200; }, /^p4 costs B \$2\.0M/); cm(T0 + H + 6, { type: 'cm.unsell', lot: S.done.filter((d) => d.pid === 'p4')[0].id, how: 'reopen' }); eq(A.audit(S), [], 'audit: put back up'); A.tick(S, T0 + 4 * H);
+  eq([S.done.filter((d) => d.pid === 'p4').map((d) => [d.pay, d.term]), A.audit(S)], [[[200, 1]], []], 'audit: ... and sold again, under the new rules'); bad('... at the old ones', (X, d) => { const x = d.filter((y) => y.pid === 'p4')[0]; x.pay = 360; }, /^p4 costs B/);
+  cm(T0 + 4 * H, { type: 'cm.trade', sides: [{ t: 'B', pids: ['p4'] }, { t: 'C', pids: ['p3'] }] }); eq(A.audit(S), [], 'audit: traded since'); cm(T0 + 5 * H, { type: 'cm.team', team: 'D', tok: 0 }); cm(T0 + 5 * H, { type: 'cm.end' }); eq(A.audit(S), [], 'audit: over');
+  // an old one: its history no longer goes back that far, or was kept with less in it
+  const O = JSON.parse(JSON.stringify(S)); O.log = O.log.slice(-3); eq(A.audit(O), [], 'audit: the sales older than the history kept'); bad('... a salary over the winning bid', (X, d) => { d[0].pay = d[0].bid + 1; }, /costs/, O); bad('... a discount that isn\'t noted', (X, d) => { const x = d.filter((y) => y.pay === y.bid)[0]; x.pay--; }, /costs/, O);
+  const P = JSON.parse(JSON.stringify(S)); P.log.forEach((e) => { delete e.pay; delete e.term; }); delete P.settings.minSalary; delete P.tok; eq(A.audit(P), [], 'audit: one from before the history had the salary');
+})();
+
 // the bid unit changed while a lot is up at a price between two units: the next bid shown is one that's taken
 (function () {
   const S = mk({ settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'unit change: started');
