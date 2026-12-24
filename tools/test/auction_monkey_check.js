@@ -170,7 +170,7 @@ async function auction(browser, seed, ms, found) {
       if (d.w) { let x = await call('/api/watch', '', { key: watchKey }); if (!x.ok) { watchKey = (await call('/api/watch-link', CM, {})).key; x = await call('/api/watch', '', { key: watchKey }); } return { mode: 'server', url: URL0, token: x.token, me: x.me }; }
       const x = d.c ? await call('/api/login', '', { team: '*commish*', password: 'tapping-pass-1' }) : await login(d.t); if (d.c && x.ok) CM = CM || x.token; return { mode: 'server', url: URL0, token: x.token, me: x.me, bot: x.bot, test: x.test, room: x.room || room };
     };
-    const ready = (p) => p.waitForFunction(() => window.DP && DP.E && DP.E.P && DP.AU && document.querySelector('#main .foot'), null, { timeout: 40000 });
+    const ready = (p) => p.waitForFunction(() => window.DP && DP.E && DP.E.P && DP.AU && document.querySelector('#main .foot, #main .adr'), null, { timeout: 40000 });
     const signIn = async (d) => {   // as its own sign-in page leaves it; the practice room by its own button
       d.out = 0; const c = d.prac ? null : await conn(d);
       await d.page.evaluate((x) => { if (x) localStorage.setItem('dp_aur_conn', JSON.stringify(x)); else ['dp_aur_conn', 'dp_aur_practice'].forEach((k) => localStorage.removeItem(k)); }, c);
