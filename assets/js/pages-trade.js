@@ -181,9 +181,13 @@
     // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability
     // test: a deadline sale with nothing said about it)
     var pend = U.htdIf() && DP.pendingUFA ? moves.filter(function (m) { return m.asset.kind === 'player' && DP.pendingUFA(m.asset.p); }) : [];
-    pend.forEach(function (m) {
-      var p = m.asset.p, A = E.auctionPrice(p, 1), you = m.to === DP.state.team;
-      note.li.push('<li>' + ui.icon('home') + ' <span title="' + esc('The team that has him at the trade deadline (' + E.deadlineText() + ') and keeps him until he becomes a free agent pays that much less than its winning bid') + '"><b>His hometown discount goes along</b>: ' + esc(p.n) + '\'s contract ends this season, and ' + (you ? 'you' : esc(U.teamName(m.to))) + ' would pay ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than ' + (you ? 'your' : 'its') + ' winning bid at the ' + DP.yr(1) + ' auction' + (A ? ' (about ' + U.m(A.mid * (E.RULES.htdPct || 0)) + ' a year)' : '') + '.</span></li>');
+    // (one line for each team that gets some: three rentals in one deal said it three times)
+    var htd = E.RULES.htdPct || 0, and = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
+    teams.forEach(function (t) {
+      var P = pend.filter(function (m) { return m.to === t; }).map(function (m) { return m.asset.p; }), n = P.length, you = t === DP.state.team;
+      if (!n) return;
+      var A = P.map(function (p) { return E.auctionPrice(p, 1); });
+      note.li.push('<li>' + ui.icon('home') + ' <span title="' + esc('The team that has him at the trade deadline (' + E.deadlineText() + ') and keeps him until he becomes a free agent pays that much less than its winning bid') + '"><b>' + (n > 1 ? 'Their hometown discounts go along' : 'His hometown discount goes along') + '</b>: ' + (n > 1 ? 'the contracts of ' + and(P.map(function (p) { return esc(p.n); })) + ' end' : esc(P[0].n) + '\'s contract ends') + ' this season, and ' + (you ? 'you' : esc(U.teamName(t))) + ' would pay ' + Math.round(htd * 100) + '% less than ' + (you ? 'your' : 'its') + ' winning bid' + (n > 1 ? 's' : '') + ' at the ' + DP.yr(1) + ' auction' + (A.every(Boolean) ? ' (about ' + and(A.map(function (x) { return U.m(x.mid * htd); })) + ' a year)' : '') + '.</span></li>');
     });
     if (teams.length === 2 && win) note.li.unshift('<li>' + ui.icon('check') + ' <span>' + (fairMkt ? '<b class="good">Fair, and good for both</b>: the kind of deal that gets accepted.' : '<b class="good">Good for both</b>, even though the trade value isn\'t even: the team getting less on paper may still say yes.') + '</span></li>');
     h += '</div>';

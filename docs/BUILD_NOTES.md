@@ -4073,7 +4073,7 @@ A tester played Wags8210, a bubble team (36% playoffs, 5.3% title), a week befor
   first week his expected games reach half of a healthy week (`E.games`, the injury return curves), or the next lock
   if he isn't on the injury report. `E.capWithIR(team)` takes each returning salary off this season's cap space in
   that order and returns the lowest point. The Deadline page and the Trade Machine's impact table show "$X with IR
-  back" under cap space. When a deal is legal today but not once they return, the team context says so, with the
+  back" under cap space. When a deal is legal today but not once they return, "In short" says so, with the
   player and the week ("Legal today, but not once injured players return"). The tester's Matthews deal: $12.9M of
   room after the deal, -$10.4M once its three IR players are back (MacKinnon alone, back by week 17: -$3.34M).
 - **This week's live score in the playoff odds.** The season sim still plays the current week from its pre-week
