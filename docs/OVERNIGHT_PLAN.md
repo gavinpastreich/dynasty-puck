@@ -598,7 +598,7 @@ any source that refuses automated reading.
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
 - **Dec 24, 12:01** (6:01 AM Central) *The data update with the trade in it.* GitHub hadn't started this morning's update an hour and a half after its time, so it was started by hand: the live site has the trade between
-  nebsnave and Bethesda Bullies since 11:55, and staging reads it properly on every page. A stranger followed the commissioner's PDF on a phone and a laptop and got through on it alone; nine wordings are
+  nebsnave and Bethesda Bullies since 11:53, and staging reads it properly on every page. A stranger followed the commissioner's PDF on a phone and a laptop and got through on it alone; nine wordings are
   clearer, and its pictures are today's. Somebody who hadn't written it read last night's auction code: seven faults around restarts and lost signal, none in the money, all fixed. A second dynasty veteran
   read the site for three teams in the middle: the pages agree; the lists of whom to sell and whom to get are better for it. In progress: a plain lean for a team on the edge, a deadline line for a seller,
   random tapping in a running auction, the site by ear alone, and the nine teams' pages nobody had read yet.
