@@ -71,6 +71,7 @@
     var i = 0;
     setTimeout(function slice() {   // the first slice after the page's first draw, not inside it
       if (o.alive && !o.alive()) return;
+      if (DP.simDue && DP.simDue()) return void DP.simFirst(function () { setTimeout(slice, 0); });   // new rosters on the way: their odds in slices too
       for (var t0 = Date.now(); i < jobs.length;) { jobs[i++](); if (Date.now() - t0 > 30) break; }
       if (o.step) o.step(i, jobs.length);
       if (i < jobs.length) return void setTimeout(slice, 0);

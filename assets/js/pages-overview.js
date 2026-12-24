@@ -200,7 +200,7 @@
   // "4 changes" that made it 25 of 23 with 5 on a 3-man bench, the 2 moves to make room never named)
   DP.roomText = function (chk, html) {
     var R = chk && chk.room; if (!R) return '';
-    var E = DP.E, up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
+    var up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
     var after = DP.callUpCap(R.team || DP.state.team, chk);
     // no call-ups: the roster itself is over the limit
     return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
