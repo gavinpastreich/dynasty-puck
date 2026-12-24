@@ -12,6 +12,7 @@
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
+const { keepsStorage } = require('./page_kit');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
 const only = process.argv.slice(2);
@@ -505,8 +506,8 @@ PARTS.notes = async (open) => {
   await go('team/ROO'); await put({ notice: { text, until: day(3), link: 'https://example.org/a' } }); b = await bar(); await shot('notice-hub');
   ok(b.length === 1 && b[0].top && b[0].a.join() === 'https://example.org/a' && await wide() <= 0, 'notes: on your own Team Hub too', b);
   await go('team/SPG'); await put({ notice: { text, until: day(3) } }); ok(await p.evaluate(() => !document.querySelector('[data-notice]')), 'notes: not on another team\'s');
-  await go('home'); await put({ notice: { text, until: day(3) } }); await p.click('[data-noticehide]'); ok(!(await bar()).length, 'notes: Hide takes it away');
-  await p.reload(); await p.waitForSelector('#main .foot'); await put({ notice: { text, until: day(9) } }); ok(!(await bar()).length, 'notes: and it stays away after a reload, with a later last day too');
+  await go('home'); await put({ notice: { text, until: day(3) } }); await p.click('[data-noticehide]'); ok(!(await bar()).length && await p.evaluate(() => DP.U.store.get('noticeOff', null) === DP.meta.notice.text), 'notes: Hide takes it away, and it is saved at once');
+  await p.reload(); await p.waitForSelector('#main .foot'); await put({ notice: { text, until: day(9) } }); ok(!(await bar()).length, 'notes: and it stays away after a reload, with a later last day too', await p.evaluate(() => 'the browser has: ' + JSON.stringify(localStorage)));
   await put({ notice: { text: 'Another one', until: day(3) } }); ok((await bar()).length === 1, 'notes: a new text shows again');
   await p.click('[data-noticehide]'); await p.click('#toast button'); await p.waitForTimeout(200); ok((await bar()).length === 1, 'notes: Undo brings it back');
   await put({ notice: { text: 'Old', until: day(-0.01) } }); ok(!(await bar()).length, 'notes: gone by itself once its last day is over');
@@ -529,6 +530,20 @@ PARTS.notes = async (open) => {
   await p.evaluate(() => { DP.state.team = null; DP.render(); }); ok((await D()).length === 4 + dl, 'notes: without a team too'); await p.evaluate(() => { DP.state.team = 'ROO'; DP.render(); });
   const near = await p.evaluate(() => { const N = DP.needs('ROO'); return { n: N.notes.filter((x) => x.k === 'date').map((x) => x.html), next: N.next }; }); ok(near.n.length === 1 && /<b>Meeting<\/b> is in 2 days \(.*\): Bring your picks\./.test(near.n[0]) && !/undefined/.test(near.next), 'notes: three days before it is in What needs me today', near);
   await go('alerts'); ok(await p.evaluate(() => /and the league's dates/.test(document.querySelector('#main').textContent)), 'notes: and the Alerts page says the feed has them');
+};
+// one of a thing is one: "1 game", never "1 games", with one trade in the log, one prospect a team, one week with one game, one game left
+PARTS.ones = async (open) => {
+  const p = await open(DESK, 'ROO'); await p.goto(URL + 'home'); await p.waitForSelector('#main .foot');
+  const id = await p.evaluate(() => {
+    const E = DP.E, L = DP.league, seen = {}, W = DP.meta.weeks, day = E.dataDay();
+    L.trades = L.trades.slice(0, 1); DP.players.forEach((q) => { if (q.ct === 'MNR' && q.gm) { if (seen[q.gm]) q.gm = null; seen[q.gm] = 1; } });
+    const q = E.rosters.ROO.find((x) => x.nt26 && typeof x.av === 'number' && !x.G && !x.inj), S = DP.nhl.sched, left = S[q.nt26].filter((r) => r[0] >= day); S[q.nt26] = S[q.nt26].filter((r) => r[0] < day).concat(left.slice(0, 1));
+    E.init(); DP._ts = null; return q.id;
+  });
+  const bad = [], said = {}, of = async (h) => { await p.goto(URL + h); await p.waitForSelector('#main .foot'); await p.waitForTimeout(400); const t = await p.evaluate(() => { const m = document.querySelector('#modal-bg.open #modal-body') || document.getElementById('main'); return m.textContent + '\n' + [...m.querySelectorAll('[title],[aria-label],[data-tip]')].map((x) => [x.title, x.getAttribute('aria-label'), (x.dataset.tip || '').replace(/<[^>]+>/g, ' ')].join(' | ')).join('\n'); }); said[h.split('/')[0]] = t; (t.match(/[^\n]{0,40}(?<![\d.,$/–-])\b1 (?:games|trades|prospects|players|weeks|picks|days|teams|categories)\b[^\n]{0,20}/g) || []).forEach((x) => bad.push(h + ': ' + x.trim())); };
+  for (const h of ['schedule', 'trade', 'history', 'prospects?tab=pipes', 'player/' + encodeURIComponent(id)]) await of(h);
+  ok(!bad.length, 'ones: no "1 games" and the like', bad.slice(0, 6));
+  ok(/\b1 trade\)/.test(said.history) && /the one prospect of /.test(said['prospects?tab=pipes']) && /last game/.test(said.player), 'ones: one trade, one prospect, the last game', [said.history.slice(0, 200), (said.player.match(/Availability[^\n]{0,120}/) || [''])[0], (said['prospects?tab=pipes'].match(/[^\n|]{0,30}prospects? of [^\n|]{0,20}/) || ['no label'])[0]]);
 };
 
 PARTS.once = async (open) => {
@@ -613,15 +628,18 @@ PARTS.oneway = async (open) => {
     const ctx = await browser.newContext(o);
     await ctx.addInitScript(([t, s]) => { try { if (!sessionStorage.getItem('qc')) { sessionStorage.setItem('qc', 1); if (t) localStorage.setItem('dp_team', JSON.stringify(t)); localStorage.setItem('dp_tourSeen', 'true'); Object.keys(s).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(s[k]))); } } catch (e) {} }, [team, more || {}]);
     await ctx.route(/^https?:/, (r) => r.abort());   // the build's own data only: no live rosters, no pictures
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); keepsStorage(page, () => { throw new Error('LOST'); });
     page.on('pageerror', (e) => errs.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
     return page;
   };
   for (const k of Object.keys(PARTS)) {
     if (only.length && only.indexOf(k) < 0) continue;
-    const t0 = Date.now();
-    try { await PARTS[k](open); } catch (e) { ok(false, k + ': stopped', e.message); }
+    const t0 = Date.now(), was = [fails, n];
+    try { await PARTS[k](open); } catch (e) {
+      if (e.message !== 'LOST') ok(false, k + ': stopped', e.message);
+      else { [fails, n] = was; process.env.DP_AGAIN = '1'; for (const c of browser.contexts()) await c.close(); try { await PARTS[k](open); } catch (e2) { ok(false, k + ': stopped', e2.message); } delete process.env.DP_AGAIN; }
+    }
     for (const c of browser.contexts()) await c.close();
     console.log('     ' + k + ' took ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
