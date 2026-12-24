@@ -28,7 +28,8 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
       await K.go(P, h); n++;
       if (h === 'auction-board' && w === 1920) { await P.click('#aur-fs'); await P.waitForFunction(() => document.fullscreenElement, null, { timeout: 5000 }); await P.waitForTimeout(400); }
       (await P.evaluate(() => {
-        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0, txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0 && (!e.checkVisibility || e.checkVisibility()), txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        // (what is inside a closed <details> has a size in Firefox, and no words)
         const words = (e, f) => { const W = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/[\p{L}\p{N}.'’-]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); f(m[0], r.getClientRects(), t.parentElement); } };
         document.querySelectorAll('#main table.t').forEach((T) => {
           if (!seen(T)) return;
