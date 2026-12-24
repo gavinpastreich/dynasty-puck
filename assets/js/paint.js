@@ -27,7 +27,7 @@
 
   // v, made lighter (dark theme) or darker (light theme) until it has `need` to 1 on every ground
   function push(v, G, t, need) { var x = lab(v), n = 0; while (!G.every(function (g) { return contrast(v, g) >= need; }) && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; v = unlab(x); } return v; }
-  var SURF = ['bg', 'card', 'card2', 'line', 'line2'], TEXT = ['ink', 'ink2', 'muted', 'faint'], MEAN = ['good', 'bad', 'warn', 'link', 'accent2', 'ct-bid', 'ct-mnr', 'ct-elc', 'ct-rfa'], NEED = 4.85;
+  var SURF = ['bg', 'card', 'card2', 'line', 'line2'], TEXT = ['ink', 'ink2', 'muted', 'faint'], MEAN = ['good', 'bad', 'warn', 'link', 'accent2', 'ct-bid', 'ct-mnr', 'ct-elc', 'ct-rfa'], NEED = 4.6;
   // the two themes as they stand in the style sheet (the Settings page needs no file): surfaces and texts
   var BASE = {
     d: { bg: '#0d1117', card: '#161b22', card2: '#1c2330', line: '#30363d', line2: '#21262d', ink: '#e6edf3', ink2: '#b1bac4', muted: '#8b949e', faint: '#868f9b', accent: '#f0883e', good: '#3fb950', bad: '#ff6b63', warn: '#d29922', link: '#58a6ff', accent2: '#a371f7', 'ct-bid': '#79c0ff', 'ct-mnr': '#d2a8ff', 'ct-elc': '#56d364', 'ct-rfa': '#e3b341' },
@@ -35,17 +35,30 @@
   };
   // how strongly each surface takes the color (the dark theme's carry a tint of .012 to .02 by themselves, the light ones .002 to .01)
   var TINT = { d: { bg: 0.014, card: 0.015, card2: 0.02, line: 0.018, line2: 0.016 }, l: { bg: 0.0055, card: 0, card2: 0.007, line: 0.012, line2: 0.008 } };
+  var mix = function (a, b, p) { var x = rgb(a), y = rgb(b); return hex(x.map(function (v, i) { return v * p + y[i] * (1 - p); })); };
+  // where words stand: the page, a card, a box in a card, and the last two in your team's rows (9% of the accent, --mine; 5% where o.soft, see CLEAR in tools/schemes.js)
+  function grounds(o) { return [o.bg, o.card, o.card2].concat(o.accent ? [mix(o.accent, o.card, o.soft ? 0.05 : 0.09), mix(o.accent, o.card2, o.soft ? 0.05 : 0.09)] : []); }
+  // a surface no lighter than the site's own of that name (no darker in the light theme): what can be read there can be read here
+  function calm(v, h, t) { var x = lab(h), b = lum(BASE[t][v]), n = 0; while ((t === 'd' ? lum(h) > b : lum(h) < b) && n++ < 60) { x[0] += t === 'd' ? -0.003 : 0.003; h = unlab(x); } return h; }
+  // the colors with a meaning: on all of these, and as a badge, on a tint of themselves
+  function mean(o, t, from) {
+    MEAN.forEach(function (v) {
+      var h = from[v], G = grounds(o), n = 0, x = lab(h), low = function () { return G.concat(G.slice(1).map(function (g) { return mix(h, g, o.soft ? 0.1 : 0.15); })).some(function (g, i) { return contrast(h, g) < (i < G.length ? NEED : 4.5); }); };
+      while (low() && n++ < 200) { x[0] += t === 'd' ? 0.005 : -0.005; h = unlab(x); } o[v] = h;
+    });
+    return o;
+  }
   // the words on some surfaces: in their gray, and moved until they can be read
   function words(o, t, a, c, own) {
-    TEXT.forEach(function (v) { var L = lab(BASE[t][v])[0], C = (v === 'ink' ? 0.006 : 0.01) * c; o[v] = push((own || {})[v] || unlab([L, C * Math.cos(a), C * Math.sin(a)]), [o.bg, o.card, o.card2], t, NEED); });
+    TEXT.forEach(function (v) { var L = lab(BASE[t][v])[0], C = (v === 'ink' ? 0.006 : 0.01) * c; o[v] = push((own || {})[v] || unlab([L, C * Math.cos(a), C * Math.sin(a)]), grounds(o), t, NEED); });
     return o;
   }
   // a scheme: hue in degrees and how much of it, theme 'd' or 'l', its accent, and what differs from the rule
-  function scheme(t, hue, c, accent, own) {
-    var o = {}, a = hue * Math.PI / 180, X = own || {};
-    SURF.forEach(function (v) { var L = lab(BASE[t][v])[0], C = TINT[t][v] * c; o[v] = X[v] || (t === 'l' && v === 'card' ? '#ffffff' : unlab([L, C * Math.cos(a), C * Math.sin(a)])); });
-    words(o, t, a, c, X); finish(o, t, accent); return o;
+  function scheme(t, hue, c, accent, own, soft) {
+    var o = soft ? { soft: 1 } : {}, a = hue * Math.PI / 180, X = own || {};
+    SURF.forEach(function (v) { var L = lab(BASE[t][v])[0], C = TINT[t][v] * c; o[v] = X[v] || (t === 'l' && v === 'card' ? '#ffffff' : unlab([L, C * Math.cos(a), C * Math.sin(a)])); if (!X[v] && /^(bg|card2?)$/.test(v)) o[v] = calm(v, o[v], t); });
+    finish(o, t, accent); return words(o, t, a, c, X);
   }
   function finish(o, t, accent) { o.accent = push(accent, [o.bg, o.card, o.card2], t, NEED); o['on-accent'] = contrast('#ffffff', o.accent) >= contrast('#0d1117', o.accent) ? '#ffffff' : t === 'd' && contrast(o.bg, o.accent) >= NEED ? o.bg : '#0d1117'; o.seq0 = o.card2; o.grid = o.line2; o.axis = o.line; return o; }
-  return { rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, push: push, scheme: scheme, words: words, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
+  return { rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
 });

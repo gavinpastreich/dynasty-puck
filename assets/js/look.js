@@ -24,15 +24,15 @@
     var x = polar(color), d = th === 'd', C = Math.min(x[1], d ? 0.075 : 0.045), a = x[2], L = d ? Math.min(x[0], 0.29) : Math.max(x[0], 0.925), o = {};
     o.bg = of(L, C, a); o.card = d ? of(L + 0.045, C * 1.05, a) : of(Math.min(1, L + (1 - L) * 0.8), C * 0.2, a); o.card2 = d ? of(L + 0.085, C * 1.1, a) : of(Math.min(0.975, L + (1 - L) * 0.25), C * 0.8, a);
     o.line = d ? of(L + 0.16, C * 1.1, a) : of(L - 0.1, C * 1.4, a); o.line2 = d ? of(L + 0.105, C, a) : of(L - 0.045, C * 1.2, a);
-    P.words(o, th, a, Math.min(4, C / 0.012)); return rest(o, S, th);
+    return P.words(rest(o, S, th), th, a, Math.min(4, C / 0.012));
   }
-  function rest(o, S, th) { MEAN.forEach(function (v) { o[v] = P.push(S[v], [o.bg, o.card, o.card2], th, 4.6); }); return P.finish(o, th, S.accent); }
+  function rest(o, S, th) { P.finish(o, th, S.accent); return P.mean(o, th, S); }
   // The menu (and the bar at the top, and a phone's at the bottom) in a color of its own, light words on a dark one and the other way
   // round. One in the middle, on which neither can be read, is made darker or lighter
   function menu(color, S) {
     var x = polar(color), th = x[0] < 0.64 ? 'd' : 'l', d = th === 'd', to = d ? '#ffffff' : '#0d1117', L = x[0], C = x[1], a = x[2], o = {}; while (P.contrast(of(L, C, a), to) < 8.2 && L > 0 && L < 1) L += d ? -0.01 : 0.01;
     o.bg = of(L, C, a); o.card = of(L + (d ? 0.05 : -0.035), C, a); o.card2 = of(L + (d ? 0.09 : -0.065), C, a); o.line = of(L + (d ? 0.17 : -0.16), C, a); o.line2 = of(L + (d ? 0.11 : -0.1), C, a);
-    P.words(o, th, a, Math.min(5, C / 0.012)); var M = {}; MEAN.forEach(function (v) { M[v] = S[v]; }); M.accent = P.far(S.accent, o.bg) < 22 ? o.ink : S.accent; return rest(o, M, th);
+    P.words(o, th, a, Math.min(5, C / 0.012)); var M = {}; MEAN.forEach(function (v) { M[v] = S[v]; }); M.accent = P.far(S.accent, o.bg) < 22 ? o.ink : S.accent; return P.words(rest(o, M, th), th, a, Math.min(5, C / 0.012));
   }
   // what is on now: { page, menu, accent } as they are chosen, and what the page shows for them ({ d, l }: the variables of each theme, or null)
   DP.paint = function (L) {

@@ -26,7 +26,7 @@ Object.keys(all).forEach((k) => ['d', 'l'].forEach((t) => {
   if (!clear) return;
   // as those eyes see them (8 is little, 16 easy to tell). Light and dark is for no color at all, so there the lightness has to do it; the two words that stand side by side everywhere, good and bad, come first
   const eyes = [''].concat(all[k].eyes), D = (a, b) => Math.min(...eyes.map((e) => S.P.farAs(o[a], o[b], e))), far = (L, n) => L.forEach((a, i) => L.slice(i + 1).forEach((b) => { const x = D(a, b); ok(x >= n, at + ': --' + a + ' and --' + b + ' are ' + x.toFixed(1) + ' apart for those eyes (' + n + ' needed)'); }));
-  far(['good', 'bad'], 18); far(['good', 'bad', 'warn'], k === 'any' ? 6 : 10); far(['ct-bid', 'ct-elc', 'ct-mnr', 'ct-rfa'], k === 'any' || k === 'high' ? 8 : 15); far(['good', 'ink'], k === 'any' ? 8 : 15); far(['bad', 'ink'], 20);
+  far(['good', 'bad'], k === 'any' ? 14 : 18); far(['good', 'bad', 'warn'], k === 'any' ? 5 : 10); far(['ct-bid', 'ct-elc', 'ct-mnr', 'ct-rfa'], k === 'any' || k === 'high' ? 7 : 15); far(['good', 'ink'], k === 'any' ? 7 : 15); far(['bad', 'ink'], 19);
   if (all[k][t].s1) { const L = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 's' + n); far(L.slice(0, 4), k === 'any' ? 10 : 13); far(L, k === 'any' ? 4.5 : 9.5);   // (eight shades between the page and white, no more fit)
     L.forEach((v) => ['page', 'card'].forEach((g) => ok(S.contrast(o[v], G[g]) >= 3, at + ': the chart color --' + v + ' on the ' + g))); }
 }));

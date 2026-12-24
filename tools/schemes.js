@@ -31,13 +31,13 @@ const SCHEMES = [
 const CLEAR = [
   ['rg', 'Red-green', { eyes: ['protan', 'deutan'],
     d: { good: '#5a9fff', bad: '#f07b28', warn: '#fce67c', link: '#c2caff', accent2: '#b9a5ff', 'ct-bid': '#a9dcff', 'ct-elc': '#ffdb5a', 'ct-mnr': '#8f93f5', 'ct-rfa': '#e2801f', s1: '#3f80e6', s2: '#c06a12', s3: '#8df0ea', s4: '#f3d02a', s5: '#95698f', s6: '#8fb84a', s7: '#c299ff', s8: '#eaaca5' },
-    l: { good: '#1261db', bad: '#9a5012', warn: '#443c00', link: '#22206e', accent2: '#5a48b0', 'ct-bid': '#2f66c2', 'ct-elc': '#3a2c00', 'ct-mnr': '#2b1f80', 'ct-rfa': '#a15200', s1: '#3a86f3', s2: '#592300', s3: '#66938f', s4: '#756416', s5: '#521c4e', s6: '#778e00', s7: '#350d8b', s8: '#694545' } }],
+    l: { good: '#1261db', bad: '#9a5012', warn: '#443c00', link: '#22206e', accent2: '#5a48b0', 'ct-bid': '#2f66c2', 'ct-elc': '#3a2c00', 'ct-mnr': '#251a78', 'ct-rfa': '#a15200', s1: '#3a86f3', s2: '#592300', s3: '#66938f', s4: '#756416', s5: '#521c4e', s6: '#778e00', s7: '#350d8b', s8: '#694545' } }],
   ['by', 'Blue-yellow', { eyes: ['tritan'],
     d: { good: '#2fe6cf', bad: '#ff6a52', warn: '#e0bd30', link: '#8ea6ff', accent2: '#c39bff', 'ct-bid': '#5fe9f2', 'ct-elc': '#7db13a', 'ct-mnr': '#ffb7ff', 'ct-rfa': '#fa695c', s1: '#3f76d2', s2: '#d5502c', s3: '#3deee2', s4: '#ffcd1a', s5: '#9a6b8b', s6: '#34c97a', s7: '#ba88ff', s8: '#fd8298' },
     l: { good: '#00705a', bad: '#c40a0a', warn: '#5c3802', link: '#2e2f9a', accent2: '#7a2fb0', 'ct-bid': '#006e92', 'ct-elc': '#23400a', 'ct-mnr': '#6d0e62', 'ct-rfa': '#bc2e27', s1: '#1d83e2', s2: '#dd5f20', s3: '#0a3a28', s4: '#6e5120', s5: '#5c1238', s6: '#077826', s7: '#a463d6', s8: '#af244c' } }],
   ['any', 'Light and dark', { eyes: ['none', 'protan', 'deutan', 'tritan'],
-    d: { good: '#8fd3ff', bad: '#e8691f', warn: '#d9b440', link: '#dfe6ff', accent2: '#c9b6ff', 'ct-bid': '#cbebff', 'ct-elc': '#b9ae8a', 'ct-mnr': '#d5c0ff', 'ct-rfa': '#e2724a', s1: '#8cc3fc', s2: '#a3591c', s3: '#eee6d0', s4: '#9f82d2', s5: '#a4dfe2', s6: '#b5695d', s7: '#c697c1', s8: '#f0fbec' },
-    l: { good: '#12356e', bad: '#a5571a', warn: '#5b4c2e', link: '#1b1b4a', accent2: '#513899', 'ct-bid': '#00084d', 'ct-elc': '#392c0c', 'ct-mnr': '#513899', 'ct-rfa': '#965a2b', s1: '#003160', s2: '#ae6329', s3: '#171103', s4: '#5f418b', s5: '#00282c', s6: '#974e43', s7: '#5e355a', s8: '#6e9a65' } }],
+    d: { good: '#9adbff', bad: '#f27636', warn: '#e2ba52', link: '#dfe7ff', accent2: '#c9b6ff', 'ct-bid': '#e3f3fd', 'ct-elc': '#ccbe8a', 'ct-mnr': '#decefd', 'ct-rfa': '#e67d58', s1: '#8cc3fc', s2: '#a3591c', s3: '#eee6d0', s4: '#9f82d2', s5: '#a4dfe2', s6: '#b5695d', s7: '#c697c1', s8: '#f0fbec' },
+    l: { good: '#0a346e', bad: '#9a4312', warn: '#584100', link: '#15133e', accent2: '#513899', 'ct-bid': '#000835', 'ct-elc': '#2f2706', 'ct-mnr': '#522288', 'ct-rfa': '#974426', s1: '#003160', s2: '#ae6329', s3: '#171103', s4: '#5f418b', s5: '#00282c', s6: '#974e43', s7: '#5e355a', s8: '#6e9a65' } }],
   ['high', 'High contrast', { need: 7,
     d: { good: '#5fe07a', bad: '#ff9a94', warn: '#ffcf5c', link: '#9ecbff', accent2: '#d3b8ff', 'ct-bid': '#a8d6ff', 'ct-elc': '#7ee58c', 'ct-mnr': '#e0c4ff', 'ct-rfa': '#f5cb62' },
     l: { good: '#0a4d20', bad: '#8c0f19', warn: '#5c3900', link: '#00419a', accent2: '#5a2fb0', 'ct-bid': '#003d86', 'ct-elc': '#0c4a1e', 'ct-mnr': '#4d2496', 'ct-rfa': '#5c3900' } }]
@@ -52,9 +52,10 @@ function make(css) {
   CLEAR.forEach(([k, name, X]) => {
     out[k] = { name, eyes: X.eyes || [], need: X.need || 4.5, clear: 1 };
     ['d', 'l'].forEach((t) => {
-      const hi = X.need, o = hi ? P.scheme(t, 0, 0, t === 'd' ? '#ffffff' : '#000000', Object.assign({}, BW[t], t === 'd' ? { ink2: '#e4e4e7', muted: '#c9c9cf', faint: '#bdbdc4', line: '#77777f', line2: '#4c4c52' } : { ink: '#000000', ink2: '#1f1f22', muted: '#3a3a3f', faint: '#45454b', line: '#6c6c73', line2: '#a3a3aa' })) : P.scheme(t, 265, t === 'd' ? 0.25 : 0.3, t === 'd' ? '#f4f4f5' : '#18181b');
+      const hi = X.need, o = hi ? P.scheme(t, 0, 0, t === 'd' ? '#ffffff' : '#000000', Object.assign({}, BW[t], t === 'd' ? { ink2: '#e4e4e7', muted: '#c9c9cf', faint: '#bdbdc4', line: '#77777f', line2: '#4c4c52' } : { ink: '#000000', ink2: '#1f1f22', muted: '#3a3a3f', faint: '#45454b', line: '#6c6c73', line2: '#a3a3aa' })) : P.scheme(t, 265, t === 'd' ? 0.25 : 0.3, t === 'd' ? '#f4f4f5' : '#18181b', {}, true);
       const c = X[t], a = (h, v) => 'rgba(' + P.rgb(h).map((x) => Math.round(x * 255)).join(',') + ',' + v + ')';
-      Object.assign(o, c, { 'good-bg': a(c.good, t === 'd' ? 0.15 : 0.12), 'bad-bg': a(c.bad, t === 'd' ? 0.15 : 0.12), 'warn-bg': a(c.warn, t === 'd' ? 0.15 : 0.14) }); out[k][t] = o;
+      const M = P.mean(Object.assign({}, o), t, Object.assign({}, base[t], c)); if (!hi) P.MEAN.forEach((v) => { if (c[v]) c[v] = M[v]; });   // (high has 7 to 1 anyway)
+      Object.assign(o, c, { 'good-bg': a(c.good, 0.1), 'bad-bg': a(c.bad, 0.1), 'warn-bg': a(c.warn, 0.1), mine: 'color-mix(in srgb, var(--accent) 5%, transparent)' }); delete o.soft; out[k][t] = o;
     });
   });
   return { base, out };
