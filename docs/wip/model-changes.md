@@ -6,7 +6,7 @@ Ranges in brackets are 90% ranges: if one crosses "no difference", the result co
 
 | Question | Answer | Changed? |
 |---|---|---|
-| Were the odds right? | Yes for weekly matchups and categories. Playoff odds look a bit too sure | No |
+| Were the odds right? | Yes for weekly matchups and categories. Playoff odds were too sure (section 11) | **Yes** |
 | Do this season's stats beat the preseason numbers at the right speed? | Yes, but players should be compared with players who get the same ice time | **Yes** |
 | Injury returns, goalie starts, save % | Injury estimates were right on new lists; goalie settings were already the best | Injury numbers refreshed |
 | Does shot quality help project goals? | Can't be tested yet: we only have 11 days of it | We now save it weekly |
@@ -34,7 +34,7 @@ December's fixes, were too sure of themselves; today's model, run on what was kn
 - During the week (497 checks): favorites were given 80% on average and won 79%.
 - Projected team totals: a fixed correction by category would not have helped. Assists, defense points and special-teams
   points ran 4-9% over the projection in weeks 1-10 and 4-10% under it in weeks 11-12.
-- **Playoff odds: tested, not changed** (tested again on many more cases in section 8, where they hold up). The season simulation seems too sure of how good each team is. Letting teams differ
+- **Playoff odds: tested, not changed** (tested again in section 11, and changed there). The season simulation seems too sure of how good each team is. Letting teams differ
   more from their projection (the setting "Projection uncertainty" from 3.5% to 6%) lowered the error of the playoff odds
   from 0.118 to 0.112, but it helped only 5 of 14 teams and the range is -0.015 to +0.001. With one season and one playoff
   race that isn't enough. Worth checking again when the regular season ends. Until then, read a 95% in December as "very
@@ -236,7 +236,7 @@ three or four points in each, 6,160 in all.
 | 5% | 8%, 52%, 69%, 91% | 0.318 | 81% |
 | 7% | 6%, 51%, 71%, 94% | 0.326 | 87% |
 
-This replaces the "a bit too sure" of section 1, which rested on our 14 teams alone. Somewhere from 3.5% to 5% is right. The practice
+**Replaced by section 11:** these practice teams kept the same players all season, which ours don't. From this table alone, somewhere from 3.5% to 5% is right. The practice
 leagues use a simpler copy of the model (no trades, no opponent effects), and leagues of one season share the same players, so three
 seasons are closer to three tests than to 120.
 
