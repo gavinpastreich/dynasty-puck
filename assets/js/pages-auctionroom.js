@@ -2503,10 +2503,11 @@
     title: 'Auction rules',
     render: function (el) {
       ensureStarted();
-      el.innerHTML = pageHead('📖 How the auction works', 'The rules below come from this auction\'s settings, so they\'re always the ones in force.') + '<div id="aur-rl"></div>';
+      el.innerHTML = pageHead('📖 How the auction works', '<span id="aur-rl0"></span>') + '<div id="aur-rl"></div>';
       var plan = null;   // (signed out: the league's own defaults, below the door)
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
+        paint(U.qs('#aur-rl0', el), AU.v ? 'The rules below come from this auction\'s settings, so they\'re always the ones in force.' : 'Bidding, budgets, nominations and contracts, in plain words.');
         var set = AU.v ? AU.v.settings : (plan = plan || hqSetup({ noPool: 1 }).settings), S = AU.state(), sl = set.sleep;
         var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + '</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
           '<li>A nomination opens a player at the nominator\'s opening bid (at least <b>' + fm(set.minBid) + '</b>). The nominator leads.</li>' +
