@@ -29,6 +29,7 @@ const CASES = [
   ['tape', 'rivals', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=3.5', 'playoffs?n=500&po=6&noise=3.5', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif[open] .scn', 'no pick'], ['scenarios?f=14!ROO!SPG!1~14!CGN!BUZ!-1', 'race?f=14!ROO!SPG!1~14!CGN!BUZ!-1', '#rc-whatif[open] .scn', 'no pick'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
+  ['draft?tab=c27', 'draft', '#c27', ''], ['draft?tab=b2027', 'draft', '#c27', ''], ['draft?tab=nhl26', 'draft?tab=league&d=nhl', '#pd-w', 'NHL draft'], ['draft?tab=b2028', 'draft?tab=later&y=2028', '#lc-y', '2028'], ['draft?tab=b2029', 'draft?tab=later&y=2029', '#lc-y', '2029'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
 ];
 module.exports = { CASES };
