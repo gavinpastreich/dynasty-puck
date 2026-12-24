@@ -283,6 +283,8 @@
     // to print the Fantrax code ("btsay45", "M.M"), which the fourth HQ usability test couldn't place
     return '<span class="teamtag" title="' + esc(n) + '">' + U.teamBadge(code, 'sm') + '<span class="sr-only">' + esc(n) + '</span></span>';
   };
+  // the letters alone, where there is no room for the name (a narrow table's heading): a screen reader says the name
+  U.teamShort = function (code) { return '<span aria-hidden="true">' + esc(U.teamAbbr(code)) + '</span><span class="sr-only">' + esc(U.teamName(code)) + '</span>'; };
   // badge + full team name (lists, standings, headers); opts.code adds the short code after the name, opts.link links to the Team Hub, opts.b = bold
   U.teamChip = function (code, opts) {
     opts = opts || {};
