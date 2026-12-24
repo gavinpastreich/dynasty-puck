@@ -257,7 +257,8 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid (he's up again for as long as a new high bid leaves, or a new player's time if that is set to 0; the bids
   from before the sale can't be undone any more). With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
-  when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
+  when it closes again). A sale that gave none because the team had more players up than a new, lower number per team counts as one of
+  its players up again too: a nomination the team has free goes, and comes back when he's sold. If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
   says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
@@ -412,6 +413,8 @@ What the room does where the rules above don't say. The league can want any of t
   - Set less than 20 minutes ahead, there's no reminder: it was only just said. After a pause over the reminder, it comes at the resume.
   - An auction that opens after the time set for it opens as usual, and the time is off (the history says so).
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
+- **Two clocks that run out in the same second** (both started again at one moment): one player is sold after the other, in an order the room keeps
+  to, whatever their prices.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up. The maxes answer in the morning: first on the players the commissioner bid on

@@ -844,9 +844,17 @@ function mkCalls(o) {
   const d = S.done.find((x) => x.pid === 'p1'); eq([d.tok, d.owe], ['', 'A'], 'fewer nominations: ...and the sale says so');
   A.tick(S, T0 + 604e3); eq([S.lots.length, S.tok.A, S.tok.B, S.owe], [0, 1, 1, {}], 'fewer nominations: everybody ends with 1');
   must(go(S, T0 + 605e3, null, { type: 'cm.unsell', lot: d.id, how: 'reopen' }, 1), 'fewer nominations: that sale reopened');
-  eq([S.tok.A, S.owe], [1, { A: 1 }], 'fewer nominations: reopening the sale brings the debt back');
+  eq([S.tok.A, S.owe], [0, {}], 'fewer nominations: he counts as A\'s one player up again, so it has none free (it had one free besides)');
+  const Z = JSON.parse(JSON.stringify(S)); must(go(Z, T0 + 606e3, null, { type: 'cm.void', lot: d.id }, 1), 'fewer nominations: taken down'); eq([Z.tok.A, Z.owe], [1, {}], 'fewer nominations: ... and A has its one again');
   must(go(S, T0 + 606e3, null, { type: 'cm.settings', patch: { nomPerTeam: 3 } }, 1), 'fewer nominations: 1 -> 3'); eq([S.tok.A, S.tok.B, S.owe], [2, 3, {}], 'fewer nominations: more again, less what is owed');
   eq(A.audit(S), [], 'fewer nominations: the sums are right');
+  // two of A's sold in the same second, one settling what it owed: whichever is reopened, A has none free; with its one spent since, it owes it again or gets none back
+  for (const k of [0, 1]) for (const spent of [0, 1]) {
+    const Y = mk({ settings: { openSecs: 600, extSecs: 60, nomPerTeam: 2, tokenTo: 'nominator' } }), w = 'fewer nominations, same second (' + k + ', ' + spent + '): ', cm = (at, a) => go(Y, at, null, a, 1), used = () => Y.lots.filter((l) => l.nomBy === 'A').length + Y.tok.A;
+    must(cm(T0, { type: 'cm.start' }), w + 'start'); ['p1', 'p2'].forEach((p) => must(go(Y, T0 + 1e3, 'A', { type: 'nominate', pid: p, amt: 100 }), w + p)); must(cm(T0 + 2e3, { type: 'cm.settings', patch: { nomPerTeam: 1 } }), w + '2 -> 1');
+    A.tick(Y, T0 + 700e3); eq([Y.lots.length, Y.tok.A, Y.owe, Y.done.map((x) => x.owe || x.tok), Y.done[0].soldAt], [0, 1, {}, ['A', 'A'], Y.done[1].soldAt], w + 'both sold, one free'); if (spent) must(go(Y, T0 + 701e3, 'A', { type: 'nominate', pid: 'p3', amt: 100 }), w + 'A puts up another');
+    must(cm(T0 + 702e3, { type: 'cm.unsell', lot: Y.done[k].id, how: 'reopen' }), w + 'reopened'); eq([Y.tok.A, used(), (Y.owe || {}).A || 0], [0, 1 + spent, spent && !k ? 1 : 0], w + 'none free'); A.tick(Y, T0 + 2000e3); eq([Y.lots.length, Y.tok.A, (Y.owe || {}).A || 0], [0, 1, 0], w + 'all sold: one again');
+  }
 })();
 
 // ------------------------------------------------------------------ settings that work but don't go together

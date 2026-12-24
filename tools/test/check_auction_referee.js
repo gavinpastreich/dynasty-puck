@@ -23,7 +23,7 @@ node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--fr
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
-[1820009, 1820060, 1890050, 840030].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
+[1820009, 1820060, 1890050, 840030, 1300002].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
 // ... and every third one from its middle on, as after a backup is put back: the room's file at that moment is all the referee gets of the first half
 fs.readdirSync(T).sort().forEach((f, i) => {
   if (i % 3) return; const L = lines(path.join(T, f)), S = L[0].base, recs = L.slice(1, -1).map((x) => x.r), half = Math.floor(recs.length / 2);

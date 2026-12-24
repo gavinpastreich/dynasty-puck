@@ -5452,3 +5452,8 @@ The three in build_data.py were each built once on December 24 with the line cha
   when it is there). Found by raising `E.version` before each of the 88 routes, now and in a playoff round, and noting every `E.simSeason` without `then`. All three are in `quick_check.js once`.
 - **`DP.callUpCap(team, chk)`** is the cap space with the call-ups in and the Roster-room moves made. Every "clear $X of cap first" uses it (What needs me today, Team Hub, the Dashboard's to-do list): `chk.irCap.space` alone leaves out the injured
   starter who goes to the IR slot that opens.
+
+**A sale reopened that had settled an owed nomination** (2026-12-24, random auction 1300002): the number per team went from 4 to 1 while team C had two players up, so C owed one. Both were sold: the first gave none back, the second did. With the
+first one reopened, C had a nomination free next to the player who was up again, one more than the number per team. Now the free one goes, and comes back when he's sold; only a team with none free owes it again (`cm.unsell` in auction-core.js, the
+referee the same). The two books had picked a different one of the two to settle it, as both clocks ended in the same second: the documents didn't say, the referee follows the room now, and "The fine print" in docs/AUCTION_ROOM.md has a line.
+Tests: `check_auction_core.js` ("fewer nominations, same second"), a rule after every reopening in `check_auction_random.js`, the auction itself in `check_auction_referee.js`.

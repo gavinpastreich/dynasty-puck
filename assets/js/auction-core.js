@@ -1537,7 +1537,8 @@
           // (a sale the commissioner entered gave none; one saved before sales noted it: whoever the rule says)
           var tt = d.tok != null ? d.tok : d.cm || d.noTok || set.nomMode !== 'tokens' ? '' : set.tokenTo === 'winner' ? d.by : d.nomBy;
           // (already spent on someone else: this lot then gives none when it closes, or the team would come out one ahead)
-          if (d.owe && teamOf(S, d.owe)) (S.owe = S.owe || {})[d.owe] = (S.owe[d.owe] || 0) + 1;
+          // (it settled a nomination the team owed, fewer per team since: he counts as one of its players up again, so one it has free goes, or it owes it again)
+          if (d.owe && teamOf(S, d.owe)) { if (S.tok[d.owe] > 0) S.tok[d.owe]--; else (S.owe = S.owe || {})[d.owe] = (S.owe[d.owe] || 0) + 1; }
           if (teamOf(S, tt)) { if (S.tok[tt] > 0) S.tok[tt]--; else if (set.nomMode === 'tokens') R.noTok = 1; }
           logE(S, at, { k: 'reopen', cm: 1, l: R.id, p: R.pid, t: R.by, a: R.bid });
         } else {

@@ -469,7 +469,7 @@ class Referee:
         for _ in range(10000):
             if self.paused:                 # (a round of turns went by with nobody put up: no queue acts either until the auction is resumed)
                 return
-            due = sorted((l for l in self.lots if l.ends <= now), key=lambda l: l.ends)
+            due = sorted((l for l in self.lots if l.ends <= now), key=lambda l: (l.ends, l.id))         # (OPEN: which of two that end in the same second)
             if self.closes and self.closes['at'] <= now and not (due and due[0].ends <= self.closes['at']):
                 self.close(self.closes['end'])      # its time has come: whoever was sold by then is, and no turn or queue acts any more
                 continue
@@ -1008,7 +1008,10 @@ class Referee:
             self.empty = 0
             who = s['tok']
             if s.get('owed'):
-                self.owe[s['owed']] = self.owe.get(s['owed'], 0) + 1
+                if self.tok[s['owed']] > 0:         # (he's one of its players up again: with one free as well it would have more than the number per team)
+                    self.tok[s['owed']] -= 1
+                else:
+                    self.owe[s['owed']] = self.owe.get(s['owed'], 0) + 1
                 l.tok = l.nom
             elif not who and self.set['nomMode'] == 'tokens' and s.get('nom') and not l.spent:        # (a sale from before a change to tokens counts as one up too)
                 who = s['by'] if self.set['tokenTo'] == 'winner' else s['nom']

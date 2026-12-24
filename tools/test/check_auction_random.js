@@ -228,6 +228,7 @@ function after(C, rec, pre, room0, bad) {
   S.done.forEach((d, i) => { const o = pre.done[i]; if (o && o.id === d.id && o.soldAt === d.soldAt && (o.by !== d.by || (o.to !== d.to && !/^cm\.(un)?trade$/.test(a.type)))) bad('sale ' + d.id + ' changed teams without a trade or a correction'); });
   // nominations by tokens: only the commissioner's changes make or lose any
   // (or, when they go to the winner, a board empty for a while: each team with room and none left gets exactly one)
+  if (rec.a && rec.a.type === 'cm.unsell') S.teams.forEach((x) => { if (S.tok[x.t] > 0 && (S.owe || {})[x.t] > ((pre.owe || {})[x.t] || 0)) bad('Team ' + x.t + ' has a nomination free and owes one more: too many players up at once'); });
   const more = tokens(S) - tokens(pre), given = S.teams.filter((x) => S.tok[x.t] !== pre.tok[x.t]);
   if (rec.tick && more > 0 && pre.status === 'live' && !pre.lots.length && !S.lots.length && st.tokenTo === 'winner' && given.length === more && given.every((x) => !pre.tok[x.t] && S.tok[x.t] === 1 && A.canTurn(S, x.t))) {
     C.n.refill = (C.n.refill || 0) + 1;
