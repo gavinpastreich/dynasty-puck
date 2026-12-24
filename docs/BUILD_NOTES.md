@@ -4873,3 +4873,20 @@ Three cards that answer a question other pages only raised. None of them has a n
 - An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
 - The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
   PDF's number: `check_docs.js` compares the two lists.
+
+## Fifteen errands in the shorter menu (2026-12-24, staging)
+Somebody who had never seen the site did fifteen errands on a phone as one of the teams. What came of it on the pages of This Week, Players and the tiles:
+- **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
+  whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
+  would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
+  Make room when they wouldn't fit.
+- **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts
+  have salary, worth and surplus beside the name there (`o.ph` of `DP.rosterTable`) and the owner under it. With that `ui.table` has no `extra` any more.
+- **Draft Picks**: your own card has each pick's worth and "Who might be there" (`DP.picksSummary(team, true)`).
+- **Offseason, who is leaving**: each with what it would cost to win him back, the hometown discount taken off where this team has it.
+- **Lock reminders**: the page said "about 3 hours before". They go out on the first run of the alert job in the 8 hours before a lock (`doLock` in tools/alerts.js), so it says that now. The calendar's
+  own reminder is the one at `lockReminderHours`.
+- **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
+  still names the next one something is due on (`DP.nextLeagueDate`).
