@@ -77,7 +77,7 @@
           var grads = list.filter(function (p) { return E.graduation(p).week !== null; }).length;
           return '<div id="pp-' + esc(tm) + '" class="card' + (tm === me ? '" style="border-color:var(--accent)' : '') + '"><h2>' + U.teamBadge(tm) + ' ' + esc(U.teamName(tm)) + ' <span class="badge info">' + TS[tm].prosGrade + '</span> <span class="faint small">#' + TS[tm].prosRank + ' · ' + list.length + ' MNR · value ' + U.fmt(TS[tm].pros, 1) + ' · ' + grads + ' graduating</span></h2>' + (!list.length ? '<p class="small muted u-m0">No minor leaguers.</p></div>' : '<ul class="list-plain">' +
             list.slice(0, 5).map(function (p, i) { return '<li' + (i >= 3 ? ' class="xrowm"' : '') + '>' + ui.pcell(p, { pos: 1 }) + '<span class="u-right small muted">' + DP.prospectCats(p).slice(0, 3).map(esc).join(', ') + '</span><span class="num" style="width:44px">' + U.fmt(p.DV, 1) + '</span></li>'; }).join('') +
-            '</ul><p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: tm }) + '" aria-label="All ' + list.length + ' prospects of ' + esc(U.teamName(tm)) + '">All ' + list.length + ' →</a></p></div>');
+            '</ul><p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: tm }) + '" aria-label="' + (list.length > 1 ? 'All ' + list.length + ' prospects of ' : 'More on the one prospect of ') + esc(U.teamName(tm)) + '">' + (list.length > 1 ? 'All ' + list.length : 'More') + ' →</a></p></div>');
         }).join('') + '</div>';
       }
     }

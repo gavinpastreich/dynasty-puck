@@ -76,8 +76,8 @@
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
     else if (!p.G) why.push(p.dep && p.dep.ln ? 'in his team\'s lineup on Daily Faceoff (' + p.dep.ln + ')' : 'not in his team\'s lineup on Daily Faceoff');
-    return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
-      (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
+    return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + (left === 1 ? U.pct(Math.min(1, rem)) + '</b> to play in ' + esc(p.nt26) + '\'s last game' : U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left') +
+      (left === 1 ? (mis ? ' (listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ')' : '') : mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
       (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules?view=methods&amp;at=m-1">How</a></p>';
   }
@@ -543,8 +543,8 @@
       };
       R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = []; r.l.forEach(function (v, i) { tot[i] = (tot[i] || 0) + v; }); });   // a goalie line may carry a 7th field (SVx)
       var nw = R.filter(function (r) { return !r.live; }).length;
-      card.removeAttribute('data-fw'); card.setAttribute('data-fold', 'In a locked lineup in ' + nw + ' of ' + ns.length + ' weeks');
-      card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + nw + ' of ' + ns.length + ' weeks played.</div>' +
+      card.removeAttribute('data-fw'); card.setAttribute('data-fold', 'In a locked lineup in ' + nw + ' of ' + ns.length + (ns.length === 1 ? ' week' : ' weeks'));
+      card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + nw + ' of ' + ns.length + (ns.length === 1 ? ' week' : ' weeks') + ' played.</div>' +
         '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Week</th><th>Team</th>' + heads.map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
         R.map(function (r, i) { return '<tr' + (i < R.length - 5 ? ' class="xrowm"' : '') + '><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +
         (tot ? '<tr class="tot"><td colspan="2"><b>Total</b> (finished weeks)</td>' + cell(tot) + '</tr>' : '') + '</tbody></table></div>' + ui.xmore(R.length, 5, 'weeks');
