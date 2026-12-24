@@ -430,6 +430,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .ask p { margin: 0 0 14px; white-space: pre-line; max-height: 50vh; overflow: auto; overflow-wrap: anywhere; }
 .ask label { display: block; margin: 0 0 14px; font-size: var(--fs-sm); color: var(--muted); }
 .ask input { display: block; width: 100%; margin-top: 4px; }
+.ask .aur-ckn { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .ask .controls { margin: 0; }
 @media (max-width: 560px) {
   dialog.ask { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }

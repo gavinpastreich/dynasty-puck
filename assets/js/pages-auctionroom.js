@@ -2318,7 +2318,7 @@
         else if (d.cm === 'reopen') sure('Reopen the auction? Every team is told. ' + (v.last ? 'You can put a sale back up; teams can\'t put new players up until you let them.' : 'Teams can nominate and bid again.'), 'Reopen it', function () { act({ type: 'cm.reopenAuction' }, 'Reopened', b); });
         else if (d.undo) askUndo(d.undo, d.ap, b);
         else if (d.void) sure('Take ' + pn(d.ap) + ' down? He goes back to the pool, without a sale.', 'Take him down', function (w) { act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }, WHY);
-        else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true });
+        else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true }), clockNow(d.clockl);
         else if (d.bidfor) bidForModal(d.bidfor);
         else if (d.fixs) fixSaleModal(d.fixs);
         else if (d.unsell) sure(d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.', d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, WHY);
@@ -2347,6 +2347,19 @@
   function minsIn(t, go) {
     var x = durTxt(String(t).trim().replace(/\s*(m|mins?|minutes?)$/i, ''), 60);
     if (x === null) U.toast('Can\'t read "' + String(t).trim().slice(0, 20) + '": type the minutes, like 30 or 1.5', 5000); else go(x);
+  }
+  // in the Clock box, over the field: how long he has left as things stand, counting on (and a bid moves it while the box is open)
+  function clockNow(id) {
+    var dg = U.qs('dialog.ask'), lb = dg && U.qs('label', dg); if (!lb) return;
+    var p = document.createElement('p'), t = setInterval(tick, 500); p.className = 'aur-ckn'; lb.parentNode.insertBefore(p, lb); tick();
+    function tick() {
+      if (!dg.isConnected) { clearInterval(t); return; }
+      var v = AU.v, L = v && v.lots.filter(function (x) { return x.id === id; })[0], at = v && v.paused ? v.paused.at : AU.now(), s;
+      if (!L) s = 'He isn\'t up for bids any more.';
+      else if (L.ends <= at) s = 'His time has just run out.';
+      else s = 'He has <b>' + left(A.awakeBetween(v.settings, at, L.ends)) + '</b> left now' + (v.paused ? ' (stopped, it\'s paused).' : A.asleep(v.settings, at) ? ' (stopped overnight).' : '.');
+      if (p.innerHTML !== s) p.innerHTML = s;
+    }
   }
   function minsFor(secs) { return String(Math.max(1, Math.min(60, Math.ceil(secs / 60)))); }
   // the start, with contract calls still to make said first (they follow the league's default)
