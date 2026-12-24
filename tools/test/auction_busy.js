@@ -5,6 +5,7 @@
    node tools/test/auction_busy.js --port 8890            stays up until Ctrl+C; prints the address and every password
    const B = await require('./auction_busy')({ port, lots, bids, chat, sold, settings })     for a check:
      B.url, B.su (the setup's answer: token, passwords), B.teams (the busiest first), B.tok[team], B.act(team or 'cm', move), B.view(team), B.call(), B.browser(chromium),
+     o.before(B): called while the auction is still being set up; o.doc(setup): to change the setup first
      B.page(browser, team or '*commish*', options) -> a page signed in and in the room, B.errs, B.stop() */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -18,11 +19,20 @@ module.exports = async function busy(o) {
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { srv.kill('SIGTERM'); } catch (e) { /* gone */ } });
   for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
   const call = async (m, p, tok, b) => (await fetch(url + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: b ? JSON.stringify(b) : undefined })).json();
-  const doc = X.setupNext(); Object.assign(doc.settings, { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, o.settings);
+  const doc = X.setupNext(); Object.assign(doc.settings, { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, o.settings); if (o.doc) o.doc(doc);
   const su = await call('POST', '/api/setup', null, { key: (/SETUP KEY: (\S+)/.exec(out) || [])[1], setup: doc, commishPassword: 'commish-pass-1' }); if (!su.ok) throw new Error('setup: ' + su.err + out.slice(-400));
   const T = doc.teams.map((x) => x.t), tok = { cm: su.token }, errs = []; for (const t of T) tok[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;
   const act = async (who, a) => call('POST', '/api/act', tok[who], { a }), must = async (who, a) => { const x = await act(who, a); if (!x.ok) throw new Error(who + ' ' + JSON.stringify(a) + ': ' + x.err); return x; };
   const view = async (who) => (await call('GET', '/api/state', tok[who || 'cm'])).view;
+  const page = async (br, t, opt, route) => {
+    const ctx = await br.newContext(Object.assign({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }, opt || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(20000); pg._asked = [];
+    pg.on('pageerror', (e) => errs.push(t + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d|ERR_INTERNET|ERR_NETWORK_CHANGED|ERR_CONNECTION|Failed to load resource/.test(m.text())) errs.push(t + ': ' + m.text()); });
+    onAsk(pg, (d) => { pg._asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(d.defaultValue()); });
+    await pg.goto(url + '/#/auction-setup?server=' + encodeURIComponent(url)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary');
+    await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); await pg.evaluate((x) => { location.hash = x; }, route || '#/auction-room'); await pg.waitForSelector('.aur-lot, .aur-lc, .aur, #aur-bar > *'); return pg;
+  };
+  const base = { url, su, T, tok, doc, errs, call, act, must, view, page, dir: DIR, srv, stop: () => { srv.kill('SIGTERM'); } };
+  if (o.before) await o.before(base);
   await must('cm', { type: 'cm.start', force: 1 });
   // the players: the ones the league would fight over first, then others, a third each forwards, defense, goalies as they come
   const free = doc.pool.filter((p) => p.v).sort((a, b) => b.v - a.v).map((p) => p.id), val = {}; doc.pool.forEach((p) => { val[p.id] = p.v || 100; });
@@ -43,20 +53,13 @@ module.exports = async function busy(o) {
   const v = await view('cm'), stake = {}; v.lots.forEach((l) => { stake[l.by] = (stake[l.by] || 0) + 1; });
   const teams = T.slice().sort((a, b) => (stake[b] || 0) - (stake[a] || 0));
   for (const t of teams.slice(0, 4)) await act(t, { type: 'queue', on: 'now', items: free.slice(k, k + 6).map((pid) => ({ pid })) });
-  const page = async (br, t, opt, route) => {
-    const ctx = await br.newContext(Object.assign({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }, opt || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(20000); pg._asked = [];
-    pg.on('pageerror', (e) => errs.push(t + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d|ERR_INTERNET|ERR_NETWORK_CHANGED|ERR_CONNECTION|Failed to load resource/.test(m.text())) errs.push(t + ': ' + m.text()); });
-    onAsk(pg, (d) => { pg._asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(d.defaultValue()); });
-    await pg.goto(url + '/#/auction-setup?server=' + encodeURIComponent(url)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary');
-    await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); await pg.evaluate((x) => { location.hash = x; }, route || '#/auction-room'); await pg.waitForSelector('.aur-lot, .aur-lc, .aur'); return pg;
-  };
-  return { url, su, T, teams, tok, doc, free: free.slice(k), errs, call, act, must, view, page, dir: DIR, srv, stop: () => { srv.kill('SIGTERM'); } };
+  return Object.assign(base, { teams, free: free.slice(k) });
 };
 
 if (require.main === module) {
   const a = process.argv, i = a.indexOf('--port'), num = (n, d) => { const j = a.indexOf(n); return j > 0 ? +a[j + 1] : d; };
   module.exports({ port: i > 0 ? +a[i + 1] : 8890, lots: num('--lots', 42), bids: num('--bids', 150), chat: num('--chat', 32) }).then(async (B) => {
     const v = await B.view(); console.log(B.url + '/#/auction-setup\nCommissioner (no team): commish-pass-1'); B.teams.forEach((t) => console.log(t + ': ' + B.su.passwords[t]));
-    console.log(v.lots.length + ' up, ' + v.done.length + ' sold, ' + v.seq + ' lines. Ctrl+C stops it.'); process.on('SIGINT', () => { B.stop(); process.exit(0); }); setInterval(() => {}, 1e9);
+    console.log(v.lots.length + ' up, ' + v.done.length + ' sold, ' + v.seq + ' lines. Ctrl+C stops it.'); ['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { B.stop(); process.exit(0); })); setInterval(() => {}, 1e9);
   }, (e) => { console.error(e); process.exit(1); });
 }

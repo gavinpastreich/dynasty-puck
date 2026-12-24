@@ -68,7 +68,7 @@
   // refused for money: the "try to overbid" item (the room refuses some bids before sending them, and says so under the box)
   var act0 = AU.act;
   AU.act = function (a) { return act0(a).then(function (r) { if (r && !r.ok && /^(bid|max|nominate)$/.test(a.type) && /most (you|this team) can bid|afford|cap space|budget/i.test(r.err || '')) mark('over', true); return r; }); };
-  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('.aurapp .aur-lot form, #aur-bmf'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad, .aur-hint .warn', f.closest('.aur-lot') || f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
+  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('#aur-bmf'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad, .aur-hint .warn', f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
   var hid = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hid = Date.now(); return; }

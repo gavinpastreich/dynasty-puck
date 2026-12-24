@@ -95,10 +95,14 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
     const f = X.S.filter((d) => d.b.length >= 4).sort((a, b) => b.b.length - a.b.length || b.bid - a.bid)[0], ft = await card(pg, 'fight'), ld = await pg.evaluate(() => [...document.querySelectorAll('#arc-fight li:has(> b.num)')].map((x) => x.querySelector('b.num').textContent)), all = f.b.map((e) => fm(e.a));
     want(ft.includes(f.n) && ft.includes(`${f.b.length} bids from ${new Set(f.b.map((e) => e.t)).size} teams`), 'the fight ' + f.n + ' ' + ft.slice(0, 200)); want(same(ld, all.length > 11 ? [all[0], ...all.slice(-9)] : all), 'its bidding ' + ld);
     want(!f.cm || ft.includes('Corrected by the commissioner afterwards: ' + name(f.by) + ', ' + fm(f.bid)), 'its correction');
-    const est = X.S.filter((d) => d.v && (d.b.length || !d.cm)), et = await tiles(pg, 'est'), er = await rowsOf(pg, 'est'), dif = (d) => d.bid - d.v, lo = est.filter((d) => dif(d) < 0).sort((a, b) => dif(a) - dif(b)).slice(0, 3), hi = est.filter((d) => dif(d) > 0).sort((a, b) => dif(b) - dif(a)).slice(0, 3);
-    want(et['Winning bids'] === fm(add(est, (d) => d.bid)) && et['HQ\'s estimates for them'] === fm(add(est, (d) => d.v)), 'estimates ' + JSON.stringify(et));
-    want(er.length === lo.length + hi.length && lo.concat(hi).every((d, i) => er[i].includes(d.n) && er[i].includes(fm(d.v)) && er[i].includes(`${fm(Math.abs(dif(d)))} ${dif(d) < 0 ? 'under' : 'over'}`)), 'under and over ' + er.join(' / '));
-    want(/not a fact/.test(await card(pg, 'est')), 'it says an estimate is a guess');
+    // HQ's estimates beside the prices: not before it's over, and then right
+    if (X.v.status !== 'done') want(!(await card(pg, 'est')) && !/estimate/i.test(await pg.innerText('#arc')), 'no estimate while it runs');
+    else {
+      const est = X.S.filter((d) => d.v && (d.b.length || !d.cm)), et = await tiles(pg, 'est'), er = await rowsOf(pg, 'est'), dif = (d) => d.bid - d.v, lo = est.filter((d) => dif(d) < 0).sort((a, b) => dif(a) - dif(b)).slice(0, 3), hi = est.filter((d) => dif(d) > 0).sort((a, b) => dif(b) - dif(a)).slice(0, 3);
+      want(et['Winning bids'] === fm(add(est, (d) => d.bid)) && et['HQ\'s estimates for them'] === fm(add(est, (d) => d.v)), 'estimates ' + JSON.stringify(et));
+      want(er.length === lo.length + hi.length && lo.concat(hi).every((d, i) => er[i].includes(d.n) && er[i].includes(fm(d.v)) && er[i].includes(`${fm(Math.abs(dif(d)))} ${dif(d) < 0 ? 'under' : 'over'}`)), 'under and over ' + er.join(' / '));
+      want(/not a fact/.test(await card(pg, 'est')), 'it says an estimate is a guess');
+    }
     const pr = await rowsOf(pg, 'pos'); ['F', 'D', 'G'].forEach((k, i) => { const L = X.S.filter((d) => d.pos === k); want(!L.length ? /Nobody sold/.test(pr[i]) : pr[i].includes(`${fm(add(L, (d) => d.pay))} for ${L.length} player`), 'position ' + k + ' ' + pr[i]); });
     const bt = await card(pg, 'bid'), mb = Math.max(...Object.values(X.T).map((x) => x.bids)), ms = Math.max(...Object.values(X.T).map((x) => x.second)), mt = Object.keys(X.T).filter((k) => X.T[k].bids === mb);
     want(mt.some((k) => bt.includes(`${name(k)}, ${mb} On ${X.T[k].on} players. Won ${X.T[k].w.length}`)), 'most bids ' + mb + ' ' + bt.slice(0, 160)); want(ms < 2 || Object.keys(X.T).some((k) => X.T[k].second === ms && bt.includes(`${name(k)}, ${ms} times`)), 'second most often ' + ms);
@@ -141,7 +145,7 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
     const bad = [p.w === 1080 && p.h > 400 && p.h < 4200 ? '' : `size ${p.w}x${p.h}`, p.off.length ? 'not on the card: ' + p.off.slice(0, 3) : '', /^[a-z0-9-]+\.png$/.test(p.name) ? '' : p.name, t.split('\n').length >= 4 && /auction-recap/.test(t) && !JUNK.test(t) ? '' : 'text: ' + t, secret(t).join()].filter(Boolean);
     pics.push([id, p.h]); if (bad.length) ok(false, 'the picture of ' + id, bad.join('; ')); await mg.evaluate(() => DP.ui.closeModal(true)); await mg.waitForFunction(() => !document.querySelector('#modal-bg.open'));
   }
-  ok(pics.length === 8, `${pics.length} pictures, 1080 wide, saying only what the cards say, each as text too (${pics.map((x) => x.join(' ')).join(', ')})`);
+  ok(pics.length === 7, `${pics.length} pictures, 1080 wide, saying only what the cards say, each as text too (${pics.map((x) => x.join(' ')).join(', ')})`);
   await mg.evaluate(() => navigator.clipboard.writeText('')); await mg.click('[data-arx=brief]'); await mg.waitForFunction(() => navigator.clipboard.readText().then((t) => !!t)); const br = await mg.evaluate(() => navigator.clipboard.readText());
   ok(br.split('\n').length <= 10 && br.includes(`${X1.S.length} players sold for ${fm(add(X1.S, (d) => d.pay))}, ${X1.bids} bids`) && /auction-recap$/.test(br) && !secret(br).length && !JUNK.test(br), 'the short version copies in ' + br.split('\n').length + ' lines', br);
   await tv.focus('[data-arc=fight]'); await tv.keyboard.press('Enter'); await tv.waitForSelector('#modal-body img'); await tv.keyboard.press('Escape'); ok(await until(tv, () => !document.querySelector('#modal-bg.open') && document.activeElement.dataset.arc === 'fight'), 'by keyboard: a card opens as a picture and Escape comes back to its button');

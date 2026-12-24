@@ -234,7 +234,7 @@ function make(o) {
     const X = S(), now = Date.now(); if (!X || X.status !== 'setup' || !X.calls || !X.calls.length) return;
     const by = closes(X); if (!(by > now) || by - now > DUE_MS || (D.due && D.due.id === X.id && D.due.by >= by)) return;
     D.due = { id: X.id, by }; save();
-    X.teams.forEach((x) => { const n = toMake(X, x.t); if (n) deliver(x.t, 'calls', { k: 'calls', url: '#/auction-calls', ic: '✍️', t: n + ' contract call' + (n === 1 ? '' : 's') + ' to make by ' + when(by) + ': keep or let go. One you don\'t make ' + (X.settings.callsDef === 'pool' ? 'lets the player go' : 'follows HQ\'s projection') }); });
+    X.teams.forEach((x) => { const n = toMake(X, x.t); if (n) deliver(x.t, 'calls', { k: 'calls', url: '#/auction-calls', ic: '✍️', t: n + ' contract call' + (n === 1 ? '' : 's') + ' to make by ' + when(by) + ': keep or let go. One you don\'t make ' + (X.settings.callsDef === 'pool' ? 'lets the player go' : 'goes by the default') }); });
   }
   // ---- about an hour left on somebody a team is after and doesn't lead. The hour is his clock's: it stands still overnight.
   // D.soon: who has been told about each player up, until his clock is back over the hour; kept, so a restart says nothing twice

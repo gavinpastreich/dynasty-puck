@@ -39,7 +39,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Can bid up to** (the bar at the top) is the most you can bid on one player: your money left, less the minimum bid for each other open spot. The
      room refuses anything over it and says why. On one you lead, or one with your hometown discount, it can be more: his card says so.
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
-     A bid far over the estimate or the going price asks first, so a slip like `55` for `5.5` doesn't go through.
+     A bid far over the going price asks first, so a slip like `55` for `5.5` doesn't go through.
    - A quick **Bid** tap is held back for a moment when the price or the player under your thumb has just changed: look, and tap again.
    - **Always ask before a bid** (under the bell, off until you switch it on, for that device) puts one question before every bid: the price, the player and the years.
      Setting a max doesn't ask.
@@ -47,8 +47,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
    - The search finds a name, an NHL team, a position or the league team that had the player.
-   - Above the list: **F**, **D** or **G**, **Yours** (the free agents from your own team), **Cheapest** first, and a highest price (HQ's estimate). A cheap
-     defenseman is two taps away.
+   - Above the list: **F**, **D** or **G**, **Yours** (the free agents from your own team), and the order: points (goalies: wins), another real stat, age or name.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
    - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
@@ -70,12 +69,12 @@ The quick guide has what they need. This is how each thing works, for when someb
      plays nothing. With short clocks the room also keeps the screen on.
 5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Tap
    **Let go** or the years; change it until the calls close. Cap space and open spots follow at once, and a player let go is in the pool (you keep his hometown discount if you have it).
-   Calls tried on the Offseason Planner show as suggestions and are sent only when you tap. One nobody makes follows HQ's projection. If your calls leave you over the
+   Calls tried on the Offseason Planner show as suggestions and are sent only when you tap. One nobody makes goes by the default, which each player's line names. If your calls leave you over the
    cap, or without an open spot, you can't bid until you make room, and every page says so in red. **Full roster?** See "A team with a full roster" below.
-6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
+6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at if you want one (nothing is suggested). In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
-7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet. How much
-   of a season's contracts is only HQ's projection of a deal not signed yet stands under them, and a team over its cap is in red, with "over the cap".
+7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's cap sheet. How much
+   of a season's contracts isn't signed yet (an ELC or RFA decision at the default) stands under them, and a team over its cap is in red, with "over the cap".
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
    Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).
@@ -132,8 +131,8 @@ On by default in the setup form. The **Contract calls** page is where they're ma
   it: one that would put it over its cap or roster with the players it already has is refused, taking a call back included.
   You can do it anyway. A team with nobody bought works its calls out freely.
 - **Enter** or **Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
-- **HQ's projection for the N left** fills in every call left. At the start, calls not made follow HQ's projection, or are let
-  go (a setting).
+- **The default for the N left** fills in every call left. At the start, calls not made go by the default, or are let
+  go (a setting). The default comes with the setup: the choice that leaves the most over by HQ's numbers. The pages say what it is, not how it came about.
 
 The kept contracts are on **Results**, with a copy for the contract sheet.
 
@@ -228,7 +227,7 @@ Every settings change is in the public history.
 at once, 3 minutes each, at least 45 seconds after a bid), and:
 
 - every page says it's a test; which one it is can't be changed after it's set up;
-- the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
+- the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter (nothing of them is shown)
   (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
   the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
 - the Room page has a list of **things to try** that ticks itself;
@@ -276,7 +275,7 @@ the box they reported it in. The reports aren't part of the auction's public his
   one gives none back.
 - When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
   says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
-- Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
+- Enter a sale made outside the room. A price far over the minimum asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
   leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
@@ -438,6 +437,12 @@ What the room does where the rules above don't say. The league can want any of t
 
 ### The player pool and budgets
 
+**Nothing in the auction says what a player is worth** (the owner, December 24, 2026). No estimate, projection, suggested price or "best available" on any auction
+page, window, alert, email or list to copy while it runs. Lists go by real stats, position or name, and a player's card there has his seasons and contract, nothing else.
+HQ's price estimates are in the auction's own file for two uses: the computer's teams bid by them, and "How it went" compares with them once the auction is over. The
+server sends them to nobody before that (`A.poolFor` in `assets/js/auction-core.js`), so they can't be dug out of the page either; only the commissioner's setup file
+and full export hold them. The War Room, the Offseason Planner and the player pages of HQ are as they were. `tools/test/auction_novalues_browser_check.js` looks after it.
+
 At setup the page builds the pool and budgets from HQ's data:
 
 - **Pool**: the UFAs coming off league contracts, everybody a team dropped this season (whatever he's worth now), and the other unowned players worth
@@ -499,8 +504,8 @@ whole contract sheet as an Excel file, in the columns `tools/build_data.py` read
 - It needs HQ on the season before the auction's first, and says so otherwise. A practice or test auction's file has that in its name.
 
 **How it went** (Results' second button, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
-bidding, bids against HQ's estimates (said to be a model's guess), where the money went, who did the bidding, hometown discounts, one
-team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
+bidding, where the money went, who did the bidding, hometown discounts, one
+team's auction, team by team; once it's over, and only then, also the winning bids against HQ's estimates (said to be a model's guess). **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
 - Everything is counted from the public bid history and sales as they stand now: undone bids are out, a corrected sale has
   its new price and team, a sale given back is gone. Where two are level for a "most", both are named. Max bids, queues and plans are never used, not even your own.
@@ -950,6 +955,8 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
+| `auction_novalues_browser_check.js` | no estimate, projection or suggested price on any auction page or window, before and while it runs, for a manager, the commissioner, a phone and the practice room; none sent by the server; the comparison appears once it's over (about a minute) | Playwright |
+| `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |

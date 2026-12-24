@@ -113,7 +113,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await a.click(`.aur-call .linkbtn[data-call="${c1.id}"]`);
   ok(await until(cm, (id) => DP.AU.v.calls.find((c) => c.id === id).pick == null, c1.id), 'a call can be taken back');
   dialogs.length = 0; await a.click('[data-cx=rest]');
-  ok(await until(a, (t) => DP.AU.v.calls.filter((c) => c.t === t).every((c) => c.pick != null), T1) && /HQ's projected call/.test(dialogs[0]), 'HQ\'s projection for the rest, after a list to confirm');
+  ok(await until(a, (t) => DP.AU.v.calls.filter((c) => c.t === t).every((c) => c.pick != null), T1) && /the default call/.test(dialogs[0]), 'the default for the rest, after a list to confirm');
 
   // ---- from a shared sheet: the league's "Offseason Action" shape, years asked where the sheet can't say
   const L3 = cnt(T3), keep = L3.filter((c) => c.opts.length)[0], drop = L3.filter((c) => c !== keep)[0];
@@ -234,7 +234,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.click('[data-cm=start]');
   ok(await until(b, () => DP.AU.v.status === 'live') && dialogs.some((d) => new RegExp(left + ' contract call').test(d)), 'the start says ' + left + ' calls aren\'t made, then opens');
   ok(await until(cm, () => !document.querySelector('#famtabs a[href="#/auction-calls"]')) && !(await inMenu(cm)) && await b.evaluate(() => !DP.inSeason('auction-calls')), '... and leave it as the auction opens, on a page that was open too');
-  ok(await cm.evaluate(() => DP.AU.v.calls.every((c) => c.pick != null && (c.by !== 'd' || c.pick === c.proj))), 'the ones nobody made follow HQ\'s projection');
+  ok(await cm.evaluate(() => DP.AU.v.calls.every((c) => c.pick != null && (c.by !== 'd' || c.pick === c.proj))), 'the ones nobody made go by the default');
   ok(await until(b, (x) => DP.AU.v.lots.some((l) => l.pid === x[0] && l.nomBy === x[1]) && !DP.AU.v.lots.some((l) => l.pid === x[2]), [q[0], T1, q[1]]), 'the first queued player went up with that manager\'s page closed; the second waits for a nomination');
 
   // ---- a bid adds 20 minutes on every device; the market and the kept contracts
@@ -244,9 +244,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(b, 'auction-market', '#aur-mk .stats');
   ok(await fits(b) && await b.locator('#aur-mk table').count() === 3, 'the market page fits a phone');
   // ---- his card from the room, with a bid on it; the board through a view-only link
-  const a2 = await login(T1); await go(a2, 'auction-room', '.aur-lot .plink');
-  await a2.click('.aur-lot .plink[data-pid="' + q[0] + '"]'); await a2.waitForSelector('.aur-pcard [data-cbid]');
-  ok(/Up for bids/.test(await a2.locator('.aur-pcard').innerText()) && await a2.locator('#modal-body h2').count() > 0, 'a name in the room opens his card: where he stands here, then what HQ knows');
+  const a2 = await login(T1); await go(a2, 'auction-room', '.aur-lot button[data-bidm]');
+  await require('./room_kit').open(a2, q[0]); await a2.click('.aur-bidm .plink'); await a2.waitForSelector('.aur-pcard [data-cbid]');
+  ok(/Up for bids/.test(await a2.locator('.aur-pcard').innerText()) && await a2.locator('#modal-body h2').count() > 0, 'a name in the room opens the larger view, and from there his card: where he stands here, then his seasons');
   await a2.click('.aur-pcard [data-cbid]');
   ok(await until(a2, () => /you lead/.test((document.querySelector('.aur-pcard') || {}).textContent || '')), 'a bid from the card counts, and the card follows it');
   await a2.evaluate(() => DP.ui.closeModal());

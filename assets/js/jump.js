@@ -329,7 +329,7 @@
       if (x.type) { inp.value = x.type; show(); return; }
       shut(); inp.value = ''; if (x.kind === 'player') goBack(); else inp.blur();
       if (x.kind !== 'player') note(x.key);
-      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
+      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
       else if (x.kind === 'team') DP.go('team', x.code);
       else if (x.run) x.run();
       else DP.go(x.route);

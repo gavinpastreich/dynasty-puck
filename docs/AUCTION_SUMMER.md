@@ -18,7 +18,7 @@ row in AUCTION_DECISIONS.md.
 | **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. (A test on that server before? Open the server's setup link again, signed in as the commissioner: it asks you to type START OVER, and every password is a new one.) | Practice & sign in; Commissioner; Teams & cap |
 | | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Contract calls, "Set a deadline" |
 | **Until the calls close** | Each team | Keep or let go every player whose entry-level or RFA deal is up and every graduated prospect, and pick the years. The price of each length is shown. | Contract calls |
-| | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets HQ's projection. ⚖️ 12 | Contract calls |
+| | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets the default for each. ⚖️ 12 | Contract calls |
 | **When Fantrax renews the league** (last summer: before July 24) | You | Give HQ the new league's ID, or it won't see trades made there. Change that one line only. | COMMISSIONER.md, "New season checklist", step 1 |
 | **The day before the auction** | You | **Bring in HQ's changes** (trades, drops, picks up to last night). It shows what changes before you agree. If the cap number changed, tick "Use HQ's caps too". | Commissioner |
 | | You | Go down the "Before you start" list. | Commissioner |

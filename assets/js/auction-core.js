@@ -24,7 +24,7 @@
    - The winning bid sets the contract's term (the league's bands). The team holding the hometown discount on a player
      pays less than its bid (10%, never under the league minimum); the bid still sets the term.
    - Contract calls: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated
-     prospects; its cap sheet, open spots and the player pool follow. A call not made is HQ's projection until the start.
+     prospects; its cap sheet, open spots and the player pool follow. A call not made is the default one that came with the setup until the start.
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
      (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid or
      nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
@@ -73,7 +73,7 @@
       caps: [],                    // the salary cap for each season from firstSeason on; empty = budgets typed in directly
       callsWho: 'teams',           // who makes the contract calls before it opens: 'teams' (each its own) or 'cm' (the commissioner)
       callsBy: 0,                  // when the teams' calls close (0 = when the auction opens)
-      callsDef: 'proj',            // a call not made by the start: HQ's projected one stands ('proj') or he's let go ('pool')
+      callsDef: 'proj',            // a call not made by the start: the default one that came with the setup stands ('proj') or he's let go ('pool')
       futureCap: 'warn'            // later seasons over the cap: 'off', 'warn' (the room says so) or 'block' (refused)
     };
   };
@@ -110,7 +110,7 @@
       else if (k === 'extMode') { if (v !== 'least' && v !== 'add') return { err: 'A new high bid leaves at least a time on the clock, or adds to it' }; s.extMode = v; }
       else if (k === 'callsWho') { if (v !== 'teams' && v !== 'cm') return { err: 'Contract calls are made by the teams or the commissioner' }; s.callsWho = v; }
       else if (k === 'callsBy') { if (!(v === 0 || intIn(v, 1e12, 1e13))) return { err: 'The time contract calls close is not a time' }; s.callsBy = v; }
-      else if (k === 'callsDef') { if (v !== 'proj' && v !== 'pool') return { err: 'A contract call not made: the projected one stands, or he goes into the pool' }; s.callsDef = v; }
+      else if (k === 'callsDef') { if (v !== 'proj' && v !== 'pool') return { err: 'A contract call not made: the default one stands, or he goes into the pool' }; s.callsDef = v; }
       else if (k === 'stepTiers') {
         if (!Array.isArray(v) || v.length > 10) return { err: 'Bigger steps: up to 10 rows' };
         var lf = 0, st = [];
@@ -221,7 +221,7 @@
     if (!str(x.n, 60) || !String(x.n).trim()) return { err: 'Player ' + id + ' needs a name (up to 60 characters)' };
     var p = { id: id, n: String(x.n).trim(), pos: str(x.pos, 12) ? x.pos : '', nhl: str(x.nhl, 12) ? x.nhl : '' };
     if (isInt(x.age) && x.age > 0 && x.age < 60) p.age = x.age;
-    if (isInt(x.v) && x.v >= 0 && x.v < 1e6) p.v = x.v;               // a price hint ($0.01M), shown as "model"
+    if (isInt(x.v) && x.v >= 0 && x.v < 1e6) p.v = x.v;               // HQ's own price estimate ($0.01M): the computer's teams bid by it, and the recap compares with it once all is over. No page shows it before (A.poolFor)
     if (str(x.note, 120) && x.note) p.note = x.note;
     if (x.htd != null && x.htd !== '') { if (badId(x.htd) || !teams[x.htd]) return { err: 'Player ' + p.n + ': hometown team ' + (badId(x.htd) ? '' : x.htd + ' ') + 'is not in the auction' }; p.htd = x.htd; }
     if (str(x.from, 20) && x.from) p.from = x.from;                     // his last fantasy team, for reference
@@ -310,7 +310,7 @@
   // ------------------------------------------------------------------ contract calls (before the auction opens)
   // a call: {id, t, n, pos, nhl, age, v, htd, kind: 'rfa' (an RFA deal is up), 'elc' (his ELC is up) or 'grad' (a $0 prospect
   // past the games line, who signs an ELC), sal: what he makes now, opts: [[years, salary]] (the league's prices), proj: the
-  // years HQ projects (0 = let go), base: what the cap sheet carries for him until the call is made {c: [per season], sp: a
+  // years by default (0 = let go), base: what the cap sheet carries for him until the call is made {c: [per season], sp: a
   // roster spot, pool: in the pool}, row: his line on the cap sheet; pick: the years once made (0 = let go, -1 = a prospect
   // who didn't graduate after all: stays at $0), a: the salary, by: 't' the team, 'c' the commissioner, 'd' not made by the start}
   function cleanCall(S, x, teams) {
@@ -408,12 +408,12 @@
     return o;
   }
   function logCall(S, at, c, cm) { var e = { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick == null ? null : c.pick, x: callTxt(c) }; if (c.pick > 0) e.a = c.a; if (cm) e.cm = 1; logE(S, at, e); }
-  // the auction opens: a call nobody made becomes HQ's projected one, or lets him go (settings.callsDef)
+  // the auction opens: a call nobody made becomes the default one, or lets him go (settings.callsDef)
   function settleCalls(S, at) {
     A.callsOpen(S).forEach(function (c) {
       var y = S.settings.callsDef === 'pool' ? 0 : c.proj;
       setCall(S, c, y, y ? A.callPrice(c, y) : 0); c.by = 'd'; c.at = at;
-      logE(S, at, { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick, a: c.pick > 0 ? c.a : undefined, d: 1, x: callTxt(c) + ' (no call made by the start: ' + (S.settings.callsDef === 'pool' ? 'let go' : 'HQ\'s projected one') + ')' });
+      logE(S, at, { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick, a: c.pick > 0 ? c.a : undefined, d: 1, x: callTxt(c) + ' (no call made by the start: ' + (S.settings.callsDef === 'pool' ? 'let go' : 'the default') + ')' });
     });
   }
   A.capsOn = function (S) { return !!(S.settings.caps && S.settings.caps.length); };
@@ -1092,7 +1092,7 @@
     if (k === 'startAt') return x ? new Date(x).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'when started';
     if (k === 'callsBy') return x ? new Date(x).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'when the auction opens';
     if (k === 'callsWho') return { teams: 'each team', cm: 'the commissioner' }[x] || String(x);
-    if (k === 'callsDef') return { proj: 'HQ\'s projected one stands', pool: 'he is let go' }[x] || String(x);
+    if (k === 'callsDef') return { proj: 'the default one stands', pool: 'he is let go' }[x] || String(x);
     if (k === 'futureCap') return { off: 'not checked', warn: 'warned', block: 'refused' }[x] || String(x);
     if ((k === 'caps' || k === 'stepTiers' || k === 'bands') && !Array.isArray(x)) return String(x);
     if (k === 'caps') return x.map(A.fmtM).join(', ');
@@ -1355,7 +1355,7 @@
       case 'cm.start':
         if (S.status !== 'setup') return S.status === 'live' ? 'The auction is already running' : 'The auction is over';
         x = A.callsOpen(S);
-        if (x.length && !a.force) return x.length + ' contract call' + (x.length === 1 ? ' isn\'t' : 's aren\'t') + ' made yet (' + x.slice(0, 6).map(function (c) { return c.n; }).join(', ') + (x.length > 6 ? ' and ' + (x.length - 6) + ' more' : '') + '): make them, or start anyway and ' + (set.callsDef === 'pool' ? 'they are let go, into the pool' : 'HQ\'s projected calls stand');
+        if (x.length && !a.force) return x.length + ' contract call' + (x.length === 1 ? ' isn\'t' : 's aren\'t') + ' made yet (' + x.slice(0, 6).map(function (c) { return c.n; }).join(', ') + (x.length > 6 ? ' and ' + (x.length - 6) + ' more' : '') + '): make them, or start anyway and ' + (set.callsDef === 'pool' ? 'they are let go, into the pool' : 'the default calls stand');
         startAuction(S, at, 'cm'); return '';
       case 'cm.call': case 'cm.calls': {
         // contract calls entered by the commissioner: one ({pid, y, a?}) or a batch ({picks: [...]}, e.g. from a shared sheet).
@@ -1809,8 +1809,15 @@
 
   // ------------------------------------------------------------------ what a team sees
   // everything but the other teams' max bids and the undo points; the pool and the log go separately
+  // the pool as the pages get it: without HQ's price estimates until the auction is over, so nothing sways what people bid (the owner,
+  // December 24, 2026). pv says which pool a page has; the half is the one with the estimates back in
+  A.pvOf = function (S) { return S.pv + (S.status === 'done' ? 0.5 : 0); };
+  A.poolFor = function (S) {
+    if (S.status === 'done') return S.pool;
+    var o = {}; Object.keys(S.pool).forEach(function (id) { var p = S.pool[id], q = {}, k; for (k in p) if (k !== 'v') q[k] = p[k]; o[id] = q; }); return o;
+  };
   A.view = function (S, t) {
-    var v = { fmt: S.fmt, id: S.id, v: S.v, seq: S.seq, pv: S.pv, status: S.status, settings: S.settings, order: S.order, turn: S.turn, tok: S.tok, created: S.created,
+    var v = { fmt: S.fmt, id: S.id, v: S.v, seq: S.seq, pv: A.pvOf(S), status: S.status, settings: S.settings, order: S.order, turn: S.turn, tok: S.tok, created: S.created,
       paused: S.paused ? { at: S.paused.at, why: S.paused.why, auto: S.paused.auto ? 1 : 0, back: S.paused.back || 0 } : null,
       teams: S.teams.map(function (x) {
         var r = A.room(S, x.t);
@@ -1827,7 +1834,7 @@
     if (S.asof) v.asof = S.asof;
     if (S.ent) v.ent = S.ent;
     if (S.trades) v.trades = S.trades;
-    if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
+    if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row' && k !== 'v') o[k] = c[k]; o.now = callNow(c); return o; });
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t];
       var g = S.done.filter(function (d) { return d._mx && d._mx.indexOf(t) >= 0; }).map(function (d) { return d.id; }); if (g.length) v.my.gone = g; }   // (sold to another team while this one had a max on him)
     return v;

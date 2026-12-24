@@ -859,7 +859,7 @@ const routes = {
     const seq = typeof b.seq === 'number' ? Math.max(0, Math.min(S.seq, b.seq)) : 0, log = A.logAfter(S, seq, 500);
     send(res, 200, { ok: true, ...newsFor(sess, b.have), log, more: (log.length ? log[log.length - 1].s : seq) < S.seq });
   },
-  'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },
+  'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: A.pvOf(S), pool: A.poolFor(S) }); },
   'GET /api/log': (req, res, sess, ip, q) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
     const after = Math.max(0, +q.get('after') || 0), log = A.logAfter(S, after, 5000);

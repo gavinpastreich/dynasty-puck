@@ -360,6 +360,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .badge.warn { background: var(--warn-bg); color: var(--warn); } .badge.info { background: var(--info-bg); color: var(--link); }
 .plink { color: var(--ink); cursor: pointer; font-weight: 500; }
 .plink:hover { color: var(--link); text-decoration: underline; }
+button.plink { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 500; text-align: inherit; line-height: inherit; min-height: 0; }
 .teamtag { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .teamtag .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 
@@ -2072,9 +2073,6 @@ body:has(.aur-isbig[data-sec=bids]) :is(#famtabs, .aur-bar) { display: none; }
 body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]) :is(#toast, #aur-snd) { bottom: auto; top: calc(var(--top-h) + 46px); }
 body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-1l { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; } .aur-1l > .btn { flex: none; }
-.aur-f { display: flex; gap: 4px; flex: 1 1 130px; min-width: 0; }
-.aur-f input { width: 0; flex: 1; min-width: 60px; min-height: 36px; }
-.aur-f .btn { min-height: 36px; }
 .aur-meta { margin-top: 6px; }
 .aur-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: auto; padding-top: 6px; } .aur-foot .linkbtn { color: inherit; }
 /* a phone's bid box: near the top, clear of the keyboard */
@@ -2091,7 +2089,6 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-ent { border-top: 1px solid var(--line2); padding: 6px 0; }
 .aur-ent summary { cursor: pointer; min-height: 32px; }
 .aur-tk { display: inline-flex; min-width: 40px; min-height: 32px; align-items: center; justify-content: center; }
-.aur-est { display: block; font-size: var(--fs-xl); margin-bottom: 4px; }
 .aur-pb { display: flex; gap: 4px; flex: none; }
 #aur-nom input[type=search] { width: 100%; }
 /* position, order and price in one row, also on a 360 px phone */
@@ -2255,7 +2252,6 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
 @media (max-width: 600px) {
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }
-  .aur-f input { min-height: 40px; }
 }
 /* the Alerts window */
 .aur-alh { font-size: var(--fs-lg); margin: 16px 0 4px; }
@@ -2765,6 +2761,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
   main, .wrap, .layout { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
   .top, nav.side, .tabbar, .famtabs, .tabs, .famnext, .seg, .tog, .foot, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, #newscard, #newlook, .noprint, .tbl-more, .tbl-tools { display: none !important; }
   main button, main .btn, main input:not([type=checkbox]):not([type=radio]), main select, main textarea { display: none !important; }
+  main button.plink { display: inline !important; }   /* a player's name in the auction */
   .prt-h { display: flex; gap: 4px 14px; align-items: baseline; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted); } .prt-h b { color: var(--accent); font-size: 13px; } .prt-h span:last-child { margin-left: auto; }
   .prt-v { display: inline; font-weight: 600; }
   * { box-shadow: none !important; animation: none !important; transition: none !important; } th, td, .sticky, .aur-me { position: static !important; }
