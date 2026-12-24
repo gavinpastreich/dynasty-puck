@@ -86,12 +86,12 @@
         var nx = DP.agingNext(p, DP.agingCurves(A)); if (!nx || !document.body.contains(box)) return;
         if (p.G) {
           var gm = DP.E.ageRatio('G', nx.age, nx.age + 1), dsv = (nx.sv - 1) * 0.905;
-          box.innerHTML = '<span class="pct-k">' + ui.icon('down') + ' Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical goalie: <b class="' + (dsv >= 0.002 ? 'good' : dsv <= -0.002 ? 'bad' : '') + '">' + U.chg(dsv * 1000, 1) + '</b> saves per 1,000 shots, wins a game ' + pctCell(nx.w) + ' (NHL goalies, ten seasons; the dynasty value model: ' + pctCell(gm) + '). <a href="#/aging?pos=G">Aging Curves →</a>';
+          box.innerHTML = '<span class="pct-k">' + ui.icon('down') + ' Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical goalie: <b class="' + (dsv >= 0.002 ? 'good' : dsv <= -0.002 ? 'bad' : '') + '">' + U.chg(dsv * 1000, 1) + '</b> saves per 1,000 shots, wins a game ' + pctCell(nx.w) + ' (NHL goalies, ten seasons; the dynasty value model: ' + pctCell(gm) + '). <a href="#/aging?pos=G">Aging curves →</a>';
           box.classList.add('on'); return;
         }
         var sl = p.pos === 'D' ? 'D' : 'F', m = DP.E.ageMult(sl, nx.age + 1) / DP.E.ageMult(sl, nx.age);
         var f = function (k) { var d = (nx[k] - 1) * 100; return esc(LAB[k].toLowerCase().replace('pim', 'PIM').replace('sog', 'SOG')) + ' <b class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : '') + '">' + U.chg(d, 0) + '%</b>'; };
-        box.innerHTML = '<span class="pct-k">' + ui.icon('down') + ' Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical ' + (sl === 'D' ? 'defenseman' : 'forward') + ': ' + ['g', 'a', 'sog', 'hit', 'blk'].map(f).join(', ') + ' a game (ten NHL seasons of data); the dynasty values assume ' + U.chg((m - 1) * 100, 0) + '%. <a href="#/aging' + (sl === 'D' ? '?pos=D' : '') + '">Aging Curves →</a>';
+        box.innerHTML = '<span class="pct-k">' + ui.icon('down') + ' Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical ' + (sl === 'D' ? 'defenseman' : 'forward') + ': ' + ['g', 'a', 'sog', 'hit', 'blk'].map(f).join(', ') + ' a game (ten NHL seasons of data); the dynasty values assume ' + U.chg((m - 1) * 100, 0) + '%. <a href="#/aging' + (sl === 'D' ? '?pos=D' : '') + '">Aging curves →</a>';
         box.classList.add('on');
       });
     });

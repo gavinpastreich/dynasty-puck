@@ -52,7 +52,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
    September again. Until it is done the new pages show the old night's numbers, which is fine.
 3. Open the live site on a phone that has used it before. It should show the new menu within ten minutes (GitHub keeps pages that
    long), with the same team, favorites, watchlist, My Page and plans.
-4. After the refresh: the Dashboard's data time is new, Market Movers has a note that starts with "Projection update" and gives reasons
+4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note that starts with "Projection update" and gives reasons
    for moves, and the run has no red step.
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
    [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/#/signing), [Season Sim](https://gavinpastreich.github.io/dynasty-puck/#/season). Then
@@ -63,7 +63,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 - **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the old code; the file it writes is the same.
 - **The next morning**: the refresh ran twice without a red step, and its last step ("Was anything held back by the data gate?") is
   green. If it held something back, the site shows the last good files, and the run says which and why.
-- Look at Market Movers and the Prospect Radar: moves should look like hockey news, not like everybody jumping.
+- Look at Trade Values → What moved and the Prospect Radar: moves should look like hockey news, not like everybody jumping.
 
 ## Going back
 
@@ -89,10 +89,10 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 ## What managers will notice
 
-- **A new menu**: about 50 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: 30 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** ([changes to the model](wip/model-changes.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
+- **Player values move a little** ([changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
   on average, more than 2 for 33 of 622 owned players. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+7), Jamie Drysdale (+6). Down
   most: Porter Martone (-9), Victor Eklund, Jesper Wallstedt and Jake Oettinger (-4 each). Measured on December 23, both
   versions built from the same night's data.

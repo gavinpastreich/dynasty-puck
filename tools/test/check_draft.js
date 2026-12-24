@@ -118,6 +118,10 @@ ok(top && top.r1 > 0.9, `the top of the board goes in round 1 almost always (${t
       ok(x.lo >= 1 && x.hi >= x.lo && x.hi <= E.teams.length && E.sum(d.slice(x.lo - 1, x.hi)) >= 0.8 - 1e-9, `your picks, ${t}: the range holds 80% of the simulated seasons (${x.lo}-${x.hi})`);
     });
   });
+  // the average place is the "~#9" of trades and My Page, and one pick left is "1 pick"
+  DP.state = DP.state || { team: null }; const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), t0 = E.teams.find((t) => M.list(t).some((x) => x.lo !== undefined && x.lo !== x.hi));
+  if (t0) { const h = plain(M.html(t0)), x = M.list(t0).find((y) => y.lo !== undefined && y.lo !== y.hi); ok(h.includes(`on average ${DP.pickLabel(E.pickOverall(x.pk))}.`), `your picks, ${t0}: the average place trades show`); }
+  { const t = E.teams.find((u) => E.picksOf(u).some((k) => k.year > E.Y0 + 1)), P0 = DP.league.picks, one = E.picksOf(t).find((k) => k.year > E.Y0 + 1); DP.league.picks = P0.filter((k) => k.owner !== t || k.year === E.Y0 + 1 || k === one); const h = plain(M.html(t)); DP.league.picks = P0; ok(/Later years: 1 pick, worth [\d.]+ /.test(h), 'your picks: one pick left in the later years'); }
   ok(all.length === O.length && new Set(all.map((x) => x.i)).size === O.length, 'your picks: every pick of the draft belongs to one team');
   // still there at a pick = not taken before it, counted another way: every pick before it took exactly one of the pool
   [0, 1, 7, 20, O.length - 1].forEach((i) => { const gone = E.sum(M.there(P, i).map((o) => 1 - o.s)); ok(Math.abs(gone - i) < 1e-6, `your picks: ${i} prospects are gone before pick ${i + 1} (${gone.toFixed(3)})`); });

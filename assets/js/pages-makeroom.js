@@ -132,6 +132,11 @@
     var same = on.every(function (x) { return Math.abs(x.v - on[0].v) < 0.005; }), last = on[on.length - 1];
     return same ? U.m(on[0].v) + ' dead cap ' + (on.length === 1 ? 'in ' + E.YEARS[on[0].y] : 'a season, ' + E.YEARS[on[0].y] + ' to ' + E.YEARS[last.y]) : 'dead cap ' + on.map(function (x) { return U.m(x.v) + ' in ' + E.YEARS[x.y]; }).join(', ');
   };
+  // from when a drop is counted: for a later season, in the summer before it
+  M.when = function (y, over) {
+    return y === 1 && over ? 'A drop now leaves dead cap from ' + DP.sy(1) + ' on.' :
+      'Nothing has to happen before the summer of ' + DP.yr(y) + ': a drop then ' + (over ? '' : 'costs nothing this season and ') + 'leaves dead cap only from ' + DP.sy(y) + ' on, so that is how it is counted here.';
+  };
   var DOES = { IR: 'IR slot', minors: 'Minors slot', drop: 'Drop', trade: 'Trade' };
   function does(x) { return x.how === 'call' ? (/^ELC$/.test(x.call) ? 'Don\'t sign his ELC' : 'Don\'t re-sign') : DOES[x.how]; }
   function wins(v) { return v < 0.05 ? 'lineup unchanged' : U.fmt(v, 1) + ' category wins lost this season'; }
@@ -193,12 +198,13 @@
       }
       if (!done && cand.length) h += '<p class="muted small">Searching for trades…</p>';
       if (done && y === 0 && open) h += capTrade(short);
-      if (y) h += '<p class="small muted">Nothing has to happen before the summer of ' + DP.yr(y) + ': a drop then costs ' + (E.seasonOver() ? '' : 'nothing this season and ') + 'leaves dead cap only from ' + DP.sy(y) + ' on, so that is how it is counted here.' + (y > 1 ? ' The ' + DP.sy(y) + ' cap is a projection.' : '') + '</p>';
+      if (y) h += '<p class="small muted">' + M.when(y, E.seasonOver()) + (y > 1 ? ' The ' + DP.sy(y) + ' cap is a projection.' : '') + '</p>';
       else if (!open) h += '<p class="small muted">Trades are closed until the season is over, so none are listed.</p>';
       if (y === 0 && DP.early(0)) h += '<p class="small muted">What a move costs the lineup can be told once the ' + DP.sy(0) + ' auction has filled the rosters.</p>';
       steps.forEach(function (x) { if (x.how === 'IR') ir = 0; });
       if (back && ir) h += '<p class="small muted">' + ir.map(function (o) { return ui.plink(o.p); }).join(', ') + (ir.length === 1 ? ' is' : ' are') + ' injured and could go to an IR slot: that frees ' + U.m(E.sum(ir.map(function (o) { return o.free; }))) + ', but only until ' + (ir.length === 1 ? 'the return' : 'they are back') + '. <button type="button" class="btn sm" data-mrnow="1">Count today only</button></p>';
       if (off) h += '<p>' + DP.notes.leftOut(off, 'untouchable') + '</p>';
+      if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
       box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
         'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. Whether that team says yes is up to it.</p></details>';
     }
