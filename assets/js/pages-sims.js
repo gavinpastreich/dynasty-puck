@@ -71,7 +71,7 @@
       });
       h += '<p class="small muted">Goalie minimum risk: ' + esc(U.teamName(a)) + ' ' + U.odds(ca.gFail) + ' · ' + esc(U.teamName(b)) + ' ' + U.odds(cb.gFail) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
-      h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p></div>';
+      h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p><p class="small u-mb0"><a href="' + esc(U.hash('rivals', null, { view: 'two', a: a, b: b })) + '">All their meetings, side by side →</a></p></div>';
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
       h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best ' + U.rule('lineup') + ' for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a') + side(B, b, wi, 'b') + '</div></div>';
       el.innerHTML = h;
