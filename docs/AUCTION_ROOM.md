@@ -410,8 +410,9 @@ What the room does where the rules above don't say. The league can want any of t
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning, first on the player the commissioner bid on last. Nobody can
-  pass a turn either.
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up. The maxes answer in the morning: first on the players the commissioner bid on
+  that night, in the order each was first bid on, as they would have by day; then on the others, the clock that ends first going first. (With the setting that gives the money to the clock that ends
+  first, that decides here too.) Nobody can pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
 ### The player pool and budgets
