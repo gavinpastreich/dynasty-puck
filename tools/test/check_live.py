@@ -714,6 +714,22 @@ try:
     ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=cache)["teams"] == sc["teams"], "... so Fantrax going down later in the night changes nothing")
     fx_down.clear()
     ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache={"kept": {"n": 12, "v": {"AAA": [("d3", None)]}}})["teams"] == sc["teams"], "... and Fantrax's own lineups go before the ones the last run kept")
+    # an NHL report that comes back empty in the middle of a week: asked for once more, then what this run read earlier, then without
+    # it, saying so (and such a week is nobody's result)
+    full, asked = SB.API.range_report, []
+    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", [])):
+        def holes(kind, report, *a, gone=gone, **k):
+            asked.append((kind, report, k.get("max_age_days")))
+            return [] if gone in (kind, report) else full(kind, report, *a, **k)
+        SB.API.range_report = holes
+        c2, said = dict(cache), []
+        del asked[:]
+        ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=c2)["teams"] == sc["teams"], f"an empty {gone} report on a Thursday night: the finished days stay as this run read them before")
+        ok(gone == "goalie" or [a for a in asked if a[1] == gone][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
+        j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=said.append)
+        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"], f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
+    SB.API.range_report = full
+    ok("gap" not in sc and "gap" not in SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet), "... and nothing of the kind when every report came")
     # any of the feeds without what it should have: no crash, the finished days stay, and what did come is counted
     thruA = dict(G=2, A=4, PtD=2, GA2=8, PIM=6, SOG=8, STP=3, Hit=5, Blk=7, Tk=4, Cor=5, SGP=4, W=1, GA=5, SA=50, GGP=2, GTOI=119, SVx=1)
     everything = dict(feed)

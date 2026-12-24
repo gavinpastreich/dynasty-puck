@@ -434,6 +434,8 @@
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
   // can't be read (score.json "est", tools/scoreboard.py last_lineups): the short tag and the full note
+  // the NHL's report of some categories came back empty (tools/scoreboard.py): the finished days stand without them for now
+  U.scGapText = function (sc) { return 'The NHL\'s ' + sc.gap.join(' and ') + ' of the finished days are missing right now, so they count as 0 here. They come back by themselves.'; };
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
