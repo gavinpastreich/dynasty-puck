@@ -547,14 +547,15 @@
     var E = DP.E, mine = [], mnr = E.rosters[me] ? E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }) : [];
     st.order.forEach(function (o, i) { if (o.owner === me) mine.push(i); });
     var cnt = { F: 0, D: 0, G: 0 }; mnr.forEach(function (p) { cnt[p.slot] = (cnt[p.slot] || 0) + 1; });
-    var range = function (orig) {
+    var range = function (orig, i) {
       var d = E.slotDist(orig); if (!d) return '';
       var c = 0, lo = null, hi = null; d.forEach(function (p, k) { c += p; if (lo === null && c >= 0.1) lo = k + 1; if (hi === null && c >= 0.9) hi = k + 1; });
-      return lo === hi ? '' : ' <span class="faint small">(slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
+      var n = E.teams.length, avg = Math.round(E.expSlot(orig, E.Y0 + 1)), rd = Math.floor(i / n) + 1;   // (the teams stand in order here, so the 6th worst picks 6th; Draft Center and Draft Picks say where the pick lands on average)
+      return lo === hi ? '' : ' <span class="faint small">(' + (avg === i % n + 1 ? '' : DP.pickLabel((rd - 1) * n + avg) + ' on average, ') + 'slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
     };
     var h = '<div class="u-mb card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': picks and needs</h2><p class="small">' + (mine.length ? mine.map(function (i) {
       var o = st.order[i], l = st.log[i];
-      return '<b>' + DP.pickLabel(i + 1) + '</b>' + (o.orig !== me ? ' <span class="faint">(' + esc(U.poss(U.teamName(o.orig))) + ')</span>' : '') + range(o.orig) + (l ? ' → <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a>' : '');
+      return '<b>' + DP.pickLabel(i + 1) + '</b>' + (o.orig !== me ? ' <span class="faint">(' + esc(U.poss(U.teamName(o.orig))) + ')</span>' : '') + range(o.orig, i) + (l ? ' → <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a>' : '');
     }).join(' · ') : 'No ' + DP.yr(1) + ' picks (traded away).') + '</p><p class="small muted">MNR pipeline: ' + cnt.F + ' F · ' + cnt.D + ' D · ' + cnt.G + ' G. The model\'s GMs lean toward D with fewer than 5 and G with fewer than 2 in the pipeline.</p>';
     if (odds && !odds.picks.length) h += '<p class="small muted">No more picks after this one.</p>';
     if (odds && odds.picks.length) {
