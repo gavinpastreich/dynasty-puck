@@ -52,7 +52,7 @@
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         // (no IR slot is open for him until the one who starts has left his)
-        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + (chk.room.moves.length > DP.irOpen(team) ? ' in the IR slot' + (chk.room.moves.length > 1 ? 's' : '') + ' that opens up' : ' on IR first') : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        var left = chk.irCap ? DP.callUpCap(team, chk) : 0, fit = left < 0 ? '; clear ' + U.m(-left) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + (chk.room.moves.length > DP.irOpen(team) ? ' in the IR slot' + (chk.room.moves.length > 1 ? 's' : '') + ' that opens up' : ' on IR first') : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         // one brought up from a Minors slot who has graduated, or does that week, can't go back down (the Team Hub said so, this line didn't)
         var stay = up.filter(function (p) { return E.upForGood(p, wi); });
         if (stay.length) fit += '; after that ' + names(stay, 2) + ' can\'t go back to the minors';

@@ -19,7 +19,8 @@ on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour
 
 1. The owner has said yes, and knows that a merged page is hard to bring back later ([STAGING_REVIEW.md](STAGING_REVIEW.md)). A model change they
    don't want is taken out on the preview branch first, with its checks: in `tools/build_data.py` 1 with `ROS_ICE = {}`, 2 with `ROS_K_NEW = (1, 120)` and 6 with `AV_PART = False`; in
-   `assets/js/engine.js` 5 with `E.SEASON_NOISE = 0.035` and 7 with `return null;` as the first line of `E.nextShare`; 3 and 4 have no switch ([`wip/model-changes.md`](wip/model-changes.md), 9 and 10, says what they changed).
+   `assets/js/engine.js` 3 with `E.SHO_COUNT = false`, 4 with `E.FREE_GRAD = false`, 5 with `E.SEASON_NOISE = 0.035` and 7 with `return null;` as the first line of
+   `E.nextShare` (`node tools/test/check_switches.js` tries each of the four). The sentence about it goes from Rules & Methods and from [MODEL_CHANGES.md](MODEL_CHANGES.md) too.
 2. In a fresh, full clone of the repository (about 250 MB), with an account that may push to it:
 
    ```

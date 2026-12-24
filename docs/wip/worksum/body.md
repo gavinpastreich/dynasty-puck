@@ -5,14 +5,14 @@ staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Thursday, December 24
 
-*Last updated at {{NOWC}} Central. The run is still going.*
+*Last updated at {{NOWC}} Central. The run is still going; Latvia's World Juniors roster comes on December 25.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait.
+prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait, the four questions under "What needs you" too.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
 about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. **Send this copy**, not an earlier one from the chat:
-a tester who had never seen the room got through with it alone. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+a tester who had never seen the room got through with it alone, and this morning's last review of the room found nothing left that should stop a test night. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
 The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
 
 Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about fifteen minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
@@ -32,12 +32,11 @@ what your managers will notice and has the message for the chat. One step takes 
 
 **4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.
 
-**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). The Weekly Calendar now goes by the lineup that locked: after a trade it showed next week's.
+**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). Three fixes came with it: the Weekly Calendar goes by the lineup that locked, cap space is right the hour a player
+moves on or off IR, and a win chance no longer reads 100% while games are left.
 I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
-
-**Still to come:** Latvia's World Juniors roster (December 25). **Four questions that can wait** are under "What needs you".
 
 ## In one minute
 
