@@ -446,6 +446,8 @@
       U.qsa('[data-late]', box).forEach(function (d) {
         d.addEventListener('toggle', function () { if (d.done || !d.open) return; d.done = 1; LATE[d.dataset.late](function (x) { if (!alive()) return; d.lastElementChild.innerHTML = x; var w = U.qs('.st-how', box); if (w) w.innerHTML = how(); }); });
       });
+      // side by side on a wide screen: a column of nothing but closed lines left half of the card empty, so its first one is open there
+      if (U.vw() >= 1000) U.qsa('.grid > div', box).forEach(function (c) { var d = c.firstElementChild; if (d && d.matches('.st-late')) d.open = true; });
     };
     var sells = function (then) { sell(function (r) { sold = r; then(r); }); }, buyFold = fold('buy', 'Buy targets', 'Bigger names, worth more to you than to their team');
     if (ky) {
