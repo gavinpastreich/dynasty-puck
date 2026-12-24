@@ -285,7 +285,7 @@ if (PART) (async () => {
   await go('trade', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/history' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: a page made of several has one row of buttons');
   await go('compare', 1500);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade

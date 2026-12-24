@@ -35,7 +35,7 @@
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
-    ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
+    ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', [['values', 'Values'], ['movers', 'What moved'], ['history', 'Past trades']], 'Trade Values'], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings & Alerts', [['settings', 'Settings'], ['alerts', 'Alerts']]],

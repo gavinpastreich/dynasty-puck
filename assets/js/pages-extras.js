@@ -6,7 +6,7 @@
 
   // ------------------------------------------------------------ Trade Value Chart
   DP.pages.values = {
-    title: 'Trade Value Chart',
+    title: 'Trade Values',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team, LS = DP.lenses(q, true), lensKey = q.lens || 'league', L = LS[lensKey] || LS.league, punt = DP.mycats.on(me);
       var assets = E.P.filter(function (p) { return p.gm || (p.r && p.projGP >= 20); }).map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L) }; })
@@ -22,7 +22,7 @@
       var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo / top * 100); a.hi = r.hi / top * 100; a.up = a.hi - a.pts; };
       var rngLater = !!E.dvRange && assets.some(function (a) { return a.kind === 'player' && !(a.p._rng && a.p._rng.v === E.version); });
       assets.forEach(function (a) { if (rngLater && a.kind === 'player') a.up = -1; else rng(a); });
-      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('values') + '</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
       h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div>' + (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
       el.innerHTML = h;
       var moLater = !!DP.loadValues;

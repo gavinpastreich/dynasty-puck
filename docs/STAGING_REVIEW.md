@@ -150,10 +150,10 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | **TRADES** | | | |
 | Trade Machine | Is this deal fair, for both | **Stays** | |
 | Trade Finder | Who to call | **Stays** | |
-| Trade Value Chart | What is he worth | **Stays**, called Trade Values | |
-| Market Movers | Whose value moved, and why | **Joins** Trade Values | Gone: "Everyone" (Trade Values gets a "30 days" column instead) |
-| Draft Picks | Before a trade with picks in it | **Stays** | The curve is closed on a computer too |
-| Trade History | For talk, and to see what a player like him cost | **Joins** League History, with a link from Trade Machine | |
+| Trade Value Chart | What is he worth | **Done: stays**, called Trade Values. Buttons: Values, What moved, Past trades | |
+| Market Movers | Whose value moved, and why | **Done: joined** Trade Values, "What moved" | Gone: "Everyone" (Trade Values has a "30 days" column instead; what moved can show your team only) |
+| Draft Picks | Before a trade with picks in it | **Stays** | Done: the curve is closed on a computer too |
+| Trade History | For talk, and to see what a player like him cost | **Done: joined** Trade Values, "Past trades" (not League History: it is used to see what a player like him cost), with a link from Trade Machine | |
 | Trade Deadline | January | **Stays**, in season | |
 | **LEAGUE** | | | |
 | Standings | Weekly | **Stays**. Buttons: Table, This week's race, Playoff odds | |
