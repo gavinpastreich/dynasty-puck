@@ -14,7 +14,7 @@ load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('d
     'assets/js/pages-makeroom.js', 'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/league-notes.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || { team: null };   // (app.js, which has the reader's team, isn't loaded)
 let fails = 0, n = 0;
-const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
+const ok = (cond, msg, more) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg, more === undefined ? '' : '→ ' + more); } };
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
 
 // ---- team colors and badges (config/league.json teams[].color / .abbr)
@@ -2501,6 +2501,24 @@ if (!DP.liveRound()) {
       E.seasonOver = () => true; DP.auctionMoney = (x) => Object.assign({}, am(x), { open: -k }); has(DP.capNextTile(t), `${k} player${s} too many`); E.seasonOver = over; DP.auctionMoney = am;
     }
   } finally { E.rosters[t] = ros; DP.radarView = rv; DP.tradePairs = tp; E.seasonOver = over; DP.auctionMoney = am; DP.state.team = me; }
+}
+
+// ---- a call-up from IR over the cap whose move to make room (an injured player into the slot that opens) brings the cap back under it: every
+// place that speaks of the cap there says the same, and one that is short after it says by how much
+{
+  const wi = E.lockWeek(), me = DP.state.team, tc = E.teamCap, lc = DP.lineupChk, live = DP.live, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const t = wi === null ? null : E.teams.find((x) => DP.lineupChk(x, wi)), own = t && E.rosters[t].filter((p) => p.fs === 'A' && !p.G && p.r), up = own && own[0], out = own && own[1];
+  if (t) try {
+    DP.state.team = t; DP.live = live || { state: 'nightly' }; const real = lc(t, wi), mv = { p: out, how: 'IR', free: 4, use: 0, dead: 0 }, inj = out.inj, fs = up.fs; up.fs = 'IR'; out.inj = ['OUT', 'Upper body', '', '2026-01-01', 0];
+    for (const left of [1, -0.5]) {   // $M left once both moves are made
+      E.teamCap = (x, ...a) => { const r = tc(x, ...a); return x === t ? r.map((y, i) => (i ? y : Object.assign({}, y, { space: 2 }))) : r; };
+      DP.lineupChk = (x, w) => (x === t && w === wi ? Object.assign({}, real, { start: [{ p: up, v: 1 }], sit: [], hurt: [], dead: [], eOpt: real.eSet + 0.5, irCap: { sal: 6 - left, space: left - 4 }, room: { team: t, lim: 23, now: 23, up: 1, over: 1, moves: [mv], alt: [], short: 0, eStay: real.eSet } }) : lc(x, w));
+      const a = plain(DP.needs(t).items.map((x) => x.html).join(' ')), b = plain(DP.lineupCheckHtml(t)), c = plain(DP.lineupCheckHtml(t, true)), say = U.m(Math.abs(left));
+      if (left > 0) ok(!/of cap first/.test(a) && /in the IR slot that opens up|on IR first/.test(a) && b.includes('cap space after all of it: ' + say) && !/doesn't fit, so clear/.test(b) && !/over the cap/.test(c), 'a call-up from IR: the injured player who takes the slot takes his salary along', [a, b, c].join(' | ').slice(0, 900));
+      else ok(a.includes('clear ' + say + ' of cap first') && /doesn't fit, so clear/.test(b) && c.includes('puts you ' + say + ' over the cap'), 'a call-up from IR: still short after the moves, by the same amount everywhere', [a, b, c].join(' | ').slice(0, 900));
+    }
+    up.fs = fs; out.inj = inj;
+  } finally { DP.state.team = me; DP.live = live; E.teamCap = tc; DP.lineupChk = lc; }
 }
 
 // ---- after Week 1 of a season: "1 week", in Category Insights, Opponent Scouting and under the Power Rankings

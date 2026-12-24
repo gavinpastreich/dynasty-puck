@@ -192,13 +192,15 @@
     var v = how === 'Ing' ? ['Calling up ', M ? 'taking ' : 'Taking '] : how === 's' ? ['calls up ', 'takes '] : ['call up ', 'take '];
     return (M ? v[0] + M : '') + (M && I ? ' and ' : '') + (I ? v[1] + I + ' off IR' : '');
   };
+  // this season's cap space with a lineup check's call-ups in and the moves under Roster room made: an injured player who goes to IR for one who
+  // comes off it takes his salary along ("clear $0.50M of cap first" beside "cap space after all of it: $1.00M". 2026-12-24)
+  DP.callUpCap = function (team, chk) { return Math.round(1e4 * ((chk.irCap ? chk.irCap.space : DP.E.teamCap(team)[0].space) + (chk.room ? DP.E.sum(chk.room.moves.map(function (x) { return x.how === 'minors' ? 0 : x.free; })) : 0))) / 1e4; };
   // the roster-room line for a lineup check whose call-ups go past the Active + Bench limit (tenth HQ usability test:
   // "4 changes" that made it 25 of 23 with 5 on a 3-man bench, the 2 moves to make room never named)
   DP.roomText = function (chk, html) {
     var R = chk && chk.room; if (!R) return '';
     var E = DP.E, up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
-    var cap = chk.irCap ? chk.irCap.space : E.teamCap(chk.room.team || DP.state.team)[0].space;
-    var after = cap + E.sum(R.moves.map(function (x) { return x.how === 'minors' ? 0 : x.free; }));
+    var after = DP.callUpCap(R.team || DP.state.team, chk);
     // no call-ups: the roster itself is over the limit
     return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
@@ -333,7 +335,7 @@
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
       return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, the best lineup <b>' + U.fmt(chk.eOpt, 2) + '</b>.' +
         (chk.start.length ? ' Start ' + chk.start.slice(0, 3).map(nm).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + (chk.sit.length ? ' over ' + chk.sit.slice(0, 3).map(function (x) { return ui.plink(x.p) + why(x.p); }).join(', ') + (chk.sit.length > 3 ? ' +' + (chk.sit.length - 3) + ' more' : '') : '') + '.' : '') +
-        (chk.irCap && chk.irCap.space < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-chk.irCap.space) + ' over the cap.</span>' : '') +
+        (chk.irCap && DP.callUpCap(team, chk) < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-DP.callUpCap(team, chk)) + ' over the cap.</span>' : '') +
         (chk.room ? ' ' + DP.roomText(chk, true) : '') +
         ' <a href="#/team/' + encodeURIComponent(team) + '">Details →</a></div>';
     }
@@ -348,7 +350,8 @@
     var extra = chk.hurt.concat(chk.dead).filter(function (p, i, a) { return a.indexOf(p) === i && !chk.sit.some(function (x) { return x.p === p; }); });
     if (extra.length) h += '<p class="small warn">Active in Fantrax but not expected to play: ' + extra.map(function (p) { return ui.plink(p) + why(p); }).join(', ') + '.</p>';
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has ' + U.an(U.odds(chk.gFailSet)) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP (optimal: ' + U.odds(chk.gFailOpt) + ').</p>';
-    if (chk.irCap) h += '<p class="small ' + (chk.irCap.space < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on your ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (chk.irCap.space < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
+    var capL = chk.irCap ? DP.callUpCap(team, chk) : 0;
+    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on your ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
     if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradText(x.g) + ')'; }).join(', ') + '. A player on your active roster when he graduates can\'t be moved back down to the minors.</p>';
     if (chk.start.some(function (x) { return x.p.fs === 'M'; })) h += '<p class="small muted">Players in Minors slots have to be moved up in Fantrax first (Active + Bench max ' + DP.E.rosterLimit() + ').</p>';
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
@@ -490,7 +493,7 @@
             else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(DP.lineupGain(chk), 2) + ' expected cats (' + U.fmt(chk.eSet, 2) + ' → ' + U.fmt(chk.eOpt, 2) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.start.length && chk.eOpt - chk.eSet >= 0.05) { var mn = DP.minorsNote(chk.start.map(function (x) { return x.p; })); if (mn) todo.push(['warn', '⬆', mn, '#/team/' + encodeURIComponent(me)]); if (chk.room) todo.push(['warn', '📋', DP.roomText(chk), '#/team/' + encodeURIComponent(me)]); }
             else if (chk) todo.push(['good', '✓', wlab + ' lineup needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ')', '#/team/' + encodeURIComponent(me)]);
-            if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
+            if (chk && chk.irCap && DP.callUpCap(me, chk) < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-DP.callUpCap(me, chk)) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.gFailSet > 0.12) todo.push(['bad', '🥅', wlab + ': ' + U.odds(chk.gFailSet) + ' chance of missing the ' + (E.RULES.goalieMinGP || 2) + '-goalie-GP minimum with your set lineup', '#/team/' + encodeURIComponent(me)]);
           }
           if (DP.irTodo && !needs) todo = todo.concat(DP.irTodo(me));
