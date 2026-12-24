@@ -1002,7 +1002,7 @@ class Referee:
             rooms, k = self.rooms(l.by), self.sales.index(s)
             self.sales.remove(s)
             self.lots.append(l)
-            if self.worse(l.by, rooms):         # (the discount or the years were changed since: he would cost more than he was sold for)
+            if self.worse(l.by, rooms) and not a.get('force'):      # (the discount or the years were changed since: he would cost more than he was sold for. OPEN: "anyway", which no page offers)
                 self.lots.remove(l)
                 self.sales.insert(k, s)
                 raise No('it would cost the team more than it has')

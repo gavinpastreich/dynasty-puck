@@ -5489,3 +5489,5 @@ didn't translate them when it starts from a file. HQ's rosters brought in later 
 first one reopened, C had a nomination free next to the player who was up again, one more than the number per team. Now the free one goes, and comes back when he's sold; only a team with none free owes it again (`cm.unsell` in auction-core.js, the
 referee the same). The two books had picked a different one of the two to settle it, as both clocks ended in the same second: the documents didn't say, the referee follows the room now, and "The fine print" in docs/AUCTION_ROOM.md has a line.
 Tests: `check_auction_core.js` ("fewer nominations, same second"), a rule after every reopening in `check_auction_random.js`, the auction itself in `check_auction_referee.js`.
+
+**A sale reopened "anyway"** (auction 1500143): the room takes `force` when he would cost his team more than it has now, the referee refused. No page sends it, only a move made by hand can; the referee allows it now.
