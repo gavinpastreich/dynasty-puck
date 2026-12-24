@@ -287,7 +287,7 @@
         : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(x.w) + '</span><span>' + what + '</span></li>';
     };
-    return '<div class="u-mt card" data-fold="' + esc(M.length + (M.length === 1 ? ' move' : ' moves') + ' on file, the last: ' + M[0].w) + '"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
+    return '<div class="u-mt card" data-fold="' + esc(M.length + (M.length === 1 ? ' move' : ' moves') + ' on file, the last: ' + M[0].w) + '"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Past trades</a> has the value of each.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
   }
   DP.pages.player = {
     title: 'Player',

@@ -107,7 +107,10 @@ async function call(method, p, tok, b) {
   // everything the rules say a team sees, as the server sends it (what the server adds about itself, its time and its disk, is left out)
   const same = (v, t) => { const w = J(A.view(M, t)); return !!v && Object.keys(w).every((k) => JSON.stringify(v[k]) === JSON.stringify(w[k])); };
   const act = async (t, a, mid) => call('POST', '/api/act', t ? tok[t] : cm, { a, mid });
-  const mirror = (t, a) => step(now, () => { A.tick(M, now); return A.apply(M, { at: now, by: t ? { t, c: 0 } : { t: null, c: 1 }, a: J(a) }); });
+  // the server gives every move a time of its own, a millisecond after the one before when they come in the same one (server.js, act()), and this clock stands
+  // still during a look: so does the copy here. That the times are really the server's is checked at the end, against its records
+  let lastAt = 0;
+  const mirror = (t, a) => step(now, () => { A.tick(M, now); lastAt = lastAt >= now && lastAt - now < 1000 ? lastAt + 1 : now; return A.apply(M, { at: lastAt, by: t ? { t, c: 0 } : { t: null, c: 1 }, a: J(a) }); });
   async function both(t, a) { const w = mirror(t, a), r = await act(t, a); ok(r.ok === w.ok, when(now) + ' the server ' + (r.ok ? 'took' : 'refused') + ' ' + JSON.stringify(a) + ': ' + (r.err || w.err)); return r; }
 
   // ---- before it opens: contract calls, the reminder a day before

@@ -51,7 +51,7 @@ function fromFiles() {
   F.DP.players.forEach((p) => { byName[p.n] = p; });
   // ---------------------------------------------------------- today
   const S = await P.open({ team: 'ROO', phone: true, first: 'records' }), { page, errs, browser } = S;
-  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#main .tviews button, #main .tviews a')]; return /The season so far/.test(c[0].innerText) && !document.querySelector('.yr-card'); }), 'in season the Record Book opens on its records, the story is the first tab');
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#famtabs .subtabs a')]; return /This season/.test(c[0].innerText) && /Records/.test((document.querySelector('#famtabs .subtabs a.on') || {}).innerText) && !document.querySelector('.yr-card') && !document.querySelector('#main .tviews'); }), 'records opens on its records, the story is the first tab');
   await P.go(page, 'records?view=review', 30000);
   ok(await ended(page), 'every card is drawn'); await shot(page, 'today');
   ok(await cards(page) === 'year team months moments moves players luck totals', 'today: the story so far, no final table or champion', await cards(page));
@@ -142,12 +142,12 @@ function fromFiles() {
   };
   let at = D.addDays(reg[reg.length - 1].end, 1) + 'T16:00:00Z';
   await day('after the last week', D.movedFiles(at), at, 'ROO', async (p) => {
-    await P.go(p, 'records', 30000); ok(await ended(p), 'after the last week: the Record Book opens on the review');
+    await p.evaluate(() => { location.hash = '#/power'; }); await P.settle(p, 20000); await p.click('#famtabs .tabs1 a:text-is("History")'); await P.settle(p, 30000); ok(await ended(p), 'after the last week: League History opens on the review');
     const c = await cards(p), y = await text(p, 'year'), tb = await text(p, 'table'); ok(c === 'year team table months moments moves players luck totals', 'after the last week: the final table joins, no champion yet', c);
     ok(/The regular season in review/.test(y) && /First in the regular season/i.test(y) && /all 24 weeks played/.test(y) && !/champion/i.test(y + tb), 'after the last week: the words fit', y);
     ok((tb.match(/in the playoffs/g) || []).length === 8 && await p.evaluate(() => document.querySelectorAll('#yr-table li').length) === 14, 'after the last week: 14 teams, 8 of them in the playoffs', tb);
-    await P.go(p, 'rules'); await P.go(p, 'records', 20000); ok(await p.evaluate(() => /Season in review/.test(document.querySelector('.tviews .on').innerText)), 'after the last week: the tab is called Season in review');
-    await p.evaluate(() => { [...document.querySelectorAll('.tviews button, .tviews a')].find((b) => /Team weeks/.test(b.innerText)).click(); }); await P.go(p, 'rules'); await P.go(p, 'records', 20000); ok(await p.evaluate(() => /Team weeks/.test(document.querySelector('.tviews .on').innerText)), 'after the last week: it opens on the review once, then on the tab last used');
+    await P.go(p, 'rules'); await P.go(p, 'records', 20000); ok(await p.evaluate(() => document.querySelector('#rb-kind').value === 'teams' && document.querySelectorAll('.recgrid .rec').length === 15), 'after the last week: the records are one button on');
+    await p.selectOption('#rb-kind', 'runs'); await P.settle(p, 20000); ok(await p.evaluate(() => /view=runs/.test(location.hash) && !!document.querySelector('#rb-cstreak')), 'after the last week: another list of records, in the address');
   });
   at = D.addDays(po[po.length - 1].end, 1) + 'T16:00:00Z';
   await day('after the final', D.movedFiles(at), at, null, async (p) => {

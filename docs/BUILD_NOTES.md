@@ -3526,6 +3526,11 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
+## Auction: the menu follows the auction (2026-12-24)
+- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+  `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
+  A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
+
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
   taken out on either side counts, and the order, an opening bid and the switch are the one's that changed them. Without `was` the list replaces the old one, as before.
@@ -3577,7 +3582,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
   owner column say what the page says. `look_check.js` (a minute or two; `all` = every page): a phone (also with
   "Larger" text), a tablet upright (dark and light) and sideways, a laptop, a 1,920 px screen, and the auction's pages with a
-  practice auction, its TV board included. It looks for cards that touch, text on a card's edge, text that runs into the next
+  practice auction, its TV board included (while it runs, and once it is over with about 100 sales). It looks for cards that touch, text on a card's edge, text that runs into the next
   column, a name broken mid-word or cut off, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without
   its green and red, a menu name on two lines, a card empty on one side, a chart drawn far from its own size, lines over 175
   letters, a page that scrolls sideways, and letters on the TV board under 1.1% of the screen's width.
@@ -4638,7 +4643,7 @@ How it hangs together, for whoever changes it:
 - **`WEEK[number of the player]`** (`weekOf`) keeps his games, his share of the team's totals and his value for every week. It is dropped when anything it comes from is another
   object or number (his rates, share of games, injury, NHL team, the schedule, the category weights, `E.version`). Something new that `skaterPart`, `E.games` or `weeklyValue` reads
   has to be added to that list. The number comes from his id, so a page's changed copy of a player shares it and the entry is worked out again when the two take turns.
-- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, or the two lines in `E.lineupCheck`). That second
+- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, as `E.toSet` does for the lineup as set). That second
   caller was missed at first: a starter stood on the bench, and only after thousands of other lineups. Compare old and new in one process that has done other work too.
 - **`DP.getSim(cb)`** runs the season in slices when the nightly simulation doesn't fit, once for all who ask; after a move `live.js` waits for it before it draws the page again.
   `E.baseSim()` still answers at once and runs in one piece: only for what can't wait.
@@ -4650,6 +4655,10 @@ How it hangs together, for whoever changes it:
 Tried or looked at, and left:
 - One small object per player and week for what is kept: `E.init` got no faster, the memory clean-up ate it. One array per player did.
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
+- Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
+  the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
+- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
+  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
@@ -4677,6 +4686,17 @@ Notes above and below still say the names the pages had. What each is now (the r
 - Gone from these pages: "Do streaks carry on?" (a sentence in Hot & cold), "Ahead of the development curve" (Breakouts), "Free
   agents moving up" (line changes), "Plays like" (a player's page; `DP.similarPlayers` stays for Compare's "Like …" buttons).
 
+## Trades and League: pages that joined (2026-12-24, staging)
+How the buttons work: "One page, one row of buttons". What is particular to these pages:
+- **Trade Values** = Values, What moved (`#/movers`, it was Market Movers), Past trades (`#/history`). The table "Everyone" went: `values` has the change of the last 30 days, in percent
+  because the page's scale is 0-100 and depends on the lens (`DP.moverRow(id, 3)`, the same change the player's card gives in points). It comes with data/values.js, asked for after the table is drawn.
+- **Standings** = Table, This week's race (`#/race`), Playoff odds (`#/playoffs`). "What if these teams win?" is a closed card that simulates only once it is opened: a check that reads it has
+  to open it first (`agree_check.js` does).
+- **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
+- **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
+  its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
@@ -4703,6 +4723,14 @@ and its address, and only the one that is open runs. The page is one entry in `H
   place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
 - To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
 - Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
+
+## The league's year (2026-12-24, staging)
+
+`DP.leagueYear()` in league-notes.js: every step of a season with its day, what is due and the page for it, drawn on top of Start
+Here (`#/tour?at=league-year`); `DP.nextLeagueDate()` is the line about the next one on the Dashboard. The days come from
+`E.weeks`, `E.RULES.tradeDeadline`, the World Juniors file and `dates` in config/league.json. A date there with "calls" (or ELC, RFA),
+"auction" or "draft" in its name is the day of that step, the next one still to come if there are several; every other date gets a line
+of its own. Without one the step says "no date set yet". Tests: check_season.js "The league's year".
 
 ## How many taps a job takes (2026-12-23, staging)
 Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
@@ -4801,3 +4829,14 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 A closed card on top of the Team Hub's Roster view (`assets/js/pages-newteam.js`, `#/team/<team>?at=tj-new`), for somebody who takes a team over. It works nothing out: each number is what the
 function behind its own page gives, and `hub_check.js` compares them for all 14 teams. A new line there should come from such a function too. The Team Hub's list of contract calls is
 `DP.callNames()` now, used by both.
+
+## Make room, Call him up or keep him down, Your picks (2026-12-24, staging)
+Three cards that answer a question other pages only raised. None of them has a number of its own: they put functions together that exist.
+- **Make room** (`assets/js/pages-makeroom.js`, a view of Contracts & Cap: `#/cap?view=room&need=5&for=back`, for = back / now / 1 / 2). `DP.makeRoom.steps()` lists every single move that frees
+  salary in a season, `deal()` the one trade worth naming for a player, `pick()` puts them in order (single moves, pairs, else a set). Cost = dynasty value lost (`E.dropCost`) or category wins the
+  lineups lose (`E.gain`), whichever is more: counting only dynasty value put trades first that cost two category wins. A page that says "clear X first" links to it with `DP.makeRoom.href(team, short)`.
+- **Call him up or keep him down** (`assets/js/pages-callup.js`, on top of the Graduation list). The verdict for the next lock is `DP.lineupChk()`'s, never a second opinion; `DP.callUp.KEEP` (half of
+  the weeks left) is the one limit set by hand, for players about to graduate while they are up.
+- **Your picks** (`assets/js/pages-yourpicks.js`, on top of the Draft Center's class). `DP.mockProjection()` keeps each prospect's slots in its 300 drafts now (`by[key].at`, sorted), so the share still
+  there at any pick is a count and needs no run of its own.
+- **Checks**: `check_season.js` (every move against `E.teamCap`, every trade against `E.tradeUse`, all teams and seasons), `check_draft.js`, `makeroom_check.js` (in a browser).

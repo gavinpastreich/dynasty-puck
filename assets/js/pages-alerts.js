@@ -51,6 +51,7 @@
         h += '<div class="callout small">Email sign-up isn\'t switched on yet. The commissioner turns it on by connecting a league Gmail account (5 minutes, see docs/COMMISSIONER.md in the repo).</div>';
       }
       h += '</div></div>';
+      h += '<p class="small muted">Each device signs up for itself: do it again on a new phone. Outbid, sold and your turn come from the <a href="#/auction-room">Auction room</a>, by the bell at its top.</p>';
       h += '<div class="u-mt card"><h2>What a lineup reminder looks like</h2><div class="hint">Built from your lineup as set in Fantrax right now (live).</div><pre class="small" id="al-preview" style="white-space:pre-wrap;margin:0"></pre></div>';
       el.innerHTML = h;
       bind(el);

@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Trade Machine, Trade Finder, Trade History, Draft Picks. */
+/* Dynasty Puck HQ - Trade Machine, Trade Finder, Past trades, Draft Picks. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
@@ -282,7 +282,7 @@
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new team joined the deal without a word)
       var many = function (x) { return x.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
-      if (done.length) h += '<div class="callout">' + (moves.some(function (m) { return m.asset.kind !== 'cap'; }) ? 'Part of this deal has' : 'This deal has') + ' gone through: ' + many(done) + (done.length > 1 ? ' are' : ' is') + ' already on the team it sends them to. <a href="#/history">Trade History →</a></div>';
+      if (done.length) h += '<div class="callout">' + (moves.some(function (m) { return m.asset.kind !== 'cap'; }) ? 'Part of this deal has' : 'This deal has') + ' gone through: ' + many(done) + (done.length > 1 ? ' are' : ' is') + ' already on the team it sends them to. <a href="#/history">Past trades →</a></div>';
       if (used.length) h += '<div class="callout">' + many(used) + (used.length > 1 ? ' have' : ' has') + ' been used, so this trade is shown without ' + (used.length > 1 ? 'them' : 'that pick') + '.</div>';
       if (asked.length > 1) moves.filter(function (m) { return m.asset.p && asked.indexOf(m.from) < 0; }).forEach(function (m) { h += '<div class="callout warn"><b>' + esc(m.asset.p.n) + '</b> is on ' + esc(U.teamName(m.from)) + ' now, so this isn\'t the deal the link was made for any more.</div>'; });
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
@@ -311,7 +311,7 @@
       });
       // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
       h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
-      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div></div>';
+      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div><p class="small"><a href="#/history">What players have cost so far: past trades →</a></p></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -725,11 +725,11 @@
     return L.length ? '<div class="small u-mts th-next"><b>What became of it</b><ul class="tight">' + L.join('') + '</ul></div>' : '';
   }
   DP.pages.history = {
-    title: 'Trade History',
+    title: 'Past trades',
     render: function (el, hsh) {
       var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
-      var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('history') + '</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
       var cards = T.map(function (tr) {
@@ -819,7 +819,7 @@
             return k ? { t: t, v0: v0, v1: v1 } : null;
           }).filter(Boolean);
           if (!parts.length) return;
-          box.innerHTML = '<b>Since the trade</b> (players received, valued the night of the trade → tonight): ' + parts.map(function (x) { return U.teamLabel(x.t) + ' ' + U.fmt(x.v0, 1) + ' → ' + U.fmt(x.v1, 1) + ' (' + ui.delta(x.v1 - x.v0, 1) + ')'; }).join(' · ') + ' <a href="#/movers?w=s">Market Movers</a>';
+          box.innerHTML = '<b>Since the trade</b> (players received, valued the night of the trade → tonight): ' + parts.map(function (x) { return U.teamLabel(x.t) + ' ' + U.fmt(x.v0, 1) + ' → ' + U.fmt(x.v1, 1) + ' (' + ui.delta(x.v1 - x.v0, 1) + ')'; }).join(' · ') + ' <a href="#/movers?w=s">What moved</a>';
         });
       });
     }
@@ -851,8 +851,8 @@
       });
       h += '</tbody></table></div></div>';
       h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + E.curveYear() + ' league draft sets the curve), discounted per year out. ' + (DP.early(0) ? '' : DP.yr(1) + ' slots come from the season simulation.') + '</div><div id="p-inv"></div></div>';
-      h += '<div class="card span2" data-fold="What each spot from 1 to ' + curve.length + ' is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–' + curve.length + '), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
-        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: C.full(), height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
+      h += '<details class="card fold span2" id="p-curve"><summary><h2>Pick value curve <span class="small muted">what each spot from 1 to ' + curve.length + ' is worth</span></h2></summary><div class="hint">Model value by overall pick (1–' + curve.length + '), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
+        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: C.full(), height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</details></div>';
       el.innerHTML = h;
       var rc = U.qs('.p-race', el);
       if (rc) DP.getSim(function (sim) { if (!document.body.contains(rc)) return; rc.innerHTML = DP.pickRaceHtml(sim); rc.style.minHeight = ''; });

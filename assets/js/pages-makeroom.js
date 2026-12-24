@@ -1,0 +1,223 @@
+/* Dynasty Puck HQ - "Make room" on Contracts & Cap: an amount of cap space, this season or a later one, and the cheapest ways to get
+   there. One move first: an IR slot, a Minors slot where a salary is on it, a drop, a player whose contract call can go the other way
+   (next season), or a trade to a team that has the room and would use him; then two moves together when one isn't enough or two cost
+   less. It only puts together what other pages already work out: the space (E.capWithIR, DP.auctionMoney, DP.planFor), what a drop
+   costs (E.dropCost, E.dropKey's order, E.deadCap), the lineup (E.gain) and what a trade is worth to both (E.useValue, as in the
+   Trade Finder). A link to it: #/cap?view=room&need=5&for=back (for: back = this season with the IR players back, now, 1, 2).
+     DP.makeRoom.seasons(t)          the seasons it can be asked for, with the space the team has in each
+     DP.makeRoom.steps(t, s)         every single move that frees something in that season
+     DP.makeRoom.deal(t, p)          the team to trade him to and the pick to ask for, or null
+     DP.makeRoom.pick(steps, short)  { one: single moves that are enough, best first, two: pairs, many: a set when no two are }
+   Test: tools/test/check_season.js, tools/test/makeroom_check.js */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, M = DP.makeRoom = {}, EPS = 0.0005;
+  var STEPS = [1, 2, 3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 75, 90, 110];
+
+  function num(v) { return typeof v === 'number' ? v : 0; }
+  function names(L) { return L.length > 2 ? L.length + ' players' : L.map(function (p) { return p.n; }).join(' and '); }
+
+  M.seasons = function (t) {
+    var E = DP.E, L = [], ir, y;
+    if (E.lockWeek() !== null) {   // (after the last lock nothing more is played for: this season's cap has no use left)
+      ir = E.capWithIR(t);
+      if (ir.back.length) L.push({ k: 'back', y: 0, l: DP.sy(0) + ', ' + (ir.back.length === 1 ? 'IR player' : 'IR players') + ' back', have: ir.low, back: ir.back.map(function (x) { return x.p; }), today: ir.space });
+      L.push({ k: 'now', y: 0, l: DP.sy(0) + (ir.back.length ? ', today' : ''), have: ir.space });
+    }
+    // later seasons as the Offseason Planner has them: signed contracts, dead cap and the contract calls (yours, else HQ's)
+    for (y = 1; y < 3 && E.YEARS[y]; y++) L.push({ k: String(y), y: y, l: DP.sy(y), have: y === 1 ? DP.auctionMoney(t).space / 100 : DP.planFor(t, DP.planOf(t)).yrs[y].space });
+    return L;
+  };
+
+  // the way here from wherever something doesn't fit under this season's cap today: short = $M missing, on top of what there is
+  M.href = function (t, short) { return U.hash('cap', null, { view: 'room', for: 'now', need: Math.max(0, Math.ceil(Math.round((DP.E.teamCap(t)[0].space + (short || 0)) * 1e4) / 100) / 100), team: t === DP.state.team ? undefined : t }); };
+
+  // dynasty value from season y on, and the same with what a drop's dead cap is worth on top (E.dropCost, from season y on)
+  function later(p, y) { var E = DP.E, v = 0; for (var k = y; k < 7; k++) v += Math.pow(E.DISCOUNT, k) * num((p.yVal || [])[k]); return v; }
+  function dropCost(p, y, dead) {
+    var E = DP.E, v; if (!y) return E.dropCost(p);
+    v = later(p, y); dead.forEach(function (d, k) { v += Math.pow(E.DISCOUNT, k) * E.LAMBDA * d / E.dpwY(k); }); return v;
+  }
+
+  // -> [{ p, how: 'IR' | 'minors' | 'drop' | 'call', free: $M in that season, dead: [$M by season], v: dynasty value lost,
+  //       lu: expected category wins the best lineups lose this season (null: not this season's business), use, call }]
+  M.steps = function (t, s) {
+    var E = DP.E, y = s.y, out = [], use = y ? {} : DP.lineupUsage(t), early = !!DP.early(0), hurt = {};
+    if (!y) DP.irCheck(t).toIR.forEach(function (o) { hurt[o.p.id] = 1; });   // who could go to an IR slot, as the IR card has it
+    var rows = y ? DP.planFor(t, DP.planOf(t)).rows : E.rosters[t].map(function (p) { return { p: p, cost: p.cy, status: [] }; });
+    rows.forEach(function (r) {
+      var p = r.p, c = r.cost[y], d, dead, off, k; if (r.tg || !(num(c) > 0) || keep(t, p)) return;
+      var add = function (how, free, o) { if (free > EPS) out.push(Object.assign({ p: p, how: how, free: free, dead: [], v: 0, lu: null, use: use[p.id] || 0 }, o)); };
+      if (typeof p.cy[y] !== 'number') {   // not under contract yet: a call that can go the other way, from the summer it is made in
+        for (d = y; d > 1 && typeof p.cy[d - 1] !== 'number' && num(r.cost[d - 1]) > 0; d--);
+        add('call', c, { v: later(p, d), call: r.status[d], from: d }); return;
+      }
+      off = y ? null : E.offCap(p);
+      if (off && !(off === 'IR' && s.back && s.back.indexOf(p) >= 0)) return;   // not on this season's cap: nothing to free
+      if (!y && hurt[p.id]) {
+        k = E.irBack(Object.assign(Object.create(p), { fs: 'IR' }));
+        if (!s.back || k === null) add('IR', c, { back: k });
+      }
+      // a salaried player short of the graduation limit: some already sit in a Minors slot, which takes the salary off this season's cap
+      if (!y && !off && p.ct !== 'MNR' && num(p.cgp) < (p.gradThr || (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater))) add('minors', c, { lu: early ? null : 0 });
+      dead = E.deadCap(p).map(function (v, i) { return i < y ? 0 : v; });
+      add('drop', c - dead[y], { dead: dead, v: dropCost(p, y, dead), lu: y || early ? null : 0, salary: c });
+    });
+    return out;
+  };
+  function keep(t, p) { return !!DP.notes && t === DP.state.team && DP.notes.tag(p) === 'keep'; }
+
+  // what the best lineups of the weeks left lose without them, in expected category wins
+  M.lineup = function (t, ps) {
+    var g = DP.E.gain(t, [], ps), P = DP.mycats ? DP.mycats.on(t) : [];
+    return Math.max(0, -(P.length ? DP.mycats.kept(g.byCat, P) : g.total));
+  };
+
+  // The trade for one player, as "Sell candidates" and the Trade Finder see it: the team with the cap room he gains most value
+  // with (E.valueGap), and one or two of its picks worth about what he is on the market and still leaving it better off. mine, theirs: use
+  // value over all seasons (E.useValue), the picks included. null: nobody with the room would use him, or trades are closed
+  var mem = { k: null };
+  M.deal = function (t, p) {
+    var E = DP.E, P = DP.mycats ? DP.mycats.on(t) : [], key = [E.version, t, E.nextOnly(), E.openFrom(), P.join()].join('|'), L, y1, c1, v, best = null, d = null, g, my, opts = [[]], pk;
+    if (mem.k !== key) mem = { k: key, d: {} };
+    if (p.id in mem.d) return mem.d[p.id];
+    L = E.tradeL(E.LENS_MODEL); y1 = E.nextOnly() ? 1 : 0; c1 = num(p.cy[1]);
+    // (nobody under 23: a team is built around them, as the Team Hub's sell list says)
+    if (p.yVal && p.r && !(U.ageNow(p) < 23)) E.teams.forEach(function (u) {
+      if (u === t) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
+      if (DP.tradeCap(u, [p], []).ok && (y1 || E.teamCap(u)[1].space >= c1 - EPS)) best = { u: u, q: q };
+    });
+    if (best && (g = E.useValue(best.u, [p], [], L).total) >= DP.DEAL_MIN) {
+      my = E.useValue(t, [], [p], L, P).total; v = Math.max(0, E.dvWith(p, L));
+      pk = E.picksOf(best.u).map(function (x) { return { pk: x, v: E.pickValue(x, L) }; }).filter(function (a) { return a.v > 0.05; });
+      pk.forEach(function (a, i) { opts.push([a]); pk.slice(i + 1).forEach(function (b) { opts.push([a, b]); }); });
+      opts.forEach(function (o) {
+        var w = E.sum(o.map(function (a) { return a.v; })); if (w > Math.max(v * 1.15, v + 0.1) || g - w < DP.DEAL_MIN) return;
+        if (!d || w > d.w + 0.05 || (w > d.w - 0.05 && o.length < d.get.length)) d = { to: best.u, get: o.map(function (a) { return a.pk; }), w: w, mine: my + w, theirs: g - w };
+      });
+      // a good player for a fraction of his worth is no way to make room: the Trade Finder has other kinds of deals for him
+      if (d && v - d.w > Math.max(1, 0.35 * v)) d = null;
+    }
+    return (mem.d[p.id] = d);
+  };
+
+  // the order: what it costs in steps of 0.5 (dynasty value, or the lineup if that is more), then the ones that need nobody's yes, then
+  // E.dropKey's: less dead cap, fewer starts, less dynasty value
+  function cost(x) { return Math.max(0, x.how === 'trade' ? -x.d.mine : x.v, x.lu || 0); }
+  function key(X) {
+    var E = DP.E, s = function (f) { return E.sum(X.map(f)); };
+    return [Math.floor(s(cost) / 0.5 + 1e-9), s(function (x) { return x.how === 'trade' ? 1 : 0; }), Math.round(s(function (x) { return E.sum(x.dead); }) * 100), s(function (x) { return x.use || 0; }), s(function (x) { return x.how === 'IR' || x.how === 'minors' ? 0 : x.p.DV || 0; })];
+  }
+  function order(a, b) { return DP.E.cmpKeys(a.key, b.key); }
+  function set(X) { return { parts: X, free: DP.E.sum(X.map(function (x) { return x.free; })), key: key(X) }; }
+  function twice(a, b) { return !!a.d && !!b.d && a.d.to === b.d.to; }   // two trades with one team: it was asked for the room (and the picks) of one
+  M.pick = function (steps, short) {
+    var enough = function (x) { return x.free >= short - EPS; }, one = steps.filter(enough).map(function (x) { return set([x]); }).sort(order), low = steps.filter(function (x) { return !enough(x); }), two = [], many = null;
+    low.forEach(function (a, i) { low.slice(i + 1).forEach(function (b) { if (a.p !== b.p && !twice(a, b) && a.free + b.free >= short - EPS) two.push(set([a, b])); }); });
+    two.sort(order);
+    if (one.length) two = two.filter(function (x) { return x.key[0] < one[0].key[0]; });
+    if (!one.length && !two.length) {
+      // the cheapest per dollar until it is enough, then without the ones it can do without
+      var got = [], have = {}, sum = 0;
+      low.slice().sort(function (a, b) { return (cost(a) + 0.05) / a.free - (cost(b) + 0.05) / b.free; }).forEach(function (x) { if (sum < short - EPS && !have[x.p.id] && !got.some(function (g) { return twice(g, x); })) { have[x.p.id] = 1; got.push(x); sum += x.free; } });
+      if (sum >= short - EPS) { got.slice().sort(function (a, b) { return cost(b) - cost(a) || a.free - b.free; }).forEach(function (x) { if (sum - x.free >= short - EPS) { got.splice(got.indexOf(x), 1); sum -= x.free; } }); many = set(got); }
+    }
+    return { one: one, two: two, many: many };
+  };
+
+  // ------------------------------------------------------------ the card
+  // dead cap by season in words: "$1.25M dead cap a season, 2026-27 to 2028-29"
+  M.deadWords = function (dead) {
+    var E = DP.E, on = dead.map(function (v, y) { return { v: v, y: y }; }).filter(function (x) { return x.v > EPS; }); if (!on.length) return 'no dead cap';
+    var same = on.every(function (x) { return Math.abs(x.v - on[0].v) < 0.005; }), last = on[on.length - 1];
+    return same ? U.m(on[0].v) + ' dead cap ' + (on.length === 1 ? 'in ' + E.YEARS[on[0].y] : 'a season, ' + E.YEARS[on[0].y] + ' to ' + E.YEARS[last.y]) : 'dead cap ' + on.map(function (x) { return U.m(x.v) + ' in ' + E.YEARS[x.y]; }).join(', ');
+  };
+  var DOES = { IR: 'IR slot', minors: 'Minors slot', drop: 'Drop', trade: 'Trade' };
+  function does(x) { return x.how === 'call' ? (/^ELC$/.test(x.call) ? 'Don\'t sign his ELC' : 'Don\'t re-sign') : DOES[x.how]; }
+  function wins(v) { return v < 0.05 ? 'lineup unchanged' : U.fmt(v, 1) + ' category wins lost this season'; }
+  function costs(x) {
+    var o = [], b = function (h, bad) { o.push('<span class="nw' + (bad ? ' bad' : '') + '">' + h + '</span>'); };
+    if (x.how === 'IR') return 'nothing lost' + (x.back === null || x.back === undefined ? '' : ', until he is back (about week ' + DP.E.weeks[x.back].n + ')');
+    if (x.how === 'minors') return 'if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games) · ' + (x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down'));
+    if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return o.concat(['no dead cap']).join(' · '); }
+    b(x.v < 0.05 ? 'no dynasty value lost' : U.fmt(x.v, 1) + ' dynasty value lost', x.v >= 1);
+    if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5);
+    if (x.how === 'drop') b(M.deadWords(x.dead));
+    return o.join(' · ');
+  }
+  function line(x, own) {
+    var d = x.d, h = '<div class="mr-x"><b>' + does(x) + '</b> <span class="mr-f">frees ' + U.m(x.free) + '</span><div class="small">';
+    if (d) h += 'To ' + U.teamBadge(d.to) + ' ' + esc(U.teamName(d.to)) + ', ' + (d.get.length ? 'for about ' + d.get.map(function (k) { return esc(DP.E.pickLabel(k)); }).join(' and ') : 'for a late pick or nothing') + '. Worth ' + U.sgn(d.theirs, 1) + ' to them and ' + U.sgn(d.mine, 1) + ' to ' + (own ? 'you' : 'this team') + '. <a class="nw" href="' + (own ? U.hash('finder', null, { mode: 'give', p: x.p.id }) : U.hash('finder', null, { mode: 'get', p: x.p.id })) + '">Other deals →</a><br>';
+    return h + '<span class="muted">' + costs(x) + '</span></div></div>';
+  }
+  function person(p, y) { return '<div class="mr-p">' + ui.pcell(p, { pos: 1, more: num(p.cy[y]) ? U.m(p.cy[y]) + ' ' + esc(p.ct) : 'no contract for ' + DP.sy(y) + ' yet' }) + '</div>'; }
+  // one <li> a player: his cheapest way, and the other ones under it
+  function byPlayer(L) {
+    var at = {}, out = []; L.forEach(function (s) { var x = s.parts[0], k = x.p.id; if (!at[k]) out.push(at[k] = { p: x.p, L: [] }); at[k].L.push(x); }); return out;
+  }
+
+  M.card = function (t, q, own) {
+    var S = M.seasons(t), s = S.filter(function (x) { return x.k === q.for; })[0] || S[0], n = q.need === undefined || q.need === '' ? NaN : +q.need, chips = STEPS.filter(function (v) { return v > s.have + EPS; }).slice(0, 4);
+    if (isNaN(n)) n = s.have < -EPS ? 0 : chips[0]; n = Math.max(0, Math.min(200, n));
+    if (s.have < -EPS) chips = [0].concat(chips.slice(0, 3));
+    return { s: s, need: n, html: '<div class="card" id="cap-room" data-tv="room"><h2>Make room</h2><div class="hint">How much cap space ' + (own ? 'do you' : 'does this team') + ' want, and in which season? The cheapest ways to get there come first.</div>' +
+      '<div class="controls"><label>Team ' + ui.teamSelect('mr-team', t) + '</label><label>Season <select id="mr-for">' + S.map(function (x) { return '<option value="' + x.k + '"' + (x === s ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></label><label>Space $M <input type="number" id="mr-need" inputmode="decimal" min="0" max="200" step="0.5" value="' + n + '"></label></div>' +
+      '<div class="nb-r" role="group" aria-label="Amounts to tap">' + chips.map(function (v) { return '<button type="button" class="chip' + (v === n ? ' on' : '') + '" data-mr="' + v + '" aria-pressed="' + (v === n) + '">' + (v ? '$' + v + 'M' : 'Back under the cap') + '</button>'; }).join('') + '</div><div id="mr-out"></div></div>' };
+  };
+
+  // the answer, drawn when the drops are known and again with the trades. again(q): draw the page's card for other choices
+  M.run = function (box, t, C, own) {
+    var E = DP.E, s = C.s, short = C.need - s.have, alive = function () { return document.body.contains(box); }, y = s.y;
+    var who = own ? 'You have ' : esc(U.teamName(t)) + ' has ', back = s.back, off = E.rosters[t].filter(function (p) { return keep(t, p) && num(p.cy[y]) > 0; }).length;
+    var have = '<p class="mr-have">' + (s.have < -EPS ? (own ? 'You are ' : esc(U.teamName(t)) + ' is ') + '<b class="bad">' + U.m(-s.have) + ' over</b>' : who + '<b>' + U.m(s.have) + '</b>') + ' in ' + DP.sy(y) +
+      (back ? ' once ' + esc(names(back)) + (back.length === 1 ? ' is' : ' are') + ' back from IR (' + U.m(s.today) + ' today)' : y === 1 && DP.callsIn(t).list.length ? ', with the contract calls as on the <a href="#/offseason">Offseason Planner</a>' : '') + '. ';
+    if (short <= EPS) { box.innerHTML = have + '<b>That is enough for ' + U.m(C.need) + '</b>, with ' + U.m(-short) + ' to spare. Nothing has to go.</p>'; return; }
+    have += '<b>' + U.m(short) + ' more</b> gets ' + (own ? 'you' : 'it') + (C.need ? ' to ' + U.m(C.need) : ' back under the cap') + '.</p>';
+    var ir = DP.irCheck(t).toIR.filter(function (o) { return o.free > 0; }), steps = M.steps(t, s), need = steps.filter(function (x) { return x.lu !== null; }), open = !E.tradesClosed() || y > 0, trades = [];
+    // the trades worth a look: players whose salary is enough alone, cheapest to lose first, then the rest for a pair
+    var cand = !open ? [] : steps.filter(function (x) { return x.how === 'drop'; }).sort(function (a, b) { return (b.salary >= short - EPS) - (a.salary >= short - EPS) || cost(a) - cost(b); }).slice(0, 10);
+    box.innerHTML = have + '<p class="muted small">Checking every contract…</p>';
+    U.inTurns(need, function (x) { x.lu = M.lineup(t, [x.p]); }, function () {
+      show(false);
+      U.inTurns(cand, function (x) { var d = M.deal(t, x.p); if (d) trades.push({ p: x.p, how: 'trade', free: x.salary, dead: [], v: 0, lu: x.lu, use: x.use, d: d }); }, function () { show(true); }, alive);
+    }, alive);
+
+    function show(done) {
+      var R = M.pick(steps.concat(trades), short), h = have, best = R.one.length && !(R.two.length) ? R.one[0] : R.two[0] || R.many, L = byPlayer(R.one), li = function (g) { return '<li>' + person(g.p, y) + g.L.map(function (x) { return line(x, own); }).join('') + '</li>'; };
+      var sets = function (S) { return S.map(function (z) { var lu = z.parts.some(function (x) { return x.lu !== null; }) && z.parts.length > 1 ? M.lineup(t, z.parts.filter(function (x) { return x.how !== 'IR'; }).map(function (x) { return x.p; })) : null; return '<li><p class="mr-t"><b>Frees ' + U.m(z.free) + '</b>' + (lu === null ? '' : ' <span class="muted small">together: ' + wins(lu) + '</span>') + '</p>' + z.parts.map(function (x) { return person(x.p, y) + line(x, own); }).join('') + '</li>'; }).join(''); };
+      if (!best) h += '<div class="callout">' + (steps.length ? 'Every contract ' + (own ? 'you have' : 'this team has') + ' together frees less than that.' : 'There is no salary to move in ' + DP.sy(y) + '.') + '</div>';
+      else {
+        if (R.many) h += '<h3>' + R.many.parts.length + ' moves together</h3><ul class="list-plain mr">' + sets([R.many]) + '</ul>';
+        if (R.two.length) h += '<h3>' + (R.one.length ? 'Cheapest: two moves together' : 'Two moves together') + '</h3>' + (R.one.length ? '' : '<p class="small muted">No single move frees that much.</p>') + '<ul class="list-plain mr">' + sets(R.two.slice(0, R.one.length ? 1 : 3)) + '</ul>';
+        if (L.length) h += '<h3>' + (R.two.length ? 'With one move' : 'The cheapest way') + '</h3><ul class="list-plain mr">' + li(L[0]) + '</ul>' + (L.length > 1 ? '<h3>' + (R.two.length ? 'Next' : 'Other ways with one move') + '</h3><ul class="list-plain mr">' + L.slice(1, 5).map(li).join('') + '</ul>' : '');
+      }
+      if (!done && cand.length) h += '<p class="muted small">Searching for trades…</p>';
+      if (done && y === 0 && open) h += capTrade(short);
+      if (y) h += '<p class="small muted">Nothing has to happen before the summer of ' + DP.yr(y) + ': a drop then costs ' + (E.seasonOver() ? '' : 'nothing this season and ') + 'leaves dead cap only from ' + DP.sy(y) + ' on, so that is how it is counted here.' + (y > 1 ? ' The ' + DP.sy(y) + ' cap is a projection.' : '') + '</p>';
+      else if (!open) h += '<p class="small muted">Trades are closed until the season is over, so none are listed.</p>';
+      if (y === 0 && DP.early(0)) h += '<p class="small muted">What a move costs the lineup can be told once the ' + DP.sy(0) + ' auction has filled the rosters.</p>';
+      steps.forEach(function (x) { if (x.how === 'IR') ir = 0; });
+      if (back && ir) h += '<p class="small muted">' + ir.map(function (o) { return ui.plink(o.p); }).join(', ') + (ir.length === 1 ? ' is' : ' are') + ' injured and could go to an IR slot: that frees ' + U.m(E.sum(ir.map(function (o) { return o.free; }))) + ', but only until ' + (ir.length === 1 ? 'the return' : 'they are back') + '. <button type="button" class="btn sm" data-mrnow="1">Count today only</button></p>';
+      if (off) h += '<p>' + DP.notes.leftOut(off, 'untouchable') + '</p>';
+      box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
+        'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. Whether that team says yes is up to it.</p></details>';
+    }
+    // this league trades cap space itself: who has it to spare, and what that much is worth to this team for the rest of the season
+    function capTrade(amt) {
+      var T = E.teams.filter(function (u) { return u !== t; }).map(function (u) { return { u: u, r: E.capWithIR(u).low }; }).filter(function (x) { return x.r >= amt - EPS; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3); if (!T.length) return '';
+      var v = E.tradeUse([{ from: T[0].u, to: t, asset: { kind: 'cap', amt: amt } }], E.LENS_MODEL)[t].cap, pk = E.picksOf(t).map(function (k) { return { k: k, v: E.pickValue(k) }; }).sort(function (a, b) { return Math.abs(a.v - v) - Math.abs(b.v - v); })[0];
+      return '<h3>Or trade for the cap space itself</h3><p class="small">' + T.map(function (x) { return '<span class="nw">' + U.teamBadge(x.u) + ' ' + esc(U.teamName(x.u)) + ' (' + U.m(x.r) + ')</span>'; }).join(', ') + (T.length === 1 ? ' has' : ' have') + ' that much to spare' + (T.length === 1 ? '' : ', the most of all') + '. ' + U.m(amt) + ' of room for the rest of ' + DP.sy(0) + ' is worth about ' + U.fmt(v, 1) + ' in dynasty value to ' + (own ? 'you' : 'this team') +
+        (pk && v >= 0.05 && Math.abs(pk.v - v) <= Math.max(0.2, 0.25 * v) ? ', about what ' + (own ? 'your ' : 'its ') + esc(E.pickLabel(pk.k)) + ' is' : '') + '. <a class="nw" href="#/trade">Trade Machine →</a></p>';
+    }
+  };
+
+  M.wire = function (el, t, C, own, go) {
+    M.run(U.qs('#mr-out', el), t, C, own);
+    var amt = function (v) { go({ need: v }); };
+    U.qs('#mr-team', el).addEventListener('change', function (e) { go({ team: e.target.value, need: undefined, for: undefined }); });
+    U.qs('#mr-for', el).addEventListener('change', function (e) { go({ for: e.target.value, need: undefined }); });
+    U.qs('#mr-need', el).addEventListener('change', function (e) { amt(e.target.value === '' ? undefined : e.target.value); });
+    U.qsa('[data-mr]', el).forEach(function (b) { b.addEventListener('click', function () { amt(b.dataset.mr); }); });
+    el.onclick = function (e) { if (e.target.closest('[data-mrnow]')) go({ for: 'now' }); };   // (the answer is drawn again and again: one listener on the box)
+  };
+})();

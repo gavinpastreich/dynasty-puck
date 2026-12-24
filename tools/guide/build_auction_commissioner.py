@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Build docs/AUCTION_FOR_THE_COMMISSIONER.pdf: six pages for the league's commissioner to try the auction room alone, and
+the rule questions with boxes to tick.
+
+    python3 tools/guide/build_auction_commissioner.py                   pictures and PDF (about 6 minutes: it plays the PDF's steps)
+    python3 tools/guide/build_auction_commissioner.py --work DIR --no-shots     the text only, with the pictures already in DIR
+
+It runs shoot_commissioner.js (every step of the PDF on a phone-size screen, stops if one doesn't work), fills
+auction_commissioner.html with the pictures and with the rules as the room would set them up from config/league.json, and
+prints it with Chromium (pdf.js). Needs what build_auction_guide.py needs. PORT=8963 by default.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+from PIL import Image
+
+from build_auction_guide import HERE, ROOT, clock, hours, money
+from build_auction_guide import facts as guide_facts
+
+OUT = os.path.join(ROOT, "docs", "AUCTION_FOR_THE_COMMISSIONER.pdf")
+LINK = "https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1"
+
+
+def facts(s):
+    d = guide_facts(s)   # (stops when a default behind the quick guide's sentences has changed)
+    # the answers in bold on pages 5 and 6 that no number is filled in for
+    said = {"futureCap": "warn", "wonRfa": False, "sleepBids": True, "maxBid": 0, "stepTiers": [], "outbid": "same", "maxLots": 0}
+    off = [k for k, v in said.items() if s[k] != v]
+    if off or not s["sleep"]["on"]:
+        raise SystemExit("The room's defaults changed (%s): reword pages 5 and 6 of auction_commissioner.html first." % (", ".join(off) or "sleep"))
+    sl, b = s["sleep"], s["bands"]
+    tz = "Eastern" if sl["tz"] == "America/New_York" else sl["tz"]
+    d.update(link=LINK, linktext=LINK.replace("https://", ""), band1=money(b[0][0]), bandtop=money(b[-1][0]), topyears=f"{b[-1][2]} years",
+             popen=hours(s["practice"][0]), pext=f"{s['practice'][1]} seconds", lastyear=str(int(d["year"]) - 1),
+             sleepsay=f"yes, {clock(sl['from'])} to {clock(sl['to'])} {tz}".replace(":00", ""))
+    return d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work", help="folder for the pictures and the filled page (default: a temporary one)")
+    ap.add_argument("--no-shots", action="store_true", help="use the pictures already in --work")
+    ap.add_argument("--font", help="Inter as a .woff2, if it isn't installed")
+    o = ap.parse_args()
+    work = os.path.abspath(o.work or tempfile.mkdtemp(prefix="dp-commissioner-"))
+    shots, page = os.path.join(work, "shots"), os.path.join(work, "page")
+    os.makedirs(os.path.join(page, "img"), exist_ok=True)
+    if not o.no_shots:
+        subprocess.run(["node", os.path.join(HERE, "shoot_commissioner.js"), shots, "--only=phone"], check=True)
+    html = open(os.path.join(HERE, "auction_commissioner.html"), encoding="utf-8").read()
+    for name in set(re.findall(r"\{\{img:(\w+)\}\}", html)):
+        im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a picture is missing
+        im.save(os.path.join(page, "img", name + ".jpg"), "JPEG", quality=84, optimize=True)
+        html = html.replace("{{img:%s}}" % name, "img/%s.jpg" % name)
+    shutil.copyfile(os.path.join(shots, "qr.svg"), os.path.join(page, "img", "qr.svg"))
+    for k, v in facts(json.load(open(os.path.join(shots, "facts.json"), encoding="utf-8"))).items():
+        html = html.replace("{{%s}}" % k, v)
+    left = re.findall(r"\{\{.*?\}\}", html)
+    if left:
+        raise SystemExit("unfilled placeholders: %s" % left)
+    if o.font:
+        shutil.copy(o.font, os.path.join(page, "Inter-latin.woff2"))
+    src = os.path.join(page, "commissioner.html")
+    with open(src, "w", encoding="utf-8") as f:
+        f.write(html)
+    subprocess.run(["node", os.path.join(HERE, "pdf.js"), src, OUT], check=True)
+    print("wrote", OUT, f"{os.path.getsize(OUT) / 1e6:.2f} MB")
+
+
+if __name__ == "__main__":
+    main()
