@@ -460,12 +460,12 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 28.1 | A commissioner who has never seen the auction room runs a small test night from the printed guide alone | It's what the owner will do in January; everybody who tested so far knew the room | Under way |
 | 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Done, staging: 111 checks, read back in LibreOffice; every file now has its columns in the same order |
 | 28.3 | One manager on a phone and a laptop at the same time: one asleep, one offline | People will do it without thinking | Under way |
-| 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Under way |
+| 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Measured on six past seasons, with real roster moves: the odds were too sure. The change is being tested |
 | 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging, and the roster what-ifs in a third: 4,257 results the same to the last digit |
 | 28.6 | This evening's changes read by somebody who wrote none of them | Every earlier reading found real faults | Done: no fault in the changes. It did find that `tools/alerts.js` started by hand with a mistyped word would write to all 14 teams; now only GitHub can send (live) |
 | 28.7 | Bugs planted in the auction server and its alerts, to see whether the tests notice | It was done for the rules and the engine; both times real holes turned up | Under way. First find, fixed: a bid that a restored backup had taken back came back after a restart |
 | 28.8 | A second round of cutting inside the pages | The owner asked what can go; fewer words and cards on the same pages | Done, staging: on a phone the long secondary cards start closed, with their answer in the title line (Rules: seven screens, now two and a half) |
-| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Built; the last two small differences between pages are being fixed |
+| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Done, staging: one lineup decides on every page, in the alerts and in the Pickup Planner, and a change has to earn its place by itself |
 | 28.10 | Season odds in the summer, before the auction | With half-empty rosters they mean little: a label or nothing | Under way |
 
 ## Ready for New Year's?
