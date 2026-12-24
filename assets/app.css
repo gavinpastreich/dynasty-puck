@@ -805,6 +805,7 @@ table.t th { font-size: var(--fs-xs); }
 .bm.champ { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
 .bt { display: flex; align-items: center; gap: 5px; padding: 6px 7px 6px 5px; min-width: 0; }
 .bt + .bt { border-top: 1px solid var(--line2); }
+@media (min-width: 861px) and (max-width: 1240px) { .bracket { gap: 6px; } .bt { padding: 6px 4px; } }   /* four rounds next to the menu: "South Philly Gravy" whole in a wide font too */
 .bt .teamchip { flex: 1; min-width: 0; font-size: var(--fs-md); }
 .bt .teamchip .tn { white-space: nowrap; } :root[data-text="xl"] .bt .teamchip .tn { white-space: normal; }
 .bt.mine { background: var(--mine); }
@@ -1108,7 +1109,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 .scn-g .scn-b[data-v="0"].on { border-color: var(--line); background: transparent; color: var(--muted); }
 .scn-g .scn-b[data-v="-1"] { justify-content: flex-end; text-align: right; }
 @media (max-width: 640px) { .scn-g { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); gap: 4px; } .scn-g .tbadge { width: 1.125rem; height: 1.125rem; font-size: .55rem; } .scn-b { padding: 6px 3px; gap: 2px; } .scn-b .scn-nm { flex: 1 1 0; min-width: 0; font-size: var(--fs-xs); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.02em; text-align: left; } .scn-g .scn-b[data-v="-1"] .scn-nm { text-align: left; } .scn-g .scn-b[data-v="0"] .small { font-size: 0; } .scn-g .scn-b[data-v="0"] .small::after { content: '–'; font-size: var(--fs-md); } }
-@media (max-width: 480px) { :root[data-text="xl"] .scn-g .tbadge { display: none; } :root[data-text="xl"] .scn-b { padding: 6px 4px; } :root[data-text="xl"] .scn-g { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } } @media (max-width: 389px) { :root[data-text="xl"] .scn-b { flex-wrap: wrap; } :root[data-text="xl"] .scn-b .scn-nm { flex-basis: 100%; } }   /* larger text: the name needs its room, on the narrowest phones a line of its own */
+@media (max-width: 480px) { :root[data-text="xl"] .scn-g .tbadge { display: none; } :root[data-text="xl"] .scn-b { padding: 6px 4px; } :root[data-text="xl"] .scn-g { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } :root[data-text="xl"] .scn-b { flex-wrap: wrap; } :root[data-text="xl"] .scn-b .scn-nm { flex-basis: 100%; } }   /* larger text: the name needs a line of its own */
 /* Elo & Luck */
 .luckbars { display: inline-flex; align-items: center; gap: 2px; height: 30px; }
 .luckbars .lb { display: inline-block; width: 7px; border-radius: 2px; }
