@@ -1273,6 +1273,9 @@ class Referee:
         for c in self.calls.values():       # the calls made stay on the new cap sheets
             if c.get('pick') is not None:
                 self.set_call(c, c['pick'], c.get('own'))
+        for i, p in was.items():            # and whoever was taken out stays out, one with a contract call to make too
+            if p.get('out') and i in self.pool:
+                self.pool[i]['out'] = 1
 
     # ---- trades between two teams
     def row(self, t, pid):
@@ -1657,7 +1660,7 @@ def referee_file(path):
     known = set(R.pool)
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known}      # (his hometown team was set by hand at some point, or HQ's
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in known or R.pool[e['p']].get('hh')}      # (his hometown team was set by hand at some point, or HQ's
     # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):

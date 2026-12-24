@@ -38,7 +38,7 @@
     else { b = val(ros.filter(act)); a = val(ros.filter(act).map(function (p) { return p; }).concat(r.up ? [] : [Object.assign(Object.create(r.p), { fs: 'R' })])); }
     return a === null || b === null ? null : Math.max(0, a - b);
   };
-  M.answer = answer;   // for the check
+  M.answer = answer; M.row = row;   // for the check
   M.rest = function (L, r) {
     var E = DP.E, P = DP.mycats ? DP.mycats.on(L.t) : [], g; if (L.wi >= E.REG_WEEKS) return null;
     g = E.gain(L.t, [], [r.p]); return Math.max(0, -(P.length ? DP.mycats.kept(g.byCat, P) : g.total));
@@ -72,7 +72,11 @@
   }
   function row(L, r) {
     var E = DP.E, d = [], elc = r.g.status === 'stays MNR' ? '$0 next season too' : 'ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') next summer, up or down';
-    if (r.wk !== null && r.v.k !== 'stay') d.push(r.wk < 0.005 ? 'next week nothing worth a change' : 'next week <b>' + U.sgn(r.wk, 2) + '</b> expected categories');
+    // (two questions, two numbers, so each says which: what he adds to the best lineup, and what the whole change adds to the lineup
+    // set in Fantrax, which is the one on the Dashboard and the Team Hub. The first +0.12, the second +0.19 looked like an error)
+    var ch = L.chk && L.chk.start.some(function (x) { return x.p === r.p; }) ? L.chk.start.length : 0, a = U.sgn(r.wk, 2), b = ch ? U.sgn(DP.lineupGain(L.chk), 2) : a, set = 'vs the lineup set now';
+    if (r.wk !== null && r.v.k !== 'stay') d.push(r.wk < 0.005 ? 'next week nothing worth a change' : 'next week <b>' + a + '</b> expected categories ' + (ch === 1 && a === b ? set : 'vs the best lineup without him' +
+      (ch ? ' (' + (ch > 2 ? 'all ' + ch + ' lineup changes' : ch > 1 ? 'both lineup changes' : 'the lineup change') + ': ' + b + ' ' + set + ')' : '')));
     if (r.rest !== null && r.of) d.push('weeks left <b>' + U.sgn(r.rest, 1) + '</b> category wins', 'starts ' + r.use + ' of ' + r.of + ' weeks');
     d.push(r.g.status === 'graduated' ? r.g.cgp + ' NHL games, graduated' : r.g.cgp + ' of ' + r.g.thr + ' NHL games', elc);
     return '<li><div class="mr-p">' + ui.pcell(r.p, { pos: 1, more: r.up ? (r.p.fs === 'A' ? 'Active now' : 'on your bench now') : 'in the minors now' }) + '</div><div class="mr-x"><span class="badge ' + r.v.cls + '">' + r.v.l + '</span><div class="small">' + r.v.why + '</div><div class="small muted">' + ui.facts(d) + '</div></div></li>';
@@ -86,7 +90,7 @@
       var at = { up: 0, send: 1, late: 1, keep: 2, stay: 3 }; L.rows.sort(function (a, b) { return at[a.v.k] - at[b.v.k] || (b.rest || 0) - (a.rest || 0) || (b.wk || 0) - (a.wk || 0); });
       box.innerHTML = answer(L, own) + (own && DP.mycats && L.wi < DP.E.REG_WEEKS ? DP.mycats.line(t, { say: '"Weeks left" leaves them out; the verdict and next week count all ' + DP.E.NC + '.' }) : '') + (L.rows.length ? '<ul class="list-plain mr">' + L.rows.map(function (r, i) { return row(L, r).replace('<li>', i >= 5 ? '<li class="xrow">' : '<li>'); }).join('') + '</ul>' + ui.xmore(L.rows.length, 5, 'players') : '') +
         (L.stuck.length ? '<p class="small muted">Up for good: ' + L.stuck.map(function (p) { return ui.plink(p); }).join(', ') + ' (graduated).</p>' : '') +
-        '<details class="fine"><summary>How this is worked out</summary><p>The verdict for the next lock is the lineup check\'s on the Team Hub: a call-up has to add more than ' + DP.E.WASH + ' expected categories, and ' + DP.E.DROP_WORTH + ' for each player dropped for him and when he can\'t go back down. Next week = the lineup with him against the one without him. Weeks left = the best lineups of those weeks with and without him. ' +
+        '<details class="fine"><summary>How this is worked out</summary><p>The verdict for the next lock is the lineup check\'s on the Team Hub: a call-up has to add more than ' + DP.E.WASH + ' expected categories, and ' + DP.E.DROP_WORTH + ' for each player dropped for him and when he can\'t go back down. Next week = the best lineup with him against the best one without him: what somebody already on the Active + Bench would add in his place isn\'t counted for him. "Vs the lineup set now" is the Dashboard\'s number: the whole change, next to the starters in Fantrax today. Weeks left = the best lineups of those weeks with and without him. ' +
         'Before he graduates, the question is whether he starts in at least half of the weeks left: then he is worth a spot for good. Calling him up doesn\'t change his contract: he plays at $0 this season, and it is his NHL games that bring the ELC.</p></details>';
     }, function () { return document.body.contains(box); });
   };

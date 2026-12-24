@@ -699,7 +699,7 @@ TX.adds.forEach((a) => {
 if (V) {
   const id0 = Object.keys(V.p)[0], last = V.dates.length - 1;
   ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
-  ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
+  ok(DP.valueAt(id0, '2000-01-01') === (V.half ? null : V.p[id0].v[0]) && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date, nothing before the nights a re-score got done');
   // the player card's trend row and the Trade Machine's: the same value and change (4.345, kept as 4.35, read 4.4 there and 4.3 beside it)
   const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<[^>]*>/g, ' ');
   Object.keys(V.p).filter((id) => E.byId[id] && V.p[id].v[last] !== null).forEach((id) => {
@@ -1016,7 +1016,7 @@ if (DP.values) {
 // ---- Model Scorecard: every finished matchup with a recorded call, scored against the real result
 if (DP.values && DP.values.calls) {
   const M = DP.modelCalls(), S = DP.modelScore(M), C = DP.values.calls;
-  const withCall = HW.filter((w) => w.games && w.games.length && C[w.n]);
+  const withCall = HW.filter((w) => w.games && w.games.length && ((DP.values.asCalled || {})[w.n] || C[w.n]));
   ok(M.length === E.sum(withCall.map((w) => w.games.length)), `scorecard: every matchup of the ${withCall.length} called weeks is scored (${M.length})`);
   Object.keys(C).forEach((n) => {
     const c = C[n], w = E.weeks[n - 1], lt = E.lockTime(n - 1);
@@ -1528,6 +1528,11 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   ok(r.k === 'own draft auction own' && r.next.name === 'League meeting' && r.L.filter((x) => !x.over).map((x) => x.name).join(', ') === 'League meeting, Rookie draft, Auction opens, Auction ends', 'dates the commissioner set take their step\'s place, the others a line of their own: ' + r.k);
   ok(r.L.find((x) => x.k === 'calls').over && /By midnight/.test(r.L.find((x) => x.k === 'calls').due), 'a step whose day has gone is behind us');
   r = at(E.Y0 + '-09-20T12:00:00Z'); ok(r.next.k === 'start' && !/locks/.test(r.k), 'before the season its first lock comes next: ' + r.k);
+  // "next" is on the first date still to come, whichever that is: looked at every nine days of the year and in the World Juniors
+  { const odd = [], J = (DP.research || {}).wjc || {}, t0 = +E.lockTime(0) - 20 * 864e5, days = [...Array(42).keys()].map((i) => t0 + i * 9 * 864e5).concat(J.start ? [Date.parse(J.start + 'T20:00:00Z') - 3 * 864e5, Date.parse(J.start + 'T20:00:00Z') + 2 * 864e5] : []);
+    days.forEach((t) => { DP.nowOverride = t; const L = DP.leagueYear().filter((x) => !x.over), want = L.find((x) => x.t !== null && x.t >= t || x.t !== null && !x.end), li = DP.leagueYearHtml().split('<details')[0].match(/<li.*?<\/li>/g) || [], tag = li.map((x, i) => (/badge info">next</.test(x) ? i : -1)).filter((i) => i >= 0);
+      if (li.length !== L.length || (want ? tag.length !== 1 || tag[0] !== L.indexOf(want) : tag.length)) odd.push([new Date(t).toISOString().slice(0, 10), tag, want && want.name]); });
+    ok(!odd.length, 'the league\'s year: "next" stands on the first date still to come: ' + JSON.stringify(odd.slice(0, 3))); }
   ok(!/undefined|NaN|null/.test(DP.leagueYearHtml()), 'and the list has no holes'); DP.meta.dates = saveD; DP.nowOverride = saveN;
 }
 
@@ -1768,13 +1773,18 @@ if (E.actual() && !E.actual().odd) {
     ok(M.every((x, i) => i === 0 || rank(M[i - 1]) <= rank(x)), 'Pickup Planner: IR, then Minors, then drops');
   }
   // picks and dead cap in words
-  const P = DP.league.picks.filter((p) => p.year > E.Y0);
+  const P = DP.league.picks.filter((p) => p.year > E.Y0), eqv = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   E.teams.forEach((t) => {
     const txt = DP.picksSummary(t), own = P.filter((p) => p.owner === t).length, gone = P.filter((p) => p.orig === t && p.owner !== t).length;
     const yrs = U.uniq(P.map((p) => p.year));
     ok((txt.match(/\bR[123]\b/g) || []).length === own + gone && yrs.every((y) => txt.indexOf('<b>' + y + '</b>') >= 0), t + ': picks summary lists every pick owned and traded away');
+    const full = DP.picksSummary(t, true), vals = P.filter((p) => p.owner === t).map((p) => E.pickValue(p));
+    ok(eqv((full.match(/R\d[^,<]* <b>[\d.]+<\/b>/g) || []).map((x) => />([\d.]+)</.exec(x)[1]).sort(), vals.map((v) => U.fmt(v, 1)).sort()) && (!vals.length || full.includes(U.fmt(E.sum(vals), 1) + ' in all')) && /at=dc-mine/.test(full) && !/#\/picks/.test(full), t + ': on Draft Picks each pick with its worth, and the way to who might be there');
     const dead = E.penaltiesOf(t).filter((x) => (x.amt[0] || 0) > 0.0005), dn = DP.deadNote(t);
     ok(dead.length ? dn.indexOf(U.m(E.sum(dead.map((x) => x.amt[0])))) >= 0 && /dead cap/.test(dn) : dn === '', t + ': dead cap named in the cap tile');
+    // the cap tile: today's space, and what is left with the IR players back; under zero then, it opens Make room
+    const ir = E.capWithIR(t), tile = DP.capTile(t), two = E.lockWeek() !== null && Math.abs(ir.low - ir.space) > 0.005;
+    ok(E.seasonOver() || tile.includes('>' + U.m(ir.space) + '<') && two === /with IR back/.test(tile) && (!two || tile.includes('>' + U.m(ir.low) + '</b> with IR back')) && /^<a class="stat go" href="#\/cap/.test(tile) && (two && ir.low < -0.0005) === /view=room/.test(tile), t + ': the cap tile, today and with IR back: ' + tile.replace(/<[^>]+>/g, ' ').slice(0, 90));
   });
   ok(!/says all four/.test(E.gMinWhy()) || E.gMinLabel() === 'all four goalie categories', 'goalie minimum wording: what the site does first');
 }
@@ -2217,7 +2227,7 @@ if (!DP.liveRound()) {
 
 // ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
 {
-  const M = DP.callUp, seen = {}; let n0 = 0;
+  const M = DP.callUp, seen = {}; let n0 = 0, nTwo = 0;
   E.teams.forEach((t) => {
     const L = M.list(t); if (!L || !L.chk) return;
     const up = L.chk.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR'), before = E.rosters[t];
@@ -2227,6 +2237,8 @@ if (!DP.liveRound()) {
     L.rows.forEach((r) => {
       const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
       if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
+      // his number and the Dashboard's answer two questions (+0.12 and +0.19 for one player, December 24): each says which
+      if (r.v.k === 'up' && r.wk >= 0.005) { const s = M.row(L, r).replace(/<[^>]+>/g, ''), dash = (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || {}).html, g1 = /([+-]?[\d.]+)( expected categories)? vs the lineup set now/.exec(s), g2 = /\(([+-]?[\d.]+) expected categories vs the lineup set now/.exec(dash); nTwo++; ok(g1 && g2 && g1[1] === g2[1] && (g1[1] === U.sgn(r.wk, 2) || s.includes(U.sgn(r.wk, 2) + ' expected categories vs the best lineup without him')), `call him up, ${r.p.n}: the Dashboard's number is on the card too, and each says what it is (${g1 && g1[1]}, ${g2 && g2[1]})`); }
       if (r.up) ok(g.week !== null && r.v.k === ((r.of ? r.use >= M.KEEP * r.of : r.inn) ? 'keep' : g.week < L.wi ? 'late' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
       if (r.v.k === 'late') { ok(g.week < L.wi, `call him up, ${r.p.n}: late only when he graduates before the next lock`); return; }
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);

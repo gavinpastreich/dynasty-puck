@@ -1849,9 +1849,13 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
     own engine (vm context, same as the browser) into raw/<season>/values/history.json (per player id: v = DV, w = WAR,
     o = owner, c = contract + 2026-27 salary; every night for 21 days, Mondays before that) and writes data/values.js
     (values at every kept date; WAR/owner/contract only at the comparison dates `ref` = now, 1, 7, 30 days, first).
-    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores every
-    night from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
-    new nights always use the same valuation. Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
+    The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores this season's
+    nights from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
+    new nights always use the same valuation. It takes the kept nights and each week's last build before the lock, the newest
+    first, for 900 seconds (`SECS`; the nightly stops it after 1200): the rest goes on the next night from `"from"` in history.json,
+    and until then those nights are missing (`DP.values.half`; the pages say so: `DP.valuesHalf`). Measured 2026-12-24: this season's 88
+    nights 148 s (209 s before; on GitHub that took 120 to 264 s), a whole next season to August 31 369 s (586 s before).
+    Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
     `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.valueSpark`).
   - Value trends: value_history.js publishes `DP.values.teams` (each team's total on every kept night). Market Movers
     draws it (`DP.teamValueChart`); the Team Hub's dynasty value tile adds the 30-day change (`DP.teamValueTrend`);
@@ -2111,8 +2115,8 @@ tools/value_why.js), never in the browser.
   contract, record, calendar (hundredths), then production, games and record facts in short codes (listed above `prodFact`,
   `gamesFact` and `recordFact` in tools/value_why.js), NHL team then]. 213 -> 249 KB (+17%; 49 -> 63 KB as sent). The words are made by
   `DP.whyParts`/`DP.whyLine` in assets/js/pages-movers.js.
-- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores every night first
-  (about 3.5 min, full clone).
+- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores the kept nights first
+  (about 2.5 min in December, full clone).
 - **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
   (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
   were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).
@@ -2547,13 +2551,13 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
 
 **Partly replaced on 2026-12-23: see "Fewer pages" and "A page your way: the Dashboard and the Team Hub".** The hubs, tabs and views work as below; some of the pages named are gone.
 
-- Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
-  Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+- Menu = eight hubs (nine until December 2026; Models went into About, which is called "Rules & help" since December 24: somebody new looked for the rules everywhere but there), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Prospects, Rules & help). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
 - (since December 24 see "One page, one row of buttons" too) `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
   second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
-- Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
+- Side menu (`navHtml`): Favorites, then one row per hub, then the league guide and Settings & Alerts (always in sight there, so not a second time in their hub). The hub you are in is always open; others open with
   their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
 - Long pages in views: `ui.views(views, hsh.q.view, storeKey, label)` returns `{cur, html, wire(el)}`; cards carry
   `data-tv="key"` (several keys separated by spaces) and `wire` hides the others with `.tv-off`. Used by Team Hub
@@ -4688,7 +4692,12 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
 - **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
 - **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
   its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
-- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it). The pair's card says which season its meetings start
+  with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
+- **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
+- **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
+  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)
 
@@ -4896,3 +4905,20 @@ Three cards that answer a question other pages only raised. None of them has a n
   words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
 - The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
   button has its own, and on a phone only its first two lines show.
+
+## Fifteen errands in the shorter menu (2026-12-24, staging)
+Somebody who had never seen the site did fifteen errands on a phone as one of the teams. What came of it on the pages of This Week, Players and the tiles:
+- **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
+  whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
+  would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
+  Make room when they wouldn't fit.
+- **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts
+  have salary, worth and surplus beside the name there (`o.ph` of `DP.rosterTable`) and the owner under it. With that `ui.table` has no `extra` any more.
+- **Draft Picks**: your own card has each pick's worth and "Who might be there" (`DP.picksSummary(team, true)`).
+- **Offseason, who is leaving**: each with what it would cost to win him back, the hometown discount taken off where this team has it.
+- **Lock reminders**: the page said "about 3 hours before". They go out on the first run of the alert job in the 8 hours before a lock (`doLock` in tools/alerts.js), so it says that now. The calendar's
+  own reminder is the one at `lockReminderHours`.
+- **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
+  still names the next one something is due on (`DP.nextLeagueDate`).

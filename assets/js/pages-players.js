@@ -9,25 +9,22 @@
     title: 'Players',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, view = q.view || 'value', RATE_GP = 5;   // (a call-up projected for a fifth of a game, off a goal in his only one, led the goals per game)
-      // ready-made orders (they were the Leaderboards): [key, name, column, highest first, contracts only, what it says]
-      var FIRST = [['', 'Highest dynasty value', 'DV', true], ['war', 'Best this season (WAR)', 'WAR', true],
-        ['best', 'Best contracts', 'sur', true, true, 'Surplus = what his ' + DP.sy(0) + ' WAR is worth minus his salary. MNR players ($0) are left out.'],
-        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.'],
+      // ready-made orders (they were the Leaderboards): [key, name, column, highest first, contracts only, what it says, the columns next to the name on a phone]
+      var MONEY = ['sal', 'mkt', 'sur'], FIRST = [['', 'Value & contract', 'DV', true], ['war', 'Best this season (WAR)', 'WAR', true],
+        ['best', 'Best contracts', 'sur', true, true, 'Surplus = what his ' + DP.sy(0) + ' WAR is worth minus his salary. MNR players ($0) are left out.', MONEY],
+        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.', MONEY],
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
-      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Values are model estimates.</p></div>';
-      // the ready-made orders: beside the views; on a phone behind the table's Filters button, in sight only while one is picked
-      var phone = U.vw() <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
-      h += '<div class="controls">' + ui.choice('pl-view', 'Show', [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']], view) +
-        (phone ? '' : firstSel) + '</div>' +
+      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Dynasty is the model\'s value of him, with his contract. What our own trades say he is worth, on another scale: <a href="' + U.hash('values') + '">Trade Values</a>.</p></div>';
+      // one list for what to look at: a tester after the best contracts needed three taps on a phone, as the orders were a second list behind Filters
+      h += '<div class="controls">' + ui.choice('pl-view', 'Show', FIRST.map(function (x) { return [x[0], x[1]]; }).concat([['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']]), view === 'value' ? first[0] : view) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
         (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far. Players projected for fewer than ' + RATE_GP + ' games in all are left out: a rate from one game says nothing.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
-      U.qs('#pl-view', el).addEventListener('change', function (e) { DP.go('players', null, { view: e.target.value === 'value' ? undefined : e.target.value }); });
+      U.qs('#pl-view', el).addEventListener('change', function (e) { var v = e.target.value, f = FIRST.some(function (x) { return x[0] === v; }); DP.go('players', null, { view: f ? undefined : v, first: f && v || undefined }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') {
-        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null, extra: phone ? firstSel : '' });
-        U.qs('#pl-first', el).addEventListener('change', function (e) { e.stopPropagation(); DP.go('players', null, { first: e.target.value }); });
+        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null, ph: first[6] });
         return;
       }
       // one player's number in category i: last season's total, his projected season total (DP.finProj, as on his page), or
