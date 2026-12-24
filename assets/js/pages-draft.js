@@ -57,7 +57,7 @@
       x.m = {};
       Object.keys(refs).forEach(function (w) {
         var then = refs[w] ? rankAt(x.r, refs[w]) : undefined;
-        x.m[w] = x.rk === null || x.rk === undefined ? { off: true, then: then } : then === undefined ? { isNew: true } : then === null ? { back: true } : { dr: then - x.rk, then: then };
+        x.m[w] = x.rk === null || x.rk === undefined ? { off: !!D.tkUpdated, then: then } : then === undefined ? { isNew: true } : then === null ? { back: true } : { dr: then - x.rk, then: then };
       });
       x.p0 = ppg(x.b && x.b.last_season); if (x.p0 === null) x.p0 = ppg(x.ls); x.p1 = ppg(x.s);
       // production since a date, from the nightly snapshots of games and points

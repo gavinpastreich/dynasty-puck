@@ -67,6 +67,7 @@ function setupDoc() {
 
 (async function main() {
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
   ok(!!key, 'the setup key is printed at the first start');
   let h = await call('GET', '/api/hello');
@@ -351,7 +352,7 @@ function setupDoc() {
   ok(np.ok && np.password && np.signedOut >= 1, 'commissioner gives nbracken a new password (' + np.signedOut + ' device signed out)');
   const old401 = await call('GET', '/api/state', tok.nbracken);
   ok(old401.status === 401, 'nbracken\'s old sign-in ended');
-  ok(/new password for your team/.test(old401.err || ''), 'the signed-out device is told why (' + old401.err + ')');
+  ok(/new password for your team\. Sign in again with the new password the commissioner sends you/.test(old401.err || ''), 'the signed-out device is told why, and that the old password is no good ('  + old401.err + ')');
   // locked out after wrong guesses, then a new password from the commissioner: it works at once
   let lk = null;
   for (let i = 0; i < 9; i++) lk = await call('POST', '/api/login', null, { team: 'T13', password: 'guess' + i });

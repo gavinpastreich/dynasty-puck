@@ -461,11 +461,11 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Under way |
 | 28.3 | One manager on a phone and a laptop at the same time: one asleep, one offline | People will do it without thinking | Under way |
 | 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Under way |
-| 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging: 231 results the same to the last digit |
-| 28.6 | This evening's changes read by somebody who wrote none of them | Every earlier reading found real faults | Under way |
+| 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging, and the roster what-ifs in a third: 4,257 results the same to the last digit |
+| 28.6 | This evening's changes read by somebody who wrote none of them | Every earlier reading found real faults | Done: no fault in the changes. It did find that `tools/alerts.js` started by hand with a mistyped word would write to all 14 teams; now only GitHub can send (live) |
 | 28.7 | Bugs planted in the auction server and its alerts, to see whether the tests notice | It was done for the rules and the engine; both times real holes turned up | Under way. First find, fixed: a bid that a restored backup had taken back came back after a restart |
-| 28.8 | A second round of cutting inside the pages | The owner asked what can go; fewer words and cards on the same pages | Under way |
-| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Under way |
+| 28.8 | A second round of cutting inside the pages | The owner asked what can go; fewer words and cards on the same pages | Done, staging: on a phone the long secondary cards start closed, with their answer in the title line (Rules: seven screens, now two and a half) |
+| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Built; the last two small differences between pages are being fixed |
 | 28.10 | Season odds in the summer, before the auction | With half-empty rosters they mean little: a label or nothing | Under way |
 
 ## Ready for New Year's?
@@ -522,6 +522,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 22:30** (4:30 PM Central) **Speed**: the season simulation, the live odds and the roster what-ifs take a half to a third of the time; every result was compared with the old code
+  (one slip found that way and fixed: a starter could stand on the bench of the lineup shown). **Shorter pages** on a phone. **Lineup advice**: every change has to be worth it by itself.
+  **Auction room**: the time for the last players can be set in the setup form; a bid that a restored backup had taken back can't come back after a restart; the two sets of rules agree on
+  the fresh random auctions, with the settled ones kept as tests. **Live site**: opened with the clock on December 24, on December 28 before and after the lock, and on January 1: 76 pages,
+  no fault. The alerts script sends only from GitHub now (28.6). Canada's World Juniors roster of 22 is right: they left three places open. Next: the commissioner's evening from
+  the printed guide (28.1), the exports in a spreadsheet, how sure the season odds should be, then the rehearsal of the switch (25.4).
 - **Dec 23, 21:25** (3:25 PM Central) **Auction room**: "Last players" can be set for a time, also before the auction opens, and happens by itself; a leader who changes the
   max keeps the lead; a $0 sale for a full team asks first; an undo that crosses a new bid does nothing and says so. The random auctions make the seldom moves too now, and the two sets of
   rules agree on every one. One auction runs in real time since 20:32 (27.4). **The change to 2027-28** was done in a copy with the checklist: five things would have gone wrong

@@ -94,8 +94,7 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
-    var job = { m: U.page, alive: alive }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
-    jobs.push(job);
+    var over = U.hold(alive);
     (function step() {
       if (alive && !alive()) return over();
       var t0 = Date.now();
@@ -106,7 +105,9 @@
   };
   // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one
   // to keep for Back. (Work for something that has gone from the page stops at its next turn: it doesn't count)
-  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
+  // U.hold: the page is waiting for something, until what it gives back is called
+  var jobs = []; U.hold = function (alive) { var job = { m: U.page, alive: alive }; jobs.push(job); return function () { jobs = jobs.filter(function (x) { return x !== job; }); }; };
+  U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
@@ -166,11 +167,15 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
-  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
-  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  // a player's age today, from his birth date: a year older on his birthday, and the same all day (Eastern time; it counted
+  // hours in years of 365.2425 days until 2026-12-23, so two pages opened minutes apart could say 25.2 and 25.3, and some
+  // birthdays came a day late). p.age is his age on Sep 16 (the models' season-start age), which read "18y" for a player who
+  // had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
   U.ageNow = function (p) {
-    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
-    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+    var b = p && p.dob && /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.dob); if (!b) return p ? p.age : null;
+    var d = new Date((DP.E ? DP.E.now() : new Date()).getTime() - 5 * 36e5), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
+    return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
   };
   // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
   var back = null;

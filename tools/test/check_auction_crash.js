@@ -67,6 +67,7 @@ const CPW = 'commish-pass-1';
 async function auction(name, set, x) {
   const dir = path.join(ROOT, name, 'one'); fs.mkdirSync(dir, { recursive: true }); const s = server(dir);
   await s.start(x);
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(s.out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(s.out) || [])[1], su = await s.call('POST', '/api/setup', null, { key, setup: doc(set), commishPassword: CPW });
   s.key = key; s.pw = su.passwords; s.cm = su.token; s.tok = {};
   for (const t of TEAMS) s.tok[t] = (await s.call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;
@@ -179,27 +180,27 @@ const parts = {
       ok(!bad.length, 'sent again ' + what + ': ' + (bad.join('; ') || 'counted: ' + has.join(', ')));
     };
     const back = async (f) => { const r = await s.call('POST', '/api/restore', s.cm, { file: f }); await s.kill(); await s.start(); return r.ok; };
-    await send('A bids 120', 'T1', { type: 'bid', lot: 'L1', amt: 120 }); await send('A writes', 'T1', { type: 'chat', text: 'before the backup' });
+    await send('A bids 120', 'T1', { type: 'bid', lot: 'L1', amt: 120 }); await send('A writes', 'T1', { type: 'chat', text: 'before the backup' }); await send('A sets a max', 'T1', { type: 'max', pid: 'p21', amt: 250 });
     const X = await bk();
     await send('B bids 130', 'T2', { type: 'bid', lot: 'L1', amt: 130 }); await send('B writes', 'T2', { type: 'chat', text: 'after the backup' }); await send('B sets a max', 'T2', { type: 'max', pid: 'p20', amt: 300 });
     await s.kill(); await s.start(); await check('after a restart', Object.keys(sent), 130, 'T2');
     ok(await back(X), 'put back to the first backup, and the server started again');
     ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, 'the max bid made since is gone');
-    await check('after the restore and a restart', ['A bids 120', 'A writes'], 120, 'T1'); ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, '...and the max bid stays gone');
+    await check('after the restore and a restart', ['A bids 120', 'A writes', 'A sets a max'], 120, 'T1'); ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, '...and the max bid stays gone');
     const Y = fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /-before-restore\.json$/.test(x)).pop();
     await send('C bids 140', 'T3', { type: 'bid', lot: 'L1', amt: 140 }); const Z = await bk(); await send('C writes', 'T3', { type: 'chat', text: 'after the second backup' });
     // a second restore: to the auction as it was before the first one. What the first took back is there again; what came since isn't
     ok(await back(Y), 'put back again, to the copy made as the first restore was done');
-    await check('after a second restore', ['A bids 120', 'A writes', 'B bids 130', 'B writes', 'B sets a max'], 130, 'T2');
+    await check('after a second restore', ['A bids 120', 'A writes', 'A sets a max', 'B bids 130', 'B writes', 'B sets a max'], 130, 'T2');
     // a third, to a backup made after the first restore: by the clock B's moves are older than it, but they aren't in it
     ok(await back(Z), 'and a third time, to a backup from after the first restore');
-    await check('after a third restore', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await check('after a third restore', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     // records put aside at the start (base.json gone), twice started again; then --restore with the server stopped
-    await s.kill(); fs.unlinkSync(path.join(s.dir, 'base.json')); await s.start(); await s.kill(); await s.start(); await check('after the records had to start again', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await s.kill(); fs.unlinkSync(path.join(s.dir, 'base.json')); await s.start(); await s.kill(); await s.start(); await check('after the records had to start again', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     const mine = path.join(ROOT, 'again', 'mine.json'); fs.copyFileSync(path.join(s.dir, 'backups', X), mine);   // (a copy with a name and a time of its own)
-    await s.kill(); ok(s.run('--restore', mine) === 0, '--restore: ' + s.said); await s.start(); await check('after --restore', ['A bids 120', 'A writes'], 120, 'T1');
+    await s.kill(); ok(s.run('--restore', mine) === 0, '--restore: ' + s.said); await s.start(); await check('after --restore', ['A bids 120', 'A writes', 'A sets a max'], 120, 'T1');
     // state.json and base.json both damaged: the last backup, which is the one --restore made of what it replaced
-    await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // a move the page was told never got here: still crossed out after a restart
     await s.start(); const lt = mid(), q1 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt }); await s.kill(); await s.start();
@@ -347,16 +348,20 @@ const parts = {
     ok((await s.act('T2', { type: 'bid', lot: 'L3', amt: 500 })).ok, '...and takes bids');
     // a few seconds either way (the machine setting its clock) is nothing
     await s.msg({ skew: 3000 }); await sleep(300); await s.msg({ skew: 0 }); await sleep(300); ok(!(await s.view(s.cm)).paused, 'a clock set right by three seconds pauses nothing');
+    // a clock of a few seconds on L2. On a machine so busy that the answer alone takes most of them it's set again, or he
+    // would be sold, rightly, before anything is frozen (2026-12-23)
+    const quick = async (secs) => { let t; for (let i = 0; i < 5; i++) { t = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L2', secs }); if (Date.now() - t < secs * 300) break; await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 }); } return t; };
     // frozen (a laptop asleep, a machine moved by its host): as after an outage
-    await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 10 }); s.p.kill('SIGSTOP'); await sleep(6500); s.p.kill('SIGCONT'); await sleep(400); v = await s.view(s.cm);
-    ok(v.paused && v.paused.back && v.done.length === 0, 'frozen for 6.5 s with a 5 s limit: paused at the moment it froze (' + (v.paused && v.paused.why) + ')');
+    const f0 = await quick(10), f1 = Date.now(); s.p.kill('SIGSTOP'); await sleep(6500); s.p.kill('SIGCONT'); const f2 = Date.now(); await sleep(400); v = await s.view(s.cm);
+    const sold = v.done[0] ? ', sold ' + (v.done[0].soldAt - f0) + ' ms after the clock was set; frozen from ' + (f1 - f0) + ' to ' + (f2 - f0) : '';
+    ok(v.paused && v.paused.back && v.done.length === 0, 'frozen for 6.5 s with a 5 s limit: paused at the moment it froze (' + (v.paused && v.paused.why) + ')' + sold);
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // seconds, not minutes, with a live evening's clocks (a rented machine moved by its host, its clock set right): nobody could
     // bid meanwhile, so nobody is sold in it. As after a restart: the clocks go straight on, at least 15 s on each
     await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' });
     for (const [what, go, says] of [['frozen for 6 s', async () => { s.p.kill('SIGSTOP'); await sleep(6000); s.p.kill('SIGCONT'); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
       ['the clock 20 s ahead at once', () => s.msg({ skew: 20e3 }), /'s clock jumped ahead \d+ seconds: the clocks stood still meanwhile$/]]) {
-      const n0 = (await s.view(s.cm)).done.length; await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 5 }); await go(); await sleep(400); v = await s.view(s.cm);
+      const n0 = (await s.view(s.cm)).done.length; await quick(5); await go(); await sleep(400); v = await s.view(s.cm);
       const L = v.lots.find((l) => l.id === 'L2'), lg = (await s.call('GET', '/api/log?after=0', s.cm)).log, e = lg.filter((x) => x.k === 'pause').pop(), back = lg.filter((x) => x.k === 'resume').pop();
       ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')');
       await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 });

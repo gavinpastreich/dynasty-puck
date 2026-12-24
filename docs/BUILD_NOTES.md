@@ -597,6 +597,12 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
   Since later that day one floor for every page (`E.upFloor`: the lineup check, the lineup to beat the opponent, the Pickup
   Planner), with room or without: 0.05, or 0.1 (`E.DROP_WORTH`, set by hand) for each player who has to be dropped.
+  Then per change, not for all of them as one (`E.earned`): each start or call-up has to bring that in with the others in
+  place, or it is left out, the one furthest from its floor first; players who only pay together stay together. A call-up is
+  measured against everybody in an Active or Bench slot, a bench player against the starters he replaces; for a place nobody
+  healthy holds he only has to be better than nobody. (Week 14 before: "start Crouse, Hanifin and Hyman", Crouse -0.01.) `E.toSet` picks the
+  lineup, tuned to this week's opponent, for the lineup check, the alerts and the Weekly Matchup alike; they each had their
+  own, and named different players for 2 of 28 team-weeks on Dec 23 and 4 of 28 at the deadline.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
@@ -3485,6 +3491,7 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - At a set time: move `cm.lastat {to: ms, end}`, changed by sending it again, taken back with `{off: 1}`; before the start too. State `S.lastAt = {at, end, told}`, in the view
   `lastAt: {at, end}`, absent when none is set. `A.tick` does it (sales up to that moment first, then the call, then turns and queues) and logs `{k: 'last', auto: 1}` with the set time as
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
+  The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 # 13. Tests and tools
@@ -3668,7 +3675,8 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   defensemen. It is now the top N plus the best max(10, N/4) defensemen and goalies, said in the table's hint.
 - **Opponent Scouting start/sit.** It compared the tuned lineup against the best lineup for the whole league, so it could
   tell an owner to start a player already in their set lineup. It now compares against the lineup as set in Fantrax (the
-  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league.
+  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league. (Since
+  2026-12-23 both are the same lineup, `E.toSet`.)
 - Also: graduated MNR players are counted with the projected ones in the ELC notes (Team Hub, Prospects); Needs never
   shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
   players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the

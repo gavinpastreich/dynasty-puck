@@ -154,6 +154,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm2.goto(URL0 + '/#/auction-setup'); await cm2.waitForSelector('#aur-lt');
   await cm2.selectOption('#aur-lt', '*commish*'); await cm2.fill('#aur-lp', 'commish-pass-1'); await cm2.click('#aur-lf2 button');
   await cm2.waitForFunction(() => DP.AU.live === 'live');
+  // "N contract calls not made yet: See them" goes to the league's list, not to the commissioner's own calls above it
+  await go(cm, 'auction-admin', '.aur-pre a[href*="auction-calls"]'); await cm.click('.aur-pre a[href*="auction-calls"]');
+  ok(await until(cm, () => { const x = document.querySelector('#aur-cxl .card'), t = x && x.getBoundingClientRect().top; return x && t > -20 && t < innerHeight / 2 && document.querySelector('#aur-cfs').value === 'todo'; }), '"See them" opens the calls not made yet, at the league\'s list');
   await go(cm, 'auction-admin', '#aur-setd'); await cm.click('#aur-setd > summary'); await go(cm2, 'auction-admin', '[data-cm=clocks]'); await go(a, 'auction-room', '#aur-nom'); await go(b, 'auction-rules', '#main .card');
   await cm.fill('#aur-set [name=minBid]', '1.2');   // typed, not saved, on the computer
   await cm2.click('[data-cm=clocks]'); await cm2.waitForSelector('#aur-ckf');
@@ -176,11 +179,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // who has signed in, and the message for the rest
   const inN = await cm.evaluate(() => DP.AU.v.teams.length), wText = () => cm.evaluate(() => document.querySelector('.aur-pre').innerText);
   ok(await cm.waitForFunction(() => /[1-9]\d* of \d+ teams have signed in\. Not yet: /.test(document.querySelector('.aur-pre').innerText), null, { timeout: 14000 }).then(() => true, () => false), 'the checks before the start say who has signed in: "' + (/.*teams have signed in/.exec(await wText()) || [''])[0] + '"');
-  await cm.evaluate((x) => DP.AU.act({ type: 'cm.settings', patch: { startAt: x } }), open9); await until(cm, () => DP.AU.v.settings.startAt > 0);
+  await cm.click('#aur-cs [data-cm=startat]'); await cm.fill('#aur-sat', await cm.evaluate((x) => DP.AU.dtl(x), open9)); await cm.click('#aur-sak');
+  ok(await until(cm, (x) => DP.AU.v.settings.startAt === x && /Opens on its own/.test(document.querySelector('#aur-cs').innerText) && !document.querySelector('#aur-sa').offsetParent, open9), '"Set a start time", beside the Start button, sets when it opens');
   await cm.click('[data-remind]'); await cm.waitForTimeout(200);
   const rem = await cm.evaluate(() => navigator.clipboard.readText()), notIn = (/Not signed in yet: (.*)/.exec(rem) || ['', ''])[1].split(', ');
   ok(/ opens \w{3}, \w{3} \d+, .+ \w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
-  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { startAt: 0 } }));
+  await cm.click('#aur-cs [data-cm=startat]'); await cm.click('#aur-sax'); ok(await until(cm, () => DP.AU.v.settings.startAt === 0 && /Opens when you start it/.test(document.querySelector('#aur-cs').innerText)), '... and takes it back');
 
   // no limit: the warning is on the Commissioner page and in the checklist before the start, and only a warning
   ok(await until(cm, () => /With no limit/.test(document.querySelector('.aur-ckl').innerText) && /with no limit/.test(document.querySelector('.aur-pre').innerText)) && await cm.evaluate(() => DP.AU.v.settings.extMax) === 0, 'saved with no limit: the Commissioner page and the checklist warn about it');
