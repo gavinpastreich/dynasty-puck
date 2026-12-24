@@ -62,7 +62,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **About an hour left** comes once for each player, and again only if a bid has put his clock back over the hour. An overnight pause doesn't count as time
      left. If you were outbid (or he was put up) within that last hour, that alert was the one. Auctions with clocks under two hours don't have it.
    - **Quiet hours** (off until you set them): from 11 PM to 8 AM in your own time zone, or any hours you pick, for the whole team. Nothing is sent in them, being outbid
-     included, so set a max first on a player whose clock can run out at night. When they end you get one message with what still matters: not a lead you
+     included, so set a max first on a player whose clock can run out in them (the page names who would go in those hours without another bid). When they end you get one message with what still matters: not a lead you
      lost and won back, and one line for each player.
    - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent

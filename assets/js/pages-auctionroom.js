@@ -2096,13 +2096,18 @@
     // quiet hours: half hours from a list (a phone's own time picker takes three more taps); the zone is the one they were set in
     var here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* an old browser: the league's zone */ }
     here = here || (AU.v && AU.v.settings.sleep || {}).tz || 'America/New_York';
+    // who that is right now
+    function nightTxt(q) {
+      var v = AU.v, L = v && v.status === 'live' && !v.paused && q.tz ? v.lots.filter(function (l) { return l.ends > AU.now() && A.asleep({ sleep: q }, l.ends); }).sort(function (a, b) { return a.ends - b.ends; }) : [];
+      return L.length ? ' <b>Without another bid, ' + L.slice(0, 3).map(function (l) { return esc(pn(l.pid)); }).join(', ') + (L.length > 3 ? ' and ' + (L.length - 3) + ' more' : '') + (L.length > 1 ? ' go' : ' goes') + ' in these hours.</b>' : '';
+    }
     function quietBit(q) {
       if (!q) return '';
       var sel = function (k, l) { var o = []; for (var m = 0; m < 1440; m += 30) o.push(m); if (o.indexOf(q[k]) < 0) o.push(q[k]); o.sort(function (a, b) { return a - b; });
         return '<label>' + l + ' <select data-alq="' + k + '">' + o.map(function (m) { return '<option value="' + m + '"' + (m === q[k] ? ' selected' : '') + '>' + A.hhmm(m) + '</option>'; }).join('') + '</select></label>'; };
-      return '<h3 class="aur-alh">Quiet hours</h3><label class="aur-alk"><input type="checkbox" data-alq="on"' + (q.on ? ' checked' : '') + '> Send nothing at night</label>' +
+      return '<h3 class="aur-alh">Quiet hours</h3><label class="aur-alk"><input type="checkbox" data-alq="on"' + (q.on ? ' checked' : '') + '> Send nothing at night, not even when you\'re outbid</label>' +
         (q.on ? '<p class="controls">' + sel('from', 'From') + sel('to', 'to') + '<span class="small muted">' + esc(tzName(q.tz)) + ' time</span>' + (tzName(q.tz) !== tzName(here) ? '<button type="button" class="btn sm ghost" data-al="qtz">Use ' + esc(tzName(here)) + ' time</button>' : '') + '</p>' +
-          '<p class="small muted">What still matters comes as one message when they end. An outbid waits too: for a player whose clock can run out at night, set a max bid first.</p>' : '');
+          '<p class="small muted">What still matters comes as one message when they end. For a player whose clock can run out in them, set a max bid first: you\'d hear about a bid over yours too late.' + nightTxt(q) + '</p>' : '');
     }
     var gapTxt = function (ms) { var m = Math.round((ms || 6e5) / 6e4); return m >= 2 ? m + ' minutes' : m === 1 ? 'minute' : 'few seconds'; };
     function draw() {
