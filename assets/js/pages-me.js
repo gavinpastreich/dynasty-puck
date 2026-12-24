@@ -90,7 +90,8 @@
     var E = DP.E, d0 = new Date(since).toISOString().slice(0, 10), out = { since: since, d0: d0, items: [] };
     // new since the visit: entries with snapshot times by the time they were seen (an hour for the build to publish), so a
     // second visit the same day doesn't list them again; older entries by day
-    var fresh = function (x) { var s = Date.parse(x.rest || x.seen); return isNaN(s) ? (x.d || x.date) >= d0 : s + 36e5 > since; };
+    // (one this device already had from the day's live rosters, on that visit or before it, isn't new again after the nightly update)
+    var fresh = function (x) { var s = Date.parse(x.rest || x.seen), t = DP.live && DP.live.toldAt ? DP.live.toldAt(x) : null; if (t && t < since + 3e5) return false; return isNaN(s) ? (x.d || x.date) >= d0 : s + 36e5 > since; };
     var trades = (DP.league.trades || []).filter(fresh);
     var moves = (DP.league.moves || []).filter(fresh);
     if (trades.length) out.items.push({ ic: '🔁', html: trades.length + ' trade' + (trades.length > 1 ? 's' : '') + ': ' + trades.slice(0, 3).map(function (t) { return t.teams.map(function (x) { return esc(U.teamName(x)); }).join(' / '); }).join('; '), href: '#/history' });

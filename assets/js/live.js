@@ -269,7 +269,19 @@
     });
     var old = function (x) { return !x.live; };
     L.trades = T.concat((L.trades || []).filter(old)); L.moves = (L.moves || []).filter(old).concat(M);
+    // when this device first had each of them: the next nightly build has the same moves with a later time, and "since your last visit"
+    // told a daily visitor every trade and pickup twice
+    var K = told0(), now = Date.now(), O = {};
+    Object.keys(K).forEach(function (k) { if (now - K[k] < 5 * 864e5) O[k] = K[k]; });
+    L.trades.concat(L.moves).forEach(function (x) { if (x.live && !O[toldKey(x)]) O[toldKey(x)] = now; });
+    U.store.set('liveTold', O);
   };
+  function told0() { var K = U.store.get('liveTold', null), O = {}; if (K && typeof K === 'object') Object.keys(K).forEach(function (k) { if (typeof K[k] === 'number') O[k] = K[k]; }); return O; }
+  function toldKey(x) {
+    return x.teams ? ['trade', x.teams.slice().sort().join(), (x.moves || []).map(function (m) { return m.kind === 'player' ? String(m.id).replace(/\*/g, '') : m.kind === 'pick' ? m.year + '-' + m.round + '-' + m.orig : ''; }).filter(Boolean).sort().join()].join('|')
+      : [x.type, String((x.type === 'cap' ? x.amt : x.id) || '').replace(/\*/g, ''), x.from || '', x.to || ''].join('|');
+  }
+  live.toldAt = function (x) { return told0()[toldKey(x)] || null; };
 
   // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")
   live.ago = function () {

@@ -5215,6 +5215,8 @@ Found with a real one (nebsnave and Bethesda Bullies, seen in the live roster fe
 - **The prices "our trades paid" leave it out** (`E.fitLeagueLens`) until the next build: a price list that moves in the middle of a day would move every page with it.
 - A trade's address holds its date. One seen late in the evening is dated the next day by the build: Past trades finds it by the same teams within two days.
 - `live_fx_check.js` plays it: a player, a pick and cap space, one line, one trade in the log, on all the pages.
+- `liveTold` (localStorage): when this device first had each live move (`live.toldAt`, kept five days). "Since your last visit" leaves out what it had on an earlier visit:
+  the nightly build brings the same moves with a later time, and a daily visitor was told every trade and pickup twice.
 
 ## Tables: `border-collapse: separate` (2026-12-24, staging)
 

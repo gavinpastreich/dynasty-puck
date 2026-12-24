@@ -173,6 +173,14 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   }, mover.id);
   ok(log.n === n0 + 1 && log.live === 1 && log.kinds === 'cap,pick,player' && log.M === 'cap,move,pick' && log.of, `the log has it as one trade (${JSON.stringify(log)})`);
   ok(log.his === 'trade' && log.since && log.feed && log.past && log.day && log.home && log.fit <= n0, `... for the League Feed, Past trades, the Dashboard and his own page (${JSON.stringify(log)})`);
+  // the morning after, the nightly build has the same trade with its own, later time: whoever saw it live isn't told again, somebody who wasn't here is
+  const twice = await page.evaluate(() => {
+    const L = DP.league, t = L.trades[0], M = L.moves.filter((m) => m.live), was = [L.trades, L.moves], at = DP.live.toldAt(t), seen = new Date(at + 20 * 36e5).toISOString(), n = (x) => Object.assign({}, x, { live: undefined, seen, prev: t.seen, date: seen.slice(0, 10) });
+    L.trades = [n(t)].concat(was[0].slice(1)); L.moves = was[1].filter((m) => !m.live).concat(M.map(n), [{ d: seen.slice(0, 10), type: 'add', id: M[0].id, n: 'x', to: t.teams[0], prev: t.seen, seen }]);
+    const say = (since) => DP.sinceData(DP.state.team, since).items.map((x) => x.html.replace(/<[^>]*>/g, '')).filter((x) => /trade|pickup/.test(x)).map((x) => x.slice(0, 22)).join(' / '), out = [say(at + 60e3), say(at - 36e5)];
+    [L.trades, L.moves] = was; return out;
+  });
+  ok(/^1 pickup and 0 drops/.test(twice[0]) && /^1 trade: .* \/ 1 pickup/.test(twice[1]), `... the next morning it isn't news again for whoever saw it live (${JSON.stringify(twice)})`);
   q = await pickNow({ picks: { rounds, moved: withPick }, picksAt: new Date(Date.parse(base.fetched) - 36e5).toISOString() });
   ok(q.n === 0 && q.own === q0.own, `picks read before the nightly update: not used (${JSON.stringify(q)})`);
   q = await pickNow({ picks: { rounds: rounds.filter((x) => x !== pickAt.y + '-' + pickAt.r), moved: withPick } }); const q2 = await pickNow({ picks: 'x' });
