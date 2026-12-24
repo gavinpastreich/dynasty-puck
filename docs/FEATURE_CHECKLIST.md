@@ -159,4 +159,6 @@ features below are now part of another page, and a few are put away. `docs/STAGI
       17-18. Later the same day: goalie comps (save % against the league), Breakout Watch History column, "Comps fell"
       for your veterans, Aging Curves option to count players who leave the NHL (survivor bias), jump buttons on
       player pages, the build fills a missing history season at the rollover.
+- [x] From the commissioner to everybody (2026-12-24, staging): a notice above the Dashboard and the Team Hub until its last day; what changed in the rules, and when; the league's
+      own dates in every calendar feed and on the Weekly Calendar. All three are written in config/league.json (docs/COMMISSIONER.md).
 - [ ] Next ideas: see docs/IDEAS.md (trade block when a storage option is chosen).

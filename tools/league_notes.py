@@ -1,14 +1,14 @@
-"""What the commissioner writes for the managers in config/league.json: a notice on top of the site (`notice`) and the rule changes with
-their dates (`ruleChanges`), read for tools/build_data.py. Nothing here can stop a build: what can't
+"""What the commissioner writes for the managers in config/league.json: a notice on top of the site (`notice`), the rule changes with
+their dates (`ruleChanges`) and the league's own dates (`dates`), read for tools/build_data.py. Nothing here can stop a build: what can't
 be used is left out, what is too long is cut, and each time a note says so in words. The notes are in the build's output and on
-Commissioner Checks (DP.meta.setNotes), so whoever made the slip hears of it. Shown by assets/js/league-notes.js.
-Test: tools/test/check_newseason.js."""
+Commissioner Checks (DP.meta.setNotes), so whoever made the slip hears of it. Shown by assets/js/league-notes.js; the dates also go
+into the calendar feeds (write_calendars). Tests: tools/test/check_gate.js, check_newseason.js."""
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
-NOTICE_MAX, RULE_MAX = 200, 300
+NOTICE_MAX, NAME_MAX, NOTE_MAX, RULE_MAX, DATES_MAX = 200, 60, 200, 300, 40
 
 
 def line(x):
@@ -38,7 +38,7 @@ HOW = 'write it like "2027-06-15", or "2027-06-15T19:00" with an Eastern time'
 
 
 def read(cfg, y0):
-    """{notice, ruleChanges, setNotes}, each only when there is something in it. y0: the year the season starts in."""
+    """{notice, ruleChanges, dates, setNotes}, each only when there is something in it. y0: the year the season starts in."""
     out, notes = {}, []
     say = notes.append
 
@@ -107,6 +107,61 @@ def read(cfg, y0):
     if got:
         out["ruleChanges"] = sorted(got, key=lambda x: x["date"], reverse=True)
 
+    # ---- the league's dates, in their order
+    got = []
+    for i, x in rows("dates", '{"date": "...", "name": "..."}'):
+        name = said(x.get("name"), f"`dates`, entry {i}: `name`")
+        if not name:
+            if name == "":
+                say(f"`dates`, entry {i} has no `name`, so it is left out.")
+            continue
+        who = f"`dates`, \"{cut(name, 40)}\""
+        try:
+            day, at = moment(x.get("date"))
+        except ValueError:
+            say(f"{who} is left out: its date can't be read ({HOW}).")
+            continue
+        if not y0 - 1 <= day.year <= y0 + 3:
+            say(f"{who} is left out: {day.isoformat()} is years away from this season. Check the year.")
+            continue
+        if len(name) > NAME_MAX:
+            say(f"{who} has a name of {len(name)} characters; {NAME_MAX} fit, so its end is cut off (`note` has room for more).")
+        d = {"date": day.isoformat(), "name": cut(name, NAME_MAX)}
+        if at:
+            d["at"] = at.isoformat()
+        note = said(x.get("note"), f"{who}: `note`")
+        if note:
+            if len(note) > NOTE_MAX:
+                say(f"{who} has a note of {len(note)} characters; {NOTE_MAX} fit, so its end is cut off.")
+            d["note"] = cut(note, NOTE_MAX)
+        if d not in got:
+            got.append(d)
+    if len(got) > DATES_MAX:
+        say(f"`dates` has {len(got)} entries; the {DATES_MAX} latest are used. Take out the old ones.")
+    if got:
+        out["dates"] = sorted(got, key=lambda d: (d["date"], d.get("at") or ""))[-DATES_MAX:]
     if notes:
         out["setNotes"] = notes
+    return out
+
+
+def events(dates, uid, stamp, site, esc):
+    """The dates as lines of a calendar file. A date without a time is an all-day event, reminded of at 6 PM the evening before; one
+    with a time a day before. uid: what makes this feed's events its own. The name makes the event, not its place in the list: a
+    date that moves takes the event in the manager's calendar along."""
+    out, seen = [], {}
+    for d in dates:
+        k = re.sub(r"[^a-z0-9]+", "-", d["name"].lower()).strip("-") or "date"
+        seen[k] = seen.get(k, 0) + 1
+        k += f"-{seen[k]}" if seen[k] > 1 else ""
+        if d.get("at"):
+            t = dt.datetime.fromisoformat(d["at"]).astimezone(dt.timezone.utc)
+            when = [f"DTSTART:{t:%Y%m%dT%H%M%SZ}", f"DTEND:{t + dt.timedelta(hours=1):%Y%m%dT%H%M%SZ}"]
+        else:
+            t = dt.date.fromisoformat(d["date"])
+            when = [f"DTSTART;VALUE=DATE:{t:%Y%m%d}", f"DTEND;VALUE=DATE:{t + dt.timedelta(days=1):%Y%m%d}", "TRANSP:TRANSPARENT"]
+        name, link = esc("Dynasty Puck: " + d["name"]), f"{site}#/calendar"
+        out += ["BEGIN:VEVENT", f"UID:{uid}-d-{k}@dynastypuck", f"DTSTAMP:{stamp}", *when, f"SUMMARY:{name}",
+                f"DESCRIPTION:{esc((d['note'] + ' ' if d.get('note') else '') + 'All the dates: ' + link)}", f"URL:{link}",
+                "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{name}", f"TRIGGER:{'-P1D' if d.get('at') else '-PT6H'}", "END:VALARM", "END:VEVENT"]
     return out

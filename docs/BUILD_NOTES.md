@@ -4737,3 +4737,13 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 - Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
   other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
   `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).
+
+## Notice, rule changes and the league's dates (2026-12-24, staging)
+`notice`, `ruleChanges` and `dates` in config/league.json are read by `tools/league_notes.py`, never by the page itself: what can't be used is left out or cut, each time with a sentence in
+`DP.meta.setNotes` (Commissioner Checks, and a warning in the GitHub run), and nothing there can stop a build. They are in `DP.meta` only when there is something in them, so the pages
+(`assets/js/league-notes.js`) have to work without. How to fill them in: docs/COMMISSIONER.md.
+- A day in `until` counts to its end in Eastern time. "Hide" keeps the text itself on the device (dp_noticeOff), so a new text shows again.
+- A date's event id in the feeds is its name, not its place in the list: a date that moves takes the event in people's calendars along, a renamed one is a new event.
+- An empty `dates` writes the same feeds to the letter (`check_gate.js`, which also puts feeds with odd names in them through the gate). The rest: `quick_check.js notes`, `check_newseason.js`.
+- Not in `ruleChanges` because the repository has no sure date, or no decision of the commissioner's: the 2026 auction bands, the ELC price list, the RFA formulas, the hometown discount and
+  the goalie minimum's categories.

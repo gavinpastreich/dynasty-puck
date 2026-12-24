@@ -48,7 +48,7 @@ SEASON_LABEL = CFG.get("season", "2026-27")
 _y0 = int(SEASON_LABEL[:4])
 SEASON_FROM = f"{_y0}-07-01"  # league year: cap space traded from here on counts against this season's cap
 SEASON_ID = _y0 * 10000 + _y0 + 1
-# the commissioner's notice and the rule changes: whatever is wrong in them is left out and said, never a stopped build
+# the commissioner's notice, the rule changes and the league's dates: whatever is wrong in them is left out and said, never a stopped build
 LEAGUE_NOTES = league_notes.read(CFG, _y0)
 
 
@@ -3483,7 +3483,8 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
 
 
 def write_calendars(weeks, h2h):
-    """Per-team iCalendar feeds (data/cal/<team>.ics): every lineup lock with the opponent, plus a league feed."""
+    """Per-team iCalendar feeds (data/cal/<team>.ics): every lineup lock with the opponent, the trade deadline and the league's own
+    dates (`dates` in config/league.json), plus a league feed."""
     folder = os.path.join(OUT, "cal")
     os.makedirs(folder, exist_ok=True)
     site = CFG.get("alerts", {}).get("siteUrl", "")
@@ -3540,6 +3541,7 @@ def write_calendars(weeks, h2h):
                   f"DTSTART:{t0.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{(t0 + dt.timedelta(minutes=1)).strftime('%Y%m%dT%H%M%SZ')}",
                   f"SUMMARY:{esc(s_)}", f"DESCRIPTION:{esc('Last chance to trade this season. Players you hold from now until they become free agents get the 10% hometown discount at the auction. Trade tools: ' + site + '#/finder')}",
                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(s_)}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"]
+        L += league_notes.events(LEAGUE_NOTES.get("dates", []), f"dp-{SEASON_ID}-{team_slug(code) if code else 'league'}", stamp, site, esc)
         L.append("END:VCALENDAR")
         return "\r\n".join(fold(x) for x in L) + "\r\n"
 
@@ -3705,7 +3707,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),
-        **LEAGUE_NOTES,   # notice, ruleChanges, setNotes: each only when there is one (tools/league_notes.py)
+        **LEAGUE_NOTES,   # notice, ruleChanges, dates, setNotes: each only when there is one (tools/league_notes.py)
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),

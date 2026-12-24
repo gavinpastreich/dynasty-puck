@@ -455,6 +455,16 @@ PARTS.notes = async (open) => {
   ok(!r.open && /What changed in the rules, and when last Nov 13, 2026/.test(r.h) && r.dt.join('|') === 'Nov 13, 2026|Sep 26, 2026' && r.dd.join('|') === 'Second <i>one</i>|First one|Same day', 'notes: the rule changes, closed, a date once, odd entries left out', r);
   await go('home'); await p.evaluate(() => DP.jumpFind('what changed in the rules').find((x) => x.key === 'rule:changes').run()); await p.waitForTimeout(900); await shot('rules');
   r = await p.evaluate(() => { const d = document.querySelector('#rl-changes'), q = d.getBoundingClientRect(); return { open: d.open, top: Math.round(q.top), bot: q.bottom <= innerHeight + 1 || q.top < 160 }; }); ok(r.open && r.top > 0 && r.bot && await wide() <= 0, 'notes: the search opens it', r);
+  // the league's dates: on the Weekly Calendar with the trade deadline, in their order, the ones that are over left out; three days before in "What needs me today"
+  const et = (k) => new Date(Date.now() + k * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), D = () => p.evaluate(() => { const s = document.querySelector('#league-dates'); return s && [...s.querySelectorAll('li')].map((x) => ({ t: x.textContent, on: x.offsetHeight > 0 })); });
+  await go('calendar'); await put({ dates: [] }); ok(await D() === null, 'notes: without dates the calendar is as it was'); await put({}); ok(await D() === null, 'notes: nor without the setting');
+  await put({ dates: [{ date: et(200), name: 'Auction <b>opens</b>', note: 'In the auction room' }, { date: et(150), at: et(150) + 'T19:00:00-04:00', name: 'Rookie draft' }, { date: et(-1), name: 'Over' }, { date: et(2), name: 'Meeting', note: 'Bring your picks' }, { date: 'x', name: 'Odd' }, 7, { date: et(100), name: 'Calls due' }] });
+  let d = await D(); await shot('dates'); const dl = await p.evaluate(() => { const x = DP.E.RULES.tradeDeadline; return x && new Date(x) > DP.E.now() ? 1 : 0; });
+  ok(d.length === 4 + dl && /Meeting in 2 days/.test(d[0].t) && d.map((x) => (/Meeting|Calls due|Rookie draft|Auction <b>opens<\/b>/.exec(x.t) || [])[0]).filter(Boolean).join() === 'Meeting,Calls due,Rookie draft,Auction <b>opens</b>' && /7:00 PM ET|8:00 PM ET/.test(d.find((x) => /Rookie/.test(x.t)).t) && !d.some((x) => /Over|Odd|undefined|Invalid/.test(x.t)), 'notes: the dates to come, in their order', d);
+  ok(d.filter((x) => x.on).length === 3 && await wide() <= 0, 'notes: three of them on a phone, the rest behind a button', d); await p.click('#league-dates [data-xrows]'); d = await D(); ok(d.every((x) => x.on), 'notes: the button shows them all');
+  await p.evaluate(() => { DP.state.team = null; DP.render(); }); ok((await D()).length === 4 + dl, 'notes: without a team too'); await p.evaluate(() => { DP.state.team = 'ROO'; DP.render(); });
+  const near = await p.evaluate(() => { const N = DP.needs('ROO'); return { n: N.notes.filter((x) => x.k === 'date').map((x) => x.html), next: N.next }; }); ok(near.n.length === 1 && /<b>Meeting<\/b> is in 2 days \(.*\): Bring your picks\./.test(near.n[0]) && !/undefined/.test(near.next), 'notes: three days before it is in What needs me today', near);
+  await go('alerts'); ok(await p.evaluate(() => /and the league's dates/.test(document.querySelector('#main').textContent)), 'notes: and the Alerts page says the feed has them');
 };
 
 (async () => {

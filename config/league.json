@@ -30,6 +30,9 @@
     "link": ""
   },
 
+  "datesNote": "The league's own dates: in every team's calendar feed (Alerts), on the Weekly Calendar and, from three days before, in What needs me today. date: \"2027-06-15\", or \"2027-06-15T19:00\" with an Eastern time. name: 60 characters at most. note: optional, 200. The lineup locks and the trade deadline are there anyway.",
+  "dates": [],
+
   "ruleChangesNote": "Shown on Rules & Methods as \"What changed in the rules, and when\". One line for each change: its date and a plain sentence, 300 characters at most. Add new ones anywhere in the list; the site sorts them. The numbers themselves are the settings below.",
   "ruleChanges": [
     { "date": "2026-11-13", "text": "Settled: the salary of a player in a Minors slot doesn't count against this season's cap, only Active and Bench do." },
