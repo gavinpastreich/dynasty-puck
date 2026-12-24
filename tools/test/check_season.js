@@ -2281,7 +2281,8 @@ if (!DP.liveRound()) {
   // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
   E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
-    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t); [C[t].tier, C[t].po] = keep[t];
+    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t), lane = DP.laneText(t); [C[t].tier, C[t].po] = keep[t];
+    ok(lane === (key === 'in' ? 'small upgrades' : 'pick a lane') && /DP\.laneText\(r\.t\)/.test(src('assets/js/pages-deadline.js')), `trade deadline: a bubble team at ${po} of the playoffs: ${lane}`);
     ok(s.key === key && (key === 'in' ? s.short === 'In, but not a title favorite' && /Small upgrades/.test(s.text) && /isn't worth a first-round pick or one of your best prospects/.test(s.text) && !/A big move/.test(s.text) : /Pick a lane/.test(s.short)), `strategy: a bubble team at ${po} of the playoffs: ${s.short}`);
   });
   // odds after a deal: a change only beyond the noise of the seasons drawn, which the same seed's other draws keep to
