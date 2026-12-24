@@ -38,5 +38,5 @@ It does every step of pages 2 and 3 on a phone-size screen, takes the pictures o
 
 It also stops, and writes no PDF, when a page's text or picture runs into its last line or a picture is missing (`tools/guide/pdf.js`, the same for every guide).
 
-"Does it count right?" on page 1 has its numbers from `node tools/test/check_auction_referee.js --count 200 --seed 20261224` (222 auctions, 100,632 moves, about 3 minutes). Run it again after a
+"Does it count right?" on page 1 has its numbers from `node tools/test/check_auction_referee.js --count 200 --seed 20261224` (222 auctions, 100,632 moves, about 3 minutes; run on December 24, 2026, before trades were part of it, so today's count differs). Run it again after a
 change to the auction's rules, and put the new numbers in `auction_commissioner.html`.
