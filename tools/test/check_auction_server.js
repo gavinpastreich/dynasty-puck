@@ -470,6 +470,23 @@ function setupDoc() {
     ok(rr.status === 0 && X.status === 'setup' && X.settings.startAt === 0 && !A.tick(X, Date.now() + 5000), 'an early backup restored after the opening time doesn\'t open by itself');
     ok(cp.spawnSync(process.execPath, [SERVER, '--dir', D2, '--verify']).status === 0, 'and it verifies'); fs.rmSync(D2, { recursive: true, force: true });
   }
+  // two moves in the same instant (here a clock that only moves every 50 ms): of two equal max bids the one that came in first leads, not the first team on the list
+  {
+    const D3 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction3-')), js = path.join(D3, 'coarse.js'), P3 = PORT + 1, U3 = 'http://127.0.0.1:' + P3; let o3 = '';
+    fs.writeFileSync(js, 'const now = Date.now; Date.now = () => { const n = now(); return n - n % 50; };');
+    const p3 = cp.spawn(process.execPath, ['-r', js, SERVER, '--port', String(P3), '--dir', D3], { stdio: ['ignore', 'pipe', 'pipe'] }); p3.stdout.on('data', (d) => { o3 += d; }); p3.stderr.on('data', (d) => { o3 += d; });
+    const post = async (p, tk, b) => (await fetch(U3 + p, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tk ? { Authorization: 'Bearer ' + tk } : {}), body: JSON.stringify(b) })).json();
+    try {
+      for (let i = 0; i < 200 && !/SETUP KEY: \S+/.test(o3); i++) await sleep(50);
+      const s3 = await post('/api/setup', null, { key: /SETUP KEY: (\S+)/.exec(o3)[1], setup: setupDoc(), commishPassword: 'commish-secret-1' }), t3 = {}, five = TEAMS.slice(0, 5).reverse();
+      for (const t of five) t3[t] = (await post('/api/login', null, { team: t, password: s3.passwords[t] })).token;
+      await post('/api/act', s3.token, { a: { type: 'cm.start' } }); const by = [];
+      for (let k = 1; k <= 4; k++) { for (const t of five) await post('/api/act', t3[t], { a: { type: 'max', pid: 'p' + k, amt: 300 } }); const r = await post('/api/act', s3.token, { a: { type: 'cm.nominate', team: 'T14', pid: 'p' + k, amt: 100 } }); by.push(r.ok); }
+      const at = fs.readFileSync(path.join(D3, 'records.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => !r.tick).map((r) => r.at), L3 = JSON.parse(fs.readFileSync(path.join(D3, 'state.json'), 'utf8')).lots.map((l) => l.by + ' ' + l.bid);
+      ok(by.every(Boolean) && L3.length === 4 && at.every((x, i) => !i || x > at[i - 1]), 'no two moves have the same time'); ok(L3.every((x) => x === five[0] + ' 300'), 'equal max bids in the same instant: the first one in leads (' + L3.join(', ') + ')');
+    } catch (e) { ok(false, 'the same instant: ' + (e.stack || e) + o3.slice(-500)); }
+    await new Promise((r) => { if (p3.exitCode !== null) return r(); p3.once('exit', r); p3.kill(); }); fs.rmSync(D3, { recursive: true, force: true });
+  }
   // odd but valid JSON: answered, never a server error
   const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];
   for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore', 'since', 'moved']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"seq":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {

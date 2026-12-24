@@ -507,13 +507,17 @@ setInterval(() => {
   const pub = S.v !== lastBackupV && Math.abs(nowMs() - lastBackupAt) >= BACKUP_MS, own = S.v === lastBackupV && (S._rn || 0) !== lastBackupN && Math.abs(nowMs() - lastOwnAt) >= BACKUP_MS;
   if (pub || own) { try { backup(pub ? '' : 'own'); } catch (e) { console.error('backup:', e.stack || e); } }
 }, Math.min(BACKUP_MS, 60000)).unref();
+let lastAct = 0;
 function act(sess, a, ip, mid) {
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
   try {
     res = durably(() => {
       ticked = tickNow();
-      r = { at: nowMs(), by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
+      // two moves never have the same time: of two equal max bids the first one leads, and in one millisecond the order of the teams decided
+      // (a clock put back by more than a second is followed)
+      const n = nowMs(), at = lastAct >= n && lastAct - n < 1000 ? lastAct + 1 : n; lastAct = at;
+      r = { at, by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
       if (mid) r.m = mid;
       const x = A.apply(S, r);
       if (x.ok) record(r);
