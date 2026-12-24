@@ -49,6 +49,15 @@ const VERSION = '2026-12-18';
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; };
 const flag = (k) => argv.indexOf(k) >= 0;
+// --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
+// room in another folder, and nobody would see why (2026-12-24)
+const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
+if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim()); process.exit(0); }
+argv.forEach((x, i) => {
+  const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
+  const bad = TAKES.includes(x) ? (i + 1 >= argv.length || /^--/.test(argv[i + 1]) ? x + ' needs a value after it' : '') : ALONE.includes(x) ? '' : /^--[a-z-]+=/.test(x) && TAKES.includes(x.split('=')[0]) ? 'write ' + x.replace('=', ' ') + ', without the "="' : 'there is no option ' + x;
+  if (bad) { console.error('Not started: ' + bad + '. All of them: node tools/auction-server/server.js --help'); process.exit(2); }
+});
 const PORT = +arg('--port', process.env.PORT || 8810);
 const HOST = arg('--host', process.env.AUCTION_HOST || '') || undefined;   // 127.0.0.1: only programs on this machine (a front or tunnel beside it) can connect
 const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));

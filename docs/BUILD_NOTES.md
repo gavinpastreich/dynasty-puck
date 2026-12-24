@@ -5381,3 +5381,6 @@ player its Strategy view keeps "only for an offer you can't refuse". Two rules, 
 - The Strategy view's "Under 23, and worth more to a team ahead of you" goes by `DP.core` too and says what the offer has to be (`DP.noRefuseText()`).
 
 Thirteen of the 14 teams still get eight deals, Wags8210 seven (it had eight). Tests: `check_deals.js` (both rules worked out again for every deal, and by themselves on made-up trades), `check_season.js` (Make room), `tradepages_check.js` 9b2.
+
+**Options with a slip in them (2026-12-24).** `tools/auction-server/server.js` and `tools/build_data.py` print their usage with `--help` (both used to start), and stop with one sentence at an option they don't know or one without its value.
+Test: `check_auction_server.js`.

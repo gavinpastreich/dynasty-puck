@@ -8,6 +8,7 @@ raw/2026-27/*  +  NHL public APIs (cached in tools/cache/)  +  tools/research/*.
 Run:  python tools/build_data.py            (uses cache, fetches what's missing)
       python tools/build_data.py --refresh  (re-fetch landing pages + schedules)
       DP_OFFLINE=1 python tools/build_data.py   (never touch the network)
+      python tools/build_data.py --no-fantrax   (everything but Fantrax: the last good snapshot stays)
 """
 import csv
 import datetime as dt
@@ -3779,4 +3780,9 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
 
 
 if __name__ == "__main__":
+    if "-h" in sys.argv or "--help" in sys.argv:   # (it used to start a build)
+        print(__doc__.strip()); sys.exit(0)
+    odd = [x for x in sys.argv[1:] if x not in ("--refresh", "--no-fantrax")]
+    if odd:
+        sys.exit("Not started: there is no option %s. The ones there are: --refresh, --no-fantrax" % " ".join(odd))
     main()

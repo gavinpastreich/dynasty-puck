@@ -682,7 +682,7 @@ docker logs auction          # the setup key
 Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behind such a front.
 
 - The image starts as root only to hand a host's disk to the `node` user, then runs the server as `node`.
-- Any arguments go to the server, e.g. `docker run --rm -v dp-auction:/auction dynasty-puck-auction --verify`.
+- Any arguments go to the server, e.g. `docker run --rm -v dp-auction:/auction dynasty-puck-auction --verify`. `--help` lists them; one it doesn't know, or one without its value, stops it with a sentence, so a slip can't open an empty room in another folder.
 
 ### Without Docker
 
