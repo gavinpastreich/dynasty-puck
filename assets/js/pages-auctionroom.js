@@ -1532,7 +1532,7 @@
           '<div class="aur-nomf" role="group" aria-label="Which players, and in what order"><span id="aur-nomb"></span>' +
           '<label><span><span class="aur-wide">up </span>to $</span> <input type="text" inputmode="decimal" id="aur-nmax" size="4" placeholder="any" autocomplete="off" aria-label="Highest estimate, in millions of dollars"> M</label></div><div id="aur-nomp"></div>';
         var qi = U.qs('#aur-q', box), qx = U.qs('#aur-nmax', box); if (qi.value !== q) qi.value = q; if (qx.value !== (nomF.t || '')) qx.value = nomF.t || '';
-        paint(U.qs('#aur-nomw', box), why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>');
+        paint(U.qs('#aur-nomw', box), why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left' + (v.fs && (v.paused ? v.paused.at : now) - v.fs >= 36e5 ? ', free for ' + freeFor(v, v.fs) : '') + ')' : '') + '.</p>');
         paint(U.qs('#aur-nomb', box), [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].map(function (x) { return '<button type="button" class="btn sm' + (nomP === x[0] ? ' on' : '') + '" data-nomp="' + x[0] + '" aria-pressed="' + (nomP === x[0]) + '" title="' + x[1] + ' only" aria-label="' + x[1] + ' only">' + x[0] + '</button>'; }).join('') +
           '<button type="button" class="btn sm' + (nomF.up ? ' on' : '') + '" data-nomup="1" aria-pressed="' + !!nomF.up + '" title="By HQ\'s estimate, the cheapest first">Cheapest</button>');
         paint(U.qs('#aur-nomp', box), '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
@@ -2288,7 +2288,7 @@
           '<li>A team with no open spots left (counting the players it leads) can\'t nominate or bid.</li>' +
           (set.htdPct ? '<li><b>Hometown discount:</b> the team that had a player on its roster continuously from the trade deadline until he became a free agent pays ' + (100 - set.htdPct) + '% of its winning bid (' + (set.minSalary > set.minBid * (100 - set.htdPct) / 100 ? 'never under ' + fm(set.minSalary) : 'a ' + fm(set.minBid) + ' win costs ' + fm(Math.round(set.minBid * (100 - set.htdPct) / 100))) + '). The bid itself still sets the years. Marked ' + ui.icon('home') + '.</li>' : '') +
           '</ul></div><div class="card"><h2>Nominations</h2><ul class="aur-rules">' +
-          (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a player is sold.' + (set.tokenTo === 'winner' ? ' If no player is up and a team with an open spot has none left, it gets one.' : '') + '</li>' : '<li>Teams nominate in turn, in this order: ' + AU.v.order.map(function (t) { return esc(tname(t)); }).join(', ') + '.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass. If every team lets its turn go by and no player is up, the auction pauses.</li>') +
+          (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a player is sold.' + (set.tokenTo === 'winner' ? ' If no player is up and a team with an open spot has none left, it gets one.' : '') + (set.remind ? ' The commissioner can send a reminder to teams that haven\'t used one; you can switch that off under Alerts.' : '') + '</li>' : '<li>Teams nominate in turn, in this order: ' + AU.v.order.map(function (t) { return esc(tname(t)); }).join(', ') + '.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass. If every team lets its turn go by and no player is up, the auction pauses.</li>') +
           (set.maxLots ? '<li>' + (set.maxLots === 1 ? '<b>One player</b> is up at a time' : 'At most <b>' + set.maxLots + '</b> players are up at once') + '.</li>' : '') +
           '<li><b>Nomination queue:</b> list players in your own order and the room puts them up for you' + (set.nomMode === 'turns' ? ', when your turn comes or only if it\'s about to run out' : ' as soon as you can nominate') + ', with the room closed too. Private, like max bids.</li>' +
           '</ul></div>' + (AU.v && AU.v.calls ? '<div class="card"><h2>Contract calls before it opens</h2><ul class="aur-rules"><li>Each player whose entry-level or RFA deal is up, and each graduated prospect, is <b>kept</b> (for how many years, at the league\'s price) or <b>let go</b>. A player let go is in the auction pool' + (set.htdPct ? ', with his team\'s hometown discount if it held him from the trade deadline on' : '') + '.</li>' +
@@ -2323,6 +2323,7 @@
         }
         if (!formsDrawn) { box.innerHTML = adminHtml(); formsDrawn = true; fillSettings(); }
         paint(U.qs('#aur-cs', box), controlsHtml()); paint(U.qs('#aur-csaid', box), saidHtml());
+        freeDraw(box);
         paint(U.qs('#aur-cpre', box), DP.AU.beforeHtml ? DP.AU.beforeHtml() : '');
         followSettings();
         paint(U.qs('#aur-cl', box), lotsAdminHtml());
@@ -2389,7 +2390,13 @@
         else if (d.mv) { var o = (ordSent || v.order).slice(), i = o.indexOf(d.t), j = i + (+d.mv); if (j < 0 || j >= o.length) return; o[i] = o[j]; o[j] = d.t; ordSent = o;   // (a second arrow before the answer: it moves on from the order just sent)
           act({ type: 'cm.order', order: o }, null, b).then(function () { if (ordSent === o) ordSent = null; ordFocus(['[data-mv="' + d.mv + '"][data-t="' + d.t + '"]', '[data-mv][data-t="' + d.t + '"]:not([disabled])']); }); }
         else if (d.ord) reorder(d.ord, b);
-        else if (d.srv) serverTool(d.srv, b);
+        else if (d.remind) {
+          b.disabled = true;
+          api('POST', '/api/remind', {}).then(function (j) {
+            if (j && j.ok) { AU.v.free = j.free; U.toast('Reminder sent to ' + j.teams.map(tname).join(', '), 7000); } else U.toast((j && j.err) || 'Couldn\'t reach the auction server', 6000);
+            b.disabled = false; freeDraw(el);
+          });
+        } else if (d.srv) serverTool(d.srv, b);
         else if (d.rows) rulesRows(b);
         else if (d.reload) fillSettings();
         else if (d.cm === 'rules') { var sd = U.qs('#aur-setd', el); sd.open = true; sd.scrollIntoView({ behavior: U.glide(), block: 'start' }); U.qs('summary', sd).focus({ preventScroll: true }); }
@@ -2464,9 +2471,23 @@
   }
   // what an evening needs is at the top (start, pause, the players up), then sales and teams; the rules, the order and the pool
   // are folded or further down. The same order before and after the start: the Start button was 2.5 screens under the rules
+  // nominations teams have and haven't used, longest first: closed until it's opened, in a slow auction on a server. The button
+  // is there only when the auction is set to have reminders (settings.remind)
+  function freeFor(v, at) { var h = Math.floor(((v.paused ? v.paused.at : AU.now()) - at) / 36e5); return h < 1 ? 'under an hour' : h < 48 ? h + ' h' : Math.floor(h / 24) + ' days'; }
+  function freeDraw(box) {
+    var v = AU.v, d = U.qs('#aur-cfree', box); if (!d) return;
+    var f = v.free || {}, now = AU.now(), l = v.status === 'live' && v.settings.nomMode === 'tokens' && !v.last && v.settings.openSecs >= 7200 ? Object.keys(f).sort(function (a, b) { return f[a].at - f[b].at; }) : [];
+    d.hidden = !l.length; if (!l.length) return;
+    var due = l.filter(function (t) { return now - f[t].at >= 36e5 && !(now - f[t].nag < 432e5); });
+    paint(U.qs('summary', d), 'Nominations not used: ' + plural(l.length, 'team'));
+    paint(U.qs('div', d), '<ul class="aur-cfl">' + l.map(function (t) { return '<li>' + chip(t) + ' <span class="small muted">' + plural(f[t].n, 'nomination') + ', free for ' + freeFor(v, f[t].at) + (f[t].nag ? ' · reminded ' + (now - f[t].nag < 6e4 ? 'just now' : left(now - f[t].nag) + ' ago') : '') + '</span></li>'; }).join('') + '</ul>' +
+      (!v.settings.remind ? '<p class="small muted">Only you see this list, and no team is reminded. A button for that can be switched on under Bid rules and settings, Nominations.</p>'
+        : (due.length && !v.paused ? '<p class="controls"><button type="button" class="btn sm" data-remind="1">' + ui.icon('bell') + ' Remind ' + plural(due.length, 'team') + '</button></p>' : '') +
+          '<p class="small muted">A reminder goes to teams with alerts on, after an hour free and at most every 12 hours. Each team can switch it off.</p>'));
+  }
   function adminHtml() {
     var c = AU.conn, v = AU.v;
-    return '<div class="grid g2 aur-two"><div class="pstack"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div></div>' +
+    return '<div class="grid g2 aur-two"><div class="pstack"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><details id="aur-cfree" hidden><summary class="small"></summary><div></div></details></div>' +
       '<div class="card o4"><h2>Enter a sale, or put a player up for a team</h2>' +
       '<form id="aur-assign" class="aur-form"><input type="search" id="aur-aq" placeholder="Find a player in the pool" aria-label="Find a player" autocomplete="off"><select name="pid" aria-label="Player"><option value="">Pick a player above</option></select>' +
       '<select name="team" aria-label="Team"><option value="">Team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' +
@@ -2725,7 +2746,7 @@
     e.closest('label').hidden = !add;
     // boxes the other choices switch off are put away (what's in them is kept): turns or not, an overnight pause or not
     var show = function (n, on) { if (E0[n]) E0[n].closest('label').hidden = !on; };
-    if (E0.nomMode) { var tk = E0.nomMode.value !== 'turns'; show('nomPerTeam', tk); show('tokenTo', tk); show('nomT', !tk); }
+    if (E0.nomMode) { var tk = E0.nomMode.value !== 'turns'; show('nomPerTeam', tk); show('tokenTo', tk); show('remind', tk); show('nomT', !tk); }
     if (E0.sleepOn) ['sleepFrom', 'sleepTo', 'tz', 'sleepBids'].forEach(function (n) { show(n, E0.sleepOn.checked); });
     var rs = U.qs('.aur-rsum', f); if (rs) {   // (the setup form's folded rules)
       var rr = readRules(f), cx = rr.err ? {} : A.cleanSettings(rr.p, A.defaults()), la = lastOf(f), lk = la && cx.set ? lastLook({ status: 'setup', settings: cx.set }, la.at, E0.lastAt.value) : null, ln = U.qs('.aur-lastn', f), cu = U.qs('.aur-caut', f);
@@ -2811,7 +2832,8 @@
       '<label>How many each team can have up <input type="number" name="nomPerTeam" min="0" max="50" value="' + s.nomPerTeam + '"></label>' +
       '<label>When he\'s sold, the next one is put up by ' + sel('tokenTo', s.tokenTo, [['nominator', 'the team that put him up'], ['winner', 'the team that won him']]) + '</label>' +
       '<label>Most players up at once (0 = no limit) <input type="number" name="maxLots" min="0" max="500" value="' + s.maxLots + '"></label>' +
-      durIn('nomT', s.nomSecs, 'Time for each turn (0 = no limit)') + '</div>' +
+      durIn('nomT', s.nomSecs, 'Time for each turn (0 = no limit)') +
+      '<label><input type="checkbox" name="remind"' + (s.remind ? ' checked' : '') + '> Remind teams that haven\'t used a nomination (you get a button for it; nothing goes out by itself, and each team can switch it off)</label></div>' +
       '<h3 class="aur-h3">Contract calls before it opens</h3><div class="aur-setg">' +
       '<label>Keep-or-let-go calls are made by ' + sel('callsWho', s.callsWho, [['teams', 'each team, in the room'], ['cm', 'the commissioner (from a shared sheet, say)']]) + '</label>' +
       '<label>They close at (empty = when the auction opens) <input type="datetime-local" name="callsBy" value="' + dtl(s.callsBy) + '"></label>' +
@@ -2875,7 +2897,7 @@
     p.extMode = g('extMode').value; p.extMax = g('extMax').value.trim() ? dur('extMax') : 0;
     p.callsWho = g('callsWho').value; p.callsDef = g('callsDef').value; p.callsBy = g('callsBy').value ? new Date(g('callsBy').value).getTime() : 0;
     p.sleep = { on: g('sleepOn').checked, from: tmin('sleepFrom'), to: tmin('sleepTo'), tz: g('tz').value.trim() || 'America/New_York' };
-    p.sleepBids = g('sleepBids').checked; p.reserve = g('reserve').checked; p.lockRules = g('lockRules').checked; p.wonRfa = g('wonRfa').checked;
+    p.sleepBids = g('sleepBids').checked; p.reserve = g('reserve').checked; p.lockRules = g('lockRules').checked; p.remind = g('remind').checked; p.wonRfa = g('wonRfa').checked;
     p.nomMode = g('nomMode').value; p.tokenTo = g('tokenTo').value; p.futureCap = g('futureCap').value; p.outbid = g('outbid').value;
     p.nomPerTeam = +g('nomPerTeam').value; p.maxLots = +g('maxLots').value; p.htdPct = +g('htdPct').value;
     var st = g('startAt').value; p.startAt = st ? new Date(st).getTime() : 0;

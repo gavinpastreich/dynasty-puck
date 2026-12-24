@@ -367,6 +367,10 @@ function setupDoc() {
   ok(ch.ok, 'a manager changes his own password');
   ok((await call('POST', '/api/login', null, { team: 'nbracken', password: 'my-own-pw' })).ok, 'his own password works');
   ok((await call('POST', '/api/password', tok.SPG, { old: 'wrong', password: 'abcdefg' })).status === 403, 'changing a password needs the current one');
+  // nominations not used: the commissioner's list alone; a team's own time, and the reminder, only in an auction set to have them
+  const fv = async () => [(await call('GET', '/api/state', CM)).view, (await call('GET', '/api/state', tok.SPG)).view], f0 = await fv(), rm0 = await call('POST', '/api/remind', CM, {});
+  await act(CM, { type: 'cm.settings', patch: { remind: true }, force: true }); const f1 = await fv(), rm1 = await call('POST', '/api/remind', CM, {}); await act(CM, { type: 'cm.settings', patch: { remind: false }, force: true });
+  ok(f0[0].free && !('free' in f0[1]) && !('fs' in f0[1]) && !('free' in f1[1]) && rm0.status === 409 && /no reminders/.test(rm0.err) && rm1.status === 409 && !/no reminders/.test(rm1.err), 'nominations not used: only the commissioner gets every team\'s; reminders are refused unless the auction has them (' + rm0.err + ' / ' + rm1.err + ')');
   const dev = await call('GET', '/api/devices', CM);
   ok(dev.ok && dev.devices.length >= 14 && JSON.stringify(dev).indexOf(tok.ROO) < 0, 'the device list has no sign-in keys in it');
   ok((await call('GET', '/api/devices', tok.SPG)).status === 403, 'a manager can\'t read the device list');
