@@ -86,6 +86,8 @@ async function run(key, c, browser) {
       const no = c.no instanceof RegExp ? (/^(rules|alerts|tour|player)/.test(r) ? null : c.no) : (c.no || {})[r], yes = (c.yes || {})[r];
       if (no && no.test(t)) say(where, 'says "' + t.match(no)[0].slice(0, 100) + '"');
       if (yes && !yes.test(t)) say(where, 'does not say ' + yes);
+      // the list of teams works on a page with nothing else to say too (the last weeks, nobody to play yet)
+      if (r === 'pickup' && await P.page.$('#pk-team') && !await P.page.evaluate((me) => { const x = document.getElementById('pk-team'), o = [...x.options].find((k) => k.value && k.value !== me).value; x.value = o; x.dispatchEvent(new Event('change', { bubbles: true })); return location.hash.includes('team=' + o); }, ME)) say(where, 'its list of teams does nothing');
       if (c.none && !/^(rules|alerts|tour|whatsnew|player)/.test(r) && c.none.test(t)) say(where, 'has odds before the auction: "' + t.match(c.none)[0].replace(/\s+/g, ' ').slice(0, 100) + '"');
       // the same countdowns whatever the time zone (clock times without "ET" are the reader's own, so only these are compared)
       if (c.tz) { const k = (t.match(/\(in [\ddhm ]+\)|Trade deadline (?:in \d+ days?|today)|\d+\s*(?:days?|hours?|minutes?)\s*\d*\s*(?:hours?|minutes?)?\s*until the deadline/g) || []).join(' · ').replace(/\d+m\b/g, 'm').replace(/\d+\s*minutes?/g, 'm'); texts[r] = texts[r] === undefined ? k : texts[r] === k ? k : (say(where, 'counts "' + k.slice(0, 120) + '", another time zone "' + texts[r].slice(0, 120) + '"'), texts[r]); }

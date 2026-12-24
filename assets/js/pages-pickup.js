@@ -103,9 +103,15 @@
       if (wi === null || wi === undefined) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }
       var weeks = E.weeks.map(function (w, i) { return i; }).filter(function (i) { return i >= lw && E.opponent(me, i); }); weeks = weeks.filter(function (i, k) { return k < 4 || i === wi; });
       h += DP.earlyNote('lineup') + '<div class="controls"><label>Team ' + ui.teamSelect('pk-team', me) + '</label>' +
-        '<label>Focus on <select id="pk-cat"><option value="">All categories</option>' + E.CATS.map(function (c, k) { return '<option value="' + k + '"' + (String(k) === q.cat ? ' selected' : '') + '>' + esc(c.l) + ' (' + esc(c.name) + ')</option>'; }).join('') + '</select></label><label>Week <select id="pk-w">' + weeks.map(function (i) { var w = E.weeks[i]; return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label></div>';
+        '<label>Focus on <select id="pk-cat"><option value="">All categories</option>' + E.CATS.map(function (c, k) { return '<option value="' + k + '"' + (String(k) === q.cat ? ' selected' : '') + '>' + esc(c.l) + ' (' + esc(c.name) + ')</option>'; }).join('') + '</select></label>' + (!weeks.length ? '' : '<label>Week <select id="pk-w">' + weeks.map(function (i) { var w = E.weeks[i]; return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label>') + '</div>';
       var X = DP.pickupData(me, wi);
-      if (!X) { el.innerHTML = h + '<div class="callout">' + DP.noOppText(me, wi) + '</div>'; return; }
+      // the lists work in the last weeks too, where this team has nobody to play (yet): another team may
+      var lists = function () {
+        U.qs('#pk-cat', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: q.w, cat: e.target.value || undefined }); });
+        U.qs('#pk-team', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: e.target.value === DP.state.team ? undefined : e.target.value }); });
+        var pw = U.qs('#pk-w', el); if (pw) pw.addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: e.target.value, cat: q.cat }); });
+      };
+      if (!X) { el.innerHTML = h + '<div class="callout">' + DP.noOppText(me, wi) + '</div>'; lists(); return; }
       h += DP.mycats.line(me, { say: 'Δ cats leaves them out; win chances count all ' + E.NC + '.' });
       // "Focus on" a category: these adds and the room for them follow it too, not only the table two screens down (errand test)
       var fc = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : null, fcN = fc === null ? '' : esc(E.CATS[fc].name);
@@ -163,6 +169,7 @@
           { k: 'war', l: 'Season WAR', cls: 'num', v: function (r) { return r.p.WAR; }, f: function (r) { return ui.warCell(r.p.WAR, r.p); } }
         ])
       });
+      lists();
       // the win chances (DP.weekSim: the same seeded weeks for each, so the same numbers in any order) are filled in
       // after the page is drawn, a few per turn: six of them in the first draw froze a phone-speed CPU for 0.25-0.3 s
       var box = U.qs('#pk-t', el), sims = [X.A0].concat(best.map(X.best)).concat(U.qs('[data-pk-best]', el) ? ['best'] : []);
@@ -171,9 +178,6 @@
         var o = DP.weekSim(me, X.opp, A, X.B, wi + 1);
         U.qsa(k ? '[data-pk-o="' + (k - 1) + '"]' : '[data-pk-o0]', el).forEach(function (x) { x.textContent = U.odds(o.win); });
       }, null, function () { return document.body.contains(box); }); }, 0);
-      U.qs('#pk-cat', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: q.w, cat: e.target.value || undefined }); });
-      U.qs('#pk-team', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: e.target.value === DP.state.team ? undefined : e.target.value }); });
-      U.qs('#pk-w', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: e.target.value, cat: q.cat }); });
     }
   };
 })();
