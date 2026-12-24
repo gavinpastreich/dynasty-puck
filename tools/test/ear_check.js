@@ -39,7 +39,7 @@ async function room(browser) {
   const act = async (a, tok) => { const r = await post('/api/act', tok || su.token, { a }); if (!r.ok) ok(false, 'auction: a move the check needs was refused', [a, r.err]); return r; }, riv = (await post('/api/login', null, { team: T[1], password: su.passwords[T[1]] })).token;
   const open = async (o, first) => { const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, o)); await ctx.route((u) => u.host !== 'localhost:' + PORT, (r) => r.abort()); await ctx.addInitScript(EAR); const P = await ctx.newPage(); P.setDefaultTimeout(12000);
     P.on('pageerror', (e) => errs.push('auction, page error: ' + e.message)); P.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('auction, console: ' + m.text()); }); await P.goto(U0 + '/#/' + first); return Object.assign({ ctx }, ear(P)); };
-  const M = await open({ viewport: K.PHONE, isMobile: true, hasTouch: true }, 'auction-setup'), P = M.P, C = await open({ viewport: K.DESK }, 'auction-setup');
+  const [M, C] = await Promise.all([open({ viewport: K.PHONE, isMobile: true, hasTouch: true }, 'auction-setup'), open({ viewport: K.DESK }, 'auction-setup')]), P = M.P;
   const go = async (r, sel) => { await P.evaluate((r) => { location.hash = '#/' + r; }, r); await P.waitForSelector(sel); await P.waitForTimeout(150); }, on = (sel) => P.locator(sel).first().focus();
   // once: a message that fits, and no second one of the same kind a little later
   const once = async (E, re, m) => { const h = await E.heard(re, 4000); await wait(350); const L = (await E.all()).filter((x) => re.test(x)); ok(h && L.length === 1, m, await E.all()); };

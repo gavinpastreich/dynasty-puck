@@ -81,6 +81,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 - `CLAUDE.md`, the instructions Claude reads first, still describes the rebuild and names pages and checks that have changed. A shorter one lies
   ready ([`docs/wip/CLAUDE_MD_PROPOSAL.md`](wip/CLAUDE_MD_PROPOSAL.md)): the ground rules and league facts word for word, only the middle is new. It's your file, so tell Claude "Use the
   new CLAUDE.md" if you want it.
+- The auction server's set-up files (`tools/auction-server/deploy`, `test-night.js`) still name the preview branch and its address. Both go on working. Before
+  the real auction Claude points them at `main` and the live address: "Point the auction set-up at the live site".
 
 ## Going back
 

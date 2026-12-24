@@ -61,7 +61,7 @@
       });
       // work done in turns stops when the table is gone (`el` is the page's frame, which stays when another page is drawn,
       // so checking it kept the work going on the next page)
-      var box = U.qs('#v-t', el), alive = function () { return document.body.contains(box); };
+      var box = U.qs('#v-t', el), v0 = E.version, alive = function () { return document.body.contains(box) && E.version === v0; };   // (newer rosters: the page is drawn again with them)
       if (moLater) setTimeout(function () {
         DP.loadValues(function (V) { if (!alive()) return; moLater = false; if (V) assets.forEach(function (a) { if (a.kind === 'player') a.mo = DP.moverRow(a.p.id, 3); }); tbl.update(); });
       }, 400);

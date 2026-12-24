@@ -555,9 +555,9 @@
   function market(p, box) {
     if (!box) return;
     var E = DP.E, me = DP.state.team, own = 0, rows = [], others = E.teams.filter(function (t) { return t !== p.gm; });
-    U.inTurns([p.gm].concat(others), function (t, i) {
+    DP.withOdds(function () { U.inTurns([p.gm].concat(others), function (t, i) {
       if (!i) own = -E.useValue(p.gm, [], [p]).total; else rows.push({ t: t, v: E.useValue(t, [p], []).total });
-    }, function () { rows.sort(function (a, b) { return b.v - a.v; }); marketHtml(p, box, me, own, rows); }, function () { return document.body.contains(box); });
+    }, function () { rows.sort(function (a, b) { return b.v - a.v; }); marketHtml(p, box, me, own, rows); }, function () { return document.body.contains(box); }); });
   }
   function marketHtml(p, box, me, own, rows) {
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
