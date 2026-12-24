@@ -31,7 +31,7 @@ const SHOTS = [
   ['new', null, 'home', null, { vh: 700, top: 16, h: 662, mark: [[`[...document.querySelectorAll('#picker-bg button')].map((b) => b.parentElement).sort((a, b) => b.children.length - a.children.length)[0]`]] }],
   ['around', 'BULLIES', 'home', null, { vh: 500, mark: [[el('#gsearch'), 'A'], [`[...document.querySelectorAll('#tabbar > *')].find((b) => /My team/i.test(b.textContent))`, 'B'], [`[...document.querySelectorAll('#tabbar > *')].pop()`, 'C']] }],
   ['week', 'BULLIES', 'team?view=week', el('#tj-lineup'), { h: 460 }],
-  ['pickups', 'CGN', 'pickup', card('Best adds'), { h: 372, mark: [[tap('Try in my lineup')]] }],
+  ['pickups', 'CGN', 'pickup', card('Best adds'), { h: 372, low: 1, mark: [[tap('Try in my lineup')]] }],
   ['odds', 'CGN', 'matchup', card('Category by category'), { h: 430 }],
   ['needs', 'BULLIES', 'home', card('What needs me today'), { h: 480 }],
   ['score', 'CGN', 'live', el('#main .card'), { h: 400 }],
@@ -129,15 +129,16 @@ function rings(list) {
       const up = () => f.evaluate((n) => window.scrollTo(0, n.getBoundingClientRect().top + scrollY - 90)); await up();
       await f.evaluate(async (n) => { let last = '', same = 0; for (let i = 0; i < 40 && same < 4; i++) { const q = n.getBoundingClientRect(), k = [q.top + scrollY, q.height].join(); same = k === last ? same + 1 : 0; last = k; await new Promise((r) => setTimeout(r, 120)); } }); // photos and late cards push it down
       await up();
-      const b = await e.evaluate((n, { f, most }) => {
+      const b = await e.evaluate((n, { f, most, low }) => {
         const q = n.getBoundingClientRect(), top = f === n ? q.top : f.getBoundingClientRect().top - 9, all = q.bottom - top; let y = Math.min(all, most);
         if (all > most) { // up to where no line, row or small box is cut through
           const R = [...n.querySelectorAll('*')].filter((x) => x.checkVisibility() && !x.closest('.fade, .faint-edge')).map((x) => x.getBoundingClientRect()).filter((r) => r.height > 3 && r.height < 190 && r.width > 3 && r.bottom > top && r.top < top + most);
           const cut = (k) => R.some((r) => r.top < top + k - 1 && r.bottom > top + k + 1);
-          for (let k = most; k > most * 0.72; k--) if (!cut(k)) { let j = k; while (k - j < 14 && !cut(j - 1)) j--; y = Math.round((k + j) / 2); break; }   // (in the middle of the gap)
+          for (let k = most; k > most * 0.72; k--) if (!cut(k)) { let j = k; while (k - j < 14 && !cut(j - 1)) j--; y = low ? k + 9 : Math.round((k + j) / 2);   // (in the middle of the gap; low: a little under it, for a ring on the last line, with what comes next hidden)
+            if (low) n.querySelectorAll('*').forEach((x) => { if (x.dataset.v === undefined && x.getBoundingClientRect().top >= top + k - 1.5) { x.dataset.v = x.style.visibility; x.style.visibility = 'hidden'; } }); break; }
         }
         return { x: q.left, y: top, w: q.width, h: y, all };
-      }, { f, most: o.h || 1e5 }); full = ' of ' + Math.round(b.all);
+      }, { f, most: o.h || 1e5, low: o.low }); full = ' of ' + Math.round(b.all);
       c = { x: Math.max(0, b.x), y: b.y, width: Math.min(o.chat || W, b.w), height: b.h };
     } else await p.evaluate(() => scrollTo(0, 0));
     if (o.mark) (await p.evaluate(rings, o.mark)).forEach((s) => miss(name + ': nothing to ring at ' + s));
