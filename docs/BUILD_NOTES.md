@@ -1892,7 +1892,7 @@ Market Check is put away).**
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
     `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
-    Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
+    Also used by Breakout Watch (History column), the Team Hub's card on age (Comps fell) and the My Page widget
     `comps` (History says).
   - Market Check (pages-market.js, route `adp`): the build's `apply_adp()` reads Fantrax `getAdp?sport=NHL` (cached a day
     as tools/cache/fantrax_adp.json) through `FX.adp_map()` -> `p.adp` for ADP < `FX.ADP_MAX` (280; above that is
