@@ -31,7 +31,7 @@
   // of its pages; an address can be a view of a page ('schedule?tab=goalie'). In PAGES such a page keeps the name it had: the
   // search finds it by that, and shows it as "Schedule: goalies". Its heading is '<h1>' + DP.pageHead('fa') + '</h1>'
   var HUBS = [
-    ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
+    ['home', '🏠', 'Home', [['Dashboard', ['home']], ['League Feed', ['feed']], ['My Page', ['mypage']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
@@ -142,7 +142,11 @@
   function buttons(J, cur) { return J.b.filter(function (b) { return rt(b[0]) === cur || DP.inSeason(rt(b[0])); }); }
   function front(J) { var L = buttons(J); return (L.filter(function (b) { return b[2] && b[2](); })[0] || L[0] || J.b[0])[0]; }
   // a page's heading: the name in the menu, with its picture. An address's own name: "Schedule: goalies"
-  DP.pageHead = function (r) { var J = joined(r), i = pageInfo(r); return ui.icon(J ? J.r[0] : r) + esc(J ? J.name : i ? i[2] : ''); };
+  DP.pageHead = function (r) { var J = joined(r); return ui.icon(J ? J.r[0] : r) + esc(DP.pageName(r)); };
+  DP.pageName = function (r) { var J = joined(r), i = pageInfo(r); return J ? J.name : i ? i[2] : ''; };
+  // every name a page goes by on screen: the menu's, its tab's, its buttons' (the league guide may use any: tools/guide, moved_check.js)
+  DP.pageNames = function (r) { var J = joined(r), t = TAB_OF[r]; return [DP.pageName(r), t ? t[0] : '', DP.viewName(r)].concat(J ? J.b.filter(function (b) { return rt(b[0]) === r; }).map(function (b) { return b[1]; }) : []).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); };
+  DP.pageFront = function (r) { var J = joined(r); return J ? front(J) : r; };   // where the menu's line for it goes
   DP.viewName = function (r, q) { var J = joined(r), b = J && button(r, q), i = pageInfo(r); return J ? (b === J.b[0] ? J.name : J.name + ': ' + low(b[1])) : i ? i[2] : ''; };
   // is a choice of the page that is open (its ?view=, its ?tab=) in the row of buttons? Then the page doesn't show buttons for it (ui.views)
   DP.inRow = function (key) { var r = U.parseHash().route, J = joined(r); return !!J && J.b.some(function (b) { return rt(b[0]) === r && U.parseHash('#/' + b[0]).q[key] !== undefined; }); };
@@ -152,7 +156,9 @@
   // the menu, the tabs and the tour until then; its address, the search and a favorite open it all year. The dates come from
   // the data: the league's weeks, the trade deadline and the tournament's days
   // DP.MENU_WHEN: the same for a page that comes and goes for another reason (route -> function); DP.menuDraw() when it changed
-  DP.MENU_WHEN = {};
+  DP.MENU_WHEN = {
+    mypage: function () { return !!U.store.get('mypage', null); }   // once there is one; until then the way to it is in Settings
+  };
   // The auction room: the TV board opens from its button in the room. Contract calls: until they are closed. The commissioner's page:
   // only for the commissioner. Sign in & setup: until this device is signed in (then your team's name in the bar and My team in the room lead there). The room keeps
   // what it knows on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
@@ -236,9 +242,9 @@
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
             var J = joined(pg[0]); return !J ? item(pg) : L.filter(function (x) { return joined(x[0]) === J; })[0] === pg ? item(PG[J.r[0]], false, J) : '';   // (once, however many pages it has)
           }).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a>' +
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>' + esc(DP.pageName('settings')) + '</a>' +
       // somebody who knows the old menu looks for an old name here first
-      (DP.knewOld && DP.knewOld(60) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      (DP.knewOld && DP.knewOld(30) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)

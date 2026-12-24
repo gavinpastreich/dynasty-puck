@@ -122,13 +122,13 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | **HOME** | | | |
 | Dashboard | Everybody, every visit: what needs me today | **Stays** | |
 | League Feed | After a few days away: what happened | **Stays** | |
-| My Page | Whoever built one; it only repeats other pages | **Out of the menu** until you build one (from Settings) | |
+| My Page | Whoever built one; it only repeats other pages | ✓ **Out of the menu** until you build one (from Settings) | |
 | **MY TEAM** | | | |
 | Team Hub | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
 | Contracts & Cap | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
 | Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
 | Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | |
-| Alerts | Once, to switch them on | **Joins** Settings | |
+| Alerts | Once, to switch them on | ✓ **Joins** Settings | Gone from Settings: its card that only led to Alerts |
 | **THIS WEEK** | | | |
 | Live Scoreboard | Game nights | **Stays** | |
 | Weekly Matchup | Before the lock: who to start against this opponent | **Stays** | |
@@ -172,13 +172,13 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | World Juniors | Two weeks a year | **Stays**, in season | |
 | Mock Draft | After our playoffs | **Stays**, in season | |
 | **ABOUT** | | | |
-| Start Here | New managers, and anybody who is lost | **Stays**, with the league's year (below) | Its steps follow the shorter menu. Gone a month after the new site goes live: "If you knew the site before the new menu" |
-| Settings | Once | **Stays**, called Settings & Alerts | |
-| Rules & Methods | When a rule is in doubt | **Stays** | |
-| Data & Updates | How old are the numbers | **Joins** Rules & Methods; the foot of every page links to it | |
-| Model Scorecard | Twice a season: can I trust the odds | **Joins** Rules & Methods | |
-| Aging Curves | Once | **Joins** Rules & Methods | |
-| Commissioner Checks | The commissioner, weekly | **Stays**, last in the menu | |
+| Start Here | New managers, and anybody who is lost | ✓ **Stays**, with the league's year (below) | Its steps follow the shorter menu, 25 pages instead of 33. "If you knew the site before the new menu" goes a month after somebody first sees the new site, and whoever never knew the old one doesn't get it |
+| Settings | Once | ✓ **Stays**, called Settings & Alerts | New: the way to a page of your own |
+| Rules & Methods | When a rule is in doubt | ✓ **Stays**. Buttons: League rules, How the numbers are made, Data & updates, How good are the odds?, Aging curves | "Data sources" is a closed card on Data & updates |
+| Data & Updates | How old are the numbers | ✓ **Joins** Rules & Methods; the foot of every page links to it | |
+| Model Scorecard | Twice a season: can I trust the odds | ✓ **Joins** Rules & Methods as "How good are the odds?" | |
+| Aging Curves | Once | ✓ **Joins** Rules & Methods | |
+| Commissioner Checks | The commissioner, weekly | ✓ **Stays**, last in the menu | |
 | **AUCTION ROOM** | | | |
 | Room | Auction nights | **Stays** | |
 | My plan | The weeks before, and while it runs | **Stays** | |
@@ -198,7 +198,7 @@ button opens the right one. Giving a page its own place in the menu again is a s
 |---|---|---|
 | A cap crunch | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
 | A prospect is close to 84 games | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
-| All year | Each date is on a page of its own, and no page has the whole year | **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "date not set yet" until the commissioner puts them into the settings file |
+| All year | Each date was on a page of its own, and no page had the whole year | ✓ **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "no date set yet" until the commissioner puts them into the settings file (`dates`): one with "auction", "calls" or "draft" in its name takes that place |
 | The rookie draft | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
 
 ## Only in season

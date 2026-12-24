@@ -326,7 +326,7 @@
     return { v: 1, w: L.w.filter(function (x) { return x && W[x.k]; }).slice(0, 80).map(function (x) { return { k: x.k, s: x.s === 2 ? 2 : 1, o: x.o && typeof x.o === 'object' ? x.o : {} }; }) };
   }
   DP.myLayout = function () { var L = clean(U.store.get(KEY, null)); return L || fromPreset('starter'); };
-  function save(L) { return U.store.set(KEY, L) || (U.notKept(), false); }
+  function save(L) { var had = DP.inSeason('mypage'), ok = U.store.set(KEY, L); if (!ok) U.notKept(); else if (!had) DP.menuDraw(); return !!ok; }   // (the first one puts it in the menu: DP.MENU_WHEN)
   // changed in another tab: drawn again, or this tab's next change would put its older list back
   if (window.addEventListener) window.addEventListener('storage', function (e) { if (DP._navCur === 'mypage' && (!e.key || /^dps?_mypage$/.test(e.key))) DP.render(); });
   // share links: [[key, size, team, count, text, ids, pages]] as URL-safe base64 JSON

@@ -904,6 +904,8 @@ table.t th { font-size: var(--fs-xs); }
   .tp-l { font-size: var(--fs-xs); }
 }
 /* Start Here tour */
+.ly li { display: grid; grid-template-columns: 170px 1fr; gap: 2px 14px; align-items: start; padding: 8px 0; } .ly li.on .ly-w { color: var(--ink); font-weight: 600; } .ly .ly-w .muted { font-weight: 400; }
+@media (max-width: 600px) { .ly li { grid-template-columns: 104px 1fr; gap: 2px 10px; } }
 .tour-step { margin-top: 14px; }
 .tour-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-md); margin-right: 10px; vertical-align: 2px; }
 .tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 24%), 1fr)); gap: 10px; margin-top: 10px; }   /* (four in a row at most) */
@@ -911,7 +913,7 @@ table.t th { font-size: var(--fs-xs); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
 .cmp-h { min-width: 150px; } @media (max-width: 700px) { table.t th.cmp-h { min-width: 122px; white-space: normal; } }   /* two players side by side fit a phone */
-.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } } @media (max-width: 350px) { .went li > span { white-space: normal; } }
+.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } } @media (max-width: 600px) { .went li > span, .went li > .u-right a { white-space: normal; } .went li > .u-right { text-align: right; } }
 .tour-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); color: var(--ink); text-align: left; font: inherit; cursor: default; }
 a.tour-item, button.tour-item { cursor: pointer; }
 a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color: var(--accent); }
