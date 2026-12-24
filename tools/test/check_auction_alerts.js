@@ -156,7 +156,7 @@ async function unused() {
   await c.end();
 }
 
-// a server that stops and starts, in a folder of its own each time: nothing told twice, nothing a team did itself, nothing lost
+// a server that stops and starts, in a folder of its own each time: nothing told twice, nothing a team did itself, nothing lost or undone since
 async function stops() {
   const dead = (sig) => new Promise((r) => { proc.once('exit', r); proc.kill(sig || 'SIGKILL'); }), one = async (x, set) => {
     await kill(); DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-stops-')); await start(); const doc = setupDoc(); doc.teams = doc.teams.slice(0, 4); doc.pool = doc.pool.slice(10, 50); Object.assign(doc.settings, set);
@@ -171,6 +171,9 @@ async function stops() {
   ok(!bodies('stop1', k0).length, 'a bid a team made itself is no news to it after a restart: ' + bodies('stop1', k0).join(' | ')); await dead(); rec({ t: 'BULLIES', c: 0 }, { type: 'bid', lot: L, amt: 120 }); await start(); await until(() => bodies('stop1', k0).length); await quiet();
   ok(/^⚠️ Outbid on Player 11: Team BULLIES leads at \$1\.2M/.test(bodies('stop1', k0).join()) && bodies('stop1', k0).length === 1, 'a lead taken with nobody to tell, and lost as the server went: told: ' + bodies('stop1', k0).join(' | '));
   k0 = got.length; await dead(); rec({ t: null, c: 1 }, { type: 'cm.pause', why: 'The server was away', auto: 1 }); await start(); await until(() => bodies('stop1', k0).length); await quiet(); ok(bodies('stop1', k0).length === 1, 'a pause the server made as it went: told once: ' + bodies('stop1', k0).join(' | '));
+  k = await one('stop2'); L = await up(k.ROO, 'p11'); const L2 = await up(k.ROO, 'p12'); await quiet(); PS.mute = 1; await act(k.TommyG10, { type: 'bid', lot: L2, amt: 110 }); await act(k.cm, { type: 'cm.clock', lot: L, secs: 0 }); await until(() => PS.mute > 2); PS.mute = 0; await act(k.cm, { type: 'cm.unsell', lot: L }); await quiet();
+  const ids = JSON.parse(fs.readFileSync(path.join(DIR, 'alerts-out.json'), 'utf8')).out.map((x) => x.n); await dead(); k0 = got.length; await start(); await until(() => bodies('stop2', k0).length); await quiet(); const last = to('stop2', k0).map((x) => x.msg);
+  ok(ids.length === 2 && last.length === 1 && /Outbid on Player 12/.test(last[0].body) && ids.indexOf(last[0].n) >= 0, 'two on their way as it stops, a win taken back since: only the other goes out again, under its own number, so a phone that had it doesn\'t buzz twice: ' + last.map((x) => x.n + ' ' + x.body).join(' | ') + ' of ' + ids);
 }
 (async function main() {
   await PS.listen(); await MS.listen();

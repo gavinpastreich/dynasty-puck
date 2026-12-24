@@ -5182,3 +5182,8 @@ That is only right when the version is the one last looked at. It used to move o
 
 Now every look writes its version down while any team has a device or an email on (`mark()` at the end of `scan()`). A pause found by that look is told by it alone: it came twice.
 `stops()` at the end of `check_auction_alerts.js` plays each of these with a kill and a start.
+
+An alert still on its way as the server stops goes out again at the start:
+
+- **with the same number** (`n`), so a phone that had it already shows it without a second buzz (assets/push-sw.js). It got a new number, and buzzed;
+- **only if it still holds** (`fresh()`): not a win whose sale was taken back or corrected since, not a pause that is over. The same goes for the lines waiting for a team's next email.

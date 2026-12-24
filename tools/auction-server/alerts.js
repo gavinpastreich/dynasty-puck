@@ -111,7 +111,8 @@ function make(o) {
     Object.keys(D.teams).forEach((t) => { const q = D.teams[t].q; if (q && q.going) { q.pend = q.going.filter((y) => !(q.pend || []).some((z) => z.k === y.k)).concat(q.pend || []); delete q.going; } });   // (an email the stop cut off goes with the next one)
     if (!here) { reset(); return; }
     const p = a.v < X.v && o.past ? o.past(a.v, snap) : null; prev = p || snap(X); track();
-    (Array.isArray(was.out) ? was.out : []).forEach((e) => { const it = e && D.teams[e.t] && e.it && (e.it.long ? e.it : fresh(e.t, e.it)); if (it) out(e.t, it); });
+    // (n goes along: a phone that had it already shows it without a second buzz, assets/push-sw.js)
+    (Array.isArray(was.out) ? was.out : []).forEach((e) => { const it = e && D.teams[e.t] && e.it && (e.it.long ? e.it : fresh(e.t, e.it)); if (it) out(e.t, it, e.n); });
     if (p) scan();
     pauseNews(); go(); mark();   // (a pause the look above found is told by it, not twice)
   }
@@ -306,7 +307,7 @@ function make(o) {
     if (mailOn && D.teams[t].mail && D.teams[t].mail.ok) queue(t, it);
   }
 
-  function out(t, it) { const e = { n: crypto.randomBytes(6).toString('hex'), t, it }; box.out.push(e); todo.push(e); }
+  function out(t, it, n) { const e = { n: n || crypto.randomBytes(6).toString('hex'), t, it }; box.out.push(e); todo.push(e); }
   // everything since the last time, once it's written down: to the phones, or kept for the end of a team's quiet hours
   function go() {
     if (!todo.length) return;
@@ -318,11 +319,12 @@ function make(o) {
   // ---- quiet hours, a team's own (quiet: {on, from, to, tz}, minutes after midnight in its zone): notifications wait in x.held,
   // emails in their batch (flush), and what still matters goes as one message when they end
   const quietNow = (t) => { const q = (D.teams[t] || {}).quiet; return !!(q && q.on) && o.A.asleep({ sleep: q }, Date.now()); };
+  const AGAIN = { form: 'resume', ic: '▶️', t: 'The auction was put back to an earlier copy and is running again: check the players you lead and your max bids' };
   function hold(t, it) {
     if (!live(t).length) return;
     const x = D.teams[t], h = x.held || [], same = (y) => y.k === it.k && (y.form === 'open') === (it.form === 'open'), was = h.find((y) => y.form === 'pause');
     // paused and running again in one night: nothing to say, unless later bids went with it
-    if (it.form === 'resume' && was) { x.held = h.filter((y) => y !== was); if (was.rs) x.held.push(Object.assign({}, it, { t: 'The auction was put back to an earlier copy and is running again: check the players you lead and your max bids' })); save(); return; }
+    if (it.form === 'resume' && was) { x.held = h.filter((y) => y !== was); if (was.rs) x.held.push(Object.assign({}, it, AGAIN)); save(); return; }
     // (a sale taken back or corrected says it all)
     x.held = h.filter((y) => !same(y) && !(it.k.indexOf('fix:') === 0 && y.k === 'won:' + it.k.slice(4))).concat([it]).slice(-60); save();
   }
@@ -374,6 +376,7 @@ function make(o) {
   // ---------------------------------------------------------------- email: batches
   function queue(t, it) {
     const x = team(t), q = x.q = x.q || { pend: [], last: 0, day: '', n: 0 };
+    if (it.form === 'resume' && q.pend.some((y) => y.form === 'pause' && y.rs)) it = Object.assign({}, it, AGAIN);   // (paused by a restore: it takes that line's place)
     q.pend = q.pend.filter((y) => y.k !== it.k).concat([it]).slice(-60);
     save();
   }
@@ -392,6 +395,8 @@ function make(o) {
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { gone: 1, ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
     }
+    if (it.form === 'pause' && !X.paused) return it.rs ? Object.assign({}, it, AGAIN) : null;
+    if (/^won:/.test(it.k)) return X.done.some((d) => d.id === it.k.slice(4) && d.by === t && !d.ret && !d.void) ? it : null;   // (taken back or corrected since: that has a line of its own)
     if (it.form === 'lastat') return X.lastAt && X.lastAt.at === it.to ? it : null;   // moved, taken back or come: another alert says so
     if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
     if (it.form === 'tok') return X.status === 'live' && !X.last && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
