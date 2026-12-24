@@ -1,5 +1,6 @@
 // Pages made of several (HUBS in assets/js/app.js, docs/BUILD_NOTES.md "One page, one row of buttons"):
 //   node tools/test/joined_check.js [part of a page's name, "schedule"]     about 2 s a button
+//   node tools/test/joined_check.js auction       the auction's section of the menu: before a device is in an auction, and after
 // Every button of every such page, at desk and phone size: it opens, the heading is the page's name in the menu, exactly
 // one button is on (its own), the page has no second row that says the same, the menu shows the page once and lit, the
 // window's title says which view, a star's name for it isn't cut off, and the page fits the screen. On a phone its name in the
@@ -23,7 +24,7 @@ async function arrow(page, name, row) {
   for (const phone of sizes) {
     const S = await K.open({ team: 'SPG', first: 'home', phone, browser }), { page, errs } = S; browser = S.browser;
     const L = (await page.evaluate(() => DP.JOINED.map((J) => ({ name: J.name, b: J.b.map((x) => [x[0], x[1]]), r: J.r, was: J.r.map((r) => [r, DP.PAGE_WAS[r] || '']) })))).filter((J) => J.name.toLowerCase().includes(only));
-    if (!phone) ok(L.length > 0, 'pages made of several: ' + L.map((J) => J.name + ' (' + J.b.length + ')').join(', '));
+    if (!phone && (!only || L.length || !'auction room'.includes(only))) ok(L.length > 0, 'pages made of several: ' + L.map((J) => J.name + ' (' + J.b.length + ')').join(', '));
     for (const J of L) {
       if (/^auction-/.test(J.r[0])) await page.evaluate((r) => r.forEach((x) => { DP.MENU_WHEN[x] = () => true; }), J.r);   // (out of the menu until the device is in an auction: below)
       for (const [h, label] of J.b) {
