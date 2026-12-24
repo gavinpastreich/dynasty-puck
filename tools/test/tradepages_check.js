@@ -41,6 +41,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     await go('cats?view=drill&v=' + v + '&cat=' + c); const x = await page.evaluate(() => [...document.querySelector('#ct-drill table').querySelectorAll('tbody tr')].map((r) => { const q = r.querySelectorAll('td.num'), b = q[1].getBoundingClientRect(); return [+q[0].textContent, parseFloat(q[1].textContent.replace(',', '')), b.left >= 0 && b.right <= innerWidth]; }));
     if (x.length !== 14 || x.some((r, i) => !r[2] || (i && (r[0] < x[i - 1][0] || (c === 12 ? r[1] < x[i - 1][1] : r[1] > x[i - 1][1]))))) dr.push([v, c, x]);
   }
+  { const vp = page.viewportSize(); await page.setViewportSize({ width: 1366, height: 768 }); await go('cats?view=drill&v=blend&cat=4'); const cut = await page.evaluate(() => [...document.querySelectorAll('#ct-drill .tbl-wrap')].map((x) => x.scrollWidth - x.clientWidth)); ok(cut.length > 1 && cut.every((x) => x < 3), 'and on a laptop its tables fit beside each other', cut); await page.setViewportSize(vp); }
   ok(!dr.length, 'One category: the order can be read from the number in sight, whatever it goes by', dr[0]); await go('finder?mode=all'); await page.waitForSelector('#ds-want');
   let hit = null, none = null;
   for (const o of O) {
