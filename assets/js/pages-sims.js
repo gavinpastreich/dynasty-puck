@@ -78,7 +78,7 @@
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
       h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best ' + U.rule('lineup') + ' for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a', !useSet && autoInj) + side(B, b, wi, 'b', !useSet && autoInj) + '</div></div>';
       el.innerHTML = h;
-      if (out1 && Date.now() - out1.at < 3000) U.say(out1.n + ' is out. ' + U.teamName(a) + ' ' + U.pct(mc.win) + ' to win, ' + U.teamName(b) + ' ' + U.pct(mc.loss)); out1 = null;
+      if (out1 && Date.now() - out1.at < 3000) U.say(out1.n + ' is out. ' + U.teamName(a) + ' ' + U.odds(mc.win) + ' to win, ' + U.teamName(b) + ' ' + U.odds(mc.loss)); out1 = null;
       var how = useSet ? 'lineups as set in Fantrax' : 'both best lineups', gone = Object.keys(excl).map(function (id) { return E.byId[id].n; });
       if (gone.length) how += ', without ' + gone.join(' and ');
       var M = { w: w, a: a, b: b, mc: mc, pr: pr, how: how, hash: U.hash('matchup', null, { w: w, a: a, b: b, x: x0, inj: q.inj, set: q.set }) };

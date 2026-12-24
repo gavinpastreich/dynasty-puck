@@ -5,20 +5,19 @@ staging, listed by date at the end.
 
 ## Morning report: Thursday, December 24
 
-*Last updated at {{NOWC}} Central. The run is still going, and this page is updated as work finishes.*
+*Last updated at {{NOWC}} Central. The run is still going.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, every morning from December 27 to January 6. It's tested and ready, and I'd say yes: answer "Yes to the World Juniors card". Without an answer
-the live site goes without it until the new version is live. Everything else can wait.
+prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
 about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. **Send this copy**, not an earlier one from the chat:
-a tester who had never seen the room followed it word for word, got through on it alone, and what was unclear is clearer now. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+a tester who had never seen the room got through with it alone. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
 The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
 
 Words to send with it: *"This could replace CouchManagers for our offseason auction. It takes about fifteen minutes to try on your phone, against the computer, and nothing in it is real. The last two pages have the rule questions: tick what you'd want."*
 
-**2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It goes by what a manager wants to do, and shows the new version of the site, so send it when that is live.
+**2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It shows the new version, so send it when that is live.
 
 **3. Fewer tools, and the new version is ready for your yes.** The menu goes from 69 pages to **30** (three of them only in their season), and the
 auction room's from 12 to 7. Old links still work. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
@@ -28,17 +27,17 @@ auction room's from 12 to 7. Old links still work. [This list](https://github.co
 - **[Your picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft):** where each should fall, what it is worth, and who is likely still there.
 - **[The league's year](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?at=league-year):** what is due, when, and the page for it.
 
-**To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* That is all you type; [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
-what your managers will notice and has the message for the chat. Nothing goes live without your yes, and one step takes it back.
+**To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
+what your managers will notice and has the message for the chat. One step takes it back.
 
-**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them again with separate code: all seven hold, and two gains came out smaller than I had said (corrected). I'd take all seven. To leave one out, add "without model change 3" to your yes.
+**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.
 
-**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave) since 5:53 AM. The Weekly Calendar now goes by the lineup that locked: after a trade it showed next week's. Before that I rebuilt about 385,000 numbers from the raw files with separate code: about 30 smaller things were wrong and are fixed. The
-biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams, and Free Agents told teams out of the race to sign for the future, though anybody signed in the season is free again in the summer.
+**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). The Weekly Calendar now goes by the lineup that locked: after a trade it showed next week's.
+I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
 
-**Still to come:** the last World Juniors roster (Latvia, due December 25). **Four questions that can wait** are under "What needs you".
+**Still to come:** Latvia's World Juniors roster (December 25). **Four questions that can wait** are under "What needs you".
 
 ## In one minute
 
