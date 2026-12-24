@@ -5335,6 +5335,17 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 - **A phone's menu**: closed it is `visibility: hidden` (it was only pushed off the screen, and could be walked into); open it has the keyboard, and Escape gives the button back (`menu()` in app.js).
 - A card's heading with a button in it needs an `aria-label` of its own, or the button is read as part of the title. Cards that fold (`foldCards()`) get theirs there.
 
+**The auction room in a real auction (2026-12-24).** The same with a server, a manager on a phone, a rival and the commissioner (`ear_check.js room`, about 20 s of the check's 35; it starts its own server on `PORT`, and answers questions by
+keyboard, not with `ask_kit.js`: Enter only counts 300 ms after a question opened, for the double tap).
+
+- **Every press that waits for the server lost the keyboard**: the button is `disabled` meanwhile. `act()` in pages-auctionroom.js remembers where it was and gives it back with the answer: to the button, to the one in its place ("Set a max"
+  after a bid, "Resume" after "Pause"), else to the first button of its card. Only when nothing else has taken it.
+- **`#aur-bar`, the line at the top, is not a live part any more.** It is drawn again with every bid and was read out from start to end, and a pause was heard twice. What stands there and comes in no message is said by `saySt()`, once a second at most:
+  the overnight pause, a server that can't save, a newer version of the page, a sign-in that ended, and a pause for people without a team. Something new in the bar that matters needs a message or a line there.
+- **Said now**: "Max bid set: $2.5M. You lead at $1.1M", "Your max held <player>: $2.1M, you lead", "On the clock to nominate: <team>" ("Next to nominate" while the board is full; your own turn is a message), "23 players found" after a search,
+  "You go in with $16.0M of cap space and 7 open spots" after a contract call, "Bid undone: now $2.6M, <team> leads" for the commissioner.
+- A line under a field in a window (`sayLine()`) is written only when it says something else: these windows look again at every bid in the room.
+
   history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `U.entry().dpModal` is gone.
 - **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
   dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
