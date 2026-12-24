@@ -102,12 +102,15 @@
     var d = row.d[w], p = row.p, G = p.slot === 'G', out = [];
     if (!d) return out;
     out.push(esc(windowTxt(row, w)));
-    if (d.e0 !== null && d.e1 !== null && Math.abs(d.e1 - d.e0) >= 8) out.push('NHL games projected ' + d.e0 + ' → ' + d.e1);
+    var eg = d.e0 !== null && d.e1 !== null ? Math.abs(d.e1 - d.e0) : 0, eAt = out.length;
     if (!G && d.k0 !== null && d.k1 !== null && Math.abs(d.k1 - d.k0) >= 1.5) out.push('peak outlook ' + Math.round(d.k0) + ' → ' + Math.round(d.k1) + ' pts/82');
     if (G && d.k0 !== null && d.k1 !== null && Math.abs(d.k1 - d.k0) >= 0.15) out.push('save % vs his league ' + (d.k1 > d.k0 ? 'up' : 'down'));
     if (p.gradThr && d.c0 < p.gradThr && d.c1 >= p.gradThr) out.push('<b>graduated</b> (' + p.gradThr + ' NHL games)');
     var tags = {};
     row.news.forEach(function (it) { if (it.d >= d.from) (it.k || []).forEach(function (k) { if (k === 'call-up' || k === 'sent down' || k === 'injury' || k === 'trade') tags[k] = 1; }); });
+    // his projected games: a big change always, a smaller one where nothing else says why he moved ("up 66 places" next to five games
+    // without a point: he had missed a game, was expected in 60 and is in 66 again. 2026-12-24)
+    if (eg >= 8 || eg >= 3 && out.length === eAt && !Object.keys(tags).length && (d.e1 > d.e0) === (d.dv > 0)) out.splice(eAt, 0, 'NHL games projected ' + d.e0 + ' → ' + d.e1);
     return out.concat(Object.keys(tags).map(tagHtml));
   }
   // (unowned is two things: a free agent anybody can add, and this summer's draft picks Fantrax hasn't got yet. In the errand test the

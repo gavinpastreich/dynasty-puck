@@ -266,13 +266,14 @@
   DP.fsTag = function (p) {
     return p && p.gm && p.fs && p.fs !== 'A' ? '<span class="fs ' + p.fs + '" title="Slot in Fantrax right now' + (DP.E.offCap(p) === 'IR' ? ': off the ' + DP.sy(0) + ' cap while on IR' : DP.E.offCap(p) === 'M' && p.sal26 > 0 ? ': off the ' + DP.sy(0) + ' cap while in the minors' : '') + '">' + (p.fs === 'IR' ? 'IR slot' : (DP.SLOT_NAME || {})[p.fs]) + '</span>' : '';   // (IR alone is the injury badge)
   };
-  DP.lineupCheckHtml = function (team, compact) {
+  // over: the card it stands under ("What needs me today"), if that has said when this week locks: said once on a page
+  DP.lineupCheckHtml = function (team, compact, over) {
     var E = DP.E, wi = E.lockWeek();
     if (wi === null) return '<p class="muted small">No lineup locks left this season.</p>';
     var S0 = DP.poStatus ? DP.poStatus(team) : null;
     if (S0 && S0.out) return '<p class="muted small">No lineups left to set: ' + esc(U.teamName(team)) + ' ' + esc(S0.text) + '.</p>';
     var chk = DP.lineupChk(team, wi), w = E.weeks[wi], lab = U.wk(w);
-    var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
+    var lock = DP.lockText(wi), head = '<b>' + lab + '</b>' + (over && lock && over.textContent.indexOf(lock.replace(/^locks | \(in .*/g, '')) >= 0 ? '' : ' ' + esc(lock)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
     // (a day-to-day player counts as healthy until the lock, so his number is said as what it is: "about 3.1 expected" stood
