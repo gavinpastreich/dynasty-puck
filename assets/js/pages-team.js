@@ -186,8 +186,9 @@
       if (t === DP.state.team && DP.noticeHtml) h = DP.noticeHtml() + h;   // the commissioner's line, on your own team
       h += tabs + need;
       var HL = off ? null : DP.hubLineup(t), PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
-      // your own: the numbers alone, the Dashboard has them with their explanations (and "More on these numbers" here)
-      var own = t === DP.state.team;
+      // your own: the numbers alone, the Dashboard has them with their explanations (and "More on these numbers" here). Before the
+      // auction the first one says why there are no odds yet, so then they stay whole
+      var own = t === DP.state.team && !DP.early(0);
       h += '<div id="hub-now" data-tvph="1"><div class="stats stats6' + (own ? ' slim' : '') + '">' +
         (DP.early(0) ? DP.earlyTile(t) : DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record', '', DP.tileTo('finish', t)) +
         (PS && !PS.out && !PS.champ ? DP.statTile('Playoffs', PS.short, { h: U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span>' }, '', DP.tileTo('odds', t))
