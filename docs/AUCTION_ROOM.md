@@ -267,7 +267,8 @@ What the room does where the rules above don't say. The league can want any of t
   before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
 - **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
 - **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
-  you on him, his open spot needs the whole $1.0M again.
+  you on him, his open spot needs the whole $1.0M again. The moment he's won it's free, and a max of yours that was short of it bids then. (An
+  auction set up before December 24, 2026 has neither this nor the setting above, and goes on by the rules it started with.)
 - **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
@@ -297,7 +298,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning. Nobody can
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning, first on the player the commissioner bid on last. Nobody can
   pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
