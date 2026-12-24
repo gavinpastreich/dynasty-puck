@@ -265,17 +265,10 @@
     render: function (el, hsh) {
       var E = DP.E, M = DP.meta, R = E.RULES, f = E.fitLeagueLens(), q = (hsh && hsh.q) || {};
       var PO = M.playoffs || {}, sig = E.CATS.map(function (c, i) { return '<tr><td><b>' + esc(c.l) + '</b></td><td>' + esc(c.name) + '</td><td class="num">' + (c.ratio ? E.sigTeamMu[i].toFixed(3) : U.fmt(E.sigTeamMu[i], 1)) + '</td><td class="num">' + (c.ratio ? E.SIG[i].toFixed(3) : U.fmt(E.SIG[i], 1)) + '</td><td class="num">' + (E.W8[c.k] < 0.01 ? E.W8[c.k].toFixed(4) : E.W8[c.k].toFixed(3)) + '</td></tr>'; }).join('');
-      var h = '<div class="page-head"><h1>' + ui.icon('rules') + 'Rules & Methods</h1><p class="sub">The league\'s rules as this site understands them, how every number is worked out and where the data comes from. Something wrong? Tell the commissioner.</p></div>';
-      var V = ui.views([['rules', 'League rules'], ['methods', 'How the numbers are made'], ['sources', 'Data sources']], q.find ? 'methods' : q.view, 'rulesView', 'Rules & Methods views');
+      var h = '<div class="page-head"><h1>' + DP.pageHead('rules') + '</h1><p class="sub">The league\'s rules as this site understands them, and how every number is worked out. Something wrong? Tell the commissioner.</p></div>';
+      var V = ui.views([['rules', 'League rules'], ['methods', 'How the numbers are made']], q.find ? 'methods' : q.view, 'rulesView', 'Rules & Methods views');
       h += V.html;
       h += leagueRules() + '<div class="grid g2">';
-      h += '<div class="card span2" data-tv="sources"><h2>Data sources</h2><ul>' + M.sources.map(function (s) { return '<li>' + esc(s.name) + (s.url ? ' · <a target="_blank" rel="noopener" href="' + esc(s.url) + '" style="word-break:break-all">' + esc(s.url.replace(/^https:\/\//, '').replace(/\?.*$/, '')) + '</a>' : ' · <code>' + esc(s.file) + '</code>') + '</li>'; }).join('') +
-        '<li>League trade history since 2025-26 (Fantrax\'s exports, then the nightly log); the league\'s drafts: ' + esc(Object.keys((DP.league || {}).drafts || {}).map(function (y) { return DP.league.drafts[y].name; }).join(', ')) + '.</li>' +
-        '<li>2026 pre-draft scouting notes: prospect-app/draft_2026.csv (old Prospect app).</li>' +
-        '<li>' + DP.yr(1) + '–' + DP.yr(3) + ' draft boards, injuries and depth notes: public web research (sources listed on each row).</li>' +
-        '<li>Live scoreboard: NHL live feeds (score, box score, play-by-play, shift charts) and locked lineups from the Fantrax API.</li>' +
-        '<li>Prospect headlines: NHL.com stories by player id and ' + (DP.radar ? DP.radar.sources.length - 1 : 'about 45') + ' public RSS feeds, listed with their status under <a href="#/radar?tab=news">Prospect Radar → News wire → Sources</a>.</li></ul>' +
-        '<p class="small muted">Data built ' + esc(U.builtText()) + '. Fantrax\'s ' + DP.sy(-1) + ' stats are checked against the NHL\'s in every build (the 2025-26 ones: G, A, STP and Tk matched 100%, PIM, SOG, Hit and Blk 99.5% or more). The build report (tools/build_report.txt) lists every mismatch, such as players newer than the contract sheet.</p></div>';
       h += '<div class="card span2" data-tv="methods"><h2>How the numbers are made</h2>' +
         '<h3>1 · Projections</h3><p>' + DP.sy(0) + ' per-game rates = Fantrax ' + DP.sy(0) + ' projection ÷ projected GP. Fantrax projects <b>Tk and Cor as 0</b>, so this app projects them:</p><ul>' +
         '<li><b>Cor:</b> Fantrax "Cor" is not the NHL\'s 5-on-5 SAT differential. Fitted on ' + DP.sy(-1) + ': Fantrax Cor ≈ ' + M.corModel[0] + ' × SAT(5v5) + ' + M.corModel[1] + ' × PP minutes ' + (M.corModel[2] < 0 ? '− ' + Math.abs(M.corModel[2]) : '+ ' + M.corModel[2]) + ' × SH minutes ' + (M.corModel[3] < 0 ? '− ' + Math.abs(M.corModel[3]) : '+ ' + M.corModel[3]) + ' × GP' + (M.corR2 ? ' (R² ' + M.corR2.toFixed(3) + ')' : '') + '. This translates ' + DP.sy(-4) + ' to ' + DP.sy(-2) + ' NHL data into Fantrax-equivalent Cor.</li>' +
@@ -433,11 +426,23 @@
     box.addEventListener('toggle', look); look();
   }
 
+  // where every number starts: the files and sources of the last build, by name
+  function sourcesCard() {
+    var M = DP.meta;
+    return '<details class="u-mb card fold" id="data-sources"><summary><h2>Where the data comes from</h2></summary><ul>' + M.sources.map(function (s) { return '<li>' + esc(s.name) + (s.url ? ' · <a target="_blank" rel="noopener" href="' + esc(s.url) + '" style="word-break:break-all">' + esc(s.url.replace(/^https:\/\//, '').replace(/\?.*$/, '')) + '</a>' : ' · <code>' + esc(s.file) + '</code>') + '</li>'; }).join('') +
+        '<li>League trade history since 2025-26 (Fantrax\'s exports, then the nightly log); the league\'s drafts: ' + esc(Object.keys((DP.league || {}).drafts || {}).map(function (y) { return DP.league.drafts[y].name; }).join(', ')) + '.</li>' +
+        '<li>2026 pre-draft scouting notes: prospect-app/draft_2026.csv (old Prospect app).</li>' +
+        '<li>' + DP.yr(1) + '–' + DP.yr(3) + ' draft boards, injuries and depth notes: public web research (sources listed on each row).</li>' +
+        '<li>Live scoreboard: NHL live feeds (score, box score, play-by-play, shift charts) and locked lineups from the Fantrax API.</li>' +
+        '<li>Prospect headlines: NHL.com stories by player id and ' + (DP.radar ? DP.radar.sources.length - 1 : 'about 45') + ' public RSS feeds, listed with their status under <a href="#/radar?tab=news">Prospect Radar → News wire → Sources</a>.</li></ul>' +
+        '<p class="small muted">Data built ' + esc(U.builtText()) + '. Fantrax\'s ' + DP.sy(-1) + ' stats are checked against the NHL\'s in every build (the 2025-26 ones: G, A, STP and Tk matched 100%, PIM, SOG, Hit and Blk 99.5% or more). The build report (tools/build_report.txt) lists every mismatch, such as players newer than the contract sheet.</p></details>';
+  }
+
   DP.pages.data = {
     title: 'Data & Updates',
     render: function (el) {
       var ov = DP.overrideInfo;
-      var h = '<div class="page-head"><h1>' + ui.icon('data') + 'Data & Updates</h1><p class="sub">What changed on the site, how fresh the numbers are and the nightly checks. Trying out your own Fantrax files, or downloading everything, is on <a href="' + U.hash('commish', null, { at: 'cm-tools' }) + '">Commissioner Checks</a>.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('data') + '</h1><p class="sub">What changed on the site, how fresh the numbers are and the nightly checks. Trying out your own Fantrax files, or downloading everything, is on <a href="' + U.hash('commish', null, { at: 'cm-tools' }) + '">Commissioner Checks</a>.</p></div>';
       var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Contracts, salaries and future picks come from Fantrax too. The dot next to the search box shows on every page how fresh the rosters are.</p></div>';
       if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)
       var older = DP.NEWS.length - 6;
@@ -449,6 +454,7 @@
       if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
       if (!U.fxStale()) h += fxp;
       h += sheetCard(DP.state.team);
+      h += sourcesCard();
       h += '<div class="u-mb card" id="qc-card" hidden></div>';   // (last: it is read from its own file, and nothing under it can jump)
       el.innerHTML = h; sheetWire(el, DP.state.team);
       DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });

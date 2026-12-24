@@ -2549,7 +2549,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
-- `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
+- (since December 24 see "One page, one row of buttons" too) `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
   second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
 - Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
   their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
@@ -2578,8 +2578,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   (`.xrowm` items, `.xm` button; desktop shows the whole list). Hiding uses `:not(.xall *)` with `!important`, so an
   opened item keeps its own display (flex rows stay flex). Used on Draft Center risers/fallers (4), Hot & Cold lists,
   Market Movers risers/fallers, Prospect Radar's stock-watch cards (5; headlines 4) and Ice Time's lists (5). Rules &
-  Methods is three views (`rulesView`: League rules / How the numbers are made / Data sources; `?find=` opens the
-  methods). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
+  Methods has its views in the row under the tabs (`?find=` opens the methods; see "One page, one row of buttons"). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
   step 1), a player's "Plays like" and "seasons like his" 4 rows (the per-game cell drops "per game"; the header says
   it), the contract-decision options the model's pick plus the best three by surplus, Scorecard's biggest upsets 4 and
   its Every call table 14 rows a page. Record Book has a fourth view, Single days (`records?view=days`); the My Page
@@ -4657,6 +4656,29 @@ Tried or looked at, and left:
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
+
+## One page, one row of buttons (2026-12-24, staging)
+
+Pages that answer the same question are one page in the menu. Nothing moves for that: each keeps its file, its `render()`
+and its address, and only the one that is open runs. The page is one entry in `HUBS` (app.js), with its buttons:
+
+    ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return !lockToCome(); }]], 'Free Agents']
+
+- `[tab, buttons, name in the menu]`; a button is `[address, what it says, when()]`. An address can be a view of a page
+  (`schedule?tab=goalie`). `when()`: true while this is the button the menu opens; otherwise the first one.
+- `DP.JOINED` lists these pages. The menu shows each once, the tabs too, and `famTabs` draws the buttons (`.subtabs`), the
+  same row for every part. The button that is on is the one that names most of what the address has (`button()`).
+- Heading: `'<h1>' + DP.pageHead('fa') + '</h1>'` (the name in the menu, and its picture). `DP.viewName(route, q)` is the
+  long name, "Free Agents: for good": the window's title, favorites, the choices in Settings, the search.
+- `PAGES` keeps the name a part had as a page of its own. It ends up in `DP.PAGE_WAS`: the search finds the part by it, and
+  Start Here lists it under "Where did it go?". `DP.MOVED` is only for a page whose address is gone.
+- One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
+  address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
+  a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
+  place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
+- To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
+- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
 
 ## How many taps a job takes (2026-12-23, staging)
 Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a

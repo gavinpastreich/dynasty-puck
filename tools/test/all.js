@@ -77,7 +77,7 @@ const G = {
     'trylineup_check',
     'settings_check',
     'rulewords_check',
-    'moved_check',
+    'moved_check', 'joined_check',
     'newlook_check',
     'look_check',
     'review_check', 'pastseasons_check',
