@@ -166,6 +166,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   Object.keys(capped).forEach((t) => { capped[t].salaryCap = 104e6 + 1e6 * ((adj[base.teamIds[t]] || [])[0] || 0) + (t === tids[0] ? 1.5e6 : t === tids[1] ? -1.5e6 : 0); });
   q = await pickNow({ picks: { rounds, moved: withPick } }, capped);
   ok(q.lines.length === 1 && / got /.test(q.lines[0]) && /\$1\.50M of cap space/.test(q.lines[0]), `... and one with cap space in it (${JSON.stringify(q.lines)})`);
+  // (the league's own trades of these days aren't part of this: on 2026-12-24 a real one stood beside the made-up one)
+  await page.evaluate(() => { const L = DP.league, d = new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10), T = L.trades.filter((t) => !t.live && t.date >= d); L.trades.forEach((t) => { if (T.includes(t)) { t.date = d; t.seen = t.prev = undefined; } });
+    L.moves.filter((m) => !m.live && m.d >= d).forEach((m) => { m.d = d; m.seen = m.prev = m.rest = undefined; }); });
   const log = await page.evaluate(async (id) => {
     const T = DP.league.trades, t = T[0], P = DP.E.byId['*' + id + '*'], has = async (h, s) => { location.hash = h; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); const e = document.querySelector(s); if (e && e.innerText.includes(P.n)) return true; } return false; };
     return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)),

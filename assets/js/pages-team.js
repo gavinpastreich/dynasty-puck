@@ -331,7 +331,7 @@
       var p = x.p, who = side === 'buy' ? p.gm : x.to, at = esc(U.teamName(who)) + only(' ' + DP.tierBadge(who, 1));
       var end = side === 'sell' && !ky && DP.pendingUFA(p), when = typeof x.now === 'number' && !end ? (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '';   // (a contract that ends: all of it is this season's)
       if (side === 'buy') return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to you than to his team, over the seasons (use value)', 'get', 'on ' + at + ' · ' + pay(p), val(p) + (when ? ' · ' + when : ''));
-      var back = x.over > 0.0005 ? ', <span class="bad">with ' + U.m(x.over) + only(' coming') + ' back</span>' : '', his = pay(p) + only(' · ' + val(p)) + (when ? ' · ' + when : '');
+      var back = x.over > 0.0005 ? ', <span class="bad">' + only('with ') + U.m(x.over) + only(' coming') + ' back</span>' : '', his = pay(p) + only(' · ' + val(p)) + (when ? ' · ' + when : '');
       return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to that team than to you' + (end ? ' this season' : ', over the seasons') + ' (use value)', 'give', 'best for ' + at + back + (end && !back ? ' · ' + his : ''), end && !back ? '' : his);
     };
     // the later season that drives most of the gap, with both teams' win-now weights for it (seventh HQ usability test: a
