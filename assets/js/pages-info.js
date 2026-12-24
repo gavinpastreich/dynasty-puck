@@ -17,7 +17,9 @@
     title: 'Schedule',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab === 'goalie' || q.tab === 'opp' ? q.tab : 'heat', me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + DP.pageHead('schedule') + '</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') in the league\'s weeks: lineups lock for the week, so a team\'s number of games counts.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('schedule') + '</h1><p class="sub">' + (tab === 'goalie' ? 'How many starts to expect from a team\'s goalies each week, and the chance they reach the ' + E.RULES.goalieMinGP + ' goalie games a week needs.' :
+        tab === 'opp' ? 'Which NHL teams meet easy opponents in the weeks ahead and which hard ones, for skaters and for goalies.' :
+          'How many games each NHL team plays in each of the league\'s weeks. Lineups lock for the week, so a player whose team plays four times has more chances to score than one whose team plays twice.') + '</p></div>';
       el.innerHTML = h + '<div id="sc-body"></div>';
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };

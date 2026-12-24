@@ -31,7 +31,8 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab || 'grad', me = DP.state.team, ft = q.team || '';
       var mnr = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; });
-      var h = '<div class="page-head"><h1>' + DP.pageHead('prospects') + '</h1><p class="sub">' + mnr.length + ' rostered MNR players. <b>Graduation rule:</b> <b>' + E.RULES.gradSkater + ' career NHL regular-season games (skaters)</b> or <b>' + E.RULES.gradGoalie + ' (goalies)</b>. He <b>stays at $0 for the rest of that season</b>, then signs his ELC (' + U.rule('elc') + ') or is dropped. On your <b>active roster</b> when he graduates, he has to stay there; in the minors he can stay down, but once called up he can\'t be sent back. An MNR player can start in your lineup.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('prospects') + '</h1><p class="sub">' + (tab !== 'grad' ? 'Every team\'s prospects side by side, the best group first. Graduating = projected to reach ' + E.RULES.gradSkater + ' career NHL games (goalies ' + E.RULES.gradGoalie + ') this season.</p></div>' :
+        'Which prospects are about to graduate, and what to do about yours. ' + mnr.length + ' MNR players are on our rosters. <b>Graduation rule:</b> <b>' + E.RULES.gradSkater + ' career NHL regular-season games (skaters)</b> or <b>' + E.RULES.gradGoalie + ' (goalies)</b>. He <b>stays at $0 for the rest of that season</b>, then signs his ELC (' + U.rule('elc') + ') or is dropped. On your <b>active roster</b> when he graduates, he has to stay there; in the minors he can stay down, but once called up he can\'t be sent back. An MNR player can start in your lineup.</p></div>');
       h += '<div id="pr-body"></div>';
       el.innerHTML = h;
       var body = U.qs('#pr-body', el);
