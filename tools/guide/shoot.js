@@ -47,7 +47,7 @@ const SHOTS = [
   ['room', 'CGN', 'cap?view=room', el('#cap-room'), { h: 490, from: `${el('#mr-need')}.closest('label')`, mark: [[el('#mr-need')]] }],
   ['callup', 'CGN', 'prospects', el('#callup'), { h: 420 }],
   ['picks', 'CGN', 'draft', el('#dc-mine'), { h: 345 }],
-  ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 350 }],
+  ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 425 }],
   // before and now: the old site's folder, and this one
   ['old_home', 'ROO', 'home', null, { vh: 360, old: 1 }],
   ['old_menu', 'ROO', 'standings', null, { vh: 360, old: 1, act: (p) => p.tap('#menubtn') }],
@@ -91,7 +91,7 @@ function rings(list) {
   };
   // how many pages a site's menu offers now (without the auction room's and the hidden app's): a page made of several is one
   const inMenu = (p) => p.evaluate(() => (DP.tourWent ? DP.HUBS.filter((h) => !/^(fxapp|auctionroom)$/.test(h[0])).reduce((n, h) => n + h[3].reduce((k, t) => { const on = t[1].filter(DP.inSeason).length; return k + (t.J ? Math.min(1, on) : on); }, 0), 0)
-    : new Set([...document.querySelectorAll('#nav a[href^="#/"]')].map((a) => a.getAttribute('href')).filter((h) => !/^#\/(app|auction)(-|$)/.test(h))).size));
+    : new Set([...document.querySelectorAll('#nav a[href^="#/"]')].map((a) => a.getAttribute('href')).filter((h) => !/^#\/(app(-|$)|auction-)/.test(h))).size));
 
   if (!ONLY.length || ONLY.includes('facts')) {
     const p = await open('CGN'); await kit.go(p, 'tour', 9000);
@@ -106,7 +106,7 @@ function rings(list) {
     all.filter((a) => !F.where[a]).forEach((a) => miss('guide.html links #/' + a + ', which is not a page of this site'));
     for (const x of L.filter((y) => y.btn && F.where[y.a])) { await kit.go(p, x.a, 20000); if (!(await p.evaluate((t) => [...document.querySelectorAll('#main button, #main a')].some((e) => e.offsetHeight && e.textContent.trim() === t), x.btn))) miss('no button "' + x.btn + '" on #/' + x.a); }
     F.menu = await inMenu(p);
-    if (OLD) { const q = pages[['ROO', W, 'old'].join()] = await open('ROO', W, OLD); if (await q.evaluate(() => !!DP.tourWent)) throw new Error('--old is a site with the new menu already'); F.menuOld = await inMenu(q); console.log('old menu: ' + await q.evaluate(() => { const on = [...document.querySelectorAll('#nav a')].map((a) => a.getAttribute('href')); return DP.NAV.reduce((a, g) => a.concat(g[1].map((x) => x[0])), []).filter((r) => !on.includes('#/' + r)).join(' '); })); }
+    if (OLD) { const q = pages[['ROO', W, 'old'].join()] = await open('ROO', W, OLD); if (await q.evaluate(() => !!DP.tourWent)) throw new Error('--old is a site with the new menu already'); F.menuOld = await inMenu(q); }
     await p.context().close(); fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(F));
     console.log('facts: ' + all.length + ' links, pages in the menu ' + (F.menuOld || '?') + ' -> ' + F.menu);
   }

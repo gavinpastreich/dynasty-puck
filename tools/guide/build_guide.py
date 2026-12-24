@@ -120,6 +120,7 @@ def main():
     html = open(os.path.join(HERE, "guide.html"), encoding="utf-8").read()
     for name in set(re.findall(r"\{\{img:(\w+)\}\}", html)):
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a screenshot is missing
+        im = im.resize((900, round(im.height * 900 / im.width)), Image.LANCZOS) if im.width > 900 else im   # 300 dots an inch in the PDF
         im.save(os.path.join(page, "img", name + ".jpg"), "JPEG", quality=84, optimize=True)
         html = html.replace("{{img:%s}}" % name, "img/%s.jpg" % name)
     segno.make(SITE, error="m").save(os.path.join(page, "qr.svg"), scale=6, border=1, dark="#0d1117")
