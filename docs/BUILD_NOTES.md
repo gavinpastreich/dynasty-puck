@@ -1387,6 +1387,8 @@ after each day against the final result (70 matchups, 413 mid-week points).
   or a status would be, `DP.earlyNote` over what is still shown (matchups, category ranks, pickups), `DP.earlyTile` in the
   tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
   their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
+- The nightly history (tools/value_history.js) keeps no odds for those nights either, or October's odds chart and "30 days ago" would
+  start from them.
 - A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
