@@ -549,7 +549,7 @@
   // ------------------------------------------------------------------ a trade while the auction is on (cm.trade; the rule: docs/AUCTION_ROOM.md)
   // S.trades: [{id, at, t: [two teams], mv: [[what the first gives], [what the second gives]], cap: [[cap space by season], [...]],
   // note, u: 1 = taken back}]. mv: {p, n, a: his salary in the first season, w: 1 = from the auction (his sale's d.to changes; else
-  // his row on the cap sheet moves)}
+  // his row on the cap sheet moves), s: which sale of his that was (its id and time: a trade isn't about a later sale)}
   function rowOf(T, pid) { var L = (T.cap && T.cap.sheet) || [], i; for (i = 0; i < L.length; i++) if (L[i].id === pid) return L[i]; return null; }
   // does his contract take a roster spot: it runs in the first season, and not in the minors
   function rowSpot(r) { return isInt(r.c[0]) && r.ct !== 'MNR' ? 1 : 0; }
@@ -579,7 +579,7 @@
         if (d && holder(d) !== T.t) return nm + ' is with ' + nameOf(S, holder(d)) + ', not ' + T.name;
         if (!d && !r) return nm + ' isn\'t on ' + poss(T.name) + ' cap sheet, and ' + T.name + ' didn\'t get him in this auction';
         if (r && !(U.cap && U.cap.sheet)) return U.name + ' has no list of contracts here, so ' + nm + ' can\'t go onto it: change both teams by hand';
-        x.mv[i].push(d ? { p: pid, n: nm, a: d.pay, w: 1 } : { p: pid, n: nm, a: r.c[0] || 0 }); n++;
+        x.mv[i].push(d ? { p: pid, n: nm, a: d.pay, w: 1, s: d.id + ':' + d.soldAt } : { p: pid, n: nm, a: r.c[0] || 0 }); n++;
       }
       if (!Array.isArray(C) || !C.every(function (v) { return v == null || intIn(v, 0, 1e6); })) return 'Type the cap space in $M';
       for (k = 0; k < C.length; k++) {
@@ -649,6 +649,11 @@
   };
   function standing(S) { return (S.trades || []).filter(function (x) { return !x.u; }); }
   A.tradesOn = standing;
+  // every player in a trade that counts: {his id: {t: the team that has him now, was: {the teams that gave him up: 1}}}
+  A.tradedTo = function (S) {
+    var o = {}; standing(S).forEach(function (x) { x.mv.forEach(function (L, i) { L.forEach(function (m) { var y = o[m.p] = o[m.p] || { was: {} }; y.t = x.t[1 - i]; y.was[x.t[i]] = 1; }); }); });
+    return o;
+  };
   // the trades that count, to enter on the fantasy site after the contracts (A.entries): ticked off the same way (cm.entered)
   A.tradeEntries = function (S) {
     return standing(S).map(function (x) { var o = { pid: 'trade:' + x.id, id: x.id, t: x.t.slice(), x: A.tradeTxt(S, x), at: x.at, sig: x.id + '|' + x.at }; o.ok = !!(S.ent && S.ent[o.pid] === o.sig); return o; });
@@ -659,6 +664,7 @@
     for (i = 0; i < 2; i++) for (k = 0; k < x.mv[i].length; k++) {
       var m = x.mv[i][k], T = teamOf(S, x.t[1 - i]), d = soldOf(S, m.p);
       if (later.some(function (y) { return y.mv[0].concat(y.mv[1]).some(function (z) { return z.p === m.p; }); })) return m.n + ' was traded again after that: take that trade back first';
+      if (m.w && d && d.id + ':' + d.soldAt !== m.s) return m.n + ' was sold again since, so this trade can\'t be taken back: enter one the other way instead';
       if (m.w ? !d || holder(d) !== T.t : d || !rowOf(T, m.p)) return T.name + ' doesn\'t have ' + m.n + ' any more, so this trade can\'t be taken back: change the two teams by hand';
     }
     return '';

@@ -1878,7 +1878,13 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   // there and back again: he's as if he'd never left; then his sale goes, and the trades can't be taken back any more
   must(K.trade({ t: 'A', pids: ['p1'] }, { t: 'D' }), 'there'); must(K.trade({ t: 'D', pids: ['p1'] }, { t: 'A' }), 'and back'); eq([d1.to, A.results(S)[0].now], [undefined, 'A'], 'back with the team that won him');
   must(K.cm({ type: 'cm.unsell', lot: d1.id, how: 'pool' }), 'his sale can be given back again'); no(K.back('T4', { force: 1 }), 'undo: A doesn\'t have him any more', /Team A doesn't have Player 1 any more/); eq(A.audit(S), [], 'there and back: the sums');
+  must(K.cm({ type: 'cm.assign', pid: 'p1', team: 'A', amt: 300 }), 'sold to A again'); no(K.back('T4', { force: 1 }), 'undo: the trade was of the sale before', /^Player 1 was sold again since, so this trade can't be taken back/); no(K.back('T3', { force: 1 }), 'undo: nor the one before it');
   ok(K.again(), 'trade: replaying the moves gives the same auction');
+  // the same when the sale was corrected, or reopened and closed again (which keeps its number)
+  [(d) => must(K.cm({ type: 'cm.fixsale', lot: d.id, amt: 450 }), 'corrected'), (d) => { must(K.cm({ type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'reopened'); K.n += 4000; A.tick(S, T0 + 1000 * K.n); }].forEach((f, i) => {
+    K = kit(); S = K.S; must(K.cm({ type: 'cm.assign', pid: 'p1', team: 'A', amt: 500 }), 'sold'); must(K.trade({ t: 'A', pids: ['p1'] }, { t: 'D' }), 'there'); must(K.trade({ t: 'D', pids: ['p1'] }, { t: 'A' }), 'and back'); f(A.sale(S, 'p1'));
+    eq([!!A.sale(S, 'p1'), A.holder(A.sale(S, 'p1'))], [true, 'A'], 'changed sale ' + i + ': A has him'); no(K.back('T2', { force: 1 }), 'changed sale ' + i + ': the second trade stays', /was sold again since/); eq(A.audit(S), [], 'changed sale ' + i + ': the sums');
+  });
 
   // refused when a team would be left over; "anyway"; one that's over already isn't stopped from getting better
   K = kit(); S = K.S;
