@@ -59,5 +59,12 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
   } }); });
   if (FIRST.length < 20 || Object.values(part).filter((p) => p === 'rest').length < 30) fail('index.html: its parts could not be read');
 }
+// A page with a <style> of its own (a string in its file: '.rm-card{…}') has its class names for itself: app.css is on every page, so a rule in it for
+// the same name draws on that page too (2026-12-24: the pieces of a player's card and the pieces of an auction room were both .pz)
+{
+  const css = fs.readFileSync(path.join(ROOT, 'assets/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}'), has1 = new Set([...css.matchAll(/[.#][a-zA-Z][\w-]*/g)].map((m) => m[0])); let own1 = 0;
+  code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => new Set([...s.matchAll(/['"`}]([.#][a-z][\w-]*)\{[a-z-]+:/g)].map((m) => m[1])).forEach((c) => { own1++; if (has1.has(c)) fail(f + '  ' + c + ' is in the page\'s own <style> and in assets/app.css: give one of them another name'); }));
+  if (has1.size < 1000 || own1 < 50) fail('app.css or the pages\' own styles could not be read');
+}
 console.log(bad ? '❌ ' + bad + ' names or statements to fix (' + n + ' files read)' : '✅ ' + n + ' files: every name they use exists, ' + used + ' uses of DP, U, E and ui among them');
 process.exit(bad ? 1 : 0);

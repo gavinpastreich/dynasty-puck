@@ -39,6 +39,8 @@ function look(o) {
     for (; n && n.nodeType === 1; n = n.parentElement) {
       const s = getComputedStyle(n); let img = null;
       if (s.backgroundImage !== 'none') { const g = stops(s.backgroundImage).map(rgba); if (/url\(/.test(s.backgroundImage) || !g.length) return null; img = g; }
+      // the top of a player's card: his club's two colors with a hard edge between them. The words stand on the first, the initials on the second (cards_check.js measures all 32 clubs)
+      if (img && n.matches('.cl-top, .co-slim, .tcd-w, .co-big .cl-pic')) img = [rgba(s.getPropertyValue(e.matches('.noimg') && n.matches('.cl-top, .co-slim') ? '--cb' : '--ca').trim())];
       const c = rgba(s.backgroundColor); if (img) lay.push(img); if (c[3] > 0) lay.push([c]);
       if (c[3] >= .999 || (img && img.every((x) => x[3] >= .999))) { base = true; break; }
       if (s.position === 'fixed' && !base) { /* what lies under a floating box can't be told from here */ }

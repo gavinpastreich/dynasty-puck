@@ -156,7 +156,8 @@
   }
 
   // ------------------------------------------------------------ his seasons in leagues, tournaments left out (NHL.com's lines, as on his page)
-  function seasons(p) { return (p.car || []).filter(function (s) { return s[1] === 'NHL' || (DP.E.nhleFactor(s[1]) !== null && !/WJC|Hlinka|Prospects|Olympic|Spengler|Champions/i.test(s[1])); }).slice(-5).reverse(); }
+  // this season and the three before it: older ones come only once a player's page has been open (DP.withCareer), and a card is the same either way
+  function seasons(p) { return (p.car || []).filter(function (s) { return s[0] >= (DP.E.Y0 - 3) * 1e4 && (s[1] === 'NHL' || (DP.E.nhleFactor(s[1]) !== null && !/WJC|Hlinka|Prospects|Olympic|Spengler|Champions/i.test(s[1]))); }).slice(-5).reverse(); }
   function careerTable(p) {
     var L = seasons(p); if (!L.length) return '';
     return '<table class="cl-t"><thead><tr><th>Season</th><th>League</th>' + (p.G ? ['GP', 'W', 'GAA', 'SV%'] : ['GP', 'G', 'A', 'P']).map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + L.map(function (s) {
@@ -188,7 +189,7 @@
     ['terms', 'What happens after', 'When his contract ends, what comes then, what dropping him costs', 'r', terms],
     ['mine', 'For my team', 'Would he start for you, and where he helps', 'f', myTeam],
     ['place', 'His place on my team', 'Where he\'d rank at his position, season by season', 'f', places],
-    ['career', 'His last five seasons', 'In every league he played in', 'f', function (p) { return DP.partDue && DP.partDue('more') ? '' : sec('car', 'His last seasons', '', careerTable(p)); }],
+    ['career', 'His last seasons', 'This one and the three before it, in every league', 'f', function (p) { return DP.partDue && DP.partDue('more') ? '' : sec('car', 'His last seasons', '', careerTable(p)); }],
     ['btns', 'Buttons', 'Full page, Compare, Watch, Trade', 'f', function (p, C) { return B.btns(C); }]
   ], PART = Object.create(null); LIST.forEach(function (x) { PART[x[0]] = x; }); DP.CARD_SIZES = KIND;
 
