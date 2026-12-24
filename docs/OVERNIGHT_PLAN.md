@@ -468,6 +468,13 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Done, staging: one lineup decides on every page, in the alerts and in the Pickup Planner, and a change has to earn its place by itself |
 | 28.10 | Season odds in the summer, before the auction | With half-empty rosters they mean little: a label or nothing | Under way |
 
+## 29. With what is left (added December 23, 7 PM Central)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 29.1 | The league's numbers in a Google Sheet: a formula to copy for rosters and contracts, cap, standings, scores, stats, values, picks, dead cap | The commissioner's sheets are filled by hand today | Done, staging; the addresses work from the switch on |
+| 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -480,6 +487,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
 | Settings, undo, your own tags and notes (9.1, 9.2, 9.4, 9.7) | On staging, tested | A look from the owner | Yes |
 | Fewer pages: 69 in the live site's menu, 50 in the new one (section 8); side by side in `docs/BEFORE_AND_AFTER.pdf` | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| The numbers in a Google Sheet (29.1) | Built and tested; the files exist only from the switch on | One try in a real sheet the day it's live | With the rest |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
