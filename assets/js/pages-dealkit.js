@@ -24,18 +24,50 @@
     return get.every(out) && !give.every(out);
   };
 
-  // A player a team is built around (the Team Hub's Strategy view says so: "only for an offer you can't refuse"): under 23, worth CORE or more by
-  // trade value (a typical first-round pick is worth 3 to 4), on a team that isn't contending; a contender does pay for this season with
-  // its future. One of yours you marked "Would trade" is not. Both pages go by this and by DP.noRefuse (2026-12-24: the Trade
-  // Finder's first two deals for a team gave up the one player its Strategy view said to keep)
-  DP.CORE = 5; DP.CORE_PAY = 0.1;
-  DP.core = function (p) {
-    var E = DP.E, a = p.gm ? U.ageNow(p) : 0;
-    return !!a && a < 23 && E.dvWith(p, E.tradeL(E.LENS_MODEL)) >= DP.CORE && E.contention()[p.gm].at(E.nextOnly() && E.YEARS[1] ? 1 : 0).tier !== 'contender' && DP.notes.tag(p) !== 'shop';
+  // A player a trade idea may name, but probably not a thing: young, worth a first-round pick or more and the team's past this season (a minors
+  // contract, an ELC, more seasons signed, RFA rights), or got this season for a haul. The owner, 2026-12-24: "it shows Cutter Gauthier for me as
+  // a trade candidate, he's young and has team control, I am not selling him"; then "you don't have to block players, but sometimes the context has
+  // to be taken into account as potentially not a thing. I traded for Buium but I sent a haul to do so". So nobody is blocked: these come after the
+  // others, only for an offer their team can't refuse, with the reason beside them (DP.holdSay). (Until then the line was under 23, worth 5, no
+  // contender's. A contender does pay for this season with its future, so there only the ones worth HOLD_C or more.) One of yours you marked
+  // "Would trade" is like anybody else; one marked Untouchable is never offered (notes.js)
+  DP.HOLD = 3; DP.HOLD_C = 10; DP.HOLD_AGE = 25; DP.CORE_PAY = 0.1;
+  var CO = {}, HAUL = 1.5;
+  function hold(p) {
+    var E = DP.E, n = E.nextOnly(), T = (DP.league && DP.league.trades) || [], v; if (!p.gm || !p.age) return null;
+    if (CO.v !== E.version || CO.n !== n || CO.t !== T || CO.k !== T.length) CO = { v: E.version, n: n, t: T, k: T.length, L: E.tradeL(E.LENS_MODEL), by: {} };
+    if ((v = CO.by[p.id]) !== undefined) return v;
+    var w = E.dvWith(p, CO.L), kid = U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && w >= (E.contention()[p.gm].at(n && E.YEARS[1] ? 1 : 0).tier === 'contender' ? DP.HOLD_C : DP.HOLD), pd = DP.paid(p, w);
+    return (CO.by[p.id] = kid || (pd && pd.now) ? { kid: kid, paid: pd && pd.now ? pd : null } : null);
+  }
+  // what his team sent for him, when that was a haul: the pieces of the trade that brought him, at today's trade values, less the others that came
+  // with him; null when it is less than HAUL times what he is worth now, or less than a first-round pick. now: this season's trade (since July)
+  DP.paid = function (p, w) {
+    var E = DP.E, x = DP.cameBy(p), T = x && ((DP.league.trades || []).filter(function (t) { return t.date === x.d && t.moves.some(function (m) { return m.id === p.id && m.to === p.gm; }); })[0]); if (!T) return null;
+    var L = E.tradeL(E.LENS_MODEL), val = function (m) { var q = m.kind === 'pick' ? E.pickByKey(E.pickKey(m)) : m.kind === 'cap' ? null : E.byId[m.id]; return !q ? 0 : Math.max(0, m.kind === 'pick' ? E.pickValue(q, L) : E.dvWith(q, L)); };
+    var out = T.moves.filter(function (m) { return m.from === p.gm && m.kind !== 'cap'; }), v = E.sum(out.map(val)) - E.sum(T.moves.filter(function (m) { return m.to === p.gm && m.id !== p.id; }).map(val));
+    if (w === undefined) w = E.dvWith(p, L);
+    if (v < DP.HOLD || v < HAUL * w) return null;
+    var nm = out.filter(function (m) { return m.kind !== 'pick'; }).map(function (m) { return E.byId[m.id] ? E.byId[m.id].n : m.n || ''; }).filter(Boolean), k = out.length - nm.length;
+    return { d: x.d, v: v, now: x.d >= E.Y0 + '-07-01', sent: nm.concat(k ? [k === 1 ? 'a pick' : (k === 2 ? 'two' : k) + ' picks'] : []) };
   };
+  DP.holdPaid = function (p) { var h = hold(p); return h && h.paid; };
+  DP.core = function (p) { return !!hold(p) && DP.notes.tag(p) !== 'shop'; };
+  // the rule in words, for the pages that explain it
+  DP.holdRule = function () { return 'under ' + DP.HOLD_AGE + ', worth ' + DP.HOLD + ' or more (' + DP.HOLD_C + ' on a contender) and his team\'s past this season; or got since July for at least ' + U.fmt(HAUL, 1) + ' times what he is worth now'; };
+  // the reason in a few words: "22 and under team control", "you sent Dylan Cozens, Jackson LaCombe and two picks for him on November 12"
+  DP.holdSay = function (p) {
+    var h = hold(p), own = p.gm === DP.state.team; if (!h) return '';
+    return [h.kid ? Math.floor(U.ageNow(p)) + ' and under team control past this season' : '', h.paid ? DP.paidSay(p, h.paid, own) : ''].filter(Boolean).join('; ');
+  };
+  DP.paidSay = function (p, x, own) { var l = x.sent; return (own ? 'you' : 'they') + ' sent ' + esc(l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || 'a lot') + ' for him on ' + new Date(x.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }); };
   // the offer: at least a tenth more back by trade value, no less by the prices of the league's own trades, and a category win better off over the
-  // seasons. v, l: [what goes, what comes back] (l: null when that price has nothing to say)
-  DP.noRefuse = function (v, l, gain) { return v[1] >= (1 + DP.CORE_PAY) * v[0] && (!l || l[1] >= l[0]) && gain >= 1; };
+  // seasons. v, l: [what goes, what comes back] (l: null when that price has nothing to say). ps: the players who go; for one who cost a haul this
+  // season at least that has to come back
+  DP.noRefuse = function (v, l, gain, ps) {
+    var more = 0; (ps || []).forEach(function (p) { var h = hold(p); if (h && h.paid) more += Math.max(0, h.paid.v - Math.max(0, DP.E.dvWith(p, CO.L))); });
+    return v[1] >= Math.max((1 + DP.CORE_PAY) * v[0], v[0] + more) && (!l || l[1] >= l[0]) && gain >= 1;
+  };
   DP.noRefuseText = function () { return 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more trade value back, and a category win or more better off'; };
 
   // the pieces a team could move: its best players (and prospects) by trade value and its best picks
@@ -170,9 +202,9 @@
     var kept = function (a) { return keep[a.k]; }, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
     // somebody who came by trade days ago goes nowhere, and nothing goes back where it came from (notes.js)
     var newly = function (l, to) { return l.some(function (a) { return a.kind === 'player' ? DP.notFor(a.p, to) : DP.sentBack(a.pk, to); }); };
-    // ... nor does a player his team is built around, but for an offer it can't refuse. One of mine in it: after an about equally good deal without him
+    // ... nor does a player his team is built around, but for an offer it can't refuse. One of mine in it: after every deal without one
     var sum = function (l, k) { return DP.E.sum(l.map(function (a) { return a[k]; })); }, built = {}, core = function (l) { return l.some(function (a) { return a.kind === 'player' && (a.k in built ? built[a.k] : (built[a.k] = DP.core(a.p))); }); };
-    var yes = function (g, r, gain) { return !core(g) || DP.noRefuse([sum(g, 'v'), sum(r, 'v')], [sum(g, 'vl'), sum(r, 'vl')], gain); }, rank = function (d) { return d.s - (core(d.g) ? CLEAR : 0); };
+    var yes = function (g, r, gain) { return !core(g) || DP.noRefuse([sum(g, 'v'), sum(r, 'v')], [sum(g, 'vl'), sum(r, 'vl')], gain, pls(g)); }, rank = function (d) { return d.s - (core(d.g) ? 100 : 0); };
     // a team in the race for the playoffs isn't sent into a deal that costs it clearly this season, whatever comes back later: "for you +0.3" stood over
     // one that took 3.8 category wins and 7 points of playoff odds. Asked for (aim: later seasons) it is there
     var C = DP.E.nextOnly() || DP.early(0) ? {} : DP.E.contention(), race = function (t) { var c = C[t]; return !!c && (c.tier === 'contender' || (c.tier === 'bubble' && c.po >= 0.6)); };
@@ -220,10 +252,25 @@
   };
   var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
+  // why it could work and what could stop it (DP.fitSay, pages-suitors.js): two reasons a side, then what stands in the way. (What the lines above say
+  // already is left out: the race a team is in, and the cap, which every deal here fits)
+  function low(x) { return /^(Helps|Adds|He|His|Building|Not|A) /.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }   // (not a name)
+  function facts(d, me) {
+    var g = pls(d.g), r = pls(d.r), skip = /title race|playoff spot|cap/, L = [], one = function (t, gets, gives, u, who) {
+      var f = DP.fitSay(t, gets, gives, u); if (!gets.length) return;
+      [['pro', 2], ['con', 1]].forEach(function (k) { var l = f[k[0]].filter(function (x) { return !skip.test(x); }).slice(0, k[1]); if (l.length) L.push([k[0], who + l.map(low).join('; ')]); });
+    };
+    if (!DP.fitSay) return '';
+    one(d.t, g, r, d.theirs, 'For them: '); one(me, r, g, d.mine, 'For you: ');
+    g.concat(r).filter(DP.core).forEach(function (p) { L.push(['con', '<b>Probably not a thing:</b> ' + esc(p.n) + ' is ' + DP.holdSay(p).replace(/^(you|they) sent/, 'on ' + (p.gm === me ? 'your' : 'their') + ' team since $1 sent')]); });
+    L.sort(function (a, b) { return (a[0] === 'con') - (b[0] === 'con'); });
+    return L.length ? '<ul class="su-l small">' + L.map(function (x) { return '<li class="' + x[0] + '">' + ui.icon(x[0] === 'pro' ? 'tick' : 'alert') + '<span>' + x[1] + '</span></li>'; }).join('') + '</ul>' : '';
+  }
+
   // a side that is over the cap once its injured players are back, with this deal or without it
   function capStill(d) {
     var one = function (c, you, who) {
-      if (!c.still) return '';
+      if (!c.still || (you && c.low - c.was < 0.005)) return '';   // (yours as it is anyway: once, over the deals, DP.capMine)
       return (you ? 'You\'d be ' : esc(who) + ' would be ') + '<b>' + U.m(-c.low) + ' over the ' + (c.y ? DP.sy(c.y) + ' cap</b>, ' : 'cap</b> once ' + (you ? 'your' : 'its') + ' injured players are back, ') + (c.low - c.was < 0.005 ? 'the same as without this deal.' : 'and ' + U.m(-c.was) + ' without this deal.');
     }, t = [one(d.capMe, 1), one(d.capThem, 0, U.teamName(d.t))].filter(Boolean).join(' ');
     return t ? '<p class="small muted">' + t + '</p>' : '';
@@ -238,7 +285,7 @@
     };
     return '<span title="Your playoff and title odds with the deal made, from ' + n.toLocaleString('en-US') + ' simulated seasons. A change shows only when it is more than the simulation\'s own noise">' + one('Playoffs', 'po') + ' · ' + one('Title', 'champ', 1) + '</span>';
   };
-  DP.dealSearchUi = function (box, me, punt, first) {   // first: what to look for from the start
+  DP.dealSearchUi = function (box, me, punt, first, keepOpen) {   // first: what to look for from the start; keepOpen: whom I don't offer, unfolded
     var E = DP.E, kKey = 'dealkeep:' + me, keep = {}, want = '', aim = '', S = null, run = 0;
     (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });   // picks; a player not on offer is one tagged Untouchable (notes.js)
     var no = function (a) { return !!keep[a.k] || (a.kind === 'player' && DP.notes.off(a.p)); };
@@ -248,7 +295,7 @@
       .map(function (i) { return '<option value="cat:' + E.CATS[i].k + '">' + esc(catName(E.CATS[i])) + ' (' + U.ord(rank[i]) + ')</option>'; }).join('') + '</optgroup>';
     box.innerHTML = '<p class="small muted">Every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams that is fair, fits both caps and helps <b>both</b> teams. Your team: ' + DP.tierBadge(me, 1) + '.</p>' +
       '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + cats + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
-      '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><p class="small" id="ds-cat" hidden></p><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
+      '<details class="ds-keep"' + (keepOpen ? ' open' : '') + '><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><p class="small" id="ds-cat" hidden></p><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
     if (first) { U.qs('#ds-want', box).value = first; want = U.qs('#ds-want', box).value; if (!want) U.qs('#ds-want', box).value = ''; }   // (one that isn't in the list: anything)
     var out = U.qs('#ds-out', box), kn = function () { var n = S.mine.filter(no).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
     // a category: where I stand in it, on both counts (this list and Category Insights each showed one of them: 11th here, 4th there), and who has it
@@ -260,7 +307,7 @@
       where(); if (!S || !alive()) return;
       var skip = {}, nNo = 0, nNew = 0, isNew = function (a) { return a.kind === 'player' && !!DP.justGot(a.p); }; S.mine.forEach(function (a) { if (no(a)) skip[a.k] = 1; });
       Object.keys(S.by).forEach(function (t) { S.by[t].th.forEach(function (a) { if (no(a)) { skip[a.k] = 1; nNo++; } else if (isNew(a)) nNew++; }); });
-      var left = [nNo ? DP.notes.leftOut(nNo, '"not interested" player') : '', DP.leftNew(S.mine.filter(function (a) { return isNew(a) && !no(a); }).map(function (a) { return a.p; }), nNew)].filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('');
+      var left = [nNo ? DP.notes.leftOut(nNo, '"not interested" player') : '', DP.leftNew(S.mine.filter(function (a) { return isNew(a) && !no(a); }).map(function (a) { return a.p; }), nNew)].filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('') + DP.capMine(me);
       if (!S.ready) out.innerHTML = '<p class="muted small">Checking the fair deals for both teams and both caps…</p>';
       var id = ++run; DP.dealPick(S, { keep: skip, want: want, aim: aim, n: 8 }, function (D) { show(D, id, Object.keys(skip).length, left); }, function () { return alive() && id === run; });
     };
@@ -274,10 +321,10 @@
         var sp = [['You', DP.tradeSpots(me, pls(d.r), pls(d.g))], ['They', DP.tradeSpots(d.t, pls(d.g), pls(d.r))]].filter(function (x) { return x[1] && x[1].over; });
         return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t, 1) + ' ' + DP.dealtText(me, d.t) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
           '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
-          '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
+          '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' + facts(d, me) +
           '<div class="deal-n small">' + (C ? '<span title="Expected category wins in ' + esc(C.name) + ' over the weeks still to lock, with the best lineups after the deal">' + esc(C.l) + ' <b>' + ui.delta(catGain(d, cat), 1) + '</b> wins</span>' : '') + '<span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="' + (d.capMe.y ? 'Cap space in ' + DP.sy(1) + ' after the deal, with the contracts already signed for it' : 'Cap space left this season after the deal, once injured players the projection brings back return') + '">Your ' + (d.capMe.y ? DP.sy(1) + ' ' : '') + 'cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +
           capStill(d) + (sp.length ? '<p class="small muted">' + sp.map(function (x) { return x[0] + ' would have ' + x[1].n + ' on Active + Bench (' + x[1].lim + ' at most): ' + (x[1].over > 1 ? x[1].over + ' have' : 'one has') + ' to go.'; }).join(' ') + '</p>' : '') + '</div>';
-      }).join('') + '</div>' + (C ? '<p class="small muted">The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes".</p>' : '') + '<details class="fine"><summary>How these deals are picked</summary><p>"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = trade values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% by what this league\'s own trades paid. ' + (H.usual && nPk && !C && want !== 'pick' ? (nPk === D.length ? 'All' : nPk) + ' of these have a draft pick in them, as ' + H.n + ' of the league\'s ' + H.of + ' trades on file did. ' : '') + 'A player under 23 worth ' + DP.CORE + ' or more is given up by a team that isn\'t contending only for ' + DP.noRefuseText() + ' (the Team Hub\'s "an offer you can\'t refuse"), and nobody for three weeks after a trade brought him. A team in the race for the playoffs loses at most ' + LOSES + ' expected category wins this season in any of them (choose "Build for later" to see yours that cost more); mark one of yours "Would trade" and he is on offer. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p></details>';
+      }).join('') + '</div>' + (C ? '<p class="small muted">The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes".</p>' : '') + '<details class="fine"><summary>How these deals are picked</summary><p>"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = trade values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% by what this league\'s own trades paid. ' + (H.usual && nPk && !C && want !== 'pick' ? (nPk === D.length ? 'All' : nPk) + ' of these have a draft pick in them, as ' + H.n + ' of the league\'s ' + H.of + ' trades on file did. ' : '') + 'A player who is probably not for sale (' + DP.holdRule() + ') stands after the others, only for ' + DP.noRefuseText() + ', with the reason beside him. Nobody is given up for three weeks after a trade brought him. A team in the race for the playoffs loses at most ' + LOSES + ' expected category wins this season in any of them (choose "Build for later" to see yours that cost more); mark one of yours "Would trade" and he is on offer. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p></details>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor
       if (E.nextOnly() || DP.early(0)) return;   // no odds for a deal that can't touch this season, or before its auction

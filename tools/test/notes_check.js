@@ -49,8 +49,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // (a player of mine and the one elsewhere closest to him in value: N1 may be the smaller half of a deal, worth nobody of mine)
   const [x, y] = await page.evaluate(() => { const E = DP.E, L = DP.lenses({}, true).model, v = (p) => E.dvWith(p, L), x = E.rosters.BHHC.slice().sort((a, b) => v(b) - v(a))[5]; return [x.id, E.P.filter((p) => p.gm && p.gm !== 'BHHC' && !DP.notes.off(p)).sort((a, b) => Math.abs(v(a) - v(x)) - Math.abs(v(b) - v(x)))[0].id]; });
   const give = async () => { await go('finder?mode=give&p=' + encodeURIComponent(x)); await page.waitForSelector('#f-t table'); };
-  await give(); const there = !/left out, by your own tags/.test(await page.innerText('#f-out')); await T(y, 'no'); await go('home'); await give();
-  ok(there && !(await ids('#f-t')).includes(y) && /left out, by your own tags/.test(await page.innerText('#f-out')), '"Who could I get" leaves out a player you aren\'t interested in');
+  const nLeft = async () => +(/(\d+) "not interested" players? left out, by your own tags/.exec(await page.innerText('#f-out')) || [0, 0])[1];
+  await give(); const n0 = await nLeft(), there = (await ids('#f-t')).includes(y); await T(y, 'no'); await go('home'); await give();
+  ok(there && !(await ids('#f-t')).includes(y) && await nLeft() === n0 + 1, '"Who could I get" leaves out a player you aren\'t interested in', [there, n0, await nLeft()]);
   await T(y, null);
   await T(N1, 'want'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !/left out/.test(document.querySelector('#f-out').innerText)), '... and redraws when the tag changes');
@@ -60,8 +61,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // (the list a team on the edge doesn't lean to is behind a line: opened here)
   for (const d of await page.$$('#t-strat details.st-late')) { await d.$eval('summary', (x) => x.click()); await page.waitForFunction((x) => !/Working it out/.test(x.textContent), d, { timeout: 60000 }).catch(() => {}); }
   const hub = await page.evaluate(() => [...document.querySelectorAll('#t-strat li a.plink')].map((a) => a.dataset.pid));
-  const kids = await page.evaluate(() => [...document.querySelectorAll('#t-strat li a.plink')].map((a) => DP.E.byId[a.dataset.pid]).filter((p) => p.gm === DP.state.team && DP.U.ageNow(p) < 23 && !DP.pendingUFA(p)).length);
-  ok(kids === 0, 'players under 23 stand apart from the sell list');
+  const kids = await page.evaluate(() => { const l = [...document.querySelectorAll('#t-strat li')].map((x) => [x, DP.E.byId[(x.querySelector('a.plink') || { dataset: {} }).dataset.pid]]).filter((x) => x[1] && x[1].gm === DP.state.team), no = (x) => !!x.closest('.st-no'); return [l.filter((x) => !no(x[0]) && DP.core(x[1])).length, l.filter((x) => no(x[0]) && !(DP.core(x[1]) && /under team control|you sent /.test(x[0].textContent))).length]; });
+  ok(!kids[0] && !kids[1], 'who is probably not for sale stands apart from the sell list, each with the reason', kids);
   ok(hub.length > 0 && !hub.includes(K1) && !hub.includes(K2) && !hub.includes(N1), 'the Team Hub\'s buy and sell lists leave them out');
 
   // ---- who to pick up and who to drop: the best pickup tagged "not interested", the first drop made an untouchable

@@ -331,8 +331,10 @@
       var p = x.p, who = side === 'buy' ? p.gm : x.to, at = esc(U.teamName(who)) + only(' ' + DP.tierBadge(who, 1));
       var end = side === 'sell' && !ky && DP.pendingUFA(p), when = typeof x.now === 'number' && !end ? (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '';   // (a contract that ends: all of it is this season's)
       if (side === 'buy') return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to you than to his team, over the seasons (use value)', 'get', 'on ' + at + ' · ' + pay(p), val(p) + (when ? ' · ' + when : ''));
+      // (on a phone the badges alone: two more names made a fifth line)
+      var next = (x.more || []).length ? '<span class="no-ph">, then ' + x.more.map(function (u) { return esc(U.teamName(u)); }).join(' and ') + '</span>' + (x.over ? '' : '<span class="ph-in nw">, then ' + x.more.map(U.teamLabel).join(' ') + '</span>') : '';
       var back = x.over > 0.0005 ? ', <span class="bad">' + only('with ') + U.m(x.over) + only(' coming') + ' back</span>' : '', his = pay(p) + only(' · ' + val(p)) + (when ? ' · ' + when : '');
-      return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to that team than to you' + (end ? ' this season' : ', over the seasons') + ' (use value)', 'give', 'best for ' + at + back + (end && !back ? ' · ' + his : ''), end && !back ? '' : his);
+      return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to that team than to you' + (end ? ' this season' : ', over the seasons') + ' (use value)', 'give', 'best for ' + at + back + next, his);
     };
     // the later season that drives most of the gap, with both teams' win-now weights for it (seventh HQ usability test: a
     // prospect's "+16.3 later" came almost all from one team's x2.12 weight for 2027-28, which nothing on the line said)
@@ -365,7 +367,6 @@
         done(first(shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), 6));
       }, alive);
     };
-    var young = function (p) { var a = U.ageNow(p); return !!a && a < 23; };
     var sell = function (done) {
       // (a team that isn't contending is no buyer, though its window may be a little better than a seller's: "best fit: Worcester Gators
       // Not contending" stood over a line that calls it a seller. Only if nobody else is ahead)
@@ -380,26 +381,26 @@
       // every buyer (the quick order's own pick stood here: a seller's rentals went to a team that gained less than another with the room)
       // Cap room alone is no fit: he has to be worth `min` to that team
       var pick = function (p, val, min) {
-        var best = null, fit = null, s = salOf(p);
-        buyers.forEach(function (u) { if (DP.sentBack(p, u)) return; var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && x.total >= min && (!fit || x.total > fit.total)) fit = x; });
-        return best && { to: (fit || best).u, u: fit || best, over: fit ? 0 : s - room[best.u] };
+        var best = null, fit = null, s = salOf(p), want = [];
+        buyers.forEach(function (u) { if (DP.sentBack(p, u)) return; var x = val(u); x.u = u; if (x.total >= min) want.push(x); if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && x.total >= min && (!fit || x.total > fit.total)) fit = x; });
+        // more: the next two that want him (one name alone read as if nobody else did; the owner on Timo Meier, 2026-12-24)
+        return best && { to: (fit || best).u, u: fit || best, over: fit ? 0 : s - room[best.u], more: want.filter(function (x) { return x !== (fit || best); }).sort(function (a, b) { return b.total - a.total; }).slice(0, 2).map(function (x) { return x.u; }) };
       };
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
         var b = pick(p, function (u) { return { total: E.valueGap(p, u) }; }, DP.DEAL_MIN);
         return b ? { p: p, q: b.u.total } : null;
       }).filter(Boolean).sort(function (a, b) { return b.q - a.q; });
-      // under 23 apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
+      // who is probably not for sale apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
       // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
       // The contracts that end this season stand by themselves: they are what a team that sells has to sell, and it loses them in the summer
       var ends = function (x) { return !ky && DP.pendingUFA(x.p); }, some = function (n, f) { return shortlist.filter(function (x) { return !fresh(x) && f(x); }).slice(0, n); };
-      shortlist = some(12, ends).concat(some(10, function (x) { return !ends(x) && !young(x.p); }), some(4, function (x) { return !ends(x) && young(x.p); }), shortlist.filter(fresh).slice(0, 8));
+      shortlist = some(12, ends).concat(some(10, function (x) { return !ends(x) && !DP.core(x.p); }), some(5, function (x) { return !ends(x) && DP.core(x.p); }), shortlist.filter(fresh).slice(0, 8));
       U.inTurns(shortlist, function (x) {
         var m = E.useValue(me, [], [x.p], undefined, punt), b = pick(x.p, function (u) { return E.useValue(u, [x.p], []); }, DP.DEAL_MIN - m.total), a = b.u;
-        x.to = b.to; x.over = b.over; x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m);
+        x.to = b.to; x.over = b.over; x.more = b.more; x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m);
       }, function () {
-        var L = shortlist.filter(function (x) { return x.gap >= (ends(x) || !young(x.p) ? DP.DEAL_MIN : 1); }).sort(function (a, b) { return b.gap - a.gap; }), F = L.filter(fresh); L = L.filter(function (x) { return !fresh(x); });
-        // young: the ones a team is built around, by the Trade Finder's own rule (DP.core, pages-dealkit.js)
-        done({ ends: L.filter(ends), long: L.filter(function (x) { return !ends(x) && !DP.core(x.p); }), young: L.filter(function (x) { return !ends(x) && DP.core(x.p); }), fresh: F.map(function (x) { return x.p; }) });
+        var L = shortlist.filter(function (x) { return x.gap >= (ends(x) || !DP.core(x.p) ? DP.DEAL_MIN : 1); }).sort(function (a, b) { return b.gap - a.gap; }), F = L.filter(fresh); L = L.filter(function (x) { return !fresh(x); });
+        done({ ends: L.filter(ends), long: L.filter(function (x) { return !ends(x) && !DP.core(x.p); }), core: L.filter(function (x) { return !ends(x) && DP.core(x.p); }), fresh: F.map(function (x) { return x.p; }) });
       }, alive);
     };
     // a contender before the deadline: who helps most this season for a small price. The buy targets are ranked over every season, so
@@ -425,8 +426,8 @@
       }).join('') + '</ul>' + no('All rentals: <a href="#/deadline">Trade Deadline</a>.') : no('Nobody at that price adds much to your lineups.')) + newHtml(now);
     };
     var buyHtml = function (b) { return no('Worth more on your roster and in your window than to their current team, by so many category wins over the seasons.') + (b.length ? list(b, 'buy') : no('Nobody stands out right now.')) + newHtml(b); };
-    var sellSay = 'Worth more to a team ahead of you than to you, by so many category wins ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over the seasons he is signed or projected for') + '. The team named gains most of those with the ' + (ky ? esc(E.YEARS[1]) + ' ' : '') + 'cap room for him (if none has it: what has to come back).';
-    var longHtml = function (r, n) { return (r.long.length ? list(r.long.slice(0, n), 'sell') : no((r.young.length ? 'Nobody of 23 or older' : 'Nobody') + (ky ? ' here' : ' signed past this season') + ' is worth much more elsewhere.')) + (r.young.length ? also('Under 23, and worth more to a team ahead of you', r.young) + ' A team is built around players like these: only for an offer you can\'t refuse (in the Trade Finder: ' + DP.noRefuseText() + ').</p>' : ''); };
+    var sellSay = 'Worth more to a team ahead of you than to you, by so many category wins ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over the seasons he is signed or projected for') + '. The first team named gains most of those with the ' + (ky ? esc(E.YEARS[1]) + ' ' : '') + 'cap room for him (if none has it: what has to come back). <b>Deals</b> has every team that could want him, with the reasons.';
+    var longHtml = function (r, n) { return (r.long.length ? list(r.long.slice(0, n), 'sell') : no('Nobody else' + (ky ? ' here' : ' signed past this season') + ' is worth much more elsewhere.')) + (r.core.length ? '<h4>Would bring a lot, but probably not a thing</h4><ul class="list-plain small st-no">' + r.core.map(function (x) { return '<li>' + ui.plink(x.p) + ' <span class="faint">(' + U.sgn(x.gap, 1) + ' for ' + esc(U.teamName(x.to)) + ')</span>: ' + DP.holdSay(x.p) + '.</li>'; }).join('') + '</ul>' : ''); };
     var endsHtml = function (r, n) { return r.ends.length ? list(r.ends.slice(0, n), 'sell') + (r.ends.length > n ? also('Ending too', r.ends.slice(n)) + '</p>' : '') : no('None of them is worth much more elsewhere.'); };
     // a list that isn't what this team should do now: behind a line, worked out when it is opened
     var LATE = {

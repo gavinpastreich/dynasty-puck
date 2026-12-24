@@ -35,7 +35,7 @@
   function cells(L) { return '<dl class="qv-s">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; }
 
   DP.quickHtml = function (p) {
-    var E = DP.E, me = DP.state.team, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
+    var E = DP.E, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
     // the card's parts; card-looks.js puts the same ones together in other ways
     var C = { grab: '<div class="qv-grab" aria-hidden="true"></div>' }, h;
     C.head = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';

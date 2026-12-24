@@ -269,7 +269,7 @@
   DP.quickFor = DP.quickFor || {};
   DP.quickFor.radar = function (key, nameOnly) {
     var V = DP.radarView(), row = V.by[key]; if (!row) return null;
-    var p = row.p, pr = row.pros, G = p.slot === 'G', dr = p.dr, me = DP.state.team, x = { id: 'radar:' + row.key, n: p.n, href: U.hash('radar', null, { p: row.key }) };
+    var p = row.p, pr = row.pros, G = p.slot === 'G', dr = p.dr, x = { id: 'radar:' + row.key, n: p.n, href: U.hash('radar', null, { p: row.key }) };
     if (nameOnly) return x;
     var w = row.d['7'] && row.d['7'].g > 0 ? '7' : '30', W = why(row, w), L = row.lines.length ? row.lines : [], old = !L.length && row.last.length;
     x.html = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + [esc(p.t || 'No NHL team'), p.age ? U.fmt(U.ageNow(p), 1) + ' years' : '', dr && dr[2] ? 'drafted ' + dr[0] + ' #' + dr[2] : 'undrafted'].filter(Boolean).join(' · ') + '</div></div></div>' +

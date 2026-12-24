@@ -1,0 +1,87 @@
+/* Dynasty Puck HQ - Who could want a player, and why a deal could or couldn't work (the owner, 2026-12-24: "I really want different things to be
+   considered on why could certain things work"; "I have a few potential suitors for Timo Meier and it only recommends one team").
+   DP.fitSay(t, gets, gives, u)   the reasons for team t to do it and what stands in the way, from what the site knows: the categories it is weak in,
+                                  the lineup and who is hurt, the race it is in, contracts and team control, both seasons' cap. u: its use value (E.useValue)
+   DP.suitors(p, me, o)           every other team, best first: {t, u, pro, con, deals, tier: 'yes' | 'maybe' | 'no'}. o.deals: what the Trade Finder found
+   DP.suitorsHtml(L, p, me)       the card on "Trade away"
+   Test: tools/test/check_suitors.js, tradepages_check.js */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var WEAK = 8, CAT = 0.15, POS = { F: 'forward', D: 'defenseman', G: 'goalie' }, ALL = { F: 'forwards', D: 'defensemen', G: 'goalies' };
+  // "goals-against average", without "(lower wins)"; an abbreviation as it is
+  function name(c) { var n = c.name.replace(/ \([^)]*\)/, ''); return /^(?!Corsi)[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n; }
+  function and(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l.join(''); }
+
+  // where he would stand among a team's healthy players at his position this season: 1 = its best
+  function place(t, p, gives) {
+    var E = DP.E, lw = E.lockWeek(), out = {}; gives.forEach(function (x) { out[x.id] = 1; });
+    return 1 + E.rosters[t].filter(function (q) { return q !== p && q.r && q.slot === p.slot && !out[q.id] && q.WAR > p.WAR && !(lw !== null && E.injuredOut(q, lw + 1)); }).length;
+  }
+
+  DP.fitSay = function (t, gets, gives, u) {
+    var own = t === DP.state.team, they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], rank = DP.teamSummary()[t].rank, lw = E.lockWeek();
+    // (somebody still in the minors, or projected for next to nothing, is no reason for this season either way)
+    var main = gets.filter(function (p) { return p.r && p.WAR > 0; }).sort(function (a, b) { return b.WAR - a.WAR; })[0], start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, he = main && gets.length > 1 ? esc(main.n) : 'He';
+    // 1. the categories, this season: what he adds where the team is weak; else where he adds most
+    if (!late && u.by0 && main) {
+      var by = E.CATS.map(function (c, i) { return { l: name(c), g: u.by0[i], r: rank[i] }; }).filter(function (x) { return x.g >= CAT; }).sort(function (a, b) { return b.g - a.g; }), weak = by.filter(function (x) { return x.r >= WEAK; }).slice(0, 2);
+      if (weak.length) pro.push('Helps where ' + they + ' are weak: ' + and(weak.map(function (x) { return esc(x.l) + ' (' + U.ord(x.r) + ')'; })));
+      else if (by.length) pro.push('Adds most in ' + and(by.slice(0, 2).map(function (x) { return esc(x.l) + ' (' + U.ord(x.r) + ' now)'; })));
+    }
+    // 2. the lineup
+    if (!late && main) {
+      var n = place(t, main, gives), S = start[main.slot] || 1, hurt = E.rosters[t].filter(function (q) { return q.r && q.slot === main.slot && gives.indexOf(q) < 0 && q.WAR > 0 && lw !== null && E.injuredOut(q, lw + 1); });
+      if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot]); else if (n <= S) pro.push(he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
+      else con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
+      if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
+    }
+    // 3. what the team is playing for
+    var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p); } : Boolean)[0];
+    if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
+    else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) pro.push('Fighting for a playoff spot (' + DP.poPct(E.contention()[t].po, 0) + ')'); }
+    else if (C.tier === 'out') { if (kid) pro.push('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
+    // 4. the contract
+    var ends = !late && gets.filter(DP.pendingUFA)[0], next = gets.filter(function (p) { return p.cy && typeof p.cy[1] === 'number' && p.ct !== 'MNR'; })[0];
+    if (ends && C.tier !== 'contender') con.push(gets.length > 1 ? esc(ends.n) + '\'s contract ends this season' : 'His contract ends this season');
+    else if (next && next === main && next.surplus > 1) pro.push('A good contract: ' + U.m(next.sal26) + ', and the market would pay ' + U.m(next.sal26 + next.surplus, 1));
+    // 5. the cap, this season and next
+    var c = DP.tradeCap(t, gets, gives), need = -Math.min(c.space, c.low);
+    if (!c.ok) con.push('No cap room: ' + U.m(need) + ' has to ' + (own ? 'go' : 'come back'));
+    if (!y && E.YEARS[1]) {
+      var out = {}, s1; gives.forEach(function (p) { out[p.id] = 1; }); s1 = E.teamCap(t, E.rosters[t].filter(function (p) { return !out[p.id]; }).concat(gets))[1];
+      if (s1.space < -0.0005 && gets.some(function (p) { return p.cy && p.cy[1] > 0; })) con.push(U.m(-s1.space) + ' over the ' + DP.sy(1) + ' cap with ' + (gets.length > 1 ? 'them' : 'him'));
+    }
+    return { pro: pro, con: con, cap: c };
+  };
+
+  function legal(x) { return x.fit.mine.ok && x.fit.theirs.ok; }
+  // deals: {team: [{mine, theirs, score, ...}]}, the returns the Trade Finder found, best for both first
+  DP.suitors = function (p, me, o) {
+    var E = DP.E, L = o.L, D = o.deals || {};
+    return E.teams.filter(function (t) { return t !== me && !DP.sentBack(p, t); }).map(function (t) {
+      var u = o.use ? o.use(t) : E.useValue(t, [p], [], L), f = DP.fitSay(t, [p], [], u), d = (D[t] || []).filter(function (x) { return x.mine > 0 && x.theirs > -0.3; });
+      // (what fits both caps first; one that doesn't says so on its button: a team short of room is still a team that wants him)
+      d = d.filter(legal).concat(d.filter(function (x) { return !legal(x); }));
+      // a team that wants him and has something that helps you; one that would take him; one that has little use for him
+      var tier = u.total < DP.DEAL_MIN ? 'no' : d.length ? 'yes' : 'maybe';
+      if (!d.length && tier !== 'no') f.con.push('Nothing of theirs of about his value helps you, too');
+      return { t: t, u: u, pro: f.pro, con: f.con, cap: f.cap, deals: d.slice(0, 2), tier: tier };
+    }).sort(function (a, b) { var k = { yes: 0, maybe: 1, no: 2 }; return k[a.tier] - k[b.tier] || b.u.total - a.u.total; });
+  };
+
+  DP.suitorsHtml = function (L, p, me, o) {
+    var yes = L.filter(function (x) { return x.tier === 'yes'; }), may = L.filter(function (x) { return x.tier === 'maybe'; }), no = L.filter(function (x) { return x.tier === 'no'; });
+    var li = function (x, how) { return '<li class="' + how + '">' + ui.icon(how === 'pro' ? 'tick' : 'alert') + '<span>' + x + '</span></li>'; };
+    var row = function (x) {
+      return '<div class="su"><div class="su-h">' + U.teamChip(x.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(x.t, 1) + '<span class="su-g" title="What he is worth to them over all seasons, in category wins (use value)">' + ui.delta(x.u.total, 1) + ' <span class="muted small">for them</span></span></div>' +
+        '<ul class="su-l small">' + x.pro.slice(0, 4).map(function (s) { return li(s, 'pro'); }).join('') + x.con.slice(0, 3).map(function (s) { return li(s, 'con'); }).join('') + '</ul>' +
+        (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (legal(d) ? '' : ' <span class="su-x">needs cap space</span>') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
+    };
+    var first = yes.concat(may), more = first.slice(6);
+    return '<div class="card su-c"><h2>Who could want ' + esc(p.n) + '</h2><p class="small muted">Every other team, by how much he would do for it' + (yes.length && may.length ? '; the ones with something that helps you come first' : '') + '. Reasons from the site\'s projections, contracts and cap; what a manager thinks of him you have to ask.</p>' +
+      (first.length ? '<div class="su-g2">' + first.slice(0, 6).map(row).join('') + '</div>' : '<p class="muted">No team gets much out of him right now.</p>') +
+      (more.length ? '<details class="fine"><summary>' + (more.length === 1 ? 'One more team' : more.length + ' more teams') + ' that could use him</summary><div class="su-g2">' + more.map(row).join('') + '</div></details>' : '') +
+      (no.length ? '<details class="fine"><summary>' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' with little use for him</summary><ul class="list-plain small su-n">' + no.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + ' ' + DP.tierBadge(x.t, 1) + ' <span class="muted">' + (x.con[0] || 'He adds little to their lineups') + '</span></li>'; }).join('') + '</ul></details>' : '') + '</div>';
+  };
+})();

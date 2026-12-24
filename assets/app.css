@@ -2408,8 +2408,8 @@ body.bdalone { overflow: hidden; } body.bdalone #aur-bds { position: fixed; inse
   #newscard li > a { display: inline-block; padding: 8px 4px; margin: -8px -4px; }
 }
 /* a phone-only summary of the columns a wide table keeps off-screen (seventh HQ usability test) */
-.ph-only { display: none; }
-@media (max-width: 600px) { .ph-only { display: block; } .no-ph { display: none; } }
+.ph-only, .ph-in { display: none; }
+@media (max-width: 600px) { .ph-only { display: block; } .ph-in { display: inline; } .no-ph { display: none; } }
 
 /* Rules & Methods: contents list of the methods sections */
 
@@ -2837,3 +2837,15 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 @media (max-width: 700px) { .feed a.teamchip { min-height: 24px; } }
 @media (max-width: 700px) { #v-t th.hw { white-space: normal; min-width: 5em; } }   /* Trade Values on a phone: both prices and "Worth to you" next to the name */
 @media (max-width: 600px) { #pk-best .pk-say { white-space: normal; } }   /* "4 games · SOG +4% · +0.05 cats · costs $1.00M · 1 drop · 97%" was 6 px wider than a phone */
+/* who could want him, and why (pages-suitors.js) */
+.su-c { margin: var(--s-4) 0; } .su-c > h2 { margin-top: 0; }
+.su-g2 { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.su { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.su-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); } .su-g { margin-left: auto; white-space: nowrap; }
+.su-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .su-l li { display: flex; gap: 8px; align-items: flex-start; } .su-l .gi { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.su-l .pro .gi { color: var(--good); } .su-l .con { color: var(--muted); } .su-l .con .gi { color: var(--warn); }
+.su-d { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; } .su-n li { padding: 4px 0; }
+.f-hold .gi { width: 14px; height: 14px; vertical-align: -2px; }
+.su-x { color: var(--warn); font-weight: 600; margin-left: 4px; }
+.deal .su-l { margin: 0 0 var(--s-2); }
+.su-d .btn { white-space: normal; text-align: left; height: auto; max-width: 100%; }

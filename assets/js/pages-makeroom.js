@@ -80,8 +80,8 @@
     if (mem.k !== key) mem = { k: key, d: {} };
     if (p.id in mem.d) return mem.d[p.id];
     L = E.tradeL(E.LENS_MODEL); y1 = E.nextOnly() ? 1 : 0; c1 = num(p.cy[1]);
-    // (nobody under 23: a team is built around them, as the Team Hub's sell list says)
-    if (p.yVal && p.r && !(U.ageNow(p) < 23)) E.teams.forEach(function (u) {
+    // (nobody his team probably won't sell: DP.core, as on the Team Hub's sell list)
+    if (p.yVal && p.r && !DP.core(p)) E.teams.forEach(function (u) {
       if (u === t || DP.sentBack(p, u)) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
       if (DP.tradeCap(u, [p], []).ok && (y1 || E.teamCap(u)[1].space >= c1 - EPS)) best = { u: u, q: q };
     });

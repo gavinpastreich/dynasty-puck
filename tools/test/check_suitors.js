@@ -1,0 +1,53 @@
+// "Who could want him" and the reasons beside a deal (assets/js/pages-suitors.js), and the players who are probably not for sale
+// (DP.core, DP.holdSay, DP.paid in pages-dealkit.js; their list itself is checked in check_deals.js). Every sentence is worked out
+// here again from the engine's own numbers. About 20 s.   node tools/test/check_suitors.js [TEAM ...]
+const load = require('./load.js');
+global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+global.addEventListener = global.addEventListener || (() => {});
+load(['data/league.js', 'data/prospects.js', 'assets/js/engine.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/dash.js', 'assets/js/notes.js', 'assets/js/pages-overview.js', 'assets/js/pages-season.js', 'assets/js/pages-trade.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-suitors.js']);
+const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
+let n = 0, fails = 0; const ok = (c, m, x) => { n++; if (!c) { fails++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 300)); } };
+const L = E.tradeL(E.LENS_MODEL), txt = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const list = process.argv.slice(2).length ? process.argv.slice(2) : E.teams, y1 = E.nextOnly();
+let nPro = 0, nCon = 0;
+for (const me of list) {
+  DP.state.team = me;
+  // the players a manager would look up first: the three worth most, and the three oldest regulars
+  const R = E.rosters[me].filter((p) => p.r), P = R.slice().sort((a, b) => E.dvWith(b, L) - E.dvWith(a, L)).slice(0, 3).concat(R.filter((p) => p.WAR > 3).sort((a, b) => U.ageNow(b) - U.ageNow(a)).slice(0, 3));
+  for (const p of new Set(P)) {
+    const use = {}, all = DP.suitors(p, me, { L, use: (t) => use[t] || (use[t] = E.useValue(t, [p], [], L)), deals: {} }), of = (k) => all.filter((x) => x.tier === k);
+    ok(all.length + E.teams.filter((t) => t !== me && DP.sentBack(p, t)).length === E.teams.length - 1 && new Set(all.map((x) => x.t)).size === all.length && !all.some((x) => x.t === me || DP.sentBack(p, x.t)), `${me} ${p.n}: every other team once, not the one he just came from`, all.map((x) => x.t));
+    ok(!of('yes').length && of('maybe').every((x) => x.u.total >= DP.DEAL_MIN) && of('no').every((x) => x.u.total < DP.DEAL_MIN), `${me} ${p.n}: who wants him by what he does for them (no deals given: nobody has a return)`);
+    [of('maybe'), of('no')].forEach((l) => ok(l.every((x, i) => !i || x.u.total <= l[i - 1].u.total + 1e-9), `${me} ${p.n}: the most first`));
+    for (const x of all) {
+      const t = x.t, pro = x.pro.map(txt), con = x.con.map(txt), T = pro.concat(con).join(' | '), C = E.contention()[t].at(y1 && E.YEARS[1] ? 1 : 0), w = `${me} ${p.n} to ${t}`; nPro += pro.length; nCon += con.length;
+      ok(!/undefined|NaN|null|\[object|\(–\)|defensemans| {2}/.test(T), `${w}: readable`, T);
+      // the weak categories: the ranks of the Team Hub, eighth or worse, and he adds to them there
+      const rk = DP.teamSummary()[t].rank, wk = /weak: (.*)/.exec(pro.find((s) => /weak: /.test(s)) || '');
+      if (wk) { const N = [...wk[1].matchAll(/\((\d+)\w\w\)/g)].map((m) => +m[1]); ok(N.length > 0 && N.length < 3 && N.every((r) => r >= 8 && rk.includes(r)), `${w}: weak categories`, [wk[1], rk]); }
+      // where he stands on their depth chart: the players at his position with more WAR
+      const no = /their No\. (\d+) |\(No\. (\d+) of (\d+) /.exec(T), better = E.rosters[t].filter((q) => q.r && q.slot === p.slot && q.WAR > p.WAR && !q._out).length + 1, LU = E.RULES.lineup || { F: 12, D: 6, G: 2 };
+      if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
+      if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot/.test(T)) ok(C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
+      if (/^Not contending|Building for later/m.test(pro.concat(con).join('\n'))) ok(C.tier !== 'contender' && C.tier !== 'bubble', `${w}: not contending`);
+      // the cap: what has to come back is what they would be over by, today or once their injured are back
+      const cap = DP.tradeCap(t, [p], []), need = -Math.min(cap.space, cap.low), m = /No cap room: \$([\d.]+)M has to come back/.exec(T); if (m) ok(!cap.ok && Math.abs(+m[1] - need) < (need < 9.995 ? 0.006 : 0.051), `${w}: short by ${need.toFixed(2)}`, T); else ok(cap.ok || /cap/.test(T), `${w}: cap room, or it says so`, T);
+      const mk = /A good contract: \$([\d.]+)M, and the market would pay \$([\d.]+)M/.exec(T); if (mk) ok(Math.abs(+mk[1] - p.sal26) < 0.051 && +mk[2] > +mk[1], `${w}: a good contract`, mk[0]);
+    }
+  }
+}
+ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
+// what a team paid: on made-up trades. A haul (this season, 1.5 times him and a first-round pick's worth) counts until it is last season's
+{ const me = list[0]; DP.state.team = me; const T0 = DP.league.trades, by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L);
+  const p = E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27 && E.dvWith(q, L) > 1).sort(by)[3] || E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27).sort(by)[0], from = E.teams.find((t) => t !== me), big = E.rosters[from].filter((q) => q.r).sort(by).slice(0, 2), day = (k) => new Date(Date.parse(U.today()) - k * 864e5).toISOString().slice(0, 10);
+  const made = (d, sent) => { DP.league.trades = [{ date: d, teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id, n: p.n }].concat(sent.map((q) => ({ from: me, to: from, kind: 'player', id: q.id, n: q.n }))) }].concat(T0); const r = { core: DP.core(p), say: DP.holdSay(p), paid: DP.paid(p) }; DP.league.trades = T0; return r; };
+  const none = { core: DP.core(p), say: DP.holdSay(p) }, haul = made(day(30), big), little = made(day(30), []), old = made((E.Y0 - 1) + '-11-01', big), v = E.sum(big.map((q) => E.dvWith(q, L)));
+  ok(!none.core && none.say === '', `${p.n}, 27 or older, came long ago: like anybody else`, none);
+  ok(haul.core && Math.abs(haul.paid.v - v) < 1e-9 && haul.say === `you sent ${big[0].n} and ${big[1].n} for him on ${new Date(day(30) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`, 'a haul: probably not a thing, and what it was', haul);
+  ok(!little.core && !old.core, 'nothing sent for him, or last season: nothing to say', [little, old]); DP.core(p);
+  const x = E.dvWith(p, L); DP.league.trades = [{ date: day(30), teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id }].concat(big.map((q) => ({ from: me, to: from, kind: 'player', id: q.id }))) }].concat(T0); DP.core(p);
+  ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
+}
+// the site's own words for the deals: both sides, two reasons at most
+console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against)`);
+process.exit(fails ? 1 : 0);

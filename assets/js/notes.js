@@ -74,14 +74,16 @@
       return ' <span class="nmk" data-nmk="' + esc(p.id) + '" title="' + esc(say) + '">' + (g ? ui.icon(TAGS[g].ic, 'n-' + g) : '') + (t ? ui.icon('note', 'n-t') : '') + '<span class="sr-only">(' + esc(g ? TAGS[g].l.toLowerCase() + (t ? ', with a note' : '') : 'with a note') + ')</span></span>';
     },
     box: function (p) {
-      var g = N.tag(p), t = N.text(p), own = mine(p);
+      var g = N.tag(p), t = N.text(p), own = mine(p), why = own && !g && DP.core && DP.holdSay && DP.core(p) ? DP.holdSay(p) : '';
       return '<div class="nbox" data-nbox="' + esc(p.id) + '"><div class="nb-r" role="group" aria-label="Your tag for ' + esc(p.n) + '">' + Object.keys(TAGS).filter(function (k) { return TAGS[k].own === own; }).map(function (k) {
         return '<button type="button" class="chip' + (g === k ? ' on' : '') + '" data-ntag="' + k + '" aria-pressed="' + (g === k) + '" title="' + esc(TAGS[k].l + ': ' + TAGS[k].say) + '">' + ui.icon(TAGS[k].ic) + ' ' + TAGS[k].l + '</button>';
-      }).join('') + (t ? '' : '<button type="button" class="chip" data-nadd="1">' + ui.icon('note') + ' Note</button>') + '</div>' +
+      }).join('') + (t ? '' : '<button type="button" class="chip" data-nadd="1">' + ui.icon('note') + ' Note</button>') + '</div>' + (why ? '<p class="small faint nb-a u-m0">Trade ideas name him last: ' + why + '. Would trade puts him with the others, Untouchable takes him out.</p>' : '') +
         '<div class="nb-t"' + (t ? '' : ' hidden') + '><textarea rows="2" maxlength="' + MAX + '" aria-label="Your private note on ' + esc(p.n) + '" placeholder="A private note">' + esc(t) + '</textarea><p class="small faint u-m0">Only on this device. Nobody else sees it.</p></div></div>';
     },
     // "Left out: your 2 untouchables": what the trade tools say when tags changed their answer
-    leftOut: function (n, what) { return n ? '<span class="small muted">' + ui.icon('lock') + ' ' + n + ' ' + what + (n === 1 ? '' : 's') + ' left out, by your own tags. <a href="#/radar?tab=watch&at=my-notes">See them</a></span>' : ''; },
+    leftOut: function (n, what) {
+      return n ? '<span class="small muted">' + ui.icon('lock') + ' ' + n + ' ' + what + (n === 1 ? '' : 's') + ' left out, by your own tags. <a href="#/radar?tab=watch&at=my-notes">See them</a></span>' : '';
+    },
     // the filter for tables of players, once there is something to filter on
     filter: function () {
       if (!N.any()) return [];
@@ -147,7 +149,7 @@
       U.undo('Your tag and note on ' + nm + ' are gone', function () { var A = all(); if (was) A[id] = was; U.store.set('notes', A); marks(id); tell(id); }); return;
     }
     var on = b.getAttribute('aria-pressed') !== 'true', k = b.dataset.ntag; N.set(id, on ? k : '');
-    U.qsa('[data-nbox]').forEach(function (x) { if (x.dataset.nbox === id) U.qsa('[data-ntag]', x).forEach(function (y) { var z = on && y.dataset.ntag === k; y.classList.toggle('on', z); y.setAttribute('aria-pressed', String(z)); }); });
+    U.qsa('[data-nbox]').forEach(function (x) { if (x.dataset.nbox !== id) return; var a = U.qs('.nb-a', x); if (a) a.hidden = on; U.qsa('[data-ntag]', x).forEach(function (y) { var z = on && y.dataset.ntag === k; y.classList.toggle('on', z); y.setAttribute('aria-pressed', String(z)); }); });
     U.toast(on ? TAGS[k].l + ': ' + TAGS[k].say : 'Tag taken off');
   });
   // the note saves itself: a moment after the last key, and on leaving the field or the page

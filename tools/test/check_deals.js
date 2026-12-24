@@ -10,13 +10,17 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
 const L = E.LENS_MODEL, LL = E.fitLeagueLens(), gap = (a, b) => Math.abs(a - b) / Math.max(a, b, 1e-9);
 const teams = process.argv.slice(2).length ? process.argv.slice(2) : E.teams;
 // what no list may offer, worked out here again: somebody who came to his team by trade in the last 21 days, anybody back to the team that sent him this season,
-// and a player his team is built around (under 23, worth 5 or more, his team no contender) for less than 10% more by trade value, no less by the league's prices and a win
+// and a player who is probably not for sale (under 25, worth 3 or more, 10 on a contender, his team's past this season; or got since July for 1.5 times his value and
+// a first-round pick's worth) for less than 10% more by trade value, or than what he cost, no less by the league's prices and a win. In your own list such deals come last
 const DAY = 864e5, cameTo = (id, t) => DP.league.trades.flatMap((x) => x.moves.filter((m) => m.to === t && (m.kind === 'pick' ? [m.year, m.round, m.orig].join('-') : m.id) === id).map((m) => ({ d: x.date, from: m.from }))).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
 const who = (a) => (a.kind === 'pick' ? [a.pk.year, a.pk.round, a.pk.orig].join('-') : a.p.id), days = (d) => Math.round((Date.parse(U.today()) - Date.parse(d)) / DAY);
 const fresh = (a, from) => { const x = a.kind === 'player' && cameTo(who(a), from); return !!x && days(x.d) < 21; }, back = (a, from, to) => { const x = cameTo(who(a), from); return !!x && x.from === to && (x.d >= E.Y0 + '-07-01' || fresh(a, from)); };
-const star = (a) => a.kind === 'player' && a.p.age && U.ageNow(a.p) < 23 && E.dvWith(a.p, E.tradeL(L)) >= 5 && E.contention()[a.p.gm].at(E.nextOnly() ? 1 : 0).tier !== 'contender';
-const val = (l, x) => E.sum(l.map((a) => E.assetValue(a.asset, x))), dear = (g, r, gain) => !g.some(star) || (val(r, L) >= 1.1 * val(g, L) - 1e-9 && val(r, LL) >= val(g, LL) - 1e-9 && gain >= 1);
-const may = (d, me) => !d.g.some((a) => fresh(a, me) || back(a, me, d.t)) && !d.r.some((a) => fresh(a, d.t) || back(a, d.t, me)) && dear(d.g, d.r, d.mine.total) && dear(d.r, d.g, d.theirs.total), rank = (d) => d.s - (d.g.some(star) ? 0.5 : 0);
+const cost = (p) => { const x = cameTo(p.id, p.gm); if (!x || x.d < E.Y0 + '-07-01') return 0; const T = DP.league.trades.find((t) => t.date === x.d && t.moves.some((m) => m.id === p.id && m.to === p.gm)), LT = E.tradeL(L); const w = (m) => m.kind === 'cap' ? 0 : Math.max(0, m.kind === 'pick' ? (E.pickByKey(E.pickKey(m)) ? E.pickValue(E.pickByKey(E.pickKey(m)), LT) : 0) : E.byId[m.id] ? E.dvWith(E.byId[m.id], LT) : 0);
+  const v = E.sum(T.moves.filter((m) => m.from === p.gm).map(w)) - E.sum(T.moves.filter((m) => m.to === p.gm && m.id !== p.id).map(w)); return v >= 3 && v >= 1.5 * E.dvWith(p, LT) ? v : 0; };
+const kid = (p) => U.ageNow(p) < 25 && !DP.pendingUFA(p) && E.dvWith(p, E.tradeL(L)) >= (E.contention()[p.gm].at(E.nextOnly() ? 1 : 0).tier === 'contender' ? 10 : 3);
+const star = (a) => a.kind === 'player' && !!a.p.age && (kid(a.p) || cost(a.p) > 0);
+const val = (l, x) => E.sum(l.map((a) => E.assetValue(a.asset, x))), more = (g) => E.sum(g.filter((a) => star(a) && cost(a.p)).map((a) => Math.max(0, cost(a.p) - Math.max(0, E.dvWith(a.p, E.tradeL(L)))))), dear = (g, r, gain) => !g.some(star) || (val(r, L) >= Math.max(1.1 * val(g, L), val(g, L) + more(g)) - 1e-9 && val(r, LL) >= val(g, LL) - 1e-9 && gain >= 1);
+const may = (d, me) => !d.g.some((a) => fresh(a, me) || back(a, me, d.t)) && !d.r.some((a) => fresh(a, d.t) || back(a, d.t, me)) && dear(d.g, d.r, d.mine.total) && dear(d.r, d.g, d.theirs.total), rank = (d) => d.s - (d.g.some(star) ? 100 : 0);
 // a team in the race for the playoffs (a contender, or in the mix at 60% or more) loses at most 1.5 category wins this season, unless it asked to build for later
 const inIt = (t) => { const c = E.contention()[t]; return c.tier === 'contender' || (c.tier === 'bubble' && c.po >= 0.6); }, stays = (d, me, aim) => E.nextOnly() || !!DP.early(0) || ((aim === 'later' || d.mine.g0 >= -1.5 || !inIt(me)) && (d.theirs.g0 >= -1.5 || !inIt(d.t)));
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
@@ -38,7 +42,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(gap(E.sum(d.g.map((a) => E.assetValue(a.asset, LL))), E.sum(d.r.map((a) => E.assetValue(a.asset, LL)))) <= 0.2501, `${me} ${txt(d)}: fair on the league's lens`);
       { const weeks = (p) => !p.inj || !(/OUT|IR|Injured/i.test(p.inj[0]) || p.inj[4] || /Week-to-week|Months|Season/.test(p.inj[2])) ? 0 : ({ Season: 99, Months: 8, 'Week-to-week': 2 })[p.inj[2]] || 1, long = (l) => l.length && l.every((a) => a.kind === 'player' && weeks(a.p) > 1), well = (l) => l.some((a) => a.kind === 'player' && weeks(a.p) <= 1);
         ok(E.lockWeek() === null || !((long(d.r) && well(d.g)) || (long(d.g) && well(d.r))), `${me} ${txt(d)}: no healthy player for only injured ones`); }
-      ok(may(d, me), `${me} ${txt(d)}: nobody who just came by trade, nobody back where he came from, and no player his team is built around for less than an offer it can't refuse`);
+      ok(may(d, me), `${me} ${txt(d)}: nobody who just came by trade, nobody back where he came from, and nobody who is probably not for sale for less than an offer his team can't refuse`);
       ok(stays(d, me, ''), `${me} ${txt(d)}: no team in the race loses much this season (${d.mine.g0.toFixed(1)} / ${d.theirs.g0.toFixed(1)} category wins)`);
       const u = E.tradeUse(d.moves, L);
       ok(Math.abs(u[me].total - d.mine.total) < 1e-9 && u[me].total > 0.2 && u[d.t].total > 0.1, `${me} ${txt(d)}: helps both, by the Trade Machine's own numbers`);
@@ -79,7 +83,8 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
   { // the two rules by themselves, on made-up trades: a team's best piece in a deal came by trade today, in a trade the live feed saw, three weeks ago, last season
     const list = async (t) => DP.dealPick(await new Promise((r) => DP.dealSearch(t, { then: r })), { n: 60 }), gives = (D, p) => D.filter((d) => d.g.some((a) => a.p === p)), T0 = DP.league.trades, day = (n) => new Date(Date.parse(U.today()) - n * DAY).toISOString().slice(0, 10); let n1 = 0;
     for (const me of teams.slice(0, 5)) {
-      const D = await list(me), p = (D.flatMap((d) => d.g).find((a) => a.kind === 'player' && !cameTo(a.p.id, me)) || {}).p; if (!p) continue; const from = gives(D, p)[0].t; n1++;
+      const D = await list(me), p = (D.flatMap((d) => d.g).find((a) => a.kind === 'player' && !cameTo(a.p.id, me) && new Set(gives(D, a.p).map((d) => d.t)).size > 1) || {}).p;   // (with two teams or more: one of them becomes the team that sent him)
+      if (!p) continue; const from = gives(D, p)[0].t; n1++;
       const on = async (d, live) => { DP.league.trades = [Object.assign({ date: d, teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id, label: p.n }] }, live ? { live: 1 } : {})].concat(T0); return gives(await list(me), p); };
       const now = await on(day(0)), was = [DP.justGot(p), DP.cameText(p)], live = await on(day(1), 1), w20 = await on(day(20)), w21 = await on(day(21)), said = DP.cameText(p), old = await on((E.Y0 - 1) + '-11-01'), none = DP.cameText(p); DP.league.trades = T0;
       ok(!now.length && !live.length && !w20.length && was[0].from === from && was[0].d === day(0), `${me}: ${p.n}, got by trade today, yesterday or 20 days ago, is not offered`);
@@ -90,7 +95,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       const line = DP.leftNew([p], 2).replace(/<[^>]+>/g, ''); ok(/^Left out: /.test(line) && line.includes(p.n) && / and 2 players other teams got by trade in the last three weeks\.$/.test(line), `${me}: the line (${line})`);
     }
     ok(n1 || teams.length < 5, 'somebody to try the rules on'); ok(DP.leftNew([], 0) === '', 'nobody left out: no line');
-    ok(E.P.filter((p) => p.gm).every((p) => DP.core(p) === !!star({ kind: 'player', p })), 'the players a team is built around'); ok(DP.noRefuse([10, 11], [10, 10], 1) && !DP.noRefuse([10, 10.9], [10, 10], 3) && !DP.noRefuse([10, 11.5], [10, 9.9], 3) && !DP.noRefuse([10, 11.5], null, 0.9) && DP.noRefuse([10, 11.5], null, 1), 'an offer you can\'t refuse: a tenth more by trade value, no less by the league\'s prices, a category win better off');
+    ok(E.P.filter((p) => p.gm).every((p) => DP.core(p) === !!star({ kind: 'player', p })), 'who is probably not for sale'); ok(E.P.filter((p) => p.gm && DP.core(p)).every((p) => { const t = DP.holdSay(p); return t && !/undefined|NaN/.test(t) && kid(p) === /under team control/.test(t) && !!cost(p) === / for him on /.test(t); }), 'and each with the reason'); ok(DP.noRefuse([10, 11], [10, 10], 1) && !DP.noRefuse([10, 10.9], [10, 10], 3) && !DP.noRefuse([10, 11.5], [10, 9.9], 3) && !DP.noRefuse([10, 11.5], null, 0.9) && DP.noRefuse([10, 11.5], null, 1), 'an offer you can\'t refuse: a tenth more by trade value, no less by the league\'s prices, a category win better off');
   }
   ok(deals > 0 || teams.length < 3, 'deals exist somewhere in the league'); ok(nCat > 0 || teams.length < 3, 'and some of them help in a category');
   // a team whose injured players will put it over the cap, deal or no deal: the ones that don't make that worse stay

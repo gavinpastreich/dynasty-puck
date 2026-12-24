@@ -23,8 +23,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(cap[0] >= 0 && Math.abs(cap[1] + 2) < 0.001 && D.length > 0, '$2M over the cap once injured players are back: "Anything" still finds deals', [cap, D.length]);
   ok(D.every((x) => {
     const m = /You'd be \$(\d+\.\d\d)M over the cap once your injured players are back, (the same as without this deal|and \$2\.00M without this deal)\./.exec(x), s = /Your cap space after (-?)\$([\d.]+)M/.exec(x);
-    return s && (s[1] ? m && m[1] === s[2] && +m[1] <= 2 && /same/.test(m[2]) === (m[1] === '2.00') : !m);
-  }), 'each one says it is over, and that it is without the deal too', D[0]);
+    return s && (s[1] ? s[2] === '2.00' && !m || m && m[1] === s[2] && +m[1] < 2 && /^and/.test(m[2]) : !m || false);
+  }), 'each card has the space after it; only one that makes it better says so', D[0]);
+  { const T = await page.$$eval('#ds-out .cap-mine', (l) => l.map((x) => x.textContent)); ok(T.length === 1 && /^You are \$2\.00M over the cap once your injured players are back, with or without a deal\./.test(T[0]), 'that the team is over without a deal too stands once, over the deals', T); }
   for (const w of ['F', 'D', 'G', 'young', 'pick']) {
     await page.selectOption('#ds-want', w); await K.settle(page, 8000);
     const c = (await page.$$('#ds-out .deal')).length; if (c) ok(D.length > 0, 'a narrower choice (' + w + ') finds ' + c + ', and so does "Anything"');
@@ -59,7 +60,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   }
   await go('finder?mode=give'); await page.waitForSelector('#f-t table');
   const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
-  ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.some((b) => /^you still \$[\d.]+M over with IR back$/.test(b[0]) && /Without the deal it is /.test(b[1])),
+  ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.every((b) => !/^you still/.test(b[0]) || /Without the deal it is \$/.test(b[1])) && !B.some((b) => /^you still/.test(b[0]) && /Without the deal it is the same/.test(b[1])) && (await page.$$('#f-out .cap-mine')).length === 1,
     'Trade away: over today and over once players are back are told apart, and what the team has anyway is called that', B.slice(0, 4));
 
   // every return on the list (a player, a player with a pick to even it out, one or two picks): both numbers are the Trade Machine's for the deal
@@ -247,7 +248,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       const L = await page.evaluate((me) => {
         const E = DP.E, C = E.contention(), h = [...document.querySelectorAll('#t-strat h3')].filter((x) => x.textContent === 'Sell candidates')[0], box = document.querySelector('#t-strat'); if (!h) return null;
         const out = { n: 0, bad: [] }, ahead = E.teams.filter((u) => u !== me && C[u].tier !== 'out' && C[u].k[0] > C[me].k[0]);
-        box.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => !DP.sentBack(p, u) && E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
+        box.querySelectorAll('ul:not(.st-no) > li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => !DP.sentBack(p, u) && E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
           const g = (fit.length ? fit : ahead).map((u) => [E.useValue(u, [p], []).total, u]).sort((a, b) => b[0] - a[0]); if (!g.some((x) => x[0] > g[0][0] - 0.05 && l.textContent.includes('best for ' + DP.U.teamName(x[1])))) out.bad.push([p.n, g[0][1]]); });
         return out;
       }, t);
@@ -277,9 +278,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     await go('finder?mode=give&p=' + encodeURIComponent(id)); await page.waitForSelector('#f-t table'); const G = await main('#f-out'), rows = await page.evaluate((u) => [...document.querySelectorAll('#f-t tbody tr')].filter((r) => r.textContent.includes(DP.U.teamName(u))).length, X.from); await undo();
     ok(G.includes(X.n + ' came by trade on ' + day + ', from ') && G.includes('no deal here sends him back there') && !rows && /You get/i.test(G), 'a search that names him works, says when he came, and has nothing for the team he came from', [rows, G.slice(0, 500)]);
     // whom the team is built around: the Team Hub and the Trade Finder go by one rule and give the same words for the offer
-    const k = await page.evaluate(() => DP.E.P.filter((p) => p.gm && DP.core(p)).map((p) => [p.id, p.gm, p.n])[0]); if (k) {
-      await page.evaluate((x) => DP.setTeam(x), k[1]); await go('finder?mode=give&p=' + encodeURIComponent(k[0])); await page.waitForSelector('#f-t table'); const say = await page.evaluate(() => DP.noRefuseText());
-      ok((await main('#f-out')).includes(k[2] + ' is a player a team is built around') && (await main('#f-out')).includes(say), 'a search for a player to build around says so', k); await page.evaluate((x) => DP.setTeam(x), me);
+    const k = await page.evaluate(() => DP.E.P.filter((p) => p.gm && !DP.cameText(p) && DP.core(p) && /under team control/.test(DP.holdSay(p))).map((p) => [p.id, p.gm, p.n, DP.holdSay(p).split(';')[0]])[0]); if (k) {
+      await page.evaluate((x) => DP.setTeam(x), k[1]); await go('finder?mode=give&p=' + encodeURIComponent(k[0])); await page.waitForSelector('#f-t table');
+      ok((await main('#f-out')).includes('Probably not a thing: ' + k[2] + ' is ' + k[3]), 'a search for a player who is probably not for sale says so, with the reason', k); await page.evaluate((x) => DP.setTeam(x), me);
     }
   }
   // ---- 9c. a team on the edge: its lean in a sentence, the list that goes with it open and the others behind a line that fills when it is opened;

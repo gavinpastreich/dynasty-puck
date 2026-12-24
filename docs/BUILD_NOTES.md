@@ -5610,3 +5610,16 @@ are built, and each person picks one: at the bottom of any card ("Another look f
   league values things". ("Impact by team" stays open: the owner isn't sure yet.)
 - **Trade away and Acquire** leave out the deals that are worse for both teams as the page rounds them (`worse()`), with "Show the rest" under
   the list. When every deal is like that they're all shown, with the warning that was there before.
+
+### Trade ideas with reasons (staging, 2026-12-24)
+- The owner: "it shows Cutter Gauthier for me as a trade candidate, he's young and has team control i am not selling him … I have a few potential suitors for Timo Meier and it only
+  recommends trading him to one team"; then "you don't have to block players, but sometimes the context has to be taken into account as potentially not a thing. I traded for Buium but I sent a haul to do so".
+- **Probably not a thing** (`DP.core(p)`, `DP.holdSay(p)` in pages-dealkit.js): under `DP.HOLD_AGE` (25) with trade value of `DP.HOLD` (3) or more (`DP.HOLD_C`, 10, on a contender) and his team's
+  past this season; or got since July for a haul (`DP.paid`: what his team sent at today's trade values, less the others that came with him, at least 1.5 times him and `DP.HOLD`). Nobody is blocked:
+  such deals come after all others and only when the offer is one his team can't refuse (`DP.noRefuse`; for a haul, at least the haul). "Would trade" on a player of yours puts him with the others,
+  "Untouchable" takes him out. The Strategy tab has them in a list of their own with the reason; the Trade Finder's "My player" list has them at the end and never opens with one.
+- **Who could want him** (pages-suitors.js): `DP.fitSay(team, gets, gives, use)` = the reasons for and against, every one from numbers the site has (category ranks 8th or worse, depth chart by projected
+  WAR, race, age, contract against the market, cap); `DP.suitors()` = every other team in order; the card stands on top of "Trade away". "Search every team" shows the same reasons on each deal, two for and
+  one against a side. `tools/test/check_suitors.js` works every sentence out again.
+- "Balance it" and the counteroffers leave out pieces that put a team over the cap (`capRoom`), and say how many.
+- Over the cap once your own injured are back, deal or no deal: said once over the list (`DP.capMine`), no longer on every deal.

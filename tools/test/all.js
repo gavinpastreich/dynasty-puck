@@ -33,6 +33,7 @@ const G = {
     'check_draft',
     'check_radar',
     'check_deals',
+    'check_suitors',
     'check_scoreboard',
     'check_gate',
     'check_why',

@@ -12,6 +12,7 @@
   // (My Page widgets, the feed, to-do lines), or the emoji itself when there is none. Every icon is on the Style guide page.
   var C0 = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z';   // the circle several icons sit in
   var G = ui.ICONS = {
+    tick: 'M5 12.5l4.5 4.5L19 7.5',
     home: 'M3 11.5 12 4l9 7.5M5.5 9.7V20h13V9.7M10 20v-5.5h4V20',
     layout: 'M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z',
     feed: 'M4.5 6h.01M8.5 6H20M4.5 12h.01M8.5 12H20M4.5 18h.01M8.5 18h7',
