@@ -106,12 +106,12 @@
     var b = v.bots || [];
     return '<div class="card"><h2>This test</h2><p class="small">' + (v.settings.bots ? (b.length ? 'The computer plays <b>' + esc(listNames(b)) + '</b> until someone signs in.' : 'Every team is signed in: the computer plays none.') : 'Only people play: a team nobody signs in to does nothing.') + '</p>' +
       '<div class="controls"><button type="button" class="btn sm" data-test="bots">' + (v.settings.bots ? 'Stop the computer\'s teams' : 'Let the computer play the empty teams') + '</button><button type="button" class="btn sm" data-test="reset">↺ Start the test over</button></div>' +
-      '<p class="small muted">Starting over puts every player and every budget back and keeps the settings, the passwords and everyone\'s sign-in.</p></div>';
+      '<p class="small muted">Starting over puts every player and every budget back' + (v.calls ? ', takes back the contract calls' : '') + ' and keeps the settings, the passwords and everyone\'s sign-in. The real auction isn\'t this one started over: it\'s set up new, with new passwords.</p></div>';
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-test]'); if (!b || !AU.v) return;
     if (b.dataset.test === 'bots') h.act({ type: 'cm.settings', patch: { bots: !AU.v.settings.bots } }, AU.v.settings.bots ? 'The computer\'s teams have stopped' : 'The computer plays the empty teams', b);
-    else if (b.dataset.test === 'reset') DP.ui.ask('Start the test over? Every bid and sale so far is put aside (a backup is kept).', 'Start over', { careful: true }).then(function (y) {
+    else if (b.dataset.test === 'reset') DP.ui.ask('Start the test over? Every ' + (AU.v.calls ? 'contract call, ' : '') + 'bid and sale so far is put aside (a backup is kept).', 'Start over', { careful: true }).then(function (y) {
       if (!y) return;
       b.disabled = true;
       AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.err || 'That didn\'t work', 6000); if (j.ok) AU.start(); });

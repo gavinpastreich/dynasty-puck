@@ -83,6 +83,7 @@ function net(port) {
 (async () => {
   const TEAMS = Array.from({ length: 14 }, (_, i) => 'T' + (i + 1)); let nport = PORT;
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(srv.out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(srv.out) || [])[1];
   const su = await call('POST', '/api/setup', null, { key, commishPassword: 'commish-pass-1', setup: { id: 'net', settings: { name: 'Network test', openSecs: 7200, extSecs: 600, nomPerTeam: 20, reserve: false, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
     teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#225', budget: 90000, spots: 60 })), pool: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + (i + 1), n: 'Player ' + (i + 1), pos: 'C', nhl: 'TOR', age: 25, v: 300 })) } });

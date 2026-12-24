@@ -106,6 +106,18 @@ function fromFiles() {
     if (SHOTS && r) { const b = await page.evaluate(async (s) => { const u = new Uint8Array(await (await fetch(s)).arrayBuffer()); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(o); }, r.src).catch(() => null); if (b) fs.writeFileSync(path.join(SHOTS, 'review-pic-' + id + '.png'), Buffer.from(b, 'base64')); }
     await page.evaluate(() => DP.ui.closeModal(true)); await page.waitForTimeout(120);
   }
+  // "Good and bad: Blue and red" in the Settings holds for the season's line in the picture too: its dots and the words under it
+  const hues = await page.evaluate(() => {
+    const X = window.CanvasRenderingContext2D.prototype, f0 = X.fill, t0 = X.fillText, root = document.documentElement, was = root.dataset.gb, out = [];
+    ['', 'b'].forEach((gb) => {
+      root.dataset.gb = gb; const dots = new Set(), words = [];
+      X.fill = function () { dots.add(this.fillStyle); return f0.apply(this, arguments); }; X.fillText = function (s) { words.push(String(s)); return t0.apply(this, arguments); };
+      try { DP.drawCard({ title: 'T', rows: [{ kind: 'path', title: 'P', of: 14, line: 8, list: [{ n: 1, p: 3, r: 'W' }, { n: 2, p: 5, r: 'L' }] }] }); } finally { X.fill = f0; X.fillText = t0; }
+      out.push([dots.has('#3fb950'), dots.has('#35bdf2'), words.filter((w) => / won, red lost/.test(w)).join('|').split(' ')[0]]);
+    });
+    if (was === undefined) delete root.dataset.gb; else root.dataset.gb = was; return out;
+  });
+  ok(JSON.stringify(hues) === '[[true,false,"green"],[false,true,"blue"]]', 'the picture has the colors picked for good and bad', hues);
   // picture, chat text and page say the same: every line of the picture is on the page
   const same = await page.evaluate(() => {
     const y = DP.review.base(); DP.review.more(y, y.W.map((w) => DP.weekDetail[w.n])); const flat = (s) => s.replace(/\s+/g, ' ').toLowerCase(), miss = [], chat = [];

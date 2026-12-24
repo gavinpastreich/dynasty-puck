@@ -32,7 +32,6 @@
   DP.muFmt = catFmt;
 
   // ------------------------------------------------------------ shared: Monte Carlo cache (async)
-  DP.simCache = null;
   // the playoff round being played: {wi, key, pairs [[higher seed, lower seed]]}, null when there is none (or no score yet)
   DP.liveRound = function () {
     var E = DP.E, sc = DP.league.score, wi = sc && sc.teams && !sc.test ? sc.week - 1 : -1;
@@ -55,14 +54,20 @@
   }
   // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
   DP.roundOpt = function () { var R = DP.liveRound(); return R && RD && RD.key === R.key ? RD.round : null; };
-  DP.getSim = function (cb, n) {
-    var E = DP.E, R = DP.liveRound(); if (R) return roundSim(R, cb);
-    if (DP.simCache && DP.simCache.v === E.version && DP.simCache.n >= (n || 1500)) return cb(DP.simCache.res);
-    if ((n || 1500) <= 1500 && E._bsim && E._bsim.v === E.version) return cb(E.baseSim());
+  // the season simulation (E.baseSim). When it isn't there yet (a move came in since the nightly run, an offline copy of an older day)
+  // it runs a slice at a time: in one piece a phone stood still for a second. Whoever asks meanwhile waits for the same run, and when
+  // the data changes under it, it starts again
+  var simWait = null;
+  DP.getSim = function (cb) {
+    var E = DP.E, R = DP.liveRound(), v = E.version, w = simWait; if (R) return roundSim(R, cb);
+    var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
+    var ask = { cb: cb, over: U.hold() };
+    if (w && w.v === v) { w.asks.push(ask); return; }
+    w = simWait = { v: v, asks: [ask] };
+    var end = function () { if (simWait === w) simWait = null; w.asks.forEach(function (a) { setTimeout(function () { a.over(); DP.getSim(a.cb); }, 0); }); };
     setTimeout(function () {
-      var res = (n || 1500) <= 1500 ? E.baseSim() : E.simSeason({ n: n });
-      DP.simCache = { v: E.version, n: n || 1500, res: res };
-      cb(res);
+      E.simSeason({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
+        then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); } });
     }, 20);
   };
 
@@ -227,7 +232,7 @@
     var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + (N === 1 ? ' game' : ' games') + (p.inj && m !== undefined && m !== null && m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '') + '</span>'; };
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
-      if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' matches the optimal lineup (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
+      if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
       return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, the best lineup <b>' + U.fmt(chk.eOpt, 2) + '</b>.' +
         (chk.start.length ? ' Start ' + chk.start.slice(0, 3).map(nm).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + (chk.sit.length ? ' over ' + chk.sit.slice(0, 3).map(function (x) { return ui.plink(x.p) + why(x.p); }).join(', ') + (chk.sit.length > 3 ? ' +' + (chk.sit.length - 3) + ' more' : '') : '') + '.' : '') +
         (chk.irCap && chk.irCap.space < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-chk.irCap.space) + ' over the cap.</span>' : '') +
@@ -237,7 +242,7 @@
     var h = '<p class="small">' + head + '</p><div class="stats" style="margin:6px 0 10px">' +
       DP.statTile('As set in Fantrax', U.fmt(chk.eSet, 2), 'expected cats of 15') + DP.statTile('Optimal', U.fmt(chk.eOpt, 2), 'best ' + U.rule('lineup')) +
       DP.statTile('Left on the table', U.fmt(DP.lineupGain(chk), 2), 'expected category wins') + '</div>';
-    if (fine) h += '<div class="callout good">✓ Your Fantrax lineup is optimal for this week' + (chk.start.length ? ': the swaps below would be a wash (under 0.05 expected cats)' : '') + '.</div>';
+    if (fine) h += '<div class="callout good">✓ ' + (chk.start.length ? 'The swaps below would be a wash (under 0.05 expected cats)' : 'No change to this lineup gets you more than a wash (0.05 expected cats)') + '.</div>';
     if (chk.start.length) h += '<div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + chk.start.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + '</span></li>'; }).join('') + '</ul></div>' +
       '<div><h3 class="small">Sit</h3><ul class="list-plain">' + chk.sit.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + (x.p.inj && E.injuredOut(x.p, wi) ? '' : why(x.p)) + '</span></li>'; }).join('') + '</ul></div></div>';   // nm has the injury badge
     if (chk.room) h += '<div class="u-mts callout warn small"><b>Roster room.</b> ' + DP.roomText(chk, true) + '</div>';
@@ -378,7 +383,7 @@
             // 0.0"); every change is named, three at most and then a count (the third went unnamed)
             else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(DP.lineupGain(chk), 2) + ' expected cats (' + U.fmt(chk.eSet, 2) + ' → ' + U.fmt(chk.eOpt, 2) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.start.length && chk.eOpt - chk.eSet >= 0.05) { var mn = DP.minorsNote(chk.start.map(function (x) { return x.p; })); if (mn) todo.push(['warn', '⬆', mn, '#/team/' + encodeURIComponent(me)]); if (chk.room) todo.push(['warn', '📋', DP.roomText(chk), '#/team/' + encodeURIComponent(me)]); }
-            else if (chk) todo.push(['good', '✓', wlab + ' lineup is optimal (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ')', '#/team/' + encodeURIComponent(me)]);
+            else if (chk) todo.push(['good', '✓', wlab + ' lineup needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ')', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.gFailSet > 0.12) todo.push(['bad', '🥅', wlab + ': ' + U.odds(chk.gFailSet) + ' chance of missing the ' + (E.RULES.goalieMinGP || 2) + '-goalie-GP minimum with your set lineup', '#/team/' + encodeURIComponent(me)]);
           }

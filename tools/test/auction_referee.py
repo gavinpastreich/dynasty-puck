@@ -169,7 +169,12 @@ class Referee:
 
     def pay(self, t, pid, bid):
         """the hometown team pays 10% less than its bid, never under the lowest salary after the discount"""
-        if self.set['htdPct'] and self.pool[pid].get('htd') == t:
+        if self.pool[pid].get('htd') == t:
+            return self.less(bid)
+        return bid
+
+    def less(self, bid):
+        if self.set['htdPct']:
             less = (bid * (100 - self.set['htdPct']) * 2 + 100) // 200          # to the nearest $0.01M
             return min(bid, max(less, self.set['minSalary']))
         return bid
@@ -429,10 +434,8 @@ class Referee:
 
     # ---- time passing
     def tick(self, now):
-        if self.status == 'setup':
-            if self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
-                self.start(now)
-            return
+        if self.status == 'setup' and self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
+            self.start(now)         # (and the queues act right away)
         if self.status != 'live' or self.paused:
             return
         if self.wait and not self.nights.asleep(now):
@@ -725,6 +728,8 @@ class Referee:
             raise No('under his own bid')
         if l and l.by != t and amt < self.next(l.bid):
             raise No('under the next bid')
+        if l and l.by == t and amt == l.bid and (t, pid) not in self.maxes:
+            return                  # (a max no higher than the bid it already made is just that bid: an undo of the bid takes it back)
         self.set_max(t, pid, amt, now)
 
     def do_nominate(self, a, by, now, cm=False):
@@ -854,9 +859,10 @@ class Referee:
             self.closes = None
             return
         to, new = a.get('to'), {'at': a.get('to'), 'end': 0 if a.get('end') == 0 else 1}
-        if not isinstance(to, int) or to <= now or to > now + 90 * 86400000:
-            raise No('not a time in the next 90 days')
-        if self.status == 'setup' and self.set['startAt'] and to <= self.set['startAt']:
+        opens = self.set['startAt'] if self.status == 'setup' else 0
+        if not isinstance(to, int) or to <= now or to > max(now, opens) + 90 * 86400000:
+            raise No('not a time in the next 90 days (or in the 90 after it opens)')
+        if opens and to <= opens:
             raise No('before the auction opens')
         if self.closes == new:
             raise No('nothing changed')
@@ -957,7 +963,7 @@ class Referee:
                 if self.tok[who] > 0:
                     self.tok[who] -= 1
                     l.tok = l.nom or who
-                else:
+                elif self.set['nomMode'] == 'tokens':
                     l.tok, l.spent = None, True         # (its team has spent it since: this sale gives none back, however often it closes)
         s['off'] = True
         self.pool[s['pid']].pop('out', None)
@@ -1169,6 +1175,7 @@ class Referee:
         """HQ's numbers as they are now; what the commissioner changed by hand stays on top of them, and so do the calls made"""
         if self.status != 'setup':
             raise No('the auction has started')
+        was_all = self.keep()
         def books(t):       # what the calls made add to HQ's own numbers
             com, sp = [0] * 12, 0
             for c in self.calls.values():
@@ -1213,6 +1220,9 @@ class Referee:
                 self.pool[i] = p
         for c in self.calls.values():
             self.in_pool(c)
+        if any(self.sale_of(i) and i not in old for i in self.calls) or any(not x['off'] and x['pid'] not in self.pool for x in self.sales):
+            self.back_to(was_all)
+            raise No('sold here, and HQ now has a contract call on him: the sale is given back first')
 
     # ---- what the room shows
     def keep(self):
@@ -1476,7 +1486,8 @@ def referee_file(path):
     paused = closing = closes = None
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in R.pool}      # (his hometown team was set by hand at some point, or HQ's
+    # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
         k, at_, l = e['k'], e['at'], lots.get(e.get('l'))
@@ -1514,7 +1525,7 @@ def referee_file(path):
             if l.moved == mv and k == 'auto' and e.get('g') is None and R.set['extMode'] == 'add':
                 l.sure = False          # (two moves in the same instant would add time twice, and a download doesn't say)
             if l.moved != mv or k != 'auto':       # (one move adds time once, however many maxes answer it)
-                if at_ > l.ends and l.sure is not False and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late)
+                if at_ > l.ends and l.sure and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late, and a resume can leave more than he had)
                     bad(e, 'a bid after his clock had run out (%s)' % say.when(l.ends))
                 R.extend(l, at_)
             l.bid, l.by, l.moved = e['a'], e['t'], mv
@@ -1526,6 +1537,9 @@ def referee_file(path):
             if e.get('auto') and (not closes or at_ < closes):
                 bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
             closing, closes = not e.get('off'), None
+        elif k == 'lastat' and e.get('soon'):       # (a reminder sets nothing: it says the time that was set)
+            if e['to'] != closes:
+                bad(e, 'a reminder of the last players at %s, and the time set was %s' % (say.when(e['to']), say.when(closes) if closes else 'none'))
         elif k == 'lastat':
             closes = None if e.get('off') else e['to']
         elif k == 'end':
@@ -1543,11 +1557,10 @@ def referee_file(path):
             sold[e['l']] = e
             n['sales'] += 1
             who, price = e['t'], e['a']
-            pay = [price] if not R.set['htdPct'] else sorted({price, R.pay(who, e['p'], price)}) if e['p'] in R.pool else [price]
+            pay = sorted({price, R.less(price)}) if e['p'] in byhand else [R.pay(who, e['p'], price)]
             if R.years(price) != e['term']:
                 bad(e, 'sold for %s: %d years by the rules, the room says %d' % (say.m(price), R.years(price), e['term']))
-            htd = (R.pool.get(e['p']) or {}).get('htd') == who and e['p'] not in byhand
-            if (e['pay'] not in pay and e['p'] not in byhand) or (htd and e['pay'] != pay[0]):
+            if e['pay'] not in pay:
                 bad(e, '%s pays %s for a bid of %s: by the rules %s' % (say.team.get(who), say.m(e['pay']), say.m(price), say.m(pay[0])))
             if l and not e.get('cm'):
                 if (l.bid, l.by) != (price, who):

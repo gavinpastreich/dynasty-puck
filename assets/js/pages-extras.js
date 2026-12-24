@@ -22,7 +22,7 @@
       var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo / top * 100); a.hi = r.hi / top * 100; a.up = a.hi - a.pts; };
       var rngLater = !!E.dvRange && assets.some(function (a) { return a.kind === 'player' && !(a.p._rng && a.p._rng.v === E.version); });
       assets.forEach(function (a) { if (rngLater && a.kind === 'player') a.up = -1; else rng(a); });
-      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to the league\'s real trades.' + (LS.league && LS.league.pick > 1.5 ? ' It counts draft picks ×' + U.fmt(LS.league.pick, 1) + ' (how this league has priced them in trades), so picks rank far higher here than on the pages that use the model lens.' : '') + (assets.length ? ' Point at (or tap) a value to see the dynasty value the player pages show.' : '') + (me ? ' <b>Worth to you</b> is the same scale for your roster and window: ' + U.hue('green') + ' fits you better than most, red is worth more to other teams.' : '') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
       h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div>' + (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
       el.innerHTML = h;
       // a new lens redraws the page; the table keeps its filters, search and sort (sixth HQ usability test: comparing your
@@ -204,12 +204,12 @@
   DP.weekPreview = function (el, w) {
     var E = DP.E, wi = w - 1, wk = E.weeks[wi];
     U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
-    setTimeout(function () {
+    var write = function (sim) {
       if (!U.qs('#pv-out', el)) return;
       var games = E.weekGames(w), cards = [], gRisk = false, text = ['Dynasty Puck: ' + U.wk(wk) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
       var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
       // what each matchup is worth (season sim: playoff odds if each side wins or loses it)
-      var ST = DP.stakes && wi < E.REG_WEEKS ? DP.stakes(E.baseSim(), w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;
+      var ST = DP.stakes && sim ? DP.stakes(sim, w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;
       if (ST) ST.games.forEach(function (x) { stOf[x.a.t + '|' + x.b.t] = x; stOf[x.b.t + '|' + x.a.t] = x; });
       // a matchup a turn (all seven 3,000-run week simulations in one go froze a phone for 0.4 s; each is seeded by
       // its week and place, so the same numbers)
@@ -273,6 +273,7 @@
         out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + (gRisk ? '<p class="small muted">Goalie-minimum risk here is with each team\'s best goalies. For the goalies each team has set' + (lw === wi ? '' : ' for the next lock') + ': <a href="#/commish">Commissioner Checks</a>.</p>' : '') + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
-    }, 30);
+    };
+    setTimeout(function () { if (wi < E.REG_WEEKS) DP.getSim(write); else write(null); }, 30);
   };
 })();

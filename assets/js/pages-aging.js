@@ -129,7 +129,7 @@
           hh += '<div class="grid g2"><div class="card"><h2>Save %</h2>' + C.lines(labs, [ser('sv', 'var(--s1)')], gopt('Save % by age (% of peak)', 95)) + '<p class="small muted">Close up: the scale runs from 95% of peak. 99% of peak is about nine fewer saves per 1,000 shots.</p></div>' +
             '<div class="card"><h2>Wins a game</h2>' + C.lines(labs, [ser('w', 'var(--s2)'), mser], opt('Wins per game by age')) + '</div></div>';
         } else
-        hh += '<div class="grid g2"><div class="card"><h2>Scoring</h2>' + C.lines(labs, [ser('g', 'var(--s1)'), ser('a', 'var(--s2)'), ser('sog', 'var(--s3)'), ser('stp', 'var(--s4)'), mser], opt('Scoring categories by age')) + '</div>' +
+        hh += '<div class="grid g2 lvl"><div class="card"><h2>Scoring</h2>' + C.lines(labs, [ser('g', 'var(--s1)'), ser('a', 'var(--s2)'), ser('sog', 'var(--s3)'), ser('stp', 'var(--s4)'), mser], opt('Scoring categories by age')) + '</div>' +
           '<div class="card"><h2>Banger stats and ice time</h2>' + C.lines(labs, [ser('hit', 'var(--s1)'), ser('blk', 'var(--s2)'), ser('pim', 'var(--s3)'), ser('tk', 'var(--s4)'), ser('toi', 'var(--s5)'), mser], opt('Banger categories and ice time by age')) + '</div></div>';
         // heatmap
         var keys = KEYS;

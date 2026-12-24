@@ -65,8 +65,9 @@ const SET = async () => {
     slow = false; await K.settle(P, 8000);
     if (early[0] || !early[1]) bad.push('players: the check itself: no file of the panel was on its way (' + early + ')'); else if (!early[2]) bad.push((phone ? 'phone' : 'laptop') + ' players: left while the panel was still loading, and not kept for the way back');
     // a choice remembered for the next time (the team you trade with, whose prospects) isn't one the page left behind shows: it is still put back as it was
-    await K.go(P, 'players'); await P.waitForTimeout(350); await P.evaluate(() => { window.__main = document.getElementById('main'); }); await K.go(P, 'trade'); await P.waitForTimeout(350);
-    if (!(await P.evaluate(async () => { const kept = DP.keptPages().indexOf(__main) >= 0; DP.U.store.set('tradeWith', DP.E.teams.find((t) => t !== DP.state.team)); DP.U.store.set('radarShow', 'fa'); history.back(); for (let i = 0; i < 60 && document.getElementById('main') !== __main; i++) await new Promise((f) => setTimeout(f, 50)); DP.U.store.del('radarShow'); return kept && document.getElementById('main') === __main; }))) bad.push((phone ? 'phone' : 'laptop') + ' players: drawn again on the way back from a trade');
+    // (350 ms: a page that was only passed through, open for less than 0.3 s, isn't kept)
+    await K.go(P, 'players'); await K.settle(P, 8000); await P.waitForTimeout(350); await P.evaluate(() => { window.__main = document.getElementById('main'); }); await K.go(P, 'trade'); await K.settle(P, 8000);
+    const went = await P.evaluate(async () => { const kept = DP.keptPages().indexOf(__main) >= 0; DP.U.store.set('tradeWith', DP.E.teams.find((t) => t !== DP.state.team)); DP.U.store.set('radarShow', 'fa'); history.back(); for (let i = 0; i < 200 && document.getElementById('main') !== __main; i++) await new Promise((f) => setTimeout(f, 50)); DP.U.store.del('radarShow'); return !kept ? 'not kept' : document.getElementById('main') === __main ? '' : 'drawn again on the way back from a trade'; }); if (went) bad.push((phone ? 'phone' : 'laptop') + ' players: ' + went);
     const pages = only || (arg === 'all' ? (await K.routes(P)).filter((r) => !/^player$/.test(r)) : MOST);
     for (const r of pages) {
       await K.go(P, r); const a = await P.evaluate(SET); await K.settle(P, 6000);

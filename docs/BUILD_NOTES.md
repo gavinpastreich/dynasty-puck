@@ -597,6 +597,12 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
   Since later that day one floor for every page (`E.upFloor`: the lineup check, the lineup to beat the opponent, the Pickup
   Planner), with room or without: 0.05, or 0.1 (`E.DROP_WORTH`, set by hand) for each player who has to be dropped.
+  Then per change, not for all of them as one (`E.earned`): each start or call-up has to bring that in with the others in
+  place, or it is left out, the one furthest from its floor first; players who only pay together stay together. A call-up is
+  measured against everybody in an Active or Bench slot, a bench player against the starters he replaces; for a place nobody
+  healthy holds he only has to be better than nobody. (Week 14 before: "start Crouse, Hanifin and Hyman", Crouse -0.01.) `E.toSet` picks the
+  lineup, tuned to this week's opponent, for the lineup check, the alerts and the Weekly Matchup alike; they each had their
+  own, and named different players for 2 of 28 team-weeks on Dec 23 and 4 of 28 at the deadline.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
@@ -3483,6 +3489,7 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - At a set time: move `cm.lastat {to: ms, end}`, changed by sending it again, taken back with `{off: 1}`; before the start too. State `S.lastAt = {at, end, told}`, in the view
   `lastAt: {at, end}`, absent when none is set. `A.tick` does it (sales up to that moment first, then the call, then turns and queues) and logs `{k: 'last', auto: 1}` with the set time as
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
+  The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 # 13. Tests and tools
@@ -3612,6 +3619,10 @@ What they found, fixed at the cause:
 - `node tools/test/mutate.js engine|auction` plants one small bug at a time in a copy of `engine.js` or `auction-core.js` (a `<` for a `<=`, a dropped
   term, the next season's index, a missing roster test), runs the quick node checks and lists the bugs every one of them let through. By hand, not in
   `all.js`: 1 to 30 seconds a bug. After a bigger change in either file: `--fn='^E\.theFunction$' --n=0` tries every bug it can think of there.
+- `mutate.js server|alerts` does the same to the auction server (`server.js`, `alerts.js`): each try starts real servers, so 10 seconds to 4 minutes a bug.
+  Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
+  in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
+  what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
@@ -3662,7 +3673,8 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   defensemen. It is now the top N plus the best max(10, N/4) defensemen and goalies, said in the table's hint.
 - **Opponent Scouting start/sit.** It compared the tuned lineup against the best lineup for the whole league, so it could
   tell an owner to start a player already in their set lineup. It now compares against the lineup as set in Fantrax (the
-  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league.
+  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league. (Since
+  2026-12-23 both are the same lineup, `E.toSet`.)
 - Also: graduated MNR players are counted with the projected ones in the ELC notes (Team Hub, Prospects); Needs never
   shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
   players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the
@@ -3709,7 +3721,7 @@ The projections keep 1 - GA/SA: over this season's 1,112 goalie games (game logs
 minus goals in 6 games, 6 saves on 28,598 shots, so league save % is .89118 by saves vs .89097 by 1 - GA/SA (0.0002).
 
 ## Older phones (2026-12-23, staging)
-The site is meant to be read and used, the auction room included, from iOS 15.0 and Chrome 95 on (an iPhone 6s, 7 or SE stays on iOS 15,
+The site is meant to be read and used, the auction room included, from iOS 15.0 and Chrome 95 on (an iPhone 6s, 7 or first SE stays on iOS 15,
 an 8 or X on 16). The scripts are no problem: they are written in the JavaScript of 2009, and whatever newer they ask of the browser they
 ask for first. The style sheet was. Which browser knows what comes from MDN's browser-compat-data (8.1.14, read December 23, 2026).
 - `assets/app.css` is written for today's browsers. `tools/bundle_site.py` runs it through `tools/old_css.py`, which adds what older ones need
@@ -3723,7 +3735,8 @@ ask for first. The style sheet was. Which browser knows what comes from MDN's br
   toggle's state, the room's bar at the bottom) has its plain form in the block "Phones without :has()" in `app.css`.
 - Notifications on an iPhone need iOS 16.4: the room's Alerts window says so instead of sending people to the home screen.
 - Before iOS 14.5 or Chrome 87 `index.html` shows one sentence (update, or use another device) and reads nothing more; "Open it anyway" tries.
-- Test: `tools/test/oldphone_check.js` (pictures: `--shots=<folder>`). `tools/test/old_phone.js` makes Chromium such a phone: names it shouldn't know are
+- Test: `tools/test/oldphone_check.js` (pictures: `--shots=<folder>`). `pages --all` goes through every page and lists two
+  differences that are fine: the week's score in the Season Grid is a lighter orange, the words next to the auction's checkboxes a lighter gray. `tools/test/old_phone.js` makes Chromium such a phone: names it shouldn't know are
   misspelled in the style sheet, newer objects are deleted. It is no real iPhone: WebKit's own faults don't show there.
 
 ## Fourth usability pass on the HQ (2026-12-18)
@@ -4551,3 +4564,17 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
 - **On a phone, a table's box is narrower than the window.** The first try at the injury table made the owner a badge and was checked against the window's
   width: it passed while "Return" was cut off, as one long status ("Game-time decision") on the first page widens the column. Now the status is the
   short word there (`ui.injWord`), and part 5 of `flows_check.js` puts the long one on the page and measures against the box.
+
+## The change to a new season (2026-12-23)
+- `check_setup()` (tools/build_data.py) runs first, on the settings and the files alone: folder, exports, contract sheet, schedule (every team once a week,
+  dates in the season), cap, deadline, pick years, playoff weeks, team names. Anything missing ends the build with one sentence naming all of it, before a file in
+  data/ is touched; `nightly_health.py` puts that sentence in the note and the email.
+- Trades, league drafts, old team names and used picks of earlier seasons are read from their own `raw/<season>/league/` folders (`league_files`, `earlier`
+  in tools/team_names.py), so nothing is copied forward. A summer's draft can be the Draft day tab's CSV.
+- data/weeks/dNN.js of a season that is over goes with the first build of the next one: the gate took the opening week's small file for a broken one and
+  held back every nightly from the first game on.
+- The nightly checks that need games played (`YOUNG` in nightly_health.py) wait until `EARLY` = 4 weeks are finished.
+- Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
+- The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
+  the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
+- Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).

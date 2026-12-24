@@ -15,6 +15,7 @@
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
      late.jsonl      moves that never arrived and were crossed out, so one can't come in late after a restart
+     moves.json      the ids of the moves that counted before the records last started again (a restore), for resends
      setup.json      a test auction's setup, for starting it over
      reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
@@ -135,6 +136,32 @@ const LATE = 'That move came too late: your page had already told you it didn\'t
 const TAKEN = 'The commissioner put the auction back to a moment before that move, so it doesn\'t count. Make it again if you still want it';
 const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
 let S = null, mend = '';   // mend: why the records have to start again from the auction as it is (settle)
+// The moves that counted, for a phone that sends one again after a restore AND a restart: records.jsonl starts empty at a
+// restore, so the ids in the old one were forgotten, and a bid the restore had taken back came back by itself (until
+// 2026-12-23). moves.json, written each time the records start again: {moves: {stretch: [[id, when], ...]}, from: {stretch:
+// [the stretch its backup was made in, when]}}. A stretch is an auction from one restore to the next; which of the moves
+// count follows from the one the auction is in now, so a second restore, to before the first one too, comes out right
+const F_MOVES = F('moves.json'), stretch = (x) => x.created + '.' + (x.rid || 0);
+let cameFrom = null;   // `from`; null: not read yet
+function readMoves(B) {   // B: the backup, when there is no auction to say which stretch the records belong to
+  if (cameFrom) return;
+  const M = readJson(F_MOVES, null) || {}; cameFrom = M.from || {};
+  Object.keys(M.moves || {}).forEach((l) => M.moves[l].forEach((x) => moved.set(x[0], { ok: true, at: x[1], l })));
+  const now = S ? stretch(S) : Object.keys(cameFrom).filter((l) => l.startsWith(B.created + '.')).pop() || stretch(B);
+  recLines().forEach((x) => { try { const r = JSON.parse(x); if (r.m) moved.set(r.m, { ok: true, at: r.at, l: now }); } catch (e) { /* settle sees to it */ } });
+  for (const k of moved.keys()) { if (moved.size <= MOVED) break; moved.delete(k); }
+}
+function saveMoves() {
+  const by = {}; moved.forEach((r, k) => { if (r.l) (by[r.l] = by[r.l] || []).push([k, r.at]); });
+  writeAtomic(F_MOVES, JSON.stringify({ from: cameFrom, moves: by }));
+}
+// is a move in the auction as it is now: made in its stretch, or by the time of the backup it came from in that one's, and so on
+function counts(r) {
+  let l = stretch(S), to = Infinity;
+  while (r.l !== l) { const x = cameFrom[l]; if (!x) return false; l = x[0]; to = x[1]; }
+  return r.at <= to;
+}
+function sortMoves() { moved.forEach((r) => { if (r.l) { r.ok = counts(r); r.err = r.ok ? undefined : TAKEN; } }); }
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
@@ -211,7 +238,7 @@ function load() {
 function settle() {
   const lines = recLines(true), rn = S._rn || 0, base = readJson(F_BASE, null);
   // the moves already counted, so one sent again after the restart (its answer was lost with the server) isn't counted twice
-  lines.slice(-MOVED).forEach((l) => { try { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true, at: r.at }); } catch (e) { /* counted below */ } });
+  readMoves(); sortMoves();
   if (!mend) mend = !good(base) ? 'base.json ' + (fs.existsSync(F_BASE) ? 'can\'t be read' : 'is missing') : base.id !== S.id || base.created !== S.created || base.v > S.v ? 'base.json is from another setup or restore, stopped part way' : lines.length < rn ? 'records.jsonl has ' + lines.length + ' of the ' + rn + ' changes state.json counts' : '';
   if (!mend && lines.length > rn) {   // finish what a crash cut off: records written after the last state save
     const n = play(S, lines.slice(rn)); S._rn = rn + n;
@@ -263,6 +290,7 @@ function backup(tag) {
 // another auction in the folder (a setup, a restore). state.json, written last, is what makes it count: stopped before
 // that, or with no room on the disk, the auction that was there goes on. Its records and start are kept beside
 function switchTo(N, tag) {
+  readMoves(N); saveMoves();
   const ts = stamp(), put = [], rn = N._rn;
   N._rn = 0;
   try {
@@ -271,7 +299,12 @@ function switchTo(N, tag) {
     writeAtomic(F_REC, '');
     writeAtomic(F_STATE, JSON.stringify(N));
   } catch (e) { put.forEach((x) => { try { fs.renameSync(x[0], x[1]); } catch (e2) { /* the next start puts it right (settle) */ } }); N._rn = rn; throw e; }
-  S = N;
+  S = N; sortMoves();
+}
+// when a backup was made: from its name; a file called something else (a copy somebody kept): the last thing that happened in it
+function madeAt(name, B) {
+  const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(name); if (n) return Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z');
+  let at = B.log.length ? B.log[B.log.length - 1].at : 0; Object.values(B.maxes || {}).forEach((m) => Object.values(m).forEach((x) => { at = Math.max(at, x.at || 0); })); return at;
 }
 // a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
 function restoreTo(B, name) {
@@ -290,7 +323,8 @@ function restoreTo(B, name) {
   // under a newer version than any room has open, or they'd take it for an old copy. On a new machine nobody knows how far
   // the lost one had got: far past it
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
-  R.rid = now;   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
+  R.rid = Math.max(now, ((S && S.rid) || 0) + 1, (B.rid || 0) + 1);   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
+  readMoves(B); cameFrom[stretch(R)] = [stretch(B), madeAt(name, B)];
   switchTo(R, 'before-restore-');
   // a team this server has no password for (the auction was set up again with other teams since): the commissioner makes it one
   const nw = S.teams.filter((x) => !acc.teams[x.t]); if (nw.length) { nw.forEach((x) => { acc.teams[x.t] = { at: 0 }; }); saveAcc(); }
@@ -425,7 +459,7 @@ setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c
 function tickNow() {
   if (!S) return false;
   lookAtClock();
-  const at = nowMs(), d = disk;
+  const at = seenAt, d = disk;   // (the same look: a machine that stands still between two of them would sell what it slept through)
   let ch = false;
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
@@ -545,7 +579,7 @@ function cors(req, res) {
 }
 function send(res, code, obj, type) {
   // a device whose sign-in was ended is told why (a new password for its team, signed out elsewhere), not just "sign in"
-  if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy + '. Sign in again with your team\'s password' });
+  if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy });
   const body = type ? obj : JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
@@ -590,17 +624,18 @@ function newSession(t, c, req, w) {
   saveAcc();
   return token;
 }
-// sign-ins ended on purpose, and why (for the 401 those devices get next; kept in memory for a week, 5,000 at most)
-const gone = new Map();
-function ended(sid, why) { gone.set(sid, { why, at: nowMs() }); if (gone.size > 5000) gone.delete(gone.keys().next().value); }
+// sign-ins ended on purpose: why, and what to do now (for the 401 those devices get next; kept in memory for a week, 5,000 at
+// most). After a new set-up or a new password the old one is refused, so "your team's password" sent people the wrong way
+const gone = new Map(), NEWPW = 'Sign in again with the new password the commissioner sends you';
+function ended(sid, why, next) { gone.set(sid, { why: why + '. ' + (next || 'Sign in again with your team\'s password'), at: nowMs() }); if (gone.size > 5000) gone.delete(gone.keys().next().value); }
 function goneWhy(req) {
   const m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')), g = m && gone.get(sha(m[1]));
   return g && nowMs() - g.at < 7 * 864e5 && !acc.sessions[sha(m[1])] ? g.why : null;
 }
 // (a team whose last device this was: when it left, so a test's computer, which plays the team from then on, is told from its manager)
-function dropSessions(pred, why) {
+function dropSessions(pred, why, next) {
   let n = 0; const out = {};
-  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (pred(x, k)) { if (x.t) out[x.t] = 1; delete acc.sessions[k]; n++; if (why) ended(k, why); } });
+  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (pred(x, k)) { if (x.t) out[x.t] = 1; delete acc.sessions[k]; n++; if (why) ended(k, why, next); } });
   Object.keys(acc.sessions).forEach((k) => { delete out[acc.sessions[k].t]; });
   if (S && S.settings.test) Object.keys(out).forEach((t) => { (acc.left = acc.left || {})[t] = nowMs(); });
   streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } });
@@ -669,7 +704,7 @@ const routes = {
     const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
     switchTo(N, '');
-    Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
+    Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; ended(k, 'the auction was set up again from the start', x.w ? 'Ask the commissioner for the new view-only link' : x.c ? 'Sign in again with the new commissioner password' : NEWPW); });
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
@@ -723,7 +758,7 @@ const routes = {
     const b = await body(req, 1024), key = b.off ? '' : rand(18);
     const had = !!acc.watch;
     if (b.off) delete acc.watch; else acc.watch = { h: sha(key), at: nowMs() };
-    const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off');
+    const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off', 'Ask the commissioner for the new one');
     saveAcc(); if (key || n || had) keysNote(key ? 'The commissioner made a view-only link' + (had ? '; the one before it stopped working' : '') + '.' : 'The commissioner turned the view-only link off.');
     send(res, 200, { ok: true, key: key || undefined, at: acc.watch ? acc.watch.at : 0, signedOut: n });
   },
@@ -751,7 +786,7 @@ const routes = {
     const nw = norm(b.password);
     if (nw.length < 6 || nw.length > 100) return send(res, 400, { ok: false, err: 'A password is 6 to 100 characters' });
     acc.teams[sess.t] = setPw(nw);
-    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device') : 0;
+    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device', 'Sign in again with the new one') : 0;
     saveAcc();
     send(res, 200, { ok: true, signedOut: n, mailOff: b.others ? AL.forget(sess.t) : false });
   },
@@ -790,7 +825,7 @@ const routes = {
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;
     let r = mid && moved.get(mid);
     if (!r) {
-      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk, at: nowMs() };
+      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk, at: nowMs(), l: x.ok ? stretch(S) : undefined };
       // (a move the disk refused didn't count: the same move sent again later is tried again)
       if (mid && !x.disk) remember(mid, r);
     }
@@ -867,7 +902,7 @@ const routes = {
     const b = await body(req, 4096), t = typeof b.team === 'string' ? b.team : '';
     if (!Object.prototype.hasOwnProperty.call(acc.teams, t)) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
-    const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
+    const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team', NEWPW);
     if (n) { acc.held = Object.fromEntries(Object.entries(acc.held || {}).filter((x) => x[1] > nowMs())); acc.held[t] = nowMs() + HOLD; }   // (saved below)
     AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
@@ -883,7 +918,7 @@ const routes = {
     if (!pwOk(acc.commish, b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'The current commissioner password is wrong' }); }
     const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
     acc.commish = setPw(nw);
-    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
+    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed', 'Sign in again with the new one');   // other commissioner sign-ins end
     saveAcc(); keysNote('The commissioner password was changed' + (n ? ' (' + n + ' other device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
     send(res, 200, { ok: true, signedOut: n });
   },
@@ -896,10 +931,12 @@ const routes = {
     const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
     if (set.startAt && set.startAt <= at) set.startAt = 0;
     if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
-    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    // the time for the last players as it is now: moved or taken back since the setup, or gone by
+    const la = S.lastAt && !A.lastAtErr({ status: 'setup', settings: set }, S.lastAt.at, at) ? { at: S.lastAt.at, end: S.lastAt.end } : undefined;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set, lastAt: la }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
-    switchTo(N, ''); AL.reset(); moved.clear(); broadcast();
+    switchTo(N, ''); AL.reset(); broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
   'GET /api/reports': (req, res, sess) => {
@@ -936,10 +973,8 @@ const routes = {
     if (!good(B)) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
     // (the backups of a test held on this server earlier are in the same list: in a real auction the computer would play the empty teams)
     if (S && !S.settings.test && B.settings.test) return send(res, 409, { ok: false, err: 'That backup is from a test auction, and this is the real one: pick another' });
-    const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(f), made = n ? Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z') : fs.statSync(path.join(DIR, 'backups', f)).mtimeMs;
+    // (a move counted since that backup doesn't any more: sent again because its answer was lost, it's told so. readMoves)
     restoreTo(B, f); AL.reset(); broadcast();
-    // a move counted since then doesn't any more: sent again because its answer was lost, it isn't told it did
-    moved.forEach((r, k) => { if (r.ok && r.at > made) moved.set(k, { ok: false, err: TAKEN }); });
     send(res, 200, { ok: true, v: S.v });
   },
   // the auction as a file for safekeeping: the max bids are left out while it is still running (they stay private)

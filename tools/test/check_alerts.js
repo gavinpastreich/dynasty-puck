@@ -30,7 +30,12 @@ for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path
 // line changes find their player whatever Daily Faceoff calls him (accents, Matthew for Matt): owners got no word of theirs
 { const ev = (DP.depthLog && DP.depthLog.events) || [], ln = (x) => x.normalize('NFD').replace(/[^A-Za-z ]/g, '').split(' ').pop().toLowerCase(), own = E.P.filter((p) => p.gm);
   const lost = ev.filter((x) => !DP.lineWho(x.n, x.t, x) && own.filter((p) => (p.nt || p.t) === x.t && ln(p.n) === ln(x.n) && p.n[0] === x.n[0]).length === 1), other = ev.filter((x) => { const p = E.P.find((q) => q.n === x.n && (q.nt || q.t) === x.t); return p && DP.lineWho(x.n, x.t, x) !== p; });
-  ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5)); }
+  ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5));
+  // namesakes: on the right team, else of the right position, else nobody
+  const same = {}; E.P.forEach((p) => { const k = ln(p.n) + p.n[0] + '|' + p.n; (same[k] = same[k] || []).push(p); }); const two = Object.values(same).filter((L) => L.length > 1);
+  const wrong = two.flatMap((L) => L.map((p) => { const w = DP.lineWho(p.n, p.nt || p.t, { k: p.G ? 'g' : 'line', from: p.pos === 'D' ? 'D2' : 'F2' }), rivals = L.filter((q) => (q.nt || q.t) === (p.nt || p.t) && !!q.G === !!p.G && (q.pos === 'D') === (p.pos === 'D')); return rivals.length === 1 && w !== p ? p.n + ' ' + p.pos : null; })).filter(Boolean);
+  const guess = two.filter((L) => L.every((p) => !p.G) && L.filter((p) => p.pos === 'D').length !== 1 && DP.lineWho(L[0].n, 'XXX', { k: 'line', from: 'D1' })).map((L) => L[0].n);
+  ok(two.length > 0 && !wrong.length && !guess.length, 'of two players with one name, the one it is (' + two.map((L) => L[0].n).join(', ') + ')', [wrong, guess]); }
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-had-')), had = path.join(tmp, back(10)); fs.mkdirSync(had);
 const morning = (cut) => {   // yesterday's files = today's without what cut() takes out
   const c = JSON.parse(JSON.stringify({ moves: DP.league.moves, players: DP.players.map((p) => ({ id: p.id, n: p.n, inj: p.inj })), events: (DP.depthLog || {}).events || [], ev: (DP.nhlmoves || {}).ev || [] })); cut(c);
@@ -56,9 +61,12 @@ global.fetch = async (u, o) => { u = String(u); const R = (status, x) => ({ ok: 
   if (/ntfy\\.sh/.test(u)) { if (S.poll) throw new Error('ntfy down'); return R(200, ''); }
   if (/alerts\\.yml\\/runs/.test(u)) return R(200, { workflow_runs: S.runs }); if (/runs\\/(\\d+)\\/jobs/.test(u)) return R(200, { jobs: [{ steps: [{ name: 'Push alerts (ntfy)', conclusion: S.runs.find((x) => u.includes('/' + x.id + '/')).step }] }] });
   if (/raw\\.githubusercontent/.test(u)) return R(200, fs.readFileSync(${JSON.stringify(ROOT)} + '/data/' + u.split('/').pop(), 'utf8')); throw new Error('no stand-in for ' + u); };`);
-const send = (scene, args) => { const r = cp.spawnSync(process.execPath, ['-r', stub, path.join(ROOT, 'tools/alerts.js')].concat(args), { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '', GITHUB_REPOSITORY: 'x/y', GH_TOKEN: '', DP_ALERT_WAIT: '1', SCENE: JSON.stringify(scene) }) }); return { code: r.status, out: r.stdout + r.stderr, sent: (r.stdout.match(/^sent /gm) || []).length }; };
+const send = (scene, args, how) => { const r = cp.spawnSync(process.execPath, ['-r', stub, path.join(ROOT, 'tools/alerts.js')].concat(args, how || '--send'), { encoding: 'utf8', env: Object.assign({}, process.env, { GITHUB_ACTIONS: '', FANTRAX_API_KEY: '', GITHUB_REPOSITORY: 'x/y', GH_TOKEN: '', DP_ALERT_WAIT: '1', SCENE: JSON.stringify(scene) }) }); return { code: r.status, out: r.stdout + r.stderr, sent: (r.stdout.match(/^sent /gm) || []).length }; };
 const one = (/POST 200 (\S+)/.exec(send({}, ['--force', 'lock']).out) || [])[1] || '', all14 = send({}, ['--force', 'lock']);
 ok(one && all14.code === 0 && all14.sent > 10, 'reminders with ntfy answering', [all14.code, all14.sent]);
+// it writes to fourteen phones: by hand it only shows the messages, and an argument it doesn't know stops it (--help did a live run once)
+{ const dry = send({}, ['--force', 'lock'], []), odd = [['--help'], ['--dryrun'], ['--force', 'locks'], ['--force'], ['--now', 'today']].map((x) => send({}, x));
+  ok(dry.code === 0 && !dry.sent && /\[dry\]/.test(dry.out) && !/^POST/m.test(dry.out) && odd.every((x) => x.code === 2 && !/^POST/m.test(x.out) && /Nothing was sent/.test(x.out)), 'started by hand without --send, or with a word it doesn\'t know: nothing goes out', [dry.code, dry.sent, odd.map((x) => x.code)]); }
 let r1 = send({ post: [one, 429, 1] }, ['--force', 'lock']); ok(r1.code === 0 && r1.sent === all14.sent, 'ntfy busy once: asked again, everybody told', [r1.code, r1.sent]);
 r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 1 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
 r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }

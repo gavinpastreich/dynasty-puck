@@ -94,8 +94,7 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
-    var job = { m: U.page, alive: alive }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
-    jobs.push(job);
+    var over = U.hold(alive);
     (function step() {
       if (alive && !alive()) return over();
       var t0 = Date.now();
@@ -106,7 +105,9 @@
   };
   // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one
   // to keep for Back. (Work for something that has gone from the page stops at its next turn: it doesn't count)
-  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
+  // U.hold: the page is waiting for something, until what it gives back is called
+  var jobs = []; U.hold = function (alive) { var job = { m: U.page, alive: alive }; jobs.push(job); return function () { jobs = jobs.filter(function (x) { return x !== job; }); }; };
+  U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
@@ -166,11 +167,15 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
-  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
-  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  // a player's age today, from his birth date: a year older on his birthday, and the same all day (Eastern time; it counted
+  // hours in years of 365.2425 days until 2026-12-23, so two pages opened minutes apart could say 25.2 and 25.3, and some
+  // birthdays came a day late). p.age is his age on Sep 16 (the models' season-start age), which read "18y" for a player who
+  // had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
   U.ageNow = function (p) {
-    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
-    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+    var b = p && p.dob && /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.dob); if (!b) return p ? p.age : null;
+    var d = new Date((DP.E ? DP.E.now() : new Date()).getTime() - 5 * 36e5), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
+    return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
   };
   // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
   var back = null;
@@ -402,7 +407,7 @@
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
-    return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API has needed a key since Dec 16), so this week is scored with each team\'s last lineup the site has: ' +
+    return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API needs a key), so this week is scored with each team\'s last lineup the site has: ' +
       (wk ? U.wk(wk, 'in') : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
       '. Anyone moved into or out of a lineup since then is wrong here, so it is an estimate: Fantrax has the real score, and this week won\'t count in the standings or records here.';
   };
@@ -478,9 +483,13 @@
   DP.lineWho = function (name, team, e) {
     if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = lnorm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
     var c = idx[lnorm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    var can = function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }, one = function (L) { return L.length === 1 ? L[0] : null; };
     // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
-    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
-    return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
+    if (!c.length) return one((idn[near(name, team)] || []).filter(can));
+    // namesakes (two Elias Petterssons play for Vancouver): the one on that team, then the one of that position; nobody rather than the wrong one
+    var on = c.filter(function (p) { return (p.nt || p.t) === team; }); if (on.length) c = on;
+    // (a power play has no position: the forward. Daily Faceoff calls Vancouver's defenseman Elias Nils Pettersson)
+    return c.length === 1 ? c[0] : one(c.filter(can)) || (at === 'P' ? one(c.filter(function (p) { return !p.G && p.pos !== 'D'; })) : null);
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;

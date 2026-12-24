@@ -189,7 +189,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings above have their gap) */
 .card > h3:not(:first-child), .card h4 { font-size: var(--fs-md); font-weight: 600; margin: var(--s-3) 0 6px; }
 .card > h3.small, .card h3.small { font-size: var(--fs-sm); color: var(--ink2); }
-.psub { white-space: nowrap; } @media (max-width: 860px) { td .psub:has(> .badge, > .pill) { white-space: normal; } } .pmore .teamchip { gap: 5px; } .pmore { display: block; margin-top: 1px; line-height: 1.4; } td:has(> .pmore > a.teamchip) a.teamchip { min-height: 24px; align-items: center; }   /* two teams in a cell: each one big enough to tap */
+.psub { white-space: nowrap; } @media (max-width: 860px) { td .psub:has(> .badge, > .pill) { white-space: normal; } } .pmore .teamchip { gap: 5px; } .pmore { display: block; margin-top: 1px; line-height: 1.4; text-wrap: pretty; } td:has(> .pmore > a.teamchip) a.teamchip { min-height: 24px; align-items: center; }   /* two teams in a cell: each one big enough to tap */
 /* a title that starts with a team's badge reads as one line of text, so a long one wraps beside the badge */
 .card > h2:has(> .tbadge:first-child):not(:has(> .u-right, > .btn, > a, > .badge, > span:not(.tbadge))) { display: block; } .card > h2 > .tbadge:first-child { margin-right: 6px; }
 /* a long explanation: three lines, then "More" (app.js clampHints) */
@@ -382,7 +382,7 @@ table.heat th.hc { text-align: center; }   /* the heading over a centered column
 table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 /* the contract by season sits in a half-width card: every season fits, and the row names stay on one line */
 table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: nowrap; } table.t.pcy :is(th, td):first-child { padding-left: 0; }
-@media (min-width: 861px) { table.t.pcy :is(th, td) { font-size: var(--fs-xs); padding-left: 3px; padding-right: 3px; } }
+@media (min-width: 1351px) { table.t.pcy :is(th, td) { font-size: var(--fs-xs); padding-left: 3px; padding-right: 3px; } }
 .t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: var(--fs-sm); }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: var(--r-sm); }
@@ -408,6 +408,8 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 .tip .tl { color: var(--muted); }
 .tip .row { display: flex; align-items: center; gap: 6px; }
 .tip .key { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+/* two charts side by side stand level, however many lines their legends take */
+@media (min-width: 861px) { .g2.lvl > .card, .g2.lvl > .card > .chart { display: flex; flex-direction: column; } .g2.lvl > .card > .chart { flex: 1; } .g2.lvl > .card > .chart > svg { margin-top: auto; } }
 
 /* ---------- modal */
 .modal-bg { position: fixed; inset: 0; background: rgba(1,4,9,.66); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding: 4vh 12px; overflow-y: auto; }
@@ -2002,7 +2004,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: var(--r-md); padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
-.aur-form label[hidden] { display: none; }
+.aur-form label[hidden][hidden] { display: none; }   /* (twice: a label with a tick box in it is set to flex by a stronger rule above) */
 .aur-form label.aur-inl { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-size: inherit; }
 .aur-form label.aur-lock { margin-top: 10px; font-weight: 600; }
 .aur-res-tot td { font-weight: 600; }
@@ -2279,7 +2281,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .aur-form .aur-lat input { margin: 0 4px 0 0; max-width: 100%; }
 .aur-lat p { margin: 4px 0 0; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
-.aur-reps { max-height: 420px; overflow: auto; }
+.aur-reps { max-height: 420px; overflow: auto; } #aur-ctest:empty { display: none; } #aur-ctest:empty + #aur-crep { grid-column: 1 / -1; }   /* "This test" is only there in a test */
 /* the auction's pages on a phone: every control tall enough to tap */
 #aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
 .aurapp :where(#main) :where(div:not(.grid, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }
@@ -2483,7 +2485,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
   .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
   .hint > .hm { display: none; }   /* "More": the text isn't cut short there */
-  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; }
+  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; justify-self: start; }
   .aurapp #main > div > [id^=aur-] ~ .card { margin-top: var(--gap); }
   @media (max-width: 700px) { .seg:not(.tviews) { overflow: auto hidden; } }
 }
