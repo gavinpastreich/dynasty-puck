@@ -507,6 +507,9 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .tradecol .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line2); font-size: var(--fs-md); }
+.badge.capb { display: block; width: fit-content; max-width: 100%; padding: 0; background: none; border: 0; white-space: normal; text-align: left; }   /* who a deal puts over the cap, under its pieces */
+@media (min-width: 861px) { #f-t .pc ~ :is(.f-plus, .capb) { margin-left: 32px; } }   /* in line with the name */
+@media (max-width: 600px) { .controls > label.f-who:has(> select) { flex-basis: 100%; } }
 .fair-t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .tr-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } .tr-acts > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tr-short .list-plain li > .gi { flex: none; } .tr-short .callout { margin: 8px 0; } .tr-px { margin-left: auto; }
@@ -2650,7 +2653,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .th-next ul { margin: 4px 0 0; padding-left: 18px; } .th-next li { margin: 3px 0; }
 .sheet-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sheet-l li[hidden] { display: none; } .sheet-l .btn { flex: none; }
 /* Trade Finder, one player's returns: Open was cut off at the edge of a phone */
-@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }
+@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge:not(.capb) { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }
 @media (max-width: 380px) { :is(#f-t, #f-get) :is(td, th) { padding-left: 5px; padding-right: 5px; } :is(#f-t, #f-get) td:first-child { max-width: 34vw; } }
 /* League Feed: two results under each other, each with two team names to tap */
 @media (max-width: 700px) { .feed a.teamchip { min-height: 24px; } }
