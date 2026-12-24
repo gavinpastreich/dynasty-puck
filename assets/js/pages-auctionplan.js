@@ -84,7 +84,7 @@
         if (d.call) {
           var c = call(d.call), y = d.y === '' ? null : +d.y; if (!c) return;
           if (c.pick === y) return;
-          h.act({ type: 'call', pid: c.id, y: y }, y === null ? 'Call on ' + c.n + ' taken back' : y ? c.n + ' kept: ' + what(c, y) : c.n + ' is let go, into the auction pool', b); return;
+          h.act({ type: 'call', pid: c.id, y: y }, y === null ? 'Call on ' + c.n + ' taken back' : y ? c.n + ' kept: ' + what(c, y) : c.n + ' is let go, into the auction pool', b).then(function (r) { var x = h.T(c.t); if (r.ok && x && c.t === AU.me().t && AU.v.status === 'setup') U.say('You go in with ' + fm(x.money) + (A.capsOn(AU.state()) ? ' of cap space' : '') + ' and ' + plural(x.spotsLeft, 'open spot')); }); return;
         }
         if (d.cteam != null) { f.team = f.team === d.cteam ? '' : d.cteam; U.qs('#aur-cft', el).value = f.team; draw(); return; }
         if (d.cx === 'more') { f.n = 999; draw(); return; }
@@ -128,7 +128,7 @@
     if (I.length) o += '<div class="callout pl-step"><span><b>From your Offseason Planner on this device:</b> ' + I.map(function (x) { return esc(x.c.n) + ', ' + what(x.c, x.y).replace(/^L/, 'l'); }).join('; ') + '. Nothing is sent until you tap.</span><button type="button" class="btn sm primary" data-cx="ideas">' + (I.length === 1 ? 'Make this call' : 'Make these ' + I.length + ' calls') + '</button></div>';
     o += '<div class="aur-calls">' + L.map(function (c) {
       var ys = [0].concat(c.opts.map(function (z) { return z[0]; }));
-      return '<div class="aur-call' + (c.pick == null ? ' todo' : '') + '"><div class="aur-lh"><div class="aur-pn">' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span><br><span class="small muted">' + KINDS[c.kind] + (c.sal ? ' (makes ' + fm(c.sal) + ' now)' : '') + ' · HQ\'s auction estimate ' + (c.v ? fm(c.v) : '–') + '</span></div><div>' + badgeOf(c) + '</div></div>' +
+      return '<div class="aur-call' + (c.pick == null ? ' todo' : '') + '"><div class="aur-lh"><div class="aur-pn">' + h.pl(c.id, c.n, true) + ' <span class="faint small">' + meta(c) + '</span><br><span class="small muted">' + KINDS[c.kind] + (c.sal ? ' (makes ' + fm(c.sal) + ' now)' : '') + ' · HQ\'s auction estimate ' + (c.v ? fm(c.v) : '–') + '</span></div><div>' + badgeOf(c) + '</div></div>' +
         '<div class="aur-opts" role="group" aria-label="Your call on ' + esc(c.n) + '">' + ys.map(function (y) { return '<button type="button" class="btn sm' + (c.pick === y ? ' on' : idea[c.id] === y ? ' idea' : '') + '" data-call="' + esc(c.id) + '" data-y="' + y + '" aria-pressed="' + (c.pick === y) + '" aria-label="' + esc(what(c, y) + ': ' + c.n) + '"' + (no ? ' disabled' : '') + '>' + what(c, y) + '</button>'; }).join('') + '</div>' +
         '<div class="small muted">' + (c.id in idea ? 'Your planner: <b>' + what(c, idea[c.id]) + '</b>. ' : '') + 'HQ projects: ' + projTxt(c) + '.' + (c.kind === 'elc' ? ' One year, then he\'s a UFA.' : '') + (c.htd === me && v.settings.htdPct ? ' ' + ui.icon('home') + ' Let him go and you still have his hometown discount (' + v.settings.htdPct + '% off if you win him back).' : '') +
         (c.pick != null && !no ? ' <button type="button" class="linkbtn" data-call="' + esc(c.id) + '" data-y="">Take the call back</button>' : '') + '</div></div>';

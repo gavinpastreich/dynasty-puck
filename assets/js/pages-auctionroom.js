@@ -1002,12 +1002,30 @@
     if (!U.qs('#aur-bar') || pv.status !== 'live') return;
     var me = v.me && v.me.t, was = {}, L = []; pv.lots.forEach(function (l) { was[l.id] = l; });
     v.lots.forEach(function (l) {
-      var o = was[l.id]; if (!follows(v, l) || l.by === me || (o && (o.by === me || l.bid <= o.bid))) return;   // (outbid, and your own bids, are said by their messages)
+      var o = was[l.id]; if (o && me && o.by === me && l.by === me && l.bid > o.bid && (v.my.maxes[l.pid] || 0) >= l.bid) { L.push('Your max held ' + pn(l.pid) + ': ' + fm(l.bid) + ', you lead'); return; }
+      if (!follows(v, l) || l.by === me || (o && (o.by === me || l.bid <= o.bid))) return;   // (outbid, and your own bids, are said by their messages)
       if (!o && wantTold()[l.pid]) return;
       L.push(pn(l.pid) + (o ? ': ' : ' is up: ') + fm(l.bid) + ', ' + tname(l.by));
     });
     if (v.lots.length <= 3) v.done.forEach(function (d) { if (d.by !== me && was[d.id] && !d.ret && !d.void && !(myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || wantTold()[d.pid])) L.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid)); });
-    if (L.length) U.say(L.slice(0, 3).join('. '));
+    // whose turn it is, when it goes on (your own is a message)
+    var S = v.settings, at = function (w) { return w.settings.nomMode === 'turns' && w.status === 'live' && !w.last && w.turn ? w.order[w.turn.i] : ''; }, t = at(v);
+    L = L.slice(0, 3); if (t && t !== at(pv) && t !== me) L.push((S.maxLots && v.lots.length >= S.maxLots ? 'Next to nominate: ' : 'On the clock to nominate: ') + tname(t));
+    if (L.length) U.say(L.join('. '));
+  }
+  // for a screen reader: what the line at the top shows and no message says. (Not the line itself: it is drawn again with every bid, and a pause was heard twice)
+  var STSAY = null;
+  function saySt(now) {
+    var v = AU.v, was = STSAY, me = (v && v.me) || {}; if (!U.qs('#aur-bar')) { STSAY = null; return; }
+    var s = STSAY = { id: v ? v.id : '', out: AU.live === 'out', net: !!v && v.net > A.NET, disk: !!v && !!v.disk, night: !!v && v.status === 'live' && !v.paused && !!A.asleep(v.settings, now),
+      stop: !!v && !!v.paused && !v.paused.away && !me.t && (!me.c || !!v.paused.auto) };   // (a team hears of a pause in its messages, and the commissioner pressed it)
+    if (!was) return;
+    if (s.out && !was.out) U.say((AU.err || 'Your sign-in ended') + '. Sign in again');
+    if (!s.id || s.id !== was.id) return;
+    if (s.net && !was.net) U.say('There\'s a newer version of this page. Reload it to go on');
+    if (s.disk !== was.disk) U.say(s.disk ? 'The auction server can\'t save right now: bids don\'t count until it can' : 'The auction server saves again: bids count');
+    if (s.night !== was.night && !v.paused && v.status === 'live') U.say(s.night ? 'Overnight pause: clocks are stopped until ' + clock(A.wakeAt(v.settings, now)) + (v.settings.sleepBids ? '. Bids still count' : ', and bidding is closed until then') : 'The overnight pause is over: the clocks run again');
+    if (s.stop !== was.stop) U.say(s.stop ? 'Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : '') : 'The auction is running again');
   }
   var CKSAY = 0;
   function sayClocks(now) {
@@ -1024,7 +1042,7 @@
   function setTxt(el, t) { var n = el.firstChild; if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else el.textContent = t; }
   setInterval(function () {
     var now = AU.now();
-    sayClocks(now);
+    sayClocks(now); saySt(now);
     U.qsa('.aur-clk[data-wake]').forEach(function (el) { if (now >= +el.getAttribute('data-wake')) { el.setAttribute('data-ends', el.getAttribute('data-e')); el.removeAttribute('data-wake'); el.classList.remove('paused'); } });
     U.qsa('.aur-clk[data-ends]').forEach(function (el) {
       var ms = +el.getAttribute('data-ends') - now;
@@ -1196,9 +1214,17 @@
   }
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
   function act(a, ok, btn) {
+    // (a button that can't be pressed loses the keyboard: with the answer it gets it back, or the one that stands in its place now, or the first of its card)
+    var mark = btn && btn === document.activeElement ? DP.focusMark(document.body) : null, card = mark && btn.closest('[id]');
+    var back = function () {
+      if (!mark || (document.activeElement && document.activeElement !== document.body) || U.qs('dialog.ask')) return;
+      if (btn.isConnected && !btn.disabled && btn.getClientRects().length) btn.focus({ preventScroll: true }); else DP.focusBack(mark, document.body);
+      var c = card && document.getElementById(card.id), x = c && document.activeElement === document.body && !U.qs('#modal-bg.open') && U.qsa('button:not([disabled]), a[href]', c).filter(function (z) { return z.getClientRects().length; })[0]; if (x) x.focus({ preventScroll: true });
+    };
     if (btn) btn.disabled = true;
     return AU.act(a).then(function (r) {
       if (btn && document.body.contains(btn)) btn.disabled = false;
+      if (mark) { setTimeout(back, 0); setTimeout(back, 350); }   // (the page may draw itself again in between)
       var late = !r.ok && AU.me().t ? lateTxt(a, r.err) : '';
       if (r.ok) { var m = typeof ok === 'function' ? ok() : ok; if (m) U.toast(m, /^Outbid|still leads|can't bid yet/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
       return r;
@@ -1259,7 +1285,7 @@
   function afterBid(lot, what, by) {
     return function () {
       var me = by || AU.me().t, L = AU.v && AU.v.lots.filter(function (l) { return l.id === lot; })[0];
-      if (!L || L.by === me) return what;
+      if (!L || by) { if (!L || L.by === me) return what; } else if (L.by === me) return what + (/^Max/.test(what) ? '. You lead at ' + fm(L.bid) : '. You lead');
       var S = AU.state(), ci = S ? A.capInfo(S, me, L.pid) : { cap: 1e9 };
       if (/^Max/.test(what) && ci.cap < A.nextBid(S, L)) return what + '. It can\'t bid yet. ' + capText(S, me, L.pid) + '. It bids for you once you have room, while he\'s up';
       return (by || /^Max/.test(what) ? what + ', but ' : 'Outbid at once: ') + tname(L.by) + ' still leads at ' + fm(L.bid) + '. Their private max is higher, or as high and set first';
@@ -1558,7 +1584,7 @@
     return L.length ? '<div class="callout info aur-ann">' + ui.icon('speaker') + ' <b>From the commissioner:</b> ' + L.map(function (e) { return esc(myTime(e.x)) + ' <span class="faint small">' + esc(clock(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-annok]'); if (b && AU.v) { U.store.set(annKey(AU.v), +b.dataset.annok); b.closest('.callout').remove(); emit(); } });
-  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar" aria-live="polite"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div><nav id="aur-tabs" class="tabbar aur-tabs" aria-label="The auction">' + tabsHtml() + '</nav>'; }
+  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div><nav id="aur-tabs" class="tabbar aur-tabs" aria-label="The auction">' + tabsHtml() + '</nav>'; }
 
   // ================================================================== Room: the lots, bidding, nominating, chat
   DP.pages['auction-room'] = {
@@ -1704,6 +1730,7 @@
         if (li.length && !sc.shown) sc.shown = Date.now();
         paint(box, bn + (li.length ? '<div class="callout aur-since"><b>Since you were last here</b> <span class="faint small">(' + esc(clock(sc.at)) + ')</span><ul class="small">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="controls">' + (outbid.length ? '<button type="button" class="btn sm" data-filter="mine">Show my bids</button>' : '') + '<button type="button" class="btn sm" data-act="seen">Got it</button></div></div>' : ''));
       }
+      var found = 0, foundT = 0;   // the players a search leaves, said once the typing stops
       function drawNom(S, v, me, now) {
         var box = U.qs('#aur-nom', el);
         if (!me) { paint(box, '<h2>Nominate</h2><p class="muted small">' + (AU.me().c ? 'Signed in as the commissioner: nominate or bid for a team from the Commissioner page.' : 'Sign in as your team to nominate.') + '</p>'); return; }
@@ -1719,6 +1746,7 @@
         // a position, a highest estimate (a player HQ has no estimate for stays, at the end), the cheapest first
         var list = fit.filter(function (p) { return (!nomP || (nomP === 'Y' ? isYours(p) : A.sheetPos(p.pos) === nomP)) && (!(nomF.m > 0) || !p.v || p.v <= nomF.m); });
         if (nomF.up) list = list.filter(function (p) { return p.v; }).reverse().concat(list.filter(function (p) { return !p.v; }));
+        found = list.length;
         // (the boxes are made once: a new one closes an iPhone's keyboard; what's around them is drawn)
         if (!U.qs('#aur-q', box)) box.innerHTML = '<h2>Nominate</h2><div id="aur-nomw"></div><input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" autocomplete="off">' +
           '<div class="aur-nomf" role="group" aria-label="Which players, and in what order"><span id="aur-nomb"></span>' +
@@ -1868,7 +1896,7 @@
           act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat', said); });
         }
       });
-      el.addEventListener('input', function (e) { hintFor(e.target); if (e.target.id === 'aur-q') { q = e.target.value; var v = AU.v, S = AU.state(); if (v && S) drawNom(S, v, AU.me().t, AU.now()); } if (e.target.id === 'aur-nmax') { nomF.t = e.target.value; nomF.m = parseM(nomF.t) || 0; nomN = nom0; U.store.set('aur_nomf', nomF); if (AU.v && AU.state()) drawNom(AU.state(), AU.v, AU.me().t, AU.now()); } });
+      el.addEventListener('input', function (e) { hintFor(e.target); if (e.target.id === 'aur-q') { q = e.target.value; var v = AU.v, S = AU.state(); if (v && S) drawNom(S, v, AU.me().t, AU.now()); clearTimeout(foundT); foundT = setTimeout(function () { if (q && el.isConnected) U.say(found ? plural(found, 'player') + ' found' : 'No available player matches'); }, 900); } if (e.target.id === 'aur-nmax') { nomF.t = e.target.value; nomF.m = parseM(nomF.t) || 0; nomN = nom0; U.store.set('aur_nomf', nomF); if (AU.v && AU.state()) drawNom(AU.state(), AU.v, AU.me().t, AU.now()); } });
       AU.nomDone = function (pid) { if (q && document.contains(el)) { q = ''; nomN = nom0; draw(); } };
       if (hsh.q.nom) setTimeout(function () { var qi = U.qs('#aur-q', el); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } }, 50);
     }
@@ -2063,6 +2091,8 @@
     };
     f.say = ''; return f;
   }
+  // a line that is read out: written only when it says something else (these windows look again at every bid in the room)
+  function sayLine(el, h) { if (el._s !== h) { el._s = h; el.innerHTML = h; } }
   function nominateModal(pid) {
     var v = AU.v, S = AU.state(), me = AU.me().t, p = AU.pool[pid]; if (!v || !p || !me) return;
     var set = v.settings, cur = maxOf(pid);   // (a max set before he's up: shown, or it would bid on unseen)
@@ -2070,10 +2100,10 @@
       '<form id="aur-nomf" class="aur-form"><div class="aur-nb2"><label>Opening bid ($M) <input type="text" inputmode="decimal" id="aur-nb" value="' + inM(set.minBid) + '"></label>' +
       '<label>Your max ($M, optional) <input type="text" inputmode="decimal" id="aur-nm" value="' + (cur ? inM(cur) : '') + '" placeholder="e.g. ' + inM(Math.max(set.minBid, Math.round((p.v || set.minBid) / 10) * 10)) + '"></label></div>' +
       '<p><button class="btn primary" id="aur-nok">Put him up</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p>' +
-      '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to <span id="aur-ncap"></span>. Nobody else sees your max. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p></form>');
+      '<p class="small" id="aur-nt" aria-live="polite"></p><p class="small muted">You can bid up to <span id="aur-ncap"></span>. Nobody else sees your max. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p></form>');
     var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt'), nok = U.qs('#aur-nok');
     var fol = maxFollows(nm, pid, cur, function (x) { cur = x; });
-    function upd() { S = AU.state(); if (!S) return; fol(); var cp = Math.max(0, A.capFor(S, me, pid)), py = A.payFor(S, me, pid, cp); U.qs('#aur-ncap').textContent = fm(cp) + (cp && py !== cp ? ' on him (you\'d pay ' + fm(py) + ', after your ' + set.htdPct + '% discount)' : ''); nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value, 'max') : typedHint(S, me, pid, nb.value); if (fol.say) nt.innerHTML = '<span class="warn">' + esc(fol.say) + '</span> ' + nt.innerHTML; }
+    function upd() { S = AU.state(); if (!S) return; fol(); var cp = Math.max(0, A.capFor(S, me, pid)), py = A.payFor(S, me, pid, cp); U.qs('#aur-ncap').textContent = fm(cp) + (cp && py !== cp ? ' on him (you\'d pay ' + fm(py) + ', after your ' + set.htdPct + '% discount)' : ''); sayLine(nt, (fol.say ? '<span class="warn">' + esc(fol.say) + '</span> ' : '') + (nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value, 'max') : typedHint(S, me, pid, nb.value))); }
     nm.addEventListener('input', upd);
     nb.addEventListener('input', upd); upd(); if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) nb.select(); follow(nok.form, upd);   // (on a phone the lowest bid is in it already: no keyboard until it's tapped)
     U.qs('#aur-nomf').addEventListener('submit', function (e) {
@@ -2092,7 +2122,7 @@
       '<p><button class="btn primary" id="aur-mxok">Save max</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p><p class="small" id="aur-mxh" aria-live="polite"></p><p class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</p></form>' +
       '<p class="small muted">The most you\'d pay. Nobody else sees it. When he\'s up, the room bids for you, one step at a time, only as high as it takes to lead, up to this number. Of two equal maxes, the one set first wins.' + (A.openLot(AU.state(), pid) ? '' : ' He isn\'t up yet: your max goes in the moment anyone nominates him.') + '</p>');
     var mi = U.qs('#aur-mx'), mh = U.qs('#aur-mxh'), ok = U.qs('#aur-mxok');
-    var fol = maxFollows(mi, pid, cur), upd = function () { fol(); mh.innerHTML = (fol.say ? '<span class="warn">' + esc(fol.say) + '</span> ' : '') + typedHint(AU.state(), me, pid, mi.value, 'max'); };
+    var fol = maxFollows(mi, pid, cur), upd = function () { fol(); sayLine(mh, (fol.say ? '<span class="warn">' + esc(fol.say) + '</span> ' : '') + typedHint(AU.state(), me, pid, mi.value, 'max')); };
     mi.addEventListener('input', upd); upd(); mi.focus(); follow(ok.form, upd);
     U.qs('#aur-mxf').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -2839,10 +2869,11 @@
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">Nobody is up right now' + (v.status === 'setup' ? ': the auction isn\'t open yet' : '') + '.</p>';
     return '<ul class="aur-adm">' + AU.order(v).map(function (L) {
-      return '<li><div><b>' + esc(pn(L.pid)) + '</b> ' + fm(L.bid) + ' ' + badge(L.by) + ' ' + esc(tname(L.by)) + ' · ' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (v.paused && L.ends > v.paused.at ? ', ' + left(A.awakeBetween(v.settings, v.paused.at, L.ends)) + ' to go' : '') + '</div><div class="controls">' +
-        '<button class="btn sm" data-undo="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '"' + (L.undo ? '' : ' disabled title="No bid to undo"') + '>Undo last bid</button>' +
-        '<button class="btn sm" data-bidfor="' + esc(L.id) + '"' + (v.paused ? ' disabled title="No bids while it\'s paused: resume first"' : '') + '>Bid for a team</button><button class="btn sm" data-clockl="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Clock</button>' +
-        '<button class="btn sm ghost" data-void="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Take down</button></div></li>';
+      var on = esc(pn(L.pid));
+      return '<li><div><b role="heading" aria-level="3">' + on + '</b> ' + fm(L.bid) + ' ' + badge(L.by) + ' ' + esc(tname(L.by)) + ' · ' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (v.paused && L.ends > v.paused.at ? ', ' + left(A.awakeBetween(v.settings, v.paused.at, L.ends)) + ' to go' : '') + '</div><div class="controls">' +
+        '<button class="btn sm" data-undo="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '"' + (L.undo ? '' : ' disabled title="No bid to undo"') + ' aria-label="Undo last bid on ' + on + '">Undo last bid</button>' +
+        '<button class="btn sm" data-bidfor="' + esc(L.id) + '"' + (v.paused ? ' disabled title="No bids while it\'s paused: resume first"' : '') + ' aria-label="Bid for a team on ' + on + '">Bid for a team</button><button class="btn sm" data-clockl="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '" aria-label="Clock of ' + on + '">Clock</button>' +
+        '<button class="btn sm ghost" data-void="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '" aria-label="Take down ' + on + '">Take down</button></div></li>';
     }).join('') + '</ul>';
   }
   // which bid an undo takes back, by team and price: another may have come in since the one the commissioner was asked about.
@@ -2861,7 +2892,7 @@
   function askUndo(lid, pid, b, typed) {
     var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top(), n = (lotOf(lid) || {}).n;
     sure((typed === undefined ? '' : 'A new bid came in while you were asked. ') + undoTxt(lid, pid), 'Undo it', function (wu) {
-      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, n: n, why: wu }, 'Bid undone', b);
+      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, n: n, why: wu }, function () { var l = lotOf(lid, pid); return 'Bid undone' + (l ? ': now ' + fm(l.bid) + ', ' + tname(l.by) + ' leads' : ''); }, b);
     }, Object.assign({}, WHY, { input: typed || '' }));
   }
   // what putting a sale back up does: the price, who leads, and the clock (the time a bid leaves, not a whole new one)
@@ -2889,7 +2920,7 @@
         return '<tr><td>' + chip(x.t) + '</td><td class="num" data-l="Budget $M"><input type="text" inputmode="decimal" data-keep="tb-' + esc(x.t) + '" data-tb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td>' +
           '<td class="num" data-l="Open spots"><input type="number" min="-50" max="99" data-keep="ts-' + esc(x.t) + '" data-ts="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td>' +
           (tk ? '<td class="num" data-l="Nominations"><input type="number" min="0" max="50" data-keep="tk-' + esc(x.t) + '" data-tk="' + esc(x.t) + '" value="' + (v.tok[x.t] || 0) + '" aria-label="' + esc(x.name) + ' nominations"></td>' : '') +
-          '<td class="num aur-tleft">' + under(x.money, A.capsOn(AU.state()) ? 'over the cap' : 'over budget') + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
+          '<td class="num aur-tleft">' + under(x.money, A.capsOn(AU.state()) ? 'over the cap' : 'over budget') + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '" aria-label="Save ' + esc(x.name) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '" aria-label="Cap sheet of ' + esc(x.name) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '" aria-label="New password for ' + esc(x.name) + '">New password</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   var saleQ = '';   // the last eight, or what a search finds: forty sales with three buttons each were ten screens on a phone
@@ -2900,7 +2931,7 @@
     if (k) sold = sold.filter(function (d) { return (A.plain(pn(d.pid)) + '|' + A.plain(tname(d.by))).indexOf(k) >= 0; });
     if (!sold.length) return '<p class="muted small">No sale matches “' + esc(saleQ) + '”.</p>';
     return '<ul class="aur-adm">' + sold.slice(0, N).map(function (d) {
-      return '<li><div><b>' + esc(pn(d.pid)) + '</b> ' + badge(d.by) + ' ' + esc(tname(d.by)) + ' ' + fm(d.bid) + (d.htd ? ' → pays ' + fm(d.pay) : '') + ' · ' + years(d.term) + (d.to ? '<div class="small muted">Then traded to ' + esc(tname(d.to)) + '. To change the sale, take that trade back first (under Teams).</div></div></li>' : '</div><div class="controls"><button class="btn sm" data-fixs="' + esc(d.id) + '">Correct the sale</button><button class="btn sm" data-unsell="' + esc(d.id) + '" data-how="reopen" data-ap="' + esc(d.pid) + '">Back up for bids</button><button class="btn sm ghost" data-unsell="' + esc(d.id) + '" data-how="pool" data-ap="' + esc(d.pid) + '">Back to the pool</button></div></li>');
+      return '<li><div><b>' + esc(pn(d.pid)) + '</b> ' + badge(d.by) + ' ' + esc(tname(d.by)) + ' ' + fm(d.bid) + (d.htd ? ' → pays ' + fm(d.pay) : '') + ' · ' + years(d.term) + (d.to ? '<div class="small muted">Then traded to ' + esc(tname(d.to)) + '. To change the sale, take that trade back first (under Teams).</div></div></li>' : '</div><div class="controls"><button class="btn sm" data-fixs="' + esc(d.id) + '" aria-label="Correct the sale of ' + esc(pn(d.pid)) + '">Correct the sale</button><button class="btn sm" data-unsell="' + esc(d.id) + '" data-how="reopen" data-ap="' + esc(d.pid) + '" aria-label="Back up for bids: ' + esc(pn(d.pid)) + '">Back up for bids</button><button class="btn sm ghost" data-unsell="' + esc(d.id) + '" data-how="pool" data-ap="' + esc(d.pid) + '" aria-label="Back to the pool: ' + esc(pn(d.pid)) + '">Back to the pool</button></div></li>');
     }).join('') + '</ul>' + (sold.length > N ? '<p class="small muted">' + (saleQ ? 'The first ' + N + ' of ' + sold.length + ' that match.' : 'The last ' + N + ' of ' + all + '. Search for an older one.') + '</p>' : '');
   }
   // a team straight to a place, or the whole order at once: one change, one line in the history. A button sends it, not the
