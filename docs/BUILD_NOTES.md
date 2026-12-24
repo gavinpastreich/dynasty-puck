@@ -2544,6 +2544,9 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
     same p.dep.pp unit from the Daily Faceoff depth chart; `DP.mateLine(p)` on the player page.
   - Ice Time per 60 (pages-usage.js): `DP.per60(p)` = {p60, g60, sog60, phys60} from p.ytd and p.ice[0] (10+ GP);
     `DP.underused()` = P/60 >= the group's 75th percentile (F or D) and TOI/gp < the group's median, by P/60.
+    The card said "if the minutes go up, the points usually follow" until 2026-12-24. They don't (tools/research/underused_after.js,
+    by hand): of 100 cases this season 79 scored fewer points per 60 in the next three weeks (2.52 -> 1.87), 28 of the 37 with a
+    minute a game more too, and 24 of those 37 fewer points a game. The numbers are in the models page, section 59.
   - Weekly Preview (pages-extras.js) waits for `DP.loadDepthLog` and adds a "Waiver watch" line (top three free
     agents by `DP.breakoutData(L, {maxAge: 99, fa: true})`, score > 1) for the current and next week only.
   - My Page widget registration: a file loaded before pages-mypage.js must not call `DP.regWidget` directly (it

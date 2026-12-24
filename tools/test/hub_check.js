@@ -110,6 +110,12 @@ const text = (P) => P.evaluate(() => document.querySelector('#toast').textConten
   await go(P, 'team?view=season'); ok(eq(await cards(P), ['usage', 'season', 'carry', 'cats']), 'the same on another team\'s page: the reader\'s own', await cards(P));
   await P.reload(); await P.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot')); await K.settle(P); ok(eq(await cards(P), ['usage', 'season', 'carry', 'cats']) && await P.evaluate(() => !document.querySelector('.needs') || document.querySelector('.needs').compareDocumentPosition(document.querySelector('#hub-v')) === 4), 'and after a reload; what needs me is still on top', [await cards(P), await kept(P)]);
 
+  // the unlucky orders: a reload in the same breath as the tap, and a second tab, open since before, that puts away a card of its own
+  const was = await kept(P), W = await S.ctx.newPage(); await W.goto(K.URL0 + '#/team/' + T + '?view=week&arrange=1'); await W.waitForSelector('.dz [data-card=slots][data-dz=hide]');
+  await go(P, 'team/' + T + '?view=strat&arrange=1'); await Promise.all([P.waitForNavigation(), P.evaluate(() => { document.querySelector('.dz [data-card=recs][data-dz=hide]').click(); location.reload(); })]); await P.waitForFunction(() => window.DP && DP.E && document.querySelector('.dz'));
+  r = await kept(P); ok(eq(r, Object.assign({}, was, { strat: { o: [], h: ['recs'] } })) && !(await rows(P)).includes('recs'), 'put away and reloaded in the same breath: kept', r);
+  await W.click('.dz [data-card=slots][data-dz=hide]'); r = await kept(P); ok(eq(r, Object.assign({}, was, { strat: { o: [], h: ['recs'] }, week: { o: [], h: ['slots'] } })), 'another tab, open since before: its own card is put away too, nothing else is lost', r); await W.close(); await put(P, { dash_team: was, teamView: 'season' });
+
   // ---- a card that was put away: no work, and there again for a link to it
   await P.evaluate(() => { window.__n = {}; ['loadWeeks', 'gmReport', 'trophies', 'carriers', 'teamRegrets', 'radarTeamCard', 'rosterTable', 'lineupCheckHtml', 'seasonStrip', 'catStreaks'].forEach((k) => { const f = DP[k]; DP[k] = function () { __n[k] = (__n[k] || 0) + 1; return f.apply(this, arguments); }; }); });
   r = await did('team?view=roster'); ok(!r.includes('radarTeamCard') && r.includes('rosterTable'), 'without the radar card, no radar', r);
