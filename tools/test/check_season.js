@@ -2255,7 +2255,7 @@ if (!DP.liveRound()) {
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
   DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
     const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
-    const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
+    const m = /^Edges: Us(?: in ([^;]+)|: none); Them(?: in ([^;.]+)|: none)\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
     const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
     ok(sw.length === 3 && !us.concat(them).some((c) => sw.includes(c)) && us.every((c) => pr[L.indexOf(c)].w > pr[L.indexOf(c)].l) && them.every((c) => pr[L.indexOf(c)].l > pr[L.indexOf(c)].w), `preview week ${g[0]}, ${g[1]}-${g[2]}: an edge is no swing category`, s);
   });
