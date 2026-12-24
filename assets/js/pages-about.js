@@ -202,7 +202,7 @@
     var add = function (id, h, wide) { S.push([id, T[id][3] || T[id][1], h, wide]); };
 
     add('week', '<p>Head to head against one team, ' + E.CATS.length + ' categories. Each one is a win, a loss or a tie, and <b>the standings add up all of them</b> (a tie counts half).</p>' +
-      '<h4 class="lab">Skaters</h4>' + catsOf(false) + '<h4 class="lab">Goalies</h4>' + catsOf(true) +
+      '<h3 class="lab">Skaters</h3>' + catsOf(false) + '<h3 class="lab">Goalies</h3>' + catsOf(true) +
       '<p><b>Lineups lock for the whole week</b> at the first game\'s puck drop. Only starters count.</p>' +
       '<p><b>Goalie minimum:</b> fewer than ' + R.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '.</p>');
     add('roster', tbl(['Slot', '#Players', 'Counts to the ' + lim, 'On this season\'s cap'], [

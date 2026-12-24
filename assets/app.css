@@ -2938,7 +2938,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 .su-d .btn { white-space: normal; text-align: left; height: auto; max-width: 100%; }
 /* pick your team's color (pages-colors.js) */
 .tcl { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; margin-bottom: var(--s-4); } @media (max-width: 900px) { .tcl { grid-template-columns: minmax(0, 1fr); } }
-.tcl > .card { margin: 0; } .tcl-slot { margin-top: var(--s-3); } .tcl-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--line); }
+.tcl > .card { margin: 0; } .tcl-g { margin: var(--s-4) 0 var(--s-2); } .tcl-slot { margin-top: var(--s-3); } .tcl-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--line); }
 .tcl-cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; } .tcl-c { min-height: 38px; border: 2px solid transparent; border-radius: var(--r-md); color: #fff; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 0 0 1px var(--line); }
 .tcl-c.on { border-color: var(--ink); } .tcl-c .gi { width: 18px; height: 18px; stroke-width: 3; }
 .tcl-both { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); } @media (max-width: 480px) { .tcl-both { grid-template-columns: 1fr; } }
