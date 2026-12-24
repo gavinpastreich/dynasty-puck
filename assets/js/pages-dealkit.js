@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
+  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15, CLEAR = 0.5;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
   DP.DEAL_MIN = 0.2;   // what a deal has to be worth to a team to be named, in category wins over the seasons (the Team Hub's buy and sell lists too)
 
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
@@ -155,10 +155,14 @@
     var kept = function (a) { return keep[a.k]; }, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
     var best = function () {
       var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isNow) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || b.s - a.s; });
-      var out = [], nT = {}, nG = {}, nR = {}, n = f.n || 8, H = DP.tradesWithPick();
+      var out = [], nT = {}, nG = {}, nR = {}, n = f.n || 8, H = DP.tradesWithPick(), bestFor = {}, worth = function (d) { return cat >= 0 ? catGain(d, cat) : d.mine.total; };
+      all.forEach(function (d) { var r1 = top(d.r); if (!bestFor[r1]) bestFor[r1] = d; });
       var add = function (d) {
-        var g1 = top(d.g), r1 = top(d.r);
+        var g1 = top(d.g), r1 = top(d.r), b = bestFor[r1];
         if (out.length >= n || (nT[d.t] || 0) >= 2 || (nG[g1] || 0) >= 2 || nR[r1]) return;   // variety: a target once, a team or my piece twice
+        // ... but never a price for him that is clearly worse than his best one, left out only for the piece it asks for or for having no draft
+        // pick (below): "a first for Faulk and a second" (+0.3) stood here, and nothing said that Garand alone would do (+2.7)
+        if (b !== d && worth(b) - worth(d) >= (cat >= 0 ? CAT_MIN : CLEAR)) { d = b; g1 = top(d.g); }
         nT[d.t] = (nT[d.t] || 0) + 1; nG[g1] = (nG[g1] || 0) + 1; nR[r1] = 1; out.push(d);
       };
       // the way this league trades (H): when most of its trades have a draft pick in them, the best deals without one fill no more than half of

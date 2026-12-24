@@ -5256,3 +5256,10 @@ Two ways the room lost one, both found because `auction_manager_browser_check.js
 - `/api/alerts` takes stars or hidden players in one request, never both: two requests, one after the other.
 
 The check's other failure ("a player hidden from his card") was the check: it looked 0.4 seconds after the tap. It waits for the line now.
+
+## Trade Finder: a target stands there at his best price (2026-12-24, staging)
+
+"Search every team" shows a player to get once, one of your pieces in two deals at most, and no more than half of the list without a draft pick. The last two rules could leave out the best deal for a player and list a much
+worse one for him: "Faulk + a second for a first" (+0.3 for TommyG1095) with Garand for Faulk (+2.7) named nowhere. `DP.dealPick` now swaps the best one in when it is worth 0.5 more to you (`CLEAR`; in one category: `CAT_MIN`).
+Over 14 teams and 24 searches each: 41 of 1,697 deals change, no piece is in more than three. 43 of the 112 deals on the first screens have a draft pick in them (51 before): refilling the list to reach half threw out
++2.4 deals for +0.5 ones, so it isn't done. Test: `check_deals.js`.

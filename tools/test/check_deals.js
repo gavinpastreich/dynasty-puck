@@ -40,7 +40,15 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     { // as this league trades: when most of its trades have a draft pick in them, half of the list does, or every deal that could still be listed; the best deal stays first
       const pk = (d) => d.g.concat(d.r).some((a) => a.kind === 'pick'), top = (l) => l.slice().sort((a, b) => b.v - a.v)[0].k, ok1 = S.all.filter((d) => d.ok).sort((a, b) => b.s - a.s), nG = {}; D.forEach((d) => { nG[top(d.g)] = (nG[top(d.g)] || 0) + 1; });
       const room = ok1.filter((d) => pk(d) && D.indexOf(d) < 0 && (nT[d.t] || 0) < 2 && (nG[top(d.g)] || 0) < 2 && !nR[top(d.r)]); nPk += D.filter(pk).length;
-      ok(!H.usual || D.filter(pk).length >= D.length / 2 || !room.length, `${me}: half of the deals have a draft pick in them (${D.filter(pk).length} of ${D.length}, ${room.length} more there)`); ok(!D.length || (D[0] === ok1[0] && D.every((d, i) => !i || d.s <= D[i - 1].s + 1e-9)), `${me}: the best deal first, then in order`); }
+      const inFor = (d) => !pk(d) && ok1.some((x) => pk(x) && top(x.r) === top(d.r) && d.mine.total - x.mine.total >= 0.5), fine = D.filter((d) => pk(d) || inFor(d)).length;   // (or one without, at a clearly better price for the same player)
+      ok(!H.usual || fine >= D.length / 2 || !room.length, `${me}: half of the deals have a draft pick in them (${D.filter(pk).length} of ${D.length}, ${room.length} more there)`); ok(!D.length || (D[0] === ok1[0] && D.every((d, i) => !i || d.s <= D[i - 1].s + 1e-9)), `${me}: the best deal first, then in order`); }
+    // a player to get stands there at his best price (the first of his deals), or one hardly worse: not at a worse one because the best asks for a
+    // piece that is in two deals already, or has no draft pick in it. And still no list of one piece
+    { const top = (l) => l.slice().sort((a, b) => b.v - a.v)[0].k;
+      [['', (d) => true], ['now', (d) => d.mine.g0 >= 0.5], ['later', (d) => d.mine.later >= 0.3]].forEach(([aim, fits]) => {
+        const N = aim ? DP.dealPick(S, { n: 8, aim }) : D, all1 = S.all.filter((d) => d.ok && fits(d)).sort((a, b) => b.s - a.s), nP = {}; N.forEach((d) => { nP[top(d.g)] = (nP[top(d.g)] || 0) + 1; });
+        const bad = N.map((d) => [d, all1.find((x) => top(x.r) === top(d.r))]).filter(([d, b]) => b.mine.total - d.mine.total >= 0.5); ok(!bad.length, `${me}/${aim || 'any'}: every target at his best price (${bad.map(([d, b]) => txt(d) + ', but ' + txt(b)).join('; ')})`);
+        ok(Object.values(nP).every((x) => x <= 4), `${me}/${aim || 'any'}: not one piece over and over (${JSON.stringify(nP)})`); }); }
     if (D.length) {
       const k = D[0].g[0].k; ok(DP.dealPick(S, { n: 8, keep: { [k]: 1 } }).every((d) => d.g.every((a) => a.k !== k)), `${me}: a player not on offer stays out`);
     }
