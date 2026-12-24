@@ -1621,7 +1621,7 @@
         if (!Array.isArray(o) || o.length !== S.teams.length || new Set(o).size !== o.length || !o.every(function (q) { return !!teamOf(S, q); })) return 'The order lists every team once';
         var cur = S.turn ? S.order[S.turn.i] : null;
         S.order = o.slice(); if (cur) S.turn.i = S.order.indexOf(cur);
-        logE(S, at, { k: 'order', cm: 1, x: o.join(' › ') }); return '';
+        logE(S, at, { k: 'order', cm: 1, x: o.map(function (q) { return nameOf(S, q); }).join(' › ') }); return '';
       }
       case 'cm.bid':
         L = lotOf(S, String(a.lot)); if (!L || (a.pid != null && String(a.pid) !== L.pid)) return 'He isn\'t up for bids any more';

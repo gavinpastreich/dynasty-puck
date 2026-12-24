@@ -49,19 +49,28 @@
       '<label>Picks in it, in words <input type="text" maxlength="120" data-tr="n" value="' + esc(F.note) + '" placeholder="a ' + DP.yr(2) + ' 2nd"></label><p class="small muted">For the history: picks don\'t touch the cap.</p>' +
       '<div id="aur-trp"></div><div id="aur-trs" role="status"></div><p class="controls"><button class="btn primary" id="aur-trk">Enter the trade</button><button type="button" class="btn ghost" data-tr="clear">Clear</button></p></form>';
   }
+  // a later season it would leave a team over, or further over: said in words, where the settings allow that with a warning
+  // (refused there: it is in L.short, and the button asks)
+  function laterTxt(S, L) {
+    if (!A.capsOn(S) || S.settings.futureCap !== 'warn') return '';
+    return L.teams.map(function (x) {
+      var o = x.seasons.map(function (s, k) { return k && s[1] != null && s[1] < 0 && s[1] < s[0] ? fm(-s[1]) + ' over the ' + A.season(S, k) + ' cap' : ''; }).filter(Boolean);
+      return o.length ? h.tname(x.t) + ' would then be ' + o.join(' and ') + '.' : '';
+    }).filter(Boolean).join(' ');
+  }
   // both teams now and after, before the button: [the table, what stands in the way]
   function lookHtml(S) {
     var bad = function (t) { return ['', '<p class="small bad">' + ui.icon('alert') + ' ' + esc(t) + '</p>']; }, q = ask(); if (q.err) return bad(q.err);
     if (!F.t[0] || !F.t[1] || !started(q)) return ['', '<p class="small muted">Pick both teams and what each one gives: what it does to their cap space and open spots shows here first.</p>'];
     var L = A.tradeLook(S, q.a); if (L.err) return bad(L.err);
-    var caps = A.capsOn(S), row = function (name, f) { return '<tr><td>' + name + '</td>' + L.teams.map(function (x) { return '<td class="num">' + f(x) + '</td>'; }).join('') + '</tr>'; };
+    var later = laterTxt(S, L), caps = A.capsOn(S), row = function (name, f) { return '<tr><td>' + name + '</td>' + L.teams.map(function (x) { return '<td class="num">' + f(x) + '</td>'; }).join('') + '</tr>'; };
     var o = '<p class="small"><b>' + esc(L.x) + '</b></p><div class="tbl-wrap"><table class="t aur-trt"><thead><tr><th>Now → after</th>' + L.teams.map(function (x) { return '<th class="num">' + esc(h.tname(x.t)) + '</th>'; }).join('') + '</tr></thead><tbody>';
     L.teams[0].seasons.forEach(function (_, k) {
       if (k && !L.teams.some(function (x) { return x.seasons[k] && x.seasons[k][0] !== x.seasons[k][1]; })) return;   // (a later season nothing moves in)
       o += row(caps ? esc(A.season(S, k)) + ' cap space' : 'Money left', function (x) { return x.seasons[k] && x.seasons[k][0] != null ? arrow(x.seasons[k]) : '–'; });
     });
     o += row('Open spots', function (x) { return x.spots[0] + (x.spots[1] === x.spots[0] ? '' : ' → <b class="' + (x.spots[1] < 0 ? 'bad' : '') + '">' + x.spots[1] + '</b>'); });
-    return [o + '</tbody></table></div><p class="small muted">What is left after the players each team has from the auction and the ones it leads.</p>', L.short ? '<p class="callout warn small">' + ui.icon('alert') + ' ' + esc(L.short) + '. You can enter it anyway.</p>' : ''];
+    return [o + '</tbody></table></div><p class="small muted">What is left after the players each team has from the auction and the ones it leads.</p>', L.short ? '<p class="callout warn small">' + ui.icon('alert') + ' ' + esc(L.short) + '. You can enter it anyway.</p>' : later ? '<p class="callout warn small">' + ui.icon('alert') + ' ' + esc(later) + ' That is allowed here: it has to clear the room before then.</p>' : ''];
   }
   function listHtml(S) {
     var L = A.tradesOn(S).slice().reverse();

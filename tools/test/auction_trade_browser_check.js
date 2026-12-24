@@ -70,6 +70,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await until(a, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))) && await until(b, () => window.__t.some((x) => /The commissioner entered your trade: /.test(x))), 'both managers are told');
   await go(a, 'auction-room', '#aur-feed, .aur-feed'); ok(await until(a, () => [...document.querySelectorAll('.aur-feed li.k-trade')].length === 1), 'in the room\'s own list: ' + await text(a, '.aur-feed li.k-trade'));
   await go(a, 'auction-teams?team=' + ta.t, '#aur-tp .card'); const pa = await text(a, '#aur-tp'); ok(pa.indexOf('Won and traded since: ' + w1.n + ' (now with ' + tb.name + ')') > 0 && !await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'Teams & cap: gone from the one team');
+  ok(/before the auction, with the trades made since\./.test(await text(a, '#aur-tt')), '"Going in" says it counts the trades');
   await go(a, 'auction-teams?team=' + tb.t, '#aur-tp .card'); await a.waitForFunction((n) => document.querySelector('#aur-tp h2').textContent.indexOf(n) >= 0, tb.name).catch(() => {}); await a.evaluate((t) => { const x = document.querySelector('#aur-tt [data-team="' + t + '"]'); x.click(); }, tb.t); await a.waitForTimeout(200);
   const pb = await text(a, '#aur-tp'); ok(pb.indexOf('won by ' + ta.name + ', then a trade') > 0 && /From the auction/i.test(pb) && await a.$$eval('.aur-sheet tbody tr', (R, n) => R.some((r) => r.textContent.indexOf(n) >= 0), k1.n), 'and with the other, contract and all'); await shot(a, 'teams');
   await go(b, 'auction-room?s=team', '#aur-mine table'); const my = await text(b, '#aur-mine'); ok(my.indexOf(w1.n + ' in a trade') > 0 && my.indexOf(w2.n) > 0, 'My team, on a phone'); await shot(b, 'mine');
@@ -89,6 +90,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const big = await cm.evaluate((t) => DPA.room(DP.AU.state(), t).money + 200, ta.t);
   await cm.selectOption(sel('t', 0), ta.t); await cm.selectOption(sel('t', 1), tb.t); await cm.fill(sel('c', 0), 'x'); ok(/Can't read "x"/.test(await text(cm, '#aur-trs')), 'an amount it can\'t read is said'); await cm.fill(sel('c', 0), String(big / 100));
   ok(/would then be \$2\.0M over its .* cap/.test(await text(cm, '#aur-trs')), 'a team it would leave over its cap is said before the button: ' + (await text(cm, '#aur-trs .callout'))); await shot(cm, 'over');
+  // the same in a later season, which this auction allows with a warning: it was a red number and nothing in words
+  const late = await cm.evaluate((t) => DPA.seasonRoom(DP.AU.state(), t, 1) + 355, ta.t); await cm.selectOption(sel('k', 0), '1'); await cm.fill(sel('c', 0), String(late / 100));
+  ok(/would then be \$3\.55M over the \d{4}-\d\d cap\. That is allowed here/.test(await text(cm, '#aur-trs')), 'over a later season\'s cap: said too: ' + await text(cm, '#aur-trs')); await shot(cm, 'over-later');
+  await cm.fill(sel('c', 0), String((late - 355) / 100)); ok(!await text(cm, '#aur-trs'), 'all of that season\'s room is not over it');
+  await cm.selectOption(sel('k', 0), '0'); await cm.fill(sel('c', 0), String(big / 100));
   cm.yes = false; await cm.click('#aur-trk'); await cm.waitForTimeout(400); ok(/^Do it anyway\?/.test(cm.asked[0]) && await cm.evaluate(() => DPA.tradesOn(DP.AU.state()).length) === 1, 'the button asks, and Cancel enters nothing: ' + cm.asked[0]);
   cm.yes = true; await cm.click('#aur-trk'); ok(await until(cm, () => DPA.tradesOn(DP.AU.state()).length === 2), 'do it anyway'); ok(await until(cm, () => document.querySelectorAll('#aur-trh [data-trback]').length === 2), 'both are listed');
   // the player on to a third team: the first trade can't be taken back before that one

@@ -43,7 +43,9 @@
         Object.keys(S.pool).forEach(function (pid) { if (!A.available(S, pid)) return; var v0 = val(S, x.t, pid) * (0.8 + 0.4 * Math.random()); if (v0 > bv) { bv = v0; best = pid; } });
         if (best) return !!doIt(x.t, { type: 'nominate', pid: best, amt: set.minBid });
       }
-      if (x && turn) return !!doIt(x.t, { type: 'pass' });
+      // (a full board is no reason to pass: its turn waits until somebody is sold. One player at a time, the computer's teams all
+      // passed while he was up, and it was the same manager's turn again and again)
+      if (x && turn && !(set.maxLots && S.lots.length >= set.maxLots)) return !!doIt(x.t, { type: 'pass' });
     }
     return false;
   };
