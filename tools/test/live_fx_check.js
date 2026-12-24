@@ -135,6 +135,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const dp = await page.evaluate(() => (document.querySelector('#fx-live') || {}).innerText || '');
   ok(/from the nightly build/.test(dp) && !/Syncing/.test(dp), `the Data page panel follows the sync (${dp.slice(0, 80)})`);
 
+  // only a slot has changed (a paid player came off IR): the cap space on the open page and in the summary is the new one
+  { const back = JSON.parse(JSON.stringify(base.rosters)), tids2 = Object.keys(back), tk = tids2.find((k) => back[k].rosterItems.some((x) => x.status === 'INJURED_RESERVE' && x.salary > 1e6));
+    if (tk) { const it = back[tk].rosterItems.find((x) => x.status === 'INJURED_RESERVE' && x.salary > 1e6), team = base.teamIds[tk]; it.status = 'RESERVE'; keyed = true;
+      fx = { at: new Date().toISOString(), period: base.period, rosters: back, standings: null }; delay = 2500; await page.goto(BASE + '?v=' + (++visit) + '#/cap'); await page.waitForFunction(() => window.DP && DP.live && DP.E.teams && document.querySelector('#main table.t'), null, { timeout: 15000 });
+      const row = () => page.evaluate((c) => { const a = [...document.querySelectorAll('#main tr')].find((x) => x.querySelector('[data-team="' + c + '"], a[href*="' + encodeURIComponent(c) + '"]')), s = DP.E.teamCap(c)[0].space; return { sum: +DP.teamSummary()[c].space.toFixed(3), now: +s.toFixed(3), on: !!a && a.innerText.includes(DP.U.m(s)), state: DP.live.state }; }, team);
+      const was = await row(); await page.waitForFunction(() => DP.live.state === 'ok', null, { timeout: 15000 }); await page.waitForTimeout(700); const is = await row(); delay = 0;
+      ok(was.state === 'loading' && is.now < was.now - 1 && is.sum === is.now && is.on, `a player off IR: the cap space is the new one on the page and in the summary (${JSON.stringify([it.salary, was, is])})`); } }
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);
   await b.close();

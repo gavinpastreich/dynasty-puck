@@ -161,10 +161,11 @@
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
-      if (r.changes.length || stChanged) { E.init(); DP._ts = null; DP.simCache = null; }
+      if (r.changes.length || stChanged) { E.init(); DP.simCache = null; }
+      if (r.changes.length || stChanged || r.slots) DP._ts = null;   // (a player on or off IR changes a team's cap space without a change of roster: DP.teamSummary)
       chip();
       var route = U.parseHash().route;
-      if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings)$/.test(route || 'home'))) {
+      if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings|cap|deadline|commish|injuries|prospects)$/.test(route || 'home'))) {
         if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
       }
       if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
