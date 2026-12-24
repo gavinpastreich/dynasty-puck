@@ -559,7 +559,8 @@
   function alerts(pv, v, log) {
     var me = v.me && v.me.t; if (pv.id !== v.id) return;
     var said = v.me && v.me.c ? [] : announced(log.filter(function (e) { return e.s > pv.seq; })).map(function (e) { return 'Commissioner: ' + myTime(e.x); });
-    if (v.me && v.me.c && v.reports > (pv.reports || 0)) said.push('A manager reported a problem: it\'s ' + (/^#\/auction-admin/.test(location.hash) ? 'under Problems reported on this page' : 'on the Commissioner page'));
+    var rn = function (x) { return x.rep ? x.rep[0] : x.reports || 0; };   // (all of them: one put back on the list isn't a new one)
+    if (v.me && v.me.c && rn(v) > rn(pv)) said.push('A manager reported a problem: it\'s ' + (/^#\/auction-admin/.test(location.hash) ? 'under Problems reported on this page' : 'on the Commissioner page'));
     if (!me) { if (said.length) U.toast(said[said.length - 1], 9000); sayBids(pv, v); return; }
     var msgs = said, lead = {}, up1 = {}, did = {}, up0 = {}, wonBy = {};
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back isn't "Outbid"
