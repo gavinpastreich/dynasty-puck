@@ -2689,7 +2689,7 @@
     ui.modal('<h2>Clocks</h2><p class="small muted">Everyone\'s room follows at once. Players already up keep the time they have left; the next bid on each uses the new rule.' + (s.lockRules && AU.v.status !== 'setup' ? ' The rules were locked at the start, so the history will say this changed after it.' : '') + '</p><form id="aur-ckf" class="aur-form">' + clockFields(s) +
       (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time for each turn to put a player up (0 = no limit)') : '') +
       '<p><button class="btn primary" id="aur-ckok">Save the clocks</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    var f = U.qs('#aur-ckf'); extFields(f);
+    var f = U.qs('#aur-ckf'); extFields(f); if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) f.elements.openH.select();   // (on a laptop just type the new time)
     f.addEventListener('change', function (e) { extFields(f, e); }); f.addEventListener('input', function (e) { extFields(f, e); });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
