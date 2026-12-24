@@ -148,7 +148,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .page-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: var(--s-4); }
 .page-head h1 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .page-head h1 > .gi { width: 24px; height: 24px; color: var(--accent); }
-.page-head .sub { color: var(--muted); flex-basis: 100%; padding-right: max(0px, calc(100% - 120ch)); margin: 0; text-wrap: pretty; }   /* (a max-width would let it sit beside a short title) */
+.page-head .sub { color: var(--muted); flex-basis: 100%; max-width: none; padding-right: max(0px, calc(100% - 120ch)); margin: 0; text-wrap: pretty; }   /* (a max-width would let it sit beside a short title) */
 /* the star next to a page's title (stars.js), as tall as the title so nothing moves for it */
 .page-head h1:has(+ .pg-star) { max-width: calc(100% - 46px); }
 .pg-star { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px 0 -6px -12px; padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--faint); cursor: pointer; } .pg-star .gi { width: 19px; height: 19px; }
@@ -230,6 +230,11 @@ h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings abov
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 .callout > p:last-child { margin-bottom: 0; }
+/* a wide screen: running text stops where it does on a laptop (a line was 250 letters long at 1920) */
+@media (min-width: 1400px) {
+  :where(#main) :is(p, ul:not([class]) > li, .u-ul > li, .tight > li, .grnotes > li) { max-width: 120ch; }
+  .callout:not([class*="aur-"]:has(button, .btn), .pl-step, :has(table)) { padding-right: max(14px, calc(100% - 122ch)); }
+}
 th.wk-now { box-shadow: inset 0 -2px var(--accent); color: var(--ink); } .wk-pl { list-style: none; margin: 4px 0 0; padding: 0; } .wk-pl li { padding: 2px 0; }
 /* the small print behind a page: closed until asked for */
 .u-dw { display: inline-block; min-width: 2.2em; }   /* a number beside a small chart: the charts line up */
@@ -478,6 +483,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .list-plain li:has(> :is(.good, .bad):first-child) { align-items: baseline; }   /* a check's ✓ or ✗ beside its first line */
 @media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
+@media (min-width: 1350px) { .list-plain.twow { columns: 2; column-gap: 32px; } .list-plain.twow li { break-inside: avoid; } }   /* the same for rows with a button: they need more room */
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .tradecol .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line2); font-size: var(--fs-md); }
 .fair { position: relative; height: 14px; border-radius: var(--r-md); background: linear-gradient(90deg, var(--bad), var(--warn) 30%, var(--good) 45%, var(--good) 55%, var(--warn) 70%, var(--bad)); }
@@ -892,7 +898,7 @@ table.t th { font-size: var(--fs-xs); }
 /* Start Here tour */
 .tour-step { margin-top: 14px; }
 .tour-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-md); margin-right: 10px; vertical-align: 2px; }
-.tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+.tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 24%), 1fr)); gap: 10px; margin-top: 10px; }   /* (four in a row at most) */
 .yopts { display: inline-grid; grid-template-columns: auto auto; gap: 0 12px; font-size: var(--fs-sm); white-space: nowrap; } .yopts b { font-weight: 400; color: var(--muted); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
@@ -1034,7 +1040,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .yr-lead { display: flex; gap: 14px; align-items: center; margin: 4px 0 14px; } .yr-lead p { margin: 4px 0 0; color: var(--ink2); text-wrap: pretty; } .yr-lead > div, .yr-list li > div { min-width: 0; }
 .yr-big { font-size: min(var(--fs-3xl), 10.5vw); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; } .yr-big a, .yr-list b a { color: inherit; font-weight: inherit; } .yr-big a:not(:hover) { text-decoration: none; }
 .yr-list li { align-items: flex-start; padding: 9px 0; gap: 12px; } .yr-list li > .tbadge { margin-top: 2px; } .yr-list li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
-.yr-links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .yr-path { margin-bottom: 10px; }
+.yr-links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .yr-path { margin-bottom: 10px; } .yr-path svg { max-width: 1040px; }
 @media (min-width: 1000px) { .yr { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #yr-year, #yr-team { grid-column: 1 / -1; } #yr-team .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } #yr-tb .yr-list { columns: 2; column-gap: 32px; } #yr-tb .yr-list li { break-inside: avoid; } }
 .troph { display: flex; flex-wrap: wrap; gap: 6px; }
 .tro { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: var(--r-full); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--mine); font-size: var(--fs-sm); cursor: help; }
