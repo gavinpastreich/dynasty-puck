@@ -502,7 +502,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | Done, staging: "Enter a trade" on the Commissioner page. The second set of rules, written from the text alone, knows trades too and agrees |
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
-| 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | Under way |
+| 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | Done: on a slowed phone something to read after 2.1 seconds, against 2.75 on the live site; 45 of the 50 pages both have are done clearly sooner. The Trade Finder takes longer (readable after 2 seconds, 6.5 until its own search is through). What could still go faster is in `BUILD_NOTES.md`, for after the switch |
 | 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | ed61b069 (14:06 on the 24th): 12 of 12 green. To be repeated on the last push |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
@@ -554,7 +554,8 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.1 | The World Juniors card on the live site | "something that can go to the live site" | Done, live |
 | 32.2 | Staging final today: last fixes in, every check green, then nothing but what the owner names | "Am i able to review staging today and potentially push it?" | Under way |
 | 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
-| 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Answered in the chat; the pick is the owner's |
+| 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Done: [two pages to share](AUCTION_HOSTING_OPTIONS.pdf). The owner: no building for now, act as if it runs on their own PC; somebody else may take it over later |
+| 32.5 | What changes between staging and live, and what is needed from the owner | "give me an update on whats changing between the staging and live and what input is needed from me to continue on" | Answered in the chat |
 
 ## Ready for New Year's?
 

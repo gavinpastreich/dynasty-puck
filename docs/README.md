@@ -7,6 +7,7 @@
 | For whom | What | When |
 | --- | --- | --- |
 | The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, fifteen minutes to try it, the rule questions to tick | Now, once you have gone through it yourself |
+| [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf) | Where the auction room could run, what each way costs and the catch: two pages to share with the league |
 | The whole league | [Dynasty-Puck-HQ-Guide.pdf](../assets/Dynasty-Puck-HQ-Guide.pdf): the site, by what a manager wants to do | The day the new version is live |
 | The group chat, that day | [NEW_SITE_FOR_THE_CHAT.png](NEW_SITE_FOR_THE_CHAT.png), one picture, and [NEW_SITE_IN_40_SECONDS.mp4](NEW_SITE_IN_40_SECONDS.mp4), a short film | The day the new version is live |
 | Everybody in a test night | [TEST_NIGHT_FOR_THE_CHAT.png](TEST_NIGHT_FOR_THE_CHAT.png), [AUCTION_IN_40_SECONDS.mp4](AUCTION_IN_40_SECONDS.mp4), [AUCTION_QUICK_GUIDE.pdf](AUCTION_QUICK_GUIDE.pdf) | With the invitation |

@@ -530,13 +530,20 @@ and GitHub Pages only hands out files. The ways to do it (looked up on December 
 | --- | --- | --- | --- |
 | GitHub Codespaces ([the test night](AUCTION_TEST_NIGHT.md) uses it) | free, about 60 hours a month | a test night, an auction in one evening | [stops after 12 hours](https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces); GitHub's [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features) mean it for testing, not for the real thing. Set up here, not tried in a real codespace yet |
 | GitHub Actions | free | nothing here | [six hours a run](https://docs.github.com/en/actions/reference/limits), and the same terms rule it out |
-| Your own computer, with Cloudflare's free tunnel | free | any length | it has to stay on and awake day and night; the tunnel itself hasn't been tried yet |
+| Your own computer, with Cloudflare's free tunnel (**the plan for now**, December 24) | free | any length | it has to stay on and awake day and night; the tunnel itself hasn't been tried yet |
 | Cloudflare Workers with a Durable Object | [the free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) allows it on paper | any length, nothing to look after | **not built**: the server would have to be written again for it |
 | Fly.io | [about $2.35 a month](https://docs.fly.io/about/pricing) | any length | set-up file ready, not tried on Fly itself |
 | A small rented server | [from about €5.50 a month](https://www.hetzner.com/cloud/regular-performance/) | any length | 20 minutes to set up; tested the most |
 
 Google's Firebase doesn't fit: its [free plan](https://firebase.google.com/pricing) runs no code of ours, so nothing could keep a maximum secret. Supabase would work like Cloudflare, but
 [pauses a free project](https://supabase.com/pricing) after a week without use.
+
+The same for others in the league, on two pages: [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf).
+
+**A home computer for more than an evening** needs an address that stays. The quick tunnel's changes at every start, and Cloudflare
+[means it for testing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), without a promise that it stays up; the
+live stream doesn't get through it, so the room asks every few seconds instead. Two ways to a lasting address, neither tried: [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) (free with an account, in
+beta, managers install nothing) or [a Cloudflare tunnel with our own domain](https://developers.cloudflare.com/tunnel/get-started/). Whoever's computer it is can read the private max bids in its files ("Sign-in").
 
 ### The three setups that are ready
 

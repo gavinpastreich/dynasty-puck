@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dynasty Puck auction room: where it could run</title>
+<!-- Two pages about where the auction could run, for others in the league: node tools/guide/pdf.js tools/guide/auction_hosting.html docs/AUCTION_HOSTING_OPTIONS.pdf
+     The same facts with links: docs/AUCTION_ROOM.md, "Could it run on GitHub alone?". Prices looked up on 2026-12-24. -->
+<style>
+@font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+/* The auction guide's page: tall and narrow, so a phone shows it full width without zooming; it still prints on Letter. */
+@page { size: 6in 14in; margin: 0; }
+:root { --navy: #0d1117; --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #e3e7ec; --orange: #f0883e; --orange2: #bc4c00; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 11.2pt; line-height: 1.36; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 6in; height: 14in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.top { margin: 0 -0.32in 12px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
+.top h1 { font-size: 22pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; color: #fff; }
+.top p { margin: 0; color: #b1bac4; font-size: 11.2pt; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 8pt; font-weight: 700; color: #ffb77a; }
+h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 5px; letter-spacing: -0.012em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+h2 i { font-style: normal; flex: none; width: 23px; height: 23px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; }
+p { margin: 0 0 6px; }
+a { color: #0550ae; }
+ul { margin: 0 0 4px; padding-left: 16px; } li { margin: 0 0 5px; }
+section > .b { border-top: 1px solid var(--line); padding: 10px 0 8px; } section > .top + .b { border-top: 0; padding-top: 0; }
+.row { display: flex; gap: 14px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
+.row .w { flex: 1.25; } .row .n { flex: .8; }
+.shot { display: block; width: 100%; border-radius: 8px; border: 1px solid #d0d7de; box-shadow: 0 4px 12px rgba(13,17,23,.18); background: #161b22; }
+.pc { font-size: 10pt; color: var(--muted); margin: 0 0 5px; }
+.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 7px 10px; font-size: 10.8pt; margin: 7px 0 0; }
+.go { display: flex; gap: 14px; align-items: center; background: #f6f8fa; border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; margin: 0 0 8px; }
+.go svg { width: 0.98in; height: 0.98in; flex: none; } .go p { margin: 0 0 3px; } .go a { font-size: 9.6pt; } .nb { white-space: nowrap; }
+.go a.btn { display: inline-block; background: var(--orange); color: #1b1005; font-weight: 700; font-size: 11.6pt; text-decoration: none; border-radius: 7px; padding: 7px 12px; margin: 0 0 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 10.8pt; } td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; } tr:first-child td { border-top: 0; } td:first-child { font-weight: 700; width: 1.42in; }
+.foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; }
+.ck { list-style: none; padding: 0; } .ck li { position: relative; padding-left: 25px; margin-bottom: 7px; }
+ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
+.ck.two { display: grid; grid-template-columns: 1fr 1fr; }
+.ck li::before, .q span::before { content: ""; width: 13px; height: 13px; border: 1.6px solid var(--orange2); border-radius: 3px; display: inline-block; background: #fff; } .ck li::before { position: absolute; left: 0; top: 2px; }
+.rfa { font-size: 9.6pt; margin: 5px 0 0; } .rfa td { padding: 3px 0 3px 4px; text-align: right; font-weight: 500; } .rfa td:first-child { text-align: left; width: 1.55in; padding-left: 0; } .rfa tr:first-child td { color: var(--muted); font-size: 8.8pt; }
+.o { border-top: 1px solid var(--line); padding: 8px 0 7px; } .o h3 { margin: 0 0 2px; font-size: 11.8pt; display: flex; justify-content: space-between; gap: 10px; } .o h3 b { color: var(--orange2); white-space: nowrap; }
+.o p { margin: 0 0 2px; font-size: 10.6pt; line-height: 1.32; } .o p i { font-style: normal; font-weight: 700; } .o.now { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 8px 11px; margin: 0 0 8px; }
+.o.no { color: var(--muted); } .src { font-size: 8pt; line-height: 1.32; color: var(--muted); } .src a { color: #3b5b84; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="top"><div class="kicker">Dynasty Puck · auction 2027</div><h1>Where could the auction room run?</h1>
+    <p>The options, what each costs, and the catch. Nothing is decided, and nothing is needed before spring 2027.</p></div>
+
+  <div class="b">
+    <h2>Why it needs a home</h2>
+    <p>The league site is a set of pages, and GitHub shows those for free. An auction also needs one small program that runs the whole time: it keeps the clocks, decides who bid first and keeps private max bids secret. GitHub's free pages can't run a program.</p>
+    <p><b>How long?</b> In our trial runs with simulated managers, a slow auction took about a week, and a live night with everyone online about two hours. Plan for more.</p>
+  </div>
+
+  <div class="b">
+    <h2>The options</h2>
+    <div class="o now"><h3>A home PC <b>Free</b></h3>
+      <p>A PC or an old laptop at somebody's home. <i>This is the plan for now.</i></p>
+      <p><i>Good for:</i> a test, a live night, and a week if the PC can stay on.</p>
+      <p><i>The catch:</i> it has to stay on, awake and online the whole time, nights too. If it drops out for more than a minute, the auction comes back paused and no bid is lost, but nobody can bid until it's back.</p>
+      <p><i>Status:</i> the program is ready. The free link that lets the league reach the PC hasn't been tried for real yet.</p></div>
+    <div class="o" style="border-top:0"><h3>A small rented server <b>about €5.50–6.50 a month</b></h3>
+      <p><i>Good for:</i> any length. It's made to stay on, and nobody's PC is tied up. Rent it for the auction, then cancel.</p>
+      <p><i>The catch:</i> somebody signs up, pays, and spends about 20 minutes on the setup. Tax comes on top.</p>
+      <p><i>Status:</i> the setup is written and tested the most of all the options, though not yet on a rented machine.</p></div>
+    <div class="o"><h3>Fly.io, or Render <b>about $2.35, or $7.25 a month</b></h3>
+      <p><i>Good for:</i> any length. These companies run the program for you, so there is no server to look after.</p>
+      <p><i>The catch:</i> somebody needs an account there and pays by the month.</p>
+      <p><i>Status:</i> setup files are written, not tried on either.</p></div>
+    <div class="o"><h3>Cloudflare's free plan <b>Free</b></h3>
+      <p><i>Good for:</i> any length, with nothing to keep on. On paper we fit its free limits.</p>
+      <p><i>The catch:</i> the program would have to be rewritten for it and tested again.</p>
+      <p><i>Status:</i> not built, and on hold.</p></div>
+    <div class="o"><h3>GitHub Codespaces <b>Free, about 60 hours a month</b></h3>
+      <p><i>Good for:</i> a test evening with a few managers.</p>
+      <p><i>The catch:</i> it stops after 12 hours at most, and GitHub's terms say it isn't for running something real.</p>
+      <p><i>Status:</i> set up, not tried for real yet.</p></div>
+    <div class="o no"><h3>GitHub Actions <b style="color:inherit">Not possible</b></h3>
+      <p>GitHub's own scheduled jobs stop after six hours, and its terms rule this use out.</p></div>
+    <div class="tip" style="margin-top:12px"><b>A simple rule:</b> for one evening, a home PC is enough. For a week or more, choose a PC that really does stay on, or rent the small server for a month.</div>
+  </div>
+  <div class="foot"><span>Dynasty Puck · where the auction could run</span><span>1 / 2</span></div>
+</section>
+
+<section class="page">
+  <div class="top"><div class="kicker">If it's a home PC</div><h1>Could you be the one who runs it?</h1>
+    <p>It doesn't have to be any particular person. Whoever has the steadiest computer and internet is the best choice.</p></div>
+
+  <div class="b">
+    <h2>What it takes</h2>
+    <ul class="ck">
+      <li>A Windows PC, Mac or Linux computer that can stay on for the whole auction. An old laptop will do, since the program is small.</li>
+      <li>Sleep turned off, and automatic restarts for updates put off until it's over.</li>
+      <li>Home internet that rarely drops. A cable to the router beats Wi-Fi.</li>
+      <li>Two free programs installed, and one line typed to start it.</li>
+      <li>Somebody who can get to the computer the same day if it stops.</li>
+      <li>An evening beforehand to try it with a few managers.</li>
+    </ul>
+    <p>Everybody else just opens a link. The person running the PC doesn't have to be the commissioner, and doesn't need a GitHub or Fantrax account for it.</p>
+  </div>
+
+  <div class="b">
+    <h2>Know this before you pick somebody</h2>
+    <ul>
+      <li><b>That person could read the private max bids.</b> The room never shows them to anyone, the commissioner included, but they are in files on that computer. The same goes for whoever rents a server. Pick someone the league trusts with that.</li>
+      <li><b>If the computer stops, the auction stops.</b> Every bid is saved before the room confirms it, so nothing is lost. The auction waits, paused, until the program is started again.</li>
+      <li><b>It can move.</b> If someone else takes over, copy one folder to the other computer and start it there. Everything comes along.</li>
+    </ul>
+  </div>
+
+  <div class="b">
+    <h2>The one piece still open: the link</h2>
+    <p>A home PC needs a public link so the league can reach it. There are three ways:</p>
+    <table>
+      <tr><td>Cloudflare quick link</td><td><b>Free, no account.</b> Built in already. The link changes each time the program starts, and Cloudflare means it for testing. Fine for one evening.</td></tr>
+      <tr><td>Tailscale Funnel</td><td><b>Free, with an account.</b> The PC gets a link of its own, and managers install nothing. It's still in beta, and we haven't tried it.</td></tr>
+      <tr><td>Our own web address</td><td><b>A yearly fee for the address.</b> A steady link. We haven't tried it.</td></tr>
+    </table>
+    <p style="margin-top:6px">For a week-long auction the link shouldn't change halfway, so one of the last two needs a trial first.</p>
+  </div>
+
+  <div class="b">
+    <h2>What the league has to settle, by about March 2027</h2>
+    <ul class="ck">
+      <li>One live evening, or a slow auction over days? A live evening makes almost any option work.</li>
+      <li>Is there somebody with a computer that can stay on for a week or more?</li>
+      <li>If not: is the league happy to pay for one month of a small server?</li>
+    </ul>
+  </div>
+
+  <div class="b src"><b>Where the prices and limits come from</b> (looked up December 24, 2026; they can change):
+    <a href="https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features">GitHub's terms</a>,
+    <a href="https://docs.github.com/en/actions/reference/limits">Actions limits</a>,
+    <a href="https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces">Codespaces time limits</a>,
+    <a href="https://docs.github.com/en/billing/concepts/product-billing/github-codespaces">Codespaces free hours</a>,
+    <a href="https://www.hetzner.com/cloud/regular-performance/">Hetzner</a> (the rented server),
+    <a href="https://docs.fly.io/about/pricing">Fly.io</a>,
+    <a href="https://render.com/pricing">Render</a>,
+    <a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Cloudflare's free plan</a>,
+    <a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/">Cloudflare quick links</a>,
+    <a href="https://developers.cloudflare.com/tunnel/get-started/">Cloudflare with an own address</a>,
+    <a href="https://tailscale.com/kb/1223/funnel">Tailscale Funnel</a>.</div>
+  <div class="foot"><span>Dynasty Puck · where the auction could run</span><span>2 / 2</span></div>
+</section>
+
+</body>
+</html>
