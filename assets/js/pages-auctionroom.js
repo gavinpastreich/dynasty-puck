@@ -798,11 +798,11 @@
       // in the minors next season still shows, with HQ's projected ELC in the seasons after (marked as a projection)
       ros.forEach(function (p) {
         var pc = cst(p), ps = sta(p); if (!pc) return;
-        var c = [], est = false;
-        for (var k = 0; k < NS; k++) { var y = 1 + k, x = pc[y]; c.push(typeof x === 'number' ? c100(x) : null); if (typeof x === 'number' && x > 0 && ps[y] !== 'contract' && ps[y] !== 'MNR') est = true; }
+        var c = [], est = -1;   // (est: the first season that isn't signed: HQ's projection from there on)
+        for (var k = 0; k < NS; k++) { var y = 1 + k, x = pc[y]; c.push(typeof x === 'number' ? c100(x) : null); if (typeof x === 'number' && x > 0 && ps[y] !== 'contract' && ps[y] !== 'MNR' && est < 0) est = k; }
         if (!c.some(function (x) { return x > 0; })) return;
         var row = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), ct: String(ps[1] === 'contract' ? p.ct || '' : ps[1] || '').slice(0, 20), c: c };
-        if (est) row.est = 1;
+        if (est >= 0) { row.est = 1; row.ek = est; }
         sheet.push(row);
       });
       sheet.sort(function (a, b) { return (b.c[0] || 0) - (a.c[0] || 0); });
@@ -2359,6 +2359,14 @@
   // what it has won and leads in the auction
   var booksOpen = false;   // the page draws itself again on every bid: the contracts stay open once opened
   document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('aur-sheet') && e.target.isConnected) booksOpen = e.target.open; }, true);
+  // the part of "Contracts" that isn't signed yet: players whose ELC or next deal is HQ's projection (marked in the list below the table).
+  // None for a season whose total the commissioner typed: what is in that number isn't known
+  function projRow(cap, seasons) {
+    var R = cap.sheet || [], any = 0, sum = function (L, k) { return L.reduce(function (a, r) { return a + (r.c[k] || 0); }, 0); }, est = R.filter(function (r) { return r.est; });
+    if (est.some(function (r) { return r.ek == null; })) return '';   // (an auction set up before the sheet said from which season)
+    var c = seasons.map(function (k) { var p = sum(R, k) + ((cap.dead || [])[k] || 0) === (cap.com[k] || 0) ? sum(est.filter(function (r) { return r.ek <= k; }), k) : 0; if (p) any = 1; return '<td class="num">' + (p ? fm(p) : '–') + '</td>'; }).join('');
+    return any ? '<tr class="aur-proj small muted"><td>of it projected, not signed yet</td>' + c + '</tr>' : '';
+  }
   function teamPanel(S, v, t) {
     var x = T(t), set = v.settings, capsOn = A.capsOn(S) && x.cap, won = v.done.filter(function (d) { return A.holder(d) === t && !d.ret && !d.void; }), leads = v.lots.filter(function (l) { return l.by === t; }), away = v.done.filter(function (d) { return d.by === t && d.to && !d.ret && !d.void; });
     var h = '<div class="card"><h2>' + chip(t, true) + '</h2>', books = '';
@@ -2369,7 +2377,7 @@
       h += '<h3 class="aur-h3">Cap by season</h3><div class="tbl-wrap"><table class="t aur-capt"><thead><tr><th><span class="sr-only">Season</span></th>' + seasons.map(function (k) { return '<th class="num">' + esc(A.season(S, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr><td>Cap</td>' + seasons.map(function (k) { return '<td class="num">' + fm(set.caps[k]) + '</td>'; }).join('') + '</tr>' +
         (x.cap.adj.some(function (a) { return a; }) ? '<tr><td>Traded cap &amp; adjustments</td>' + seasons.map(function (k) { var a = x.cap.adj[k] || 0; return '<td class="num">' + (a ? (a > 0 ? '+' : '-') + fm(Math.abs(a)) : '–') + '</td>'; }).join('') + '</tr>' : '') +
-        '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">-' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">-' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' + projRow(x.cap, seasons) +
         '<tr><td>' + (away.length || won.some(function (d) { return d.to; }) ? 'From the auction' : 'Won here') + '</td>' + seasons.map(function (k) { var w = sumBy(won, k); return '<td class="num">' + (w ? '-' + fm(w) : '–') + '</td>'; }).join('') + '</tr>' +
         '<tr><td>Leading now</td>' + seasons.map(function (k) { var l = leadBy(k); return '<td class="num">' + (l ? '-' + fm(l) : '–') + '</td>'; }).join('') + '</tr>' +
         '<tr class="aur-room"><td><b>Room left</b></td>' + seasons.map(function (k) { var r = A.seasonRoom(S, t, k); return '<td class="num"><b class="' + (r < 0 ? 'bad' : '') + '">' + fm(r) + '</b></td>'; }).join('') + '</tr>' +
@@ -2377,14 +2385,14 @@
         (set.futureCap === 'block' ? 'A bid that would put the team over a later season\'s cap is refused.' : set.futureCap === 'warn' ? 'A bid that would put the team over a later season\'s cap is allowed, with a warning.' : '') + '</p>';
       if (x.cap.sheet && x.cap.sheet.length) {
         books = '<details class="aur-sheet"' + (booksOpen ? ' open' : '') + '><summary>Contracts on the books (' + x.cap.sheet.length + ')</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Contract</th>' + seasons.map(function (k) { return '<th class="num">' + esc(A.season(S, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-          x.cap.sheet.map(function (r) { return '<tr><td>' + esc(r.n) + ' <span class="faint small">' + esc(r.pos || '') + '</span></td><td class="small">' + esc(r.ct || '') + (r.est ? ' <span class="badge" title="An ELC or RFA decision not made yet: HQ\'s projection of what it costs">~ projected</span>' : '') + '</td>' + seasons.map(function (k) { var c = r.c[k]; return '<td class="num">' + (c == null ? '' : c ? fm(c) : '$0') + '</td>'; }).join('') + '</tr>'; }).join('') +
+          x.cap.sheet.map(function (r) { return '<tr><td>' + esc(r.n) + ' <span class="faint small">' + esc(r.pos || '') + '</span></td><td class="small">' + esc(r.ct || '') + (r.est ? ' <span class="badge" title="An ELC or RFA decision not made yet: HQ\'s projection of what it costs">~ projected</span>' : '') + '</td>' + seasons.map(function (k) { var c = r.c[k]; return '<td class="num">' + (c == null ? '' : c ? (r.ek <= k ? '~' : '') + fm(c) : '$0') + '</td>'; }).join('') + '</tr>'; }).join('') +
           (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? '<tr><td>Dead cap</td><td></td>' + seasons.map(function (k) { return '<td class="num">' + (x.cap.dead[k] ? fm(x.cap.dead[k]) : '') + '</td>'; }).join('') + '</tr>' : '') +
           // the rows add up to "Contracts on the books" above, unless the commissioner has corrected the total since
           '<tr class="aur-room"><td><b>Total</b></td><td></td>' + seasons.map(function (k) {
             var sum = x.cap.sheet.reduce(function (a, r) { return a + (r.c[k] || 0); }, 0) + ((x.cap.dead || [])[k] || 0), com = x.cap.com[k] || 0;
             return '<td class="num"><b>' + fm(sum) + '</b>' + (sum !== com ? '<br><span class="faint small" title="The commissioner corrected this season\'s total on the cap sheet; the room counts the corrected number">counted: ' + fm(com) + '</span>' : '') + '</td>';
           }).join('') + '</tr>' +
-          '</tbody></table></div><p class="small muted">From HQ\'s contract data when the auction was set up. "~ projected": an ELC or RFA decision not made yet, at HQ\'s projected cost; the commissioner can correct any team\'s numbers.</p></details>';
+          '</tbody></table></div><p class="small muted">From HQ\'s contract data when the auction was set up. "~": not signed yet, an ELC or RFA decision at HQ\'s projected cost; the commissioner can correct any team\'s numbers.</p></details>';
       }
     }
     h += '<h3 class="aur-h3">Won</h3>' + (won.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="num">Bid</th><th class="num">Pays</th><th class="num">Years</th><th class="no-ph">Through</th></tr></thead><tbody>' + won.map(function (d) { return '<tr><td><b>' + esc(pn(d.pid)) + '</b> <span class="faint small">' + pline(d.pid) + (d.to ? ' · won by ' + esc(tname(d.by)) + ', then a trade' : '') + '</span></td><td class="num">' + fm(d.bid) + '</td><td class="num">' + fm(d.pay) + '</td><td class="num">' + d.term + '</td><td class="no-ph">' + esc(A.thru(S, d.term)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted small">Nobody yet.</p>') +

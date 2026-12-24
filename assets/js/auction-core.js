@@ -293,7 +293,7 @@
         var row = { n: r.n, c: r.c.slice() };
         if (str(r.pos, 12) && r.pos) row.pos = r.pos;
         if (str(r.ct, 20) && r.ct) row.ct = r.ct;
-        if (r.est) row.est = 1;
+        if (r.est) { row.est = 1; if (intIn(r.ek, 0, 14)) row.ek = r.ek; }   // (part of it is HQ's projection, from season ek of c on)
         if (r.id != null && ID_RE.test(String(r.id))) row.id = String(r.id);
         out.sheet.push(row);
       }
