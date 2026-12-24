@@ -18,7 +18,7 @@ They need nothing else: no account, no password, and nothing to start on your si
 | 2, 3 | Try it alone: first as a manager, then with the commissioner's tools |
 | 4 | What to look at, how a test evening with a few managers goes, what hasn't been tried yet |
 | 5 | The five questions only your league can answer |
-| 6 | The other 17, with the answer the room has now |
+| 6 | The other 18, with the answer the room has now |
 
 The numbers on pages 5 and 6 are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md). When the answers come back, send Claude just the numbers that change, for example "5: refuse, 13: RFA".
 
