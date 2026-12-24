@@ -246,8 +246,9 @@ the box they reported it in. The reports aren't part of the auction's public his
 - **How many each team can have up** can be changed while it runs (Bid rules and settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
-- Go back to a backup (**Server** → **Backups…**): each shows when it was made. Every open page follows, paused, and says which
-  moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
+- Go back to a backup (**Server** → **Backups…**): each shows when it was made, and the ones from a test are marked (they can't be put
+  back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
+  nominations and sales after it don't count.
 - Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing, change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).

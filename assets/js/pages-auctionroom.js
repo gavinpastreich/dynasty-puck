@@ -2960,8 +2960,8 @@
     if (k === 'backups') {
       api('GET', '/api/backups').then(function (j) {
         if (!j.ok) { U.toast(j.err); return; }
-        box.innerHTML = '<p class="small muted">' + plural(j.records, 'line') + ' in the history so far. Newest backup first.</p>' + (j.backups.length ? '<ul class="aur-adm">' + j.backups.slice(0, 60).map(function (b) {
-          return '<li><div><b>' + esc(when(bkAt(b.file) || b.at)) + '</b> <span class="faint small">' + left(Math.max(6e4, Date.now() - (bkAt(b.file) || b.at))) + ' ago' + esc(/by-commissioner/.test(b.file) ? ' · made with Back up now' : /before-restore/.test(b.file) ? ' · as it was just before a restore' : '') + '</span></div><div class="controls"><button class="btn sm danger" data-srv="restore" data-file="' + esc(b.file) + '">Restore</button></div></li>';
+        box.innerHTML = '<p class="small muted">' + plural(j.records, 'line') + ' in the history so far. Newest backup first.' + (j.backups.length ? ' ' + (AU.v.settings.test ? 'Any of them can be put back; one from a real auction puts that auction in this test\'s place.' : j.backups.some(function (b) { return b.test; }) ? '<b>One from a test can\'t be put back into the real auction</b>; any other can.' : 'Any of them can be put back.') : '') + '</p>' + (j.backups.length ? '<ul class="aur-adm">' + j.backups.slice(0, 60).map(function (b) {
+          return '<li><div><b>' + esc(when(bkAt(b.file) || b.at)) + '</b> <span class="faint small">' + left(Math.max(6e4, Date.now() - (bkAt(b.file) || b.at))) + ' ago' + esc(/by-commissioner/.test(b.file) ? ' · made with Back up now' : /before-restore/.test(b.file) ? ' · as it was just before a restore' : '') + '</span>' + (b.test ? ' <span class="badge">test</span>' : '') + '</div>' + (b.test && !AU.v.settings.test ? '' : '<div class="controls"><button class="btn sm danger" data-srv="restore" data-file="' + esc(b.file) + '">Restore</button></div>') + '</li>';
         }).join('') + '</ul>' : '<p class="small muted">None yet.</p>');
       });
       return;

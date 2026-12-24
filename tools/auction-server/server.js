@@ -273,6 +273,19 @@ function record(r) {
   if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
 }
 function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && !/-copy\.json$/.test(x)).sort(); } catch (e) { return []; } }
+// is a backup a test's? (the settings are at the front of the file, so the list needn't read a hundred whole auctions; a file never changes)
+const bkTests = new Map();
+function ofTest(x) {
+  if (!bkTests.has(x)) {
+    let t = false;
+    try {
+      const f = path.join(DIR, 'backups', x), b = Buffer.alloc(16384), fd = fs.openSync(f, 'r'); let n = 0; try { n = fs.readSync(fd, b, 0, b.length, 0); } finally { fs.closeSync(fd); }
+      const m = /"settings":(\{[\s\S]*?\}),"teams":\[/.exec(b.toString('utf8', 0, n)); t = !!((m ? JSON.parse(m[1]) : readJson(f, {}).settings) || {}).test;
+    } catch (e) { return false; }   // (not read this time: asked again)
+    if (bkTests.size > 1000) bkTests.clear(); bkTests.set(x, t);
+  }
+  return bkTests.get(x);
+}
 function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
@@ -983,7 +996,7 @@ const routes = {
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
-    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs }));
+    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs, test: ofTest(x) ? 1 : 0 }));
     send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
