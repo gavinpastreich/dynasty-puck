@@ -216,12 +216,12 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Draft complete/.test(document.querySelector('#main').innerText) && /vs slot value/.test(document.querySelector('#main').innerText)), 'mock: grades at the end');
   await page.evaluate(() => localStorage.removeItem('dp_mockq_M.M'));
 
-  // ---- Buy Low / Sell High: filters, cards, links into the Trade Finder
+  // ---- Buy or Sell, Buy low, sell high: filters, cards, links into the Trade Finder
   await go('luck', 1500);
   ok(await page.evaluate(() => /MoneyPuck\.com/.test(document.querySelector('#lk-mp').innerText) && [...document.querySelectorAll('#lk-t th')].some((t) => /vs chances/.test(t.innerText))), 'luck: the shot-model columns, with the credit under the table');
   ok(await q('#lk-t tbody tr') > 3 && await page.evaluate(() => /Sell high on your roster|Buy-low targets/.test(document.querySelector('#main').innerText)), 'luck: flagged players and the cards for my team');
   ok(await page.evaluate(() => [...document.querySelectorAll('.lk-cards > .card')].every((e) => e.getBoundingClientRect().bottom - Math.max(...[...e.children].map((x) => x.getBoundingClientRect().bottom)) < 110)), 'luck: none of the three cards ends in an empty half');
-  await page.click('[data-k="G"]'); await page.waitForTimeout(900);
+  await page.selectOption('#lk-k', 'G'); await page.waitForTimeout(900);
   ok(/k=G/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => [...document.querySelectorAll('#lk-t thead th')].some((t) => /SV%/.test(t.textContent))), 'luck: goalie view');
   await page.evaluate(() => { const s = document.querySelector('#lk-sig'); s.value = 'all'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(900);
   ok(/sig=all/.test(await page.evaluate(() => location.hash)) && await q('#lk-t tbody tr') > 10, 'luck: "everyone" shows unflagged goalies too');
