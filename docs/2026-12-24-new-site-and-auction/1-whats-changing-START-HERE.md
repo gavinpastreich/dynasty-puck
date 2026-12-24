@@ -1,14 +1,16 @@
 # The new site: what changed, and your yes
 
-**What to do now**
+*December 24: not live yet, on your word. The pages that are gone stay listed under "Where did it go?", and the model changes are a yes.*
 
-1. Open the preview on your phone: https://gavinpastreich.github.io/dynasty-puck/staging/ (or look through the pictures of old and new side by side:
+**When you want it live**
+
+1. Open the preview on your laptop or phone: https://gavinpastreich.github.io/dynasty-puck/staging/ (or look through the pictures of old and new side by side:
    [`BEFORE_AND_AFTER.pdf`](2-old-and-new-side-by-side.pdf)).
 2. Read the first list below: what nobody will find any more.
 3. Tell Claude **"Follow docs/GO_LIVE.md. Yes, put the new site live."**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](4-going-live-steps.md).
 
-Your yes also covers seven changes to the player values and odds, each tested first: [`MODEL_CHANGES.md`](3-model-changes.pdf) has them on two pages, and you can leave any of them out.
-**The preview shows four of them:** the other three come with the first nightly refresh after the switch, and move a few players a lot (Schaefer up, Martone down).
+Eight changes to the player values and odds come with it (your yes of December 24; the eighth is from your answer on the advanced stats), each tested first: [`MODEL_CHANGES.md`](3-model-changes.pdf) has them on two pages, and you can leave any of them out.
+**The preview shows them already**, worked out again every night (the eighth from December 25 on). A few players move a lot: Schaefer is worth 109.5 there against 101.5 on the live site, Martone 19.7 against 28.4 (December 24).
 
 The live site hasn't changed. The new one has 30 pages in the menu instead of 69, and three of them only show in their season (29 today: Mock Draft comes after our playoffs). **Every old link, favorite,
 phone-bar button and My Page block opens the right place.**
@@ -45,6 +47,19 @@ first four lines were put away whole and come back quickly; one that became part
 - **Your picks** (Draft): where each should fall, what it is worth, who is likely still there.
 - **The league's year** (Start Here, and the next date on the Dashboard): what is due, when, and the page for it.
 - **New to this team?** (Team Hub): a team on one card, for a manager who takes one over.
+- **World Juniors** (Prospects): your own prospects and their next game, everybody else's by team, the draft eligibles with their rank, and the drafted players nobody in our
+  league has. The tournament starts December 26.
+- **Your own colors** (Settings, Look): 90 looks, the 32 NHL clubs among them, four that are easier to tell apart for color-blind people, or your own background, menu and
+  accent. Everybody picks for themselves; the site stays as it is for whoever changes nothing.
+- **Your own player cards** ("Another look for this card", at the bottom of any card): six looks. The one everybody starts with is the one there is now, until you pick another.
+- **Advanced stats** on a player's page, behind a closed line "Advanced".
+- **Your own menu** ("Change this menu" at its bottom): hide pages, change the order, add favorites. What is hidden waits under "Hidden".
+
+## The auction room
+
+It comes along in its own part of the menu, and nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
+players in the middle with the least time left first, any team's roster and money on the right, chat and activity below. No page of it shows what a player is projected to cost.
+"Rooms to try" has 13 other ways it could look, for people to click through and give their opinion ([what to send them](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md)).
 
 ## Two more that could go
 
