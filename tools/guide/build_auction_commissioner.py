@@ -35,9 +35,14 @@ def facts(s):
     if off or not s["sleep"]["on"]:
         raise SystemExit("The room's defaults changed (%s): reword pages 5 and 6 of auction_commissioner.html first." % (", ".join(off) or "sleep"))
     sl, b = s["sleep"], s["bands"]
+    # question 21: what one of these players costs at every length, by both price lists of config/league.json
+    rules = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))["initialAuctionRfa"]
+    prices = lambda k: "".join(f"<td>{money(round((m * s['rfa21']['salary'] + a) * 100))}</td>" for a, m in zip(rules[k]["base"], rules[k]["mult"]))
     tz = "Eastern" if sl["tz"] == "America/New_York" else sl["tz"]
     d.update(link=LINK, linktext=LINK.replace("https://", ""), band1=money(b[0][0]), bandtop=money(b[-1][0]), topyears=f"{b[-1][2]} years",
-             popen=hours(s["practice"][0]), pext=f"{s['practice'][1]} seconds", lastyear=str(int(d["year"]) - 1),
+             popen=hours(s["practice"][0]), pext=f"{s['practice'][1]} seconds",
+             rfaname=s["rfa21"]["n"], rfasalary=money(s["rfa21"]["salary"] * 100), rfayears="".join(f"<td>{i} year{'s' if i > 1 else ''}</td>" for i in range(1, 7)),
+             rfaformula=prices("formula"), rfatab=prices("sheet2027Tab"),
              sleepsay=f"yes, {clock(sl['from'])} to {clock(sl['to'])} {tz}".replace(":00", ""))
     return d
 
@@ -58,7 +63,7 @@ def main():
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a picture is missing
         im.save(os.path.join(page, "img", name + ".jpg"), "JPEG", quality=84, optimize=True)
         html = html.replace("{{img:%s}}" % name, "img/%s.jpg" % name)
-    shutil.copyfile(os.path.join(shots, "qr.svg"), os.path.join(page, "img", "qr.svg"))
+    html = html.replace("{{qr}}", open(os.path.join(shots, "qr.svg"), encoding="utf-8").read())
     for k, v in facts(json.load(open(os.path.join(shots, "facts.json"), encoding="utf-8"))).items():
         html = html.replace("{{%s}}" % k, v)
     left = re.findall(r"\{\{.*?\}\}", html)

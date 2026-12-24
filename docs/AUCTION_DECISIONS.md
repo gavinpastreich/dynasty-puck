@@ -36,6 +36,7 @@ a late bid that still counts (17), another time after a server break (18) and a 
 | 19 | Only with turns: a team's time to nominate runs out. What then? | It goes to the next team, and this one waits for its next turn | a second chance at the end of the round; or the first player on its list goes up by itself (each manager can already switch that on) | Keep. The message says so, and the nomination queue covers anyone who expects to be away. |
 | 20 | A manager can't get in. May somebody bid for that team? | Only the commissioner ("Bid for a team"), and the history shows it was them | nobody | Keep, but agree beforehand that it needs the manager's word, for example a text with player and price. |
 | 22 | A team is outbid on one player while its max on another was waiting for the same money. Which max answers first? | The one on the player it was just outbid on | the one on the player whose clock ends first | Keep. Most managers expect a max to answer on the player it was set on. It's rare: only a team short of money with maxes on two players. |
+| 23 | May the commissioner remind teams that have a player to put up and haven't? | No | yes: one button on the Commissioner page, **Remind teams that haven't used a nomination** in the bid rules switches it on. Each such team gets one alert, at most every 12 hours; nothing goes out by itself | Your league's taste. In a slow auction it keeps the board full; some may find it pushy. Each manager can switch these alerts off. |
 
 ## How long the auction will take
 
