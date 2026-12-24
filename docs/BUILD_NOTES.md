@@ -2119,6 +2119,9 @@ other: the 148 deals of the 2025 auction still on the sheet, valued from the thr
 inside under $5M, 84% over $10M. A spread growing with price^0.25 scored better inside the 2025 auction (7.54 against 8.34,
 -1.01 to -0.58) and the same inside 2026's, but carried from 2026 to 2025 it held only 22%, so one multiplier stays. The words
 come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap players there are untested.
+Second look (2026-12-24, `docs/wip/model-audit.md`): only the width of the range is new to the 2025 deals, their price level is fitted
+on those same 148. That gives 59% inside with today's engine; with 2026's price level 21% would be inside, scaled by the league's cap
+space as the site does about 30%. So the order of the prices holds from one summer to the next, how much money comes in doesn't.
 
 ## Why a value moved (2026-12-23)
 

@@ -152,7 +152,8 @@ there is nothing to refit. What was missing was a test on trades it hadn't seen.
 estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 50-50 chance of $3M to $6M.
 
 - The model misses by $1.04M on average on the 2026 auction (62 players); guessing the average price misses by $1.29M.
-- **The 2025 auction is a real test**, because the range was never fitted to it: 148 contracts, priced with only the stats known
+- **The 2025 auction tests the width of the range, not the price level** (corrected on December 24 after the second look in [`model-audit.md`](model-audit.md):
+  the level was fitted on the same 148 contracts, and with today's engine 59% land inside, at 2026's level 21%). The range itself was never fitted to it: 148 contracts, priced with only the stats known
   then. Half of them (52%) landed inside the range, as they should.
 - By price it isn't perfect. Under $5M the 2025 prices landed inside 29% of the time (too narrow), over $10M 84% (wider than
   it needs to be). A range that grows more slowly with the price fixed that inside one auction but came out too narrow

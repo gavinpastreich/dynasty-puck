@@ -1556,8 +1556,8 @@
   };
 
   // how rough an auction estimate is, in words, for the pages that show one. The same share of the price up and down at
-  // every price: measured on the 2026 auction and checked on the 2025 one, which it hadn't seen: half of those contracts
-  // landed inside the range (tools/research/auction_range.js, docs/BUILD_NOTES.md "How far off is an auction estimate?")
+  // every price: measured on the 2026 auction and checked on the 2025 one at that summer's own price level: a little over half of those
+  // contracts landed inside the range (tools/research/auction_range.js, docs/BUILD_NOTES.md "How far off is an auction estimate?")
   E.auctionOff = function () {
     var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (A && A.none) return 'No price estimates yet: too few contracts from the ' + E.Y0 + ' auction are on file to work out a price level.'; if (!A || A.n < 20) return '';
     return (A.y && A.y !== E.Y0 ? 'Too few contracts from the ' + E.Y0 + ' auction are on file to work out its price level, so the estimates go by the ' + A.y + ' auction\'s. ' : '') + 'An estimate is a rough guide: at the ' + (A.y || E.Y0) + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
@@ -3178,7 +3178,7 @@
   };
   E.gMinWhy = function () { // where the scope comes from, for the rules text
     var kept = E.CATS.filter(function (c, i) { return c.grp === 'G' && !(E.GMIN && E.GMIN[i]); }).map(function (c) { return c.l; });
-    return kept.length ? 'as Fantrax scores it: ' + kept.join(' and ') + ' still count as played. The commissioner\'s 2026-09-25 note said all four; one setting in the league file switches the site to that' : 'commissioner, 2026-09-25';
+    return kept.length ? 'as Fantrax scores it: ' + kept.join(' and ') + ' still count as played. The commissioner\'s note of September 25, 2026 said all four; one setting in the league file switches the site to that' : 'commissioner, September 25, 2026';
   };
   // one matchup, category by category, from a's side: 1 win, -1 loss, 0 tie, -2 both lose (both missed the goalie minimum)
   E.catResults = function (va, vb) {
