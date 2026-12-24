@@ -64,12 +64,12 @@ async function walk(browser, wide) {
     await until((id) => { const l = DP.AU.v.lots.find((x) => x.pid === id); return l && l.n >= 3; }, P.id, 90000);
     const card = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); need(/You lead/.test(await card.innerText()) && /Your max: \$/.test(await card.innerText()), 'you lead, and the card shows your max'); step('outbid and answered: ' + (await card.innerText()).replace(/\s+/g, ' ').slice(0, 120));
     // ---- 4  more than the cap allows
-    const other = pg.locator('.aur-lot:visible').filter({ hasNotText: P.n }).first();
+    const others = pg.locator('.aur-lot:visible').filter({ hasNotText: P.n }), plain = others.filter({ hasNotText: 'you\'d pay' }), other = (await plain.count() ? plain : others).first();   // (one without a discount of your own: the shorter answer)
     if (wide) { await other.locator('input[placeholder="bid $M"]').fill('60'); await wait(400); need(/The most you can bid on him is \$/.test(await other.innerText()), 'the refusal under the box'); const w0 = await other.innerText(); await tap(/^\s*Bid\s*$/, other); await wait(700); need(!(await st(() => DP.AU.v.lots.some((l) => l.bid >= 6000 || l.my >= 6000))), 'Bid refuses the $60M'); await other.locator('input[placeholder="bid $M"]').fill(''); }
     else {
       await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
-      await shot(pg.locator('#modal-bg > *').last(), 'refused', 316); await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
+      await shot(pg.locator('#modal-bg > *').last(), 'refused', await st(() => { const m = document.querySelector('#modal-bg').lastElementChild, w = [...m.querySelectorAll('*')].filter((e) => /The most you can bid on him/.test(e.textContent)).pop(); return w.getBoundingClientRect().bottom - m.getBoundingClientRect().top + 10; }));   // (down to the end of the reason) await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
     }
     step('a $60M bid refused');
     if (!wide) {   // (the room as it stands: the money line, the players; the one-time notes above them are left out)
@@ -78,8 +78,8 @@ async function walk(browser, wide) {
     }
     // ---- called away: the page closed for twenty seconds (it waits from fifteen on), then Go on
     if (!wide) { const at = pg.url(); await pg.goto('about:blank'); await wait(20000); await pg.goto(at); await until(() => DP.AU && DP.AU.v && !!DP.AU.v.paused, null, 60000); need(/Paused while you were away/.test(await pg.locator('main').innerText()), 'it says it waited'); await tap('Go on'); await until(() => !DP.AU.v.paused); step('closed for twenty seconds, then Go on'); }
-    // ---- 5  the commissioner: pause
-    await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
+    // ---- 5  the commissioner: pause (with enough players up for a list of results, however fast this ran)
+    await until(() => DP.AU.v.lots.length >= 4, null, 90000); await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
     if (!wide) {   // (the bar that stays at the top, the row of buttons and the first card, as they stand)
       need(await pg.locator('.aur-cjump button', { hasText: 'Players up' }).isVisible(), 'the row of buttons on a phone'); await wait(5000);
       const a = await pg.locator('.aur-cjump').boundingBox(), b = await pg.locator('#aur-cs').boundingBox(), y = a.y - 58; await pg.screenshot({ path: path.join(OUT, 'pause.png'), clip: { x: 0, y: y, width: 390, height: b.y + 98 - y } }); console.log('       shot pause');
@@ -88,7 +88,7 @@ async function walk(browser, wide) {
     // ---- 6  the clocks
     await tap('Change the clocks'); await box().locator('input').first().fill('5'); await tap('Save the clocks'); await until(() => DP.AU.v.settings.openSecs === 300); step('clocks changed to 5 minutes');
     // ---- 7  take back a bid
-    const part = async (name) => { if (!wide) { await st(() => scrollTo(0, 0)); await wait(200); await pg.locator('.aur-cjump button').filter({ hasText: new RegExp('^' + name + '$') }).click(); await wait(900); need(await pg.locator('h2:visible').filter({ hasText: name }).first().evaluate((e) => { const q = e.getBoundingClientRect(); return q.top >= 0 && q.top < 420; }), 'the button ' + name + ' goes there'); } };
+    const part = async (name) => { if (!wide) { if (await st(() => scrollY > 300)) await tap('↑ Top'); await until(() => scrollY < 100); await wait(200); await pg.locator('.aur-cjump button').filter({ hasText: new RegExp('^' + name + '$') }).click(); await wait(900); need(await pg.locator('h2:visible').filter({ hasText: name }).first().evaluate((e) => { const q = e.getBoundingClientRect(); return q.top >= 0 && q.top < 420; }), 'the button ' + name + ' goes there'); } };
     if (wide) need(await pg.locator('h2:visible').filter({ hasText: /^Players up/ }).isVisible(), 'Players up on a laptop'); await part('Players up'); const was = await st((id) => DP.AU.v.lots.find((l) => l.pid === id).bid, P.id), mine = pg.locator('#aur-cl li').filter({ hasText: P.n }).first();
     await shot(mine, 'undo', 0, 0, 8); await clearSticky();
     await tap('Undo last bid', mine); await tap('Undo it', box()); await until((a) => DP.AU.v.lots.find((l) => l.pid === a[0]).bid < a[1], [P.id, was]); step('a bid taken back');
