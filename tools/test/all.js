@@ -45,7 +45,7 @@ const G = {
     'check_wjcresults.py',
     'check_sources.py',
     'check_golive.py',
-    'check_lastgood.py', 'check_teamnames.py',
+    'check_lastgood.py', 'check_teamnames.py', 'check_sheetfeeds.js',
     'check_newseason',
     'check_nightly.py',
     'check_facts.py',

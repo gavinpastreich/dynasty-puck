@@ -227,6 +227,13 @@ steps already run on Node 24.
 - To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
+## The numbers in a Google Sheet
+
+Data & Updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
+values, draft picks and dead cap. Paste it into an empty cell and press "Allow access" once. Every update of the site writes the files again, and
+Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
+only the years in their names move on. They start on the day the new version goes live.
+
 ## Pictures and films for the group chat
 
 Made from the site's own pages by one command each, in a copy of the repository (they need Playwright; the films ffmpeg too). Run one again after a change to what it shows, and look at it before you send it.

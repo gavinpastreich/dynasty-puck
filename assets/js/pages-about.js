@@ -395,6 +395,44 @@
     }
   };
 
+  // the league's numbers for a spreadsheet: small CSV files at addresses that stay the same, written with every update by
+  // tools/sheet_feeds.js, which says what is in them (tools/test/check_sheetfeeds.js compares the two lists)
+  DP.SHEETS = [['rosters', 'Rosters and contracts', 'every team\'s players: slot, contract, salary by season', 1], ['caps', 'Cap space', 'this season and the next two', 1], ['standings', 'Standings', 'as on Fantrax'],
+    ['schedule', 'Matchups and scores', 'the whole season'], ['skaters', 'Skaters', 'this season\'s totals, free agents too', 2], ['goalies', 'Goalies', 'this season\'s totals, free agents too', 2],
+    ['values', 'Player values', 'the site\'s estimates: market salary and dynasty value', 2], ['picks', 'Draft picks', 'who owns which', 4], ['deadcap', 'Dead cap', 'by season', 1]];   // [file, name, what, the column with the team]
+  var sheetBase = function () { return location.href.replace(/[?#].*$/, '').replace(/(index\.html|staging\/)+$/, '') + 'sheet/'; };   // (always the live site's: a preview's address wouldn't last)
+  DP.sheetFormula = function (x, team) {
+    var get = 'IMPORTDATA("' + sheetBase() + x[0] + '.csv")', col = 'CHOOSECOLS(x,' + x[3] + ')';
+    // one team's rows and the header. (Not QUERY: it empties the cells that say UFA in a column of numbers)
+    return team && x[3] ? '=LET(x,' + get + ',FILTER(x,(' + col + '="' + U.teamName(team) + '")+(SEQUENCE(ROWS(x))=1)))' : '=' + get;
+  };
+  function sheetCard(me) {
+    return '<details class="u-mb card fold" id="sheets"><summary><h2>In your own Google Sheet</h2></summary><div id="sheets-off"></div><p>Copy a formula, paste it into an empty cell, and press "Allow access" the first time. The numbers stay current by themselves: ' +
+      'the site writes them again with every nightly update, and Google looks for new ones every hour while the sheet is open.</p>' +
+      (me ? '<div class="controls"><div class="seg" role="group" aria-label="Whose rows"><button type="button" class="on" aria-pressed="true" data-sh="">Whole league</button><button type="button" aria-pressed="false" data-sh="1">Only ' + esc(U.teamName(me)) + '</button></div></div>' : '') +
+      '<ul class="list-plain sheet-l">' + DP.SHEETS.map(function (x, i) { return '<li><span><b>' + esc(x[1]) + '</b> <span class="muted small">' + esc(x[2]) + '</span></span><button type="button" class="btn sm" data-shc="' + i + '" aria-label="Copy the formula: ' + esc(x[1]) + '">' + ui.icon('copy') + 'Copy</button></li>'; }).join('') + '</ul>' +
+      '<p class="small muted">In Excel: Data → From Web, with the address inside the formula. Leave the cells to the right and below empty: the table fills them. Your own notes go on another tab, because rows move when rosters change.</p></details>';
+  }
+  function sheetWire(el, me) {
+    var box = U.qs('#sheets', el), mine = false, asked = false; if (!box) return;
+    box.addEventListener('click', function (e) {
+      var s = e.target.closest('[data-sh]'), c = e.target.closest('[data-shc]');
+      if (s) {
+        mine = !!s.dataset.sh; U.qsa('[data-sh]', box).forEach(function (b) { var on = b === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        U.qsa('[data-shc]', box).forEach(function (b) { var x = DP.SHEETS[+b.dataset.shc]; b.parentNode.hidden = mine && !x[3]; U.qs('.muted', b.parentNode).textContent = mine ? x[2].replace(', free agents too', '').replace('every team\'s players: ', '') : x[2]; });
+      }
+      if (c) U.copy(DP.sheetFormula(DP.SHEETS[+c.dataset.shc], mine ? me : ''), 'Formula copied: paste it into an empty cell');
+    });
+    // the files come with the live site: before this version is live (or offline) the card says so
+    var look = function () {
+      if (asked || !box.open || typeof fetch !== 'function' || !/^http/.test(location.protocol)) return; asked = true;
+      fetch(sheetBase() + 'index.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : 0; }, function () { return 1; }).then(function (j) {
+        var off = U.qs('#sheets-off', box); if (off && j === 0) off.innerHTML = '<p class="callout">These formulas start working the day this version of the site goes live.</p>';
+      }, function () {});
+    };
+    box.addEventListener('toggle', look); look();
+  }
+
   DP.pages.data = {
     title: 'Data & Updates',
     render: function (el) {
@@ -409,8 +447,9 @@
       if (nw) h += '<div class="callout warn">Fantrax lists a newer season of this league: <b>' + esc(nw.year) + '</b>, league id <code>' + esc(nw.leagueId) + '</code>. The site still reads <code>' + esc(DP.league.fantrax.id) + '</code>. When the new season should take over, the commissioner sets <code>fantraxLeagueId</code> in <code>config/league.json</code> (docs/COMMISSIONER.md, "Fantrax API key").</div>';
       if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
       if (!U.fxStale()) h += fxp;
+      h += sheetCard(DP.state.team);
       h += '<div class="u-mb card" id="qc-card" hidden></div>';   // (last: it is read from its own file, and nothing under it can jump)
-      el.innerHTML = h;
+      el.innerHTML = h; sheetWire(el, DP.state.team);
       DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });
       var rs = U.qs('#ov-reset', el); if (rs) rs.addEventListener('click', function () { U.store.del(OV_KEY); location.reload(); });
     }
