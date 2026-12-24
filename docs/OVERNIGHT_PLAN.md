@@ -503,16 +503,20 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
 | 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
-| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Under way: 11 of 12 on 0bffe7bf; the two faults in Safari's engine are fixed, the proof comes with the next push |
+| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Version of 06:04: 7 of 12 green, the other five were faults of the checks and are fixed; the next push proves it |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
 | 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Done, staging: from the guide alone the owner gets through on a laptop's browser (GitHub Codespaces); a second start shows the link again, and at the new address everybody is still signed in. Not tried: a real codespace and a real public address, only the owner can |
-| 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
-| 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Under way: scoreboard, Fantrax reader and the contract part of the data build done; one real gap found and closed |
+| 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Done, staging: nine faults fixed, the worst a cap sheet left open that undid a trade. Its leftovers and the states not looked at yet (offline, playoffs, draft day, big screens) are under way |
+| 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Done: of 130 faults each, the checks now catch 116 in the scoreboard (47 before), 119 in the Fantrax reader (96) and 116 in the data build's contracts, caps, picks and trades (32). One real gap found and closed, on the live site too |
 | 31.15 | Every sentence the site writes itself, read by a doubtful fan, for all 14 teams | The Weekly said a team that had lost 3-10-2 had better playoff odds than before. The night on file was one on which Fantrax hadn't answered and the week wasn't booked. Fixed, on the live site too | Under way |
 | 31.16 | Two test runs on this machine never share a port, and a merge is checked for names used twice | A helper's run answered on another run's port and looked like a fault in the auction server | Done |
-| 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | After 31.7 |
+| 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | The commissioner: done. With only the PDF, 57 taps from the link to the results file, all ten steps and six extras found; six stumbles fixed, and the PDF says what was missing (if the room breaks, what a skipped question means). The manager and the owner: under way |
+| 31.18 | [docs/README.md](README.md): which document is for whom, and when | 25 files, and nothing said which to send, which to decide on and which to leave alone | Done |
+| 31.19 | Every tile's number is on the page it opens, by script, for all 14 teams | "Dynasty power #5" opened a list with the team in 7th | Under way |
+| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Under way |
+| 31.21 | Less to send at each bid: the parts of the auction that didn't change are left out | A phone got about 73 MB in a full-size auction | Under way; only if it stays without a fault in every test |
 
 ## Ready for New Year's?
 
@@ -572,6 +576,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 06:22** (12:22 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
+  before, finished days would have shown 0 hits, blocks and takeaways for up to half an hour. The new version also says so on the page. **Staging**: the auction room does less than
+  half the work at each bid on a phone (only the rows that changed are drawn, and only the part that is open); the goalie of the week goes by all four goalie categories; small moves in
+  playoff odds after a trade read "about the same" when they are within the simulation's noise; [docs/README.md](README.md) says which document is for whom. **GitHub's marks** on the
+  version of 06:04: seven green, five red, every red one a fault of a check, not of the site: 40 news entries where 39 is the limit (three marks), and in Safari's and Firefox's engines a setting only
+  Chrome has, cards counted before they were drawn, a room read before it had loaded. All fixed; the next push proves it. **Under way**: a commissioner tries the auction with only the PDF in hand;
+  every tile's number against the page it opens; the auction's own written sentences against its records.
 - **Dec 24, 05:45** (11:45 PM Central) **The night's data refresh ran without an error.** **Live site**: the playoff odds of December 21 were scored while Fantrax's table was a week
   behind, so The Weekly told a team that had lost 3-10-2 that its odds had gone up; put right in the history and for every later night. **Staging**: that too; a commissioner's nine
   sticking points of an evening alone (31.5: "open spots 0" stops a team, each team's limit beside its name, trades in My team, projected contracts marked, the refused bids made for a team listed too, and
