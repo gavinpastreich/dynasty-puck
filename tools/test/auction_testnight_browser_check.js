@@ -138,8 +138,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await cm.waitForFunction(() => /A sale I can't find/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {}); ok(/A sale I can't find/.test(await cm.textContent('#aur-crep')) && !/\?/.test(m.url().split('#')[0]), 'a report sent from Results arrives too');
   await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('#aur-lots');
   // ------------------------------------------------ an announcement, a pause and a resume
-  await cm.fill('#aur-note input', 'Break at nine'); await cm.click('#aur-note button'); await m.waitForSelector('.aur-ann', { timeout: 8000 }).catch(() => {});
-  ok(/From the commissioner: Break at nine/.test(await m.textContent('#aur-bar')) && !(await cm.$('.aur-ann')), 'an announcement is at the top of a manager\'s page'); await snap(m, 'tn-announce-phone');
+  await cm.fill('#aur-note input', 'Break at nine https://example.com/' + 'a'.repeat(80)); await cm.click('#aur-note button'); await m.waitForSelector('.aur-ann', { timeout: 8000 }).catch(() => {});
+  ok(/From the commissioner: Break at nine/.test(await m.textContent('#aur-bar')) && !(await cm.$('.aur-ann')), 'an announcement is at the top of a manager\'s page'); ok(await m.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '... and a long link in it doesn\'t make the page wider than the phone'); await snap(m, 'tn-announce-phone');
   await m.click('[data-annok]'); await m.reload(); await m.waitForSelector('.aur-lots'); await m.waitForTimeout(500); ok(!(await m.$('.aur-ann')), '... until it\'s been read, and stays away after a reload');
   cm.dlg.length = 0; await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'Paused by the commissioner' })); await m.waitForFunction(() => DP.AU.v.paused); await m.waitForTimeout(300);
   const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped, and nobody can bid/.test(pz), 'the pause is said once');
