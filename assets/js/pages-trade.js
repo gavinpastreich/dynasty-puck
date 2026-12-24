@@ -130,7 +130,7 @@
   };
   // over the cap after a deal; of next season's (y = 1) only a deal that makes it worse, as in the Trade Finder (DP.tradeCap)
   function overBy(t, space, y) { return space < -0.0005 && !(y && space >= DP.E.teamCap(t)[y].space - 0.0005); }
-  function contextCard(teams, moves, L, marketBal, out) {
+  function contextCard(teams, moves, L, marketBal, out, note) {   // note: what "In short" says besides: not legal, legal only for now, a hometown discount that moves, good for everybody
     var E = DP.E, UV = E.tradeUse(moves, L);
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
     if (out) rows.forEach(function (r) { out[r.t] = r.u; });
@@ -145,15 +145,11 @@
         (Math.abs(dc) >= 0.05 ? ', ' + (dc > 0 ? 'minus ' : 'plus ') + U.fmt(Math.abs(dc), 1) + ' for the salary it ' + (dc > 0 ? 'takes on' : 'sheds') + ' for the rest of the season' : '') +
         ', × win-now weight ' + U.fmt(f, 2) + (u.cap ? ', plus ' + U.sgn(u.cap, 1) + ' for the cap space' : '') + ' = ' + U.sgn(u.now, 1);
     };
-    var verdict, cls;
-    if (!bad.length && good.length === rows.length) { verdict = 'Win-win: every team gets better for its situation'; cls = 'good'; }
-    else if (!good.length && bad.length) { verdict = 'Nobody really gains'; cls = 'bad'; }
-    else if (good.length && bad.length) { verdict = 'Helps ' + good.map(function (r) { return U.teamName(r.t); }).join(', ') + '; costs ' + bad.map(function (r) { return U.teamName(r.t); }).join(', '); cls = 'warn'; }
-    else { verdict = 'Roughly neutral for everyone'; cls = 'info'; }
+    var win = !bad.length && good.length === rows.length;
     var fairMkt = marketBal !== null && marketBal !== undefined && Math.abs(marketBal) < 0.1; // same line as the "Fair" badge above
     var late = E.nextOnly();   // this season's columns are left out: the deal can't touch it
-    var h = '<div class="u-mt card"><h2>Team context <span class="badge multiline ' + cls + '">' + esc(verdict) + '</span></h2><div class="hint">Trade value (above) is the same for every team. This is what the deal is worth to <b>each team</b> given its roster and window: ' + (late ? '' : DP.sy(0) + ' = change in expected category wins with weekly lineups re-optimised (depth, positions, category fit) × that team\'s win-now weight; ') + 'later seasons = change in its best projected lineup; minus cap cost; picks at trade value' + (hasCap ? '; cap space = the salary room it adds or gives up for the rest of this season' : '') + '.</div>' +
-      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th>' + (late ? '' : '<th class="num" title="What one ' + DP.sy(0) + ' category win is worth to this team vs the league average (from its title odds)">Win-now weight</th><th class="num" title="The change in expected category wins this season (the Δ in Impact by team), net of the salary taken on or shed, × the win-now weight. Point at or tap a cell for the steps.">' + DP.sy(0) + '</th>') + (hasCap && !late ? '<th class="num" title="Cap space in the deal: what that much salary room is worth to this team for the rest of ' + DP.sy(0) + ' (already inside the ' + DP.sy(0) + ' column)">of which cap space</th>' : '') + '<th class="num">Later seasons</th><th class="num">Picks</th><th class="num">Total for them</th></tr></thead><tbody>' +
+    var h = '<div class="u-mt card" data-fold="Each team\'s status, this season and later"><h2>Team context</h2><div class="hint">What the deal is worth to <b>each team</b>, given its roster and window. ' + (late ? '' : DP.sy(0) + ' = the change in expected category wins, with the best lineups after the deal, × the team\'s win-now weight. ') + 'Later seasons = the change in its best projected lineup. Both count the cap cost; picks are at trade value' + (hasCap ? ', and cap space is the salary room it adds or gives up for the rest of this season' : '') + '. <a href="#/windows">Who is contending →</a></div>' +
+      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th>' + (late ? '' : '<th class="num" title="What one ' + DP.sy(0) + ' category win is worth to this team vs the league average (from its title odds)">Win-now weight</th><th class="num" title="The change in expected category wins this season (the Δ in Impact by team), net of the salary taken on or shed, × the win-now weight. Point at or tap a cell for the steps.">' + DP.sy(0) + '</th>') + (hasCap && !late ? '<th class="num" title="Cap space in the deal: what that much salary room is worth to this team for the rest of ' + DP.sy(0) + ' (already inside the ' + DP.sy(0) + ' column)">of which cap space</th>' : '') + '<th class="num">Later seasons</th><th class="num">Picks</th><th class="num">Worth to the team</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td>' + DP.tierBadge(r.t, 1) + (DP.dealTier(r.t).tier === 'early' ? '' : ' <span class="faint small">' + DP.poPct(DP.dealTier(r.t).odds, 1) + ' title' + (DP.dealTier(r.t).y ? ' share ' + DP.sy(DP.dealTier(r.t).y) : '') + '</span>') + '</td>' + (late ? '' : '<td class="num">×' + U.fmt(r.c.k[0], 2) + '</td><td class="num" title="' + esc(nowWhy(r)) + '">' + ui.delta(r.u.now, 1) + '</td>') + (hasCap && !late ? '<td class="num">' + ui.delta(r.u.cap || 0, 1) + '</td>' : '') + '<td class="num">' + ui.delta(r.u.later - (r.u.picks || 0), 1) + '</td><td class="num">' + ui.delta(r.u.picks || 0, 1) + '</td><td class="num"><b>' + ui.delta(r.u.total, 1) + '</b></td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -171,28 +167,26 @@
       var fix = need ? after.filter(function (x) { return x.t !== over[0].t && !moves.some(function (m) { return m.asset.kind === 'cap' && m.from === x.t && m.to !== over[0].t; }) && roomWith(x) >= -0.0005; }).sort(function (a, b) { return roomWith(b) - roomWith(a); })[0] : null;
       var prev = fix ? moves.filter(function (m) { return m.asset.kind === 'cap' && m.from === fix.t && m.to === over[0].t; })[0] : null;
       var rest = fix ? moves.filter(function (m) { return !(m.asset.kind === 'cap' && m.from === fix.t); }) : [];
-      h += '<div class="callout bad">Not legal as built: ' + over.map(function (x) { return esc(U.teamName(x.t)) + ' would be ' + U.m(-x.c.space) + ' over its ' + DP.sy(y0) + ' cap' + (x.c.adj ? ' (' + U.m(x.c.cap) + ' after cap trades)' : ''); }).join('; ') + (y0 ? ' with the contracts already signed for it. Add salary going back, or clear room first.' : '. Add salary going back, send cap space with the deal, or clear room first.') +
+      note.bad = '<div class="callout bad"><b>Not legal as built</b>: ' + over.map(function (x) { return esc(U.teamName(x.t)) + ' would be ' + U.m(-x.c.space) + ' over its ' + DP.sy(y0) + ' cap' + (x.c.adj ? ' (' + U.m(x.c.cap) + ' after cap trades)' : ''); }).join('; ') + (y0 ? ' with the contracts already signed for it. Add salary going back, or clear room first.' : fix ? '. Add salary going back, clear room first, or:' : '. Add salary going back, send cap space with the deal, or clear room first.') +
         (fix ? ' <a class="btn sm" href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), p: '', a: encode(rest.concat([{ asset: { kind: 'cap', amt: +(need + (prev ? prev.asset.amt : 0)).toFixed(1) }, from: fix.t, to: over[0].t }])) })) + '">＋ ' + esc(U.teamName(fix.t)) + ' sends ' + U.m(need + (prev ? prev.asset.amt : 0), 1) + ' of cap space</a>' : '') + '</div>';
     }
     // legal today but over once the IR players its own projection brings back are activated (the odds count on them)
     var irOver = y0 ? [] : after.filter(function (x) { return x.c.space >= -0.0005; }).map(function (x) { return { t: x.t, ir: E.capWithIR(x.t, ros[x.t], capIn[x.t] || 0), was: E.capWithIR(x.t) }; }).filter(function (x) { return x.ir.low < -0.0005; });
-    if (irOver.length) h += '<div class="callout warn">Legal today, but not once injured players return. ' + irOver.map(function (x) {
-      var n = x.ir.back.length, b0 = x.ir.back[0], alone = x.ir.back.filter(function (b) { return x.ir.space - b.sal < -0.0005; })[0];
-      return esc(U.teamName(x.t)) + ': ' + U.m(x.ir.space) + ' of ' + DP.sy(0) + ' cap room after the deal, <b>' + U.m(x.ir.low) + '</b> once ' +
-        (n > 1 ? 'the ' + n + ' IR players the projection brings back this season are activated' : esc(b0.p.n) + ' (' + U.m(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ') comes off IR') +
-        (n > 1 && alone ? ' (' + esc(alone.p.n) + ' alone, ' + esc(DP.irBackWhen(alone)) + ': ' + U.m(x.ir.space - alone.sal) + ')' : '') + (x.was.low < -0.0005 ? '; it is ' + U.m(x.was.low) + ' that way before this deal too' : '') + '.';
-    }).join(' ') + ' The projections and playoff odds count on those players playing, so plan the room: salary going back, cap space in the deal, or a move before they return.</div>';
+    note.li = irOver.map(function (x) {
+      var n = x.ir.back.length, b0 = x.ir.back[0], alone = x.ir.back.filter(function (b) { return x.ir.space - b.sal < -0.0005; })[0], one = n > 1 ? alone : b0, you = x.t === DP.state.team;
+      return '<li>' + ui.icon('money') + ' <span><b class="warn">Legal today, but not once injured players return</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would be ' + U.m(-x.ir.low) + ' over the cap once ' +
+        (n > 1 ? n + ' IR players are back' + (one ? ' (' + esc(one.p.n) + ' alone is enough, ' + esc(DP.irBackWhen(one)) + ')' : '') : esc(b0.p.n) + ' is (' + U.m(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ')') +
+        (x.was.low < -0.0005 ? '. Without the deal ' + (you ? 'you are ' : 'it is ') + U.m(-x.was.low) + ' over then' : '') + '.</span></li>';
+    });
     // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability
     // test: a deadline sale with nothing said about it)
     var pend = U.htdIf() && DP.pendingUFA ? moves.filter(function (m) { return m.asset.kind === 'player' && DP.pendingUFA(m.asset.p); }) : [];
-    if (pend.length) h += '<div class="callout info">' + ui.icon('home') + ' Hometown discount moves with ' + (pend.length > 1 ? 'them' : 'him') + ': ' + pend.map(function (m) {
-      var p = m.asset.p, A = E.auctionPrice(p, 1);
-      return esc(p.n) + ' to ' + esc(U.teamName(m.to)) + (A ? ' (about ' + U.m(A.mid * (E.RULES.htdPct || 0)) + ' a year off a ' + A.term + '-year deal at the model\'s ' + U.m(A.mid) + ')' : '');
-    }).join('; ') + '. Contract' + (pend.length > 1 ? 's end' : ' ends') + ' this season: the team that has him at the trade deadline (' + esc(E.deadlineText()) + ') and keeps him until he becomes a free agent pays ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than its winning bid at the ' + DP.yr(1) + ' auction.</div>';
-    if (teams.length === 2 && fairMkt && cls === 'good') h += '<div class="callout good">Fair by trade value <b>and</b> good for both teams\' situations: the kind of deal that gets accepted.</div>';
-    else if (teams.length === 2 && cls === 'good') h += '<div class="callout">Good for both teams\' situations even though the trade value isn\'t even: the team getting less on paper may still say yes.</div>';
-    if (teams.length === 2 && counterFor(teams, UV)) h += '<div id="tr-co"><p class="small muted">Searching for a counteroffer…</p></div>';   // (filled in after the page is drawn: results)
-    h += '<p class="small muted">Same units as dynasty value (discounted category wins). ' + (late ? 'Later seasons count nearly the same for every team.' : 'A contender gains more from this-season production than a rebuilding team does; future seasons count about the same for everyone.') + ' <a href="#/windows">Who is contending →</a></p></div>';
+    pend.forEach(function (m) {
+      var p = m.asset.p, A = E.auctionPrice(p, 1), you = m.to === DP.state.team;
+      note.li.push('<li>' + ui.icon('home') + ' <span title="' + esc('The team that has him at the trade deadline (' + E.deadlineText() + ') and keeps him until he becomes a free agent pays that much less than its winning bid') + '"><b>His hometown discount goes along</b>: ' + esc(p.n) + '\'s contract ends this season, and ' + (you ? 'you' : esc(U.teamName(m.to))) + ' would pay ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than ' + (you ? 'your' : 'its') + ' winning bid at the ' + DP.yr(1) + ' auction' + (A ? ' (about ' + U.m(A.mid * (E.RULES.htdPct || 0)) + ' a year)' : '') + '.</span></li>');
+    });
+    if (teams.length === 2 && win) note.li.unshift('<li>' + ui.icon('check') + ' <span>' + (fairMkt ? '<b class="good">Fair, and good for both</b>: the kind of deal that gets accepted.' : '<b class="good">Good for both</b>, even though the trade value isn\'t even: the team getting less on paper may still say yes.') + '</span></li>');
+    h += '</div>';
     return h;
   }
   // Counteroffer: when one side loses for its situation, the single extra piece from the other side that turns the deal
@@ -218,12 +212,13 @@
     }, say = function () {
     var ok = all.filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
     var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = (nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '');
-    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.' + off + '</p>';
-    return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(U.teamName(giver)) + ' adds ' + ok.map(function (x) {
-      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint">(' + esc(U.teamName(loser)) + ' ' + U.sgn(x.l, 1) + ', ' + esc(U.teamName(giver)) + ' ' + U.sgn(x.g, 1) + ')</span>';
-    }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.' +
+    var you = DP.state.team, L1 = loser === you ? 'you' : esc(U.teamName(loser)), G1 = giver === you ? 'you' : esc(U.teamName(giver));
+    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + G1 + ' makes this a gain for ' + L1 + '. It needs a bigger reshuffle.' + off + '</p>';
+    return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> ' + G1 + (giver === you ? ' add ' : ' adds ') + ok.map(function (x) {
+      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint nw">(' + U.sgn(x.l, 1) + ' / ' + U.sgn(x.g, 1) + ')</span>';
+    }).join(', or ') + '. In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' +
       // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
-      (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + esc(U.teamName(giver)) + '</b>: no single extra piece leaves both teams better off.' : '') + off + '</p>';
+      (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + G1 + '</b>: no single extra piece leaves both teams better off.' : '') + off + '</p>';
     };
     if (!then) { cands.forEach(one); return say(); }
     U.inTurns(cands, one, function () { then(say()); }, alive);
@@ -319,7 +314,7 @@
       if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
       var told = Date.now() - own < 3000 ? tell : ''; own = 0; tell = '';
 
-      var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. See what it does to the value, the categories, the cap and the playoff odds of each, then share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. See what a deal does for each, then share the link.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new team joined the deal without a word)
       var many = function (x) { return x.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
@@ -328,13 +323,13 @@
       if (asked.length > 1) moves.filter(function (m) { return m.asset.p && asked.indexOf(m.from) < 0; }).forEach(function (m) { h += '<div class="callout warn"><b>' + esc(m.asset.p.n) + '</b> is on ' + esc(U.teamName(m.from)) + ' now, so this isn\'t the deal the link was made for any more.</div>'; });
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
-        '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
-      var lensH = '<div class="controls"><label>Prices from <select id="tr-lens">' + ['model', 'league', 'custom'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(lensText(L)) + '</span></div>';
+        '<button class="btn sm ghost" id="tr-clear">Clear</button>';
+      var lensS = '<label class="tr-px" title="' + esc(lensText(L)) + '">Prices from <select id="tr-lens">' + ['model', 'league', 'custom'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label>', lensH = '';
       if (lensKey === 'custom') {
-        lensH += '<div class="controls">' + slider('lam', 'Cap cost counted', L.lam, 0, 1, 0.05, function (v) { return Math.round(v * 100) + '%'; }) + slider('disc', 'Patience (yearly keep)', L.disc, 0.6, 0.99, 0.01, function (v) { return Math.round(v * 100) + '%'; }) +
+        lensH = '<div class="controls">' + slider('lam', 'Cap cost counted', L.lam, 0, 1, 0.05, function (v) { return Math.round(v * 100) + '%'; }) + slider('disc', 'Patience (yearly keep)', L.disc, 0.6, 0.99, 0.01, function (v) { return Math.round(v * 100) + '%'; }) +
           slider('pick', 'Pick weight', L.pick, 0.25, 10, 0.25, function (v) { return '×' + v; }) + (E.nextOnly() ? '' : slider('now', 'Win-now weight', L.now, 0.25, 3, 0.25, function (v) { return '×' + v; })) + '</div>';
       }
-      if (!C.phone()) h += lensH;
+      h += (C.phone() ? '' : lensS) + '</div>' + (C.phone() ? '' : lensH);
       h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + (teams.length > 4 ? 3 : teams.length) + ',minmax(0,1fr))" id="tr-cols">';
       teams.forEach(function (t) {
         var out = moves.filter(function (m) { return m.from === t; });
@@ -343,7 +338,7 @@
         h += '<div class="tradecol"><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' <span class="faint small">sends</span></h3>';
         h += out.map(function (m) {
           var dest = teams.length > 2 ? '<select class="small" data-dest="' + esc(key(m)) + '" aria-label="Where ' + esc(named(m.asset)) + ' goes">' + teams.filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === m.to ? ' selected' : '') + '>→ ' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select>' : '';
-          return '<div class="pl">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove ' + esc(named(m.asset)) + '">✕</button></div>';
+          return '<div class="pl' + (dest ? ' to' : '') + '">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove ' + esc(named(m.asset)) + '">✕</button></div>';
         }).join('') || '<p class="small muted">Nothing yet.</p>';
         h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add a player' + (E.nextOnly() ? ' or pick' : ', pick or cap space') + ' from ' + esc(U.teamName(t)) + '"><option value="">＋ Add player' + (E.nextOnly() ? ' or pick' : ', pick or cap space') + '…</option><optgroup label="Players (by value)">' +
           roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.m(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
@@ -351,8 +346,8 @@
           (E.nextOnly() || out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space)) + ' free now)</option></optgroup>') + '</select></div>';
       });
       // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
-      h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
-      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div><p class="small"><a href="#/history">Every past trade at both prices →</a></p></div>';
+      h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt controls">' + lensS + '</div>' + lensH : '');
+      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What its own trades have paid"><h2>How this league values things</h2><div id="tr-league"></div><p class="small"><a href="#/history">Every past trade at both prices →</a></p></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -410,19 +405,21 @@
     var valM = E.tradeValue(moves, LS.model), valL = E.tradeValue(moves, LS.league);
     var rosters = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
     var weeksA = E.weeksFor(rosters, teams), stA = E.expectedStandings(weeksA);
-    var h = '\u0001SHORT\u0001', USE = {};
+    var h = '\u0001SHORT\u0001', USE = {}, NOTE = { li: [] };
     // fairness
     if (teams.length === 2) {
       var a = teams[0], b = teams[1], ia = (val[a] || {}).in || 0, ib = (val[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
       var verdict = Math.abs(bal) < 0.1 ? 'Fair' : Math.abs(bal) < 0.3 ? 'Leans ' + U.teamName(bal > 0 ? a : b) : 'Lopsided toward ' + U.teamName(bal > 0 ? a : b);
-      h += '<div class="card"><h2>Trade value <span class="badge ' + (Math.abs(bal) < 0.1 ? 'good' : Math.abs(bal) < 0.3 ? 'warn' : 'bad') + '">' + esc(verdict) + '</span></h2><div class="hint">What each side gets, priced by ' + esc((L.name || 'custom').replace(/^(What|The)/, function (x) { return x.toLowerCase(); }).replace(/^Custom$/, 'your own settings')) + '. Needle left = ' + esc(U.teamName(b)) + ' wins, right = ' + esc(U.teamName(a)) + ' wins.</div>' +
-        '<div style="display:flex;justify-content:space-between" class="small"><span>' + esc(U.teamName(b)) + ' gets more</span><span>' + esc(U.teamName(a)) + ' gets more</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-valuetext="' + esc(verdict) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
-        '<p class="u-mts small muted">By the site\'s model: ' + balTxt(valM, a, b) + '. By what our own trades paid: ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '</div></div>';   // (the .grid opened by the card before it, "In short")
+      h += '<div class="card"><h2>Trade value <span class="badge ' + (Math.abs(bal) < 0.1 ? 'good' : Math.abs(bal) < 0.3 ? 'warn' : 'bad') + '">' + esc(verdict) + '</span></h2><div class="hint">The needle leans to the team that gets more, priced by ' + esc((L.name || 'custom').replace(/^(What|The)/, function (x) { return x.toLowerCase(); }).replace(/^Custom$/, 'your own settings')) + '.</div>' +
+        '<div class="fair-t small"><span>' + esc(U.teamName(b)) + '</span><span>' + esc(U.teamName(a)) + '</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-valuetext="' + esc(verdict) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
+        '<p class="u-mts small muted">By the site\'s model: ' + balTxt(valM, a, b) + '. By what our own trades paid: ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '\u0001CO\u0001</div></div>';   // (the .grid opened by the card before it, "In short")
     }
-    h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE);
+    h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE, NOTE);
+    // the counteroffer stands with "Balance it": two answers to the same question (filled in after the page is drawn)
+    h = h.replace('\u0001CO\u0001', teams.length === 2 && counterFor(teams, USE) ? '<div id="tr-co"><p class="small muted">Searching for a counteroffer…</p></div>' : '');
     // per-team impact table (this season's columns only while the deal could still help it)
     var late = E.nextOnly(), y0 = late && E.YEARS[1] ? 1 : 0;   // y0: the season the deal's cap is counted in (a deal made after the deadline is next season's)
-    h += '<div class="u-mt card" data-fold="' + (late ? 'Value in and out, payroll and roster size' : 'Which categories move, value in and out, payroll') + '"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th>Biggest category changes</th>') + '<th class="num" title="' + (y0 ? 'Cap room in ' + E.YEARS[1] : 'This season\'s cap room') + ' after the deal: the team\'s cap (league cap plus or minus traded cap space) minus ' + (y0 ? 'the contracts already signed for it' : 'payroll') + '">Cap space ' + (y0 ? E.YEARS[1] : 'after') + '</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(y0).slice(2) + ' after</th><th class="num">Roster</th></tr></thead><tbody>';
+    h += '<div class="u-mt card" data-fold="' + (late ? 'Value in and out, payroll and roster size' : 'Categories, value in and out, payroll') + '"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th>Biggest category changes</th>') + '<th class="num" title="' + (y0 ? 'Cap room in ' + E.YEARS[1] : 'This season\'s cap room') + ' after the deal: the team\'s cap (league cap plus or minus traded cap space) minus ' + (y0 ? 'the contracts already signed for it' : 'payroll') + '">Cap space ' + (y0 ? E.YEARS[1] : 'after') + '</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(y0).slice(2) + ' after</th><th class="num">Roster</th></tr></thead><tbody>';
     var capRows = [], capIn = capNet(moves), SUM = [];
     teams.forEach(function (t) {
       var v = val[t] || { in: 0, out: 0, net: 0 };
@@ -438,7 +435,7 @@
       h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[y0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[y0].space) + '</b> <span class="faint small">(was ' + U.m(capB[y0].space) + ')</span>' + (y0 ? '' : DP.irBackNote(irA)) + '</td>' +
         '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[y0].total) + ' <span class="faint small">(' + U.sm(capA[y0].total - capB[y0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
     });
-    h += '</tbody></table></div><p class="small muted">Value = dynasty value at the prices chosen above (discounted category wins)' + (late ? ', from ' + DP.sy(1) + ' on: a deal made now can\'t help the ' + DP.sy(0) + ' season any more, so its category wins, finish and playoff odds aren\'t shown' : '. Δ exp. cat wins re-optimizes each team\'s weekly lineups over the regular-season weeks still to lock, against its real schedule') + '. Cap space = the team\'s own ' + DP.sy(y0) + ' cap minus ' + (y0 ? 'the contracts already signed for it; negative = over the cap, in red.</p></div>' : 'payroll (IR salaries are off the cap); negative = over the cap, in red. "With IR back" = the space left once the IR players the projection has playing again this season are activated (their salaries count again, and the odds count on their games).</p></div>');
+    h += '</tbody></table></div><p class="small muted">Value = dynasty value at the prices chosen above' + (late ? ', from ' + DP.sy(1) + ' on: a deal made now can\'t help the ' + DP.sy(0) + ' season any more. ' : '. Δ exp. cat wins = over the weeks still to lock, with each team\'s best lineups. ') + 'Cap space = the team\'s own ' + DP.sy(y0) + ' cap minus ' + (y0 ? 'the contracts already signed for it.' : 'payroll, IR salaries left out; "with IR back" = once the injured players expected back this season count again.') + ' In red: over the cap.</p></div>';
     // the whole of it in one look, on top: a line for each team and the numbers behind it (they stand in three cards below, and on a
     // phone most of them were off the side)
     var line = function (l, f, title) { return '<tr><td' + (title ? ' title="' + esc(title) + '"' : '') + '>' + l + '</td>' + SUM.map(function (x) { return '<td class="num">' + f(x) + '</td>'; }).join('') + '</tr>'; };
@@ -451,19 +448,19 @@
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return overBy(x.t, x.space, y0); })) + SUM.map(crowd).join('') + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short' + (teams.length > 2 ? ' many' : '') + '"><h2>In short</h2>' + (NOTE.bad || '') + '<ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + NOTE.li.join('') + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? U.teamShort(t) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        line('Helps this team by', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
+        line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Trade value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (at the prices chosen above)') +
         (late ? '' : line('Category wins this season', function (x) { return ui.delta(x.cats, 1); }, 'Change in expected category wins over the weeks still to lock') +
           (DP.early(0) ? '' : line('Projected finish', function (x) { return U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; }))) +
         line(y0 ? 'Cap space ' + E.YEARS[1] : 'Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }, y0 ? 'After the deal, with the contracts already signed for ' + E.YEARS[1] : '') +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
         (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, with everybody in the slot they have now, and the most a team may have') : '') +
-        '</tbody></table></div><div class="controls u-mts">' + (late || DP.early(0) ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button>' + DP.deals.button(moves) + '</div><div id="tr-odds-out" class="small"></div></div>';
+        '</tbody></table></div><div class="tr-acts"><div>' + (late || DP.early(0) ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Odds before/after</button>') + DP.deals.button(moves) + '</div><div><button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy link</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button></div></div><div id="tr-odds-out" class="small"></div></div>';
     });
     // multi-year cap
-    h += '<div class="u-mt card" data-fold="Each team\'s committed salary, season by season"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    h += '<div class="u-mt card" data-fold="Committed salary, season by season"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
       capRows.map(function (r) {
         return '<tr><td><b>' + esc(U.teamName(r.t)) + '</b></td>' + r.a.map(function (y, i) { var d = y.total - r.b[i].total; return '<td class="num ' + (y.space < -0.0005 ? 'bad' : '') + '">' + U.m(y.total, 1) + (Math.abs(d) > 0.001 ? '<br><span class="small ' + (d > 0 ? 'bad' : 'good') + '">' + U.sm(d, 1) + '</span>' : '') + (i === 0 && Math.abs(y.adj) > 0.001 ? '<br><span class="small muted" title="This team\'s own ' + DP.sy(0) + ' cap after traded cap space">cap ' + U.m(y.cap, 1) + '</span>' : '') + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Committed salary after the trade (league cap $' + E.capY(0) + 'M, $' + E.capY(1) + 'M next season, $' + E.capY(2) + 'M projected after). Expiring RFA/UFA seasons are not counted.' +
