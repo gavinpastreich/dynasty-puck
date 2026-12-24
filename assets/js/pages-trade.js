@@ -651,8 +651,8 @@
       var gone = function (p) { return !target || target === p ? '' : '<div class="callout"><b>' + esc(target.n) + '</b> ' + (!target.gm ? 'is a free agent now, so there is nobody to trade with for him.' : target.gm === me ? 'is on your team now.' : 'is with ' + esc(U.teamName(target.gm)) + ' now.') + ' This is for ' + esc(p.n) + '.</div>'; };
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
-        // (the ones probably not for sale stand in a group of their own, and the page never opens with one)
-        var hard = function (p) { return N.tag(p) === 'keep' || DP.core(p); }, held = mine.filter(hard), open = mine.filter(function (p) { return !hard(p); }), x = target && target.gm === me ? target : last && last.gm === me && !hard(last) ? last : open[0] || mine[0];
+        // (the ones probably not for sale stand in a group of their own, and the page opens with one only when he was the last one picked here)
+        var hard = function (p) { return N.tag(p) === 'keep' || DP.core(p); }, held = mine.filter(hard), open = mine.filter(function (p) { return !hard(p); }), x = target && target.gm === me ? target : last && last.gm === me && N.tag(last) !== 'keep' ? last : open[0] || mine[0];
         var opt = function (p) { return '<option value="' + esc(p.id) + '"' + (p === x ? ' selected' : '') + '>' + esc(p.n + ' · ' + p.slot + ' · value ' + U.fmt(E.dvWith(p, L), 1) + tg(p)) + '</option>'; };
         who('My player', held.length && open.length ? open.map(opt).join('') + '<optgroup label="Probably not for sale">' + held.map(opt).join('') + '</optgroup>' : mine.map(opt).join(''), gone(x) + '<div id="f-out"><p class="muted">Searching the league…</p></div>');
         el.innerHTML = h;
