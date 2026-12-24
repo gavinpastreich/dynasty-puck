@@ -5580,7 +5580,11 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - Five more looks in the same file, each for one thing: `card` (a trading card with a back, in cream in both themes), `deal` (what he costs against what he's worth), `team` (would he start for you),
   `board` (a scoreboard, dark in both themes), `glance` (three facts, the rest folded). The first and the fourth have colors of their own; the check measures that everything on them can be read.
 - A piece that needs the value history leaves a place as high as itself (`data-cpw`), filled by `DP.fillCard(root)`: call it wherever a card is put on a page.
-- `tools/test/cards_check.js`: eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
+- The page `#/try-cards` (`assets/js/pages-trycards.js`): all looks side by side for any player, with thumbs, a note each (`dp_cardSay`) and "Copy my notes" as Markdown; `?view=build` puts one's own card
+  together from the pieces, `?card=top.rows.lines.piece-piece` shows a card somebody sent. In no menu (as the style guide): the foot of a card and Settings lead there, and the search. `DP.CARD_DESIGNS`
+  there has each look's letter (A to K, for talking about them), what it is for and what it gives up: a new look needs a row. The letters stay with their looks.
+- `node tools/guide/card_pictures.js <folder>` makes a picture of every look and one of all the pieces, for GitHub: with a drawn figure instead of the NHL's photos, which aren't ours to keep in the repository.
+- `tools/test/cards_check.js` (only the page: `... page`): eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 

@@ -65,7 +65,7 @@
   var name = function (x) { return x.l && x.l !== '#' ? x.l : x.l === '#' ? 'Rank (#)' : x.name || 'Link'; };
 
   // a list whose rows go in another order: by their two arrows ([data-mv]), or dragged by the handle (.tc-h) with a finger or a
-  // mouse. moved(li) is called after each move; the arrow at an end is off, and the keyboard goes to the other one
+  // mouse (data-xy: two of them may stand side by side). moved(li) is called after each move; the arrow at an end is off, and the keyboard goes to the other one
   TS.sorter = function (ul, moved) {
     var ends = function () { var L = order(); L.forEach(function (l, i) { var b = U.qsa('[data-mv]', l); if (b[0]) { b[0].disabled = !i; b[1].disabled = i === L.length - 1; } }); }, order = function () { return Array.prototype.slice.call(ul.children); };
     ends();
@@ -79,7 +79,7 @@
       var h = e.target.closest('.tc-h'), li = h && h.closest('li'), was = order(); if (!li || e.button) return;
       e.preventDefault(); li.classList.add('drag');   // (listened to on the document: a pointer held by the handle is let go when its row moves)
       var mv = function (ev) {
-        var L = order(), at = L.indexOf(li), to = L.findIndex(function (l) { var r = l.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY < r.bottom; }), box = ul.closest('.modal'), q = box ? box.getBoundingClientRect() : { top: ui.headH(), bottom: window.innerHeight - 40 }, by = ev.clientY > q.bottom - 40 ? 8 : ev.clientY < q.top + 60 ? -8 : 0;
+        var L = order(), at = L.indexOf(li), to = L.findIndex(function (l) { var r = l.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY < r.bottom && (!ul.dataset.xy || ev.clientX >= r.left && ev.clientX < r.right); }), box = ul.closest('.modal'), q = box ? box.getBoundingClientRect() : { top: ui.headH(), bottom: window.innerHeight - 40 }, by = ev.clientY > q.bottom - 40 ? 8 : ev.clientY < q.top + 60 ? -8 : 0;
         if (to >= 0 && to !== at) ul.insertBefore(li, to > at ? L[to].nextElementSibling : L[to]);
         if (by) { if (box) box.scrollTop += by; else window.scrollBy(0, by); }
       };

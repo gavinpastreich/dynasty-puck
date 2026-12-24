@@ -236,7 +236,7 @@ async function auctionPages(browser, phone) {
   for (const phone of [false, true]) {
     if (!on(phone ? '--phone' : '--desk')) continue;
     const S = await K.open({ browser, team: TEAM, phone });
-    const R = ONLY.length ? ONLY : (await K.routes(S.page)).concat(['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'draft?tab=day', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine', 'rules?view=methods', 'mypage?edit=1', 'matchup?view=try']);
+    const R = ONLY.length ? ONLY : (await K.routes(S.page)).concat(['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'draft?tab=day', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine', 'rules?view=methods', 'mypage?edit=1', 'matchup?view=try', 'try-cards?view=build']);
     for (const h of R) await onePage(S, h, phone);
     if (!ONLY.length) { await K.go(S.page, 'players'); await S.page.evaluate(() => DP.quickOpen(DP.E.P[0].id)); await S.page.waitForTimeout(250); await audit(S.page, 'the quick view' + (phone ? ' (phone)' : ''), { contrast: 1, names: 1, focus: !phone, touch: phone }); }
     await S.ctx.close();

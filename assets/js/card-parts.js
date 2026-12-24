@@ -60,7 +60,7 @@
   }
   DP.fillCard = function (root) {
     if (!root || !U.qs('[data-cpw]', root)) return;
-    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { b.outerHTML = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); }); });   // (without a connection: nothing in its place)
+    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); });   // (without a connection: nothing in its place)
   };
 
   // ------------------------------------------------------------ the last two weeks beside his season, a game
@@ -86,7 +86,7 @@
     var h = '<ol>' + E.YEARS.map(function (s, y) {
       var c = p.yCost[y], sg = y <= n && signed(p, y), g = !sg && num(c), w = W[y]; if (g) guess = true;
       var end = y === n + 1 ? (p.ct === 'MNR' ? 'ELC' : g && /^RFA/.test(p.yStatus[y]) ? 'RFA' : g ? 'ELC up' : (p.yDec || []).some(function (d) { return d.y === y && d.opts; }) ? 'RFA' : 'UFA') : '';
-      return '<li' + (sg ? '' : ' class="' + (g ? 'g' : 'no') + '"') + '><span class="yb" aria-hidden="true">' + (num(c) ? '<i style="height:' + H(c) + '%"></i>' : '') + (num(w) && (num(c) || y === n + 1) ? '<u style="bottom:' + H(w) + '%"></u>' : '') + (end ? '<em>' + end + '</em>' : '') + '</span><b class="num">' + (num(c) ? (sg ? '' : '~') + (c ? '$' + +(c < 10 ? c.toFixed(2) : c.toFixed(1)) : '$0') : '–') + '</b><small>' + s.slice(2) + '</small></li>'; }).join('') + '</ol>';
+      return '<li' + (sg ? '' : ' class="' + (g ? 'g' : 'no') + '"') + '><span class="yb" aria-hidden="true">' + (num(c) ? '<i style="height:' + H(c) + '%"></i>' : '') + (num(w) && (num(c) || y === n + 1) ? '<u style="bottom:' + H(w) + '%"></u>' : '') + (end ? '<em>' + end + '</em>' : '') + '</span><b class="num">' + (num(c) ? (sg ? '' : '~') + +(c < 10 ? c.toFixed(2) : c.toFixed(1)) : '–') + '</b><small>' + s.slice(2) + '</small></li>'; }).join('') + '</ol>';
     return sec('yrs', 'What he costs each season', '$ millions', h + '<p class="cp-key"><span><i class="k2"></i>signed</span>' + (guess ? '<span><i class="kg"></i>~ our guess at his next deal</span>' : '') + '<span><i class="ku"></i>what he\'s worth then</span></p>');
   }
   function terms(p) {
@@ -202,18 +202,20 @@
   function slim(p) { return '<div class="co-slim" style="' + B.club(p) + '"><div class="cl-pic">' + DP.headshot(p, 72) + '</div><h2>' + esc(p.n) + '</h2><p>' + under(p) + '</p></div>'; }
 
   // the pieces in their order: halves next to each other share a row, lines stand together. A piece with nothing to say about him leaves no hole
-  function build(p, C, S, keys) {
+  // (mark: every piece says which one it is, for whoever puts a card together: pages-trycards.js)
+  var pin = function (t, k) { return t.replace(/^<\w+/, '$& data-pc="' + k + '"'); };
+  function build(p, C, S, keys, mark) {
     var h = '', run = '', kind = '', shown = {}, flush = function () { if (run) h += kind === 'h' ? B.halves(run) : '<div class="hc-l">' + run + '</div>'; run = ''; };
     keys.forEach(function (k) {
       var x = PART[k], t; if (!x || shown[k]) return; shown[k] = 1; t = x[4](p, C, S) || '';
       if (!t && (k === 'bars' || k === 'dots') && keys.indexOf('season') < 0 && !shown.season) { shown.season = 1; t = B.numbers(p, S); }   // (too few games for a comparison: his numbers)
-      if (!t) return;
+      if (!t) return; if (mark) t = pin(t, k);
       if (x[3] === 'f') { flush(); kind = 'f'; h += t; } else { if (x[3] !== kind) flush(); kind = x[3]; run += t; }
     });
     flush(); return h;
   }
-  function card(k, p, C, S, top, keys, o) {
-    return C.grab + '<div class="hc hc-' + k + (o && o.rows === 't' ? ' tight' : '') + (o && o.lines === false ? ' nolines' : '') + '">' + top + B.row('Injury', C.inj, 'inj') + build(p, C, S, keys) + '<div class="hc-f">' + C.notes + '</div>' + C.set + '</div>';
+  function card(k, p, C, S, top, keys, o, mark) {
+    return C.grab + '<div class="hc hc-' + k + (o && o.rows === 't' ? ' tight' : '') + (o && o.lines === false ? ' nolines' : '') + '">' + top + B.row('Injury', C.inj, 'inj') + build(p, C, S, keys, mark) + '<div class="hc-f">' + C.notes + '</div>' + C.set + '</div>';
   }
 
   // ------------------------------------------------------------ each person's own card
@@ -234,7 +236,8 @@
   };
   DP.cardStart = function (k) { var s = STARTS.filter(function (x) { return x[0] === k; })[0] || STARTS[0]; return { v: 1, top: s[2], rows: 'n', lines: true, parts: s[3].slice() }; };
   DP.cardOwn = function () { return DP.cardOwnClean(U.store.get('cardOwn', null)) || DP.cardStart('hockey'); };
-  DP.cardOwnHtml = function (p, o) { var X = DP.cardKit(p); return card('own', p, X[0], X[1], TOPS.filter(function (t) { return t[0] === o.top; })[0][2](p), o.parts, o); };
+  DP.cardOwnHtml = function (p, o, mark) { var X = DP.cardKit(p); return card('own', p, X[0], X[1], TOPS.filter(function (t) { return t[0] === o.top; })[0][2](p), o.parts, o, mark); };
+  DP.cardPiece = function (p, k) { var X = DP.cardKit(p); return '<div class="hc">' + (build(p, X[0], X[1], [k]) || '<p class="small muted">Nothing to say about ' + esc(p.n) + '.</p>') + '</div>'; };   // one of them, on its own
   DP.CARDS.own = function (p) { return DP.cardOwnHtml(p, DP.cardOwn()); };
 
   // ------------------------------------------------------------ more looks, each made for one thing

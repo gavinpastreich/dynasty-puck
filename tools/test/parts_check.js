@@ -121,7 +121,7 @@ const server = http.createServer((q, r) => {
     const a = await device(); await a.route('**/assets/*.min.js*', (r) => (r.request().url().includes('/app.min.js') || r.request().url().includes('/' + k + '.min.js') ? r.continue() : new Promise(() => {}))); await a.goto(AT, { waitUntil: 'domcontentloaded' }); await a.waitForFunction(() => window.DP && DP.E && DP.loadPart);
     const e0 = errs.length, got = await a.evaluate((x) => new Promise((f) => { DP.loadPart(x, f); setTimeout(() => f('no answer'), 9000); }), k); ok(got === true && errs.length === e0, 'the part "' + k + '" loads by itself', [got, errs.slice(e0)]); await a.context().close();
   }
-  for (const [r, sel] of [['try-rooms', '.pz'], ['try-rooms?r=draft', '.rk-draft'], ['offseason', '#main .card'], ['auction-setup', '#main .card'], ['rules', '#main .card'], ['draft', '#main .card']]) for (const last of ['auction', 'rooms', 'rest', 'about']) {
+  for (const [r, sel] of [['try-rooms', '.pz'], ['try-rooms?r=draft', '.rk-draft'], ['offseason', '#main .card'], ['auction-setup', '#main .card'], ['rules', '#main .card'], ['draft', '#main .card'], ['try-cards', '.lk-all[data-done]']]) for (const last of ['auction', 'rooms', 'rest', 'about']) {
     if (!all[last]) continue; const a = await device(), e0 = errs.length; await a.route('**/assets/' + last + '.min.js*', async (x) => { await new Promise((f) => setTimeout(f, 1800)); await x.continue(); });
     await a.goto(AT + '#/' + r, { waitUntil: 'domcontentloaded' }); const there = await up(a, sel); ok(there && errs.length === e0 && !/couldn.t be loaded/.test(await text(a)), r + ' opens when "' + last + '" comes last', [there, errs.slice(e0), (await text(a)).slice(0, 80)]); await a.context().close();
   }
