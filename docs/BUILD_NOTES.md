@@ -4873,3 +4873,13 @@ Three cards that answer a question other pages only raised. None of them has a n
 - An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
 - The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
   PDF's number: `check_docs.js` compares the two lists.
+
+## Names after the joining: What's new, "Where did it go?" and first sentences (2026-12-24, staging)
+
+- What's new keeps its older entries as they were written. `DP.sayNow` (pages-tour.js) puts what a page is called today behind
+  the first mention of its old name, "Punt Planner (gone now)", from `WENT` and `DP.PAGE_WAS`, so a page renamed later needs its
+  old name in one of the two and nothing else. New entries say the names of the menu.
+- `DP.nameAt(link)`: what an address opens is called, button included ("Injuries & Lines: ice time"). Use it wherever a link's
+  words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
+- The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
+  button has its own, and on a phone only its first two lines show.
