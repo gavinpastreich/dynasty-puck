@@ -385,7 +385,7 @@
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
     if (c.mode === 'practice') {
       var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
-      var r = A.apply(P, { at: Date.now(), by: { t: c.me.t, c: 1 }, a: a });
+      var r = A.apply(P, { at: Date.now(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
     }
@@ -664,8 +664,8 @@
     if (ck.length) msgs.push('The commissioner changed the clocks: ' + clocksTxt(v.settings));
     // (a stop of a few seconds: paused and running again before this page heard of either)
     if (!v.paused) log.forEach(function (e) { if (e.s > pv.seq && e.k === 'pause' && /the clocks stood still meanwhile$/.test(e.x || '')) msgs.push(e.x); });
-    if (v.paused && !pv.paused) msgs.push('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : ''));
-    if (!v.paused && pv.paused) msgs.push('The auction is running again');
+    if (v.paused && !pv.paused && !v.paused.away) msgs.push('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : ''));
+    if (!v.paused && pv.paused && !pv.paused.away) msgs.push('The auction is running again');
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
     if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
     if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
@@ -682,14 +682,14 @@
   function practiceStart() {
     var P = AU.P || U.store.get(PK, null);
     if (P && P.fmt !== A.FORMAT) P = null;
-    AU.P = P; AU.live = 'practice'; AU.err = '';
+    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = document.visibilityState === 'hidden' ? Date.now() : 0;
     if (!P) { AU.v = null; emit(); return; }
-    syncPractice(); emit();
+    practiceAway(8000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
     var P = AU.P, me = AU.conn.me, v = A.view(P, me.t);
-    v.now = Date.now(); v.me = { t: me.t, c: true };
+    v.now = Date.now(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
     var pv = AU.v; AU.v = v; AU.pool = P.pool; AU.pv = P.pv; AU.log = P.log; AU.seq = P.seq; AU.off = 0;
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
@@ -703,10 +703,31 @@
     clearTimeout(saveT); saveT = null;
     if (AU.P && AU.conn && AU.conn.mode === 'practice' && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it');
   }
-  window.addEventListener('pagehide', function () { if (saveT) flushPractice(); });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && saveT) flushPractice(); });
+  // Nobody there, nothing happens: closed, another app or tab in front, a computer asleep. It pauses as of the moment it was last
+  // seen (P.seen), so no clock and no bot has moved meanwhile, and one button goes on. (A tester put his phone away for ten
+  // minutes and came back to half an auction played without him.) ms: how long is more than a moment
+  var hidP = 0;   // since when the page is out of sight
+  function practiceAway(ms) {
+    var P = AU.P, l = P && P.log[P.log.length - 1], at = P ? Math.max(P.seen || 0, l ? l.at : 0) : 0;
+    if (!P || P.status !== 'live' || P.paused || !at || Date.now() - at < ms) return false;
+    if (!A.apply(P, { at: at, by: { t: null, c: 1 }, a: { type: 'cm.pause', why: 'nobody was here', auto: 1 } }).ok) return false;
+    P.paused.away = 1; savePractice(); return true;
+  }
+  function practiceSeen() { if (AU.P && !hidP) AU.P.seen = Date.now(); }
+  window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
+  document.addEventListener('visibilitychange', function () {
+    if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
+    if (document.visibilityState === 'hidden') { practiceSeen(); hidP = Date.now(); flushPractice(); return; }
+    if (practiceAway(4000)) { syncPractice(); emit(); }
+    hidP = 0;
+  });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-goon]'); if (b && AU.v && AU.v.paused) act({ type: 'cm.resume', minSecs: 20 }, null, b); });
   function practiceTick() {
     var P = AU.P; if (!P) return;
+    // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
+    if (practiceAway(hidP ? 4000 : 15000)) { syncPractice(); emit(); return; }
+    if (hidP) return;
+    practiceSeen();
     var now = Date.now(), ch = A.tick(P, now);
     var me = AU.conn.me.t, bm = AU.botMem || (AU.botMem = {});
     ch = A.botStep(P, now, P.teams.map(function (x) { return x.t; }).filter(function (t) { return t !== me; }), bm, function (t, a) { return A.apply(P, { at: now, by: { t: t }, a: a }).ok; }) || ch;
@@ -730,6 +751,7 @@
       if (all.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
       A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
     }
+    P.seen = Date.now();
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
     AU.P = P; U.store.set(PK, P); toPractice(t0);
@@ -1205,7 +1227,7 @@
   function myTop(L, me) { var t = 0; AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && /^(open|bid|cm)$/.test(e.k)) t = Math.max(t, e.a); }); return t; }
   function myMax(v, L, me) { var m = (v.my && v.my.maxes[L.pid]) || 0; return m > myTop(L, me) ? m : 0; }
   // why no bid counts right now ('' when they do)
-  function shutTxt(v, now) { return v.paused ? 'Paused: nobody can bid until the commissioner resumes' : v.status === 'live' && A.asleep(v.settings, now) && !v.settings.sleepBids ? 'Overnight: bidding opens again at ' + clock(A.wakeAt(v.settings, now)) : ''; }
+  function shutTxt(v, now) { return v.paused ? v.paused.away ? 'Paused while you were away: press Go on' : 'Paused: nobody can bid until the commissioner resumes' : v.status === 'live' && A.asleep(v.settings, now) && !v.settings.sleepBids ? 'Overnight: bidding opens again at ' + clock(A.wakeAt(v.settings, now)) : ''; }
   // the quick guide (tools/guide/build_auction_guide.py): two pages for the managers, one for auction day
   var GUIDE = 'assets/Auction-Quick-Guide.pdf';
   function guideLink(words) { return '<a href="' + GUIDE + '" target="_blank" rel="noopener">' + words + '</a>'; }
@@ -1334,7 +1356,8 @@
       var dk = /disk/.test(v.paused.why || '');
       var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : pauseWhy(v);
       var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
-      if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
+      if (v.paused.away) h += '';   // (its own line, below)
+      else if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
       else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped, and nobody can bid until it resumes.') + '</div>';
     }
     var set = v.settings, lp = me.c && /^#\/auction-admin/.test(location.hash) ? null : lastTxt(v);   // (the commissioner's page has it beside its buttons)
@@ -1342,6 +1365,8 @@
     else if (!(me.c && /^#\/auction-admin/.test(location.hash))) h += lastAtHtml(v);
     if (v.status === 'live' && A.asleep(set, now)) h += '<div class="callout">' + ui.icon('moon') + ' <b>Overnight pause.</b> Clocks are stopped until ' + esc(A.hhmm(set.sleep.to)) + ' ' + esc(tzName(set.sleep.tz)) + ' time (' + esc(clock(A.wakeAt(set, now))) + ' your time). ' + (set.sleepBids ? 'Bids still count; nothing closes overnight.' : 'Bidding is closed until then.') + '</div>';
     // the commissioner's own page on a phone is long: Pause (or Resume) stays at the top of the screen, where the money line is elsewhere
+    // the practice room, back from somewhere else: that line says so, with one button, in place of the money (nobody can bid)
+    if (v.paused && v.paused.away) return h + '<div class="aur-me aur-awayl" role="status"><span><b>Paused while you were away.</b> <span class="aur-wide">Nobody bid meanwhile, and every clock stands where you left it.</span></span><button type="button" class="btn primary" data-goon="1">Go on</button></div>';
     var cml = me.c && v.status === 'live' && narrow() && /^#\/auction-admin/.test(location.hash);
     if (cml) h += '<div class="aur-me aur-cml"><span>' + (v.paused ? '<b class="bad">Paused</b>' : '<b class="good">Open</b>') + ' · ' + v.lots.length + ' up · ' + v.done.filter(function (d) { return !d.ret && !d.void; }).length + ' sold</span>' + (v.paused ? '<button type="button" class="btn primary" data-cm="resume">▶ Resume</button>' : '<button type="button" class="btn" data-cm="pause">Pause</button>') + '</div>';
     if (me.t && S) {
@@ -1808,7 +1833,7 @@
       case 'miss': x = who + 'ran out of time to nominate'; break;
       case 'pass': x = who + 'passed'; break;
       case 'start': x = ui.icon('flag') + ' The auction ' + esc(e.x !== 'opened on schedule' ? 'started' : 'opened' + (AU.v && e.at - AU.v.settings.startAt > 9e4 && AU.v.settings.startAt ? ', later than the ' + clock(AU.v.settings.startAt) + ' set for it: its server was off then' : '')); break;
-      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? ui.icon('history') + ' The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : (e.cm ? 'Commissioner paused the auction' : 'Paused') + (e.x && e.x !== 'Paused by the commissioner' ? ': ' + esc(myTime(e.x)) : ''); break;
+      case 'pause': x = e.x === 'nobody was here' ? 'Paused while you were away' : /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? ui.icon('history') + ' The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : (e.cm ? 'Commissioner paused the auction' : 'Paused') + (e.x && e.x !== 'Paused by the commissioner' ? ': ' + esc(myTime(e.x)) : ''); break;
       case 'resume': x = 'Resumed'; break;
       case 'last': x = ui.icon('flag') + (e.off ? ' Teams can put players up again' : e.end ? ' Last players: nobody new goes up, and the auction ends when the ones who are up are sold' : ' No new players for now: the ones who are up run on'); break;
       case 'lastat': x = ui.icon('flag') + (e.past ? ' The time set for the last players, ' + esc(clock(e.to)) + ', had gone by when the auction opened: it\'s off' : e.off ? ' No set time for the last players any more' : e.soon ? ' Last players ' + esc(atTxt(e.to)) + ': nobody new goes up after that' : ' Commissioner set the last players for ' + esc(clock(e.to)) + (e.was && e.was !== e.to ? ' (it was ' + esc(clock(e.was)) + ')' : '') + ': nobody new goes up after that' + (e.end ? '' : ', and the auction stays open')); break;
@@ -3223,7 +3248,7 @@
         paint(box, h);
       }
       function drawPractice() {
-        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, with 13 bot teams bidding against you. Clocks are short (2 minutes, 30 seconds after a bid) and there\'s no overnight pause. Nothing is shared.</p>';
+        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, with 13 bot teams bidding against you. Clocks are short (2 minutes, 30 seconds after a bid). It waits for you: close it or look at something else, and it goes on when you\'re back. Nothing is shared.</p>';
         h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === (DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn' + (hsh.q.practice && !P ? ' primary' : '') + '">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn' + (c.was ? '' : ' primary') + '" href="#/auction-room">Back to the practice auction</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
         paint(U.qs('#aur-pr0', el), h);
       }
