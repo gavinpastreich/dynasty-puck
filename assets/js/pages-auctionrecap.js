@@ -520,12 +520,13 @@
   // the Results page's card (pages-auctionroom.js draws it): the commissioner's, once there is something to make a sheet of
   AU.nextSheetCard = function (v) {
     if (!AU.isCm() || v.status === 'setup') return '';
-    return '<div class="card"><h2>' + esc(v.settings.firstSeason) + ' contract sheet</h2><p class="small muted">The whole new sheet in one file, for the site\'s move to ' + esc(v.settings.firstSeason) + ': everybody won or kept here, every deal that runs on, prospects in the minors, and the dead cap of dropped players. You see a check first.</p>' +
+    var pr = pretend() === 'practice';
+    return '<div class="card"><h2>' + esc(v.settings.firstSeason) + ' contract sheet' + (pr ? ' <span class="faint">(an example)</span>' : '') + '</h2><p class="small muted">The whole new sheet in one file' + (pr ? ', with these made-up sales in it' : ', for the site\'s move to ' + esc(v.settings.firstSeason)) + ': everybody won or kept here, every deal that runs on, prospects in the minors, and the dead cap of dropped players. You see a check first.</p>' +
       '<div class="controls"><button type="button" class="btn sm' + (v.status === 'done' && !pretend() ? ' primary' : '') + '" data-nsheet="check">' + ui.icon('download') + ' Make the ' + esc(v.settings.firstSeason) + ' sheet</button></div></div>';
   };
   // the record for the site (A.record), and a look at a downloaded one before it goes there
   AU.recordCard = function (v) {
-    if (!AU.isCm() || v.status !== 'done') return '';
+    if (!AU.isCm() || v.status !== 'done' || pretend() === 'practice') return '';   // (a practice auction is nothing to keep)
     var y = A.year(v);
     return '<div class="card"><h2>Keep this auction</h2><p class="small muted">One file with every sale and every bid. In the site\'s <b>raw/auctions</b> folder it gives the ' + esc(y) + ' auction a page of its own that stays when this room is switched off. No chat and no max bids in it.</p>' +
       '<div class="controls"><button type="button" class="btn sm" data-arec="get">' + ui.icon('download') + ' Download the record</button><button type="button" class="btn sm ghost" data-arec="look">Look at a record</button><input type="file" id="arec-f" accept=".json,application/json" hidden></div></div>';
@@ -548,11 +549,11 @@
     var r = NS = AU.nextSheet(S), pre = pretend();
     if (r.stop) { ui.modal('<h2>No sheet yet</h2><p>' + esc(r.stop) + '</p><div class="controls"><button type="button" class="btn" onclick="DP.ui.closeModal()">Close</button></div>'); return; }
     var bad = r.notes.filter(function (x) { return x[0] === 'warn'; }), c = r.count, li = function (x) { return '<li class="' + (x[0] === 'warn' ? 'warn' : '') + '">' + ui.icon(x[0] === 'warn' ? 'alert' : 'check') + '<span>' + esc(x[1]) + '</span></li>'; };
-    ui.modal('<h2>' + esc(r.season) + ' contract sheet</h2>' + (pre ? '<p class="callout warn"><b>This is a ' + (pre === 'practice' ? 'practice' : 'test') + ' auction.</b> The file is made up: don\'t put it on the site.</p>' : '') +
+    ui.modal('<h2>' + esc(r.season) + ' contract sheet</h2>' + (pre === 'practice' ? '<p class="callout warn"><b>A practice auction: the sales in this file are made up.</b> Look at it if you like, and leave the league\'s contract sheet as it is.</p>' : pre ? '<p class="callout warn"><b>This is a test auction.</b> The file is made up: don\'t put it on the site.</p>' : '') +
       '<p>' + plural(r.rows.length, 'row') + ': ' + (c.won || 0) + ' won here, ' + (c.kept || 0) + ' kept in a contract call, ' + (c.runs || 0) + ' whose deals run on, ' + (c.minors || 0) + ' in the minors at $0' + (c.dead ? ', ' + c.dead + ' dropped with years left' : '') + '.</p>' +
       '<h3>' + (bad.length ? plural(bad.length, 'thing') + ' to look at first' : 'Nothing to fix') + '</h3><ul class="aur-nsl" id="aur-nsl">' + r.notes.map(li).join('') + '</ul>' +
       '<div class="controls"><button type="button" class="btn primary" data-nsheet="get">' + ui.icon('download') + (bad.length ? 'Download it anyway' : 'Download') + '</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Close</button></div>' +
-      '<p class="small muted">It goes in the new season\'s folder as <b>' + esc('Contract Sheet ' + r.season + '.xlsx') + '</b> (the "New season checklist" in docs/COMMISSIONER.md). It opens in Google Sheets and Excel too, if something needs a change first.</p>');
+      (pre === 'practice' ? '<p class="small muted">It opens in Google Sheets and Excel.</p>' : '<p class="small muted">It goes in the new season\'s folder as <b>' + esc('Contract Sheet ' + r.season + '.xlsx') + '</b> (the "New season checklist" in docs/COMMISSIONER.md). It opens in Google Sheets and Excel too, if something needs a change first.</p>'));
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-nsheet]'); if (!b) return;

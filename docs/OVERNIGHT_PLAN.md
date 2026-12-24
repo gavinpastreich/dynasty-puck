@@ -21,7 +21,7 @@ that nobody needs to type anything:
   stopped, pick up docs/OVERNIGHT_PLAN.md where the progress log ends; if you're still working, carry on."
 - While the usage limit lasts, a wake-up can't do anything. The first one after the reset picks the work up again, so at most
   about an hour is lost.
-- The task is deleted when the owner says stop or pause, or at the end of December 25, whichever comes first. A pause also
+- The task is deleted when the owner says stop or pause, or on Saturday, December 26, at 2 PM Central (moved by the owner on December 23, was the end of December 25), whichever comes first. A pause also
   means no restart until the owner starts a run again.
 
 ## What goes where
@@ -483,11 +483,30 @@ same time, each part by its own helper, and each fault comes with a test that wo
 
 | # | What | In their words | State |
 |---|---|---|---|
-| 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Under way: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf` |
+| 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Done and sent: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf`, six pages; every step walked on the published test site |
 | 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | After 30.4, so that the pictures show the final pages |
 | 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
 | 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | Built, on staging: 51 site pages are 30, 12 auction pages 7, and the four things that were missing are there. What went where and why: `docs/STAGING_REVIEW.md` |
 | 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Done: off by default; with it on, the commissioner gets one button, nothing goes out by itself, and each team can switch it off |
+
+## 31. Until Saturday, December 26, 2 PM Central (added December 23, 10 PM Central)
+
+The owner used the limit reset and gave the run until Saturday, 2 PM: "you have till saturday 2pm to do everything". In this order; new
+pages only when one of these needs it (section 30 made the site smaller on purpose).
+
+| # | What | Why | State |
+|---|---|---|---|
+| 31.1 | The league's PDF finished, looked at page by page, sent to the owner, both PDFs linked in the morning report | The owner's list, 30.2 | Under way |
+| 31.2 | What two fresh readers stumble over: one walks the commissioner's PDF, one runs 15 errands through the shorter menu | Nobody who built it can see it fresh | Under way |
+| 31.3 | The practice auction without what gets in a first visitor's way: made-up sales offered for Fantrax, a warning nobody caused, clocks that run on with the page closed, the real set-up next to the practice, no way to list your own free agents | The commissioner opens it next | Under way |
+| 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | To do |
+| 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | To do, after 31.4 |
+| 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | To do |
+| 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
+| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | After each push |
+| 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
+| 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24, 25, 26 |
+| 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
 
 ## Ready for New Year's?
 
