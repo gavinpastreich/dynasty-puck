@@ -372,7 +372,7 @@
   }
   // these read the season odds while they draw. When a move came in since the nightly run, those are worked out first, a slice at a time
   // (DP.simFirst), and the page waits for them as it does for its code ('odds')
-  var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|cap \?room|team \?strat)( |$)/;
+  var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
   function partsOf(route, all, noOdds) {
     return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
       .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; }).concat(!noOdds && ODDS.test(route + ' ?' + (U.parseHash().q.view || '')) && DP.simDue && DP.simDue() ? 'odds' : []);
