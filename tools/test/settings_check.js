@@ -39,7 +39,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const press = (k, v) => page.click('[data-set="' + k + '"][data-v="' + v + '"]');
     const was = await look();
     ok(await page.evaluate(() => { const o = [...document.querySelectorAll('#main option')].map((x) => x.value); return o.includes('trade') && o.includes('auction-room') && !o.includes('styleguide'); }), 'the pages to choose from: all but the one for whoever builds the site');
-    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'theme=dark scheme= accent= page= menu= gb= text= rows= pics= zone=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
+    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'zone= theme=dark scheme= accent= page= menu= gb= text= rows= pics=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
     await press('theme', 'light'); await press('text', 'xl'); await press('rows', 'c'); await press('accent', 'team'); await page.click('label:has(#set-calm)');
     const now = await look(), tint = await page.evaluate(() => DP.tint(DP.U.teamColor('ROO')).l);
     ok(now.th === 'light' && now.bg !== was.bg && now.fs === 20 && now.pad === 3 && now.acc === tint && now.acc !== was.acc, 'light, larger, compact and the team color act at once: ' + JSON.stringify(now));
