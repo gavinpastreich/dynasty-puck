@@ -588,6 +588,7 @@ async function unused() {
   ok(bodies('calls', k0).filter((x) => /The auction is open: .+\. Last players .+ P[SD]T: nobody new goes up after that$/.test(x)).length === 1 && bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).length === 1, 'the opening says when the last players are, once: ' + bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).join(' | '));
   await until(() => mails.slice(m0).some((m) => /queue/.test(textOf(m))), 8000);
   ok(mails.slice(m0).some((m) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(textOf(m))), '... and by email too');
+  ok(mails.slice(m0).filter((m) => /^🏁 Last players .+: nobody new goes up after that$/m.test(textOf(m))).length === 1, 'the last players\' time, by email: once: ' + mails.slice(m0).map((m) => textOf(m).split('\n').filter((x) => /[Ll]ast players/.test(x)).join(' / ')).join(' | '));
   await act(su3.token, { type: 'cm.lastat', off: 1 }); await sleep(200);
   // the league goes from turns to nominations: a queue that waited for its team's turn to run out puts nobody up, and that team hears it
   await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns' } }); await act(roo4, { type: 'queue', on: 'late', items: [{ pid: 'p9' }] }); await act(tg4, { type: 'queue', on: 'now', items: [] }); await sleep(300);
