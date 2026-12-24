@@ -1437,7 +1437,7 @@
       var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
       if (v.paused.away) h += '';   // (its own line, below)
       else if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
-      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped, and nobody can bid until it resumes.') + '</div>';
+      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped, and nobody can bid until it resumes.') + (me.c && !/^#\/auction-admin/.test(location.hash) ? ' <span class="nw"><b>Resume</b> is on the <a href="#/auction-admin">Commissioner</a> page.</span>' : '') + '</div>';
     }
     var set = v.settings, lp = me.c && /^#\/auction-admin/.test(location.hash) ? null : lastTxt(v);   // (the commissioner's page has it beside its buttons)
     if (lp) h += '<div class="callout warn aur-last">' + ui.icon('flag') + ' <b>' + lp[0] + '</b> ' + lp[1] + '</div>';
