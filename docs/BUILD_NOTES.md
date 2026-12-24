@@ -5339,3 +5339,7 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 - **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
   dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
   which makes such an entry the page's; so must any other `history.replaceState` with a new address.
+
+**The first page asks before it uses later code (2026-12-24).** `check_names.js` reads `index.html`'s `part:` blocks and fails when a first-page file calls something only a later part defines without asking whether it is there. Two such
+calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP.pendingUFA`/`DP.makeRoom.href` left five teams without "What needs me today" on the published site (its files come in parts; a local copy has everything at once).
+What is fine without asking is listed there with its file (`OK`).

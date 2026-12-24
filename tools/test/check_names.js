@@ -42,5 +42,21 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
   if (k !== 'DP' && new RegExp('(?:function \\w*\\([^)]*\\b|, |var )' + k + '\\b(?= = (?!DP\\.|window\\.DP\\.)|[,)])').test(s) && !new RegExp('\\b' + k + ' = (?:window\\.)?DP\\.' + k + '\\b').test(s)) return;   // (the file's own name of that spelling)
   const seen = new Set(); for (const m of s.matchAll(new RegExp('(?<![\\w$.])' + '(?:window\\.)?' + OF[k] + '\\.(\\w+)', 'g'))) { const x = m[1]; if (seen.has(x)) continue; seen.add(x); used++; if (!has[k].has(x)) fail(f + '  ' + k + '.' + x + ' is used, and nothing defines it'); }
 }));
+// The Dashboard is drawn before the code of the other pages is there (index.html's `part:` blocks). What a first-page file takes from a later one it has to
+// ask for first (DP.x && …, DP.x ? … : …, if (!DP.x) …): on 2026-12-24 five teams' Dashboard was without "What needs me today", which called two of them
+{
+  const part = {}, FIRST = [], from = {}; let cur = '';
+  fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').split('\n').forEach((l) => { const p = /<!-- part:(\w+)/.exec(l), f = /<script src="(assets\/js\/[\w-]+\.js)"/.exec(l); if (p) cur = p[1]; if (/<!-- \/part:/.test(l)) cur = ''; if (f) part[f[1]] = cur; });
+  // used only once the rest is there: a page of its own (Pickup Planner, Injuries & Lines), a deal typed, kept or opened (deals.js waits for it), the search box's own list
+  const OK = { callUp: 'jump.js', yourPicks: 'jump.js', iceView: 'pages-lines.js', noOppText: 'pages-pickup.js', lenses: 'deals.js', tradeCode: 'deals.js jump.js', summerStep: 'needs.js' };
+  const mine = code.filter(([f]) => f in part), key = (k, x) => k + '.' + x;
+  mine.forEach(([f, s]) => ['DP', 'U', 'E', 'ui'].forEach((k) => { for (const m of s.matchAll(new RegExp('(?<![\\w$.])' + OF[k] + '\\.(\\w+)\\s*=(?!=)', 'g'))) (from[key(k, m[1])] = from[key(k, m[1])] || new Set()).add(part[f]); }));
+  mine.filter(([f]) => !part[f]).forEach(([f, s]) => { FIRST.push(f); ['DP', 'U', 'E', 'ui'].forEach((k) => { for (const m of s.matchAll(new RegExp('(?<![\\w$.])' + OF[k] + '\\.(\\w+)', 'g'))) {
+    const x = m[1], d = from[key(k, x)]; if (!d || d.has('') || Object.keys(own[k]).includes(x) && k !== 'DP' || (OK[x] || '').includes(path.basename(f))) continue;
+    const before = s.slice(Math.max(0, m.index - 600), m.index), after = s.slice(m.index + m[0].length); if (/^\s*(&&|\|\||\?|\)|=[^=])/.test(after) || new RegExp('\\.' + x + '\\b(?!\\()').test(before)) continue;
+    fail(f + ':' + s.slice(0, m.index).split('\n').length + '  ' + key(k, x) + ' comes with a later part (' + [...d].join(', ') + '): ask if it is there first');
+  } }); });
+  if (FIRST.length < 20 || Object.values(part).filter((p) => p === 'rest').length < 30) fail('index.html: its parts could not be read');
+}
 console.log(bad ? '❌ ' + bad + ' names or statements to fix (' + n + ' files read)' : '✅ ' + n + ' files: every name they use exists, ' + used + ' uses of DP, U, E and ui among them');
 process.exit(bad ? 1 : 0);
