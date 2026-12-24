@@ -166,7 +166,13 @@ function backfill(hist) {
   // is for the next week, so the week's own call came from the day before (eighth data audit: weeks 3, 7, 10-12)
   const preLock = {};
   lockTimes().forEach((L) => { const c = log.find((x) => x.ms < L); if (c) { const d = new Date(c.ms).toISOString().slice(0, 10); if (byDay[d] !== c.h) (preLock[d] = preLock[d] || []).push(c.h); } });
-  const days = Object.keys(byDay).sort();
+  // this season's nights only (the builds are in order, so the first one is found by halving): the history starts anew with the
+  // season, and after an engine change in the new one last season's 300 nights came in too, with its title odds
+  const own = (h) => { const m = /"season":"(\d{4}-\d\d)"/.exec(git('show ' + h + ':data/league.js')); return !m || !cfg.season || m[1] === cfg.season; };
+  let days = Object.keys(byDay).sort(), lo = 0, hi = days.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (own(byDay[days[mid]])) hi = mid; else lo = mid + 1; }
+  days = days.slice(lo);
+  if (!days.length) { console.log('  backfill: no night of ' + cfg.season + ' on file yet'); return; }
   // odds only for the nights the history keeps (every night for 21 days, Mondays before, the first night), 800 seasons each
   const lastT = Date.parse(days[days.length - 1] + 'T12:00:00Z');
   const kept = (d) => d === days[0] || (lastT - Date.parse(d + 'T12:00:00Z')) / 864e5 <= DAILY_DAYS || new Date(d + 'T12:00:00Z').getUTCDay() === 1;

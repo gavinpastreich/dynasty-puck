@@ -268,9 +268,9 @@ if (lw !== null) (function () {
     if (nUp) { ups++; ok(c.eOpt - exp(stay) >= upFloor(t, wi, lu, luIds(stay)) - 1e-9, `${w}: the call-ups get ${(c.eOpt - exp(stay)).toFixed(3)} more than nobody called up`); }
     if (raw > nUp) few++;
     ok(!nUp ? !c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p)) : (c.room ? c.room.over : 0) === over, `${w}: ${over ? 'says who has to go' : 'nobody has to go'}`);
-    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
+    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else (two of them in any order)
     const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
-    ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
+    ok(c.gradRisk.map((x) => x.p.id).sort().join() === gr.map((p) => p.id).sort().join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     // the Weekly Matchup's lineup to beat them is the same one (their categories given up aside: none here)
     const X = DP.scoutData(t, wi), l = (a) => a.map((x) => (x.p || x).id).sort().join(); ok(near(X.T.eTuned, c.eOpt) && l(X.start) === l(c.start) && l(X.sit) === l(c.sit), `${w}: the lineup check and the Weekly Matchup name the same changes`);
   };

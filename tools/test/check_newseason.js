@@ -87,6 +87,22 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
   ok(before.stdout.trim() === 'goes on []', 'the new folder alone changes nothing: ' + (before.stdout + before.stderr).trim().split('\n').pop());
   ok(L[4] === 'complete', 'with every step done the build has nothing to say: ' + (L[4] || py.stderr.trim().split('\n').pop()));
 
+  // the same sheet saved with other kinds of cells: every number as text ("4.5", "$4,500,000", a year too), the years as a day or in a date format
+  const ty = spawnSync('python3', ['-W', 'ignore', '-c', `import sys, datetime as dt; sys.path.insert(0, "tools")
+import openpyxl, build_data as B
+src = B.os.path.join(B.RAW, B.SHEET_NAME); num = lambda v: isinstance(v, (int, float)); text = lambda v: str(int(v)) if float(v).is_integer() else repr(v)
+def read(ways):
+    wb = openpyxl.load_workbook(src, data_only=True); ws = wb["Contract Sheet"]
+    for r in range(2, ws.max_row + 1):
+        for c, f in ways.items():
+            v = ws.cell(r, c).value
+            if num(v): ws.cell(r, c).value = f(v)
+    return B.sheet_rows(wb)[0]
+base, all_text = read({}), dict.fromkeys(range(5, 19), text); print(len(B.auction_deals(base)))
+print(read(all_text) == base, read({**all_text, 6: lambda v: f"\${v:,.0f}"}) == base, read({8: text}) == base, B.check_auction(read(all_text)))
+print(read({8: lambda v: dt.datetime(int(v), 8, 28) if v > 1999 else v}) == base, [r["signed"] for r in read({8: lambda v: dt.datetime(1899, 12, 30) + dt.timedelta(days=int(v))})] == [r["signed"] for r in base])`], { cwd: dir, encoding: 'utf8', env: Object.assign({}, process.env, { DP_OFFLINE: '1' }) }), Y = ty.stdout.trim().split('\n');
+  ok(Y[0] === String(SALES) && Y[1] === 'True True True []' && Y[2] === 'True True', 'the sheet with its numbers as text, or its years as dates, reads the same: ' + (ty.stdout + ty.stderr).trim().split('\n').slice(-3).join(' | '));
+
   // ------------------------------------------------------------------ 2. done
   // Fantrax's new league: the teams, this season's rosters less the deals that are over, the picks of the new season's drafts; one team has a new name
   const snap = JSON.parse(get(path.join(REPO, OLD, 'fantrax/snapshot.json'))), by = {}, up = (d) => (d ? new Date(Date.parse(d.slice(0, 10) + 'T12:00:00Z') + 364 * 864e5).toISOString().slice(0, 10) + d.slice(10) : d); HQ.players.forEach((p) => { by[p.id.replace(/\*/g, '')] = p; });
@@ -130,6 +146,13 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
     // the nightly keeps the players' values from the first night on, but no odds before the auction; in a season under way it does
     const VH = require('../value_history.js'), files = (d) => ['data/league.js', 'data/prospects.js'].map((f) => fs.readFileSync(path.join(d, f), 'utf8')), nx = VH.score(...files(dir), true, 20), live = HQ.league.standings.some((s) => s.W || s.L), td = live ? VH.score(...files(REPO), true, 20) : null;
     ok(Object.keys(nx.rows).length > 300 && !Object.keys(nx.odds).length && (!live || Object.keys(td.odds).length === CFG.teams.length), `no odds kept before the auction (${Object.keys(nx.odds).length} teams${live ? '; today ' + Object.keys(td.odds).length : ''})`);
+    // the site's formulas change in the new season: every night is scored again from git, this season's only (last season's nights
+    // came in too, with its title odds)
+    const old = path.join(SP, 'git'), g = (at, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: old, env: Object.assign({}, process.env, { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }) });
+    ['data', 'config', 'raw'].forEach((f) => fs.mkdirSync(path.join(old, f), { recursive: true })); fs.cpSync(path.join(dir, 'tools'), path.join(old, 'tools'), { recursive: true, filter: (f) => !/cache$/.test(f) }); fs.symlinkSync(path.join(REPO, 'assets'), path.join(old, 'assets')); fs.copyFileSync(path.join(dir, cfgFile), path.join(old, cfgFile)); g('', 'init', '-q');
+    [[REPO, `${Y1}-08-28T12:00:00Z`], [dir, `${Y1}-09-01T15:00:00Z`]].forEach(([d, t]) => { ['league', 'prospects'].forEach((f) => fs.copyFileSync(path.join(d, `data/${f}.js`), path.join(old, `data/${f}.js`))); g(t, 'add', 'data'); g(t, 'commit', '-qm', 'night'); });
+    const bf = spawnSync('node', ['tools/value_history.js', '--backfill'], { cwd: old, encoding: 'utf8' }), hf = path.join(old, RN, 'values/history.json'), dates = fs.existsSync(hf) ? JSON.parse(get(hf)).dates : [];
+    ok(dates.length === 1 && dates[0] === M.built.slice(0, 10), `an engine change in the new season: only its own nights are scored again (${dates.join(', ')}) ${bf.stderr.slice(-200)}`);
     ok(Object.keys(D.nhl.sched).length === 32 && Object.values(D.nhl.sched).every((g) => g.length > 70), 'the NHL\'s new schedule');
     // the auction: a full one gives this season's prices and no note
     const x = prices(); ok(!M.fewSales && !M.lastAuction && x.A.n === SALES && x.A.y === Y1 && x.priced > 500 && x.top > 3 && x.note === '' && x.min === MIN, `${SALES} sales on the sheet: prices of the ${Y1} auction, no note: ${JSON.stringify(x).slice(0, 300)}`);
