@@ -126,7 +126,8 @@
     });
     if (wi !== null) dates.push([+E.lockTime(wi), wk.charAt(0).toUpperCase() + wk.slice(1) + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
     dates.sort(function (a, b) { return a[0] - b[0]; });
-    items.sort(function (a, b) { return a.rank - b.rank; });
+    // what can't wait (red and orange) first: a lineup tip worth 0.05 of a category stood above a player about to graduate
+    items.sort(function (a, b) { return !a.lvl - !b.lvl || a.rank - b.rank; });
     if (team === DP.state.team) count(team, items);
     return { team: team, wi: wi, chk: chk, items: items, notes: notes, wait: over && !DP.summerStep, next: dates.length ? dates[0][1] : null };
   };
