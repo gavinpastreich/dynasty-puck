@@ -30,8 +30,9 @@ for (const me of list) {
       if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
       if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot/.test(T)) ok(C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
       if (/^Not contending|Building for later/m.test(pro.concat(con).join('\n'))) ok(C.tier !== 'contender' && C.tier !== 'bubble', `${w}: not contending`);
-      // the cap: what has to come back is what they would be over by, today or once their injured are back
-      const cap = DP.tradeCap(t, [p], []), need = -Math.min(cap.space, cap.low), m = /No cap room: \$([\d.]+)M has to come back/.exec(T); if (m) ok(!cap.ok && Math.abs(+m[1] - need) < (need < 9.995 ? 0.006 : 0.051), `${w}: short by ${need.toFixed(2)}`, T); else ok(cap.ok || /cap/.test(T), `${w}: cap room, or it says so`, T);
+      // the cap: what has to come back is what they would be over by today (the number beside the deals below), then once their injured are back
+      const cap = DP.tradeCap(t, [p], []), near = (s, need) => Math.abs(+s - need) < (need < 9.995 ? 0.006 : 0.051), m = /No cap room: \$([\d.]+)M has to come back(?:, \$([\d.]+)M once their injured are back)?/.exec(T), r = /Cap room today, but \$([\d.]+)M over once their injured are back/.exec(T);
+      if (m) ok(!cap.ok && near(m[1], -cap.space) && (m[2] ? near(m[2], -cap.low) : cap.space - cap.low < 0.0051), `${w}: short by ${(-cap.space).toFixed(2)}, later ${(-cap.low).toFixed(2)}`, T); else if (r) ok(!cap.ok && cap.space > -0.0005 && near(r[1], -cap.low), `${w}: over later by ${(-cap.low).toFixed(2)}`, T); else ok(cap.ok, `${w}: cap room, or it says so`, T);
       const mk = /A good contract: \$([\d.]+)M, and the market would pay \$([\d.]+)M/.exec(T); if (mk) ok(Math.abs(+mk[1] - p.sal26) < 0.051 && +mk[2] > +mk[1], `${w}: a good contract`, mk[0]);
     }
   }

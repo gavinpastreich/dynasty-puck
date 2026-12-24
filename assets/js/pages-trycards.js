@@ -9,7 +9,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, S = U.store;
   // the designs by letter (A to E are the letters of the decisions folder of December 24, 2026): [look, letter, what for, what it gives up, new]
   var ALL = DP.CARD_DESIGNS = [
-    ['classic', 'A', 'The facts from top to bottom, as the card was until now.', 'A big picture, and his club\'s colors.'],
+    ['classic', 'A', 'The facts from top to bottom, with nothing around them.', 'A big picture, and his club\'s colors.'],
     ['hockey', 'B', 'Who he is at a glance, then his season in full lines. The card everybody starts with.', 'How he compares with others.'],
     ['bars', 'C', 'What he\'s good at: a bar for each category.', 'A big picture.'],
     ['plain', 'D', 'Answers in sentences, for whoever doesn\'t like tables.', 'Most of the numbers.'],
@@ -53,16 +53,19 @@
   }
   function mark(el, p) { U.qsa('[data-who]', el).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === p.id)); }); U.setQuery({ p: p.id }); U.say(p.n); var n = U.qs('#lk-n', el); if (n) n.textContent = p.n; }
 
+  // the look a tap opens, '' for who has names open something else (Settings: the full card in a window, or the page). "Use this one" said "Tap a player's
+  // name anywhere: Stat sheet" to them, and the next tap opened the full card again
+  var inUse = function () { return DP.quickMode() === 'panel' ? DP.cardLook() : ''; }, instead = function () { return DP.quickMode() === 'page' ? 'the full player page' : 'the full card in a window'; };
   // ------------------------------------------------------------ side by side
   var say = function () { var v = S.get('cardSay', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
   function text() {   // what a person thinks, as Markdown: for the group chat or for GitHub
-    var M = say(), L = ALL.concat([['own', '']]).filter(function (d) { var m = M[d[0]]; return m && (m.v || m.t); }), now = DP.cardLook(), o = DP.cardOwn();
+    var M = say(), L = ALL.concat([['own', '']]).filter(function (d) { var m = M[d[0]]; return m && (m.v || m.t); }), now = inUse(), o = DP.cardOwn();
     return '**Player cards: what I think**\n' + L.map(function (d) { var m = M[d[0]]; return '- ' + (m.v === 'up' ? '👍 ' : m.v === 'down' ? '👎 ' : '') + '**' + (d[1] ? d[1] + ' ' : '') + nameOf(d[0]) + '**' + (m.t ? ': ' + String(m.t).replace(/\s+/g, ' ').trim() : ''); }).join('\n') + (L.length ? '\n' : '') +
-      '- The one I use: ' + (now === 'own' ? 'my own (' + o.parts.map(function (k) { return part(k)[1]; }).join(', ') + ')' : letter(now) + ' ' + nameOf(now));
+      '- The one I use: ' + (!now ? instead() : now === 'own' ? 'my own (' + o.parts.map(function (k) { return part(k)[1]; }).join(', ') + ')' : letter(now) + ' ' + nameOf(now));
   }
   var useIt = function (on) { return on ? '✓ You use this one' : 'Use this one'; };
   function compare(el, p) {
-    var now = DP.cardLook(), M = say();
+    var now = inUse(), M = say();
     var one = function (d) {
       var k = d[0], m = M[k] || {}, id = 'lk-' + k; return '<section class="lk" id="' + id + '" data-k="' + k + '" aria-labelledby="' + id + '-h"><div class="lk-h"><h2 id="' + id + '-h">' + (d[1] ? '<span class="lk-l">' + d[1] + '</span> ' : '') + esc(nameOf(k)) + (d[4] ? ' <span class="badge info">new</span>' : '') + '</h2><p>' + d[2] + '</p><p class="small muted">' + (d[1] ? 'Gives up: ' : '') + d[3] + '</p></div>' +
         '<div class="lk-b"><button type="button" class="btn sm' + (k === now ? ' on' : '') + '" data-use="' + k + '" aria-pressed="' + (k === now) + '" aria-label="' + useIt(k === now) + ': ' + esc(nameOf(k)) + '">' + useIt(k === now) + '</button>' + (d[1] ? '' : '<a class="btn sm" href="' + U.hash('try-cards', null, { view: 'build', p: p.id }) + '">' + ui.icon('sliders') + 'Build it</a>') +
@@ -70,7 +73,7 @@
         '<input type="text" class="lk-note" maxlength="300" placeholder="A note, if you like" aria-label="Your note on ' + esc(nameOf(k)) + '" value="' + esc(m.t || '') + '"><div class="lk-c">' + frame('') + '</div></section>';
     };
     var own = ['own', '', 'Put together from ' + DP.CARD_PARTS.length + ' pieces, in the order you like.', S.get('cardOwn', null) ? 'This is yours as it is now.' : 'It starts as the hockey card.'];
-    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('') + picker(p) +
+    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name' + (now ? '' : ', once you use one of these (now it\'s ' + instead() + ')') + '. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('') + picker(p) +
       '<nav class="lk-j" aria-label="Go to a design">' + ALL.concat([own]).map(function (d) { return '<button type="button" data-to="' + d[0] + '" aria-label="' + (d[1] ? d[1] + ', ' : '') + esc(nameOf(d[0])) + '">' + (d[1] || 'Own') + '</button>'; }).join('') + '</nav>' +
       '<div class="lk-all">' + ALL.concat([own]).map(one).join('') + '</div>' +
       '<div class="card" id="lk-mine"><h2>' + ui.icon('note') + 'My notes</h2><p class="small muted">Your thumbs and notes stay on this device until you copy them: into the group chat, or into a file on GitHub.</p><pre class="lk-txt" id="lk-txt"></pre><button type="button" class="btn primary" id="lk-copy">' + ui.icon('copy') + 'Copy my notes</button></div>';
@@ -95,7 +98,7 @@
     U.qs('.lk-j', el).addEventListener('click', function (e) { var b = e.target.closest('[data-to]'), s = b && U.qs('#lk-' + b.dataset.to, el); if (!s) return; s.scrollIntoView({ block: 'start' }); var h = U.qs('h2', s); h.tabIndex = -1; h.focus({ preventScroll: true }); });
     U.qs('#lk-copy', el).addEventListener('click', function () { U.copy(text(), 'Your notes are copied'); });
   }
-  function use(k) { var was = DP.cardLook(); if (!S.set('cardLook', k)) return U.notKept(); if (k !== was) U.undo('Tap a player\'s name anywhere: ' + (k === 'own' ? 'your own card' : nameOf(k)), function () { S.set('cardLook', was); DP.render(); }); }
+  function use(k) { var was = DP.cardLook(), mode = DP.quickMode(), other = mode !== 'panel'; if (!S.set('cardLook', k) || other && !S.set('quick', 'panel')) return U.notKept(); if (k !== was || other) U.undo('Tap a player\'s name anywhere: ' + (k === 'own' ? 'your own card' : nameOf(k)), function () { S.set('cardLook', was); if (other) S.set('quick', mode); DP.render(); }); }
   var tabs = function (v) { return '<div class="seg lk-tabs"><a href="' + U.hash('try-cards') + '"' + (v ? ' class="off"' : ' class="on" aria-current="page"') + '>Side by side</a><a href="' + U.hash('try-cards', null, { view: 'build' }) + '"' + (v ? ' class="on" aria-current="page"' : ' class="off"') + '>Build your own</a></div>'; };
 
   // ------------------------------------------------------------ build your own
@@ -120,7 +123,7 @@
     var show = function (k) {
       draw(box, DP.cardOwnHtml(p, o, true), p); if (sent) return;
       var c = box.parentNode, e = k && U.qs('[data-pc="' + k + '"]', box); if (e) { if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top - c.clientHeight / 3); e.classList.add('cz-new'); }
-      var used = DP.cardLook() === 'own', b = U.qs('#cz-use', el); b.innerHTML = used ? '✓ You use it' : 'Use it'; b.classList.toggle('primary', !used); b.setAttribute('aria-pressed', String(used)); U.qs('#cz-n', el).textContent = many(o.parts.length, 'piece');
+      var used = inUse() === 'own', b = U.qs('#cz-use', el); b.innerHTML = used ? '✓ You use it' : 'Use it'; b.classList.toggle('primary', !used); b.setAttribute('aria-pressed', String(used)); U.qs('#cz-n', el).textContent = many(o.parts.length, 'piece');
       [['top', o.top], ['rows', o.rows], ['lines', o.lines ? '1' : '0']].forEach(function (x) { U.qsa('.cz-o [data-' + x[0] + ']', el).forEach(function (q) { var on = q.dataset[x[0]] === x[1]; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); }); });
       U.qsa('li', ul).forEach(function (l) { var none = !U.qs('[data-pc="' + l.dataset.k + '"]', box); l.classList.toggle('none', none); U.qs('small', l).textContent = none ? 'Nothing for him' : ''; });
     };
