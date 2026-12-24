@@ -125,8 +125,8 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | League Feed | After a few days away: what happened | **Stays** | |
 | My Page | Whoever built one; it only repeats other pages | ✓ **Out of the menu** until you build one (from Settings) | |
 | **MY TEAM** | | | |
-| Team Hub (**done**) | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
-| Contracts & Cap (**done**) | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
+| Team Hub | Weekly, before the lock | ✓ **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
+| Contracts & Cap | Before a trade or a pickup, and in summer | ✓ **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
 | Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
 | Weekly Calendar | Thursday to Sunday: which nights my players play | ✓ **Joins** Schedule, as its first button | |
 | Alerts | Once, to switch them on | ✓ **Joins** Settings | Gone from Settings: its card that only led to Alerts |
@@ -167,9 +167,9 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Rivalries | The week you play them | ✓ **Joins** League History; Weekly Matchup links to your pair | Who has whose number is a closed card above the two teams (it was a second button) |
 | GM Report Cards | A few times a season, for fun | ✓ **Joins** League History, "Report cards" | |
 | **PROSPECTS** | | | |
-| Prospect Radar (**done**) | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
-| Prospects & MNR (**done**) | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
-| Draft Center (**done**) | From spring until the rookie draft | **Stays** | Seven buttons become five: the two later classes share one, and so do the NHL draft and our own past drafts |
+| Prospect Radar | Weekly for whoever builds | ✓ **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
+| Prospects & MNR | Before a call-up: when does he graduate | ✓ **Joins** it, as Graduation and Teams | |
+| Draft Center | From spring until the rookie draft | ✓ **Stays** | Seven buttons become five: the two later classes share one, and so do the NHL draft and our own past drafts |
 | World Juniors | Two weeks a year | **Stays**, in season | |
 | Mock Draft | After our playoffs | **Stays**, in season | |
 | **ABOUT** | | | |
@@ -178,7 +178,7 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Rules & Methods | When a rule is in doubt | ✓ **Stays**. Buttons: League rules, How the numbers are made, Data & updates, How good are the odds?, Aging curves | "Data sources" is a closed card on Data & updates |
 | Data & Updates | How old are the numbers | ✓ **Joins** Rules & Methods; the foot of every page links to it | |
 | Model Scorecard | Twice a season: can I trust the odds | ✓ **Joins** Rules & Methods as "How good are the odds?" | |
-| Aging Curves | Once | ✓ **Joins** Rules & Methods | |
+| Aging Curves | Once | ✓ **Joins** Rules & Methods | Gone: the table of your veterans (Team Hub has it, closed) |
 | Commissioner Checks | The commissioner, weekly | ✓ **Stays**, last in the menu | |
 | **AUCTION ROOM** | | | |
 | Room | Auction nights | **Stays** | |
