@@ -149,7 +149,7 @@
   };
   DP.fillWhy = function (root) {
     var b = root && U.qs('.qv-why.wait', root); if (!b) return;
-    DP.loadValues(function (V) { var t = V ? DP.whyBrief(b.dataset.whyl) : ''; if (t) b.textContent = t; else b.remove(); });   // (no reasons on file: no gap either)
+    DP.loadValues(function (V) { var t = V ? DP.whyBrief(b.dataset.whyl) : ''; if (t) { b.textContent = t; b.classList.remove('wait'); } else (b.closest('.hc-r') || b).remove(); });   // (no reasons on file: no gap either)
   };
   // <button data-whyb="ID">why</button>: opens and closes the week's reasons right after itself (Trade Machine)
   document.addEventListener('click', function (e) {

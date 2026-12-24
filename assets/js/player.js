@@ -107,6 +107,11 @@
     (p.car || []).forEach(function (s) { if (s[0] === sid && s[1] !== 'NHL' && !/Champions HL|WJC|Hlinka|Prospects|Olympic|Spengler/i.test(s[1])) c = s; });
     return c;
   };
+  // how easy that day's opponent is for him: 1 = as usual, more is easier; null without a game
+  DP.dayEase = function (p, d) {
+    var od = DP.E.omDay && DP.E.omDay[p.nt26], m = od && od[d]; if (!m) return null;
+    return p.G ? (DP.gOpp ? DP.gOpp(m) : 2 - m.GF) : (m.SOG + m.Hit + m.Blk + 2 * m.G) / 5;
+  };
   DP.nextGames = function (p) {
     var E = DP.E, sc = p.nt26 && DP.nhl.sched[p.nt26]; if (!sc) return '';
     // a junior, college or AHL player: his NHL club's games aren't his (sixth HQ usability test: Chase Reid, at Michigan
@@ -121,14 +126,13 @@
     var day = function (d) { var t = new Date(E.seasonStart + d * 864e5); return t.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
     var has = {}; sc.forEach(function (r) { has[r[0]] = 1; });
     // opponents vs his team's usual schedule (the multipliers the weekly projections use; Schedule Tools -> Opponents)
-    var mix = DP.oppMix ? DP.oppMix(p.nt26, g.map(function (r) { return r[0]; })) : null, od = E.omDay && E.omDay[p.nt26];
-    var one = function (d) { var m = od && od[d]; if (!m) return null; return p.G ? (DP.gOpp ? DP.gOpp(m) : 2 - m.GF) : (m.SOG + m.Hit + m.Blk + 2 * m.G) / 5; };
+    var mix = DP.oppMix ? DP.oppMix(p.nt26, g.map(function (r) { return r[0]; })) : null;
     var oppTxt = !mix ? '' : '<div class="small pc-opp"><span class="pct-k">Opponents</span> vs his usual schedule: ' + (p.G
       ? 'shots faced ' + DP.oppPct(mix.SF, true) + ', goals against ' + DP.oppPct(mix.GF, true) + (DP.oppHasW && DP.oppHasW() ? ', wins ' + DP.oppPct(mix.W) : '')
       : 'shots ' + DP.oppPct(mix.SOG) + ', scoring ' + DP.oppPct(mix.G) + ', hits ' + DP.oppPct(mix.Hit) + ', blocks ' + DP.oppPct(mix.Blk)) +
       ' · <a href="' + U.hash('schedule', null, { tab: 'opp' }) + '">all teams</a></div>';
     return '<div class="pc-next small"><span class="pct-k">' + ui.icon('plan') + ' Next 7 days</span>' + (g.length ? g.map(function (r) {
-      var o = one(r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
+      var o = DP.dayEase(p, r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
       return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + tag + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
     }).join('') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>' + oppTxt;
   };
