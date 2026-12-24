@@ -597,6 +597,7 @@ Together the seven move 40 of 622 owned players by more than 2 points of dynasty
 - Season simulation: let teams differ more from their projection. Retest when the regular season ends (it looked a bit better on one season).
 - The trade lens with more settings to choose from. Retest after the January 29 deadline.
 - Shot quality in the goals projection: test in early February, with eight weeks filed.
+- Goalie wins and his team's share of the shots: early February, `python tools/research/goalie_share.py`. It says itself whether it goes into the projection or stays out (`docs/BUILD_NOTES.md`, "His team's share of the shot attempts").
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
