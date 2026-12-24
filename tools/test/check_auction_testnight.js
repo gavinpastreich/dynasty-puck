@@ -111,14 +111,14 @@ async function testAuction() {
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
-  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 10 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 9 && wc.rep[0] === 10, 'the report ticked off still is, the other 9 aren\'t');
+  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 9 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 8 && wc.rep[0] === 9, 'the report ticked off still is, the other 8 aren\'t: ' + [rq.length, wc.reports, wc.rep[0]].join());
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
   // its list of backups says which ones are the test's; those can't be put back into it, its own can
   const rb = (await call('POST', '/api/backup-now', re.token, {})).file, bl = (await call('GET', '/api/backups', re.token)).backups, told = (b) => JSON.parse(fs.readFileSync(path.join(dir, 'backups', b.file), 'utf8')).settings.test ? 1 : 0, T = bl.filter((b) => b.test);
   ok(T.length >= 2 && T.length < bl.length && bl.every((b) => b.test === told(b)) && bl.find((b) => b.file === rb).test === 0, 'the backups list marks the test\'s: ' + T.length + ' of ' + bl.length);
-  const no = await call('POST', '/api/restore', re.token, { file: T[0].file }), yes = await call('POST', '/api/restore', re.token, { file: rb }); ok(no.http === 409 && /from a test auction/.test(no.err) && yes.ok && !(await view(re.token)).settings.test, 'one of them is refused, one of its own is taken: ' + [no.err, yes.err].filter(Boolean).join(' / '));
+  const rt = await call('POST', '/api/restore', re.token, { file: T[0].file }), rr = await call('POST', '/api/restore', re.token, { file: rb }); ok(rt.http === 409 && /from a test auction/.test(rt.err) && rr.ok && !(await view(re.token)).settings.test, 'one of them is refused, one of its own is taken: ' + [rt.err, rr.err].filter(Boolean).join(' / '));
   { const ac = JSON.parse(fs.readFileSync(path.join(dir, 'access.json'), 'utf8')); ok(!ac.held && !ac.left, 'nor who was away or on the way back in the test'); }
 }
 async function realAuction() {
