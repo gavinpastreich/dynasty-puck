@@ -2547,13 +2547,13 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
 
 **Partly replaced on 2026-12-23: see "Fewer pages" and "A page your way: the Dashboard and the Team Hub".** The hubs, tabs and views work as below; some of the pages named are gone.
 
-- Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
-  Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+- Menu = eight hubs (nine until December 2026; Models went into About, which is called "Rules & help" since December 24: somebody new looked for the rules everywhere but there), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Prospects, Rules & help). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
 - (since December 24 see "One page, one row of buttons" too) `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
   second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
-- Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
+- Side menu (`navHtml`): Favorites, then one row per hub, then the league guide and Settings & Alerts (always in sight there, so not a second time in their hub). The hub you are in is always open; others open with
   their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
 - Long pages in views: `ui.views(views, hsh.q.view, storeKey, label)` returns `{cur, html, wire(el)}`; cards carry
   `data-tv="key"` (several keys separated by spaces) and `wire` hides the others with `.tv-off`. Used by Team Hub
