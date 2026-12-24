@@ -1129,8 +1129,8 @@
     return '';
   }
   function unitWhy(set) { return 'Bids are in whole steps of ' + A.fmtM(set.unit) + ' (e.g. ' + A.fmtM(set.minBid + set.unit) + ')'; }
-  // the money kept while a team leads its own hometown player for less than the minimum bid (who: 'it' or 'you')
-  function lowTxt(low, who) { return A.fmtM(low) + ' in case ' + (who === 'you' ? 'you\'re' : 'it\'s') + ' outbid on a hometown player ' + who + ' lead' + (who === 'you' ? '' : 's') + ' for less than the minimum bid'; }
+  // the money kept while a team leads its own hometown player for less than the minimum bid (who: 'it' or 'you'; min: that bid)
+  function lowTxt(low, who, min) { return A.fmtM(low) + ' in case ' + (who === 'you' ? 'you\'re' : 'it\'s') + ' outbid on a hometown player ' + who + ' lead' + (who === 'you' ? '' : 's') + ', since his spot would then need the full ' + A.fmtM(min); }
   A.lowTxt = lowTxt;
   function capWhy(S, t, ci, pid) {
     var r = A.room(S, t);
@@ -1144,7 +1144,7 @@
     if (r.money < 0) return ' (it is ' + A.fmtM(-r.money) + ' over its cap already)';
     var low = r.low, k = r.spotsLeft - 1;   // (never asked about a player it leads: that's refused before)
     if (!S.settings.reserve || (k < 1 && !low)) return ' (it has ' + A.fmtM(r.money) + ' left)';
-    return ' (it has ' + A.fmtM(r.money) + ' left and keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + (k === 1 ? ' for its other open spot' : ' for each of its ' + k + ' other open spots') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it') : '') + ')';
+    return ' (it has ' + A.fmtM(r.money) + ' left and keeps ' + (k > 0 ? A.fmtM(S.settings.minBid) + (k === 1 ? ' for its other open spot' : ' for each of its ' + k + ' other open spots') : '') + (low ? (k > 0 ? ' and ' : '') + lowTxt(low, 'it', S.settings.minBid) : '') + ')';
   }
   // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
   // bidding up to the old one); with none typed, the one it had stays
@@ -1479,7 +1479,7 @@
         if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
-          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it') : '') + ') after what it has spent since. Take him down, or bid for a team, instead';
+          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it', set.minBid) : '') + ') after what it has spent since. Take him down, or bid for a team, instead';
           // (its contracts are over the cap by themselves: it led because the commissioner said "anyway", or a trade or drop came in since)
           if (tmB.budget < 0 && back.spotsLeft >= 0) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' is over its cap. Take him down instead; if ' + tmB.name + ' should have him anyway, enter the sale';
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take him down, or bid for a team, instead';
