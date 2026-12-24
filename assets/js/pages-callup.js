@@ -47,16 +47,17 @@
   function and(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L.join(''); }
   function lockDay(w) { return DP.lockDay(w); }
   M.verdict = function (L, r) {
-    var wk = DP.weekName(L.wi), gw = r.g.week, by = gw !== null ? lockDay(gw) : '', now = gw !== null && gw < L.wi, often = r.of ? r.use >= M.KEEP * r.of : r.inn, share = r.use ? 'only ' + r.use : 'none';
+    var wk = DP.weekName(L.wi), gw = r.g.week, by = gw !== null ? lockDay(gw) : '', now = gw !== null && gw < L.wi, often = r.of ? r.use >= M.KEEP * r.of : r.inn, one = r.of === 1,
+      has = one ? (r.use ? 'has him' : 'doesn\'t have him') + ' in the one week left' : 'has him in ' + (r.use ? 'only ' + r.use : 'none') + ' of the ' + r.of + ' weeks left';
     // (now: he gets there in the week that is running, before the next lock. r.of is 0 in the playoffs: the next lineup decides)
     if (!r.up) {
       var back = gw !== null ? (r.inn ? 'He can' : 'Called up, he could') + ' go back down until lineups lock on ' + by + ': he should graduate that week.' : 'He can go up and down all season.';
-      if (r.inn) return { k: 'up', l: 'Call him up', cls: 'good', why: r.good ? 'After that he can\'t go back down, so he keeps an Active or Bench spot for the rest of the season' + (r.of && !often ? ', and the best lineup has him in ' + share + ' of the ' + r.of + ' weeks left.' : '.') : back };
+      if (r.inn) return { k: 'up', l: 'Call him up', cls: 'good', why: r.good ? 'After that he can\'t go back down, so he keeps an Active or Bench spot for the rest of the season' + (r.of && !often ? ', and the best lineup ' + has + '.' : '.') : back };
       return { k: 'stay', l: often ? 'Not this week' : 'Keep him down', cls: '', why: (r.next !== null ? 'The best lineup first has him in ' + DP.weekName(r.next) + '. ' : 'He would help in ' + wk + ', but not enough. ') + (r.good ? 'A call-up is for good, so wait until you want him for the rest of the season.' : back) };
     }
     var grad = now ? 'He should graduate this week' : r.good ? 'He should graduate in ' + wk : 'He should graduate about ' + U.date(r.g.date);
-    if (often) return { k: 'keep', l: 'Keep him up', cls: 'good', why: grad + ' and can\'t go down after that. The best lineup ' + (r.of ? 'has him in ' + r.use + ' of the ' + r.of + ' weeks left' : 'for ' + wk + ' has him') + ', so he is wanted up anyway.' };
-    var few = r.of ? ', and the best lineup has him in ' + share + ' of the ' + r.of + ' weeks left' : ', and the best lineup for ' + wk + ' doesn\'t have him';
+    if (often) return { k: 'keep', l: 'Keep him up', cls: 'good', why: grad + ' and can\'t go down after that. The best lineup ' + (one ? has : r.of ? 'has him in ' + r.use + ' of the ' + r.of + ' weeks left' : 'for ' + wk + ' has him') + ', so he is wanted up anyway.' };
+    var few = r.of ? ', and the best lineup ' + has : ', and the best lineup for ' + wk + ' doesn\'t have him';
     if (now) return { k: 'late', l: 'Up for good after this week', cls: 'warn', why: grad + ', before lineups can change again: then he can\'t go down any more and keeps the spot' + few + '. If he hasn\'t by the lock on ' + lockDay(L.wi) + ', send him down then.' };
     return { k: 'send', l: 'Send him down by ' + by, cls: 'warn', why: grad + '. If he is up then, he can\'t go down any more and keeps the spot' + few + '. Down in a Minors slot, the choice stays open.' };
   };
@@ -77,7 +78,7 @@
     var ch = L.chk && L.chk.start.some(function (x) { return x.p === r.p; }) ? L.chk.start.length : 0, a = U.sgn(r.wk, 2), b = ch ? U.sgn(DP.lineupGain(L.chk), 2) : a, set = 'vs the lineup set now';
     if (r.wk !== null && r.v.k !== 'stay') d.push(r.wk < 0.005 ? 'next week nothing worth a change' : 'next week <b>' + a + '</b> expected categories ' + (ch === 1 && a === b ? set : 'vs the best lineup without him' +
       (ch ? ' (' + (ch > 2 ? 'all ' + ch + ' lineup changes' : ch > 1 ? 'both lineup changes' : 'the lineup change') + ': ' + b + ' ' + set + ')' : '')));
-    if (r.rest !== null && r.of) d.push('weeks left <b>' + U.sgn(r.rest, 1) + '</b> category wins', 'starts ' + r.use + ' of ' + r.of + ' weeks');
+    if (r.rest !== null && r.of) d.push('weeks left <b>' + U.sgn(r.rest, 1) + '</b> category wins', 'starts ' + r.use + ' of ' + r.of + ' week' + (r.of === 1 ? '' : 's'));
     d.push(r.g.status === 'graduated' ? r.g.cgp + ' NHL games, graduated' : r.g.cgp + ' of ' + r.g.thr + ' NHL games', elc);
     return '<li><div class="mr-p">' + ui.pcell(r.p, { pos: 1, more: r.up ? (r.p.fs === 'A' ? 'Active now' : 'on your bench now') : 'in the minors now' }) + '</div><div class="mr-x"><span class="badge ' + r.v.cls + '">' + r.v.l + '</span><div class="small">' + r.v.why + '</div><div class="small muted">' + ui.facts(d) + '</div></div></li>';
   }

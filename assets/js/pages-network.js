@@ -32,7 +32,7 @@
     });
     teams.forEach(function (t) {
       var P = pos[t], r = 13 + Math.min(9, (N.per[t] || 0) * 0.9), lx = cx + (R + r + 10) * Math.cos(P.a), ly = cy + (R + r + 10) * Math.sin(P.a), anc = Math.cos(P.a) > 0.25 ? 'start' : Math.cos(P.a) < -0.25 ? 'end' : 'middle';
-      h += '<a href="#/team/' + encodeURIComponent(t) + '"><g class="tn' + (t === me ? ' mine' : '') + '"><title>' + esc(U.teamName(t)) + ': ' + (N.per[t] || 0) + ' trades</title><circle cx="' + P.x.toFixed(1) + '" cy="' + P.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + U.teamColor(t) + '"/>' +
+      h += '<a href="#/team/' + encodeURIComponent(t) + '"><g class="tn' + (t === me ? ' mine' : '') + '"><title>' + esc(U.teamName(t)) + ': ' + (N.per[t] || 0) + ' trade' + (N.per[t] === 1 ? '' : 's') + '</title><circle cx="' + P.x.toFixed(1) + '" cy="' + P.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + U.teamColor(t) + '"/>' +
         '<text x="' + P.x.toFixed(1) + '" y="' + (P.y + 4).toFixed(1) + '" text-anchor="middle" class="tab">' + esc(U.teamAbbr(t)) + '</text>' +
         '<text x="' + lx.toFixed(1) + '" y="' + (ly + (Math.sin(P.a) > 0.5 ? 10 : Math.sin(P.a) < -0.5 ? -2 : 4)).toFixed(1) + '" text-anchor="' + anc + '" class="tl">' + esc(U.teamName(t)) + ' <tspan class="tc">' + (N.per[t] || 0) + '</tspan></text></g></a>';
     });

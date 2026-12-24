@@ -94,6 +94,10 @@ async function open(o) {
     for (let i = 0; i < 15 && apart() > 1; i++) await wait(100); const off = apart();
     return { on, top: Math.round((on ? f : t.tHead.rows[0].cells[0]).getBoundingClientRect().top - H), off: Math.round(off), name: Math.round(name.getBoundingClientRect().left - w.getBoundingClientRect().left), left: w.scrollLeft, grew: document.documentElement.scrollHeight - tall, same: A.map((c) => c.textContent).join() === B.map((c) => c.textContent).join() };
   }, [id, where]);
+  // another team, on a page whose table opens on yours: its players, not the last team's. What was picked by hand stays picked
+  { const seen = () => P.evaluate(() => [document.querySelector('#gt [data-r=f0]').value, [...new Set([...document.querySelectorAll('#gt tbody a.plink')].map((a) => (DP.E.byId[a.dataset.pid] || {}).gm))].join()]), as = async (t) => { await P.evaluate((c) => DP.setTeam(c), t); await K.settle(P); return seen(); };
+    await K.go(P, 'prospects'); const a = await seen(), b = await as('SPG'); await pick('gt', 0, 'CGN'); const c = await as('ROO'), d = (await pick('gt', 0, ''), await as('SPG'));
+    ok(eq(a, ['ROO', 'ROO']) && eq(b, ['SPG', 'SPG']) && eq(c, ['CGN', 'CGN']) && d[0] === '' && d[1].split(',').length > 3, 'a table that opens on your team follows a switch of teams', [a, b, c, d]); await P.evaluate(() => DP.setTeam('ROO')); await K.settle(P); }
   // (the graduation tracker opens on your team: everyone's players, for a long and wide table)
   await K.go(P, 'prospects'); if (await P.$('#gt [data-r=f0]')) await pick('gt', 0, ''); let x = await head(P, 'gt', 700); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && x.left >= 15 && !x.grew && x.same, 'laptop, a wide table: its heading under the site\'s, over its columns, the name in place, nothing moved', x);
   await P.click('.fhead th:has-text("WAR")'); await P.waitForTimeout(120); ok(await P.evaluate(() => document.querySelector('#gt th.sorted').textContent[0] + document.querySelector('.fhead th.sorted').textContent[0]) === 'WW', 'a press on it sorts');

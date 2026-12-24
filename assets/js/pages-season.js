@@ -82,10 +82,11 @@
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
     if (X.toIR.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
     if (X.full && X.rows.length) {
+      var starts = function (x) { return x.use === null || !x.of ? '' : x.of === 1 ? ', ' + (x.use ? 'starts' : 'doesn\'t start') + ' in the one week left' : ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup'; };
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      h += hurtLines(X) + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + (x.of ? ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup' : '') + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
+      h += hurtLines(X) + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
       X.low.forEach(function (o) {
-        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
+        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
       });
       h += '</ul>';
     }

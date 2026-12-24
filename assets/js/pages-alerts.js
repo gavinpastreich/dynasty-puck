@@ -59,16 +59,7 @@
       el.innerHTML = h;
       bind(el);
       var wi = DP.E.lockWeek(), pre = U.qs('#al-preview', el);
-      if (wi !== null) {
-        var c = DP.lineupChk(t, wi), w = DP.E.weeks[wi];
-        var lines = [U.wk(w) + ' ' + DP.lockText(wi)];
-        if (c) {
-          lines.push((c.opp ? 'vs ' + U.teamName(c.opp) + ' · ' : '') + 'your Fantrax lineup projects ' + c.eSet.toFixed(1) + ' of 15 cats' + (c.eOpt - c.eSet >= 0.05 ? ' (optimal ' + c.eOpt.toFixed(1) + ').' : ', and no change is worth making. ✓'));
-          if (c.start.length) lines.push('Start: ' + c.start.map(function (x) { return x.p.n + (x.p.fs && x.p.fs !== 'A' ? ' (' + DP.SLOT_NAME[x.p.fs] + ')' : ''); }).join(', ') + '.');
-          if (c.sit.length) lines.push('Sit: ' + c.sit.map(function (x) { return x.p.n; }).join(', ') + '.');
-        } else lines.push('No lineup set in Fantrax yet.');
-        pre.textContent = lines.join('\n');
-      } else pre.textContent = 'No lineup locks left this season.';
+      pre.textContent = wi === null ? 'No lineup locks left this season.' : DP.lockSample(t, wi);
       U.qs('#al-test', el).addEventListener('click', function () {
         var out = U.qs('#al-test-out', el);
         fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: topic, title: 'Dynasty Puck HQ', message: 'Test alert for ' + U.teamName(t) + ': you\'re all set ✓', tags: ['ice_hockey'], click: base + '#/team/' + encodeURIComponent(t) }) })
@@ -76,6 +67,18 @@
           .catch(function () { out.innerHTML = '<span class="bad">Couldn\'t reach ntfy.sh from this browser.</span>'; });
       });
     }
+  };
+  // the reminder for a lock, shortened (lockMessage in tools/alerts.js writes the one that goes out; the numbers are the same)
+  DP.lockSample = function (t, wi) {
+    var c = DP.lineupChk(t, wi), lines = [U.wk(DP.E.weeks[wi]) + ' ' + DP.lockText(wi)];
+    if (!c) lines.push('No lineup set in Fantrax yet.');
+    else {
+      var d = c.eSet.toFixed(1) === c.eOpt.toFixed(1) ? 2 : 1;   // ("projects 7.6 (optimal 7.6)" and a change to make)
+      lines.push((c.opp ? 'vs ' + U.teamName(c.opp) + ' · ' : '') + 'your Fantrax lineup projects ' + c.eSet.toFixed(d) + ' of 15 cats' + (c.eOpt - c.eSet >= 0.05 ? ' (optimal ' + c.eOpt.toFixed(d) + ').' : ', and no change is worth making. ✓'));
+      if (c.start.length) lines.push('Start: ' + c.start.map(function (x) { return x.p.n + (x.p.fs && x.p.fs !== 'A' ? ' (' + DP.SLOT_NAME[x.p.fs] + ')' : ''); }).join(', ') + '.');
+      if (c.sit.length) lines.push('Sit: ' + c.sit.map(function (x) { return x.p.n; }).join(', ') + '.');
+    }
+    return lines.join('\n');
   };
   function bind(el) {
     var s = U.qs('#al-team', el);
