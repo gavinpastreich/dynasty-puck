@@ -39,6 +39,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
      A bid far over the estimate or the going price asks first, so a slip like `55` for `5.5` doesn't go through.
    - A quick **Bid** tap is held back for a moment when the price or the player under your thumb has just changed: look, and tap again.
+   - **Always ask before a bid** (under the bell, off until you switch it on, for that device) puts one question before every bid: the price, the player and the years.
+     Setting a max doesn't ask.
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
