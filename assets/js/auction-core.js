@@ -639,12 +639,14 @@
   }
   A.tradeLook = function (S, a) { var x = readTrade(S, a); return typeof x === 'string' ? { err: x } : lookAt(S, x); };
   // "Kalamazoo Kangaroo gives X ($5.0M) and $1.0M of 2027-28 cap space to Upper Darby Rats for Y ($2.0M) (also: a 2028 2nd)"
+  // what side i gives in trade x, in words ('' for nothing)
+  A.tradeSide = function (S, x, i) {
+    var L = x.mv[i].map(function (m) { return m.n + ' (' + (m.a ? A.fmtM(m.a) : '$0') + ')'; });
+    x.cap[i].forEach(function (v, k) { if (v) L.push(A.fmtM(v) + ' of ' + (A.capsOn(S) ? A.season(S, k) + ' cap space' : 'budget')); });
+    return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+  };
   A.tradeTxt = function (S, x) {
-    var side = function (i) {
-      var L = x.mv[i].map(function (m) { return m.n + ' (' + (m.a ? A.fmtM(m.a) : '$0') + ')'; });
-      x.cap[i].forEach(function (v, k) { if (v) L.push(A.fmtM(v) + ' of ' + (A.capsOn(S) ? A.season(S, k) + ' cap space' : 'budget')); });
-      return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
-    }, i = side(0) ? 0 : 1, back = side(1 - i);
+    var side = function (i) { return A.tradeSide(S, x, i); }, i = side(0) ? 0 : 1, back = side(1 - i);
     return nameOf(S, x.t[i]) + ' gives ' + side(i) + ' to ' + nameOf(S, x.t[1 - i]) + (back ? ' for ' + back : '') + (x.note ? ' (also: ' + x.note + ')' : '');
   };
   function standing(S) { return (S.trades || []).filter(function (x) { return !x.u; }); }

@@ -1628,6 +1628,12 @@
         var h = '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + keptTxt(S, v, me) + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a>' + (AU.planLine ? ' <a class="btn" href="#/auction-plan">My plan</a>' : '') + '</p>' : '') + (won.length ? '<h3 class="aur-h3">Won</h3><div class="tbl-wrap"><table class="t aur-tt"><tbody>' + won.map(function (d) {
           return '<tr><td><b>' + esc(pn(d.pid)) + '</b>' + (d.to ? ' <span class="faint small">in a trade</span>' : '') + '</td><td class="num">' + fm(d.pay) + '</td><td class="num">' + years(d.term) + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="small muted">No players won yet.</p>');
+        // the trades the commissioner entered for this team: who came and who went (they were only on the cap sheet)
+        var tr = A.tradesOn(S).filter(function (x) { return x.t.indexOf(me) >= 0; }).reverse();
+        if (tr.length) h += '<h3 class="aur-h3">Trades</h3><ul class="aur-pl" id="aur-mytr">' + tr.map(function (x) {
+          var i = x.t.indexOf(me), got = A.tradeSide(S, x, 1 - i), gave = A.tradeSide(S, x, i);
+          return '<li><span class="aur-pn">With <b>' + esc(tname(x.t[1 - i])) + '</b> <span class="faint small">' + esc(when(x.at)) + '</span><br><span class="small">' + [got ? 'You got <b>' + esc(got) + '</b>' : '', gave ? 'You gave <b>' + esc(gave) + '</b>' : '', x.note ? 'Also: ' + esc(x.note) : ''].filter(Boolean).join('<br>') + '</span></span></li>';
+        }).join('') + '</ul>';
         // ★ my list: up now first (with the price and who leads), then not put up yet, then sold (to whom, for what)
         var w = AU.want(), wl = Object.keys(w).filter(function (pid) { return S.pool[pid]; });
         var wr = function (pid) { return A.openLot(S, pid) ? 0 : A.sale(S, pid) ? 2 : 1; };

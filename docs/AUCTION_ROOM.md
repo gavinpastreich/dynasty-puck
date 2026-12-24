@@ -360,6 +360,7 @@ answer once. The trades don't have to be taken back in order, but it's refused w
 
 - The history has it in words: "Trade: Kalamazoo Kangaroo gives … to Upper Darby Rats for …", each player with his salary in the first season.
   Taken back, that line is struck out and a new one says so. The two teams are told as well, in the room and in their 🔔 Alerts.
+- **My team** lists each of the team's trades: what it got, what it gave, and with whom.
 - **Teams & cap** has each contract and player with the team that has him now. **Results** keeps the team that won him, with "then traded to …"
   (the last column of the results file, **Traded to**). The rows for the contract sheet have the team that has him now under GM.
 - **Enter on Fantrax** has each contract with the team that won or kept him, for typing it in, and then the trades, each with its own box, to
