@@ -265,13 +265,14 @@ async function doDeadline() {
 }
 
 // ------------------------------------------------------------------ the league's own dates (the day before)
-// To a topic of its own (the Alerts page gives it once there is a date): who hasn't added it gets nothing. From 9 AM Eastern on the day before
+// To a topic of its own (the Alerts page gives it once there is a date): who hasn't added it gets nothing. On the first run
+// from 9 AM to 8 PM Eastern on the day before: ntfy remembers 12 hours of messages, so a longer day would send it a second time at night
 async function doDates() {
   const ymd = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), next = ymd(new Date(+now() + 864e5)), L = (DP.meta.dates || []).filter((x) => x.date > ymd(now()));
-  if (FORCE !== 'dates' && +et(now(), { hour: 'numeric', hourCycle: 'h23' }) < 9) return;
+  const h = +et(now(), { hour: 'numeric', hourCycle: 'h23' }); if (FORCE !== 'dates' && (h < 9 || h > 19)) return;
   for (const x of L.filter((y) => y.date === (FORCE === 'dates' ? L[0].date : next))) {
     const day = x.at ? et(new Date(x.at), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET' : shortDay(x.date), topic = PREFIX + '-dates', title = `${x.name}: ${day}`;
-    if (FORCE !== 'dates' && await alreadySent(topic, title, '24h') !== false) continue;
+    if (FORCE !== 'dates' && await alreadySent(topic, title, '12h') !== false) continue;
     await ntfy(topic, title, (x.date === next ? 'Tomorrow. ' : '') + (x.note ? x.note.replace(/([^.!?])$/, '$1.') + ' ' : '') + 'All the league\'s dates: ' + SITE + '#/calendar?at=league-dates', SITE + '#/calendar?at=league-dates');
   }
 }

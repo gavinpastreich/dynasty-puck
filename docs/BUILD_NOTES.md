@@ -4881,6 +4881,8 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 - A day in `until` counts to its end in Eastern time. "Hide" keeps the text itself on the device (dp_noticeOff), so a new text shows again.
 - A date's event id in the feeds is its name, not its place in the list: a date that moves takes the event in people's calendars along, a renamed one is a new event.
 - An empty `dates` writes the same feeds to the letter (`check_gate.js`, which also puts feeds with odd names in them through the gate). The rest: `quick_check.js notes`, `check_newseason.js`.
+- The day before a date `doDates()` in tools/alerts.js writes to `<ntfyPrefix>-dates`, a topic of its own that the Alerts page names only while there are dates. The window is 9 AM to 8 PM
+  Eastern because ntfy.sh keeps 12 hours of messages, which is how a run knows that an earlier one has sent it. Test: `check_alerts.js`.
 - Not in `ruleChanges` because the repository has no sure date, or no decision of the commissioner's: the 2026 auction bands, the ELC price list, the RFA formulas, the hometown discount and
   the goalie minimum's categories.
 
