@@ -1,5 +1,5 @@
 /* Dynasty Puck HQ (staging) - the auction room, looking back:
-   1. "How it went" (#/auction-recap, a second tab under Results): the auction so far or finished, in cards. A card is one
+   1. "How it went" (#/auction-recap, the second button of Results): the auction so far or finished, in cards. A card is one
       list of rows: rows() draws it on the page and DP.drawCard (share.js) draws the same list as the picture for the group
       chat, so the two can't say different things (as in pages-review.js).
       Everything comes from the auction's public record: the bid history (AU.log), the sales (A.results), each team's money
@@ -277,7 +277,7 @@
   }
   function yearsHtml(on) {
     var L = kept(); if (!L.length) return '';
-    return '<nav class="controls aur-noprint arc-years" aria-label="Auctions"><a class="btn sm' + (on ? '' : ' primary" aria-current="page') + '" href="#/auction-recap">Now</a> ' + L.map(function (k) { var c = String(k.y) === on; return '<a class="btn sm' + (c ? ' primary" aria-current="page' : '') + '" href="#/auction-recap?year=' + encodeURIComponent(k.y) + '">' + esc(k.y) + '</a>'; }).join(' ') + '</nav>';
+    return '<div class="controls aur-noprint"><label>Auction <select id="arc-y"><option value="">The one in the room now</option>' + L.map(function (k) { return '<option value="' + esc(k.y) + '"' + (String(k.y) === on ? ' selected' : '') + '>' + esc(k.y) + '</option>'; }).join('') + '</select></label></div>';
   }
 
   var EX = null;   // kept for this visit, so the way back from a player's page still finds it
@@ -286,7 +286,7 @@
     render: function (el, hsh) {
       var t = hsh.q.team || '', C = {}, F = null, busyEx = false, ex = hsh.q.example === '1', year = hsh.q.year || '', K = null;   // K: a kept auction
       if (!year) h.ensureStarted();
-      el.innerHTML = h.pageHead('🎬 ' + (year && year !== 'file' ? 'The ' + esc(year.replace(/\D/g, '')) + ' auction' : 'How it went'), (year ? 'An auction that is over, from the record the site keeps.' : 'The auction so far, or the whole of it once it\'s over.') + ' Any card can go to the group chat as a picture or as text.') + '<div id="arc-yrs">' + yearsHtml(year) + '</div><div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
+      el.innerHTML = h.pageHead(DP.pageHead('auction-recap') + (year && year !== 'file' ? ': the ' + esc(year.replace(/\D/g, '')) + ' auction' : ''), (year ? 'An auction that is over, from the record the site keeps.' : 'The auction so far, or the whole of it once it\'s over.') + ' Any card can go to the group chat as a picture or as text.') + '<div id="arc-yrs">' + yearsHtml(year) + '</div><div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
       var box = U.qs('#arc', el), alive = function () { return document.body.contains(el); };
       function exCard(big) {
         return '<div class="callout">' + (big ? '' : '<b>What will this page look like?</b> ') + 'The computer\'s teams can play a whole auction against each other right here, with HQ\'s pool and estimates. ' + (busyEx ? '<b role="status">Bidding…</b>' : '<button type="button" class="btn sm" data-arx="go">' + ui.icon('gavel') + ' Show me an example</button>') + '</div>';
@@ -321,7 +321,7 @@
         var got = function (rec) { if (!alive()) return; K = rec; if (rec) draw(); else h.paint(box, '<div class="callout warn">' + (year === 'file' ? 'The file isn\'t open any more.' : 'The site has no auction kept for ' + esc(year) + '.') + ' <a href="#/auction-recap">How it went</a></div>'); };
         if (year === 'file') got(FILE); else if (DP.E && DP.E.byId) loadRec(year, got);
       } else { draw(); h.live(el, draw); }
-      el.addEventListener('change', function (e) { if (e.target.id === 'arc-t') { t = e.target.value; U.setQuery({ team: t, example: ex ? '1' : '' }); draw(); } });
+      el.addEventListener('change', function (e) { if (e.target.id === 'arc-y') DP.go('auction-recap', null, e.target.value ? { year: e.target.value } : null); if (e.target.id === 'arc-t') { t = e.target.value; U.setQuery({ team: t, example: ex ? '1' : '' }); draw(); } });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'), k = b && b.dataset.arx; if (!b) return;
         if (b.dataset.arc && F && C[b.dataset.arc]) DP.shareCard(picture(F, C[b.dataset.arc]), fileName(F, C[b.dataset.arc]));

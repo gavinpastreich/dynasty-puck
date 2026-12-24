@@ -43,7 +43,7 @@
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
-    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results', 'auction-recap']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
+    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Teams & cap', ['auction-teams']], ['Results', [['auction-results', 'Who won whom'], ['auction-recap', 'How it went'], ['auction-log', 'Every bid']]], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
   ];
   // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
   // bookmarks, favorites, the phone bar) open the new place (the first time, a short message says so to
@@ -159,6 +159,16 @@
   DP.MENU_WHEN = {
     mypage: function () { return !!U.store.get('mypage', null); }   // once there is one; until then the way to it is in Settings
   };
+  // The auction room: the TV board opens from its button in the room. Contract calls: until they are closed. The commissioner's page:
+  // only for the commissioner. Sign in & setup: until this device is signed in (then your team's name in the bar and My team in the room lead there). The room keeps
+  // what it knows on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
+  (function (W) {
+    var a = function () { return U.store.get('aur_menu', null) || {}; };   // { on: signed in, cm: as the commissioner, calls: 0 once closed }
+    W['auction-board'] = function () { return false; };
+    W['auction-calls'] = function () { return a().calls !== 0; };
+    W['auction-admin'] = function () { return !!a().cm; };
+    W['auction-setup'] = function () { return !a().on; };
+  })(DP.MENU_WHEN);
   DP.inSeason = function (r) {
     if (DP.MENU_WHEN[r]) return !!DP.MENU_WHEN[r]();
     if (r === 'styleguide') return false;   // for whoever builds the site: by its address or the search, never in a manager's menu

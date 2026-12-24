@@ -35,7 +35,7 @@
     h += part('The cap', '<p>' + (over ? '' : '<b>' + DP.sy(0) + ':</b> ' + (s.space < 0 ? '<span class="bad">' + U.m(-s.space) + ' over</span>' : U.m(s.space) + ' of space') + ' (' + U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + ').<br>') +
       '<b>' + DP.sy(1) + ':</b> ' + DP.fmM(next) + ' of space' + (K.list.length ? ', counting the contract decisions below' + (!K.left ? '' : K.left === K.list.length ? ' as the site would make them' : ', the ones still open as the site would make them') : '') + '.</p>' +
       '<p>Biggest contracts' + (over ? ' in ' + DP.sy(1) : '') + ':</p><ul class="u-ul">' + big.slice(0, 5).map(function (p) { return '<li>' + ui.plink(p) + ' ' + U.m(at(p)) + ' <span class="muted">through ' + esc(thru(p)) + '</span></li>'; }).join('') + '</ul>' +
-      '<p><a href="' + U.hash('cap', null, { view: 'cap', team: own ? undefined : t }) + '">Every contract →</a></p>');
+      '<p><a href="' + U.hash('cap', null, { view: 'cap', team: own ? undefined : t }) + '">Cap by season →</a></p>');
 
     // ---- the summer: whose rights stay with the team, and who leaves
     var ufa = ros.filter(DP.pendingUFA).sort(function (a, b) { return b.DV - a.DV; }), pct = Math.round((E.RULES.htdPct || 0) * 100);
@@ -45,8 +45,8 @@
     // ---- prospects, by how much of the way to graduation is behind them (the Prospects & MNR page counts the same games)
     var pros = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return { p: p, g: E.graduation(p) }; }).filter(function (x) { return x.g.status !== 'graduated'; })
       .sort(function (a, b) { return b.g.cgp / b.g.thr - a.g.cgp / a.g.thr || b.p.DV - a.p.DV; });
-    h += part('Prospects closest to the NHL', (pros.length ? '<ul class="u-ul">' + pros.slice(0, 4).map(function (x) {
-      return '<li>' + ui.plink(x.p) + ' <span class="muted">' + (x.g.cgp ? x.g.cgp + ' of the ' + x.g.thr + ' NHL games that end his $0 years' + (x.g.date ? ', about ' + U.date(x.g.date) : '') : 'no NHL games yet') + '</span></li>'; }).join('') + '</ul>' : '<p>None in the minors.</p>') +
+    h += part('Prospects closest to the NHL', (pros.length ? '<p>At $0 until he has played ' + E.RULES.gradSkater + ' career NHL games, a goalie ' + E.RULES.gradGoalie + ':</p><ul class="u-ul">' + pros.slice(0, 4).map(function (x) {
+      return '<li>' + ui.plink(x.p) + ' <span class="muted">' + (x.g.cgp ? x.g.cgp + ' of ' + x.g.thr + ' games' + (x.g.date ? ', about ' + U.date(x.g.date) : '') : 'no NHL games yet') + '</span></li>'; }).join('') + '</ul>' : '<p>None in the minors.</p>') +
       '<p><a href="' + U.hash('prospects', null, { team: t }) + '">All of them →</a></p>');
     h += part('Draft picks', DP.picksSummary(t));
 
