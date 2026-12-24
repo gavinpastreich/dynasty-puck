@@ -168,15 +168,15 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(q.lines.length === 1 && / got /.test(q.lines[0]) && /\$1\.50M of cap space/.test(q.lines[0]), `... and one with cap space in it (${JSON.stringify(q.lines)})`);
   const log = await page.evaluate(async (id) => {
     const T = DP.league.trades, t = T[0], P = DP.E.byId['*' + id + '*'], has = async (h, s) => { location.hash = h; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); const e = document.querySelector(s); if (e && e.innerText.includes(P.n)) return true; } return false; };
-    return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)),
+    return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: ((all) => { DP.league.trades = all.filter((x) => x.live); const is = DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)); DP.league.trades = all; return is; })(T),
       fit: DP.E.fitLeagueLens().n, feed: await has('#/feed', '#main .feed'), past: await has(DP.tradeHref(t), '#h-one'), day: await has(DP.tradeHref(t).replace(t.date, new Date(Date.parse(t.date) - 864e5).toISOString().slice(0, 10)), '#h-one'), home: await has('#/home', '#main') };
   }, mover.id);
   ok(log.n === n0 + 1 && log.live === 1 && log.kinds === 'cap,pick,player' && log.M === 'cap,move,pick' && log.of, `the log has it as one trade (${JSON.stringify(log)})`);
   ok(log.his === 'trade' && log.since && log.feed && log.past && log.day && log.home && log.fit <= n0, `... for the League Feed, Past trades, the Dashboard and his own page (${JSON.stringify(log)})`);
   // the morning after, the nightly build has the same trade with its own, later time: whoever saw it live isn't told again, somebody who wasn't here is
   const twice = await page.evaluate(() => {
-    const L = DP.league, t = L.trades[0], M = L.moves.filter((m) => m.live), was = [L.trades, L.moves], at = DP.live.toldAt(t), seen = new Date(at + 20 * 36e5).toISOString(), n = (x) => Object.assign({}, x, { live: undefined, seen, prev: t.seen, date: seen.slice(0, 10) });
-    L.trades = [n(t)].concat(was[0].slice(1)); L.moves = was[1].filter((m) => !m.live).concat(M.map(n), [{ d: seen.slice(0, 10), type: 'add', id: M[0].id, n: 'x', to: t.teams[0], prev: t.seen, seen }]);
+    const L = DP.league, t = L.trades[0], M = L.moves.filter((m) => m.live), was = [L.trades, L.moves], at = DP.live.toldAt(t), seen = new Date(at + 20 * 36e5).toISOString(), n = (x) => Object.assign({}, x, { live: undefined, seen, prev: t.seen, date: seen.slice(0, 10) }), old = (x) => !(Date.parse(x.rest || x.seen) > at - 864e5);   // (a real trade or pickup of the last day isn't what is asked here)
+    L.trades = [n(t)].concat(was[0].slice(1).filter(old)); L.moves = was[1].filter((m) => !m.live && old(m)).concat(M.map(n), [{ d: seen.slice(0, 10), type: 'add', id: M[0].id, n: 'x', to: t.teams[0], prev: t.seen, seen }]);
     const say = (since) => DP.sinceData(DP.state.team, since).items.map((x) => x.html.replace(/<[^>]*>/g, '')).filter((x) => /trade|pickup/.test(x)).map((x) => x.slice(0, 22)).join(' / '), out = [say(at + 60e3), say(at - 36e5)];
     [L.trades, L.moves] = was; return out;
   });
