@@ -5343,3 +5343,10 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
 **The first page asks before it uses later code (2026-12-24).** `check_names.js` reads `index.html`'s `part:` blocks and fails when a first-page file calls something only a later part defines without asking whether it is there. Two such
 calls on one day: the lean on the deadline's line stopped the Dashboard, and `DP.pendingUFA`/`DP.makeRoom.href` left five teams without "What needs me today" on the published site (its files come in parts; a local copy has everything at once).
 What is fine without asking is listed there with its file (`OK`).
+
+**The auction by random taps, December 24, continued.**
+
+- **The referee was wrong about an auction that goes on from a backup** (the server was right): it took a plain bid in the file for a max somebody had chosen,
+  didn't know the queues kept before the opening, nor which sales had cost nobody a nomination. `check_auction_referee.js` plays every third of its auctions from the
+  middle on as well now, with the room's file at that moment as all it gets of the first half.
+- **An undo on a full roster** could put a team back in the lead without the $0.1M it keeps on a hometown player it leads for $0.9M (only counted with an open spot left). Refused now, with the sum.

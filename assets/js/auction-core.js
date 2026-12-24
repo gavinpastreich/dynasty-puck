@@ -1474,12 +1474,12 @@
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
         // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done. low: of the others it leads,
         // as when it bids: with $1.9M for two spots it can lead a hometown player for $0.9M, and may then be put back there)
-        var low = A.room(S, L.by, L).low, resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money - low < back.spotsLeft * set.minBid;
+        var low = A.room(S, L.by, L).low, resv = set.reserve && back.spotsLeft >= 0 && back.money >= 0 && back.money - low < back.spotsLeft * set.minBid;
         // (one who leads him now as well only pays less by it)
         if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
-          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it', set.minBid) : '') + ') after what it has spent since. Take him down, or bid for a team, instead';
+          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left ' + (back.spotsLeft ? 'for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each' + (low ? ', and ' + lowTxt(low, 'it', set.minBid) : '') + ')' : '(it keeps ' + lowTxt(low, 'it', set.minBid) + ')') + ' after what it has spent since. Take him down, or bid for a team, instead';
           // (its contracts are over the cap by themselves: it led because the commissioner said "anyway", or a trade or drop came in since)
           if (tmB.budget < 0 && back.spotsLeft >= 0) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' is over its cap. Take him down instead; if ' + tmB.name + ' should have him anyway, enter the sale';
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take him down, or bid for a team, instead';
