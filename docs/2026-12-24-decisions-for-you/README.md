@@ -10,6 +10,7 @@ Everything that waits for you, in one place, each with what I'd do. **Two ways t
 No answer means nothing breaks: I keep to what is marked "until then".
 
 **You answered nearly everything on December 24, in the chat.** Still open: how the player cards should look (4), who hosts the auction (5), and one price that is the commissioner's call (7a).
+**New ones (12 to 15) are in their own folder:** [new decisions](../2026-12-24-new-decisions).
 **To pass on:** [the list for the commissioner](for-the-commissioner.md), with a message ready to paste.
 
 | # | The decision | What I'd do | By when |
@@ -17,7 +18,7 @@ No answer means nothing breaks: I keep to what is marked "until then".
 | ✔ 1 | Put the new site live? | **You: not yet.** Staging goes on, the live site stays | When you say so |
 | ✔ 2 | Pages you want back, or gone | **You: leave them under "Where did it go?" for now** | Done |
 | ✔ 3 | The seven model changes | **You: fine, all seven** | They come with the new site |
-| **4** | Player cards: how they look | You mean the look, not what's on them. A few different looks to pick from are coming | When they're here |
+| **4** | Player cards: how they look | Five looks to pick from are here: [new decisions, number 13](../2026-12-24-new-decisions) | No rush |
 | **5** | Who hosts the auction | **You: not decided yet.** All the options are in [one PDF](../2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) | About March 2027 |
 | ✔ 6 | Contract calls: in the room, or in a Google Sheet | **You: in the room.** It's built. A draft room for the minor league draft is on the list for later | Done |
 | ✔ 7 | Five auction rules only your league can set | **You: four of five settled.** 7a goes to the commissioner | 7a by April 2027 |
