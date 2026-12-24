@@ -638,7 +638,7 @@ class Referee:
         gone = c['proj'] == 0 if y is None else y == 0
         if gone:
             if c['id'] not in self.pool or self.pool[c['id']].get('out'):       # (one HQ lists as free already comes as HQ has him)
-                self.pool[c['id']] = {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd') or None}
+                self.pool[c['id']] = dict({'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd') or None}, **({'hand': 1} if c.get('hand') else {}))
         else:
             self.pool.pop(c['id'], None)
             self.forget(c['id'])
@@ -1123,7 +1123,7 @@ class Referee:
                 raise No('nothing changed')
             p['htd'], p['hand'] = a['htd'] or None, 1
             if pid in self.calls:
-                self.calls[pid]['htd'] = a['htd'] or None
+                self.calls[pid].update(htd=a['htd'] or None, hand=1)
         elif a.get('remove'):
             if p.get('out'):
                 raise No('out already')
@@ -1249,10 +1249,14 @@ class Referee:
             return com, sp
         before = {t: books(t) for t in self.teams}
         old = self.calls
+        # the discounts the commissioner set by hand: they stay, whatever list HQ now has the player on
+        hand = {i: p['htd'] for i, p in list(old.items()) + list(self.pool.items()) if p.get('hand')}
         self.calls = {}
         for c in a.get('calls') or []:
             c = json.loads(json.dumps(c))
             c['base']['pool'] = any(p['id'] == c['id'] for p in a['pool'])
+            if c['id'] in hand:
+                c.update(htd=hand[c['id']], hand=1)
             w = old.get(c['id'])
             if w and w['t'] == c['t'] and w.get('pick') is not None:
                 c['pick'], c['own'] = w['pick'], w.get('own')
@@ -1279,7 +1283,7 @@ class Referee:
         was, self.pool = self.pool, {}
         for p in a['pool']:
             w = was.get(p['id']) or {}
-            self.pool[p['id']] = dict(p, **{k: w[k] for k in ('out',) if k in w}, **({'htd': w['htd'], 'hand': 1} if w.get('hand') else {}))
+            self.pool[p['id']] = dict(p, **{k: w[k] for k in ('out',) if k in w}, **({'htd': hand[p['id']], 'hand': 1} if p['id'] in hand else {}))
         for i, p in was.items():
             if i not in self.pool and (p.get('added') or self.sale_of(i)):
                 self.pool[i] = p

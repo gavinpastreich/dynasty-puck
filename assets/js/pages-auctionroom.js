@@ -1314,16 +1314,26 @@
   // the commissioner's buttons for him
   function maxStop(mx, cap, next) { return mx <= cap ? '' : cap >= next ? 'bids up to your limit, ' + fm(cap) + ' now' : cap >= AU.v.settings.minBid ? 'it can\'t go higher: your limit is ' + fm(cap) + ' now' : 'it can\'t go higher now'; }   // a max over what the team can bid: where it stops
   function bidModal(lid) {
-    var L0 = lotOf(lid), me = AU.me().t, big = !narrow(); if (!L0 || (!me && !big)) return;
-    var pid = L0.pid, p = AU.pool[pid] || {}, asked = '';
-    ui.modal('<div class="aur-bidm" data-l="' + esc(lid) + '"><h2>' + esc(pn(pid)) + '</h2>' + (big ? '<p class="small muted aur-bmp">' + (me ? '<span id="aur-bms"></span>' : '') + pline(pid) + '<br>' + esc(AU.lineSeason()) + ': ' + esc(AU.lineTxt(pid)) + (DP.E.byId[pid] ? ' · ' + plink(DP.E.byId[pid], 'Player card') : '') + '</p>' : '') + '<div id="aur-bmt"></div><form id="aur-bmf" class="aur-form"' + (me ? '' : ' hidden') + '><label>Your amount, in $M <input type="text" inputmode="decimal" id="aur-bma" autocomplete="off"></label>' +
-      '<div class="aur-bmb"><button class="btn primary" id="aur-bmx"></button><button type="button" class="btn" id="aur-bmn"></button></div><div class="small aur-hint" id="aur-bmh" aria-live="polite"></div><p class="small muted aur-bmw">A <b>max</b> bids for you, one step at a time, only as high as it takes to lead. Only you see it.</p><button type="button" class="btn ghost" id="aur-bmo" hidden></button></form>' + (big ? '<div id="aur-bmi" class="small"></div>' : '') + '</div>');
-    if (big && AU.isCm()) adminEvents(U.qs('.aur-bidm'));
-    var q = function (x) { return U.qs('#aur-bm' + x); }, form = q('f'), inp = q('a');
+    var me = AU.me().t; if (!lotOf(lid) || (!me && narrow())) return;
+    ui.modal(bidHtml(lid)); var drawM = bidWire(U.qs('#modal-body .aur-bidm'), lid), form = U.qs('#modal-body #aur-bmf');
+    if (me) U.qs('#aur-bma', form).focus();
+    follow(form, drawM);
+  }
+  // the same form as a part of the room that stays open (pages-auctionmine.js): fills box, gives back what draws it again
+  AU.bidBox = function (box, lid) { box.innerHTML = bidHtml(lid); return bidWire(box.firstChild, lid, true); };
+  function bidHtml(lid) {
+    var pid = lotOf(lid).pid, me = AU.me().t, big = !narrow();
+    return '<div class="aur-bidm" data-l="' + esc(lid) + '"><h2>' + esc(pn(pid)) + '</h2>' + (big ? '<p class="small muted aur-bmp">' + (me ? '<span id="aur-bms"></span>' : '') + pline(pid) + '<br>' + esc(AU.lineSeason()) + ': ' + esc(AU.lineTxt(pid)) + (DP.E.byId[pid] ? ' · ' + plink(DP.E.byId[pid], 'Player card') : '') + '</p>' : '') + '<div id="aur-bmt"></div><form id="aur-bmf" class="aur-form"' + (me ? '' : ' hidden') + '><label>Your amount, in $M <input type="text" inputmode="decimal" id="aur-bma" autocomplete="off"></label>' +
+      '<div class="aur-bmb"><button class="btn primary" id="aur-bmx"></button><button type="button" class="btn" id="aur-bmn"></button></div><div class="small aur-hint" id="aur-bmh" aria-live="polite"></div><p class="small muted aur-bmw">A <b>max</b> bids for you, one step at a time, only as high as it takes to lead. Only you see it.</p><button type="button" class="btn ghost" id="aur-bmo" hidden></button></form>' + (big ? '<div id="aur-bmi" class="small"></div>' : '') + '</div>';
+  }
+  function bidWire(root, lid, stays) {
+    var pid = lotOf(lid).pid, p = AU.pool[pid] || {}, me = AU.me().t, big = !narrow(), asked = '';
+    if (big && AU.isCm()) adminEvents(root);
+    var q = function (x) { return U.qs('#aur-bm' + x, root); }, form = q('f'), inp = q('a'), done = function () { if (stays) { inp.value = ''; drawM(); } else shut(form); };
     var drawM = function () {
       var v = AU.v, S = AU.state(), L = lotOf(lid, pid); if (!v || !S) return;
-      if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; if (big) { paint(q('i'), bidsHtml(lid)); } return; }
-      if (big) paint(q('i'), dealHtml(S, v, L) + bidsHtml(lid)); if (big && me) paint(q('s'), star(pid, p.n));
+      if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; if (big) paint(q('i'), stays ? '' : bidsHtml(lid)); return; }
+      if (big) paint(q('i'), dealHtml(S, v, L) + (stays ? '' : bidsHtml(lid))); if (big && me) paint(q('s'), star(pid, p.n));
       if (!me) { paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + chip(L.by) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>'); return; }
       var lead = L.by === me, nx = A.nextBid(S, L), mx = myMax(v, L, me), no = shutTxt(v, AU.now()), amt = parseM(inp.value), typed = !!inp.value.trim(), ok = amt > 0 && !(amt % (v.settings.unit || 1)) && !no;
       paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + (lead ? '<b class="good">✓ You lead</b>' : chip(L.by)) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>' + (AU.planLine ? AU.planLine(S, L) : ''));
@@ -1338,16 +1348,15 @@
       var amt = parseM(inp.value), S = AU.state(), L = lotOf(lid, pid); if (!L || !S) return;
       var w = kind === 'bid' && isJump(S, L, me, amt) ? fm(A.nextBid(S, L)) + ' takes the lead now. A bid of ' + fm(amt) + ' makes that his price right away, a ' + A.term(S, amt) + '-year deal, even if nobody else wants him.' + (AU.planToo ? AU.planToo(pid, amt) : '') : farOver(pid, amt) || (kind === 'bid' ? askTxt(pid, amt) : '');
       if (w && !(asked && asked.amt === amt && asked.kind === kind)) { asked = { amt: amt, kind: kind, say: w }; drawM(); return; }
-      act(kind === 'bid' ? { type: 'bid', lot: lid, pid: pid, amt: amt } : { type: 'max', pid: pid, amt: amt }, afterBid(lid, (kind === 'bid' ? 'Bid in: ' : 'Max bid set: ') + fm(amt)), btn).then(function (r) { if (r.ok) shut(form); else if (document.body.contains(form)) drawM(); });
+      act(kind === 'bid' ? { type: 'bid', lot: lid, pid: pid, amt: amt } : { type: 'max', pid: pid, amt: amt }, afterBid(lid, (kind === 'bid' ? 'Bid in: ' : 'Max bid set: ') + fm(amt)), btn).then(function (r) { if (r.ok) done(); else if (document.body.contains(form)) drawM(); });
     };
     inp.addEventListener('input', function () { asked = ''; drawM(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); if (!q('x').disabled) send('max', q('x')); });
     q('n').addEventListener('click', function () { send('bid', this); });
-    q('o').addEventListener('click', function () { act({ type: 'max', pid: pid, amt: 0 }, 'Max bid cleared' + (lotOf(lid) && lotOf(lid).by === me ? ': you still lead at ' + fm(lotOf(lid).bid) : ''), this).then(function (r) { if (r.ok) shut(form); }); });
+    q('o').addEventListener('click', function () { act({ type: 'max', pid: pid, amt: 0 }, 'Max bid cleared' + (lotOf(lid) && lotOf(lid).by === me ? ': you still lead at ' + fm(lotOf(lid).bid) : ''), this).then(function (r) { if (r.ok) done(); }); });
     // (the star is the room's own button: this window is outside of it)
-    if (big) U.qs('.aur-bidm').addEventListener('click', function (e) { var w = e.target.closest('[data-want]'); if (w) AU.wantToggle(w.dataset.want); });
-    drawM(); if (me) inp.focus();
-    follow(form, drawM);
+    if (big && !stays) root.addEventListener('click', function (e) { var w = e.target.closest('[data-want]'); if (w) AU.wantToggle(w.dataset.want); });
+    drawM(); return drawM;
   }
   // what the price stands for: the years, what the leader pays, when it closes, whose hometown discount; and for the commissioner the four
   // things done most to a player who is up
@@ -3858,7 +3867,7 @@
     }
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
-  AU.h = { plink: plink, barParts: barParts, capText: capText, nobodyUp: nobodyUp, roomEvents: roomEvents, guard: guard, fade: fade, soon: soon, lotOf: lotOf, lotCard: lotCard, bidModal: bidModal, bidsOf: bidsOf, turnHtml: turnHtml, cantNom: cantNom, chatNew: chatNew, plural: plural, narrow: narrow, feedRow: feedRow, moneyBits: moneyBits, under: under, tm: tm, POSN: POSN, adminEvents: adminEvents, controlsHtml: controlsHtml, saidHtml: saidHtml, lotsAdminHtml: lotsAdminHtml, salesAdminHtml: salesAdminHtml,
+  AU.h = { plink: plink, barParts: barParts, capText: capText, nobodyUp: nobodyUp, roomEvents: roomEvents, guard: guard, fade: fade, soon: soon, lotOf: lotOf, lotCard: lotCard, bidModal: bidModal, bidsHtml: bidsHtml, bidsOf: bidsOf, turnHtml: turnHtml, cantNom: cantNom, chatNew: chatNew, plural: plural, narrow: narrow, feedRow: feedRow, moneyBits: moneyBits, under: under, tm: tm, POSN: POSN, adminEvents: adminEvents, controlsHtml: controlsHtml, saidHtml: saidHtml, lotsAdminHtml: lotsAdminHtml, salesAdminHtml: salesAdminHtml,
     api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, nameKey: nameKey, inM: inM, left: left, setTxt: setTxt, when: when, clock: clock, atTxt: atTxt, clockS: clockS, years: years, clk: clk, live: live, paint: paint, paintRows: paintRows, act: act, shut: shut, pauseWhy: pauseWhy, annHtml: annHtml, quickBid: quickBid, shutTxt: shutTxt, stuck: stuck, fullIn: fullIn,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, sure: sure, poolAll: poolAll, matches: matches, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took

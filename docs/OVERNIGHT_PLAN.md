@@ -576,6 +576,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.23 | The auction room as puzzle pieces: numbered pieces, formats, a sample auction, and the layout in words and as a code so a screenshot tells everything | "You give me those puzzle pieces ... where I am able to live assemble them, then I can take a screenshot" | Done, staging: `#/try-rooms`, 18 pieces, five formats, four starts, "Try it". Next: the owner's screenshot, then the real room looks like it |
 | 32.24 | A page where each manager picks the team's color, a message for the group chat, and the answers put together | "I could send out a survey for people to decide team colors if they want" | Done, staging (`#/team-colors`) |
 | 32.25 | The small trade changes: a, b and e | "14a yes. 14b sure. 14c Unsure. 14D unsure. 14e I guess so" | Done, staging. c and d stay as they are |
+| 32.26 | The layout somebody built, used in the real auction room: real players, real bids | "then we can continue with that for others after I have this initial concept together" | Built and tested; goes to staging with the next version |
 
 ## Ready for New Year's?
 
@@ -590,7 +591,7 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | Trade ideas with reasons, one Trade button, less on the trade pages (32.21, 32.25) | On staging, tested | A look from the owner | Yes |
 | Team colors (32.24) | On staging, tested | The owner's message in the group chat | Yes: nothing changes until answers are in |
 | The auction room as a draft room on a laptop, without estimated prices (32.12, 32.13) | On staging, tested | People, on a test night | It can go along: it waits in its own part of the menu |
-| Build your room, and 13 rooms to try (32.15, 32.23) | On staging, tested | The owner's screenshot, people's answers | It can go along: it's a page of its own |
+| Build your room, your layout in the real room, and 13 rooms to try (32.15, 32.23, 32.26) | On staging, tested | The owner's screenshot, people's answers | It can go along: it's a page of its own |
 | Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |

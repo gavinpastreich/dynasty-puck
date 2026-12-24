@@ -357,6 +357,8 @@
     }
     if (T.cap && A.capsOn(S)) T.budget = S.settings.caps[0] + (T.cap.adj[0] || 0) - (T.cap.com[0] || 0); else T.budget += (was.c[0] || 0) - (now.c[0] || 0);
   }
+  // a hometown team the commissioner set by hand goes along to HQ's new list, and to the player's contract call
+  function handHtd(o, n) { if (!o || !o.hh || !n) return; n.hh = 1; if (o.htd) n.htd = o.htd; else delete n.htd; }
   // make (or take back: pick null) a call: the team's cap sheet, budget and open spots, and the pool, follow
   function setCall(S, c, pick, a) {
     var T = teamOf(S, c.t), was = callNow(c), k;
@@ -370,7 +372,7 @@
     }
     if (now.pool && (!S.pool[c.id] || S.pool[c.id].out)) {
       var p = { id: c.id, n: c.n, pos: c.pos, nhl: c.nhl };
-      if (c.age != null) p.age = c.age; if (c.v != null) p.v = c.v; if (c.htd) p.htd = c.htd; p.from = c.t;
+      if (c.age != null) p.age = c.age; if (c.v != null) p.v = c.v; if (c.htd) p.htd = c.htd; if (c.hh) p.hh = 1; p.from = c.t;
       S.pool[c.id] = p; S.pv++;
     } else if (!now.pool && S.pool[c.id]) { delete S.pool[c.id]; S.pv++; S.teams.forEach(function (x) { delete S.maxes[x.t][c.id]; }); }
   }
@@ -1687,7 +1689,7 @@
           if ((pp.htd || null) === h) return 'Nothing changed';
           if (h) pp.htd = h; else delete pp.htd;
           pp.hh = 1;   // set by hand: cm.sync leaves it
-          var hc = callOf(S, pp.id); if (hc) { if (h) hc.htd = h; else delete hc.htd; }
+          var hc = callOf(S, pp.id); if (hc) handHtd(pp, hc);
           S.pv++; logE(S, at, { k: 'pool', cm: 1, p: pp.id, x: 'hometown discount: ' + (h ? nameOf(S, h) : 'none') }); return '';
         }
         return 'Nothing to change';
@@ -1732,12 +1734,14 @@
     var sold0 = S.done.filter(function (d) { return !d.ret && !d.void; }), both = sold0.filter(function (d) { return callOf(N, d.pid) && !(callOf(S, d.pid) && callNow(callOf(S, d.pid)).pool); })[0];
     if (both) return callOf(N, both.pid).n + ' is already sold here, and HQ now has a contract call on him: give the sale back first';
     sold0.forEach(function (d) { if (!N.pool[d.pid] && !callOf(N, d.pid) && S.pool[d.pid]) N.pool[d.pid] = S.pool[d.pid]; });
-    // hand edits to the pool
+    // hand edits to the pool (a hometown team set by hand stays with a player let go in his call too: he isn't in N's pool before that call is
+    // made again below, and until December 24 HQ's team was back without a word)
+    (S.calls || []).forEach(function (c) { handHtd(c, callOf(N, c.id)); handHtd(c, N.pool[c.id]); });
     Object.keys(S.pool).forEach(function (pid) {
-      var o = S.pool[pid], n = N.pool[pid];
+      var o = S.pool[pid], n = N.pool[pid]; handHtd(o, callOf(N, pid));
       if (!n) { if (o.hand && !callOf(N, pid)) N.pool[pid] = o; return; }
       if (o.out) n.out = 1;
-      if (o.hh) { n.hh = 1; if (o.htd) n.htd = o.htd; else delete n.htd; }
+      handHtd(o, n);
     });
     var kept = 0, lost = [];
     (S.calls || []).forEach(function (c) {

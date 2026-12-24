@@ -105,7 +105,15 @@ What's worth knowing:
 - The columns fold too («, »). What you opened, folded or dragged stays that way on that device.
 - 18 players are fully in view at 1366x768, 24 at 1440x900.
 
-(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both.)
+**A layout of your own.** "Build your room" (`#/try-rooms`) has a button **Use it in the auction room**: the room then stands in that arrangement, with real players and real bids, on that device only. **Room menu → Layout**
+goes back to the draft room and to yours again. Same rules as everywhere:
+
+- With **One big player**, a **Bid box** or **Bids on him** in it, a click on a player is about him in those pieces; whoever is typing an amount keeps that player. Without a bid box the click opens his window.
+- When another player takes a place by himself (the one who closes next, a new line in a list), his button takes no bid for a second and a half.
+- What a layout leaves out opens from the top bar at the side: nominating, rosters, chat. Notices always have a line above it.
+- A phone keeps the phone's room.
+
+(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`.)
 
 ## For the commissioner
 
@@ -178,7 +186,7 @@ closed), with **Copy a reminder for the group**: when it opens, the sign-in link
 can't nominate or bid, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
-own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
+own budget and cap-sheet changes, players you added or took out, hometown discounts you set, and everyone's max bids stay; a call on a player who has since
 changed teams has to be made again (the page names them). If you've entered a sale and HQ
 now has a contract call on that player, it brings nothing in until you give the sale back.
 
@@ -986,6 +994,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_clock_check.js` | the time a bid adds, with 42 players up: eleven settings against a rule written down a second time, to the millisecond, then a server with a phone, a laptop and the board (two bids at once, one in the last second, one just after it, a pause, a reload) | Playwright |
 | `auction_speed_check.js` | how long a bid takes to every other screen: fifteen pages, 42 players up, single bids and ten within a second; `--long`: also over a line of 80 and 250 ms (a minute, or two and a half) | Playwright |
 | `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
+| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
 | `auction_onetap_browser_check.js` | one press, one player: after a bid neither the cursor nor the list lands on another player's Bid button (keyboard, mouse, finger), two quick taps on two players, the queue's arrows, the default for the contract calls left by both rules (40 s) | Playwright |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |

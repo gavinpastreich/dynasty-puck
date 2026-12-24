@@ -5672,3 +5672,14 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - **`ui.headH()`** goes by where the Team Hub's row of buttons sticks (`--top-h`), not by the header's edge: with a mouse the header is 51px high and that place is 53.
 - **Prospect value** is called that on a phone too, with a line on what it isn't (the Players list's Dynasty value).
 - Tests: `quick_check.js eyes`, and in `check_season.js`, `check_draft.js`, `check_trade.js`, `draftday_check.js`, `wjcday_check.js` (`dec26-morning`), `tableset_check.js`.
+
+### One's own layout in the real auction room (staging, 2026-12-24)
+- `assets/js/pages-auctionmine.js` (`DP.myRoom`), a row `mine` of `AU.LAYOUTS`: the arrangement from "Build your room" (a code of `pieces.js`, kept in `dp_aur_desk` as `mine: { l, n }`, or `#/auction-room?layout=mine&l=CODE&n=TEXTS`)
+  drawn with the room's own blocks (`OLD`); the pieces the room had nothing for are functions in `NEW`. Bids only go through the room's buttons and its form: `AU.bidBox(box, lot)` is the bid window's form that stays open.
+- It comes with the site part `rooms`, so `partsOf()` in app.js asks for that part when the auction room is opened in this layout (`ownRoom`).
+- `AU.lotMoved` / `AU.lotHold` hold a tap where another player has just come to stand; every list in the file that can shift uses them (`moved()`).
+- Test: `tools/test/auction_ownroom_browser_check.js`.
+
+### A hometown team set by hand stays (auction, 2026-12-24)
+- Set by the commissioner for a player who had been let go in his contract call, it went back to HQ's team with the next "Bring in HQ's rosters", without a word. It is kept on the call as well now (`hh`, `handHtd()` in auction-core.js).
+  The referee had the same gap for players not sold yet; one auction in about 450 with a sale in between made the two differ (random auction 3400155, now in its list of settled ones).

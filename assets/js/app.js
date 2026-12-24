@@ -392,9 +392,11 @@
   // (DP.simFirst), and the page waits for them as it does for its code ('odds')
   var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
   function partsOf(route, all, noOdds) {
-    return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
+    return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], ownRoom(route), all ? 'more' : [])
       .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; }).concat(!noOdds && ODDS.test(route + ' ?' + (U.parseHash().q.view || '')) && DP.simDue && DP.simDue() ? 'odds' : []);
   }
+  // the auction room in a layout of one's own: that comes with the code of "Build your room"
+  function ownRoom(route) { var d = route === 'auction-room' && U.store.get('aur_desk', null); return route === 'auction-room' && (U.parseHash().q.layout || (d && d.layout)) === 'mine' ? ['rooms'] : []; }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
   // what a click asks for before its parts have come (a second after the first page, at most): false when they're here
   // (or can't be had: it goes on without, and they are asked for again, for the next click), otherwise fn is called again once

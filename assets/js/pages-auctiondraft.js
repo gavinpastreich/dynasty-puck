@@ -9,9 +9,11 @@
   // left, right: the bars beside the players; mid: above and around them, in this order; foot: the strip under them. More than one block in a
   // bar or the strip: tabs. Another layout is another line here: { name, left, mid, foot, right }, or { name, make: function (box, put) } that
   // builds its own frame in box and calls put('lots', someBox) for each block it wants. Shown when the address says ?layout=<key> or the
-  // room's menu was set to it on this device
+  // room's menu was set to it on this device. mine: what somebody put together in "Build your room" (#/try-rooms; pages-auctionmine.js, which
+  // comes with that page's code), there once a layout was sent here, or in a link (?layout=mine&l=CODE)
   AU.LAYOUTS = {
-    draft: { name: 'Draft room', left: ['nominate', 'mylist'], mid: ['notes', 'lots'], foot: ['activity', 'chat', 'sold'], right: ['roster', 'money'] }
+    draft: { name: 'Draft room', left: ['nominate', 'mylist'], mid: ['notes', 'lots'], foot: ['activity', 'chat', 'sold'], right: ['roster', 'money'] },
+    mine: { name: 'The one I built', has: function (q) { return !!((q && q.layout === 'mine' && q.l) || desk.mine); }, make: function (box, put, X) { DP.myRoom.make(box, put, X); }, top: function (c) { return DP.myRoom.top(c); }, menu: '<a href="#/try-rooms">Change my layout</a>' }
   };
   var TAB = { nominate: 'Nominate', mylist: 'Queue & list', roster: 'Roster', money: 'All teams', activity: 'Activity', chat: 'Chat', sold: 'Sold', lots: 'Up for bids' };
   var ID = { nominate: 'aur-nom', mylist: 'adr-list', roster: 'adr-ros', money: 'adr-mon', activity: 'aur-feed', chat: 'adr-chat', sold: 'aur-done', lots: 'adr-up', notes: 'aur-bar' };
@@ -20,7 +22,9 @@
   // what this device keeps of the room: { layout, left, right, foot, side: the tab shown, leftf, rightf, footf, sidef: folded, footh: the strip's height }
   var KEY = 'aur_desk', desk = U.store.get(KEY, null) || {};
   function keep(k, x) { desk[k] = x; U.store.set(KEY, desk); }
-  function layoutKey(q) { var k = q && AU.LAYOUTS[q.layout] ? q.layout : AU.LAYOUTS[desk.layout] ? desk.layout : 'draft'; return k; }
+  AU.deskKeep = keep;
+  function can(k, q) { var l = AU.LAYOUTS[k]; return !!l && (!l.has || l.has(q) && !!DP.myRoom); }   // (its code couldn't be fetched: the draft room)
+  function layoutKey(q) { return q && can(q.layout, q) ? q.layout : can(desk.layout, q) ? desk.layout : 'draft'; }
 
   // ------------------------------------------------------------------ my own line, and what has to be known now
   // the strip never moves. What there is to know stands under it on one line: a single short notice as it is, more of them as "2 notices: the
@@ -50,20 +54,27 @@
   // one player: who he is, his clock, the price and its years, who has it, and one button. Everything else (another amount, a private max, every bid)
   // is a click on the card away. Green: you have the high bid; red: you were outbid
   function mini(c, L, gone) {
-    var v = c.v, S = c.S, me = c.me, p = AU.pool[L.pid] || { n: L.pid }, id = esc(L.id), pos = '<span class="adr-pos">' + (AU.want()[L.pid] ? '<span class="adr-st" title="On your list">★</span>' : '') + esc([p.pos, p.nhl].filter(Boolean).join(' · ')) + '</span>';
+    var S = c.S, me = c.me, p = AU.pool[L.pid] || { n: L.pid }, id = esc(L.id), pos = '<span class="adr-pos">' + (AU.want()[L.pid] ? '<span class="adr-st" title="On your list">★</span>' : '') + esc([p.pos, p.nhl].filter(Boolean).join(' · ')) + '</span>';
     var who = function (t, w) { return '<div class="adr-who1"' + h.tm(t) + '>' + h.badge(t) + ' <span class="adr-tn" title="' + esc(h.tname(t)) + '">' + w + '</span></div>'; };
     if (gone) return '<div class="aur-lot adr-lot gone"><div class="adr-l1">' + pos + '</div><div class="adr-nm">' + esc(p.n) + '</div><div class="adr-pr"><b class="aur-bid">' + (gone.by ? fm(gone.bid) : '–') + '</b></div>' + (gone.by ? who(gone.by, 'Sold') : '<div class="adr-who1">Taken down</div>') + '</div>';
-    var now = c.now, lead = L.by === me, mx = me ? h.myMax(v, L, me) : 0, next = A.nextBid(S, L), cap = me ? A.capFor(S, me, L.pid) : 0, closed = !v.paused && L.ends <= now, night = v.status === 'live' && A.asleep(v.settings, now), shut = h.shutTxt(v, now);
-    var out = !!me && !lead && AU.FILT.out(L, c), full = !!me && !lead && A.room(S, me).spotsLeft < 1, can = !lead && !shut && cap >= next, plan = me && AU.planLine ? AU.planLine(S, L) : '', after = plan.indexOf('aur-gpc bad') < 0 && (out || !!plan || !!(me && AU.want()[L.pid]));
-    var o = '<div class="aur-lot adr-lot' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + id + '"><div class="adr-l1">' + pos + (closed ? '<span class="aur-clk now">closing…</span>' : h.clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(v.settings, now))) + '</div>' +
+    var out = isOut(c, L), lead = L.by === me;
+    var o = '<div class="aur-lot adr-lot' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + id + '"><div class="adr-l1">' + pos + clock(c, L) + '</div>' +
       '<div class="adr-nm" role="heading" aria-level="3"><button type="button" data-bidm="' + id + '" title="' + esc(p.n) + ': every bid' + (me ? ', another amount, a max' : '') + '">' + esc(p.n) + '</button></div>' +
       '<div class="adr-pr"><b class="aur-bid">' + fm(L.bid) + '</b> <span>' + h.years(A.term(S, L.bid)) + '</span></div>' + who(L.by, lead ? 'You lead' : out ? 'Outbid' : esc(h.tname(L.by)));
-    if (me && v.status === 'live' && !closed) o += lead ? '<button type="button" class="btn adr-mx" data-bidm="' + id + '" aria-label="' + (mx ? 'Your max, ' + fm(mx) + ', on ' : 'Set a max on ') + esc(p.n) + '">' + (mx ? 'Max ' + fm(mx) : 'Set a max') + '</button>'
-      : full ? '<span class="adr-no">Roster full</span>'
-      : '<button type="button" class="btn ' + (after ? 'primary ' : '') + 'aur-quick" data-quick="' + id + '" data-amt="' + next + '"' + (can ? '' : ' disabled title="' + esc(shut || h.capText(S, me, L.pid)) + '"') + ' aria-label="Bid ' + fm(next) + ' on ' + esc(p.n) + '">Bid ' + fm(next) + '</button>';
-    return o + '</div>';
+    return o + button(c, L, out) + '</div>';
   }
-  AU.miniCard = mini;
+  function isOut(c, L) { return !!c.me && L.by !== c.me && AU.FILT.out(L, c); }
+  function closed(c, L) { return !c.v.paused && L.ends <= c.now; }
+  function clock(c, L) { var v = c.v, night = v.status === 'live' && A.asleep(v.settings, c.now); return closed(c, L) ? '<span class="aur-clk now">closing…</span>' : h.clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(v.settings, c.now)); }
+  // the one button on a player: the next bid, or a max where you lead already
+  function button(c, L, out) {
+    var v = c.v, S = c.S, me = c.me, p = AU.pool[L.pid] || { n: L.pid }, id = esc(L.id); if (!me || v.status !== 'live' || closed(c, L)) return '';
+    var mx = h.myMax(v, L, me); if (L.by === me) return '<button type="button" class="btn adr-mx" data-bidm="' + id + '" aria-label="' + (mx ? 'Your max, ' + fm(mx) + ', on ' : 'Set a max on ') + esc(p.n) + '">' + (mx ? 'Max ' + fm(mx) : 'Set a max') + '</button>';
+    if (A.room(S, me).spotsLeft < 1) return '<span class="adr-no">Roster full</span>';
+    var next = A.nextBid(S, L), shut = h.shutTxt(v, c.now), can = !shut && A.capFor(S, me, L.pid) >= next, plan = AU.planLine ? AU.planLine(S, L) : '', after = plan.indexOf('aur-gpc bad') < 0 && (out || !!plan || !!AU.want()[L.pid]);
+    return '<button type="button" class="btn ' + (after ? 'primary ' : '') + 'aur-quick" data-quick="' + id + '" data-amt="' + next + '"' + (can ? '' : ' disabled title="' + esc(shut || h.capText(S, me, L.pid)) + '"') + ' aria-label="Bid ' + fm(next) + ' on ' + esc(p.n) + '">Bid ' + fm(next) + '</button>';
+  }
+  AU.miniCard = mini; AU.lotBtn = button; AU.lotClock = clock; AU.lotOut = isOut; AU.byTime = byTime;
   function byTime(L) { return L.slice().sort(function (a, b) { return a.ends - b.ends || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }); }
 
   BLOCKS.lots = function (box) {
@@ -223,15 +234,15 @@
 
   // ------------------------------------------------------------------ the line at the top: the auction, its other pages, the room's menu
   var LINKS = [['auction-plan', 'My plan'], ['auction-teams', 'Teams & cap'], ['auction-results', 'Results'], ['auction-rules', 'Rules']];
-  function topBar(box, key) {
+  function topBar(box, key, lay, q) {
     box.innerHTML = '<h1 class="sr-only">Auction room</h1><div class="adr-stt"></div><nav class="adr-links" aria-label="The auction\'s other pages">' + LINKS.map(function (x) { return '<a href="#/' + x[0] + '">' + esc(x[1]) + '</a>'; }).join('') + '</nav><div class="adr-tb"></div>' +
-      '<details class="adr-menu"><summary class="btn sm">' + ui.icon('menu') + ' Room menu</summary><div class="adr-mp"><label>Layout <select data-lay="1">' + Object.keys(AU.LAYOUTS).map(function (k) { return '<option value="' + esc(k) + '"' + (k === key ? ' selected' : '') + '>' + esc(AU.LAYOUTS[k].name) + '</option>'; }).join('') + '</select></label><div class="adr-ml">' + LINKS.map(function (x) { return '<a class="adr-l2" href="#/' + x[0] + '">' + esc(x[1]) + '</a>'; }).join('') + '<a href="#/auction-log">Every bid</a><a href="#/auction-setup">Sign-in and devices</a></div></div></details>';
+      '<details class="adr-menu"><summary class="btn sm">' + ui.icon('menu') + ' Room menu</summary><div class="adr-mp"><label>Layout <select data-lay="1">' + Object.keys(AU.LAYOUTS).filter(function (k) { var l = AU.LAYOUTS[k]; return !l.has || l.has(q); }).map(function (k) { return '<option value="' + esc(k) + '"' + (k === key ? ' selected' : '') + '>' + esc(AU.LAYOUTS[k].name) + '</option>'; }).join('') + '</select></label><div class="adr-ml">' + (lay.menu || '') + LINKS.map(function (x) { return '<a class="adr-l2" href="#/' + x[0] + '">' + esc(x[1]) + '</a>'; }).join('') + '<a href="#/auction-log">Every bid</a><a href="#/auction-setup">Sign-in and devices</a></div></div></details>';
     var menu = U.qs('.adr-menu', box);
     U.qs('[data-lay]', box).addEventListener('change', function (e) { keep('layout', e.target.value); if (/layout=/.test(location.hash)) location.hash = '#/auction-room'; else DP.render(); });
     menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; U.qs('summary', menu).focus(); e.stopPropagation(); } });
-    return function () {
+    return function (c) {
       h.paint(U.qs('.adr-stt', box), h.barParts().bar);
-      h.paint(U.qs('.adr-tb', box), '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : AU.isCm() ? '<a class="btn sm" href="#/auction-admin">' + ui.icon('guard') + ' Commissioner</a>' : ''));   // (a practice auction has the page only)
+      h.paint(U.qs('.adr-tb', box), (lay.top ? lay.top(c) : '') + '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : AU.isCm() ? '<a class="btn sm" href="#/auction-admin">' + ui.icon('guard') + ' Commissioner</a>' : ''));   // (a practice auction has the page only)
     };
   }
   document.addEventListener('click', function (e) { var m = U.qs('.adr-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
@@ -284,8 +295,8 @@
       L = []; areas = []; built = room ? size() : 'door'; AU.lotSig = null; cmDraw = null; document.body.classList.toggle('inroom', room);
       if (!room) { el.innerHTML = h.pageHead('🔨 Auction room'); return; }
       el.innerHTML = '<div class="adr" data-layout="' + esc(key) + '" data-size="' + built + '"><div class="adr-top"></div><div id="aur-off" class="aur-off" role="status" hidden></div><div class="adr-body"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div></div>';
-      var root = U.qs('.adr', el); L.push(topBar(U.qs('.adr-top', el), key));
-      if (lay.make) lay.make(U.qs('.adr-body', el), put); else frame(U.qs('.adr-body', el));
+      var root = U.qs('.adr', el); L.push(topBar(U.qs('.adr-top', el), key, lay, hsh.q));
+      if (lay.make) lay.make(U.qs('.adr-body', el), put, { areas: areas, each: function (d) { L.push(d); }, q: hsh.q, desk: desk }); else frame(U.qs('.adr-body', el));
       if (want) { show(want); if (want === 'nominate') setTimeout(function () { var q = U.qs('#aur-q', root); if (q) q.focus(); }, 50); want = ''; }
     }
     AU.chatOn = function () { var a = areas.filter(function (x) { return x.names.indexOf('chat') >= 0; })[0]; return a ? a.on('chat') : !!U.qs('.adr'); };
@@ -303,7 +314,7 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('button, a, [data-tm]'), root = U.qs('.adr', el); if (!b || !root) return; var d = b.dataset, href = b.getAttribute('href') || '';
       if (d.tm) { AU.showTeam(d.tm); return; }
-      if (d.board) openBoard(); else if (d.cmo) cmPanel(root);
+      if (d.board) openBoard(); else if (d.cmo) cmPanel(root); else if (d.show) show(d.show);
       // (links to parts of this very room)
       else if (/^#\/auction-room\?(nom=1|s=nom)$/.test(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); if (show('nominate')) { var q = U.qs('#aur-q', el); if (q) q.focus(); } }
       else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.lotSig = null; draw(); }

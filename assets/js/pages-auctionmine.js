@@ -1,0 +1,197 @@
+/* Dynasty Puck HQ (staging) - the real auction room in the arrangement somebody put together in "Build your room" (#/try-rooms). A layout is
+   pieces.js's code (R3...), sent here with that page's "Use it in the auction room" or in a link (#/auction-room?layout=mine&l=CODE&n=TEXTS);
+   the room's menu goes back to the draft room. Where the room has a block for a piece (pages-auctionroom.js, pages-auctiondraft.js) that block
+   is used, with everything it does; for the others there is one here (NEW). Every bid goes through the room's own buttons (data-quick,
+   data-bidm) and its own form (AU.bidBox), so limits, questions and refusals are the same in every layout.
+   What a layout leaves out can still be opened from the top bar (a drawer), and notices always have a line of their own above it.
+   This file comes with the rooms' code (index.html, part rooms), in any order with the auction's: it takes AU when a room is built. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, esc = U.esc, P = DP.pieces, R = DP.rooms, AU, A, h, fm; if (!P || !R || !R.PIECES) return;
+  // which of the room's blocks a piece is (no name: NEW below), and by which name the rest of the room asks for it
+  var OLD = { a: 'lots', f: 'strip', g: 'money', h: 'roster', k: 'nominate', n: 'mylist', p: 'chat', q: 'activity' };
+  var ASK = [['nominate', 'k', 'Nominate'], ['roster', 'h', 'Rosters'], ['chat', 'p', 'Chat']];
+  var pick = '', at = {}, was = {}, el = null, tree = null, dr = null;   // pick: the player the big card, the bid box and "Bids on him" are about
+
+  // ------------------------------------------------------------------ whom it is about
+  function sel(c) {
+    var L = AU.byTime(c.v.lots), l = L.filter(function (x) { return x.id === pick; })[0]; if (l) return l;
+    // (sold while you looked at him: that stays there a moment, so the next one isn't under your fingers)
+    if (pick) { var d = c.v.done.filter(function (x) { return x.id === pick; })[0]; if (!at.gone) at.gone = Date.now(); if (d && Date.now() - at.gone < 5000) { clearTimeout(at.t); at.t = setTimeout(AU.redraw, 5100 - (Date.now() - at.gone)); return { id: pick, pid: d.pid, sold: d }; } pick = ''; }
+    at.gone = 0; return L[0] || null;
+  }
+  function choose(id) { if (!h.lotOf(id)) return; pick = id; at.gone = 0; at.mine = id; AU.redraw(); }
+  // another player stands where one stood a moment ago, and nobody asked for him: his button waits (AU.lotMoved, as with the cards)
+  function moved(key, ids) { var w = was[key], n = Date.now(); was[key] = ids; if (w) ids.forEach(function (id, i) { if (w[i] !== id && id !== at.mine) { AU.lotMoved[id] = n; AU.lotHold[id] = 1500; } }); if (key === 'sel') at.mine = ''; }
+  function nm(pid) { var p = DP.E && DP.E.byId[pid]; return p ? h.plink(p, h.pn(pid)) : esc(h.pn(pid)); }
+  function state(c, L) { return L.by === c.me ? 'lead' : AU.lotOut(c, L) ? 'out' : ''; }
+  var NOBODY = function (c) { return '<p class="muted small">' + h.nobodyUp(c) + '</p>'; };
+  function line(c, L, btn) {
+    return '<li class="' + state(c, L) + '" data-l="' + esc(L.id) + '"><span class="amy-n"><b>' + nm(L.pid) + '</b> <span class="small muted">' + (L.by === c.me ? 'you lead' : esc(h.tname(L.by))) + '</span></span><span class="amy-c">' + AU.lotClock(c, L) + '</span><b class="num">' + fm(L.bid) + '</b>' + (btn ? AU.lotBtn(c, L, AU.lotOut(c, L)) : '') + '</li>';
+  }
+
+  // ------------------------------------------------------------------ the pieces the room had no block for. Each: function (box, leaf) -> draw(c)
+  var NEW = {
+    // one player, big
+    b: function (box, l) {
+      return function (c) {
+        var L = sel(c); if (!L) { h.paint(box, NOBODY(c)); return; }
+        if (L.sold) { h.paint(box, '<div class="amy-one"><p class="amy-s">Sold</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-pr"><b class="num">' + fm(L.sold.bid) + '</b></p><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : h.chip(L.sold.by)) + '</p></div>'); return; }
+        moved('sel', [L.id]); var s = state(c, L), tv = l.s === 1;
+        h.paint(box, '<div class="amy-one ' + s + (tv ? ' tv' : '') + '" data-l="' + esc(L.id) + '"><p class="amy-s muted">' + (pick === L.id ? 'You picked him · <button type="button" class="linkbtn" data-next="1">who closes next</button>' : 'Closes next') + '</p><p class="amy-ck">' + AU.lotClock(c, L) + '</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-s muted">' + h.pline(L.pid) + '<br>' + esc(AU.lineSeason() + ': ' + AU.lineTxt(L.pid)) + '</p>' +
+          '<p class="amy-pr"><b class="num">' + fm(L.bid) + '</b> <span class="muted">' + h.years(A.term(c.S, L.bid)) + '</span></p><p>' + (s === 'lead' ? '<b class="good">You lead</b>' : (s === 'out' ? '<b class="bad">Outbid by</b> ' : '') + h.chip(L.by)) + '</p>' + (tv ? '' : '<p class="amy-b">' + AU.lotBtn(c, L, s === 'out') + (c.me && s !== 'lead' ? '<button type="button" class="btn" data-bidm="' + esc(L.id) + '">Another amount, a max</button>' : '') + '</p>') + '</div>');
+        h.fade(box);
+      };
+    },
+    // the bid box: the room's own form, always open. Whoever types in it stays with that player
+    c: function (box) {
+      var on = '', d = null; box.addEventListener('input', function () { if (on && h.lotOf(on)) pick = on; });
+      box.addEventListener('focusin', function (e) { if (e.target.id === 'aur-bma' && on && h.lotOf(on)) pick = on; });
+      return function (c) {
+        var L = sel(c); if (!L) { on = ''; d = null; box.innerHTML = ''; h.paint(box, NOBODY(c)); return; }
+        if (L.id !== on) { if (L.sold) { on = L.id; d = null; h.paint(box, '<h2 class="amy-h2">' + esc(h.pn(L.pid)) + '</h2><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : 'Sold to ' + h.chip(L.sold.by)) + ' for ' + fm(L.sold.bid) + '.</p>'); return; } on = L.id; d = AU.bidBox(box, on); return; }
+        if (d) d();
+      };
+    },
+    d: function (box) { return function (c) { var L = sel(c); h.paint(box, L ? '<p class="amy-who"><b>' + nm(L.pid) + '</b></p>' + h.bidsHtml(L.id) : NOBODY(c)); }; },
+    // what needs me: the room's notices, then where I was outbid (a bid is one click), then where I lead
+    e: function (box) {
+      box.innerHTML = '<div id="aur-bar"></div><div class="amy-need"></div>'; var notes = AU.BLOCKS.notes(box.firstChild), b = box.lastChild;
+      return function (c) {
+        notes(c); if (!c.me) { h.paint(b, '<p class="small muted">Sign in as your team, and what needs you is here.</p>'); return; }
+        var L = AU.byTime(c.v.lots), out = L.filter(function (l) { return AU.lotOut(c, l); }), lead = L.filter(function (l) { return l.by === c.me; }), want = L.filter(function (l) { return AU.want()[l.pid] && l.by !== c.me && out.indexOf(l) < 0; });
+        moved('need', out.concat(want).map(function (l) { return l.id; }));
+        var part = function (t, X, btn) { return X.length ? '<h3>' + t + ' <span class="faint">' + X.length + '</span></h3><ul class="amy-l">' + X.map(function (l) { return line(c, l, btn); }).join('') + '</ul>' : ''; };
+        h.paint(b, (part('Outbid', out, 1) || (c.v.lots.length ? '<p class="small good">You\'re not outbid on anybody.</p>' : NOBODY(c))) + part('On your list, no bid from you', want, 1) + part('You lead', lead)); h.fade(b);
+      };
+    },
+    // a column for every team: what is left, who was won, who it leads on
+    j: function (box, l) {
+      box.classList.add('amy-cols'); box.tabIndex = 0; if (l.c) box.style.setProperty('--n', l.c);
+      return function (c) {
+        var T = c.v.teams.slice().sort(function (a, b) { return (b.t === c.me) - (a.t === c.me) || (a.name < b.name ? -1 : 1); });
+        h.paint(box, T.map(function (x) {
+          var won = c.v.done.filter(function (d) { return A.holder(d) === x.t && !d.ret && !d.void; }), lead = AU.byTime(c.v.lots.filter(function (y) { return y.by === x.t; }));
+          return '<section' + (x.t === c.me ? ' class="me"' : '') + '><h3' + h.tm(x.t) + '>' + h.badge(x.t) + ' ' + (x.t === c.me ? 'You' : esc(x.name)) + '</h3><p class="small"><b class="num' + (x.money < 0 ? ' bad' : '') + '">' + fm(x.money) + '</b> <span class="muted">' + Math.max(0, x.spotsLeft) + ' open</span></p>' +
+            won.map(function (d) { return '<p class="amy-w"><b>' + nm(d.pid) + '</b><span class="small num">' + fm(d.pay) + ' · ' + h.years(d.term) + '</span></p>'; }).join('') + lead.map(function (y) { return '<p class="amy-w up"><b>' + nm(y.pid) + '</b><span class="small num">' + fm(y.bid) + ' · leads</span></p>'; }).join('') + '</section>';
+        }).join(''));
+      };
+    },
+    // who can still put players up
+    m: function (box) {
+      return function (c) {
+        var v = c.v, set = v.settings, why = c.me ? h.cantNom(c.S, c.me, c.now) : '', T = v.teams.slice(), turns = set.nomMode === 'turns', free = set.nomMode !== 'tokens' && !turns;
+        if (!turns && !free) T.sort(function (a, b) { return (v.tok[b.t] || 0) - (v.tok[a.t] || 0) || (a.name < b.name ? -1 : 1); }); else if (turns && v.order) T = v.order.map(function (t) { return h.T(t); }).filter(Boolean);
+        h.paint(box, (c.me && v.status === 'live' ? '<p>' + (why ? '<span class="small muted">' + esc(why) + '.</span>' : '<button type="button" class="btn primary sm" data-show="nominate">Put a player up</button>') + '</p>' : '') + (free ? '<p class="small muted">Every team can put players up at any time.</p>' : '<ul class="amy-l">' + T.map(function (x) {
+          var n = v.tok[x.t] || 0, on = turns && v.turn && v.order[v.turn.i] === x.t; return '<li' + (x.t === c.me ? ' class="me"' : '') + '><span class="amy-n"' + h.tm(x.t) + '>' + h.badge(x.t) + ' ' + (x.t === c.me ? '<b>You</b>' : esc(x.name)) + '</span>' + (turns ? on ? '<b class="good">on the clock</b>' : '' : x.spotsLeft < 1 ? '<span class="small faint">roster full</span>' : '<b class="num' + (n ? '' : ' faint') + '">' + n + '</b>') + '</li>';
+        }).join('') + '</ul>'));
+      };
+    },
+    // the time ahead: who closes when
+    r: function (box, l) {
+      return function (c) {
+        var v = c.v, L = AU.byTime(v.lots); if (!L.length) { h.paint(box, NOBODY(c)); return; } if (v.paused) { h.paint(box, '<p class="small muted">Paused: no clock runs, so there are no times yet.</p>'); return; }
+        var slow = v.settings.openSecs >= 6 * 3600, H = [], G = {}, key = function (x) { if (!slow) { var m = Math.max(0, Math.floor((x.ends - c.now) / 6e4)); return m < 1 ? 'Within a minute' : m < 5 ? 'Within 5 minutes' : m < 60 ? 'Within the hour' : 'Later'; } var d = new Date(x.ends); d.setMinutes(0, 0, 0); return h.when(d.getTime()); };
+        L.forEach(function (x) { var k = key(x); if (!G[k]) { G[k] = []; H.push(k); } G[k].push(x); });
+        h.paint(box, '<div class="' + (l.s ? 'amy-day' : '') + '">' + H.map(function (k) { return '<section><h3>' + esc(k) + ' <span class="faint">' + G[k].length + '</span></h3><ul class="amy-l">' + G[k].map(function (x) { return line(c, x); }).join('') + '</ul></section>'; }).join('') + '</div>');
+      };
+    },
+    // what the bids won and led cost, season by season, and the cap room that leaves
+    s: function (box) {
+      return function (c) {
+        var S = c.S, me = c.me; if (!me) { h.paint(box, '<p class="small muted">Sign in as your team to see your contracts.</p>'); return; }
+        var D = c.v.done.filter(function (d) { return A.holder(d) === me && !d.ret && !d.void; }).map(function (d) { return { p: d.pid, a: d.pay, n: d.term, w: 1 }; }).concat(AU.byTime(c.v.lots.filter(function (l) { return l.by === me; })).map(function (l) { return { p: l.pid, a: A.payFor(S, me, l.pid, l.bid), n: A.term(S, l.bid) }; }));
+        var T = D.reduce(function (n, d) { return Math.max(n, d.n); }, 2), K = []; for (var k = 0; k < T; k++) K.push(k);
+        var cap = A.capsOn(S) ? K.map(function (k) { return k ? A.seasonRoom(S, me, k) : h.T(me).money; }) : null, cell = function (x, cls) { return '<td class="num' + (cls || '') + '">' + x + '</td>'; };
+        h.paint(box, (D.length ? '' : '<p class="small muted">No player won, and none led on.</p>') + '<table class="amy-y"><thead><tr><th scope="col">Player</th>' + K.map(function (k) { return '<th scope="col" class="num">' + esc(A.season(S, k).slice(2)) + '</th>'; }).join('') + '</tr></thead><tbody>' + D.map(function (d) { return '<tr' + (d.w ? '' : ' class="up"') + '><th scope="row">' + nm(d.p) + (d.w ? '' : ' <span class="small muted">leading</span>') + '</th>' + K.map(function (k) { return cell(k < d.n ? fm(d.a) : ''); }).join('') + '</tr>'; }).join('') +
+          (D.length ? '<tr class="sum"><th scope="row">Together</th>' + K.map(function (k) { return cell(fm(D.reduce(function (a, d) { return a + (k < d.n ? d.a : 0); }, 0))); }).join('') + '</tr>' : '') + (cap ? '<tr class="sum"><th scope="row">Cap room left</th>' + cap.map(function (x) { return cell(x == null ? '–' : fm(x), x < 0 ? ' bad' : ''); }).join('') + '</tr>' : '') + '</tbody></table>');
+      };
+    },
+    // how far along it is; for the commissioner the buttons too
+    t: function (box) {
+      box.innerHTML = '<div class="amy-t"></div><div class="amy-cm"></div>'; if (AU.isCm()) h.adminEvents(box);
+      return function (c) {
+        var v = c.v, D = v.done.filter(function (d) { return !d.ret && !d.void; }), open = v.teams.reduce(function (a, x) { return a + Math.max(0, x.spotsLeft); }, 0);
+        h.paint(box.firstChild, '<div class="amy-nums">' + [[D.length, 'sold'], [v.lots.length, 'up now'], [open, 'open spots']].map(function (x) { return '<span><b class="num">' + x[0] + '</b><small>' + x[1] + '</small></span>'; }).join('') + '</div>');
+        h.paint(box.lastChild, AU.isCm() ? h.controlsHtml() + (D.length ? '<p class="small"><a href="#/auction-results">Enter the sales on Fantrax</a></p>' : '') : D.length ? '<h3>Sold last</h3><ul class="amy-l">' + D.slice(-12).reverse().map(function (d) { return '<li><span class="amy-n"><b>' + nm(d.pid) + '</b> <span class="small muted">' + esc(d.by === c.me ? 'you' : h.tname(d.by)) + '</span></span><b class="num">' + fm(d.bid) + '</b></li>'; }).join('') + '</ul>' : '');
+      };
+    },
+    x: function (box, l) { box.innerHTML = '<p class="amy-x">' + esc(l.t || 'Your own idea') + '</p>'; return function () {}; }
+  };
+  // my money as large numbers (the one line is the room's own strip)
+  function nums(box) { return function (c) { var x = c.me && h.T(c.me); h.paint(box, !x ? '<p class="small muted">Sign in as your team to see your money.</p>' : '<div class="amy-nums">' + [[fm(x.money), A.capsOn(c.S) && x.cap ? 'cap space' : 'left'], [Math.max(0, x.spotsLeft), 'open spots'], [x.spotsLeft < 1 ? '–' : fm(Math.max(0, x.maxNow)), 'most on one player'], [c.v.lots.filter(function (l) { return l.by === c.me; }).length, 'you lead'], [c.v.lots.filter(function (l) { return AU.lotOut(c, l); }).length, 'outbid']].map(function (y) { return '<span><b class="num">' + y[0] + '</b><small>' + y[1] + '</small></span>'; }).join('') + '</div>'); }; }
+  function has(p) { return P.leaves(tree).some(function (l) { return l.p === p; }); }
+
+  // ------------------------------------------------------------------ the layout itself
+  DP.myRoom = {
+    make: function (body, put, x) {
+      AU = DP.AU; A = window.DPA; h = AU.h; fm = A.fmtM; el = body; dr = null; was = {}; css();
+      var q = x.q || {}, own = q.layout === 'mine' && q.l ? { l: q.l, n: q.n } : x.desk.mine || {}; tree = P.read(own.l, R.PIECES, String(own.n || '').split('~'));
+      if (tree) P.leaves(tree).forEach(function (l) { if (l.p === '_') tree = P.take(tree, l.i); });   // (an empty place is a place to build on, not a hole in the room)
+      if (!tree) { tree = P.read('R316k062C308f066a0w626R250p050q022C256h044g0', R.PIECES); if (own.l) U.toast('That layout can\'t be read: this is the one to start from', 4000); }
+      body.innerHTML = '<div class="amy">' + (has('e') ? '' : '<div class="amy-top" id="aur-bar"></div>') + '<div class="amy-bd"></div></div>';
+      var bd = U.qs('.amy-bd', body), top = U.qs('.amy-top', body), El = {}; if (top) put('notes', top); body.firstChild.classList.toggle('amy-nostrip', has('f') || !has('e'));
+      P.leaves(tree).forEach(function (l) {
+        var K = R.PIECES[l.p], s = document.createElement('section'), name = l.t || K.name, bare = K.bare; s.className = 'amy-i amy-' + l.p + (l.s ? ' amy-s' + l.s : '') + (bare ? ' bare' : ''); s.dataset.p = l.p; s.setAttribute('aria-label', name);
+        s.innerHTML = (bare ? '' : '<h2 class="amy-h">' + esc(name) + '</h2>') + '<div class="adr-p' + (OLD[l.p] ? ' adr-p-' + OLD[l.p] : '') + '"></div>'; bd.appendChild(s); El[l.i] = s; var b = s.lastChild;
+        if (l.p === 'a') { b.className = 'adr-m-lots'; if (l.c) s.style.setProperty('--n', l.c); s.classList.toggle('across', !!l.c); }
+        if (l.p === 'k') b.id = 'aur-nom'; if (l.p === 'q') b.id = 'aur-feed';
+        if (l.p === 'f' && l.s) x.each(nums(b)); else if (OLD[l.p]) { if (l.p === 'f') b.className = 'adr-strip'; put(OLD[l.p], b); } else x.each(NEW[l.p](b, l));
+      });
+      // (nobody else notices a price that changed when the players' cards aren't there)
+      if (!has('a')) x.each(function (c) { h.guard(c.S, c.v.lots.map(function (l) { return [l, 0]; })); });
+      function lay() { var w = bd.clientWidth, hh = bd.clientHeight, O = P.place(tree, w, hh, 8, function (l) { var m = R.PIECES[l.p].min; return typeof m === 'function' ? m(l) : m; }); Object.keys(El).forEach(function (i) { var r = O.L[i]; El[i].style.cssText = (El[i].style.getPropertyValue('--n') ? '--n:' + El[i].style.getPropertyValue('--n') + ';' : '') + 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; }); }
+      lay(); if (window.ResizeObserver) new ResizeObserver(function () { if (bd.isConnected) lay(); }).observe(bd); else window.addEventListener('resize', function f() { if (!bd.isConnected) window.removeEventListener('resize', f); else lay(); });
+      // a click on a player is about him in the big card, the bid box and "Bids on him"; without them it opens his window, as in the draft room
+      body.addEventListener('click', function (e) {
+        if (e.target.closest('[data-next]')) { pick = ''; at.gone = 0; at.mine = (AU.byTime(AU.v.lots)[0] || {}).id; AU.redraw(); return; }
+        var b = e.target.closest('[data-bidm]'), k = e.target.closest('[data-l]'), id = b ? b.dataset.bidm : k && !e.target.closest('button, a, input, select, form, [data-tm]') ? k.dataset.l : ''; if (!id) return;
+        if (b ? !has('c') : !(has('b') || has('c') || has('d'))) { if (!b && !k.classList.contains('adr-lot')) h.bidModal(id); return; }
+        e.stopPropagation(); choose(id); if (has('c')) { var i = U.qs('.amy-c #aur-bma', body); if (i && i.offsetParent) i.focus({ preventScroll: true }); }
+      }, true);
+      // what the rest of the room asks for by name: the piece if it's here, a drawer with it if not
+      x.areas.push({ names: ['chat'], on: function () { return has('p') || !!dr && dr.k === 'chat'; }, show: show });
+      x.each(function (c) { if (dr) dr.d(c); });
+    },
+    // in the top bar: what this layout leaves out
+    top: function (c) {
+      if (!tree) return ''; return ASK.map(function (a) { if (has(a[1]) || (!c.me && a[0] === 'nominate')) return ''; var n = a[0] === 'chat' && !(dr && dr.k === 'chat') ? h.chatNew(c.v, '') : ''; return '<button type="button" class="btn sm" data-show="' + a[0] + '" aria-expanded="' + !!(dr && dr.k === a[0]) + '">' + a[2] + (n ? ' <b class="adr-n">' + n + '<span class="sr-only"> new</span></b>' : '') + '</button>'; }).join('');
+    }
+  };
+  function show(k) {
+    var a = ASK.filter(function (y) { return y[0] === k; })[0], s = a && U.qs('.amy-i[data-p="' + a[1] + '"]', el); if (!a) return false;
+    if (s) { s.classList.remove('amy-fl'); void s.offsetWidth; s.classList.add('amy-fl'); AU.redraw(); return true; }
+    if (dr) { var same = dr.k === k; shut(k !== 'roster' && same); if (same && k !== 'roster') return true; }
+    var root = el.closest('.adr'), b = document.createElement('aside'), by = document.activeElement; b.className = 'adr-cm amy-dr'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', a[2]);
+    b.innerHTML = '<div class="adr-ch"><h2 tabindex="-1">' + a[2] + '</h2><button type="button" class="btn sm" data-drx="1" aria-label="Close">✕</button></div><div class="adr-p adr-p-' + k + '"' + (k === 'nominate' ? ' id="aur-nom"' : '') + '></div>'; root.appendChild(b);
+    dr = { k: k, el: b, by: by, d: AU.BLOCKS[k](b.lastChild) };
+    b.addEventListener('click', function (e) { if (e.target.closest('[data-drx]')) shut(true); }); b.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } });
+    AU.redraw(); var f = U.qs(k === 'chat' ? '.aur-chat input' : k === 'nominate' ? '#aur-q' : 'select', b) || U.qs('h2', b); f.focus(); return true;
+  }
+  function shut(back) { if (!dr) return; var o = dr; dr = null; o.el.remove(); AU.redraw(); if (back) { var b = U.qs('.adr-top [data-show="' + o.k + '"]') || o.by; if (b && b.isConnected) b.focus(); } }
+
+  function css() {
+    if (document.getElementById('amy-css')) return; var s = document.createElement('style'); s.id = 'amy-css'; s.textContent =
+      '.amy{height:100%;display:flex;flex-direction:column;gap:6px;padding:8px 10px}.amy-top{flex:none}.amy-top:not(:has(.adr-nl:not([hidden]),.adr-notes:not([hidden]),#aur-turn>*)){display:none}.amy-nostrip #aur-bar .adr-strip{display:none}.amy-bd{position:relative;flex:1;min-height:0}' +
+      '.amy-i{position:absolute;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-radius:var(--r-lg);overflow:hidden;box-sizing:border-box}.amy-h{flex:none;margin:0;padding:5px 10px 4px;font-size:var(--fs-sm);font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line2)}.amy-i>.adr-p{flex:1;min-height:0;height:auto}.amy-i>.adr-p>h2{display:none}.amy-i>.adr-p>.amy-h2{display:block}' +
+      '.amy-i.amy-a{background:none;border:0;overflow:visible}.amy-a .amy-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}.amy-i.amy-f{justify-content:center}.amy-i.amy-f:not(.amy-s1){background:none;border:0}.amy-f .adr-strip .aur-me{min-height:44px}.amy-fl{animation:amy-fl 1.2s}@keyframes amy-fl{0%,60%{box-shadow:0 0 0 3px var(--accent)}}' +
+      '.amy-a .adr-grid{grid-template-columns:repeat(auto-fill,minmax(7.7rem,1fr))}.amy-a.across .adr-grid{grid-template-columns:repeat(auto-fill,minmax(max(6.7rem,calc((100% - 6px * (var(--n) - 1)) / var(--n))),1fr))}' +
+      // (narrow places: smaller letters on the cards, the roster's numbers and the money table)
+      '.amy-a:not(.amy-s1,.amy-s2) .adr-lot{container-type:inline-size}@container (max-width:118px){.adr-l1{gap:2px;letter-spacing:-.02em}.adr-l1 .aur-clk{font-size:var(--fs-xs)}.adr-nm{font-size:13px}.adr-pr .aur-bid{font-size:var(--fs-lg)}}@container (max-width:95px){.adr-l1{flex-wrap:wrap}.adr-pr span{display:none}}' +
+      '.amy :is(.adr-p-roster,.adr-p-money){container-type:inline-size}@container (max-width:225px){.adr .adr-big p{padding:4px}.adr .adr-big b{font-size:12px;letter-spacing:-.03em}.adr-mt td,.adr-mt thead th{font-size:12px;letter-spacing:-.02em}.adr-mt tr>:nth-child(4):not([scope=rowgroup]){display:none}}' +
+      // the players as lines: a list, or the same without gaps
+      '.amy-a:is(.amy-s1,.amy-s2) .adr-grid{grid-template-columns:minmax(0,1fr);gap:4px}.amy-a:is(.amy-s1,.amy-s2) .adr-lot{display:grid;grid-template-columns:8.2em minmax(0,1.5fr) minmax(0,1fr) 7.4em 8em;align-items:center;gap:0 10px;padding:3px 8px}.amy-a:is(.amy-s1,.amy-s2) :is(.adr-l1,.adr-nm,.adr-who1,.adr-pr){grid-row:1;min-height:0;margin:0}.amy-a:is(.amy-s1,.amy-s2) .adr-l1{grid-column:1;flex-direction:row-reverse;justify-content:space-between}.amy-a:is(.amy-s1,.amy-s2) .adr-nm{grid-column:2}.amy-a:is(.amy-s1,.amy-s2) .adr-who1{grid-column:3}.amy-a:is(.amy-s1,.amy-s2) .adr-pr{grid-column:4}.amy-a:is(.amy-s1,.amy-s2) .adr-pr .aur-bid{font-size:var(--fs-md)}.amy-a:is(.amy-s1,.amy-s2) .adr-lot>:is(.btn,.adr-no){grid-column:5;grid-row:1;margin:0;min-height:28px;padding:2px 6px}.amy-s2 .adr-grid.aur-lots{gap:0}.amy-s2 .adr-lot{border-radius:0;border-width:0 0 1px 3px}' +
+      '.amy-a{container-type:inline-size}@container (max-width:600px){.amy-a:is(.amy-s1,.amy-s2) .adr-lot{grid-template-columns:7em minmax(0,1fr) auto 7.4em;gap:0 6px}.amy-a:is(.amy-s1,.amy-s2) .adr-nm{grid-column:2/4}.amy-a:is(.amy-s1,.amy-s2) .adr-l1{grid-row:1}.amy-a:is(.amy-s1,.amy-s2) .adr-who1{grid-row:2;grid-column:1/3}.amy-a:is(.amy-s1,.amy-s2) .adr-pr{grid-row:2;grid-column:3}.amy-a:is(.amy-s1,.amy-s2) .adr-lot>:is(.btn,.adr-no){grid-column:4;grid-row:1/3}}' +
+      // one line of cards, to the side
+      '.amy-s3.amy-a :is(.adr-f,.adr-more){display:none}.amy-s3.amy-a .adr-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(8.4rem,calc((100% - 30px) / 6))}.amy-s3.amy-a.across .adr-grid{grid-auto-columns:minmax(6.7rem,calc((100% - 6px * (var(--n) - 1)) / var(--n)))}.amy-s3.amy-a .adr-scroll{overflow:auto hidden}' +
+      '.amy .amy-l{list-style:none;margin:0;padding:0}.amy-l li{display:flex;align-items:center;gap:4px 8px;padding:3px 0 3px 7px;border-left:3px solid transparent;border-bottom:1px solid var(--line2);font-size:var(--fs-sm)}.amy-l li[data-l]{cursor:pointer}.amy-l .lead{border-left-color:var(--good)}.amy-l .out{border-left-color:var(--bad)}.amy-l .me{border-left-color:var(--accent)}.amy-n{flex:1;min-width:0;overflow-wrap:anywhere}.amy-c{flex:none}.amy-l .btn{flex:none;min-height:28px;padding:2px 8px;font-size:var(--fs-sm)}.amy-e .aur-note{position:static}.amy-need h3:first-child{margin-top:4px}' +
+      // the big card grows with its place
+      '.amy-b>.adr-p{container-type:size;display:grid;align-content:center;padding:6px 10px}.amy-one{text-align:center;font-size:clamp(12px,min(6.6cqh,5cqw),30px)}.amy .amy-one p{margin:0 0 .15em;line-height:1.2}.amy .amy-one .amy-s{font-size:max(12px,.8em)}.amy-one .amy-ck .aur-clk{font-size:2.1em;font-weight:700}.amy-one .amy-nm{font-size:1.6em;font-weight:700;line-height:1.05}.amy-one .amy-pr b{font-size:1.8em}.amy-one .amy-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:.3em}.amy-one .amy-b .btn{font-size:max(13px,.85em)}.amy-one.tv{font-size:clamp(12px,min(8.6cqh,6cqw),60px)}@container (min-aspect-ratio:5/2){.amy-one{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5em;align-items:center;font-size:clamp(12px,min(11cqh,3cqw),30px)}.amy-one.tv{font-size:clamp(12px,min(14cqh,3.6cqw),60px)}.amy-one>*{grid-column:1}.amy-one>.amy-ck{grid-column:2;grid-row:1/3}.amy-one>.amy-pr{grid-column:2;grid-row:3}.amy-one>.amy-pr+p{grid-column:2;grid-row:4}.amy-one>.amy-b{grid-column:1/-1}}' +
+      '.amy-c .aur-bidm h2{font-size:var(--fs-md);display:block;padding:0}.amy-c .aur-bidm .aur-bmp{font-size:var(--fs-xs);margin:0 0 2px}.amy-c .aur-bidm #aur-bmt p{margin:2px 0 6px}.amy-c .aur-bidm #aur-bma{min-height:36px;font-size:1.1rem;width:100%}.amy-c .aur-bmb .btn{min-height:36px;padding:3px 6px}.amy-c .aur-bidm .aur-hint{min-height:0;margin-top:5px}.amy-c .aur-bmw{margin:4px 0;font-size:var(--fs-xs)}.amy-d .aur-bmhl{max-height:none}.amy-d h3{display:none}' +
+      '.amy-j>.amy-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow:auto}.amy-j>.amy-cols[style]{grid-auto-columns:max(84px,calc((100% - 8px * (var(--n) - 1)) / var(--n)))}.amy-cols section{min-width:0;border:1px solid var(--line2);border-radius:var(--r-md);padding:5px 7px;align-self:start;overflow-wrap:anywhere}.amy-cols .me{border-color:var(--accent)}.amy .amy-cols h3{margin:0 0 2px;line-height:1.2}.amy .amy-w{margin:4px 0 0;padding:3px 6px;border-radius:var(--r-sm);background:var(--card2);line-height:1.2}.amy-w span{display:block;text-align:left}.amy .amy-w.up{background:none;outline:1px dashed var(--line)}' +
+      '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-y{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}.amy-y :is(th,td){padding:3px 6px;border-bottom:1px solid var(--line2);white-space:nowrap;text-align:right}.amy-y th:first-child{text-align:left;font-weight:500;white-space:normal}.amy-y thead th{color:var(--muted);font-size:var(--fs-xs)}.amy-y .up{color:var(--ink2)}.amy-y .sum :is(th,td){font-weight:700}' +
+      '.amy-nums{display:flex;flex-wrap:wrap;gap:4px 22px}.amy-nums b{display:block;font-size:var(--fs-xl);line-height:1.15;text-align:left}.amy-nums small{color:var(--muted);font-size:var(--fs-xs)}.amy .amy-x{display:grid;place-items:center;height:100%;margin:0;text-align:center;font-weight:700;color:var(--muted);overflow-wrap:anywhere}.amy .adr-p-money .adr-mt{max-width:520px}' +
+      '.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}';
+    document.head.appendChild(s);
+  }
+})();
