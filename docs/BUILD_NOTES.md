@@ -675,6 +675,7 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   their last day, from a job that can.
 - **The checks after the deploy** (`CHECKS` in nightly_health.py): the ones in `IN_SEASON` stop with the last regular week's lock. Tried on data moved
   to February, March, April and July (`tools/test/day_kit.js`), they failed or stopped: title odds, "worth more this season", the next lock.
+  `REPORTS` (check_facts.py) run after them, and what they find is a warning in the run, never an email.
 - **`actions/checkout` in the refresh takes `ref: main`**: a run that waited behind another one used to check out the commit it was queued with, build on
   the older data and then couldn't push. `tools/push_main.sh` rebases only when no file changed on both sides.
 - **GitHub's timer is three to seven hours late** in this repository. Nothing may count on the minute: the deadline's refresh waits inside its job, the
