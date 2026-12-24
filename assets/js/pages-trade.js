@@ -325,7 +325,7 @@
       });
       // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
       h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
-      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div><p class="small"><a href="#/history">What players have cost so far: past trades →</a></p></div>';
+      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div><p class="small"><a href="#/history">Every past trade at both prices →</a></p></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -554,13 +554,13 @@
     var f = DP.E.fitLeagueLens(), ds = ((DP.league && DP.league.trades) || []).map(function (t) { return t.date; }).sort();
     var mon = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
     var apart = function (err) { return Math.round(Math.sqrt(2 * err / Math.max(1, f.n)) * 100) + '%'; };   // err = the sum over deals of each side's squared distance from an even split; back to the gap between two sides
-    var h = '<p>Fitted to the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') by finding the valuation that makes those deals look most even using today\'s projections. It shows how this league has paid so far, not a rule:</p><ul>' +
-      '<li><b>Cap cost:</b> trades are best explained when cap hit counts <b>' + Math.round(f.lam * 100) + '%</b> (model default 50%). ' + (f.lam <= 0.25 ? 'The league mostly trades on talent and doesn\'t discount expensive players much.' : f.lam >= 0.75 ? 'GMs are very cap-conscious.' : '') + '</li>' +
-      '<li><b>Patience:</b> future seasons are discounted about <b>' + Math.round((1 - f.disc) * 100) + '% per year</b> (model 15%). ' + (f.disc >= 0.9 ? 'This is a patient, long-game league.' : '') + '</li>' +
-      '<li><b>Draft picks:</b> valued at about <b>×' + f.pick + '</b> the model\'s estimate. ' + (f.pick >= 3 ? 'Picks and prospects trade at a premium here, so selling picks is a good way to buy current production.' : '') + '</li>' +
-      '<li><b>This season:</b> weighted <b>×' + f.now + '</b> vs later seasons.</li></ul>' +
-      '<p class="small muted">How well it fits: by the model\'s values the two sides of these deals are typically ' + apart(f.base) + ' apart, by the league\'s ' + apart(f.err) + ' (100% = one side got everything). With only ' + f.n + ' trades, and players valued as of today instead of the day of the trade, take it as a hint. It gets better as the league logs more trades (re-export the Fantrax trade history on the <a href="#/data">Data page</a>).</p>' +
-      '<p><a href="#/history">See every past trade at both prices →</a></p>';
+    var pp = DP.pickPremium(), h = '<p>The prices that make the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') look most even, with today\'s projections. How this league has paid so far, not a rule:</p><ul>' +
+      // (the fitted weight itself is x4, but it weighs this season's production too: next to a player a pick costs the 2.2 times Trade Values and Draft Picks have)
+      (pp ? '<li><b>Draft picks:</b> about <b>' + U.fmt(pp.x, 1) + ' times</b> what the site\'s model says, next to a player. ' + (pp.x >= 1.5 ? 'Selling picks is a good way to buy players who help now.' : '') + '</li>' : '') +
+      '<li><b>Cap hit:</b> ' + (f.lam <= 0.25 ? 'hardly counts' : f.lam >= 0.75 ? 'counts nearly in full' : 'counts in part') + ' (<b>' + Math.round(f.lam * 100) + '%</b>; the model takes 50%). ' + (f.lam <= 0.25 ? 'Teams here trade for talent and take little off for an expensive deal.' : '') + '</li>' +
+      '<li><b>Later seasons:</b> each counts about <b>' + Math.round((1 - f.disc) * 100) + '% less</b> than the one before (model 15%).' + (f.disc >= 0.9 ? ' A patient league.' : '') + '</li>' +
+      '<li><b>This season:</b> weighted <b>×' + f.now + '</b> (model ×1).</li></ul>' +
+      '<p class="small muted">By the model\'s values the two sides of these deals are typically ' + apart(f.base) + ' apart, by these prices ' + apart(f.err) + ' (100% = one side got everything). With only ' + f.n + ' trades, and players valued as of today instead of the day of the trade, take it as a hint.</p>';
     box.innerHTML = h;
   }
 

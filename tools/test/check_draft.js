@@ -120,7 +120,7 @@ ok(top && top.r1 > 0.9, `the top of the board goes in round 1 almost always (${t
   });
   // the average place is the "~#9" of trades and My Page, and one pick left is "1 pick"
   DP.state = DP.state || { team: null }; const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), t0 = E.teams.find((t) => M.list(t).some((x) => x.lo !== undefined && x.lo !== x.hi));
-  if (t0) { const h = plain(M.html(t0)), x = M.list(t0).find((y) => y.lo !== undefined && y.lo !== y.hi); ok(h.includes(`on average ${DP.pickLabel(E.pickOverall(x.pk))}.`), `your picks, ${t0}: the average place trades show`); }
+  if (t0) { const h = plain(M.html(t0)), x = M.list(t0).find((y) => y.lo !== undefined && y.lo !== y.hi); ok(h.includes(`About ${DP.pickAt(x.pk)}`) && DP.pickLabel(E.pickOverall(x.pk)) === DP.pickAt(x.pk), `your picks, ${t0}: the average place, as on Draft Picks, the Dashboard and in trades`); }
   { const t = E.teams.find((u) => E.picksOf(u).some((k) => k.year > E.Y0 + 1)), P0 = DP.league.picks, one = E.picksOf(t).find((k) => k.year > E.Y0 + 1); DP.league.picks = P0.filter((k) => k.owner !== t || k.year === E.Y0 + 1 || k === one); const h = plain(M.html(t)); DP.league.picks = P0; ok(/Later years: 1 pick, worth [\d.]+ /.test(h), 'your picks: one pick left in the later years'); }
   ok(all.length === O.length && new Set(all.map((x) => x.i)).size === O.length, 'your picks: every pick of the draft belongs to one team');
   // still there at a pick = not taken before it, counted another way: every pick before it took exactly one of the pool
