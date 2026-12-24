@@ -68,6 +68,48 @@ page that was **joined** to another has to be fitted in by hand from before the 
 | Signing Sim | Offseason Planner, "Signing Sim", with the plans you had saved | `3794a41` |
 | Contracts & Cap, "Next summer" | Offseason Planner, "Decisions", "Auction plan" and "League" | `3794a41` |
 
+## Inside the pages (second round)
+
+Fifty pages was the first round. In the second one every page was measured on a phone and the longest ones read card by card: what do you decide with this, and
+is it on the page already? The 15 longest pages are **a third shorter on a phone** (32% on average). On a computer the pages look almost as before: "closed" below means
+closed on a phone until you tap it. Its line says what is inside or gives the answer, it stays open once you have opened it, and every old link still opens the card it names.
+
+| Page | What went, closed or got shorter | Where to find it now | Phone screens |
+|---|---|---|---|
+| Rules & Methods | Every rule but "A week" is closed, with the rule itself in its line | Tap the rule, or its button on top | 6.9 → 2.5 |
+| Start Here | Steps 2 to 7 are closed, with the pages they are about | Tap the step | 5.1 → 2.3 |
+| Team Hub | "Roster by slot" and "IR slots and the cap" are closed | Who to start and who can come off IR is on top, under "What needs me today" | 5.7 → 3.2 |
+| Market Movers | "Team value through the season" and "Everyone" are closed | Same page | 5.5 → 3.1 |
+| Breakout Watch | 15 and 10 players to start with (was 25); the formula is one line you can open | "Show more"; "How the signal adds up" | 4.4 → 2.6 |
+| Aging Curves | "Every category" and "Age drift" are closed; the method is one line you can open | Same page | 4.5 → 2.8 |
+| World Juniors | "Everyone young enough" is closed | Your own prospects are on top | 4.4 → 2.7 |
+| Hot & Cold | The blue box is one line; "Everyone" is closed | Same page | 5.0 → 3.1 |
+| Model Scorecard | "Calibration" is closed; every call starts with 7 rows | "Show more"; "How the calls are made and scored" | 4.1 → 2.6 |
+| Buy Low / Sell High | Three names in each list instead of five; the notes are one line you can open | "Show all"; "What gets a flag, and what the columns mean" | 4.5 → 3.1 |
+| Prospect Radar | The four counts on top are gone; "Hot hands" and "Latest headlines" are closed | Rostered and unowned: the first sentence. In the NHL now: Prospects & MNR. Moves and headlines: the lists themselves | 4.4 → 3.0 |
+| Draft Center | The four tiles are gone; the class starts with 15 names | Risers and Fallers right under it, the top scorer by sorting NHLe, headlines on the News wire | 5.1 → 3.8 |
+| Pickup Planner | The table starts with 12 free agents | "Show more" | 4.4 → 3.3 |
+| The Weekly | "Standings after the week" is closed, with the leader and your place | Same page | 4.3 → 3.3 |
+| Commissioner Checks | The six tiles are gone; notes nobody has to act on wait behind "Show all" | Each count is in the line of its own card | 4.1 → 3.5 |
+| Contracts & Cap | "Salary vs value" is closed | Same page | 3.6 → 3.1 |
+| Settings | "Take it with you" is closed | Same page | 5.0 → 4.4 |
+| Player page, a prospect | "Past prospects like him" is closed, with how many made it; the development table is one line you can open | Same page | 8.9 → 7.8 |
+| Player page, a skater | "Development curve" is closed once somebody isn't a prospect any more, with the verdict | Same page | 6.8 → 6.1 |
+| Trade Machine, with a deal | "Impact by team", "Multi-year cap impact", "Who wins when?" and "How this league values things" are closed | The answer is in "In short", on top | |
+| Dashboard | The power rank stood there twice | The tile under your team | 3.8 → 3.6 |
+| Every page | The foot is one line and two buttons (was a paragraph) | "methods" and "data" | |
+
+Looked at and left as they are: Weekly Matchup, Live, Playoff Picture, Trade Deadline, a goalie's page.
+
+**I'd drop these too, your call** (none of it is done):
+
+1. **Aging Curves** as a page of its own. The only part you act on is what age does to your own veterans next season; that could be a closed card on the Team Hub.
+2. **Model Scorecard** in the menu. It says how good our odds have been, which is worth a look twice a season; a card on Rules & Methods would do.
+3. **The second list on Breakout Watch** ("Ahead of the development curve"). The same verdict is on each player's page, and the young ones are on the Prospect Radar.
+4. **"Do streaks carry on?"** on Hot & Cold. The answer is one sentence that hardly changes from week to week, and that sentence is in its line already.
+5. **"Plays like"** on the player pages. "History: seasons like his" answers the better question: what happened next to players like that.
+6. **"If you knew the site before the new menu"** on Start Here, a month after the new site goes live.
+
 ## Only in season
 
 These leave the menu when there is nothing to do on them; their links keep working, and nobody has to switch anything.
