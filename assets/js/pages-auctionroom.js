@@ -2798,8 +2798,9 @@
       '<p><button class="btn primary" id="aur-capok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     U.qs('#aur-capf').addEventListener('submit', function (e) {
       e.preventDefault();
-      var rd = function (sel) { return U.qsa(sel).map(function (i) { var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); return neg ? -m : m; }); };
-      var adj = rd('[data-cadj]'), com = rd('[data-ccom]');
+      // a box nobody changed sends the team's amount of now: a trade entered on another device while this stood open was undone by Save
+      var now = (T(t) || {}).cap || x.cap, rd = function (sel, was) { return U.qsa(sel).map(function (i, k) { if (i.value === i.defaultValue) return was[k] || 0; var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); return neg ? -m : m; }); };
+      var adj = rd('[data-cadj]', now.adj), com = rd('[data-ccom]', now.com);
       if (adj.concat(com).some(function (m) { return isNaN(m); })) { U.toast('Type each amount in $M'); return; }
       if (com.some(function (m) { return m < 0; })) { U.toast('What a team has on the books can\'t be negative'); return; }
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
