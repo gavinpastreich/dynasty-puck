@@ -190,7 +190,7 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Auction rules | The first night | **Stays** | |
 | Board for a TV | One screen in one house | **Done**: out of the menu, a button under the players in the Room | |
 | Commissioner | The commissioner | **Done**: in the menu only for the commissioner | |
-| Sign in & setup | Once | **Done**: in the menu until you are signed in, then a link under My team in the Room | |
+| Sign in & setup | Once | **Done**: in the menu until you are signed in, then your team's name in the bar and My team in the Room lead there | |
 
 **Too little.** Four things our year needs that are missing or thin. All of them use numbers the site already has. (A fifth, a manager's new team on one page, is being built already.)
 

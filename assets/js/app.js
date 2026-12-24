@@ -154,7 +154,7 @@
   // DP.MENU_WHEN: the same for a page that comes and goes for another reason (route -> function); DP.menuDraw() when it changed
   DP.MENU_WHEN = {};
   // The auction room: the TV board opens from its button in the room. Contract calls: until they are closed. The commissioner's page:
-  // only for the commissioner. Sign in & setup: until this device is signed in (then My team in the room leads there). The room keeps
+  // only for the commissioner. Sign in & setup: until this device is signed in (then your team's name in the bar and My team in the room lead there). The room keeps
   // what it knows on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
   (function (W) {
     var a = function () { return U.store.get('aur_menu', null) || {}; };   // { on: signed in, cm: as the commissioner, calls: 0 once closed }
