@@ -642,6 +642,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 22:50** (4:50 PM Central) *Ready for the owner to work with:* "Build your room" (`#/try-rooms`: 18 pieces, five formats, four starts, a sample auction to try, a code for the screenshot; it works on a phone), and the page with all player cards side
+  by side and one's own out of 25 pieces (`#/try-cards`), with pictures and a line for notes on GitHub (`docs/2026-12-24-player-cards`). *Found by the full round and fixed before anybody saw it:* the auction room's "turn" buttons set off the player card's flip (two
+  parts used one name for a tap; `check_names.js` looks for that now, and for style names used twice); "Why a value moved" told veterans that better prospect numbers moved them; two texts cut off where a device has a wider font; Team colors without the heading its
+  neighbors have, and on the list of moved pages though the old site never had it. *Next:* this version on staging, the folders on `main`, the builder's link to the owner; on December 25 Latvia's roster and the nightly.
 - **Dec 24, 21:35** (3:35 PM Central) *The owner answered 13 to 15; 12 stays open until they have tested staging, so nothing goes live without that yes.* Done since: trade ideas that say why and what stands in the way, with every team that could want a
   player, and players who are "probably not a thing" last instead of first (32.21); the hockey card cleaned up and the first one everybody sees, five more looks and a card in pieces (32.22); the first version of "Build your room" (32.23); a page to pick team
   colors (32.24); a, b and e of number 14 (32.25); what a first-time visitor on a phone stumbled over (players who are out counted as playing, a chance to graduate at more games than were left, short category names, a small amount of dead cap missing from its
