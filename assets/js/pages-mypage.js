@@ -157,7 +157,7 @@
   reg('hot', { name: 'Hot & cold on my roster', ic: '🔥', cat: 'players', team: 1, ns: [3, 5, 8], n: 4, desc: 'Your players running furthest above and below their projection over the last 14 days.', link: function () { return '#/form'; },
     render: function (box, o, t) {
       var R = roster(t).map(function (p) { return { p: p, f: DP.formOf ? DP.formOf(p) : null }; }).filter(function (x) { return x.f && x.f.pct !== null && x.f.pct !== undefined; }).sort(function (a, b) { return b.f.pct - a.f.pct; }), n = o.n || 4;
-      var row = function (x) { return li(ui.plink(x.p) + ' ' + (DP.formBadge ? DP.formBadge(x.p) : ''), (x.f.pct >= 0 ? '+' : '') + Math.round(x.f.pct * 100) + '% vs proj · ' + x.f.gp + ' GP'); };
+      var row = function (x) { return li(ui.plink(x.p) + ' ' + (DP.formBadge ? DP.formBadge(x.p) : ''), (x.f.pct >= 0 ? '+' : '') + Math.round(x.f.pct * 100) + '% vs proj · ' + x.f.gp + '\u00a0GP'); };
       box.innerHTML = '<h3 class="mw-h">Hot</h3>' + list(R.slice(0, n).filter(function (x) { return x.f.pct > 0; }).map(row), 'No one running hot.') + '<h3 class="mw-h">Cold</h3>' + list(R.slice(-n).reverse().filter(function (x) { return x.f.pct < 0; }).map(row), 'No one running cold.');
     } });
   reg('hotfa', { name: 'Hot free agents', ic: '🛒', cat: 'players', ns: [5, 8, 12], n: 6, desc: 'Unowned players producing the most above their projection in the last 14 days.', link: function () { return '#/form'; },
