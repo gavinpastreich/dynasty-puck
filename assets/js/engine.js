@@ -3292,7 +3292,15 @@
     // teams with exactly the same strength share a rank (four teams with no shutouts all rank 11th, not 11th-14th in
     // config order: seventh data audit)
     for (var c = 0; c < E.NC; c++) E.teams.forEach(function (t) { rank[t][c] = 1 + E.teams.filter(function (u) { return z[u][c] > z[t][c]; }).length; });
-    return (E._cs[key] = { mode: mode || 'blend', wA: wA, z: z, rank: rank, proj: P, hist: H });
+    // the same strength in the category's own numbers: what a page shows next to these ranks, so that its order can be read from it (what
+    // happened and what is projected, weighed as above, each by its distance from the league's average)
+    var avg = {}, of = function (X, c) { var v = E.teams.map(function (t) { return X.avg[t][c]; }), m = sum(v) / v.length; return [m, Math.sqrt(sum(v.map(function (x) { return (x - m) * (x - m); })) / v.length)]; };
+    E.teams.forEach(function (t) { avg[t] = (wA === 1 ? H : P).avg[t].slice(); });
+    if (wA > 0 && wA < 1) for (c = 0; c < E.NC; c++) {
+      var h = of(H, c), p = of(P, c), sd = wA * h[1] + (1 - wA) * p[1];
+      E.teams.forEach(function (t) { avg[t][c] = wA * h[0] + (1 - wA) * p[0] + (E.CATS[c].low ? -1 : 1) * z[t][c] * sd; });
+    }
+    return (E._cs[key] = { mode: mode || 'blend', wA: wA, z: z, avg: avg, rank: rank, proj: P, hist: H });
   };
   // how well two teams' category strengths complement each other, and what each side has that the other needs.
   // Rank-based, so it stays informative early in the season: a category counts when one side is in the top half and

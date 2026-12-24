@@ -2342,6 +2342,9 @@ E.openFrom()) (rest of season) or a blend (actual weight n/(n+6) weeks). E.partn
 10 x sqrt(get x give), get = sum need(myRank) x spare(theirRank) (until 2026-12-23: min + a quarter of the total,
 which put teams with nothing to give first). Player suggestions leave out
 the league's 40 most valuable players.
+`avg` is the strength in the category's own numbers (the league's average plus z times the blended spread), so its order is
+always that of the ranks: One category shows it as "Both" and the league table as the per-week number. It can sit a tenth
+outside the two numbers it is made of.
 
 ## Quality-of-life pass (2026-11-13)
 
