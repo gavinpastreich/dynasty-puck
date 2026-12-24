@@ -158,7 +158,7 @@
       // drawn again in place: what was on the screen stays until the new odds are worked out (the table was
       // empty for a moment with each new score)
       var was = ui._again && !ui.restore && LAST && LAST.me === me && LAST.wk === wk ? LAST.el : null; LAST = { el: el, me: me, wk: wk };
-      if (was) ['rc-cheer', 'rc-set', 'rc-line', 'rc-why', 'po-stakes'].forEach(function (id) { var a = U.qs('#' + id, was), b = U.qs('#' + id, el); if (a && b && a.innerHTML) { b.innerHTML = a.innerHTML; b.hidden = a.hidden; } });
+      if (was) ['rc-cheer', 'rc-set', 'rc-line', 'rc-why', 'po-stakes'].forEach(function (id) { var a = U.qs('#' + id, was), b = U.qs('#' + id, el); if (a && b && a._table) ui.tableStay(a, b); else if (a && b && a.innerHTML) { b.innerHTML = a.innerHTML; b.hidden = a.hidden; } });
       setTimeout(whatIf, 60);   // the last card, with every matchup's odds to work out: after the page's first draw
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });

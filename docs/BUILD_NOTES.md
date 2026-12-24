@@ -3414,6 +3414,13 @@ GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a da
   code that came late). Use it instead of `DP.render()` for anything the reader didn't do. A page left before that isn't kept for Back.
 - **`U.store.get(name, [])` and `(name, {})`** give the default when something of another kind is kept under the name. One wrong value under
   "recently opened" stopped the whole published site, since the app is one file.
+- **A table whose last column comes late** ("The line" on This week's race is drawn without "Odds, 7 days", then again when `data/values.js` is there;
+  Buy Low, Sell High the same with MoneyPuck's columns) keeps what somebody did to it in between: `ui.table` takes the order, search and filters over
+  when the table opens the same way and one drawing's columns are the other's plus a few. Sorted by the column that isn't there yet, the order waits
+  for it, also through a reload. Somebody typing in its search box stays there. Until December 24 the second drawing started from the page's own order
+  (GitHub's Firefox met it, the other browsers were too quick).
+- **`ui.tableStay(old, box)`** puts the old table itself into the page drawn again until its new numbers are worked out. A copy of its HTML
+  looked the same, but its headings did nothing.
 - **"Copy link" on a table** writes your own team by name (the Team Hub's address, a filter that lists the teams). Where a filter only has "My team",
   the message says that it means the team of whoever opens the link. A view that asks for a filter or a column the table doesn't have says so.
 - Test: `tools/test/shell_check.js`.

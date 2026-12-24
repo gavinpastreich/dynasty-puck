@@ -384,9 +384,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
   { // a new live score draws the page again: what was there stays until the new odds are ready, then the table is a live one again
-    const r = await page.evaluate(() => { const n = () => ['#rc-line', '#po-stakes', '#rc-cheer', '#rc-set'].map((s) => { const e = document.querySelector(s); return !e ? 'gone' : /Simulating the season|Re-deciding this week|Working through/.test(e.innerText) ? 'waiting' : e.innerHTML ? 'filled' : 'empty'; }).join(); const was = document.querySelector('#rc-line'), a = n(); DP.liveOddsCache = {}; DP.render(); return { a, b: n(), other: document.querySelector('#rc-line') !== was || !was }; });
+    const r = await page.evaluate(() => { const n = () => ['#rc-line', '#po-stakes', '#rc-cheer', '#rc-set'].map((s) => { const e = document.querySelector(s); return !e ? 'gone' : /Simulating the season|Re-deciding this week|Working through/.test(e.innerText) ? 'waiting' : e.innerHTML ? 'filled' : 'empty'; }).join(); const was = document.querySelector('#main'), a = n(); window.__line = document.querySelector('#rc-line'); DP.liveOddsCache = {}; DP.render(); return { a, b: n(), other: document.querySelector('#main') !== was }; });
     ok(r.a === r.b && r.other, `playoff race: a redraw doesn't empty the tables (${r.a} -> ${r.b})`);
-    await page.waitForTimeout(3000); const th = await page.evaluate(() => { const t = [...document.querySelectorAll('#rc-line th.sortable')][1]; if (!t) return null; t.click(); return [...document.querySelectorAll('#rc-line th.sorted')].map((x) => x.textContent.trim()).join(); });
+    await page.waitForTimeout(3000); const th = await page.evaluate(() => { const t = [...document.querySelectorAll('#rc-line th.sortable')][1]; if (!t) return null; t.click(); return (document.querySelector('#rc-line') === window.__line ? 'still the old one: ' : '') + [...document.querySelectorAll('#rc-line th.sorted')].map((x) => x.textContent.trim()).join(); });
     ok(th === null || /^Team/.test(th), `playoff race: and the new table sorts (${th})`);
   }
   await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
@@ -528,17 +528,39 @@ if (PART) (async () => {
   await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
-    const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = async (k) => { const h = await page.waitForFunction((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)), k, { timeout: 15000 }); await h.evaluate((t) => t.click()); };   // (the table is drawn again when the season has been played: with a busy machine that can be right now)
+    const head = (p = page) => p.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = async (k, p = page) => { const h = await p.waitForFunction((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)), k, { timeout: 15000 }); await h.evaluate((t) => t.click()); };   // (the table is drawn again when the season has been played: with a busy machine that can be right now)
     await tap('Points'); await page.click('.scn-b[data-v="-1"]'); await page.waitForTimeout(300); const a = await head();
     await page.reload();
     // (the page draws it once without the column that needs the value history: the sort comes with the second drawing)
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const b = await head();
     ok(/^Points/.test(a) && a === b, `playoff race: the table stays sorted through a pick and a reload (${a} -> ${b})`);
-    // ... and sorted again after the pick
-    await page.waitForSelector('.scn-b[data-v="1"]');   // (the what-if card comes after the page's first draw, by now often later than the table)
-    await page.evaluate(() => { const x = document.querySelector('.scn-b.on[data-v="1"], .scn-b[data-v="1"]'); x.click(); }); await page.waitForTimeout(300); await tap('Team'); const c = await head(); await page.reload();
-    await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Team/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const d = await head();
-    ok(/^Team/.test(c) && c === d, `playoff race: sorted after the pick, the same (${c} -> ${d})`);
+    // ... and sorted again after the pick, before the value history is there: its column (Odds, 7 days) comes with a second drawing,
+    // which threw the order away, now or after a reload. A slow browser met that by luck: in this tab the file waits for __go()
+    const late = await ctx.newPage(); late.on('pageerror', (e) => errs.push(e.message));
+    await late.addInitScript(() => {
+      let W = []; const put = Node.prototype.appendChild;
+      Node.prototype.appendChild = function (n) { if (W && /data\/(values|mp)\.js/.test(n.src || '')) { W.push(() => put.call(this, n)); return n; } return put.call(this, n); };
+      window.__go = () => { const w = W; W = null; w.forEach((f) => f()); };
+    });
+    const cols = (more) => late.waitForFunction((x) => { const T = [...document.querySelectorAll('#rc-line th')].map((t) => t.textContent); return T.length && T.some((t) => /^(Odds,|Trend)/.test(t)) === x; }, more, { timeout: 20000 }).then(() => 1, () => 0);
+    const come = async () => { await late.evaluate(() => window.__go()); return await cols(true) ? head(late) : 'its last column never came'; }, again = async () => { await late.reload(); return await cols(false) ? head(late) : 'its last column was there at once'; };
+    const pick = async (v) => { await late.waitForFunction((x) => { const b = document.querySelector(`.scn-b.on[data-v="${x}"]`) || document.querySelector(`.scn-b[data-v="${x}"]`); if (b) b.click(); return !!b; }, v); await late.waitForTimeout(300); };   // (the what-if card comes after the page's first draw, by now often later than the table)
+    await late.goto(URL + 'race?at=rc-whatif'); await cols(false); await pick(1); await tap('Team', late); const c = await head(late), c2 = await come();
+    ok(/^Team/.test(c) && c === c2, `playoff race: sorted after the pick, still so when the last column comes (${c} -> ${c2})`);
+    await again(); await tap('Points', late); const d = await head(late), d2 = await again(), d3 = await come();
+    ok(/^Points/.test(d) && d === d2 && d === d3, `playoff race: sorted before the last column was there, the same after a reload, without it and with it (${d} -> ${d2} -> ${d3})`);
+    await tap('Odds', late); const o1 = await head(late); await again(); await pick(-1); await again(); const o2 = await come();
+    ok(/^Odds/.test(o1) && o1 === o2, `playoff race: sorted by the last column, the order waits for it through a pick and two reloads (${o1} -> ${o2})`);
+    // ... and while the odds are worked out again (a new score): the table that stays on the screen meanwhile can be sorted, and the new one follows
+    await late.evaluate(() => { const g = DP.getSim, W = []; DP.getSim = function (...a) { W.push(() => g.apply(DP, a)); }; window.__sim = () => { DP.getSim = g; W.forEach((f) => f()); }; DP.render(); document.querySelector('#rc-line').dataset.old = '1'; });
+    await tap('Team', late); const r1 = await head(late); await late.evaluate(() => window.__sim()); await late.waitForSelector('#rc-line:not([data-old]) tbody tr', { timeout: 15000 }).catch(() => 0); const r2 = await head(late), gone = await late.evaluate(() => DP.ui._tk.filter((x) => !x.el.isConnected).length);
+    ok(/^Team/.test(r1) && r1 === r2 && !gone, `playoff race: sorted while the odds are worked out again, the same after (${r1} -> ${r2}, ${gone} tables gone and still followed)`);
+    // ... and Buy Low, Sell High, which is drawn again with MoneyPuck's columns: also the search, and the place in the box
+    await late.goto('about:blank'); await late.goto(URL + 'luck'); await late.waitForSelector('#lk-t tbody tr'); await late.evaluate(() => [...document.querySelectorAll('#lk-t th.sortable')].find((t) => /^SOG/.test(t.textContent)).click());
+    await late.focus('#lk-t [data-r=q]'); await late.keyboard.type('an'); const n1 = await late.evaluate(() => document.querySelectorAll('#lk-t th').length); await late.evaluate(() => window.__go()); await late.waitForFunction((x) => document.querySelectorAll('#lk-t th').length > x, n1, { timeout: 15000 }).catch(() => 0);
+    await late.keyboard.type('d'); const lk = await late.evaluate((x) => [document.querySelectorAll('#lk-t th').length > x, document.querySelector('#lk-t th.sorted').textContent.trim(), document.querySelector('#lk-t [data-r=q]').value].join(' '), n1);
+    ok(/^true SOG\s▾ and$/.test(lk), `buy low: sorted and typing when the last columns come, it goes on (${lk})`);
+    await late.close();
     // ... and on the page Back puts back as it was, which draws no table: its tables follow the address all the same, and no table is followed twice
     await go('values', 1500); await page.goBack(); await page.waitForFunction(() => /^#\/race/.test(location.hash) && document.querySelector('#rc-line th.sorted') && document.querySelector('.scn-b')); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('.scn-b[data-v="-1"]').click()); await page.waitForTimeout(300); await tap('Points'); const e = await head(), tk = await page.evaluate(() => DP.ui._tk.filter((x) => !x.el.isConnected).length); await page.reload();
