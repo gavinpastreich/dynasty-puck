@@ -819,7 +819,13 @@
     // the time set for the last players: at that very moment, after whoever is sold by then and before any turn or queue
     var T = S.lastAt ? S.lastAt.at : 0, call = function () { if (T && at >= T) { callLast(S, T, S.lastAt.end, 0); T = 0; changed = true; } };
     if (T && at < T && !S.lastAt.told && at >= T - SOON) { S.lastAt.told = 1; logE(S, at, { k: 'lastat', soon: 1, to: T, end: S.lastAt.end, x: 'a reminder: the last players at ' + utc(T) }); changed = true; }
-    due.forEach(function (L) { if (L.ends > T) call(); closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true; });
+    due.forEach(function (L) {
+      if (L.ends > at) return;   // (a max that answered the sale before his gave him time again)
+      if (L.ends > T) call();
+      var d = closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true;
+      // a hometown player won for less than the minimum bid: what was kept in case his team was outbid is free, and its other maxes answer with it
+      if (S.settings.reserve && d.pay < S.settings.minBid) { var dg = ++S.ng, q0 = S.seq; resolveAll(S, at, dg); sealGroup(S, dg); if (S.seq === q0) S.ng--; }
+    });
     call();
     if (S.settings.nomMode === 'turns') {
       // nobody was able to nominate: as soon as a team can again (outbid, a sale given back, more spots or money), on from the
