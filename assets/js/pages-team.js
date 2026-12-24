@@ -326,7 +326,7 @@
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to;
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
-      return '<li>' + ui.pcell(p, { pos: 1, more: (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who, 1) + (x.over > 0.0005 ? ' <span class="bad">· ' + U.m(x.over) + ' has to come back for the cap</span>' : '') + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · dynasty value ' + U.fmt(p.DV, 1) +
+      return '<li>' + ui.pcell(p, { pos: 1, more: (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who, 1) + (x.over > 0.0005 ? ' <span class="bad">· ' + U.m(x.over) + ' has to come back for the cap</span>' : '') + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + (side === 'sell' && !ky && DP.pendingUFA(p) ? ', contract ends this season' : '') + ' · dynasty value ' + U.fmt(p.DV, 1) +
         (typeof x.now === 'number' ? ' · gap ' + (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '') }) + '<span class="u-right num" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '" aria-label="Deals for ' + esc(p.n) + '">Deals</a></li>';
     };
     // the later season that drives most of the gap, with both teams' win-now weights for it (seventh HQ usability test: a
@@ -366,26 +366,37 @@
       // (once trades are closed or the season is over: next season's cap, and what he is signed for then)
       var room = {}; buyers.forEach(function (u) { room[u] = ky ? E.teamCap(u)[1].space : E.capWithIR(u).low; });
       var salOf = function (p) { var v = p.cy && p.cy[ky]; return typeof v === 'number' ? v : ky ? 0 : (p.sal26 || 0); };
+      // shortlist: a quick order by the teams' weights. Which of them gains most depends on its lineup too, so that is worked out below for
+      // every buyer (the quick order's own pick stood here: a seller's rentals went to a team that gained less than another with the room)
+      var pick = function (p, val) {
+        var best = null, fit = null, s = salOf(p);
+        buyers.forEach(function (u) { var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && (!fit || x.total > fit.total)) fit = x; });
+        return best && { to: (fit || best).u, u: fit || best, over: fit ? 0 : s - room[best.u] };
+      };
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
-        var best = null, bestFit = null, s = salOf(p);
-        buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; if (room[u] >= s - 0.0005 && (!bestFit || g > bestFit.q)) bestFit = { u: u, q: g }; });
-        var b = bestFit || best;
-        return b ? { p: p, to: b.u, q: -b.q, over: bestFit ? 0 : s - room[b.u] } : null;
-      }).filter(Boolean).sort(function (a, b) { return a.q - b.q; });
+        var b = pick(p, function (u) { return { total: E.valueGap(p, u) }; });
+        return b ? { p: p, q: b.u.total } : null;
+      }).filter(Boolean).sort(function (a, b) { return b.q - a.q; });
       // under 23 apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
       // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
       shortlist = shortlist.filter(function (x) { return !young(x.p); }).slice(0, 14).concat(shortlist.filter(function (x) { return young(x.p); }).slice(0, 4));
-      U.inTurns(shortlist, function (x) { var a = E.useValue(x.to, [x.p], []), m = E.useValue(me, [], [x.p], undefined, punt); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
+      U.inTurns(shortlist, function (x) {
+        var b = pick(x.p, function (u) { return E.useValue(u, [x.p], []); }), a = b.u, m = E.useValue(me, [], [x.p], undefined, punt);
+        x.to = b.to; x.over = b.over; x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m);
+      }, function () {
         var L = shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), out = L.filter(function (x) { return !young(x.p); }).slice(0, 6);
         out.young = L.filter(function (x) { return young(x.p) && x.gap >= 1; });
+        out.ends = ky ? [] : L.filter(function (x) { return !young(x.p) && out.indexOf(x) < 0 && DP.pendingUFA(x.p); });   // (they leave for nothing in the summer: a seller's best rental was seventh here, so it wasn't named at all)
         done(out);
       }, alive);
     };
     // a contender before the deadline: who helps most this season for a small price. The buy targets are ranked over every season, so
-    // they are the league's young stars, most of them for next year. Small = no more, at market value, than your best pick
+    // they are the league's young stars, most of them for next year. Small = no more, at market value, than your best pick.
+    // The same for a team nearly sure of the playoffs: "small upgrades fit" stood above a list of whom to sell, and none of small upgrades
     var best = E.picksOf(me).map(function (pk) { return { pk: pk, v: E.pickValue(pk) }; }).sort(function (x, y) { return y.v - x.v; })[0];
+    var buys = !ky && (sy[me].tier === 'contender' || st.key === 'in');
     var help = function (done) {
-      if (ky || sy[me].tier !== 'contender' || !best) return done(null);
+      if (!buys || !best) return done(null);
       var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV <= best.v && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = Math.max(0, E.capWithIR(me).low);   // (once your own injured players are back, as the Trade Finder counts it)
       U.inTurns(L, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt); x.g = a.g0; x.now = a.now; x.over = x.p.sal26 - sp; }, function () {
         done(L.filter(function (x) { return x.g >= 0.3 && x.now > 0; }).sort(function (a, b) { return b.now - a.now; }).slice(0, 6));
@@ -399,7 +410,8 @@
           '<span class="u-right num" title="Expected category wins he adds over the weeks still to lock">' + ui.delta(x.g, 1) + ' <span class="faint small">wins</span></span><a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '" aria-label="Deals for ' + esc(p.n) + '">Deals</a></li>';
       }).join('') + '</ul><p class="small muted">Wins = expected category wins over the weeks still to lock. All rentals: <a href="#/deadline">Trade Deadline</a>.</p>' : '<p class="small muted">Nobody at that price adds much to your lineups.</p>') + '</div>');
       if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' + wline('buy') : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected') + '. Best fit = the team ahead of you that gains most and has the ' + (ky ? esc(E.YEARS[1]) + ' cap room for him' : 'cap room for him once its IR players are back') + ' (if none has: the salary that has to come back).' + (ky ? '' : ' Rentals: <a href="#/deadline">Deadline hub</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' + wline('sell') : '<p class="small muted">' + (sl.young.length ? 'Nobody of 23 or older' : 'Nothing on this roster') + ' is worth much more elsewhere.</p>') +
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected') + '. Best fit = the team ahead of you that gains most and has the ' + (ky ? esc(E.YEARS[1]) + ' cap room for him' : 'cap room for him once its IR players are back') + ' (if none has: the salary that has to come back).' + (ky ? '' : ' Rentals: <a href="#/deadline">Trade Deadline</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' + wline('sell') : '<p class="small muted">' + (sl.young.length ? 'Nobody of 23 or older' : 'Nothing on this roster') + ' is worth much more elsewhere.</p>') +
+        (sl.ends.length ? '<p class="small"><b>Contracts that end this season too:</b> ' + sl.ends.map(function (x) { return ui.plink(x.p) + ' <span class="faint">(' + U.sgn(x.gap, 1) + ' for ' + esc(U.teamName(x.to)) + ')</span>'; }).join(', ') + '.</p>' : '') +
         (sl.young.length ? '<p class="small"><b>Under 23, and worth more to a team ahead of you:</b> ' + sl.young.map(function (x) { return ui.plink(x.p) + ' <span class="faint">(' + U.sgn(x.gap, 1) + ' for ' + esc(U.teamName(x.to)) + ')</span>'; }).join(', ') + '. A team is built around players like these: only for an offer you can\'t refuse.</p>' : '') + '</div>'); }
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
@@ -407,7 +419,7 @@
       if (sy[me].tier !== 'early') h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers; cap space once their IR players are back)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + DP.poPct(sy[u].odds, 0) + ' · ' + U.m(ky ? E.teamCap(u)[1].space : E.capWithIR(u).low) + (ky ? ' ' + esc(E.YEARS[1]) : '') + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
       box.innerHTML = h;
     };
-    var doSell = function () { if (sy[me].tier === 'contender') return help(function (r) { now = r; finish(); }); sell(function (r) { sl = r; finish(); }); };
+    var doSell = function () { if (buys || sy[me].tier === 'contender') return help(function (r) { now = r; finish(); }); sell(function (r) { sl = r; finish(); }); };
     if (sy[me].tier !== 'out') buy(function (r) { b = r; doSell(); }); else doSell();
   }
 

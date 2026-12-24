@@ -481,9 +481,9 @@
           var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
             .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });
           if (mine.length && !needs) todo.push(['warn', '🎓', 'Graduation watch: ' + mine.slice(0, 3).map(function (x) { return esc(x[0].n) + ' ' + x[1].cgp + '/' + x[1].thr + ' GP (~wk ' + (x[1].week + 1) + ')'; }).join(', ') + (mine.length > 3 ? ' +' + (mine.length - 3) : ''), '#/offseason']);
-          // the next day of the league's year (Start Here has all of it). The last two weeks before the deadline "What needs me today" has it
+          // the next day of the league's year, with its own page (Start Here has all of it). The last two weeks before the deadline "What needs me today" has it
           var nx = DP.nextLeagueDate ? DP.nextLeagueDate() : null, near = nx && nx.k === 'deadline' && dlDays <= 14;
-          if (nx && !(needs && near)) todo.push([near ? 'warn' : '', '⏳', esc(nx.name) + ' ' + nx.away + ' (' + nx.text + ')', near ? '#/deadline' : '#/tour?at=league-year']);
+          if (nx && !(needs && near)) todo.push([near ? 'warn' : '', '⏳', esc(nx.name) + ' ' + nx.away + ' (' + nx.text + ')', nx.href || '#/tour?at=league-year']);
           var said = wiL !== null && needs && needs.indexOf(esc(DP.lockText(wiL))) >= 0;   // the card above has said when it locks
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +

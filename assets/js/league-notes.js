@@ -104,10 +104,10 @@
     return esc(x.k === 'start' || x.k === 'locks' || x.k === 'deadline' ? U.leagueTime(new Date(x.t), o) + U.ownTime(new Date(x.t)) : new Date(x.t).toLocaleDateString('en-US', Object.assign({ timeZone: x.day ? 'America/New_York' : 'UTC' }, o)));
   };
   var dayOf = function (x) { return x.x ? x.x.on : et(new Date(x.t)); };
-  /** The next day something is due (not the weekly lock, which stands on every page about it, nor a tournament to watch): {k, name, text, away}, or null. */
+  /** The next day something is due (not the weekly lock, which stands on every page about it, nor a tournament to watch): {k, name, text, away, href: its page or ''}, or null. */
   DP.nextLeagueDate = function () {
     var x = DP.leagueYear().filter(function (y) { return !y.over && y.t !== null && !y.every && y.k !== 'wjc'; })[0];
-    return x ? { k: x.k, name: x.name, text: when(x), away: away({ on: dayOf(x) }) } : null;
+    return x ? { k: x.k, name: x.name, text: when(x), away: away({ on: dayOf(x) }), href: x.href } : null;
   };
   DP.leagueYearHtml = function () {
     var L = DP.leagueYear(); if (!L.length) return '';
