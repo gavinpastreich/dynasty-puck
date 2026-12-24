@@ -19,6 +19,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await page.tap(`[data-c="${a}"]`); await page.tap('[data-slot="c2"]'); await page.tap(`[data-c="${b}"]`); await page.fill('#tc-a', 'sp!g9'); await page.evaluate(() => document.querySelector('#tc-a').dispatchEvent(new Event('change')));
   await page.tap('#tc-copy'); const mine = await last();
   ok(mine === `Team color, South Philly Gravy: ${a}, or ${b}, letters ` + await page.inputValue('#tc-a') && /letters SP/.test(mine), 'the answer to copy is what was picked', mine);
+  ok(/^The site keeps today's colors until the league has picked\./.test(await page.innerText('.tcl-send p')), 'and that picking alone changes nothing on the site');
   await page.reload(); await page.waitForSelector('.tcl-c'); ok((await page.innerText('#tc-line')) === mine, 'and it is still there after a reload'); await page.evaluate(() => { window.__t = []; DP.U.copy = (t) => window.__t.push(t); });
   await page.tap(`[data-c="${taken}"]`); ok(await page.evaluate(() => /looks like|is close to|today/.test(document.querySelector('.tcl-w').textContent)), 'one that looks like another team\'s says so');
   await page.evaluate(() => { const i = document.querySelector('#tc-own'); i.value = '#ffe066'; i.dispatchEvent(new Event('change')); }); ok(/is light/.test(await page.innerText('.tcl-w')), 'a light one: the letters can\'t be read');
