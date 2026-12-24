@@ -63,7 +63,11 @@ PARTS.needs = async (open) => {
       const N = DP.needs(t), tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ') : ''), pages = {};
       if (N.items.length !== ct.querySelectorAll('.needs-l:not(.needs-n) li').length) out.bad.push('lines missing');
       const target = (x) => {
-        if (x.sec) return tx(hub.querySelector('#' + x.sec));
+        if (x.sec) {   // (a card of another view of the Team Hub: the one the line opens)
+          const v = /[?&]view=(\w+)/.exec(x.href), own = hub.querySelector('#' + x.sec); if (own || !v) return tx(own);
+          if (!pages['v' + v[1]]) { DP.pages.team.render(pages['v' + v[1]] = box(), { q: { view: v[1] }, arg: t, route: 'team' }); DP.U.store.set('teamView', 'week'); }   // (it remembers the view opened last)
+          return tx(pages['v' + v[1]].querySelector('#' + x.sec));
+        }
         const m = /^#\/([a-z]+)/.exec(x.href)[1], q = {}; (x.href.split('?')[1] || '').split('&').forEach((s) => { const k = s.split('='); if (k[0]) q[k[0]] = decodeURIComponent(k[1]); });
         const key = m + JSON.stringify(q); if (!pages[key]) { pages[key] = box(); document.body.appendChild(pages[key]); DP.pages[m].render(pages[key], { route: m, q, arg: null }); }
         return tx(pages[key]);
@@ -123,6 +127,27 @@ PARTS.needs = async (open) => {
   // the same number on the app's icon, only when it is opened from the home screen
   const badge = (installed) => ph.evaluate(([t, home]) => { const got = [], mm = window.matchMedia; navigator.setAppBadge = (n) => { got.push(n); return Promise.resolve(); }; navigator.clearAppBadge = () => { got.push(0); return Promise.resolve(); }; window.matchMedia = (q) => (/standalone/.test(q) ? { matches: home } : mm.call(window, q)); const was = DP.state.team; DP.state.team = t; DP.needs(t); DP.state.team = was; window.matchMedia = mm; return got; }, [most[0], installed]);
   const inApp = await badge(true), inTab = await badge(false); ok(inApp.length === 1 && inApp[0] === most[1] && !inTab.length, 'needs: ' + most[1] + ' on the app\'s icon when it is on the home screen, nothing in a browser tab', [inApp, inTab]);
+
+  // "10 contracts end this season and the trade deadline is in 36 days: who to sell": a team out of the race, in its last six weeks, with somebody left
+  // to sell. Not for a team in the race, not sooner, not later, not when all of them are marked Untouchable; in the last two weeks one line, not two
+  const SL = await page.evaluate(() => {
+    const E = DP.E, C = E.contention(), DAY = 864e5, was = [DP.state.team, E.RULES.tradeDeadline], t = E.teams.find((x) => C[x].tier === 'out' && E.rosters[x].filter((p) => p.r && DP.pendingUFA(p) && p.yVal[0] > 0.5).length > 1), race = E.teams.filter((x) => C[x].tier !== 'out'); if (!t || E.nextOnly() || DP.early(0)) return null;
+    DP.state.team = t; const L = E.rosters[t].filter((p) => p.r && DP.pendingUFA(p)), off = DP.notes.off, O = {}, at = (d, team) => { DP.state.team = team || t; E.RULES.tradeDeadline = new Date(+E.now() + d * DAY).toISOString(); const N = DP.needs(team || t), r = N.items.filter((x) => /trade deadline|who to sell/i.test(x.html)).map((x) => [x.k, x.lvl, x.html.replace(/<[^>]+>/g, ''), x.sec, x.href]); DP.state.team = t; return r; };
+    O.n = L.length; O.d36 = at(36); O.d42 = at(42); O.d43 = at(43); O.d15 = at(15); O.d14 = at(14); O.d1 = at(1); O.past = at(-1); O.race = race.map((x) => at(36, x)).filter((r) => r.length); O.race14 = race.map((x) => at(10, x)).filter((r) => r.length !== 1 || /contract/.test(r[0][2]));
+    DP.notes.off = (p) => p === L[0]; O.less = at(36); DP.notes.off = (p) => L.includes(p); O.none = at(36); O.none14 = at(10); DP.notes.off = off;
+    const v = E._bsim; E._bsim = null; O.noOdds = at(36); E._bsim = v; E.RULES.tradeDeadline = null; O.noDate = DP.needs(t).items.filter((x) => /deadline|to sell/.test(x.html)).length; DP.state.team = was[0]; E.RULES.tradeDeadline = was[1]; O.t = t; return O;
+  });
+  if (SL) {
+    ok(SL.d36.length === 1 && SL.d36[0].slice(0, 4).join('|') === ['sell', '', SL.n + ' contracts end this season and the trade deadline is in 36 days: who to sell.', 'tj-strat'].join('|') && /view=strat/.test(SL.d36[0][4]), 'needs: out of the race, with contracts that end: who to sell, as something you could do', SL.d36);
+    ok(SL.d42.length === 1 && !SL.d43.length && SL.d15.length === 1 && !SL.d15[0][1] && !SL.past.length && !SL.noDate && !SL.noOdds.length, '... only in the last six weeks before the deadline, and once the odds are there', SL);
+    ok([SL.d14, SL.d1].every((r) => r.length === 1 && r[0][0] === 'deadline' && r[0][1] === 'warn' && r[0][2].includes(SL.n + ' contracts end this season, see who to sell.')), '... in the last two weeks one line, the deadline\'s own', [SL.d14, SL.d1]);
+    ok(!SL.race.length && !SL.race14.length, '... never for a team in the race', [SL.race, SL.race14]);
+    ok(SL.less[0][2].startsWith(SL.n - 1 + ' contract') && !SL.none.length && SL.none14.length === 1 && !/contract/.test(SL.none14[0][2]), '... without those marked Untouchable, and gone when nobody is left', [SL.less, SL.none, SL.none14]);
+    // tapped on the Team Hub's own list it opens the Strategy view at the sell list
+    await page.evaluate((t) => { const E = DP.E; window.__dl = [DP.state.team, E.RULES.tradeDeadline]; E.RULES.tradeDeadline = new Date(+E.now() + 36 * 864e5).toISOString(); DP.setTeam(t); DP.go('team?view=week'); }, SL.t); await page.waitForSelector('#main [data-need=sell]', { timeout: 20000 }).catch(() => {});
+    await page.click('#main [data-need=sell]'); const got = await page.waitForFunction(() => { const c = document.querySelector('#tj-strat'), r = c && c.getBoundingClientRect(); return !!r && r.height > 0 && r.top < innerHeight && r.bottom > 0 && /Contracts that end this season/.test(c.textContent); }, null, { timeout: 20000 }).then(() => true, () => false); ok(got, '... and it opens the sell list');
+    await page.evaluate(() => { DP.E.RULES.tradeDeadline = window.__dl[1]; if (window.__dl[0]) DP.setTeam(window.__dl[0]); });
+  }
 
   // lines no team may have today: made-up rosters and clocks (put back afterwards)
   const S = await page.evaluate(() => {

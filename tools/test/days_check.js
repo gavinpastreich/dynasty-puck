@@ -22,7 +22,7 @@ const sun2 = (() => { const d = new Date(Date.UTC(Y1, 2, 1)); return Y1 + '-03-'
 
 const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'matchup?view=try', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
 // what must not be said (no) and what must be (yes) in each state; by page, or on every page
-const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
+const BUY = /Trade deadline (in|today)|trade deadline is (in|today|tomorrow)|who to sell|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
 const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over[^]*(contract calls?|Pick who to go after|auction)[^]*Trades are open again[^]*Cap space \d{4}-\d\d/, team: /(won the title|went out in|finished \d+\w\w and missed)[^]*Cap space \d{4}-\d\d[^]*Trade strategy/i };
 // an auction still to come (next season's in the summer, this season's in September): one sentence in the place of the odds
 const EARLY = /Too early for odds or projected standings: the \d{4}-\d\d auction is still to come/, SOON = /Too early to buy or sell on title odds/;
