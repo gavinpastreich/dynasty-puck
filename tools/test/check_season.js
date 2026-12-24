@@ -970,6 +970,7 @@ ok(nReg > 0, `lineup regrets found (${nReg})`);
 // ---- GM report cards: each grade from the documented numbers
 if (DP.values) {
   const details = Object.values(DP.weekDetail || {}), G = DP.gmReport(details), LET = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
+  ok(G.rows.every((r) => r.notes.every((x) => { const m = /^Got away: .*, up ([\d.]+) in value since\.$/.exec(x); return !m || +m[1] >= 0.5; })), 'report card: a drop that "got away" has gained half a point, as a trade must to be named', G.rows.map((r) => r.notes.filter((x) => /Got away/.test(x))[0]).filter(Boolean).slice(0, 3));
   ok(G.rows.length === E.teams.length && new Set(G.rows.map((r) => r.t)).size === E.teams.length, 'report cards: one per team');
   DP.GRADE_KEYS.forEach(([k]) => {
     const has = G.rows.filter((r) => r[k] !== null && r[k] !== undefined), low = k === 'lin';
