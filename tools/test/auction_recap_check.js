@@ -214,6 +214,10 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
   const ex = await mk('signed out', phone); await ex.goto(URL0 + '/#/auction-recap'); await ex.waitForSelector('[data-arx=go]'); await ex.click('[data-arx=go]'); await ex.waitForSelector('#arc-all', { timeout: 30000 });
   const et = await whole(ex); ok(/An example, not a forecast/.test(et) && /Example auction · the computer's teams/.test(et) && !JUNK.test(et) && await over(ex) <= 1 && await ex.evaluate(() => !DP.AU.v && !localStorage.getItem('dp_aur_practice')), 'signed out, an example auction can be looked at; it says what it is and keeps nothing');
   if (SHOTS) await ex.screenshot({ path: path.join(SHOTS, 'recap-example.png'), fullPage: true });
+  // a card opened while the computer's teams still bid: the example is there when it's closed, and in the address
+  await ex.reload(); await ex.waitForSelector('#arc-all', { timeout: 30000 }); await ex.click('[data-arx=stop]'); await ex.waitForSelector('[data-arx=go]'); await ex.evaluate(() => { document.querySelector('[data-arx=go]').click(); DP.ui.modal('<h2>A card</h2>'); });
+  await ex.waitForSelector('#arc-all', { state: 'attached', timeout: 30000 }); await ex.waitForTimeout(400); await ex.keyboard.press('Escape');
+  ok(await until(ex, () => /example=1/.test(location.hash)) && await ex.evaluate(() => !!document.querySelector('#arc-all') && !(history.state || {}).dpModal), 'a card opened while the example is being made takes nothing away when it closes');
   await ex.click('[data-arx=stop]'); ok(await until(ex, () => document.querySelector('.aur-door') && !document.querySelector('#arc-sum')), 'and closed again');
   ok(!errs.length, 'no page errors', errs.slice(0, 5).join(' | '));
   await browser.close(); await new Promise((r) => { proc.once('exit', r); proc.kill(); }); fs.rmSync(SP, { recursive: true, force: true, maxRetries: 5 });
