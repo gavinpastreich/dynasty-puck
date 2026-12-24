@@ -64,6 +64,7 @@ const G = {
     ...parts('interact_check', 4, 'buttons'),
     'chat_check',
     'step_check',
+    'rooms_check',
     'links_check',
     'agree_check', 'tiles_check',
     ['check_facts.py', ['--pages']],

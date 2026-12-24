@@ -5545,3 +5545,13 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - **The rule for putting it in** stands at the top of that script, set with the games to December 22 seen and the rest not. Then: `season_to_date()` in the build (`w_r`), `goalie_rates()` in asof.py, a key in model_breaks.js, and pairs_check.py.
 - A goalie's "Advanced" line shows his team's share and its place, and that his projection leaves it out.
 - Tests of all three advanced stats: `check_advanced.py`, `advanced_check.js` (Playwright).
+
+## Rooms to try: 13 drafts of the auction room, to compare (2026-12-24, staging)
+- Asked for by the owner: many formats people can click through and say what they think. `#/try-rooms` (gallery), `?r=<room>` (one room), `&t=live` (the one-evening auction). Part `rooms` in index.html, needs the part `auction`.
+- `pages-rooms.js`: one practice auction on the real rules (`auction-core.js`, teams from `DP.AU.hqSetup()`, computer teams from `auction-bots.js`), $45M and 9 open spots for every team, starting 37 hours in, always from the same seed. It lives in the
+  page only: nothing is sent or kept, and it stops while the tab is hidden. `rooms-kinds.js`: the rooms, each a `draw(c)` that returns HTML; what `c` offers is at the top of pages-rooms.js. The styles are in pages-rooms.js, added when the page opens.
+- The five things to do are the same in every room and timed: who closes next, bid, who has the most money, notice being outbid (the room makes another team do it), put a player up. The arena only has the two to look up.
+  Answers stay on the device (`dp_rooms`); "Copy my answers" makes a text, `DP.rooms.read()` reads many of them back into a table.
+- No projected price or value in any room; a player's line is his real season so far. `rooms_check.js` looks for the words.
+- When the owner has picked: the parts people liked go into the real room, and this page, its two files, its test and its two documents go.
+- Tests: `rooms_check.js` (every room on a laptop and a phone), and a11y_check and look_check walk the rooms too.

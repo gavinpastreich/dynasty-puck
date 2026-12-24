@@ -14,7 +14,7 @@ const K = require('./page_kit.js');
 const TEAM = 'ROO', t0 = Date.now(), arg = process.argv[2];
 const PAGES = ['cats?v=next', 'cats', 'race?at=rc-whatif', 'pickup', 'aging', 'schedule', 'fixtures', 'windows', 'records', 'injuries', 'wjc', 'team', 'live', 'playoffs', 'fa', 'mypage', 'tour'];
 const LOOKS = [[390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
-const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-market', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-rules', 'auction-setup', 'auction-admin'];
+const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-market', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-rules', 'auction-setup', 'auction-admin', ...['draft', 'list', 'inbox', 'stage', 'clock', 'holes', 'thumb', 'chat', 'board', 'sheet', 'steps', 'desk', 'arena'].map((r) => 'try-rooms?r=' + r)];
 (async () => {
   let browser = null, n = 0; const bad = {}, add = (k, h) => { (bad[k] = bad[k] || []).push(h); };
   for (const [w, theme, look, tall] of LOOKS) {

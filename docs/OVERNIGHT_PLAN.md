@@ -560,14 +560,25 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.7 | A menu each person can change; "Where did it go?" stays for good | "customizable sidebars for people … needs to be kept" | Done, staging |
 | 32.8 | The trade pages clean and nice, the player cards gone over with the owner | "go over the player cards with you, and ensure that the different trade things are clean and nice" | Trade pages: under way. Cards: pictures and questions are in the decisions folder |
 | 32.9 | A short list of advanced stats worth adding, tested, before anything is built | "am curious on advanced statistics" | Done: [the list](wip/advanced-stats.md). One clear win: all shot attempts, for shots on goal |
-| 32.10 | Everything waiting for the owner in one folder on GitHub | "put the potential decisions of things you need in a folder on the github" | Done, on `main`: `docs/2026-12-24-decisions-for-you` |
+| 32.10 | Everything waiting for the owner in one folder on GitHub | "put the potential decisions of things you need in a folder on the github" | Done, on `main`: `docs/2026-12-24-decisions-for-you`; new ones in `docs/2026-12-24-new-decisions` |
+| 32.11 | A large set of ready-made color looks | "I want a large amount of preset options" | Done, staging: 90 looks in groups, the 32 NHL clubs among them |
+| 32.12 | The auction room on a laptop: six across by time left, nominations on the left, any team's roster and money on the right, chat and activity that stay put | "thinking similar to an espn fantasy football draft room"; "42 players at once would mean a 6 column format would be perfect" | Built; its older tests are being brought along, then staging |
+| 32.13 | No projected prices or values in the auction room | "I don't want a ton of information influencing how much people spend" | Under way |
+| 32.14 | The time a bid adds, exact with 42 players up, and quickly on every device | "ensuring that that is updated rapidly to the rest of the league" | Under way |
+| 32.15 | Many auction rooms to click through, with a way to send opinions back, for the commissioner and a friend's Claude too | "build a ton of prospective formats and pages that I can have people look at" | Done, for staging: 13 rooms (`#/try-rooms`), `AUCTION_ROOMS_TO_TRY.md`, `AUCTION_REVIEW_BRIEF.md` |
+| 32.16 | A World Juniors page around our teams' prospects and the draft eligibles | "a lot of that information would have to center around already rostered players and the future draft eligibles" | Done, staging. The tournament starts December 26 |
+| 32.17 | The push to live on Saturday, before noon Central | "build on staging for now so a full push can be done on saturday" | Waits for the owner's yes after a look at staging |
 
 ## Ready for New Year's?
 
-The owner decides; this is only a proposal. **December 24: "don't push to live yet."** So everything below stays on staging. Good days for the switch are quiet ones without a lineup lock, Wednesday, December 30, for example.
+The owner decides; this is only a proposal. **December 24: "don't push to live yet", then "build on staging for now so a full push can be done on saturday".** So everything below stays on staging until the owner has looked and said yes. Saturday, December 26, before noon Central (the World Juniors start at noon Central; the next lineup lock is Monday the 28th).
 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
+| 90 color looks, your own colors, a menu each person can change (32.6, 32.7, 32.11) | On staging, tested | A look from the owner | Yes |
+| World Juniors page: who to watch, by our teams (32.16) | On staging, tested | A look from the owner | Yes, before the first game |
+| Advanced stats behind a closed "Advanced" line on a player's page (32.9) | Tested; on staging with the next push | Nothing | Yes |
+| Rooms to try (32.15) | Tested; on staging with the next push | People's answers | It can go along: it's a page of its own |
 | Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
