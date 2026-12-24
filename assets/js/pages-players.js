@@ -71,8 +71,10 @@
       });
       if (me) DP.getSim(function () {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me]; if (!box || !c) return;
+        // (until December 24 it told teams out of the race to sign players with a future: nobody signed in the season stays past it)
+        var D0 = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dl = D0 && E.now() < D0 ? D0.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
         box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds: every ' + DP.sy(0) + ' category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
-          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
+          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Whoever you sign during the season is a free agent again in the summer' + (dl ? '; hold him from the trade deadline (' + dl + ') on and winning him back costs you ' + Math.round(100 * (E.RULES.htdPct || 0)) + '% less' : '') + '. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var draw = function () {
