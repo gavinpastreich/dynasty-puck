@@ -228,7 +228,7 @@
     return c;
   };
   // a view opened by something else than its button in the row (a card it holds, a search): the address and the row say so
-  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); document.title = DP.viewName(h.route, h.q) + ' · Dynasty Puck HQ'; }
+  function said(v) { var h = U.parseHash(); h.q.view = v; try { U.setQuery({ view: v }); } catch (e) { /* the view is open all the same */ } DP.famAgain(); document.title = DP.viewName(h.route, h.q) + ' · Dynasty Puck HQ'; }
   // a page's own row of buttons: on a phone it goes on past the side, fades there, and an arrow brings the next ones (rowFade() in app.js)
   ui.moreRow = function (row, cls) { return '<div class="tvrow' + (cls ? ' ' + cls : '') + '">' + row + '<button type="button" class="famnext" tabindex="-1" aria-hidden="true" title="More buttons">›</button></div>'; };
   // a phone shows the first few only: the one that is on comes into view, clear of the arrow
@@ -328,13 +328,23 @@
   // address, and what they remember from now on goes there too
   ui.tablesTo = function (was) {
     var T = ui._tstate, now = location.hash; if (was === now) return;
+    if (ui._at === was) ui._at = now;   // (still the same page: drawn again, its tables come back. app.js)
     Object.keys(T).forEach(function (k) { if (k.indexOf(was + '|') === 0) T[now + k.slice(was.length)] = T[k]; });
     ui._tk.forEach(function (x) { x.to(was, now); });
   };
+  // a page drawn again keeps a table (a) on the screen until the new one is worked out: the old table itself stands in for the
+  // new page's empty box (b), so sorting it still works and counts, and it goes when the new one is drawn
+  ui.tableStay = function (a, b) { var t = a._table; if (!t) return; a._new = b; b.parentNode.replaceChild(a, b); t.tk.on = true; ui._tk.push(t.tk); };
+  // the columns of two drawings of one table: the same, or one has a few more (a column whose numbers come later)
+  function akin(a, b) { var A = a.split(','), B = b.split(','), S = A.length < B.length ? A : B, L = S === A ? B : A; return S.length * 2 > L.length && S.every(function (k) { return L.indexOf(k) >= 0; }); }
   // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), ph: next to the name on a phone, off: starts hidden,
   // lead: the name column when it isn't the first one}]. k is how a manager's own choice of columns finds the column again
   // (tables.js): keep it when a column's heading or place changes. o.variant: for a place that shows tables with different columns
   ui.table = function (el, o) {
+    // somebody is typing in its search box, or on a heading, while it is drawn again: they stay there (unless it is off the screen)
+    var fm = el._table && DP.focusMark ? DP.focusMark(el) : null, fr = fm && document.activeElement.getBoundingClientRect();
+    if (fm && (fr.top < 0 || fr.bottom > window.innerHeight)) fm = null; if (fm && fm.tag === 'TH') fm.attrs = [];   // (a heading by its name: its number changes with a new column)
+    if (el._new) { var nb = el._new; el._new = null; if (el.parentNode) el.parentNode.replaceChild(nb, el); el = nb; }   // (ui.tableStay)
     var TS = DP.tset; if (o._shown && o._shown === o.cols) o.cols = o._all;   // the same options drawn again
     o.cols = o.cols.filter(Boolean);
     // phones: columns marked ph (the ones a decision turns on) move up next to the name column, so they show without
@@ -360,19 +370,29 @@
     // the page address plus the table's id (or its place on the page); app.js sets ui.restore only while re-rendering for Back/Forward.
     var DEF = { sort: st.sort, desc: st.desc, f: Object.assign({}, st.f) }, n0 = ui._tn = (ui._tn || 0) + 1;
     var tkey = location.hash + '|' + (el.id || n0), sig = all.map(function (c) { return c.k; }).sort().join(','), old = ((ui.restore || ui._again && !ui._again[tkey]) && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
+    var def = [o.variant || '', o.sort, o.desc].concat((o.filters || []).map(function (f) { return f.l + '=' + (f.def || ''); })).join('|');   // how it opens
+    var pv = el._table, pg = U.page && el.id ? U.page._ts = U.page._ts || {} : null;   // pg: how this page's tables were last left, by id
     // (one entry a table: drawn again into its place, or gone from the page, the one before goes, with the rows it held)
     ui._tk = ui._tk.filter(function (x) { x.on = x.on || x.el.isConnected; return x.el !== el && (x.el.isConnected || !x.on); });
-    ui._tk.push({ el: el, to: function (was, now) { if (tkey.indexOf(was + '|') === 0) tkey = now + tkey.slice(was.length); } });
-    // drawn again into the same place with the same columns and order (a new week, data that came late): what was typed and picked stays
-    var pv = el._table; if (!old && pv && pv.o0 === sig + '|' + o.sort + '|' + o.desc) old = pv.state();
-    // (as it was left, but a column still has to come: the state waits for the drawing that has it)
-    var wait = ui._again && ui._again[tkey]; if (wait && wait.sig === sig) old = wait;
-    if (ui._again) ui._again[tkey] = old && old.sig !== sig ? old : wait && wait.sig !== sig ? wait : 1;
-    if (old && old.sig !== sig) old = null;
+    var tk = { el: el, to: function (was, now) { if (tkey.indexOf(was + '|') === 0) tkey = now + tkey.slice(was.length); } }; ui._tk.push(tk);
+    if (ui._again) ui._again[tkey] = 1;
+    // drawn again into the same place with the same columns and order (a new week, data that came late), or with a column more
+    // or less, or its card is a new one: what was typed and picked stays
+    if (!old && (pv || pg)) {
+      var ps = pv ? pv.state() : pg[el.id];
+      if (ps && (pv && pv.o0 === sig + '|' + o.sort + '|' + o.desc || ps.def === def && akin(ps.sig, sig))) old = ps;
+    }
+    // the same table, with a column that comes later or came first: the order, search and filters are for this drawing too (sorted
+    // before the "30 days" column was there and reloaded, the order was gone). Sorted by a column that isn't here yet, the state
+    // waits (hold) for the drawing that has it, and is what is remembered until then, or until somebody sorts it another way
+    var kin = !!old && (old.sig === sig || old.def === def && akin(old.sig, sig)), hold = null;
+    if (old && !(kin && (!old.sort || all.some(function (c) { return c.k === old.sort; })))) hold = Object.assign({}, old);
+    if (!kin) old = null;
+    var hand = function (order) { if (hold) hold = order || !kin ? null : Object.assign({}, hold, { q: st.q, f: Object.assign({}, st.f), shown: st.shown }); };
     var sv = T ? TS.start(T, old) : null;   // a saved view just picked, or one that came in the address
     if (T && T.view) o.cols = TS.cols(all, stick + 1, T.c);
     if (sv) setState(sv);
-    if (old) { st.sort = old.sort; st.desc = old.desc; st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
+    if (old) { if (!hold) { st.sort = old.sort; st.desc = old.desc; } st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
     var id = 't' + Math.random().toString(36).slice(2, 8);
     // phones: the search box and one Filters button on a line, the choices behind it, the ones in use as chips to tap off (app.css .tf)
     var tools = '', FL = (o.filters || []).length;
@@ -445,7 +465,7 @@
     }
     // drawn again into the same place (a filter, data that came late): only the newest table answers. The old one's CSV button
     // used to download its file too
-    var api = el._table = { rows: null, o0: sig + '|' + o.sort + '|' + o.desc };
+    var api = el._table = { rows: null, tk: tk, o0: sig + '|' + o.sort + '|' + o.desc };
     function body() {
       var rows = filtered(); api.rows = rows;
       var shown = rows.slice(0, st.shown), h = '';
@@ -472,38 +492,40 @@
       var bar = U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
-      ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
-      if (T) { if (T.view) Object.assign(ui._tstate[tkey], { view: T.view, vw: T.vw, vc: T.c }); TS.sync(T); }
+      ui._tstate[tkey] = hold || { sig: sig, def: def, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
+      if (pg) pg[el.id] = ui._tstate[tkey];
+      if (T) { if (T.view && !hold) Object.assign(ui._tstate[tkey], { view: T.view, vw: T.vw, vc: T.c }); TS.sync(T); }
       if (o.onRender) o.onRender(rows);
     }
     thead.addEventListener('click', function (e) {
       var th = e.target.closest('th'); if (!th) return;
       var c = o.cols[+th.dataset.i]; if (!c || c.v === null || c.sortable === false) return;
       if (st.sort === c.k) st.desc = !st.desc; else { st.sort = c.k; st.desc = c.asc ? false : true; }
+      hand(1);
       // the headings are drawn again: the keyboard stays on the one that was pressed
       var had = thead.contains(document.activeElement); hdr(); body(); if (had) thead.children[+th.dataset.i].focus({ preventScroll: true });
     });
     thead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
     more.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-more]'), n = st.shown; if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body();
+      var b = e.target.closest('[data-more]'), n = st.shown; if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; hand(); body();
       // the button is gone: on to the first of the new rows
       var c = tbody.rows[n] && U.qs('a, button', tbody.rows[n]); if (c) c.focus({ preventScroll: true });
     });
     el.addEventListener('input', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
-      if (r === 'q') { st.q = e.target.value; st.shown = PS; body(); }
+      if (r === 'q') { st.q = e.target.value; st.shown = PS; hand(); body(); }
     });
     el.addEventListener('change', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
-      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; body(); }
+      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; hand(); body(); }
     });
     el.addEventListener('click', function (e) {
       if (el._table !== api) return;
       var on = e.target.closest('[data-r], [data-fx]') || el, r = on.dataset.r;   // (a tap on the icon in a button is a tap on the button)
       if (r === 'clear') {
-        st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = PS;
+        st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = PS; hand();
         controls(); body(); var q2 = U.qs('[data-r=q]', el) || U.qs('[data-r=f0]', el); if (q2) q2.focus();
         return;
       }
@@ -512,7 +534,7 @@
       } else if (r === 'flt') {
         on.setAttribute('aria-expanded', U.qs('.tbl-tools', el).classList.toggle('open'));
       } else if (on.dataset.fx) {
-        var fi = +on.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
+        var fi = +on.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; hand(); controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
       } else if (T) TS.click(T, e);
     });
     function csv(cols) {
@@ -544,11 +566,11 @@
       T.redraw = function () { o.cols = o._shown = TS.cols(all, stick + 1, T.c); hdr(); body(); };
       T.get = function (x) { x = x || st; var f = {}; (o.filters || []).forEach(function (y, i) { if (x.f[i] !== (y.def || '')) f[y.l] = x.f[i]; }); return { s: x.sort, d: x.desc ? 1 : 0, t: x.q || '', f: f }; };
       T.def = T.get(DEF); api.T = T;   // how it opens at this address, for a star (stars.js)
-      T.put = function (v) { setState(v); controls(); T.redraw(); };
+      T.put = function (v) { hand(1); setState(v); controls(); T.redraw(); };
       T.csv = function (every) { csv(every ? all : o.cols); };
     }
     if (o.cols !== all) { o._all = all; o._shown = o.cols; }
-    hdr(); body();
+    hdr(); body(); if (fm) DP.focusBack(fm, el, true);
     api.update = function (rows) { if (rows) o.rows = rows; body(); };
     api.state = function () { return ui._tstate[tkey]; };
     return api;
