@@ -299,6 +299,25 @@ try:
     SB.period_lineups = lambda period, teams, snap=None: None
     sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, {"fetched": "x", "current": {"period": 13, "active": {"AAA": ["g1"]}}}, now=when, log=lambda *a: None)
     ok("est" not in sc and not sc["teams"], "a snapshot that isn't from an earlier week: no estimate")
+    # an NHL report that comes back empty in the middle of a week: what this run read earlier stays; without that, it says what is missing
+    SB.period_lineups = lambda period, teams, snap=None: {"AAA": [("g1", "G")]} if period == 13 else None
+    skw, gkw = {555: {"gp": 1, "hit": 1, "toi": 9.0}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}}
+    was_rs, was_cc = SB.range_stats, SB.count_cor
+    try:
+        SB.count_cor = lambda *a, **k: "model"
+        wk13 = [w for w in weeks if w["n"] == 13]
+        SB.range_stats = lambda *a, **k: (dict(skw), dict(gkw))
+        at = dt.datetime.fromisoformat(wk13[0]["end"] + "T15:00:00+00:00")
+        c = {}
+        full = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=c)
+        ok("gap" not in full and c["whole"]["v"] == (skw, gkw), "every report there: nothing missing, and the run keeps them")
+        for part, words in ((({555: {"gp": 1, "hit": 0, "toi": 9.0}}, dict(gkw)), ["hits, blocks and takeaways"]), ((dict(skw), {}), ["goalie numbers"])):
+            SB.range_stats = lambda *a, part=part, **k: part
+            ok(SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None, cache=dict(c))["teams"] == full["teams"], f"an empty report mid-week: the numbers read before stay ({words})")
+            j = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=at, log=lambda *a: None)
+            ok(j.get("gap") == words and j["final"] is False, f"... and a run that never had them says so ({j.get('gap')})")
+    finally:
+        SB.range_stats, SB.count_cor = was_rs, was_cc
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         SB.period_bench = lambda *a, **k: None
