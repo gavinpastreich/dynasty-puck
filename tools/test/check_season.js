@@ -1997,7 +1997,8 @@ if (E.actual() && !E.actual().odd) {
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
       { // the score under the Dashboard's title: the playoff final on its last night, and gone once the season is over
         const wg = E.weekGames, wn = DP.weekName, no = DP.nowOverride, [x, y] = E.teams, l = E.weeks[E.weeks.length - 1], say = (at) => { DP.nowOverride = at; return DP.scoreLine(x).replace(/<[^>]*>/g, ''); };
-        try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
+        try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b);
+          const est = (e) => { DP.league.score = mk({ week: l.n, est: e }); return /estimated lineups/.test(say(l.end + 'T23:00:00-04:00')); }; ok(est({ period: l.n - 1 }) && !est(), 'the score line says when the lineups are estimated, as the card under it does'); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
       }
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
