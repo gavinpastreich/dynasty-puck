@@ -513,7 +513,7 @@
     });
     // for a screen reader: how many rows a search or a filter leaves, once the typing stops
     var cntT = 0;
-    function heard() { clearTimeout(cntT); cntT = setTimeout(function () { if (el._table === api && el.isConnected) U.say(api.rows.length ? api.rows.length + (api.rows.length === 1 ? ' row' : ' rows') : 'Nothing matches'); }, 700); }
+    function heard() { clearTimeout(cntT);   /* (not over a card opened since) */ cntT = setTimeout(function () { if (el._table === api && el.isConnected && !el.closest('[inert]')) U.say(api.rows.length ? api.rows.length + (api.rows.length === 1 ? ' row' : ' rows') : 'Nothing matches'); }, 700); }
     el.addEventListener('input', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
