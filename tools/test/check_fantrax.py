@@ -889,6 +889,21 @@ finally:
     _ur.urlopen = _open
 
 # ---- small things a night can hang on
+ok(len(FX.check_feed(feed(100))["rosters"]) == 100, "check_feed: a hundred players are a league")
+try:
+    FX.check_feed(feed(99)); ok(False, "check_feed: 99 aren't")
+except ValueError:
+    ok(True, "check_feed: 99 aren't")
+_f, _mw = FX._fetch, (FX.MATCHUPS, FX.MATCHUPS_UNREAD)
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        FX._fetch = lambda ep: NEW
+        ok(FX.newer_season() == {"year": 2027, "leagueId": "newid2027"}, "newer_season: asks Fantrax itself")
+        FX.MATCHUPS, FX.MATCHUPS_UNREAD = os.path.join(tmp, "mw.json"), os.path.join(tmp, "mu.json")
+        FX._fetch = lambda ep: ["not", "scores"]
+        ok(FX.fill_weeks(snap14, wk14, log=lambda *a: None) == {} and not os.path.exists(FX.MATCHUPS), "fill_weeks: an answer that isn't matchup scores at all files nothing")
+    finally:
+        FX._fetch, (FX.MATCHUPS, FX.MATCHUPS_UNREAD) = _f, _mw
 ok(FX.refused({"error": {}}) and FX.refused({"error": {"message": ""}}), "refused: an error without a message is a refusal too, not an empty league")
 ok(FX.week_scores({"1": {"at": "x", "st": {"A": [9, 6, 0], "B": [6, 9, 0]}}}) == {1: {"A": [9, 6, 0], "B": [6, 9, 0]}}, "week_scores: a week without a tie counts")
 ok(FX.week_scores({"1": {"at": "x", "st": {"A": [15, 0, 0], "B": [0, 15, 0]}}}) == {1: {"A": [15, 0, 0], "B": [0, 15, 0]}}, "week_scores: and one won 15-0")
