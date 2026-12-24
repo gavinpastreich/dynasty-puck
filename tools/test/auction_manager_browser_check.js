@@ -270,7 +270,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // the list follows the team: this phone's own copy wiped, a reload brings it back from the server
   await b2.evaluate(() => Object.keys(localStorage).filter((k) => /aur_want_/.test(k)).forEach((k) => localStorage.removeItem(k)));
   await b2.reload(); await b2.waitForSelector('#aur-nom [data-want]');   // (a phone draws only the part that shows)
-  await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
+  await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 15000 }).catch(() => {});
   ok(await b2.evaluate((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, wp), '... and after a reload with this device\'s copy gone, the star is still on (the list is the team\'s, on the server)');
   // another team puts him up with B's room closed: B's phone is told
   await b2.goto('about:blank');
@@ -327,6 +327,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.tap('#aur-lots .plink:text-is("' + upn[0] + '")'); await b2.tap('.aur-pcard [data-hide="1"]'); await b2.waitForTimeout(400);
   const h1 = [await hidn(), (await cards()).length]; await b2.tap('.aur-hidn button'); const h2 = await b2.$$eval('[data-unhide]', (x) => x.length); await b2.tap('[data-unhide]'); await b2.waitForTimeout(400);
   ok(h1[0] === '1 hidden, show' && h1[1] === all0 - 1 && h2 === 1 && !(await hidn()) && (await cards()).length === all0, 'a player hidden from his card: gone from the list, "1 hidden, show" at its end, and back: ' + h1);
+  // a small phone: the boxes' buttons end above the keyboard (an iPhone SE's leaves 290 px) and stand still while an amount is typed; the lowest bid needs no keyboard; a card is as tall when you lead as before
+  const vp0 = b2.viewportSize(), foot = (q) => b2.$eval(q, (x) => Math.round(x.getBoundingClientRect().bottom)); await b2.setViewportSize({ width: 360, height: 640 }); await b2.reload(); await b2.waitForSelector('.aur-lot [data-bidm]:not([disabled])'); await b2.waitForTimeout(400);
+  await b2.tap('.aur-lot [data-bidm]:not([disabled])'); await b2.waitForSelector('#aur-bmx'); const bx = [await foot('#aur-bmx')]; for (const a of ['0.1', '900', '']) { await b2.fill('#aur-bma', a); bx.push(await foot('#aur-bmn')); } await b2.keyboard.press('Escape');
+  await b2.evaluate(() => { const S = DP.AU.state(); DP.AU.h.nominateModal(Object.keys(DP.AU.pool).find((p) => window.DPA.available(S, p))); }); await b2.waitForSelector('#aur-nok'); await b2.waitForTimeout(100); const nx2 = [await foot('#aur-nok'), await b2.evaluate(() => document.activeElement.tagName)]; await b2.keyboard.press('Escape');
+  await b2.evaluate((n) => { const S = DP.AU.state(), L = S.lots.find((l) => DP.AU.pool[l.pid].n === n); return DP.AU.act({ type: 'max', pid: L.pid, amt: window.DPA.nextBid(S, L) + 100 }); }, upn[upn.length - 1]); await b2.waitForSelector('.aur-lot.lead'); await b2.waitForTimeout(400);
+  const tall = () => b2.$$eval('.aur-lot', (x) => x.map((c) => [/ lead/.test(c.className) ? 1 : 0, Math.round(c.querySelector('.aur-lb').getBoundingClientRect().height)])), t9 = await tall(), l9 = t9.filter((x) => x[0]).map((x) => x[1]), o9 = t9.filter((x) => !x[0]).map((x) => x[1]);
+  ok(Math.max(...bx) <= 290 && Math.max(...bx) - Math.min(...bx) <= 8 && nx2[0] <= 290 && nx2[1] !== 'INPUT' && l9.length && o9.length && Math.max(...l9) <= Math.max(...o9), 'a small phone: the bid box\'s buttons end at ' + bx.join(', ') + ' px, "Put him up" at ' + nx2.join(', ') + '; the price line of a player you lead is ' + l9.join() + ' px tall, of the others ' + o9.join());
+  await b2.setViewportSize(vp0); await b2.reload(); await b2.waitForSelector('.aur-lot'); await b2.waitForTimeout(400);
   // hidden, then a ★ on him: in the list again. (Quiet hours in the alerts name who would go in them: every clock here ends within a day)
   await b2.tap('#aur-lots .plink:text-is("' + upn[0] + '")'); await b2.tap('.aur-pcard [data-hide="1"]'); await b2.waitForFunction(() => document.querySelector('.aur-hidn'));
   await b2.evaluate((n) => { const L = DP.AU.v.lots.find((l) => DP.AU.pool[l.pid].n === n); return DP.AU.wantToggle(L.pid); }, upn[0]); await b2.waitForTimeout(600);

@@ -1923,7 +1923,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-awayl { flex-wrap: nowrap; justify-content: space-between; background: color-mix(in srgb, var(--warn) 16%, var(--card)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); } .aur-me.aur-awayl > span { white-space: normal; }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); } #aur-cm .card, #aur-crep, #aur-ent, #aur-exp { scroll-margin-top: calc(var(--top-h) + 62px); }
-.aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
+.aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; } .aur-cjump { margin: 0 0 12px; }
 .aur-chr { min-width: 0; } .aur-chr.tvrow .famnext { bottom: 0; } .aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; } .aur-hidn { margin: 12px 0; } .aur-hidp { margin: 8px 0 0; } #aur-cfree { margin-top: 10px; } .aur-cfl { list-style: none; margin: 6px 0; padding: 0; } .aur-cfl li { padding: 3px 0; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
@@ -1979,7 +1979,7 @@ body:has(.aur-goa) #toast { margin-bottom: 58px; }   /* a message stands over th
 .aur-clk.soon { color: var(--warn); } .aur-clk.now { color: var(--bad); } .aur-clk.paused { color: var(--muted); font-weight: 600; }
 .aur-lb { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; align-items: flex-end; }
 .aur-bid { font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.aur-terms { text-align: right; }
+.aur-terms { text-align: right; } @media (max-width: 380px) { .aur-lb { gap: 6px; } .aur-bid .badge { margin-left: 0; } .aur-terms { flex: none; } }
 .aur-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .aur-quick { min-height: 40px; } [data-quick].aur-wait { opacity: .72; }   /* the price has only just changed: a tap is held back for a second */
 /* the big buttons (a phone in one hand): one player fills the screen between the money line and the tab bar, the buttons at
@@ -2010,7 +2010,8 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-bidm h2 { margin: 0; padding-right: 44px; min-height: 0; }
 .aur-bidm #aur-bmt p { margin: 6px 0 10px; } .aur-bmc { margin-left: 8px; }
 .aur-bidm #aur-bma { font-size: 1.25rem; font-weight: 700; min-height: 46px; }
-.aur-bidm .aur-hint { min-height: 2.9em; color: var(--ink2); }
+.aur-bidm .aur-hint { min-height: 2.9em; color: var(--ink2); margin-top: 8px; }
+.aur-nb2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; } .aur-nb2 input { width: 100%; } #aur-mxh:empty { display: none; }
 .aur-bmb { display: flex; gap: 8px; } .aur-bmb .btn { flex: 1; min-height: 46px; padding: 6px 8px; white-space: normal; line-height: 1.2; }
 .aur-pl { list-style: none; margin: 8px 0 0; padding: 0; }
 .aur-pl li { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line2); }
