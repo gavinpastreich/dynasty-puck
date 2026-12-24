@@ -97,6 +97,8 @@
   // a page's name; one that isn't in the menu (a player's own page) goes by its heading
   function called(r) { var h = !page(r) && U.qs('#main h1'); return page(r) ? page(r)[2] : named(h ? h.innerText : '') || 'This page'; }
   function idea(V) {
+    var J = DP.inRow && ['view', 'tab'].some(DP.inRow) && DP.viewName(V.r, V.q);
+    if (J && J !== called(V.r) && V.h === V.base) return named(J);   // one of the buttons under the tabs, as it is
     var P = parts(V), n = P.map(function (x) { return x[0]; }).join(', '), nm = called(V.r), long;
     if (!P.length) return nm;
     if (P.length === 1 && /^by /.test(n)) return named(nm + ' ' + n);   // only the order was changed: "Players by Age"

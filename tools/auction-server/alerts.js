@@ -401,11 +401,13 @@ function make(o) {
   if (mailOn) setInterval(() => { try { flush(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
 
   // ---------------------------------------------------------------- what the room shows, and changes
+  // (the commissioner's reminder is a choice only in an auction set to have it)
+  const offered = (k) => { const r = Object.assign({}, k); if (!S() || !S().settings.remind) delete r.nag; return r; };
   function view(sess) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: kindsOf(sess.t), names: (S() && S().settings.remind) ? KINDS : Object.assign({}, KINDS, { nag: undefined }), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), wn: wantN(sess.t) };
+      kinds: offered(kindsOf(sess.t)), names: offered(KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), wn: wantN(sess.t) };
   }
   // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;

@@ -17,7 +17,7 @@
     title: 'Alerts',
     render: function (el, hsh) {
       var A = DP.meta.alerts || {}, t = hsh.q.team || DP.state.team || U.store.get('alertTeam', null) || '';   // (your team first: a choice kept here from before you switched teams won over it)
-      var h = '<div class="page-head"><h1>' + ui.icon('alerts') + 'Alerts</h1><p class="sub">Heads-ups for your team: pick any, all or none, and stop any time. Only you get them, never the league\'s group chat. They go out every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('alerts') + '</h1><p class="sub">Heads-ups for your team: pick any, all or none, and stop any time. Only you get them, never the league\'s group chat. They go out every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
       h += '<div class="controls"><label>My team ' + ui.teamSelect('al-team', t, 'Choose your team…') + '</label></div>';
       if (!t) { el.innerHTML = h + ui.teamAsk('the calendar and alerts made for it'); bind(el); return; }
       var lock = hsh.q.only === 'lock', topic = DP.alertTopic(t) + (lock ? '-lock' : ''), league = DP.alertTopic('league'), base = siteBase();

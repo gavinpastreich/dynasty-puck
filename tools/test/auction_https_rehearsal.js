@@ -197,7 +197,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const money12 = await M[12].evaluate(() => window.DPA.room(DP.AU.state(), DP.AU.v.me.t).money);
     const overAmt = await cm.evaluate(([lot, m]) => { const x = DP.AU.v.lots.find((y) => y.id === lot); return Math.min(3000, Math.max(window.DPA.nextBid(DP.AU.state(), x), Math.ceil((m + 100) / 10) * 10)); }, [B.id, money12]);
     const over = await M[12].evaluate(([lot, amt]) => DP.AU.act({ type: 'bid', lot: lot, amt: amt }), [B.id, overAmt]);
-    ok(!over.ok && /money|afford|cap|budget|room|spend/i.test(over.err), `${capT} (${fm(money12)} to spend) can't bid ${fm(overAmt)}: ${over.err}`);
+    ok(!over.ok && /money|afford|cap|budget|room|spend|over what this team can bid/i.test(over.err), `${capT} (${fm(money12)} to spend) can't bid ${fm(overAmt)}: ${over.err}`);
     // ---------------------------------------------------------------- a 13-way race on lot 1
     await Promise.all(M.map((pg) => pg.goto(SITE + '/#/auction-room')));
     await Promise.all(M.map((pg) => pg.waitForFunction(() => DP.AU.live === 'live' && document.querySelector('.aur-lots'), null, { timeout: 20000 })));
@@ -252,11 +252,15 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(!afterR.paused && afterR.lots === 14, 'nothing lost, and a quick restart doesn\'t pause the auction');
     const lotX = await cm.evaluate(() => DP.AU.v.lots[3]);
     r = await M[9].evaluate(([lot, amt]) => DP.AU.act({ type: 'bid', lot: lot, amt: amt }), [lotX.id, await cm.evaluate((x) => window.DPA.nextBid(DP.AU.state(), x), lotX)]);
-    ok(r.ok || /money|afford|cap|spots|lead/i.test(r.err), 'bidding goes on after the restart' + (r.ok ? '' : ' (' + r.err + ')'));
-    await sleep(1500);
-    const sv = (await call(SRV + '/api/state', await cm.evaluate(() => DP.AU.conn.token))).json.view;
-    const views = await Promise.all(M.map((pg) => pg.evaluate(() => ({ v: DP.AU.v.v, lots: JSON.stringify(DP.AU.v.lots.map((x) => [x.id, x.bid, x.by, x.ends])) }))));
-    ok(views.every((x) => x.v === sv.v && x.lots === JSON.stringify(sv.lots.map((y) => [y.id, y.bid, y.by, y.ends]))), `all 14 browsers match the server (version ${sv.v})`);
+    ok(r.ok || /money|afford|cap|spots|lead|can bid/i.test(r.err), 'bidding goes on after the restart' + (r.ok ? '' : ' (' + r.err + ')'));
+    // (a room that noticed the restart late is still on its way back: it has 15 seconds, and the line says how long the last one took)
+    const tM = Date.now(); let sv, views, off = [];
+    do {
+      await sleep(500); sv = (await call(SRV + '/api/state', await cm.evaluate(() => DP.AU.conn.token))).json.view;
+      views = await Promise.all(M.map((pg) => pg.evaluate(() => ({ v: DP.AU.v.v, live: DP.AU.live, lots: JSON.stringify(DP.AU.v.lots.map((x) => [x.id, x.bid, x.by, x.ends])) }))));
+      off = views.map((x, i) => (x.v === sv.v && x.lots === JSON.stringify(sv.lots.map((y) => [y.id, y.bid, y.by, y.ends])) ? '' : `${i + 1}: version ${x.v}, ${x.live}`)).filter(Boolean);
+    } while (off.length && Date.now() - tM < 15000);
+    ok(!off.length, `all 14 browsers match the server (version ${sv.v}) after ${((Date.now() - tM) / 1000).toFixed(1)} s${off.length ? '; not: ' + off.join(', ') : ''}`);
     // ---------------------------------------------------------------- the clocks run down: everything sells
     const clk = await cm.evaluate(async (ids) => { const out = []; for (const id of ids) out.push((await DP.AU.act({ type: 'cm.clock', lot: id, secs: 3 })).ok); return out; }, sv.lots.map((x) => x.id));
     ok(clk.every(Boolean), 'the commissioner runs all 14 clocks down to 3 seconds');

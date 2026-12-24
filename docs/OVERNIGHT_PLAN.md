@@ -486,8 +486,8 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Under way: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf` |
 | 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | After 30.4, so that the pictures show the final pages |
 | 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
-| 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | The plan first (`docs/STAGING_REVIEW.md`), then four packages side by side |
-| 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Under way with the other auction comforts (29.6) |
+| 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | The plan is in `docs/STAGING_REVIEW.md`: 51 site pages to 30, 12 auction pages to 8, and four things that were missing. Five helpers are building it side by side |
+| 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Done: off by default; with it on, the commissioner gets one button, nothing goes out by itself, and each team can switch it off |
 
 ## Ready for New Year's?
 
@@ -547,6 +547,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 02:36** *Fewer pages: five helpers are building.* The plan (51 site pages to 30, 12 auction pages to 8) is accepted; the shared row of buttons is built, Settings & Alerts, Rules &
+  Methods and the auction's Results are joined already, on their branches. *To staging now:* the commissioner's notice, dated rule changes, the league's own dates in the calendars, "New to this
+  team?"; in the auction room the filter by position, "about an hour left", quiet hours, hiding a player, "always ask before a bid", the reminder for unused nominations (off), and on a phone Pause
+  always in reach on the Commissioner page. *The three evening reviews are done;* all they found is fixed or written down. *Next:* the joined pages, the four new tools, then both PDFs with the final pictures.
 - **Dec 24, 02:10** (8 PM Central on the 23rd) *The owner's list (section 30) goes first.* The model page is written, the commissioner's PDF and the plan for fewer pages are under way.
   *Merged since the last push:* everything the three evening readers found so far (a max that didn't answer when a sale freed the money, the closed-room alerts that didn't say why, a page drawn twice
   when new rosters came in, numbers saved as text in the contract sheet, last season's nights in a new season's history), "Best pickup" counts what it costs to make room, problems

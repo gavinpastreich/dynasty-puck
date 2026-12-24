@@ -124,7 +124,7 @@
     });
   });
   var REP = { n: -1, l: [], url: '' };
-  var PG = { recap: 'How it went', room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
+  var PG = { recap: 'Results, How it went', room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Results, Every bid', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
   function pageName(x) { var m = /^#?\/?(auction-)?([\w-]*)/.exec(x || ''); return (m && m[1] && PG[m[2]]) || (m && m[2]) || ''; }
   function phone(ua) { return /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'computer'; }
   AU.reportsCard = function (v, redraw) {
@@ -153,7 +153,7 @@
       var n = Math.round((r.at - s.at) / 1000);
       return '<br><b>His clock ran out at ' + esc(t(s.at)) + '</b>' + (n < 1 ? ', less than a second before' : n < 120 ? ', ' + n + ' second' + (n === 1 ? '' : 's') + ' before' : '');
     };
-    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or in the bid history never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
+    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
       (REF.err ? '<p class="small bad">' + esc(REF.err) + '</p>' : !REF.l ? '' : !REF.l.length ? '<p class="small">None so far.</p>' : '<div class="tbl-wrap aur-refw" tabindex="0" role="region" aria-label="Refused bids"><table class="t" id="aur-ref"><thead><tr><th>Time</th><th>Team</th><th>Player</th><th class="num">Bid</th><th>What it was told</th></tr></thead><tbody>' + REF.l.map(function (r) {
         return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>') +

@@ -252,7 +252,8 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
-Do streaks carry on? (`streak_test()`, nightly, shown on Hot & Cold.) Every skater game after his first 10, grouped by
+Do streaks carry on? (`streak_test()`, nightly; one sentence at the top of Hot & Cold, `streakLine()` in pages-form.js, the
+table of it went on 2026-12-24.) Every skater game after his first 10, grouped by
 the point streak he brought in, against his preseason projection (P(1+ point) = 1 - exp(-projected points per game))
 and his season rate so far. Through Dec 10 (10,939 games):
 
@@ -1517,7 +1518,6 @@ Prospect Radar (2026-11-10):
 **Partly replaced on 2026-12-23: see "Fewer pages".** Draft Race is a card on Draft Picks now.
 
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
-  - Ahead of the curve: `DP.devLeaders()` (pages-devcurve.js), second table on Breakout Watch (`#bo-dev`).
   - Draft Race (pages-draftrace.js): `DP.draftRaceData(sim)` (rows by expected slot from the base sim's `r.slot`,
     `holders` = every 2027 pick valued for its current owner), `DP.slotPickValue(slotOdds, round)` (= E.pickValue for
     2027 picks), `DP.winCost(t, n)` (next matchup forced as a win and as a loss, seed 9091, 1,000 seasons each).
@@ -1888,7 +1888,7 @@ Market Check is put away).**
   - Historical comps: `write_comps(players, sk, bios, gk)` (build) -> data/comps.js (lazy, `DP.loadComps`):
     {base, seasons, n, names: {nhlId: name}, by: {playerId: {age, pts, gp, c: [[nhl, season, age, pts/gp,
     next, next2, team, dist]]}}}; next/next2 = points per game, -1 = under 20 GP or out, null = not played yet.
-    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages after "Plays like". Goalies
+    `DP.compsCard(p, el)` / `DP.compSummary(c)` in pages-comps.js; on player pages. Goalies
     (c.g): comps by save % and wins a game (league-relative) and workload, values = save % minus the league's.
     Also used by Breakout Watch (History column), Aging Curves (Comps fell, your veterans) and the My Page widget
     `comps` (History says).
@@ -2465,7 +2465,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
     files, plus the week in progress from `DP.league.score`).
   - `DP.closeCalls(w)` / `DP.closeTxt` in pages-weekly.js: decided categories ranked by margin / that week's league SD
     (ties and goalie-minimum forfeits excluded). Used by The Weekly (top 3) and the Record Book (top 8, two per cat).
-  - Player page "Plays like": `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
+  - Similar players (Compare's "Like ..." buttons; the player page's own list went on 2026-12-24): `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
     G regulars with 20+ projected GP, Euclidean distance; cached per engine version).
   - Record Book MVP race: `DP.mvpRace(weeks, details)` (category units = a starter's weekly number / that week's SD of
     the 14 team totals; goalies W, SHO and 2 x goals saved above the week's league SV%). Team Hub week chips carry a
@@ -2549,7 +2549,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
-- `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
+- (since December 24 see "One page, one row of buttons" too) `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
   second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
 - Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
   their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
@@ -2578,8 +2578,7 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   (`.xrowm` items, `.xm` button; desktop shows the whole list). Hiding uses `:not(.xall *)` with `!important`, so an
   opened item keeps its own display (flex rows stay flex). Used on Draft Center risers/fallers (4), Hot & Cold lists,
   Market Movers risers/fallers, Prospect Radar's stock-watch cards (5; headlines 4) and Ice Time's lists (5). Rules &
-  Methods is three views (`rulesView`: League rules / How the numbers are made / Data sources; `?find=` opens the
-  methods). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
+  Methods has its views in the row under the tabs (`?find=` opens the methods; see "One page, one row of buttons"). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
   step 1), a player's "Plays like" and "seasons like his" 4 rows (the per-game cell drops "per game"; the header says
   it), the contract-decision options the model's pick plus the best three by surplus, Scorecard's biggest upsets 4 and
   its Every call table 14 rows a page. Record Book has a fourth view, Single days (`records?view=days`); the My Page
@@ -3526,6 +3525,11 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
   The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
+
+## Auction: the menu follows the auction (2026-12-24)
+- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+  `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
+  A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
 
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
@@ -4639,7 +4643,7 @@ How it hangs together, for whoever changes it:
 - **`WEEK[number of the player]`** (`weekOf`) keeps his games, his share of the team's totals and his value for every week. It is dropped when anything it comes from is another
   object or number (his rates, share of games, injury, NHL team, the schedule, the category weights, `E.version`). Something new that `skaterPart`, `E.games` or `weeklyValue` reads
   has to be added to that list. The number comes from his id, so a page's changed copy of a player shares it and the entry is worked out again when the two take turns.
-- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, or the two lines in `E.lineupCheck`). That second
+- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, as `E.toSet` does for the lineup as set). That second
   caller was missed at first: a starter stood on the bench, and only after thousands of other lineups. Compare old and new in one process that has done other work too.
 - **`DP.getSim(cb)`** runs the season in slices when the nightly simulation doesn't fit, once for all who ask; after a move `live.js` waits for it before it draws the page again.
   `E.baseSim()` still answers at once and runs in one piece: only for what can't wait.
@@ -4651,12 +4655,39 @@ How it hangs together, for whoever changes it:
 Tried or looked at, and left:
 - One small object per player and week for what is kept: `E.init` got no faster, the memory clean-up ate it. One array per player did.
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
+- Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
+  the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
+- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
+  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
+
+## One page, one row of buttons (2026-12-24, staging)
+
+Pages that answer the same question are one page in the menu. Nothing moves for that: each keeps its file, its `render()`
+and its address, and only the one that is open runs. The page is one entry in `HUBS` (app.js), with its buttons:
+
+    ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return !lockToCome(); }]], 'Free Agents']
+
+- `[tab, buttons, name in the menu]`; a button is `[address, what it says, when()]`. An address can be a view of a page
+  (`schedule?tab=goalie`). `when()`: true while this is the button the menu opens; otherwise the first one.
+- `DP.JOINED` lists these pages. The menu shows each once, the tabs too, and `famTabs` draws the buttons (`.subtabs`), the
+  same row for every part. The button that is on is the one that names most of what the address has (`button()`).
+- Heading: `'<h1>' + DP.pageHead('fa') + '</h1>'` (the name in the menu, and its picture). `DP.viewName(route, q)` is the
+  long name, "Free Agents: for good": the window's title, favorites, the choices in Settings, the search.
+- `PAGES` keeps the name a part had as a page of its own. It ends up in `DP.PAGE_WAS`: the search finds the part by it, and
+  Start Here lists it under "Where did it go?". `DP.MOVED` is only for a page whose address is gone.
+- One row, never two: `ui.views()` draws no buttons when the page's `view=` is in the row (`DP.inRow('view')`), and goes by the
+  address then, not by the view kept on the device. A page with tabs of its own asks `DP.inRow('tab')` the same way. A card in
+  a view that isn't open (`?at=`) still opens it, and the address and the row follow.
+- `DP.inSeason(route)` takes a part out of the row and the menu while it has nothing to say; `DP.MENU_WHEN[route]` is the
+  place for another reason ("My Page" once there is one), `DP.menuDraw()` draws the menu again when that changes.
+- To take a join back: the entry in `HUBS` becomes `[tab, [route]]` entries again, and the headings follow by themselves.
+- Test: `node tools/test/joined_check.js [page]` goes through every button on a desk and a phone.
 
 ## How many taps a job takes (2026-12-23, staging)
 Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a

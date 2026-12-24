@@ -72,7 +72,9 @@ The quick guide has what they need. This is how each thing works, for when someb
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
-   **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV; once it is over, the biggest sales and what every team won and has left.
+   **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
+   once it is over, the biggest sales and what every team won and has left.
+   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
 To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
@@ -389,7 +391,7 @@ whole contract sheet as an Excel file, in the columns `tools/build_data.py` read
   players with the same name and position. It also adds each team up from the file and compares with the room: cap space to the cent, and open spots.
 - It needs HQ on the season before the auction's first, and says so otherwise. A practice or test auction's file has that in its name.
 
-**How it went** (Results' second tab, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
+**How it went** (Results' second button, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
 bidding, bids against HQ's estimates (said to be a model's guess), where the money went, who did the bidding, hometown discounts, one
 team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
@@ -408,11 +410,11 @@ highest bids, who spent the most. Then, before you switch the server off:
    every bid. No chat, no max bids, no queues, no sign-ins.
 2. Put it in the repository's [`raw/auctions/`](../raw/auctions) folder (open it on GitHub, then **Add file** → **Upload files**). The next build gives the auction its own
    page, `#/auction-recap?year=2027`, with the same cards, the bid histories and the CSV. It needs no server and stays for good; How it went
-   links every year the site has. **Look at a record** shows a file before you upload it.
+   lists every year the site has. **Look at a record** shows a file before you upload it.
 
 The build (`auction_records()` in tools/build_data.py) leaves out a test auction, one that isn't over, and any other file, and says so in its output.
 
-**Bid history** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
+Results, **Every bid** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → **Download everything**). Max bids and nomination queues are never in it, even after the end: they're private, and
 the bids they made are in the history.
 
@@ -632,7 +634,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
-| `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
+| `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |

@@ -166,7 +166,7 @@ async function unused() {
   // ---- what a team sees, and who may see it
   let v = await al(tok.ROO);
   ok(v.status === 200 && v.web.avail && v.web.on === false && v.web.n === 0 && WP.unb64u(v.web.key).length === 65 && v.mail.avail && !v.mail.ok, 'a team: notifications and email available, off, with the server\'s public key');
-  ok(Object.keys(v.names).join() === 'bids,want,soon,won,turn,calls,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
+  ok(Object.keys(v.kinds).join() === 'bids,want,soon,won,turn,calls,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
   ok((await al(cm)).status === 403 && (await al(null)).status === 401, 'the commissioner (no team) and no sign-in get no alert settings');
   // ---- devices
   const dR1 = device('roo1'), dR2 = device('roo2'), dT = device('tommy'), dW = device('wags'), d10 = device('t10');
@@ -461,6 +461,9 @@ async function unused() {
     A.tick(X, to1 - 16 * 6e4); Z.scan(); sent.push(pend());
     A.tick(X, to1 - 14 * 6e4); Z.scan(); sent.push(pend());
     ok(/^Last players .+: nobody new goes up after that$/.test(sent[0].join('|')) && sent[1].join() === sent[0].join() && /^Soon: last players .+\. Put up anybody you still want before then$/.test(sent[2].join('|')), 'the reminder about 15 minutes before takes the place of the first alert: ' + JSON.stringify(sent));
+    // ... and it's told once: nobody hears it again at every bid of the last quarter of an hour
+    const when1 = () => JSON.parse(fs.readFileSync(path.join(dir, 'alerts.json'), 'utf8')).teams.ROO.q.pend.map((x) => x.at).join(), w1 = when1();
+    await sleep(20); ok(cmd({ type: 'chat', text: 'hello' }, to1 - 81e4).ok, 'the reminder: something else happens'); Z.scan(); ok(when1() === w1 && pend().join() === sent[2].join(), 'the reminder is told once, not again at the next change');
     // called by hand with nobody up, before its time: over within the second, and not "no set time any more"
     ok(cmd({ type: 'cm.last' }, to1 - 13 * 6e4).ok, 'the reminder: called by hand'); Z.scan(); ok(pend().join() === sent[2].join(), 'the last players called before their time, nobody up: nothing about the time: ' + JSON.stringify(pend()));
     // a time that goes by before the auction opens: the opening says nothing of it
@@ -585,6 +588,7 @@ async function unused() {
   ok(bodies('calls', k0).filter((x) => /The auction is open: .+\. Last players .+ P[SD]T: nobody new goes up after that$/.test(x)).length === 1 && bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).length === 1, 'the opening says when the last players are, once: ' + bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).join(' | '));
   await until(() => mails.slice(m0).some((m) => /queue/.test(textOf(m))), 8000);
   ok(mails.slice(m0).some((m) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(textOf(m))), '... and by email too');
+  ok(mails.slice(m0).filter((m) => /^🏁 Last players .+: nobody new goes up after that$/m.test(textOf(m))).length === 1, 'the last players\' time, by email: once: ' + mails.slice(m0).map((m) => textOf(m).split('\n').filter((x) => /[Ll]ast players/.test(x)).join(' / ')).join(' | '));
   await act(su3.token, { type: 'cm.lastat', off: 1 }); await sleep(200);
   // the league goes from turns to nominations: a queue that waited for its team's turn to run out puts nobody up, and that team hears it
   await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns' } }); await act(roo4, { type: 'queue', on: 'late', items: [{ pid: 'p9' }] }); await act(tg4, { type: 'queue', on: 'now', items: [] }); await sleep(300);

@@ -143,6 +143,9 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .famtabs a:hover { color: var(--ink); text-decoration: none; }
 .famtabs .tabs1 a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .famtabs .subtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 22px; background: var(--bg2, transparent); border-top: 1px solid var(--line2); }
+.famtabs .more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
+.famtabs .more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+.famtabs .more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .famtabs .subtabs a { flex: none; position: relative; padding: 4px 12px; border-radius: var(--r-full); border: 1px solid var(--line); color: var(--ink2); font-size: var(--fs-sm); white-space: nowrap; }
 .famtabs .subtabs a.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .page-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: var(--s-4); }
