@@ -352,19 +352,17 @@
   // what this device has seen of the auction: marked when the page is hidden (the phone locked, the tab closed), so the
   // room can say what happened since when it's back (manager usability test: coming back after hours said nothing)
   function seenKey(v) { return 'aur_seen_' + v.id + '_' + (v.me && v.me.t || ''); }
-  // (m: the players the team had a max on then. A max is gone once he's sold, and one that never bid is nowhere in the history. glance: the mark
-  // stays where it was, with the maxes of now as well)
+  // (glance: the mark stays where it was)
   AU.seenSet = function (glance) {
     var v = AU.v;
     if (v && v.id && AU.seq && !(glance && U.store.get(seenKey(v), null))) U.store.set(seenKey(v), { s: AU.seq, at: AU.now(), k: stretchOf(v) });
     AU.since = undefined;
   };
-  function seenOut() { var k = AU.v && AU.v.id ? seenKey(AU.v) : '', x = k && U.store.get(k, null); if (x && x.m) { delete x.m; U.store.set(k, x); } }   // (signed out: which players it had a max on doesn't stay on a shared computer)
   // (a backup put back since, or a test started over: the history's lines were numbered from there again, so the mark is where it stood by the clock)
   function stretchOf(v) { return v.created + '.' + (v.rid || 0); }
   AU.seenGet = function (v) {
     var x = U.store.get(seenKey(v), null); if (!x || !x.k || x.k === stretchOf(v)) return x;
-    return { s: AU.log.reduce(function (n, e) { return e.at <= x.at ? Math.max(n, e.s) : n; }, 0), at: x.at, m: x.m };
+    return { s: AU.log.reduce(function (n, e) { return e.at <= x.at ? Math.max(n, e.s) : n; }, 0), at: x.at };
   };
   AU.lotMoved = {}; AU.lotHold = {};   // when a card last changed under a thumb, and for how long a tap on it is held back
   document.addEventListener('visibilitychange', function () {
@@ -1626,18 +1624,19 @@
           if (!up || AU.seq < (v.seq || 0) || document.visibilityState === 'hidden' || (AU.woke && !(AU.heard && AU.heard.w >= AU.woke))) { paint(box, bn); return; }
           var seen = AU.seenGet(v);
           if (AU.woke && seen && AU.now() - seen.at < 60000) { AU.since = { off: 1, id: v.id }; paint(box, bn); return; }   // (gone for a moment: the message on the screen says it)
-          AU.since = { id: v.id, s: seen ? seen.s : null, at: seen ? seen.at : 0, to: AU.seq, m: (seen && seen.m) || [] };
+          AU.since = { id: v.id, s: seen ? seen.s : null, at: seen ? seen.at : 0, to: AU.seq };
           if (!seen) { AU.seenSet(); AU.since = { off: 1, id: v.id }; }   // the first visit on this device: nothing to catch up on
         }
         var sc = AU.since; if (sc.off || sc.s == null || sc.to <= sc.s) { paint(box, bn); return; }
         var mineL = {}, mineB = {}; AU.log.forEach(function (e) { if (e.t === me && e.l) { mineL[e.l] = 1; if (isBid(e)) mineB[e.l] = 1; } });
         var maxes = v.my ? v.my.maxes : {}, es = AU.log.filter(function (e) { return e.s > sc.s && e.s <= sc.to && !e.u; });
-        var won = es.filter(function (e) { return e.k === 'sold' && e.t === me && v.done.some(function (d) { return d.id === e.l && !d.ret && !d.void; }); });
-        var lost = es.filter(function (e) { return e.k === 'sold' && e.t !== me && (mineL[e.l] || sc.m.indexOf(e.p) >= 0); });
+        var last = {}; es.forEach(function (e) { if (e.k === 'sold') last[e.l] = e; });   // (put back up and sold again: the second sale)
+        var sales = es.filter(function (e) { return last[e.l] === e && v.done.some(function (d) { return d.id === e.l && !d.ret && !d.void; }); }), won = sales.filter(function (e) { return e.t === me; });
+        var gone = (v.my && v.my.gone) || [], lost = sales.filter(function (e) { return e.t !== me && (mineL[e.l] || gone.indexOf(e.l) >= 0); });   // (gone: it had a max on him, set on any device)
         var outbid = v.lots.filter(function (L) { return (mineB[L.id] || maxes[L.pid]) && L.by !== me && es.some(function (e) { return e.l === L.id && e.t && e.t !== me && /^(bid|auto|cm|open)$/.test(e.k); }); });
         var opened = es.filter(function (e) { return e.k === 'open'; }), home = opened.filter(function (e) { return (AU.pool[e.p] || {}).htd === me && A.openLot(S, e.p); });
         var want = AU.want(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
-        lost = lost.concat(es.filter(function (e) { return e.k === 'sold' && e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
+        lost = lost.concat(sales.filter(function (e) { return e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
         var chats = es.filter(function (e) { return (e.k === 'chat' && e.t !== me) || e.k === 'note'; }).length;
         var ownUp = opened.filter(function (e) { return e.t === me; }), li = [], nm = function (pid) { return '<b>' + esc(pn(pid)) + '</b>'; };
         var fix = es.filter(function (e) { return (e.k === 'undo' && (mineL[e.l] || maxes[e.p])) || ((e.k === 'unsold' || e.k === 'reopen') && e.t === me) || (e.k === 'void' && mineL[e.l]); });
@@ -3642,7 +3641,7 @@
         var b = e.target.closest('[data-si]'); if (!b) return;
         var k = b.dataset.si;
         if (k === 'out' || k === 'outall') {
-          var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); seenOut(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
+          var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
           if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
         } else if (k === 'resume') {
           var P0 = AU.P || U.store.get(PK, null) || { teams: [] }, as = [P0.you, U.qs('#aur-pt', el).value, (P0.teams[0] || {}).t].filter(function (t) { return P0.teams.some(function (x) { return x.t === t; }); })[0];
