@@ -5148,9 +5148,16 @@ The score line under the title keeps the place of its odds too: when they came i
 
 The text is the same, letter for letter: 14 teams, Dashboard and Team Hub, on four dates (now, in the group games, at the semifinals, after the final).
 
-**`speed_check.js` opens the site fresh three times and the lowest work counts**, for the budget as for the check. A single load of one version read 6.1 to 7.9; three read within 5% of each other, and told these two versions apart
-in every run. It prints the number when it passes too: GitHub's machine had never said what it measured. The limit is the budget times 1.3 times 1.12. 1.3: GitHub's machine read 9.6 and 10.0 for a commit (a5b53988) that takes
+**`speed_check.js` opens the site fresh three times and the lowest work counts**, for the budget as for the check. A single load of one version read 6.1 to 7.9; the lowest of three read within 5% of each other, and told these two versions apart
+in every run. With other programs taking the processor (load 9 to 14 on four cores) it still spreads: 5.9 to 6.9, single loads up to 9.8. It prints the number when it passes too: GitHub's machine had never said what it measured. The limit is the budget times 1.3 times 1.12. 1.3: GitHub's machine read 9.6 and 10.0 for a commit (a5b53988) that takes
 7.2 to 7.6 here. 1.12: room to grow. That is 8.9 for the Dashboard (it was 9.1) and 9.2 for the Team Hub (11.1). Whether 1.3 holds is one commit's word: compare the numbers it prints there.
+
+A fresh load is measured until it is complete: the Team Hub starts on its next view 1.2 s after the page is there, and the check, which stops when nothing happens for a moment, ended before it or in the middle (824, 1,352, 1,400
+elements for the same page). It waits past that now and gets 1,583 every time; the elements, the work and the kilobytes of that line in `speed_budget.json` went up for this reason, not because the page grew.
+
+**The Team Hub's Season and Strategy views no longer jump while they fill in.** Since "What needs me today" is one line on them their cards stand higher, and what came late moved what was on the screen: the report card and the
+trophy case pushed the season's graph down (0.04 to 0.13 on a phone, all 14 teams), the finished Trade strategy pushed the category profile off the screen (0.29; 0.13 to 0.18 on a computer). The report card and the trophies stand
+under the graph now, and Trade strategy keeps 90% of the screen's height for itself until it is there (it is longer than that for every team). After: 0.004 at most on a phone, 0.05 on a computer. `speed_check.js` had found it.
 
 Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
 Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.

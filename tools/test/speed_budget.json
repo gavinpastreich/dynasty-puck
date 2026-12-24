@@ -45,7 +45,7 @@
     "power": {"n":1422,"w":6.7,"max":1.33,"lay":2,"kb":0,"cls":0},
     "grades": {"n":1456,"w":0.86,"max":0.39,"lay":2,"kb":0,"cls":0},
     "scorecard": {"n":799,"w":1.03,"max":0.51,"lay":2,"kb":0,"cls":0},
-    "feed": {"n":1336,"w":0.94,"max":0.63,"lay":3,"kb":0,"cls":0},
+    "feed": {"n":1351,"w":0.94,"max":0.63,"lay":3,"kb":0,"cls":0},
     "fixtures": {"n":1703,"w":1.54,"max":0.52,"lay":6,"kb":0,"cls":0},
     "rater": {"n":1066,"w":1.62,"max":0.33,"lay":6,"kb":0,"cls":0},
     "calendar": {"n":1086,"w":0.65,"max":0.31,"lay":2,"kb":0,"cls":0},
@@ -74,8 +74,8 @@
     "team/ROO?view=roster": {"n":1378,"w":2.32,"max":0.8,"lay":7,"kb":0,"cls":0},
     "player/*05w9c*": {"n":2269,"w":3.4,"max":1.13,"lay":5,"kb":0,"cls":0},
     "player/*0457k*": {"n":1611,"w":2.04,"max":0.56,"lay":5,"kb":0,"cls":0},
-    "first load: home": {"n":558,"w":9.16,"max":4.08,"lay":1,"kb":6262,"cls":0.017,"first":6.08},
-    "first load: team/ROO": {"n":824,"w":7.96,"max":4.32,"lay":0,"kb":6499,"cls":0,"first":6.35},
+    "first load: home": {"n":558,"w":9.27,"max":4.14,"lay":0,"kb":6302,"cls":0,"first":6.08},
+    "first load: team/ROO": {"n":1583,"w":14.16,"max":4.61,"lay":0,"kb":6949,"cls":0,"first":6.35},
     "matchup?view=try": {"n":700,"w":1.66,"max":1.08,"lay":2,"kb":0,"cls":0},
     "draft?tab=day": {"n":970,"w":1.86,"max":0.83,"lay":3,"kb":0,"cls":0}
   } }
