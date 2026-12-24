@@ -62,8 +62,8 @@
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
   DP.WENT = WENT;
-  // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js)
-  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(Object.keys(DP.PAGE_WAS || {}).map(function (r) { return [r, DP.PAGE_WAS[r]]; })); };
+  // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's: the old site had none)
+  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r); }).map(function (r) { return [r, DP.PAGE_WAS[r]]; })); };
 
   // ------------------------------------------------------------ "what's different", for somebody who used the site before the new menu
   // 'newlook' on this device: { fresh: 1 } first came after the change (never told), or { at: when the note could first be

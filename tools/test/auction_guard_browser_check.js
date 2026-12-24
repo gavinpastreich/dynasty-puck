@@ -139,6 +139,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(tv, 'auction-setup', '#aur-si');
   await tv.waitForSelector('#aur-lt');
   ok(/with a view-only link/.test(await text(tv, '#aur-si')) && !/Signed in to|Sign out everywhere/.test(await text(tv, '#aur-si')), 'a guest on the view-only link is told so (not "Commissioner"), with the team sign-in right there');
+  await go(tv, 'auction-room', '.aur-who a[href="#/auction-setup"]'); ok(await tv.evaluate(() => [...document.querySelectorAll('#famtabs .tabs1 a')].map((x) => x.getAttribute('href').replace('#/auction-', '')).join(' ')) === 'room plan market teams results rules setup', 'a guest\'s menu keeps Sign in, and has no Commissioner page');
   await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table');
   ok(/(Linux|Windows|Mac), (Chrome|Safari|Firefox)/.test(await text(cm, '#aur-srv table')) && !/Mozilla/.test(await text(cm, '#aur-srv table')), 'devices are named in words');
   await cm.click('[data-srv=watch]'); await cm.waitForSelector('#aur-wl input');

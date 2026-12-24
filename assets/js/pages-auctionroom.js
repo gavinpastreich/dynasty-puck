@@ -58,6 +58,16 @@
     var t = 'Back to the auction' + (v.paused ? ' (paused)' : turn ? ': your turn to nominate' : out ? ': outbid on ' + out : v.lots.length ? ' (' + v.lots.length + ' up)' : '');
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = ui.icon('gavel') + ' ' + esc(t); b.classList.toggle('primary', !v.paused && (turn || out > 0)); }
   }
+  // what the menu shows of the room (DP.MENU_WHEN in app.js): signed in or not, the commissioner's page, and the contract
+  // calls until they're closed. Nothing changes while the room is still loading
+  function menuNow() {
+    var c = AU.conn, v = AU.v, on = c && c.mode === 'server' && c.token && c.me, j = door.j;
+    if (c && !v && (c.mode === 'practice' ? AU.P : c.token)) return;
+    var s = { on: on && (on.t || on.c) ? 1 : 0, cm: v && AU.isCm() ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
+    if (JSON.stringify(s) === JSON.stringify(U.store.get('aur_menu', null))) return;
+    U.store.set('aur_menu', s); if (DP.menuDraw && DP._navCur) DP.menuDraw();
+  }
+  AU.on(menuNow);
   AU.on(backBtn); window.addEventListener('hashchange', function () { setTimeout(backBtn, 0); });
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
   // a test: the computer led him, or won him, with a bid it made for this team before somebody signed in here
@@ -1471,9 +1481,9 @@
         paint(U.qs('#aur-lots', el), lh);
         // the last sales
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice(-8).reverse();
-        paint(U.qs('#aur-done', el), sold.length ? '<h2 class="aur-h">Just sold</h2><div class="card"><ul class="aur-sold">' + sold.map(function (d) {
+        paint(U.qs('#aur-done', el), (sold.length ? '<h2 class="aur-h">Just sold</h2><div class="card"><ul class="aur-sold">' + sold.map(function (d) {
           return '<li>' + badge(d.by) + '<b>' + esc(pn(d.pid)) + '</b> <span class="faint">' + esc(tname(d.by)) + '</span> <span class="num">' + fm(d.bid) + (d.htd ? ' → pays ' + fm(d.pay) : '') + ' · ' + years(d.term) + '</span></li>';
-        }).join('') + '</ul><a href="#/auction-log" class="small">All results and bid history</a></div>' : '');
+        }).join('') + '</ul><a href="#/auction-results" class="small">Everybody sold so far</a></div>' : '') + '<p class="aur-tv aur-noprint"><a class="btn sm ghost" href="#/auction-board">' + ui.icon('screen') + ' Board for a TV</a></p>');
         drawNom(S, v, me, now);
         var qb = U.qs('#aur-queue', el), qh = me ? queueHtml(S, v, me) : ''; paint(qb, qh); qb.hidden = !qh;
         drawMine(S, v, me);
@@ -1610,6 +1620,7 @@
               (pre.length > rm.spotsLeft ? ', and more players than your ' + rm.spotsLeft + ' open spots' : '') + (mOver ? '. A max only bids what you can afford when he\'s up, so the first ones put up take the money.' : '.') + '</p>';
           }
         }
+        if (AU.conn && AU.conn.mode === 'server') h += '<p class="small muted aur-acc">Signed in as ' + esc(tname(me)) + (AU.isCm() ? ', with the commissioner tools' : '') + '. <a href="#/auction-setup">Password, other devices or sign out</a></p>';   // (that page is out of the menu once you're in)
         paint(box, h);
       }
       function drawFeed(v) {
@@ -1617,7 +1628,7 @@
         // (the box you type in is made once and never drawn again: a new one closes an iPhone's keyboard, and drops a letter with
         // an accent half typed. The same in Nominate)
         if (!U.qs('#aur-feedp', box)) box.innerHTML = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form><div id="aur-feedp"></div>';
-        var h = '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
+        var h = '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Every bid</a>';   // it scrolls, so a keyboard can reach it
         paint(U.qs('#aur-feedp', box), h);
       }
       draw(); live(el, draw);
@@ -1776,7 +1787,7 @@
     return h + '</div></div>';
   }
   var KIND = { open: 'put him up', bid: 'bid', auto: 'bid (max)', cm: 'bid (entered by the commissioner)', sold: 'won', unsold: 'sale given back', reopen: 'put back up', undo: 'leads again: bid undone', void: 'taken down' };
-  function feedRow(e, sec) {   // sec: the time to the second (the Bid history page; the room's own list keeps it short)
+  function feedRow(e, sec) {   // sec: the time to the second (Results, Every bid; the room's own list keeps it short)
     var who = e.t ? badge(e.t) + '<b>' + esc(tname(e.t)) + '</b> ' : e.cm ? '<b>Commissioner</b> ' : '';
     var u = e.u ? ' undone' : '', t = '<span class="faint small">' + esc(sec === true ? clockS(e.at) : clock(e.at)) + '</span> ', x = '';
     switch (e.k) {
@@ -2043,14 +2054,14 @@
     render: function (el, hsh) {
       ensureStarted();
       var f = { team: hsh.q.team || '', q: '', kind: /^(all|sales|calls|cm|chat)$/.test(hsh.q.show || '') ? hsh.q.show : 'bids', n: 300 };   // ?show=cm: the commissioner's changes
-      el.innerHTML = pageHead('📜 Bid history', 'Every bid, sale and commissioner change, in order, for everyone to see. Max bids show when they bid, never before. Who won what, for how much and how long, is on Results.') + '<div id="aur-res"></div><div class="card"><div class="controls" id="aur-lf" style="margin-top:0"></div><div id="aur-lt"></div></div>';
+      el.innerHTML = pageHead(DP.pageHead('auction-log'), 'Every bid, sale and commissioner change, in order, for everyone to see. Max bids show when they bid, never before.') + '<div id="aur-res"></div><div class="card"><div class="controls" id="aur-lf" style="margin-top:0"></div><div id="aur-lt"></div></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
         var v = AU.v;
         if (!v) { U.qs('#aur-res', el).innerHTML = ''; U.qs('#aur-lt', el).innerHTML = ''; return; }
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; });
         var tot = sold.reduce(function (s, d) { return s + d.pay; }, 0);
-        paint(U.qs('#aur-res', el), '<div class="card"><p style="margin:0">' + sold.length + ' sold for ' + fm(tot) + ' so far.</p><div class="controls" style="margin-top:8px"><a class="btn sm" href="#/auction-results">Results</a><button class="btn sm" data-dl="history">' + ui.icon('download') + ' Full history CSV</button></div></div>');
+        paint(U.qs('#aur-res', el), '<div class="card"><p style="margin:0">' + sold.length + ' sold for ' + fm(tot) + ' so far.</p><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="history">' + ui.icon('download') + ' Full history CSV</button></div></div>');
         if (!U.qs('#aur-lf', el).innerHTML) {
           U.qs('#aur-lf', el).innerHTML = '<label>Team <select id="aur-ft"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
             '<label>Show <select id="aur-fk"><option value="bids">Bids & sales</option><option value="all">Everything</option><option value="sales">Sales only</option>' + (v.calls ? '<option value="calls">Contract calls</option>' : '') + '<option value="cm">Commissioner changes</option><option value="chat">Chat</option></select></label>' +
@@ -2117,7 +2128,7 @@
     render: function (el, hsh) {
       ensureStarted();
       var f = { team: hsh.q.team || '', sort: 'sale' }, eu = { open: {}, left: false };
-      el.innerHTML = pageHead('🏆 Results', 'Who won each player, the winning bid, what he pays after a hometown discount, and his contract years. Download it, or copy the rows straight into the league\'s contract sheet.') +
+      el.innerHTML = pageHead(DP.pageHead('auction-results'), 'Who won each player, the winning bid, what he pays after a hometown discount, and his contract years. Download it, or copy the rows straight into the league\'s contract sheet.') +
         '<div class="card aur-noprint"><div class="controls" id="aur-rf"></div><div class="controls"><button class="btn sm ghost" data-act="toexp">' + ui.icon('download') + ' Downloads and the sheet copy</button><button class="btn sm ghost" data-pr="1">' + ui.icon('print') + ' Print</button><span id="aur-r2e"></span></div></div>' +
         '<div id="aur-rs"></div><div id="aur-ent" class="aur-noprint"></div><div id="aur-nsheet" class="aur-noprint"></div>' +
         '<div class="card aur-noprint" id="aur-exp"><h2>Downloads</h2><div class="controls" id="aur-r0w"></div><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="results">' + ui.icon('download') + ' Results CSV</button><button class="btn sm" data-dl="sheet">' + ui.icon('download') + ' Contract sheet rows (CSV)</button><button class="btn sm" data-cp="sheet">' + ui.icon('copy') + ' Copy for Google Sheets</button>' + '<span id="aur-kdl"></span>' + '<button class="btn sm" data-pr="1">' + ui.icon('print') + ' Print</button></div><p class="small muted" style="margin:6px 0 0">The contract-sheet rows use the league sheet\'s own columns (Player, Team, Position, GM, Age, Salary, Contract, Contract Signed, Term Length, Offseason Action Required, then eight seasons in $M, with what he is the season after the deal: UFA | BID for a player won here' + (AU.v && AU.v.settings.wonRfa ? ' (RFA when he\'s under 27 on June 30 as it ends)' : '') + ').<b> The first season column has to be the same as your sheet\'s,</b> or every salary lands a year off. The copy leaves out the header so it pastes under the sheet\'s last row.</p></div>';
@@ -3307,7 +3318,7 @@
       function check(u) {
         u = cleanUrl(u); if (!u) { U.toast('Type the server address'); return; }
         url0 = u; U.store.set('aur_url', u); asking++;
-        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; drawSignIn(); notYet();
+        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; if (hello.ok) { door = { url: u, at: Date.now(), j: hello }; menuNow(); } drawSignIn(); notYet();
           // ready to type on a computer; on a phone the keyboard would cover the form before anyone has read it
           var t = U.qs('#aur-lt', el), p = U.qs('#aur-lp', el); if (p && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) (t.value ? p : t).focus(); });
       }
@@ -3329,7 +3340,7 @@
         if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c)) ui.ask('Open another auction server, view only?\n' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '.', 'Open it', { careful: true, no: 'Stay signed in' }).then(function (y) { if (y) watch(); else if (el.isConnected) location.hash = '#/auction-room'; });
         else watch();
       } else if (url0 && (!(AU.conn && AU.conn.token) || AU.watching() || (hsh.q.server && AU.conn.url !== url0))) check(url0);
-      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
+      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; door = { url: url0, at: Date.now(), j: j }; menuNow(); drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       opened = true;
       if (hsh.q.practice) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password'; });
