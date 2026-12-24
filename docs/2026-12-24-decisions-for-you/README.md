@@ -9,11 +9,13 @@ Everything that waits for you, in one place, each with what I'd do. **Two ways t
 
 No answer means nothing breaks: I keep to what is marked "until then".
 
+**Answered so far: 1, 2 and 3** (December 24, in the chat).
+
 | # | The decision | What I'd do | By when |
 |---|---|---|---|
-| **1** | Put the new site live? | Yes | December 24 or 25, else December 30 |
-| 2 | Pages you want back, or gone | None | With your yes |
-| 3 | The seven model changes | Take all seven | With your yes |
+| ✔ 1 | Put the new site live? | **You: not yet.** Staging goes on, the live site stays | When you say so |
+| ✔ 2 | Pages you want back, or gone | **You: leave them under "Where did it go?" for now** | Done |
+| ✔ 3 | The seven model changes | **You: fine, all seven** | They come with the new site |
 | 4 | Player cards: five small choices | See below | When you've looked at them |
 | 5 | Who hosts the auction | Your PC for now | About March 2027 |
 | 6 | Contract calls: in the room, or in a Google Sheet | In the room | April 2027 |
@@ -29,12 +31,14 @@ No answer means nothing breaks: I keep to what is marked "until then".
 
 The version on [staging](https://gavinpastreich.github.io/dynasty-puck/staging/) replaces the live one. It looks the same on a phone and a laptop, so check it on whichever you like.
 
-**I'd say yes, today or on the 25th.** There are no NHL games until Saturday the 26th and no lineup lock until Monday the 28th at 2 PM Eastern, so nobody needs the site for something urgent.
-If that's too soon, Wednesday the 30th is the next quiet day. Old links and favorites keep working, and one step brings the old site back.
+Good days for it are the quiet ones without a lineup lock: Wednesday, December 30, for example. Old links and favorites keep working, and one step brings the old site back.
+**One date to know:** the trade deadline is January 29. If the new site isn't live by mid-January, I'll bring the few fixes the live site needs for deadline night over to it by themselves.
 
 What changes, in pictures: [Before and after](../2026-12-24-new-site-and-auction). *Until then: the live site stays as it is, and new things go to staging only.*
 
-**Your answer:**
+**Your answer (December 24):** don't push to live yet.
+
+When you're ready, say "Follow docs/GO_LIVE.md. Yes, put the new site live."
 
 ## 2. Pages you want back, or gone
 
@@ -44,14 +48,14 @@ the draft-race extras, the Awards list, and two smaller cards. The first five co
 Two more could go: **My Page** (it only repeats other pages, and shows only for whoever built one) and **the badges** in League History (pure fun).
 **I'd bring none back and keep these two.**
 
-**Your answer:**
+**Your answer (December 24):** keep them in "Where did it go?" for now. So none comes back, and that list stays in the menu.
 
 ## 3. The seven model changes
 
 They come with the new site. All were tested on games or seasons they hadn't seen (one is plain sense), then checked again with separate code. 40 of our 622 players move by more than 2 points:
 Solberg, Brandsegg-Nygard and Silayev up, Martone and Edvinsson down. **I'd take all seven.** To leave one out, say its number: "without model change 3".
 
-**Your answer:**
+**Your answer (December 24):** updating the models is fine. All seven are on staging and go live together with the new site.
 
 ## 4. Player cards
 
