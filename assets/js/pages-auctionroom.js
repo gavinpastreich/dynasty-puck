@@ -713,7 +713,7 @@
     // (a stop of a few seconds: paused and running again before this page heard of either)
     if (!v.paused) log.forEach(function (e) { if (e.s > pv.seq && e.k === 'pause' && /the clocks stood still meanwhile$/.test(e.x || '')) msgs.push(e.x); });
     if (v.paused && !pv.paused && !v.paused.away) msgs.push('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : ''));
-    if (!v.paused && pv.paused && !pv.paused.away) msgs.push('The auction is running again');
+    if (!v.paused && pv.paused && !pv.paused.away && v.status === 'live') msgs.push('The auction is running again');   // (ended during a pause: that is said below)
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
     if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
     if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
@@ -1018,14 +1018,15 @@
   function saySt(now) {
     var v = AU.v, was = STSAY, me = (v && v.me) || {}; if (!U.qs('#aur-bar')) { STSAY = null; return; }
     var s = STSAY = { id: v ? v.id : '', out: AU.live === 'out', net: !!v && v.net > A.NET, disk: !!v && !!v.disk, night: !!v && v.status === 'live' && !v.paused && !!A.asleep(v.settings, now),
-      stop: !!v && !!v.paused && !v.paused.away && !me.t && (!me.c || !!v.paused.auto) };   // (a team hears of a pause in its messages, and the commissioner pressed it)
+      stop: !!v && !!v.paused && !v.paused.away && !me.t && (!me.c || !!v.paused.auto), over: !!v && v.status === 'done' && !me.t && !me.c };   // (a team hears of a pause and the end in its messages, and the commissioner pressed it)
     if (!was) return;
     if (s.out && !was.out) U.say((AU.err || 'Your sign-in ended') + '. Sign in again');
     if (!s.id || s.id !== was.id) return;
     if (s.net && !was.net) U.say('There\'s a newer version of this page. Reload it to go on');
     if (s.disk !== was.disk) U.say(s.disk ? 'The auction server can\'t save right now: bids don\'t count until it can' : 'The auction server saves again: bids count');
     if (s.night !== was.night && !v.paused && v.status === 'live') U.say(s.night ? 'Overnight pause: clocks are stopped until ' + clock(A.wakeAt(v.settings, now)) + (v.settings.sleepBids ? '. Bids still count' : ', and bidding is closed until then') : 'The overnight pause is over: the clocks run again');
-    if (s.stop !== was.stop) U.say(s.stop ? 'Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : '') : 'The auction is running again');
+    if (s.stop && !was.stop) U.say('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : '')); else if (was.stop && !v.paused && v.status === 'live') U.say('The auction is running again');
+    if (s.over && !was.over) U.say('The auction is over');
   }
   var CKSAY = 0;
   function sayClocks(now) {

@@ -84,6 +84,11 @@ async function room(browser) {
   // ---- 7. in turn: whose turn it is; and signed out from another device
   await act({ type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 600 } }); await act({ type: 'cm.turn', team: T[1] }); await wait(300); await M.quiet(); await act({ type: 'nominate', pid: 'p2', amt: 100 }, riv); await once(M, /Carl Cedar is up: \$1\.0M, Club 2\. On the clock to nominate: Club 3/, 'turns: who is up, and whose turn it is now, said once');
   await M.quiet(); await act({ type: 'cm.turn', team: T[0] }); await once(M, /Your turn to nominate/, 'turns: your own turn, said once');
+  // ended during a pause (an auction where nobody puts anybody up pauses by itself): it isn't "running again" for anybody
+  { const V = await open({ viewport: K.DESK }, 'auction-setup?server=' + encodeURIComponent(U0) + '&watch=' + (await post('/api/watch-link', su.token, {})).key); await V.P.waitForFunction(() => window.DP && DP.AU && DP.AU.v && !DP.AU.v.me.t, null, { timeout: 12000 }); await V.P.evaluate(() => { location.hash = '#/auction-room'; }); await V.P.waitForSelector('#aur-lots .aur-lot'); await V.P.waitForTimeout(1200);
+    for (const l of await P.evaluate(() => DP.AU.v.lots.map((x) => x.id))) await act({ type: 'cm.void', lot: l });
+    await V.quiet(); await act({ type: 'cm.pause', why: 'a short break' }); await once(V, /^Auction paused: a short break/, 'only looking on: a pause, said once'); await V.quiet(); await M.quiet(); await act({ type: 'cm.end' });
+    await once(M, /The auction is over/, 'ended during a pause: a manager hears it once'); await once(V, /^The auction is over/, '... and so does one who only looks on'); for (const [E, w] of [[M, 'a manager'], [V, 'one who only looks on']]) ok(!(await E.all()).some((x) => /running again/.test(x)), '... and nothing about running again: ' + w, await E.all()); await V.ctx.close(); }
   { const t2 = (await post('/api/login', null, { team: T[0], password: su.passwords[T[0]] })).token; await M.quiet(); await post('/api/logout', t2, { all: true }); await once(M, /signed out of every device.*Sign in again/i, 'signed out from another device: said once'); }
   errs.forEach((e) => ok(false, e)); await M.ctx.close(); await C.ctx.close(); srv.kill('SIGTERM');
 }

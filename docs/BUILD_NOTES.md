@@ -5403,3 +5403,8 @@ docs/AUCTION_ROOM.md says a leader's place doesn't go that way. `resolve()` now 
 
 - With no higher max of its own A never leads there: B's was first. That stays.
 - The referee has the same rule, from the text. Tests: `check_auction_core.js` ("a max like the opening bid"), `check_auction_referee.js` ("equal-max-at-the-opening-bid").
+
+## Auction room: ended while it was paused (2026-12-24, staging)
+
+An auction in which nobody puts anybody up any more pauses by itself, and the commissioner ends it from there. Every team then read "The auction is running again. The auction is over". The first sentence is only said now when it runs (`alerts()` and `saySt()`
+in pages-auctionroom.js; the alerts of the server had it right). Someone with the view-only link hears the end too. Test: `ear_check.js`, part `room`.
