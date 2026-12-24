@@ -378,13 +378,18 @@ function setupDoc() {
   // backups and a restore
   const sentB = { a: { type: 'chat', text: 'in the backup' }, mid: 'move-before-backup' }, sentA = { a: { type: 'max', pid: S0pid(await call('GET', '/api/state', tok.ROO)), amt: 150 }, mid: 'move-after-backup' };
   ok((await call('POST', '/api/act', tok.ROO, sentB)).ok, 'a move before the backup'); await new Promise((r) => setTimeout(r, 5));
+  // (a trade in the backup, taken back after it: it stands again once the backup is put back)
+  // (the team with the most money left gives some to the next: one short of money would end over its budget, and --verify says so)
+  const [rich, next] = (await call('GET', '/api/state', CM)).view.teams.slice().sort((x, y) => y.money - x.money).map((x) => x.t);
+  const two = async () => { const v = (await call('GET', '/api/state', CM)).view; return JSON.stringify([(v.trades || []).filter((x) => !x.u).map((x) => x.id), [rich, next].map((t) => v.teams.find((x) => x.t === t).money)]); }, swap = (n) => act(CM, { type: 'cm.trade', sides: [{ t: rich, cap: [n] }, { t: next }] });
+  const tr0 = await two(), trd = await swap(100), tr1 = await two();
   const bn = await call('POST', '/api/backup-now', CM);
   ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
   const bl = await call('GET', '/api/backups', CM);
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
   await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' }); for (let i = 0; i < 4; i++) await act(tok.Wags8210, { type: 'chat', text: 'more ' + i });
   const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
-  const vNow = (await call('GET', '/api/state', CM)).view.v;
+  const und = await act(CM, { type: 'cm.undo', trade: 'T1' }), tr2 = await two(), vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
   ok(rs.ok && rs.v > vNow, 'restored the backup under a newer version (' + rs.v + ' > ' + vNow + ')');
   const rv = (await call('GET', '/api/state', CM)).view;
@@ -396,7 +401,8 @@ function setupDoc() {
   ok(!((mine || {}).maxes || {})[sentA.a.pid], 'the max bid from after the backup is gone'); ok(!resent.ok && resent.status === 409 && /put the auction back/.test(resent.err), 'and sent again, the answer says so (' + JSON.stringify([resent.ok, resent.err]) + ')');
   ok(asked.ok && asked.known && !asked.done && /put the auction back/.test(asked.err), 'asked whether it counted: no (' + JSON.stringify([asked.known, asked.done, asked.err]) + ')');
   const kept = await call('POST', '/api/act', tok.ROO, sentB); ok(kept.ok && (await call('GET', '/api/log?after=0', CM)).log.filter((e) => e.x === 'in the backup').length === 1, 'a move the backup has is still answered ok, once');
-  ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after the restore');
+  const tr3 = await two(); ok(trd.ok && und.ok && tr1 !== tr0 && tr2 === tr0 && tr3 === tr1, 'a trade in the backup stands again, both teams\' money with it: ' + [tr0, tr1, tr2, tr3].join(' ') + (trd.err || '')); ok((await act(CM, { type: 'cm.undo', trade: 'T1' })).ok && (await swap(50)).ok, 'and can be taken back again, and another one entered');
+  { const vr = cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify'], { encoding: 'utf8' }); ok(vr.status === 0, 'replay matches after the restore, trades and all: ' + (vr.stdout + vr.stderr).trim()); }
   ok((await call('POST', '/api/restore', CM, { file: '../access.json' })).status === 400, 'restore only takes a backup by its name');
   {   // the last 300 backups are kept: none goes before that, then the oldest do
     const B = path.join(DIR, 'backups'), all = () => fs.readdirSync(B).filter((x) => /^auction-/.test(x)).sort(), own = all(), old = (n) => 'auction-2020-01-01T00-00-00-' + String(n).padStart(3, '0') + 'Z-v1.json', put = (a0, b0) => { for (let i = a0; i < b0; i++) fs.writeFileSync(path.join(B, old(i)), '{}'); };
