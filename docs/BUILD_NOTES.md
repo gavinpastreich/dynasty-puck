@@ -5569,3 +5569,14 @@ are built, and each person picks one: at the bottom of any card ("Another look f
   shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
 - The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do) and writes in white or dark, whichever reaches 4.6:1 on both of its parts.
 - `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.
+
+## The auction room on a computer: a draft room (2026-12-24, staging)
+
+- `assets/js/pages-auctiondraft.js` puts the room together over 860 px of width; phones keep `phoneRoom` in `pages-auctionroom.js`. A room is blocks (`AU.BLOCKS`, one part of the
+  room each, drawn from `AU.ctx()`) and a row of `AU.LAYOUTS` that says which block stands where: another layout is another row, and the menu for it appears by itself.
+- A card there has a price and one button. Every other amount, a max, the bids so far and the commissioner's buttons are in the window a click on the card opens
+  (`bidModal`, the phone's bid box with more in it). Only the tabs in front are drawn; a look at a tab counts as having seen it.
+- What a person opened, folded or dragged is kept per device in `aur_desk`.
+- Tests: `auction_layout_browser_check.js`; the room it looks at is `auction_busy.js` (42 up; `--port` keeps one open to look at). `room_kit.js` opens, types and presses
+  in the window. Pages don't know HQ's estimates any more ("Nothing in the auction says what a player is worth" in docs/AUCTION_ROOM.md): a check that wants dear or cheap players
+  takes them from `prices()` in `auction_bots.js`.
