@@ -10,7 +10,8 @@ const L = E.LENS_MODEL, LL = E.fitLeagueLens(), gap = (a, b) => Math.abs(a - b) 
 const teams = process.argv.slice(2).length ? process.argv.slice(2) : E.teams;
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
 (async () => {
-  let deals = 0, nCat = 0;
+  let deals = 0, nCat = 0, nPk = 0;
+  const H = DP.tradesWithPick(); { let n1 = 0; for (const t of DP.league.trades) for (const m of t.moves) if (m.kind === 'pick') { n1++; break; } ok(H.n === n1 && H.of === DP.league.trades.length && H.usual === (H.of >= 10 && 2 * n1 > H.of), `trades with a draft pick in them: ${H.n} of ${H.of}`); }
   for (const me of teams) {
     const S = await new Promise((r) => DP.dealSearch(me, { then: r })), D = DP.dealPick(S, { n: 8 });
     { const D2 = await new Promise((r) => DP.dealPick(S, { n: 8 }, r)); ok(JSON.stringify(D2.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])) === JSON.stringify(D.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])), `${me}: worked out in slices, the same deals`); }
@@ -30,6 +31,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       const w = DP.dealWhy(d, me); ok(!/undefined|NaN|\+-|better now \([-−]/.test(w.mine + w.theirs), `${me} ${txt(d)}: readable reasons (${w.mine} / ${w.theirs})`);
     });
     ok(Object.keys(nT).every((t) => nT[t] <= 2), `${me}: at most two deals with one team`);
+    { // as this league trades: when most of its trades have a draft pick in them, half of the list does, or every deal that could still be listed; the best deal stays first
+      const pk = (d) => d.g.concat(d.r).some((a) => a.kind === 'pick'), top = (l) => l.slice().sort((a, b) => b.v - a.v)[0].k, ok1 = S.all.filter((d) => d.ok).sort((a, b) => b.s - a.s), nG = {}; D.forEach((d) => { nG[top(d.g)] = (nG[top(d.g)] || 0) + 1; });
+      const room = ok1.filter((d) => pk(d) && D.indexOf(d) < 0 && (nT[d.t] || 0) < 2 && (nG[top(d.g)] || 0) < 2 && !nR[top(d.r)]); nPk += D.filter(pk).length;
+      ok(!H.usual || D.filter(pk).length >= D.length / 2 || !room.length, `${me}: half of the deals have a draft pick in them (${D.filter(pk).length} of ${D.length}, ${room.length} more there)`); ok(!D.length || (D[0] === ok1[0] && D.every((d, i) => !i || d.s <= D[i - 1].s + 1e-9)), `${me}: the best deal first, then in order`); }
     if (D.length) {
       const k = D[0].g[0].k; ok(DP.dealPick(S, { n: 8, keep: { [k]: 1 } }).every((d) => d.g.every((a) => a.k !== k)), `${me}: a player not on offer stays out`);
     }
@@ -64,5 +69,5 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     ok(D.length > 0 && D.every((d) => d.capMe.low >= -1.001), `${t}: and it still finds deals (${D.length}, ${still.length} of them still over)`);
     p.cy = was; E.nextOnly = next;
   }
-  console.log(`${n - fails}/${n} checks passed (${deals} deals)`); process.exit(fails ? 1 : 0);
+  console.log(`${n - fails}/${n} checks passed (${deals} deals, ${nPk} with a draft pick)`); process.exit(fails ? 1 : 0);
 })();

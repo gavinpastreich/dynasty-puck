@@ -5014,3 +5014,7 @@ over 200 ms on the slowed phone) and with the phone slowed to an eighth; the slo
 
 Looked at and left: the other rules with `:has()` on `body`, `main` or `html` (without them a change costs 1 to 2 ms less). Each change still sends the whole auction to each room, 62 to 83 KB in that auction, of which some 60 KB
 are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone.
+- **The Trade Finder suggests deals the way this league makes them (2026-12-24).** 25 of the league's 28 trades on file had a draft pick in them, and one of its suggestions in ten did
+  (11 of 112 over the 14 teams): a pick is worth the same to both sides, so it adds nothing to the fit the list is ranked by. When most of the league's trades have one
+  (`DP.tradesWithPick`), deals without a pick now fill no more than half of the list as long as there are others (54 of 112); the best deal stays first and the order is the fit's.
+  Not when looking for help in one category (there the most help comes first) or for picks. Test: `check_deals.js`.
