@@ -814,18 +814,6 @@
       s.parentNode.insertBefore(b, s.nextSibling);
     });
   }
-  function focusScrollers() {
-    clampCheck(); rowNames();
-    U.qsa('#main .tbl-wrap:not([tabindex]), #modal-body .tbl-wrap:not([tabindex]), #main .ticker:not([tabindex])').forEach(function (w) {
-      if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
-      if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
-      var c = w.closest('.card'), hd = c && c.querySelector('h2, h3'), name = w.getAttribute('aria-label') || (hd ? hd.textContent.replace(/^[^A-Za-z0-9]+/, '').trim() : '');
-      w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', (name || 'Table') + ' (scrolls)');
-    });
-  }
-  // a table with more columns off to the right fades at that edge, so a phone shows the table goes on (HQ usability
-  // test: nothing said a wide table scrolled). Only the right edge: on phones the name column stays put on the left
-  function edgeFade(w) {
   // a table's row is named by its first cell with a word in it, so that somebody going down a column with a screen reader hears whose
   // number it is (ui.table does it itself; these are the ones a page writes)
   function rowNames() {
@@ -839,6 +827,18 @@
       }
     });
   }
+  function focusScrollers() {
+    clampCheck(); rowNames();
+    U.qsa('#main .tbl-wrap:not([tabindex]), #modal-body .tbl-wrap:not([tabindex]), #main .ticker:not([tabindex])').forEach(function (w) {
+      if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
+      if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
+      var c = w.closest('.card'), hd = c && c.querySelector('h2, h3'), name = w.getAttribute('aria-label') || (hd ? hd.textContent.replace(/^[^A-Za-z0-9]+/, '').trim() : '');
+      w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', (name || 'Table') + ' (scrolls)');
+    });
+  }
+  // a table with more columns off to the right fades at that edge, so a phone shows the table goes on (HQ usability
+  // test: nothing said a wide table scrolled). Only the right edge: on phones the name column stays put on the left
+  function edgeFade(w) {
     var more = w.scrollWidth - w.clientWidth > 1 && w.scrollLeft < w.scrollWidth - w.clientWidth - 1;
     if (w.classList.contains('more-r') !== more) w.classList.toggle('more-r', more);
     // it fits: no scroll box needed, so its header can stay in view while the page scrolls (app.css .tbl-wrap.fits)
