@@ -46,7 +46,7 @@
         gh += '<p class="small">Fewer than ' + E.RULES.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '. Each cell: his NHL team\'s games, then the starts to expect from him; ' + U.hue('green') + ' = the goalies in the best lineup that week.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Week</th>' + gs.map(function (p) { return '<th class="num">' + ui.plink(p) + '<br><span class="faint small">' + esc(p.nt || p.t) + ' · ' + U.pct(p.avail) + ' share</span></th>'; }).join('') + '<th class="num">Starts, both</th><th class="num">Chance of ' + E.RULES.goalieMinGP + '+</th></tr></thead><tbody>';
         W.forEach(function (w, wi) {
           if (wi < wk0) return;
-          var agg = E.baseline[t][wi], starters = agg.lu.G.map(function (x) { return x.p.id; });
+          var agg = DP.bestWeek(t, wi), starters = agg.lu.G.map(function (x) { return x.p.id; });
           gh += '<tr><td>' + U.wk(w, 'sh') + '</td>' + gs.map(function (p) {
             var g = E.games(p, wi), on = starters.indexOf(p.id) >= 0;
             return '<td class="num" style="' + (on ? 'background:var(--good-bg)' : '') + '">' + g.N + 'G · ' + g.m.toFixed(1) + (E.b2b[p.nt26] && E.b2b[p.nt26][wi] ? ' <span class="badge warn" title="Back-to-backs that week. In the second game NHL teams average about 8% fewer goals and 4% fewer shots, and their opponents about 8% more goals (2021-22 to 2025-26); not in the projection, which was no better with it">B2B×' + E.b2b[p.nt26][wi] + '</span>' : '') + '</td>';

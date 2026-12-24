@@ -2,7 +2,7 @@
    (DP.nhl.sched): each game with the opponent (vs = home, @ = away), back-to-backs marked, games per player and the
    number of the team's starters playing each night. Starters = the lineup that locked (a locked week the Fantrax
    snapshot was read after), else the optimal lineup by weekly value (games × per-game value)
-   (E.baseline), the same one the Team Hub shows. */
+   (DP.bestWeek), the same one the Team Hub shows. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
@@ -29,7 +29,7 @@
   DP.calendarData = function (t, wi) {
     var E = DP.E, w = E.weeks[wi]; if (!w) return null;
     var d0 = E.dayIndex(w.start), d1 = E.dayIndex(w.end), days = []; for (var d = d0; d <= d1; d++) days.push(d);
-    var lu = E.baseline[t] && E.baseline[t][wi] ? E.baseline[t][wi].lu : null, start = {};
+    var lu = E.baseline[t] && E.baseline[t][wi] ? DP.bestWeek(t, wi).lu : null, start = {};
     // a week that has locked: the starters are the lineup that locked, when the Fantrax snapshot was read after the lock
     // (lineups lock weekly, so it is the locked one); otherwise the optimal lineup (fourth HQ usability test)
     var lt = E.lockTime(wi), fd = U.fxDate(), set = lt && lt.getTime() <= E.now().getTime() && fd && fd.getTime() >= lt.getTime() ? E.setLineupIds(t) : null;

@@ -1601,11 +1601,26 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   const wi = lw, gs = DP.meta.h2h.filter((g) => g[0] === wi + 1);
   if (gs.length && wi < E.REG_WEEKS) {
     const g = gs[0], a = DP.bestOdds(wi, g[1]), b = DP.bestOdds(wi, g[2]);
-    const mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), wi + 1, 0);
+    const mc = DP.bestWeekSim(DP.lineupChk(g[1], wi).opt, DP.lineupChk(g[2], wi).opt, wi + 1, 0);
     ok(a && b && a.win === mc.win && b.win === mc.loss && near(a.tie, b.tie, 0), 'best-lineup week odds: the Preview\'s seeded run, from either side');
-    const P1 = DP.weekSim(g[1], g[2], E.baseline[g[1]][wi], E.baseline[g[2]][wi], wi + 1), P2 = DP.weekSim(g[2], g[1], E.baseline[g[2]][wi], E.baseline[g[1]][wi], wi + 1);
+    const P1 = DP.weekSim(g[1], g[2], DP.weekLu(g[1], wi), DP.weekLu(g[2], wi), wi + 1), P2 = DP.weekSim(g[2], g[1], DP.weekLu(g[2], wi), DP.weekLu(g[1], wi), wi + 1);
     ok(P1.win === P2.loss && P1.loss === P2.win && P1.tie === P2.tie && Object.keys(P1.dist).every((k) => P2.dist[k.split('-').reverse().join('-')] === P1.dist[k]), 'Matchup page: the same odds and scores whichever team is Team A');
     ok(P1.win === a.win && P1.loss === a.loss, 'DP.weekSim: the same two lineups have the Preview\'s chance (every page draws the same weeks)');
+    // one best lineup for the next lock on every page: the one the Team Hub says to set (the Weekly Matchup, the Dashboard and Try a
+    // lineup started a goalie in an IR slot, with the roster full, for a chance the lineup to set hadn't: 54% beside 53%)
+    const ids = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+    E.teams.forEach((t) => {
+      const c = DP.lineupChk(t, wi), o = E.opponent(t, wi), A = DP.weekLu(t, wi); if (!c || !o || !DP.lineupChk(o, wi)) return;
+      ok(A === c.opt && DP.bestWeek(t, wi) === A, `${t}: the week's best lineup is the lineup check's`);
+      ok(DP.bestOdds(wi, t).win === DP.weekSim(t, o, c.opt, DP.lineupChk(o, wi).opt, wi + 1).win, `${t}: the week's win chance is that lineup's`);
+      const S = DP.tryLu.state(t, wi); ok(ids(S.start('best').A) === ids(A) && ids(S.them('best')) === ids(DP.weekLu(o, wi)), `${t}: Try a lineup starts from it, against theirs`);
+      const X = DP.scoutData(t, wi), up = A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p).filter((p) => p.fs === 'IR' || p.fs === 'M');
+      ok(X.punt.length || (X.same && near(X.eBest, c.eOpt, 1e-9)), `${t}: with no category given up, the lineup to beat them is the same one`);
+      const sv = A.lu.G[0] && A.lu.G[0].p; if (sv) { const B = DP.weekLu(t, wi, { [sv.id]: 1 }), b = B.lu.F.concat(B.lu.D, B.lu.G).map((x) => x.p); ok(b.indexOf(sv) < 0 && b.every((p) => p.fs === 'A' || p.fs === 'R' || up.indexOf(p) >= 0) && ids(B).split(',').filter((id) => ids(A).indexOf(id) < 0).length <= 1, `${t}: without a starter, one of the players on Active or Bench takes his place`); }
+    });
+    // and no page goes round it for that week (E.baseline is the projection of the weeks after it: the season's odds, the games left)
+    const round = [['pages-sims.js', /DP\.weekLu\(t, wi, excl\)/], ['pages-scout.js', /DP\.weekLu\(me, wi\)/], ['pages-mypage.js', /DP\.weekLu\(t, wi\), B = DP\.weekLu/], ['pages-overview.js', /matchupProbs\(DP\.weekLu/], ['pages-weekly.js', /DP\.weekLu\(g\[1\], wi\)/], ['pages-extras.js', /DP\.weekLu\(g\[1\], wi\)/], ['pages-outlook.js', /DP\.weekLu\(t, wi\)/], ['pages-tape.js', /DP\.weekLu\(a, wi\)/], ['pages-power.js', /DP\.weekLu\(t, n\)/]];
+    round.forEach(([f, re]) => ok(re.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ' shows that lineup'));
     // no page draws a matchup its own way (each had its own number of weeks and seed until 2026-12-23)
     const own = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^(pages-|player|live|share|charts)/.test(f) && !/^pages-(season|auction)/.test(f) && /\.simWeek\(/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')));
     ok(!own.length, 'every page simulates a matchup through DP.weekSim or DP.bestOdds: ' + own.join(', '));

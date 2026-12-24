@@ -3,7 +3,7 @@
    The numbers are the other pages' own: a lineup is scored by E.teamWeek and E.matchupProbs and simulated by DP.weekSim, and
    a lineup that is one of the site's own (as set in Fantrax, the best one, the one to beat this opponent) is that very
    object, so with nothing changed it reads as on the Weekly Matchup.
-     start  'set' (as set in Fantrax) | 'best' (E.baseline) | 'beat' (DP.tunedLineup, as on the Weekly Matchup)
+     start  'set' (as set in Fantrax) | 'best' (DP.weekLu) | 'beat' (DP.tunedLineup, as on the Weekly Matchup)
      vs     'best' (their best lineup) | 'set' (theirs as set in Fantrax)
      store  dp_trylu = { s: season, t: { team: { week: { from, vs, fa: [id, ...], mv: { set: [[out, in, goes, ...], ...], best: [], beat: [] } } } } }
             out or in = '' for an empty spot. Weeks that have locked go, and so does a swap whose player left the roster
@@ -107,7 +107,7 @@
   // everything about one team's week: its possible starting points, their lineup, and what is scored so far
   T.state = function (team, wi) {
     var E = DP.E, ros = E.rosters[team], opp = E.opponent(team, wi), O = { injuries: true }, mine = E.setLineupIds(team), theirs = E.setLineupIds(opp), M = {}, B = {}, W = {}, seen = {}, S;
-    var week = function (t, only) { var r = E.rosters[t]; if (only && t === team) r = r.concat(Object.keys(only).filter(function (id) { return !S.on[id]; }).map(P)); return E.teamWeek(r, wi, only ? { only: only, injuries: true } : O); }, best = function (t) { return (E.baseline[t] && E.baseline[t][wi]) || week(t); };
+    var week = function (t, only) { var r = E.rosters[t]; if (only && t === team) r = r.concat(Object.keys(only).filter(function (id) { return !S.on[id]; }).map(P)); return E.teamWeek(r, wi, only ? { only: only, injuries: true } : O); }, best = function (t) { return DP.weekLu(t, wi); };
     S = { t: team, wi: wi, opp: opp, ros: ros, on: {}, punt: DP.mycats ? DP.mycats.on(team) : [], first: mine ? 'set' : 'best', from: mine ? 'set' : 'best', vs: 'best', mv: { set: [], best: [], beat: [] }, fa: {}, lost: [], hasSet: !!mine, oppSet: !!theirs };
     ros.forEach(function (p) { S.on[p.id] = p; });
     S.them = function (v) { return B[v] || (B[v] = v === 'set' && theirs ? week(opp, theirs) : best(opp)); };

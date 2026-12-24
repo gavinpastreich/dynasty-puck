@@ -68,7 +68,7 @@
       if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
     }
     if (next.length && !sim) {
-      var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
+      var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(DP.weekLu(a, wi), DP.weekLu(b, wi));
       sim = { n: next[0], win: s.win, loss: s.loss, tie: s.tie, cats: pr.map(function (x) { return x.w + x.t / 2; }) };
     }
     return { all: H ? H.M[a][b] : null, weeks: H ? H.weeks : 0, real: real, next: next, sim: sim };

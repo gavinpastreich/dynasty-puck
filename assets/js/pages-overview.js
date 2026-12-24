@@ -109,8 +109,7 @@
     var tm = t === DP.state.team ? undefined : t;
     return k === 'power' || k === 'value' ? '#/power?at=pw-all&col=' + (k === 'power' ? 'dp' : 'dv') : k === 'pool' ? U.hash('prospects', null, { tab: 'pipes', at: 'pp-' + t }) : U.hash(k === 'finish' ? 'standings' : 'playoffs', null, { team: tm });
   };
-  // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it. And what its starters add up to
-  DP.bestWeek = function (t, wi) { var E = DP.E, chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; return chk ? chk.opt : E.baseline[t][wi] || E.baseline[t][0]; };   // (no check: no lineup set on Fantrax)
+  // what a lineup's starters add up to, and the Team Hub's (DP.bestWeek, util.js)
   DP.starterSum = function (lu) { var E = DP.E, L = lu.F.concat(lu.D, lu.G).map(function (x) { return x.p; }); return { n: L.length, war: E.sum(L.map(function (p) { return p.WAR; })), age: E.sum(L.map(function (p) { return p.age || 27; })) / Math.max(1, L.length) }; };
   DP.hubLineup = function (t) { return DP.starterSum(DP.bestWeek(t, DP.planWeek() - 1).lu); };
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
@@ -422,7 +421,7 @@
           };
           var nm = nextMatch(me), opp = nm ? (nm[1] === me ? nm[2] : nm[1]) : null, pr = null;
           if (nm) {
-            var probs = E.matchupProbs(E.baseline[me][nm[0] - 1], E.baseline[opp][nm[0] - 1]);
+            var probs = E.matchupProbs(DP.weekLu(me, nm[0] - 1), DP.weekLu(opp, nm[0] - 1));
             pr = E.sum(probs.map(function (x) { return x.w + x.t / 2; }));
           }
           // this week, live

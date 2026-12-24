@@ -8,7 +8,7 @@
 
   DP.outlookData = function (wi) {
     var E = DP.E, T = E.teams, W = {};
-    T.forEach(function (t) { W[t] = E.teamWeek(E.rosters[t], wi, { injuries: true }); });
+    T.forEach(function (t) { W[t] = DP.weekLu(t, wi); });
     var rows = T.map(function (t) {
       var acc = new Array(E.NC).fill(0);
       T.forEach(function (u) { if (u === t) return; E.matchupProbs(W[t], W[u]).forEach(function (x, c) { acc[c] += x.w + x.t / 2; }); });
@@ -26,7 +26,7 @@
     var hh = '';
     if (me && D.by[me]) {
       var M = D.by[me], weak = M.p.map(function (x, c) { return { c: c, x: x }; }).sort(function (a, b) { return a.x - b.x; }).slice(0, 4), strong = M.p.map(function (x, c) { return { c: c, x: x }; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3);
-      var vs = opp ? E.matchupProbs(E.teamWeek(E.rosters[me], wi, { injuries: true }), E.teamWeek(E.rosters[opp], wi, { injuries: true })) : null;
+      var vs = opp ? E.matchupProbs(DP.weekLu(me, wi), DP.weekLu(opp, wi)) : null;
       hh += '<div class="callout info"><b>' + esc(U.teamName(me)) + '</b>: expected ' + U.fmt(M.exp, 1) + ' of 15 categories against the average team (' + U.ord(D.rows.indexOf(M) + 1) + '). Thinnest: ' + weak.map(function (x) { return '<b>' + esc(E.CATS[x.c].l) + '</b> ' + U.pct(x.x); }).join(', ') + '. Strongest: ' + strong.map(function (x) { return esc(E.CATS[x.c].l) + ' ' + U.pct(x.x); }).join(', ') + '.' +
         (vs ? ' Against <b>' + esc(U.teamName(opp)) + '</b>: ' + U.fmt(E.sum(vs.map(function (x) { return x.w + x.t / 2; })), 1) + ' expected; the closest are ' + vs.map(function (x, c) { return { c: c, w: x.w + x.t / 2 }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4).map(function (x) { return esc(E.CATS[x.c].l) + ' ' + U.pct(x.w); }).join(', ') + '. <a href="' + U.hash('pickup', null, { cat: weak[0].c }) + '">Pickups for ' + esc(E.CATS[weak[0].c].l) + ' →</a>' : '') + '</div>';
     }

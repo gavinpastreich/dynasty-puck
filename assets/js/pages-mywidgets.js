@@ -16,7 +16,7 @@
     render: function (box, o, t) {
       var E = DP.E, wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
-      var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
+      var A = E.catVec(DP.weekLu(t, wi)), B = opp ? E.catVec(DP.weekLu(opp, wi)) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
       var q = function (p, x) { for (var k = 0, s = 0; k < p.length - 1; k++) { s += p[k]; if (s >= x) return k; } return k; };   // shutouts are counted: cv.sho
       var rng = function (cv, c) { if (E.CATS[c].k === 'SHO') return q(cv.sho.p, 0.1) + '–' + q(cv.sho.p, 0.9); var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
@@ -36,7 +36,7 @@
     render: function (box, o, t) {
       var E = DP.E, w0 = E.openFrom(), ws = []; for (var w = w0; w < Math.min(E.REG_WEEKS || 24, w0 + 4); w++) ws.push(w);
       if (!ws.length) { box.innerHTML = '<p class="small muted">No regular-season weeks left.</p>'; return; }
-      var sg = function (tm, w) { var lu = E.baseline[tm][w].lu; return E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, w).m; })); };
+      var sg = function (tm, w) { var lu = DP.weekLu(tm, w).lu; return E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, w).m; })); };
       box.innerHTML = H.list(ws.map(function (w) {
         var mine = sg(t, w), avg = E.sum(E.teams.map(function (tm) { return sg(tm, w); })) / E.teams.length, d = mine - avg;
         return H.li('Week ' + (w + 1), '<b class="num">' + U.fmt(mine, 1) + '</b> games · league ' + U.fmt(avg, 1) + ' (' + ui.delta(d, 1) + ')');

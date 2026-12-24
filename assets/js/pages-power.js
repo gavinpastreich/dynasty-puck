@@ -55,7 +55,7 @@
     // only for the latest week: for an older one, week n+1 has been played and today's rosters didn't play it (seventh data audit)
     var act = E.actual ? E.actual() : null;
     if (nx && E.baseline && E.baseline[t] && E.weeks[n] && (!act || n + 1 > act.done)) {
-      var o = nx[1] === t ? nx[2] : nx[1], pr = E.matchupProbs(E.baseline[t][n], E.baseline[o][n]), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
+      var o = nx[1] === t ? nx[2] : nx[1], pr = E.matchupProbs(DP.weekLu(t, n), DP.weekLu(o, n)), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
       bits.push('Next: ' + esc(U.teamName(o)) + ' (projected ' + U.fmt(ex, 1) + ' of 15 categories).');
     }
     return bits.join(' ');

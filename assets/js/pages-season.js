@@ -344,9 +344,8 @@
     gs.forEach(function (g, i) { if (gi < 0 && (g[1] === team || g[2] === team)) gi = i; });
     if (gi < 0) return null;
     var g = gs[gi], ck = E.version + '|' + w + '|' + gi;   // kept while the data stands: the Season Grid asks for every week left
-    // a week still open: the baseline is that same best lineup with the injured benched, already worked out
-    var lu = function (t) { var b = wi >= E.openFrom() && E.baseline[t] && E.baseline[t][wi]; return b || E.teamWeek(E.rosters[t], wi, { injuries: true }); };
-    var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
+    var A = DP.weekLu(g[1], wi), B = DP.weekLu(g[2], wi), who = [A, B].map(function (X) { return X.lu.F.concat(X.lu.D, X.lu.G).map(function (x) { return x.p.id; }).join(); }).join('|');   // (a slot changed in Fantrax during the day can change the lineup)
+    var mc = BO[ck] && BO[ck].who === who ? BO[ck].mc : (BO[ck] = { who: who, mc: DP.bestWeekSim(A, B, w, gi) }).mc;
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
   DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. Free Agents, For next week, pits your lineup against the one they have set in Fantrax.';
