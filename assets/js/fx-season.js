@@ -45,7 +45,7 @@
     var E = DP.E, rand = E.rng(seed), nrm = E.normalSampler(rand), teams = E.teams, P = DP.meta.playoffs || {};
     var act = E.actual(), done = act ? act.done : 0, out = { seed: seed, at: Date.now(), done: done, weeks: {}, rec: {}, sim: {} };
     teams.forEach(function (t) { var r = act && act.rec[t]; out.rec[t] = { W: r ? r.W : 0, L: r ? r.L : 0, T: r ? r.T : 0 }; out.sim[t] = { W: 0, L: 0, T: 0 }; });
-    var eps = {}; teams.forEach(function (t) { eps[t] = 0.035 * nrm(); });   // season-long form, as the Season Sim
+    var eps = {}; teams.forEach(function (t) { eps[t] = E.SEASON_NOISE * nrm(); });   // season-long form, as the Season Sim
     var cvCache = {};
     var cv = function (t, wi) { var k = t + '|' + wi; if (!cvCache[k]) { var agg = FX.teamWeek(t, wi), c = E.catVec(agg); c.ggp = agg.m.GGP; cvCache[k] = c; } return cvCache[k]; };
     var play = function (a, b, wi) { var x = draw(cv(a, wi), nrm, rand, eps[a]), y = draw(cv(b, wi), nrm, rand, eps[b]); return { a: a, b: b, va: x, vb: y, ga: x.ggp, gb: y.ggp, res: compare(x, y) }; };

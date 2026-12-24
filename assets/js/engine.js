@@ -46,6 +46,11 @@
   // of the weeks 1-10 residual correlations). Index = category (2G+A follows from G and A). Leave-one-week-out log loss
   // of the matchup calls: 0.568 -> 0.551.
   E.CAT_LOAD = [0.47, 0.61, 0.66, 0, 0, 0.38, 0.6, 0.12, 0.11, 0.13, 0.09, 0, 0, 0, 0];
+  // The season simulation: how far a team can be from its projection for the rest of the season (trades and pickups still to
+  // come, long injuries, players who are better or worse than thought). Every simulated season draws one push for each team,
+  // this wide (0.06 = 6% on all its counts). One week's odds don't use it. 0.035 until 2026-12-24, which made the playoff odds
+  // too sure (docs/BUILD_NOTES.md "How sure the season odds are").
+  E.SEASON_NOISE = 0.06;
   E.catZ = function (nrm) { // one team-week's correlated standard normals for the skater categories
     var f = nrm(), z = [];
     for (var c = 0; c < 11; c++) { var l = E.CAT_LOAD[c]; z[c] = l * f + Math.sqrt(1 - l * l) * nrm(); }
@@ -1327,6 +1332,11 @@
   // UFA auction price model, calibrated on the 2026 offseason auction (the BID contracts signed in 2026, E.auction.n):
   // price = $1M + k x (value over the next 3 seasons) x (league cap space at that auction / space at the 2026 auction).
   // The 2026 market paid far more per win for young players, which the 3-season value captures.
+  // A new season has its own auction to fit. With fewer than two sales a team on file (E.minSales; the contract sheet without the
+  // results) a line fitted to them says nothing (12 sales at $1M priced every player at $1.0M): the last auction's line goes on,
+  // from that season's book (DP.meta.lastAuction, A.y = its summer), measured against that summer's space and supply as ever.
+  // None on file: A.none, and E.auctionPrice has no price for anybody (docs/BUILD_NOTES.md "The change to a new season")
+  E.minSales = function () { return 2 * E.teams.length; };
   E.auctionValue = function (p, y) {
     var w = p.yWar || [], v = 0;
     for (var k = 0; k < 3 && y + k < 7; k++) v += Math.pow(E.DISCOUNT, k) * Math.max(0, w[y + k] || 0);
@@ -1357,9 +1367,11 @@
     // 2027: rostered players whose rights end entering 2027-28 (contract up, released or aged out) + the unowned pool
     var hit27 = E.P.filter(function (p) { return p.gm && p.yStatus && p.yStatus[1] === 'UFA'; });
     var supply27 = sum(hit27.map(function (p) { return E.auctionValue(p, 1); })) + unowned(1);
-    var sp = E.leagueSpace(1), raw = (sp.total / Math.max(1, space26)) / (supply27 / Math.max(1, supply26));
-    E.auction = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), lo10: q(0.1), hi90: q(0.9), space27: sp.total, spaceByTeam27: sp.byTeam,
-      supply26: supply26, supply27: supply27, n27: hit27.length, scale27: Math.max(0.6, Math.min(2, raw)), scaleRaw: raw };
+    var sp = E.leagueSpace(1), A = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), lo10: q(0.1), hi90: q(0.9), supply26: supply26, y: E.Y0 };
+    if (sold.length < E.minSales() || !(k > 0)) A = Object.assign({}, (DP.meta || {}).lastAuction || { none: true, n: 0 });
+    A.sold = sold.length; A.space27 = sp.total; A.spaceByTeam27 = sp.byTeam; A.supply27 = supply27; A.n27 = hit27.length;
+    if (!A.none) { A.scaleRaw = (sp.total / Math.max(1, A.space26)) / (supply27 / Math.max(1, A.supply26)); A.scale27 = Math.max(0.6, Math.min(2, A.scaleRaw)); }
+    E.auction = A;
   }
   // projected league cap space entering the auction before season y (committed + modeled ELC/RFA costs)
   E.leagueSpace = function (y) {
@@ -1474,11 +1486,28 @@
   // a deal made now can only help from next season on: trades are closed until this one is over, or it is over already.
   // Trade values then leave this season out (E.tradeL: the lens with this season's weight at zero)
   E.nextOnly = function () { return E.tradesClosed() || E.seasonOver(); };
+  // A season whose auction is still to come: most lineups have places nobody is signed for, so its odds, its projected standings
+  // and a power ranking say who has the most players under contract, not who is good (a made-up September with last season's
+  // deals run out: four teams above 99% to make the playoffs. 2026-12-23). -> { y, have, need, by: {team: its places filled} } or null. have = the
+  // places of the league's lineups (12F/6D/2G a team) with a salary signed for that season; MNR players don't count. Under
+  // E.AUCTION_FULL of them the auction hasn't happened. y = 0: this season, until its first lineups lock (then the rosters are
+  // what they are); y = 1: the next, once this one is over
+  E.AUCTION_FULL = 0.9;
+  E.auctionDue = function (y) {
+    y = y || 0; if (y ? !E.YEARS[y] || !E.seasonOver() : E.openFrom() > 0) return null;
+    var M = E._due && E._due.v === E.version ? E._due : (E._due = { v: E.version }); if (M[y] !== undefined) return M[y];
+    var L = E.RULES.lineup, by = {}, have = 0, one = L.F + L.D + L.G, need = E.teams.length * one;
+    E.teams.forEach(function (t) {
+      var n = { F: 0, D: 0, G: 0 }; (E.rosters[t] || []).forEach(function (p) { if (p.ct !== 'MNR' && typeof p.cy[y] === 'number') n[p.G ? 'G' : p.D ? 'D' : 'F']++; });
+      have += by[t] = Math.min(n.F, L.F) + Math.min(n.D, L.D) + Math.min(n.G, L.G);
+    });
+    return (M[y] = have < E.AUCTION_FULL * need ? { y: y, have: have, need: need, one: one, by: by } : null);
+  };
   E.tradeL = function (L) { L = L || E.LENS_MODEL; return L.now && E.nextOnly() ? Object.assign({}, L, { now: 0 }) : L; };
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
   E.auctionPrice = function (p, y) {
-    var A = E.auction; if (!A) return null;
+    var A = E.auction; if (!A || A.none) return null;
     y = y === undefined ? 1 : Math.min(1, y);
     var scale = y === 0 ? 1 : A.scale27, mid = Math.max(1, 1 + A.k * E.auctionValue(p, y) * scale);
     return { mid: mid, lo: Math.max(1, mid * A.lo), hi: Math.max(1, mid * A.hi), term: E.bandTerm(mid, y), scale: scale };
@@ -1488,8 +1517,8 @@
   // every price: measured on the 2026 auction and checked on the 2025 one, which it hadn't seen: half of those contracts
   // landed inside the range (tools/research/auction_range.js, docs/BUILD_NOTES.md "How far off is an auction estimate?")
   E.auctionOff = function () {
-    var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (!A || A.n < 20) return '';
-    return 'An estimate is a rough guide: at the ' + E.Y0 + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
+    var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (A && A.none) return 'No price estimates yet: too few contracts from the ' + E.Y0 + ' auction are on file to work out a price level.'; if (!A || A.n < 20) return '';
+    return (A.y && A.y !== E.Y0 ? 'Too few contracts from the ' + E.Y0 + ' auction are on file to work out its price level, so the estimates go by the ' + A.y + ' auction\'s. ' : '') + 'An estimate is a rough guide: at the ' + (A.y || E.Y0) + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
   };
 
   // season index (0 = 2026-27) in which an MNR player reaches the career-GP threshold; null if not in the window
@@ -1801,6 +1830,11 @@
   // gives away a prospect, so he is left out unless he can go to IR. keep: ids that must stay (this week's starters).
   // (Tenth HQ usability test: the IR card and the Pickup Planner sorted by dynasty value alone, so a goalie who starts 9
   // of the 12 weeks left, with $5.05M of dead cap a season, came before a free FA drop.)
+  // how a player on Active + Bench can leave it: 'IR', 'minors', 'drop', or '' (a graduated MNR player who isn't hurt)
+  function wayOff(p, wi) {
+    if (wi !== null && wi !== undefined && E.injuredOut(p, wi)) return 'IR';
+    return p.ct !== 'MNR' ? 'drop' : E.graduation(p).status === 'graduated' ? '' : 'minors';
+  }
   E.roomMoves = function (team, wi, keep) {
     var ros = E.rosters[team] || [], use = {}, nW = 0, from = wi === null || wi === undefined ? E.lockWeek() : wi;
     if (from === null || from === undefined) from = E.REG_WEEKS;
@@ -1810,10 +1844,9 @@
     }
     var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
     return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
-      var hurt = wi !== null && wi !== undefined && E.injuredOut(p, wi), g = p.ct === 'MNR' ? E.graduation(p) : null;
-      var how = hurt ? 'IR' : g && g.status !== 'graduated' ? 'minors' : 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
+      var off = wayOff(p, wi), how = off || 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
       return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
-        use: use[p.id] || 0, of: nW, no: !!(g && g.status === 'graduated' && !hurt), cost: how === 'drop' ? E.dropCost(p) : 0 };
+        use: use[p.id] || 0, of: nW, no: !off, cost: how === 'drop' ? E.dropCost(p) : 0 };
     }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
   // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
@@ -1834,9 +1867,9 @@
   E.DROP_WORTH = 0.1;
   E.upFloor = function (team, wi, big, small) {
     var drops = function (ids) {
-      var over = E.spots(team, ids).over, keep = {}; if (!over) return 0;
-      ids.forEach(function (id) { keep[id] = 1; });
-      return Math.max(0, over - E.roomMoves(team, wi, keep).filter(function (x) { return x.how !== 'drop'; }).length);
+      var over = E.spots(team, ids).over;
+      if (over) E.rosters[team].forEach(function (p) { if (over && (p.fs === 'A' || p.fs === 'R') && ids.indexOf(p.id) < 0 && /IR|minors/.test(wayOff(p, wi))) over--; });
+      return over;
     };
     return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
   };
@@ -1888,15 +1921,22 @@
   // then all the call-ups together. Otherwise stay is the lineup to set
   // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
   // than it does (asSet = that lineup, with who is left on the bench)
-  E.toSet = function (team, wi, B, val, punt) {
-    var ros = E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
-    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); };
-    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
+  // fa: a free agent, on the roster for this question (the Pickup Planner): the lineup with him, chosen the same way. T0 = the
+  // answer without him: it stays the lineup to set when he isn't worth a place in any of the lineups it was chosen from (most
+  // free agents, and quick to see), or when the lineup with him doesn't start him or can't expect more
+  // ways = with the call-ups (big) and without (small), null when no call-up earns his place: the one to set is one of the two
+  E.toSet = function (team, wi, B, val, punt, fa, T0) {
+    if (fa && T0 && !T0.tries.some(function (t) { return E.withWeights(t.w, function () { return E.weeklyValue(fa, wi); }) > (fa.G ? t.G : fa.fd ? Math.min(t.D, t.F) : fa.D ? t.D : t.F); })) return T0;
+    var tries = [], low = function (l, n) { return l.length < n ? -1 : Math.min.apply(null, l.map(function (x) { return x.v; })); };   // (the weekly value a player has to beat for a place)
+    var saw = function (w, A) { var l = A.lu, L = E.RULES.lineup, F = low(l.F, L.F), D = low(l.D, L.D); tries.push({ w: w, F: F, D: l.D.some(function (x) { return x.p.fd; }) ? Math.min(D, F) : D, G: low(l.G, L.G) }); };
+    var ros = fa ? E.rosters[team].concat([fa]) : E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
+    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, inn = function (A) { var l = ids(A); return fa && l.indexOf(fa.id) < 0 ? l.concat(fa.id) : l; };   // (he takes a spot on the bench too)
+    ros.forEach(function (p) { if (p === fa) { was[p.id] = 1; return; } if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
     var find = function (off) {
       var week = function (sit) { return E.teamWeek(ros, wi, { injuries: true, exclude: off, sit: sit }); };
-      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; (punt || []).forEach(function (k) { w[k] = 0; });
-      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
-      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
+      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; saw({}, base); (punt || []).forEach(function (k) { w[k] = 0; });
+      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); saw(m, cur); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
+      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val, fa && fa.id), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
       if (set && eSet > T.eTuned) {
         mark++; set.lu.F.concat(set.lu.D, set.lu.G).forEach(function (x) { MARK[numOf(x.p)] = mark; });   // who has a place (taken)
         var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
@@ -1904,9 +1944,11 @@
       }
       return T;
     };
-    var T = find(null), on = ids(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
-    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, ids(S.tuned))) T = S;
-    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet;
+    var big = find(null), T = big, on = inn(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
+    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, inn(S.tuned))) T = S;
+    T.ways = s.up.length ? { big: big, small: S } : null;
+    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet; T.tries = tries;
+    if (fa && T0 && (T.eTuned <= T0.eTuned || ids(T.tuned).indexOf(fa.id) < 0)) return T0;
     return T;
   };
   E.lineupCheck = function (team, wi) {
@@ -2320,7 +2362,9 @@
     return c;
   };
   // probability of each draft slot (1..14) for a team's 2027 pick, from a cached season simulation
+  // (null, an even chance at each, while this season's auction is to come: the shortest roster isn't the worst team)
   E.slotDist = function (team) {
+    if (E.auctionDue(0)) return null;
     if (!E._slots || E._slots.v !== E.version) {
       var sim = E.baseSim(), d = {};
       sim.forEach(function (r) { d[r.t] = r.slot; });
@@ -2528,10 +2572,11 @@
     var a = 0, b = 0.5, gr = (Math.sqrt(5) - 1) / 2;
     for (var it = 0; it < 60; it++) { var x1 = b - gr * (b - a), x2 = a + gr * (b - a); if (ll(x1) > ll(x2)) b = x2; else a = x1; }
     var beta = (a + b) / 2;
-    var lev = E.winNowWeights;
-    var k0 = lev(c0), share = [c0], ks = [k0];
+    // (this season's auction still to come: its odds are as unsure as the next season's are now, so its weights are pulled toward 1 as well)
+    var lev = E.winNowWeights, due = E.auctionDue(0) ? 1 : 0, shr = function (y) { return Math.pow(K.shrink, y + due); };
+    var k0 = lev(c0).map(function (k) { return due ? 1 + shr(0) * (k - 1) : k; }), share = [c0], ks = [k0];
     for (var y = 1; y < E.YEARS.length; y++) {
-      var py = soft(S.map(function (s) { return s[y]; }), beta), w = Math.pow(K.shrink, y);
+      var py = soft(S.map(function (s) { return s[y]; }), beta), w = shr(y);
       share.push(py); ks.push(lev(py).map(function (k) { return 1 + w * (k - 1); }));
     }
     // the status is about the season a deal still helps: this one, or, once it is over, the next (its title share, on the
@@ -2541,7 +2586,8 @@
     teams.forEach(function (t, i) {
       var k = ks.map(function (row) { return row[i]; }), sh = share.map(function (row) { return row[i]; });
       var R = real[t], gone = by[t].champ > 0 && !R.champ;   // knocked out of the playoffs
-      var tierY = function (y) { var lv = 1 + (k[y] - 1) / Math.pow(K.shrink, y); return !y && gone ? 'out' : lv >= K.contender ? 'contender' : lv >= K.bubble ? 'bubble' : 'out'; };
+      // (a season whose auction is still to come has no status: the title share would only count who has the most players signed)
+      var tierY = function (y) { if (y < 2 && E.auctionDue(y)) return 'early'; var lv = 1 + (k[y] - 1) / shr(y); return !y && gone ? 'out' : lv >= K.contender ? 'contender' : lv >= K.bubble ? 'bubble' : 'out'; };
       // rising: within 3 seasons the core already under contract projects a title share 1.5x the league average
       var riseY = function (y) { for (var yy = y + 1; yy <= y + 3; yy++) if (sh[yy] >= 1.5 / n && sh[yy] > sh[y]) return yy; return null; };
       // at(y): the status for season y (0 = this one), as the trade pages need it once a deal can only help the next
@@ -2552,7 +2598,7 @@
     E._cont = { v: E.version, d: d };
     return d;
   };
-  E.TIER = { contender: 'Contender', bubble: 'Bubble', out: 'Not contending' };
+  E.TIER = { contender: 'Contender', bubble: 'Bubble', out: 'Not contending', early: 'Auction to come' };
   // What incoming / outgoing players are worth to ONE team, given its roster, needs and window ("use value"):
   //   2026-27: change in expected category wins with weekly lineups re-optimised (E.gain: depth, positions, category fit)
   //   later:   change in the team's best projected 12F/6D/2G WAR (seasons it controls the player)
@@ -2623,7 +2669,7 @@
     // (ninth data audit: the re-draws shifted the main stream, so teams outside the picked matchup moved by about 1 point of
     // title odds on noise alone).
     var force = opts.force && Object.keys(opts.force).length ? opts.force : null, SEED0 = opts.seed || 20262027, sn = 0;
-    var nPO = opts.playoffTeams || DP.meta.playoffs.teams, noise = opts.noise === undefined ? 0.035 : opts.noise;
+    var nPO = opts.playoffTeams || DP.meta.playoffs.teams, noise = opts.noise === undefined ? E.SEASON_NOISE : opts.noise;
     var teams = E.teams, nt = teams.length, idx = {};
     teams.forEach(function (t, i) { idx[t] = i; });
     var act = opts.fromScratch ? null : E.actual(), done = act ? act.done : 0;

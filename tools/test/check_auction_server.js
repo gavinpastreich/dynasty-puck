@@ -139,7 +139,7 @@ function setupDoc() {
   for (let i = 0; i < 40; i++) { const x = await call('GET', '/api/status'); if (x.v === (vCm.view || {}).v && Date.parse(x.lastBackup) > 0 && T2.views && fs.readdirSync(path.join(DIR, 'backups')).some((f) => f.indexOf('-v' + x.v + '.') > 0 || f.indexOf('-v' + x.v + '-') > 0)) break; await sleep(100); }   // the start's own backup is made
   const look = async () => { const pick = (o, ks) => ks.map((k) => JSON.stringify(o[k])).join(); const a = await call('GET', '/api/status'), b = await call('GET', '/api/hello'), c = await call('GET', '/api/state', tok.SPG), d = await call('GET', '/api/state', CM), e = await call('GET', '/api/backups', CM), g = await call('GET', '/api/log?after=0', CM);
     [a, b].forEach((x) => { delete x.now; delete x.up; }); [c, d].forEach((x) => { delete x.view.now; }); return pick({ a, b, c, d, e, g }, ['a', 'b', 'c', 'd', 'e', 'g']); };
-  const seen0 = await look(), sig = () => S14.concat([SC]).map((s) => s.views + '/' + s.bytes), s0 = sig(), t2 = T2.views, acts = [];
+  const seen0 = await look(), sig = () => S14.concat([SC]).map((s) => s.views + '/' + s.bytes), s0 = sig(), t2 = T2.views, w0 = T2.last.wn, acts = [];
   acts.push(await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 778 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 300 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 0 }), await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 777 }),
     await act(tok.BULLIES, { type: 'queue', on: '', items: [{ pid: 'p30' }, { pid: 'p31', amt: 150 }] }), await act(tok.BULLIES, { type: 'queue', on: '', items: [] }),
     await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: true } }), await call('POST', '/api/alerts', tok.BULLIES, { kinds: { bids: false } }), await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: false }, kinds: { bids: true } }));
@@ -147,7 +147,7 @@ function setupDoc() {
   ok(acts.every((r) => r.ok), 'private moves: two maxes set and changed, a queue, the ★ list, the alerts');
   const s1 = sig(), bi = TEAMS.indexOf('BULLIES'); s0[bi] = s1[bi] = '';
   ok(s1.join() === s0.join(), 'no other room gets a single message, the commissioner\'s included (' + s0.filter((x, i) => x !== s1[i]).join(' ') + ')');
-  ok(T2.views === t2 + 6 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one (' + (T2.views - t2) + ')');
+  ok(T2.views === t2 + 7 && T2.last.wn > w0 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one, the ★ list\'s new number too (' + (T2.views - t2) + ')');
   ok((await look()) === seen0, 'the status, the sign-in page, another team\'s view, the commissioner\'s view, the history and the backups list are the same to the letter');
   ok(fs.readdirSync(path.join(DIR, 'backups')).some((f) => /-own\.json$/.test(f)), 'they\'re in a backup all the same, one the commissioner\'s list leaves out'); T2.ctl.abort();
   const own0 = S14[0].views; ok((await act(tok.BULLIES, { type: 'chat', text: 'hello all' })).ok, 'a public move after them'); await sleep(300);

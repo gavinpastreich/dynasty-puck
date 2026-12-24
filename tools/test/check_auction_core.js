@@ -800,6 +800,12 @@ function mkCalls(o) {
   ok(!A.tick(S, T0 + 2000), 'queue: nothing more to do');
   must(go(S, T0 + 3000, null, { type: 'cm.void', lot: lotFor(S, 'p1').id }, 1), 'queue: A gets one back'); A.tick(S, T0 + 4000);
   ok(!!lotFor(S, 'p2') && lotFor(S, 'p2').q === 1, 'queue: its next one goes up');
+  // changed on two devices, one of them behind: it says what it had (was), and what each changed counts
+  { const q = (s) => { const [on, l] = s.split(':'); return { on, items: l ? l.split(' ').map((x) => { const [pid, amt] = x.split('@'); return amt ? { pid, amt: +amt } : { pid }; }) : [] }; }, D = mk({}), both = (there, had, mine) => { D.nq = { A: q(there) }; must(go(D, T0, 'A', Object.assign({ type: 'queue', was: q(had) }, q(mine))), 'queue, two devices: ' + mine); const x = D.nq.A; return x.on + ':' + x.items.map((i) => i.pid + (i.amt ? '@' + i.amt : '')).join(' '); };
+    [[':p1 p2 p4', ':p1 p2', ':p1 p2 p3', ':p1 p2 p4 p3', 'one added on each'], [':p2', ':p1 p2', ':p2 p1', ':p2', 'one taken out there isn\'t brought back by a move here'], [':p1 p2 p3', ':p1 p2', ':p1', ':p1 p3', 'one taken out here, one added there'],
+      [':p3 p1 p2', ':p1 p2 p3', ':p1 p2 p3 p4', ':p3 p1 p2 p4', 'the order is the one\'s that changed it'], [':p1 p2 p3', ':p1 p2 p3', ':p3 p1 p2', ':p3 p1 p2', 'moved here'], [':p1 p2@200', ':p1 p2', ':p1@150 p2', ':p1@150 p2@200', 'an opening bid changed on each'],
+      ['now:p1', ':p1', ':p1 p2', 'now:p1 p2', 'switched on there'], ['now:p1 p2', 'now:p1', ':p1', ':p1 p2', 'switched off here'], [':p1', ':p1', ':', ':', 'cleared'], [':p1 p5', ':p1', ':', ':p5', 'cleared here, one added there']].forEach(([a, b, c, want, what]) => eq(both(a, b, c), want, 'queue, two devices: ' + what));
+    no(go(D, T0, 'A', { type: 'queue', on: '', items: [], was: { on: '', items: [{ pid: '__proto__' }] } }), 'queue, two devices: a made-up name', /isn't a player/); must(go(D, T0, 'A', { type: 'queue', on: '', items: [{ pid: 'p1' }], was: { items: [null, {}, 5] } }), 'queue, two devices: rubbish in what it had'); must(go(D, T0, 'A', { type: 'queue', on: '', items: [{ pid: 'p2' }], was: 7 }), 'queue, two devices: no list at all'); eq(D.nq.A, { on: '', items: [{ pid: 'p2' }] }, 'queue, two devices: ... is the list as sent'); }
   // a pre-set max goes in with him, and one it can't open on waits
   S = mk({ budget: 600, spots: 3, settings: { nomPerTeam: 1 } });
   must(go(S, T0, 'A', { type: 'max', pid: 'p2', amt: 300 }), 'queue max: set');
@@ -1635,7 +1641,7 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     for (let i = 4; i <= 6; i++) if (rnd() < 0.6) go(S, T0 + i, pick(T), { type: 'nominate', pid: 'p' + i, amt: amt() });
     T.forEach((t) => ['p4', 'p5', 'p7', 'p8'].forEach((pid) => {
       const x = A.team(S, t), won = S.done.filter((d) => d.by === t), lead = S.lots.filter((l) => l.by === t && l.pid !== pid), spots = x.spots - won.length - lead.length;
-      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid : 0);
+      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid + lead.reduce((q, l) => q + Math.max(0, set.minBid - pays(t, l.pid, l.bid)), 0) : 0);
       const later = (b) => set.futureCap !== 'block' || C.every((c, y) => !y || y >= term(b) || c + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0) >= pays(t, pid, b));
       let most = 0; if (spots > 0) for (let b = unit; b <= 2600; b += unit) if (pays(t, pid, b) <= money && (!set.maxBid || b <= set.maxBid) && later(b)) most = b;
       const g = A.capInfo(S, t, pid), w = spots < 1 ? 'spots' : g.why; n++; why[g.why] = (why[g.why] || 0) + 1;
@@ -1718,6 +1724,22 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 200 }), 'first clock: p1'); must(go(S, T0 + 2, 'B', { type: 'nominate', pid: 'p2', amt: 200 }), 'first clock: p2'); must(cm(T0 + 3, { type: 'cm.clock', lot: lotFor(S, pid[i]).id, secs: 600 }), 'first clock: ' + pid[i] + ' ends first'); must(cm(T0 + 4, { type: 'cm.team', team: 'C', budget: 100 }), 'first clock: C has 1.0');
     pid.forEach((p) => must(go(S, T0 + 5, 'C', { type: 'max', pid: p, amt: 300 }), 'first clock: C up to 3.0 on ' + p)); eq(S.lots.map((l) => l.by), ['A', 'B'], 'first clock: no money for either'); must(cm(T0 + 6, { type: 'cm.team', team: 'C', budget: 300 }), 'first clock: money for one'); eq([x.budget, lotFor(S, pid[i]).by, lotFor(S, pid[j]).by], [300, 'C', j ? 'B' : 'A'], 'first clock: C leads ' + pid[i]);
   });
+  // outbid on a player, with a max on him and one on another whose clock ends first, and money for one: he answers where he was
+  // outbid ('same', the default), or the clock decides ('clock', and every auction from before the setting)
+  ['same', 'clock', ''].forEach((o) => {
+    const S = mk({ settings: { reserve: false, openSecs: 1800, extSecs: 60, sleepBids: true, outbid: o || 'same' } }), w = 'outbid ' + (o || 'not set') + ': '; cm = h(S); if (!o) delete S.settings.outbid;
+    must(cm(T0, { type: 'cm.start' }), w + 'start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 800 }), w + 'A has 8.0'); must(go(S, T0 + 1, 'B', { type: 'nominate', pid: 'p1', amt: 300 }), w + 'B leads p1'); must(go(S, T0 + 2, 'A', { type: 'nominate', pid: 'p2', amt: 500, max: 800 }), w + 'A leads p2, up to 8.0');
+    must(cm(T0 + 3, { type: 'cm.clock', lot: lotFor(S, 'p1').id, secs: 600 }), w + 'p1 ends first'); must(go(S, T0 + 4, 'A', { type: 'max', pid: 'p1', amt: 700 }), w + 'A would go to 7.0 on p1'); eq(lotFor(S, 'p1').by, 'B', w + 'no money for that now');
+    must(go(S, T0 + 5, 'C', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 600 }), w + 'C bids 6.0 on p2'); eq(['p1', 'p2'].map((p) => [lotFor(S, p).by, lotFor(S, p).bid]), o === 'same' ? [['B', 300], ['A', 610]] : [['A', 310], ['C', 600]], w + 'where A answers');
+    if (o === 'same') { must(go(S, T0 + 6, 'C', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 900 }), w + 'C bids 9.0, more than A has'); eq(['p1', 'p2'].map((p) => [lotFor(S, p).by, lotFor(S, p).bid]), [['A', 310], ['C', 900]], w + 'then the money is free for p1'); }
+  });
+  no(cm(T0 + 7, { type: 'cm.settings', patch: { outbid: 'both' } }), 'outbid: only the two', /same player first/);
+  // a hometown player led at the minimum costs less than the minimum: the rest is kept while somebody can still outbid the team on him, and
+  // free once he's won (found by the mock auctions: a team spent it, was outbid, and couldn't fill its last spot)
+  S = mk({ htd: { 1: 'A' }, settings: { openSecs: 1800, extSecs: 60, nomPerTeam: 3 } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'kept: start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 400, spots: 4 }), 'kept: A has 4.0 for four'); eq([A.capFor(S, 'A', 'p1'), A.capFor(S, 'A', 'p2')], [111, 100], 'kept: before he is up');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'kept: A leads p1 for 0.9'); eq([A.room(S, 'A').money, A.room(S, 'A').low, A.capFor(S, 'A', 'p2')], [310, 10, 100], 'kept: the 0.1 isn\'t for others'); no(go(S, T0 + 2, 'A', { type: 'nominate', pid: 'p2', amt: 110 }), 'kept: refused', /keeps \$1\.0M for each of its 2 other open spots and \$0\.1M in case it's outbid on a hometown player/);
+  must(go(S, T0 + 3, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'kept: p2 at the minimum'); must(go(S, T0 + 4, 'B', { type: 'bid', lot: 'L1', amt: 150 }), 'kept: B outbids A on p1'); eq([A.room(S, 'A').money, A.room(S, 'A').spotsLeft], [300, 3], 'kept: enough for every spot'); must(cm(T0 + 5, { type: 'cm.undo', lot: 'L1' }), 'kept: undone');
+  A.tick(S, T0 + 1801e3); eq([A.sale(S, 'p1').pay, A.room(S, 'A').low, A.capFor(S, 'A', 'p3')], [90, 0, 110], 'kept: won, the 0.1 is free');
   // two nominations owed (fewer per team while three players were up): the next two sales give none back, the third does
   S = mk({ settings: { nomPerTeam: 3, openSecs: 1800, tokenTo: 'nominator' } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'owed: start'); ['p1', 'p2', 'p3'].forEach((p, i) => must(go(S, T0 + 1 + i, 'A', { type: 'nominate', pid: p, amt: 100 }), 'owed: ' + p)); must(cm(T0 + 5, { type: 'cm.settings', patch: { nomPerTeam: 1 } }), 'owed: one per team now');
   eq([S.tok.A, S.owe && S.owe.A, S.lots.map((l, i) => { cm(T0 + 10 + i, { type: 'cm.clock', lot: 'L' + (i + 1), secs: 60 * (i + 1) }); return 0; }).length], [0, 2, 3], 'owed: two'); eq([1, 2, 3].map((i) => { A.tick(S, T0 + i * 60e3 + 20); return S.tok.A; }), [0, 0, 1], 'owed: only the third sale gives one back');

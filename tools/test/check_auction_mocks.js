@@ -99,7 +99,8 @@ function books(S, t, skip) {
 function canPay(S, t, pid, amt) {
   const set = S.settings, L = S.lots.find((l) => l.pid === pid), b = books(S, t, L && L.by === t ? L : null), pay = payOf(S, t, pid, amt);
   if (b.spots < 1 || (set.maxBid && amt > set.maxBid) || amt % (set.unit || 1)) return false;
-  if (pay > b.money - (set.reserve ? (b.spots - 1) * set.minBid : 0)) return false;
+  const low = S.lots.reduce((x, l) => x + (l.by === t && l !== L ? Math.max(0, set.minBid - payOf(S, t, l.pid, l.bid)) : 0), 0);   // (his spot needs the whole minimum again if t is outbid)
+  if (pay > b.money - (set.reserve ? (b.spots - 1) * set.minBid + low : 0)) return false;
   if (set.futureCap === 'block' && b.later) for (let k = 1; k < Math.min(yearsOf(set, amt), b.later.length); k++) if (pay > b.later[k]) return false;
   return true;
 }

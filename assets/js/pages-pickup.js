@@ -30,34 +30,20 @@
   DP.roomFrees = function (x) { return x.how === 'minors' ? 0 : x.free; };
   DP.roomCap = function (R) { return R.cap + DP.E.sum(R.moves.slice(0, R.over).map(DP.roomFrees)); };
 
-  // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
-  // also call up the team's own players from a Minors or IR slot, each of them worth it by himself (E.earned; when none is,
-  // the best one with them all), and small = the best one from Active + Bench and him, when
-  // big calls anybody up. small is the one to set when the call-ups are worth no more than a wash against B, their lineup, or
-  // not enough for the players who have to be dropped for them (E.upFloor, as in the lineup check, DP.lineupChk). The optimizer picks by weekly value, so a call-up can be worth nothing
-  // against this opponent, or less. The one choice for the Pickup Planner and for the way from
-  // it into Try a lineup. -> { small: chosen?, A: that lineup, K: the same with the categories given up (punt) weighing nothing,
-  // e: what it can expect in the others, and both ways as ways.big / ways.small (small null when nobody is called up) }
-  DP.pickupWeek = function (team, wi, p, B, punt) {
-    var E = DP.E, off = {}, ros = p ? E.rosters[team].concat([p]) : E.rosters[team], P = punt && punt.length;
-    ros.forEach(function (x) { if (x !== p && (x.fs === 'M' || x.fs === 'IR')) off[x.id] = 1; });
-    var val = function (Q) { return P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q); }, forK = function (f) { return P ? E.withWeights(DP.mycats.zero(punt), f) : f(); };
-    var way = function (o) {
-      var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? forK(week) : A, Q = E.matchupProbs(K, B);
-      return { A: A, K: K, Q: Q, e: val(Q) };
-    };
-    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, up = function (A) { return ids(A).some(function (id) { return off[id]; }); };
-    var inn = function (A) { var l = ids(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; };   // (he takes a spot on the bench too)
-    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, none = false;
-    if (small) {
-      var was = {}, no = Object.assign({}, off); ros.forEach(function (x) { if (!off[x.id]) was[x.id] = 1; });
-      var L = E.earned(team, wi, big.K, was, function (sit) { return forK(function () { return E.teamWeek(ros, wi, { injuries: true, sit: sit }); }); }, function (A) { return val(E.matchupProbs(A, B)); }, p && p.id);
-      ids(L).forEach(function (id) { delete no[id]; });
-      none = !up(L);
-      if (!none && Object.keys(off).some(function (id) { return no[id] && (ids(big.A).indexOf(id) >= 0 || ids(big.K).indexOf(id) >= 0); })) big = way({ injuries: true, exclude: no });
-    }
-    var s = !!small && (none || small.e > big.e - E.upFloor(team, wi, inn(big.A), inn(small.A))), w = s ? small : big;
-    return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
+  // a team's week with a free agent on the roster (p left out: without one): the lineup to set (E.toSet, the one the Team Hub and
+  // the Weekly Matchup name; this page had a choice of its own, so its "expected cats now" and win chance were a hair off
+  // theirs. 2026-12-23), as if he were on the roster already. B = their lineup, punt = the categories given up, which count for
+  // nothing. The one choice for the Pickup Planner and for the way from it into Try a lineup.
+  // -> { A: that lineup, Q: its categories, e: what it can expect in those that count, small: nobody is called up in it though
+  // the one that calls somebody up has a little more, T: E.toSet's own answer, ways: both of them, with the call-ups (big) and without (small; null when there is none) }
+  // W0: the answer without him, when many are asked about. One who wouldn't start, or helps no more than nobody, leaves it as it is
+  DP.pickupWeek = function (team, wi, p, B, punt, W0) {
+    if (p && !W0) W0 = DP.pickupWeek(team, wi, null, B, punt);
+    var E = DP.E, P = punt && punt.length, val = function (Q) { return P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q); };
+    var T = E.toSet(team, wi, B, function (A) { return val(E.matchupProbs(A, B)); }, punt || [], p, W0 && W0.T), way = function (X) { return X ? { A: X.tuned, e: X.eTuned } : null; };
+    if (W0 && T === W0.T) return W0;
+    var W = way(T); W.T = T; W.Q = E.matchupProbs(W.A, B); W.small = !!T.ways && T === T.ways.small; W.ways = T.ways ? { big: way(T.ways.big), small: way(T.ways.small) } : { big: W, small: null };
+    return W;
   };
 
   // the free agents worth a look for a week: healthy, with NHL games in it, the n with the most weekly value (without the
@@ -88,11 +74,11 @@
     var all = DP.roomMoves(me, wi);
     var N = n || 80, per = Math.max(10, Math.round(N / 4));
     var rows = DP.faPool(wi, punt, N).map(function (p) {
-      var W = DP.pickupWeek(me, wi, p, B, punt), inn = start(W.K), starts = inn.indexOf(p) >= 0;
-      var need = function (w) { var l = start(w.A).map(function (x) { return x.id; }), R = DP.lineupRoom(me, wi, l.indexOf(p.id) < 0 ? l.concat(p.id) : l, all); return { gain: w.e - W0.e, R: R, room: DP.roomCap(R) }; };
+      var W = DP.pickupWeek(me, wi, p, B, punt, W0), inn = start(W.A), starts = inn.indexOf(p) >= 0;
+      var need = function (w) { var l = start(w.A).map(function (x) { return x.id; }), R = DP.lineupRoom(me, wi, l.indexOf(p.id) < 0 ? l.concat(p.id) : l, all); return { gain: w.e - W0.e, R: R, room: DP.roomCap(R), A: w.A }; };
       var r = need(W), bw = W0.ways[W.small ? 'small' : 'big'] || W0.ways.big, o = W.ways[W.small ? 'big' : 'small'], alt = o ? need(o) : null;
       if (alt && !(W.small ? alt : r).R.up.length) alt = null;
-      return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.K).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
+      return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.A).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
         by: W.Q.map(function (x, k) { return (x.w + x.t / 2) - (W0.Q[k].w + W0.Q[k].t / 2); }), sal: DP.faSalary(p), R: r.R, room: r.room, small: W.small, alt: alt, best: W.A };
     }).sort(function (a, b) { return b.gain - a.gain; });
     var good = DP.notes && me === DP.state.team ? rows.filter(function (r) { return !DP.notes.off(r.p); }) : rows;   // the ones to name: without a player you tagged Not interested (the table has them all)
@@ -108,7 +94,7 @@
       var lw = E.lockWeek(), wi = lw !== null && +q.w - 1 > lw ? +q.w - 1 : lw;   // (an old link to a week that has locked: the next one)
       if (wi === null || wi === undefined) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }
       var weeks = E.weeks.map(function (w, i) { return i; }).filter(function (i) { return i >= lw && E.opponent(me, i); }); weeks = weeks.filter(function (i, k) { return k < 4 || i === wi; });
-      h += '<div class="controls"><label>Team ' + ui.teamSelect('pk-team', me) + '</label><label>Week <select id="pk-w">' + weeks.map(function (i) { var w = E.weeks[i]; return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label>' +
+      h += DP.earlyNote('lineup') + '<div class="controls"><label>Team ' + ui.teamSelect('pk-team', me) + '</label><label>Week <select id="pk-w">' + weeks.map(function (i) { var w = E.weeks[i]; return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label>' +
         '<label>Focus on <select id="pk-cat"><option value="">All categories</option>' + E.CATS.map(function (c, k) { return '<option value="' + k + '"' + (String(k) === q.cat ? ' selected' : '') + '>' + esc(c.l) + ' (' + esc(c.name) + ')</option>'; }).join('') + '</select></label></div>';
       var X = DP.pickupData(me, wi);
       if (!X) { el.innerHTML = h + '<div class="callout">' + DP.noOppText(me, wi) + '</div>'; return; }
@@ -122,7 +108,10 @@
       // straight into Try a lineup with that player in it (pages-trylineup.js), while the week's lineups can still change
       var tryIt = function (r) { return DP.tryLu && lw !== null && wi >= lw ? '<a class="btn sm pk-try" href="' + DP.tryLu.href(r.p.id, wi, X.oppSet ? 'set' : 'best', me) + '" title="See the week with ' + esc(r.p.n) + ' in the lineup">' + ui.icon('swap') + '<span>Try in ' + (me === DP.state.team ? 'my' : 'this') + ' lineup</span></a>' : ''; };
       if (best.length) {
-        h += '<div class="grid g2"><div class="card"><h2>Best adds for ' + (fc === null ? '' : fcN + ' in ') + U.wk(w, 'in') + '</h2><div class="hint">' + (fc === null ? '' : esc(E.CATS[fc].l) + ' % = how much likelier you are to win that category with him (a tie counts ½). ') + 'Win chance with each one added (' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
+        // on a phone "Making room" is a screen further down: who goes, in a line above the list (one for all of them when it's the same)
+        var goes = function (r) { return r.R.over ? r.R.moves.length < r.R.over ? '' : r.R.moves.slice(0, r.R.over).map(function (d) { return DP.roomMoveText(d, true); }).join(', ') : 'nobody has to go'; }, g0 = goes(best[0]);
+        var room1 = g0 ? '<p class="small pk-go"><b>Room for ' + (best.every(function (r) { return goes(r) === g0; }) && best.length > 1 ? 'any of them' : esc(best[0].p.n)) + ':</b> ' + g0 + '.</p>' : '';
+        h += '<div class="grid g2"><div class="card"><h2>Best adds for ' + (fc === null ? '' : fcN + ' in ') + U.wk(w, 'in') + '</h2><div class="hint">' + (fc === null ? '' : esc(E.CATS[fc].l) + ' % = how much likelier you are to win that category with him (a tie counts ½). ') + 'Win chance with each one added (' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup).</div>' + room1 + '<ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
             return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted pk-say">' + r.g + ' games · ' + (fc === null ? '' : '<b class="good">' + esc(E.CATS[fc].l) + ' ' + U.sgn(r.by[fc] * 100, 0) + '%</b> · ') + '<b class="' + (r.gain < 0 ? 'bad' : 'good') + '">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span>' + tryIt(r) + '</li>';
           }).join('') + '</ul>' + (nOff ? '<p class="u-mb0">' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '</div>';

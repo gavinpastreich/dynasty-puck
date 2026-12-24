@@ -446,7 +446,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 27.1 | The site and the auction room as a phone from 2021 shows them (iOS 15, Chrome 95), and a plain sentence on anything older | With 14 managers somebody has one, and nobody looked yet | Under way |
 | 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Under way |
 | 27.3 | The change to 2027-28 rehearsed in a copy with the checklist in hand, as a commissioner who doesn't code | It happens in August, when nobody is at the keyboard | Under way |
-| 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running |
+| 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running. At 6 PM Central the machine under it was switched off for 41 minutes: it came back by itself, paused, with every price and leader right and the clocks stopped at the second it went down |
 | 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done, both live and on staging |
 | 27.6 | GitHub's building blocks (`actions/checkout@v4` and so on) moved to their newer versions | GitHub calls the ones in use outdated; they run, with a notice | Not now: on the summer checklist. Nothing breaks today, and a change here could |
 | 27.7 | "Last players" at a set time: "no new players after 10 PM" happens by itself | So the commissioner doesn't have to watch the clock on the last evening | Done, staging |
@@ -458,15 +458,23 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 28.1 | A commissioner who has never seen the auction room runs a small test night from the printed guide alone | It's what the owner will do in January; everybody who tested so far knew the room | Under way |
-| 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Under way |
+| 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Done, staging: 111 checks, read back in LibreOffice; every file now has its columns in the same order |
 | 28.3 | One manager on a phone and a laptop at the same time: one asleep, one offline | People will do it without thinking | Under way |
-| 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Under way |
+| 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Measured on six past seasons, with real roster moves: the odds were too sure. The change is being tested |
 | 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging, and the roster what-ifs in a third: 4,257 results the same to the last digit |
 | 28.6 | This evening's changes read by somebody who wrote none of them | Every earlier reading found real faults | Done: no fault in the changes. It did find that `tools/alerts.js` started by hand with a mistyped word would write to all 14 teams; now only GitHub can send (live) |
 | 28.7 | Bugs planted in the auction server and its alerts, to see whether the tests notice | It was done for the rules and the engine; both times real holes turned up | Under way. First find, fixed: a bid that a restored backup had taken back came back after a restart |
 | 28.8 | A second round of cutting inside the pages | The owner asked what can go; fewer words and cards on the same pages | Done, staging: on a phone the long secondary cards start closed, with their answer in the title line (Rules: seven screens, now two and a half) |
-| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Built; the last two small differences between pages are being fixed |
+| 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Done, staging: one lineup decides on every page, in the alerts and in the Pickup Planner, and a change has to earn its place by itself |
 | 28.10 | Season odds in the summer, before the auction | With half-empty rosters they mean little: a label or nothing | Under way |
+
+## 29. With what is left (added December 23, 7 PM Central)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 29.1 | The league's numbers in a Google Sheet: a formula to copy for rosters and contracts, cap, standings, scores, stats, values, picks, dead cap | The commissioner's sheets are filled by hand today | Done, staging; the addresses work from the switch on |
+| 29.3 | Auction: a team is outbid on one player while its max on another waits for the same money. The max answers where it was just outbid (a setting) | The last answer on the decision sheet that needed building | Done, staging, in the rules, the referee and the random auctions |
+| 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
 
 ## Ready for New Year's?
 
@@ -480,6 +488,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
 | Settings, undo, your own tags and notes (9.1, 9.2, 9.4, 9.7) | On staging, tested | A look from the owner | Yes |
 | Fewer pages: 69 in the live site's menu, 50 in the new one (section 8); side by side in `docs/BEFORE_AND_AFTER.pdf` | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| The numbers in a Google Sheet (29.1) | Built and tested; the files exist only from the switch on | One try in a real sheet the day it's live | With the rest |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
@@ -489,6 +498,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
 | Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
 | Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
+| Model change: the playoff and title odds are less sure (11) | Tested, better on six seasons of practice leagues and on our own 12 weeks. **This changes numbers:** the odds of the teams near the line move toward 50% (Wags8210's playoff odds 34% to 42%, Kalamazoo Kangaroo's 90% to 87%); no matchup's odds move | The owner's yes | Yes, with the rest |
 
 ## Only the owner can do these
 
@@ -522,6 +532,16 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 01:35** (7:35 PM Central) About 85 commits went to staging at 01:31, checked here first and opened once as published. It has **the league's numbers in a Google
+  Sheet** (29.1). In the next batch: **a max bid answers where the team was just outbid** (29.3, the last answer on the decision sheet that needed building); **380 mock auctions found a real
+  hole** (a team leading its hometown player at $0.9M could spend the $0.1M it saved, be outbid, and miss it for its last roster spot: kept now, and all 380 follow every rule);
+  **playoff and title odds a little less sure** (section 11 of `docs/wip/model-changes.md`: better in each of six held-out seasons on who finishes ahead of whom, and on our own 12 weeks); no season odds between a
+  summer's start and its auction; a contract sheet without the new auction stops the build and says so; four slow pages draw first; Free Agents never shows a list in the wrong order. Next:
+  this batch to staging, one manager on two devices, the commissioner's evening from the printed guide, then the rehearsal of the switch (25.4).
+- **Dec 24, 00:45** (6:45 PM Central) Back after the usage limit (22:45 to 00:40) and a restart of the machine; all helpers go on. Merged since: **phone and email alerts for the
+  last players' time** (when it's set, moved or taken back, and 15 minutes before: they came only once nobody could put a player up any more), the auction's files in one column order,
+  the first finds of the evening from the printed guide ("Bid for a team" had the first team filled in: one tap was a real bid for the wrong one), playoff odds worked out in
+  slices so a phone doesn't stand still, and the change to 2027-28 rehearsed to the end.
 - **Dec 23, 22:30** (4:30 PM Central) **Speed**: the season simulation, the live odds and the roster what-ifs take a half to a third of the time; every result was compared with the old code
   (one slip found that way and fixed: a starter could stand on the bench of the lineup shown). **Shorter pages** on a phone. **Lineup advice**: every change has to be worth it by itself.
   **Auction room**: the time for the last players can be set in the setup form; a bid that a restored backup had taken back can't come back after a restart; the two sets of rules agree on

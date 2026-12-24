@@ -22,6 +22,9 @@ stamp_css() {
 rm -rf _site && mkdir -p _site
 cp -r index.html manifest.json sw.js shinylive-sw.js assets data fa prospects _site/
 touch _site/.nojekyll
+# sheet/*.csv: the league's numbers at fixed addresses for a Google Sheet or Excel (tools/sheet_feeds.js). Without them the site
+# is still whole, so a problem there never stops a deploy
+node "$(dirname "${BASH_SOURCE[0]}")/sheet_feeds.js" _site || echo "sheet_feeds.js stopped: no files for spreadsheets this time"
 # (one commit is enough where the checkout is one commit deep, as on GitHub; in a full clone --depth would cut its history off)
 DEPTH=""; if [ "$(git rev-parse --is-shallow-repository)" = true ]; then DEPTH="--depth 1"; fi
 # shellcheck disable=SC2086

@@ -1925,7 +1925,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   await appOn(ph);
   const pp = await ph.newPage();
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
-  // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
+  // clientWidth, not document.documentElement.clientWidth: on an emulated phone document.documentElement.clientWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   for (const [route, btn] of [['app-auction', '#au-start'], ['app-draft', '#dr-start'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null], ['app-net', null], ['app-commish', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);

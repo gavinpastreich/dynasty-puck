@@ -14,6 +14,7 @@
      --asof file.json from tools/research/asof_weeks.py: today's projection rules (rates, availability, long-run shares,
                       opponent factors) as they would have stood at each lock, laid over that night's rosters and lines.
                       With --inj this is today's whole weekly model on every finished week.
+     DRAWS=<folder>   (environment, with --season) every later week drawn 4,000 times from each lock, for tools/research/season_sure.py
      --season         also the season simulation: from every lock night, each team's chance of being in a playoff spot
                       after the last finished week (E.simSeason on the matchups up to it), against who was. Needs the
                       real standings after that week (data/league.js). NOISE=0.05: another season-long team spread.
@@ -25,12 +26,15 @@ const ROOT = path.join(__dirname, '..', '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8'));
 const WEEKLY = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), 'weekly');
 const ENGINE = fs.readFileSync(process.env.ENGINE || path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');   // ENGINE=<file>: another copy, for before / after
+// DRAWS=<folder> (with --season): what tools/research/season_sure.py reads. From every lock, every later finished week drawn many
+// times for each lasting spread of SPREADS, and each week's expected category points with the rosters of every earlier lock
+const DRAWS = process.env.DRAWS, SPREADS = (process.env.SPREADS || '0,0.035,0.05,0.06,0.07,0.085,0.1,0.12,0.15').split(',').map(Number), ND = +process.env.ND || 4000;
 const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
 
 function load(leagueSrc, prospectsSrc, pin, av, al, opp, asof) {
   const ctx = vm.createContext({ console });
   ctx.window = ctx; ctx.self = ctx;
-  vm.runInContext(leagueSrc, ctx); vm.runInContext(prospectsSrc, ctx); vm.runInContext(ENGINE, ctx);
+  vm.runInContext(leagueSrc, ctx); vm.runInContext(prospectsSrc, ctx); vm.runInContext(DRAWS ? ENGINE.replace('  function won(r)', '  E._draw = { setup: drawSetup, from: drawFrom, week: drawWeek, score: weekScore, normals: normals, stream: stream, unif: unif };\n  function won(r)') : ENGINE, ctx);
   // --opp: opponent factors as of that lock ({team: {W: f, ...}}), merged into the night's own DP.nhl.opp (if any)
   if (opp) {
     const N = ctx.DP.nhl, O = (N.opp = N.opp || { t: {} }).t;
@@ -102,7 +106,33 @@ const nights = [];
 git('log --format=%H_%cI -- data/league.js').trim().split('\n').forEach((l) => { const [h, d] = l.split('_'); nights.push({ h, t: Date.parse(d) }); });
 nights.sort((a, b) => a.t - b.t);
 if (!nights.length || nights[0].t > now.DP.E.lockTime(0).getTime()) { console.error('the history of data/league.js starts after week 1: run git fetch --unshallow first'); process.exit(1); }
-const rows = [];
+const rows = [], OLD = {}, RV = [];
+function expPts(E, W, g) { const pr = E.matchupProbs(W[g[1]][g[0] - 1], W[g[2]][g[0] - 1]), ex = (q) => q.reduce((x, y) => x + y.w + y.t / 2, 0); return [ex(pr), ex(E.flipProbs(pr))]; }
+function drawAhead(ctx, k, last) {
+  const E = ctx.DP.E, X = E._draw, nt = E.teams.length, ix = {}, gs = ctx.DP.meta.h2h.filter((g) => g[0] >= k), VA = new Float64Array(16), VB = new Float64Array(16);
+  E.teams.forEach((t, i) => { ix[t] = i; });
+  // this week's lineups from the rosters of each earlier lock (players who left the league's lists that night drop out)
+  OLD[k] = {}; E.teams.forEach((t) => { OLD[k][t] = E.rosters[t].map((p) => p.id); });
+  Object.keys(OLD).forEach((j) => {
+    const ros = {}; E.teams.forEach((t) => { ros[t] = OLD[j][t].map((id) => E.byId[id]).filter(Boolean); });
+    const W = +j === k ? E.baseline : E.leagueWeeks(ros);
+    gs.forEach((g) => { const e = expPts(E, W, g); RV.push([+j, k, g[0], ix[g[1]], r4(e[0])], [+j, k, g[0], ix[g[2]], r4(e[1])]); });
+  });
+  X.setup(); const P = E.teams.map((t) => E.baseline[t].map((a, w) => (w + 1 >= k && w < last ? X.from(a) : null)));
+  const nw = last - k + 1, z = new Float64Array(nt), eps = new Float64Array(nt), buf = new Uint8Array(SPREADS.length * ND * nw * nt);
+  SPREADS.forEach((s, si) => {
+    const R = X.stream(k * 7919 + 5);
+    for (let i = 0; i < ND; i++) {
+      X.normals(R, z, nt); for (let t = 0; t < nt; t++) eps[t] = s * z[t];
+      gs.forEach((g) => {
+        const a = ix[g[1]], b = ix[g[2]], q = ((si * ND + i) * nw + g[0] - k) * nt;
+        X.week(P[a][g[0] - 1], eps[a], R, VA, false); X.week(P[b][g[0] - 1], eps[b], R, VB, false);
+        const r = X.score(VA, VB, E.RULES.goalieMinGP), t = r & 31; buf[q + a] = 2 * (r >> 10) + t; buf[q + b] = 2 * (r >> 5 & 31) + t;   // twice the category points
+      });
+    }
+  });
+  fs.writeFileSync(path.join(DRAWS, 'lock' + k + '.bin'), buf);
+}
 H.weeks.forEach((w) => {
   const f = path.join(WEEKLY, 'week_' + String(w.n).padStart(2, '0') + '.json');
   if (!fs.existsSync(f)) return;
@@ -124,6 +154,7 @@ H.weeks.forEach((w) => {
         const pt = (q) => q.W + q.T / 2;
         FW.push([w.n, g[0], g[1], r4(ex(pr)), pt(sw ? a.sb : a.sa)], [w.n, g[0], g[2], r4(ex(E.flipProbs(pr))), pt(sw ? a.sa : a.sb)]);
       });
+      if (DRAWS) drawAhead(ctx, w.n, last);
       const o = { n: 6000 }; if (process.env.NOISE) o.noise = +process.env.NOISE;
       // the spread the sim gives a team's category points: NS single seasons
       const sq = {}, NS = +process.env.NSD || 300; for (let i = 0; i < NS; i++) E.simSeason({ n: 1, seed: 1000 + i, noise: o.noise }).forEach((r) => { const v = r.W + r.T / 2, q = sq[r.t] = sq[r.t] || [0, 0]; q[0] += v; q[1] += v * v; });
@@ -163,6 +194,11 @@ H.weeks.forEach((w) => {
   console.log('week ' + w.n + ': night of ' + new Date(night.t).toISOString().slice(0, 16) + ', ' + w.games.length + ' matchups' + (missing ? ', ' + missing + ' locked players unknown that night' : ''));
 });
 fs.writeFileSync(out, JSON.stringify({ cats: now.DP.E.CATS.map((c) => ({ k: c.k, l: c.l, low: !!c.low, ratio: !!c.ratio, grp: c.grp })), minGP: now.DP.E.RULES.goalieMinGP, rows, season: SEASON ? SZ : undefined, ahead: SEASON ? FW : undefined }));
+if (DRAWS) {
+  const E = now.DP.E, got = {}; H.weeks.forEach((w) => { w.games.forEach((g) => { got[w.n] = got[w.n] || {}; got[w.n][g.a] = [g.b, g.sa.W + g.sa.T / 2]; got[w.n][g.b] = [g.a, g.sb.W + g.sb.T / 2]; }); });
+  fs.writeFileSync(path.join(DRAWS, 'draws.json'), JSON.stringify({ teams: E.teams, spreads: SPREADS, nd: ND, last: H.weeks[H.weeks.length - 1].n, got: got, rev: RV,
+    div: E.teams.map((t) => ((now.DP.league.fantrax || {}).divisions || {})[t] || ''), top: !!now.DP.meta.playoffs.divisionWinnersTopSeeds, spots: now.DP.meta.playoffs.teams, locks: [...new Set(RV.map((r) => r[1]))] }));
+}
 console.log(rows.length + ' matchups -> ' + out);
 if (SCORE) {
   console.log('engine weekly sim, optimizer lineups: log loss ' + (SC.ll / SC.n).toFixed(4) + ', Brier ' + (SC.br / SC.n).toFixed(4) + ', favorites expected ' + SC.exp.toFixed(1) + ', won ' + SC.won + ' of ' + SC.n);

@@ -50,7 +50,23 @@
     return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;
   };
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
-  DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // (no chance at all while the season's auction is to come: DP.early)
+  DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // A season whose auction is still to come (E.auctionDue; y: 0 = this one, 1 = the next, once this one is over): every page
+  // leaves its odds, projected standings and power ranking out and says this instead. '' / null in a season under way
+  DP.early = function (y) { return DP.E.auctionDue(y); };
+  // t: a team's own count after it
+  DP.earlyText = function (y, t) {
+    var D = DP.early(y); if (!D) return '';
+    return 'Too early for odds or projected standings: the ' + DP.sy(D.y) + ' auction is still to come, and the ' + DP.E.teams.length + ' teams have players signed for only ' + D.have + ' of their ' + D.need + ' starting places' + (t && D.by[t] !== undefined ? ' (' + U.teamName(t) + ': ' + D.by[t] + ' of ' + D.one + ')' : '') + '.';
+  };
+  // the tile in the place of "Projected finish" and "Playoff odds"
+  DP.earlyTile = function (t) { var D = DP.early(0); return DP.statTile('Starters signed', D.by[t] + ' of ' + D.one, 'odds and projected standings come after the auction'); };
+  // over matchups, lineups and category ranks, which are shown and go by what is signed; what: the word for what changes
+  DP.earlyNote = function (what) {
+    var D = DP.early(0); return D ? '<div class="callout">This goes by the players signed so far, for ' + D.have + ' of the league\'s ' + D.need + ' starting places. The ' + DP.sy(0) + ' auction is still to come and changes every ' + what + '.</div>' : '';
+  };
+  DP.earlyHtml = function (y, t) { var x = DP.earlyText(y, t); return x && '<div class="callout">' + U.esc(x) + '</div>'; };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
   // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give

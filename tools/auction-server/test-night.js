@@ -58,10 +58,11 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
     if (!await until(() => status(url), 90000, 2000)) say('The address isn\'t answering yet. Give it a minute, then try the link below.');
     hello = (await status(local)) || hello;
   }
+  const held = hello.status === 'live' && await fetch(local + '/api/status').then((r) => r.json()).then((j) => j.paused, () => false);   // (away for more than a minute: it comes back paused)
   const base = TUNNEL ? SITE : local + '/', q = '#/auction-setup?server=' + encodeURIComponent(url), line = '─'.repeat(72);
   say('\n' + line);
   if (!hello.setup) say('1. Open this link (only you: it holds the setup key), check the settings, press "Create the auction":\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n2. Press "Copy a message for the group chat" and send it. Then "Save them all to a file": it has your own password too.\n3. When people are in: Commissioner, "Start the auction now".');
-  else say('Your test "' + hello.name + '" is still here (' + ({ setup: 'not started', live: 'running', done: 'over' }[hello.status] || hello.status) + '). The address is new, so send everyone this link; the passwords are the same:\n\n   ' + base + q);
+  else say('Your test "' + hello.name + '" is still here (' + ({ setup: 'not started', live: held ? 'paused: when everyone knows, press Resume on the Commissioner page' : 'running', done: 'over' }[hello.status] || hello.status) + '). ' + (TUNNEL ? 'The address is new, so send' : 'Send') + ' everyone this link; the passwords are the same:\n\n   ' + base + q);
   say('\nKeep this window open and the computer awake: closing it ends the test for everyone. Ctrl+C stops it.\n' + line);
   // a line every five minutes: someone watching sees it's alive (and a GitHub Codespace, which stops when its terminal goes quiet, stays on).
   // Nobody in the room for four hours (forgotten): not a line more, so the Codespace stops by itself and leaves the free hours alone

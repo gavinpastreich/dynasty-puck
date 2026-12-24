@@ -78,6 +78,7 @@
   }
   function odds(t) {
     var E = DP.E, st = DP.poStatus(t); if (st && (st.out || st.champ)) return [put('playoffs', team(t) + ' ' + st.text, go('playoffs'))];
+    if (DP.early(0)) return [put('season', DP.earlyText(0, t), go('season'))];
     var r = E._bsim && E._bsim.v === E.version && E._bsim.res.filter(function (x) { return x.t === t; })[0]; if (!r) return null;   // (never simulated for a search: that takes a second)
     return [put('season', team(t) + ': ' + (st ? U.ord(st.seed) + ' seed' : DP.poPct(r.po) + ' to make the playoffs') + ', ' + DP.poPct(r.champ) + ' to win the title', go('season'))];
   }

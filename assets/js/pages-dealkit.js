@@ -182,7 +182,7 @@
       }).join('') + '</div><p class="small muted">' + (C ? 'The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes". ' : '') + '"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor
-      if (E.nextOnly()) return;   // no odds for a deal that can't touch this season
+      if (E.nextOnly() || DP.early(0)) return;   // no odds for a deal that can't touch this season, or before its auction
       var base = null, busy = 0, todo = [], live = function () { return alive() && id === run; };
       DP.getSim(function (res) {
         base = res.filter(function (r) { return r.t === me; })[0];

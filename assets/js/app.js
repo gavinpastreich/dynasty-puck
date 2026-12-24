@@ -474,6 +474,15 @@
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
+  // a row of tabs or choices wider than a phone starts at its left end: the chosen one comes into view (read once the page is painted)
+  function showChosen(main) {
+    if (vw() <= 860) setTimeout(function () {
+      U.qsa('.tabs > .on, .seg > .on', main).forEach(function (on) {
+        var row = on.parentNode, past = row.scrollLeft || row.scrollWidth <= row.clientWidth ? 0 : on.getBoundingClientRect().right - row.getBoundingClientRect().right;
+        if (past > 0) row.scrollLeft = past + 20;
+      });
+    }, 0);
+  }
   // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
   function headIcon() {
     var h = U.qs('#main .page-head h1'); if (h && current !== 'home' && !U.qs('#main .pg-star')) DP.starMark();   // (a page that drew itself again lost its star)
@@ -646,7 +655,7 @@
       if (k.focus) { try { k.focus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
       return;
     }
-    clampIntro(main); headIcon();
+    clampIntro(main); headIcon(); showChosen(main);
     DP.starMark(true);
     if (DP.newLook) DP.newLook(main, route);   // what's different, once, for somebody who knew the old menu (pages-tour.js)
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,

@@ -214,7 +214,9 @@ class Referee:
         """t's open spots, what it can pay for one more (the minimum kept for each other spot), and the room in the later seasons that bind"""
         s, left = self.set, self.left(t, skip)
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
-        return left, self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
+        # (a hometown player t leads for less than the minimum bid: outbid on him, his spot needs the whole minimum again)
+        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip)
+        return left, self.money(t, skip) - (s['minBid'] * (left - 1) + back if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
     def fits(self, t, pid, bid, skip=None, books=None, rules=True):
         """may t bid this much on him? (skip: the player himself, when t leads him already; rules off: it only has to be able to pay)"""
@@ -323,14 +325,15 @@ class Referee:
                 # the challenger is beaten: nobody else can go higher than he did
                 return moved
 
-    def settle(self, now):
-        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again)"""
+    def settle(self, now, just=None):
+        """every waiting max that can bid does, until nothing moves (a team outbid on one player has money for another again).
+        just: the player somebody just bid on. By the setting, the maxes on him answer before any other, or the clock that ends first decides"""
         self.wait = self.nights.asleep(now) and not self.set['sleepBids']       # "bids closed overnight": the maxes answer in the morning
         if self.wait or self.status != 'live' or self.paused:
             return
         for _ in range(200):
             any_ = False
-            for l in sorted(self.lots, key=lambda l: (l.ends, l.id)):       # (OPEN: the one that ends first has first call on the money)
+            for l in sorted(self.lots, key=lambda l: (not (l is just and self.set.get('outbid') == 'same'), l.ends, l.id)):       # (the one that ends first has first call on the money)
                 snap = (l.bid, l.by, l.since)
                 if self.fight(l, now):
                     any_ = True
@@ -692,7 +695,7 @@ class Referee:
         elif (t, l.pid) in self.maxes and (amt > self.maxes[(t, l.pid)][0] or (mx and mx < self.maxes[(t, l.pid)][0])):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
             self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
-        self.settle(now)
+        self.settle(now, l)
 
     def do_bid(self, a, by, now):
         self.open_now(now)
@@ -784,7 +787,29 @@ class Referee:
                 if it['amt'] < self.set['minBid']:
                     raise No('under the minimum')
             items[it['pid']] = {'pid': it['pid'], 'amt': it['amt'] if it.get('amt') != self.set['minBid'] else None} if it.get('amt') else {'pid': it['pid']}
-        self.queues[by['t']] = {'on': a.get('on') or '', 'items': list(items.values())}
+        on = a.get('on') or ''
+        if a.get('was'):        # sent by a device that may be behind: it says what it had, and only what it changed counts
+            on, items = self.both(self.queues.get(by['t']) or {'on': '', 'items': []}, a['was'], on, items)
+            if len(items) > 100:
+                raise No('over 100')
+        self.queues[by['t']] = {'on': on, 'items': list(items.values())}
+
+    def both(self, there, had, on, mine):
+        """a queue changed on two devices: (the switch, the players) with both changes in it"""
+        a, b = {x['pid']: x for x in there['items']}, {x['pid']: x for x in had['items']}
+        out = {}
+        moved = [p for p in mine if p in b] != [p for p in b if p in mine]      # this one changed the order
+        for p in (list(mine) if moved else [q for q in a if q in mine] + [q for q in mine if q not in a]):
+            if p in b and p not in a:
+                continue                                                        # the other one took him out
+            same = p in a and p in b and (mine[p].get('amt') or 0) == (b[p].get('amt') or 0)
+            out[p] = a[p] if same else mine[p]
+        extra = {p: a[p] for p in a if p not in b and p not in mine}            # the other one put him in
+        if moved:
+            out.update(extra)
+        else:
+            out = {p: (out.get(p) or extra.get(p)) for p in [q for q in a if q in out or q in extra] + [q for q in out if q not in a]}
+        return there['on'] if on == (had.get('on') or '') else on, out
 
     # ---- the commissioner
     def do_cm_start(self, a, by, now):

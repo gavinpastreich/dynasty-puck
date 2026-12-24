@@ -39,6 +39,7 @@ The quick guide has what they need. This is how each thing works, for when someb
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
    - Above the list: **F**, **D** or **G**, **Cheapest** first, and a highest price (HQ's estimate). A cheap defenseman is two taps away.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
+   - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
@@ -225,8 +226,9 @@ Commissioner page; they aren't part of the auction's public history.
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
-- Nominate or bid for a team (a manager with no signal). While that window is open the price, who leads and the clock run on, and
-  the amount stays the next bid until you type your own. Not while the auction is paused.
+- Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
+  the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
+  leads. Not while the auction is paused.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
@@ -260,8 +262,12 @@ player 24 h → 2 h").
 What the room does where the rules above don't say. The league can want any of these another way: say which.
 
 - **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
-  money. The player whose clock ends first gets it, so the max on the player it was just outbid on may not answer.
+  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The setting under
+  "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
+  before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
 - **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
+- **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
+  you on him, his open spot needs the whole $1.0M again.
 - **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
@@ -621,7 +627,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
-   - Set an automatic start time, or plan to press Start.
+   - **Set a start time** (next to the Start button), or plan to press Start.
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
@@ -646,6 +652,7 @@ One folder, one server: a second one started on the same folder stops itself wit
      answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
      Announce, then resume.
+   - If the start time went by while it was down, the auction opens as soon as the server is back, not paused: every clock starts then.
    - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
      itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
      history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
@@ -765,6 +772,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
+| `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |

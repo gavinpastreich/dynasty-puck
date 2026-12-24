@@ -34,7 +34,8 @@ function makeSetup(R) {
   const T = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, 3 + R.n(6)), caps = R.p(0.6), np = 12 + R.n(30), unit = R.pick([1, 1, 1, 10, 5]);
   const set = { openSecs: R.pick([60, 600, 6 * 3600, 86400]), extSecs: R.pick([0, 15, 600, 7200, 43200]), extMode: R.pick(['least', 'least', 'add']), extMax: R.pick([0, 0, 3600, 86400]),
     sleep: { on: R.p(0.4), from: R.pick([0, 1320]), to: 480, tz: 'America/New_York' }, sleepBids: R.p(0.6), nomMode: R.pick(['tokens', 'turns']), nomPerTeam: 1 + R.n(3), tokenTo: R.pick(['nominator', 'winner']),
-    maxLots: R.pick([0, 0, 1, 3]), nomSecs: R.pick([0, 60, 1800]), reserve: R.p(0.7), htdPct: R.pick([10, 10, 0, 25]), step: R.pick([10, 10, 20]), unit, maxBid: R.pick([0, 0, 0, 500]),
+    maxLots: R.pick([0, 0, 1, 3]), nomSecs: R.pick([0, 60, 1800]), reserve: R.p(0.7), htdPct: R.pick([10, 10, 0, 25]), step: R.pick([10, 10, 20]), unit, maxBid: R.pick([0, 0, 0, 500]), outbid: np % 2 ? 'same' : 'clock',   // (not drawn: every seed keeps its auction)
+   
     stepTiers: R.p(0.3) ? [[300, 50]] : [], lockRules: R.p(0.2), callsDef: R.pick(['proj', 'pool']), futureCap: R.pick(['off', 'warn', 'block', 'block']), startAt: R.p(0.1) ? T0 + 3 * H : 0,
     caps: caps ? [2000, 2100, 2200, 2200].map((x) => x + 10 * R.n(10)) : [] };
   const pool = []; for (let i = 1; i <= np; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: 'F', v: 100 + 10 * R.n(60), htd: R.p(0.25) ? R.pick(T) : undefined });
@@ -61,6 +62,15 @@ function hqNext(R, hq) {
   return x;
 }
 
+// a queue sent by a device that is behind: with what it had (some of the queue as it stands, and players it doesn't have any
+// more). Its own dice, from the auction as it is, so the moves after it stay the ones they were
+function behind(S, t, a) {
+  const D = rng(S.seq * 7919 + S.v * 31 + ((S.mn || {})[t] || 0) * 17 + 5); if (!D.p(0.6)) return a;
+  const q = (S.nq || {})[t] || { on: '', items: [] }, had = q.items.filter(() => D.p(0.7)).concat(Object.keys(S.pool).filter(() => D.p(0.02)).slice(0, 2).filter((p) => !q.items.some((x) => x.pid === p)).map((pid) => (D.p(0.5) ? { pid } : { pid, amt: 150 })));
+  if (D.p(0.3)) had.reverse();
+  return Object.assign(a, { was: { on: D.pick([q.on, '', 'now', 'late']), items: had }, items: D.p(0.5) ? a.items : had.filter(() => D.p(0.8)).concat(a.items).filter((x, i, l) => l.findIndex((y) => y.pid === x.pid) === i) });
+}
+
 // ------------------------------------------------------------------ one random move
 function move(R, S, C) {
   const T = S.teams.map((x) => x.t), t = R.pick(T), L = S.lots.length ? R.pick(S.lots) : null, sold = S.done.filter((d) => !d.ret && !d.void), u = S.settings.unit || 1;
@@ -80,7 +90,7 @@ function move(R, S, C) {
   if (r < 0.2) return mgr({ type: 'nominate', pid: pid(), amt: m(20), max: R.p(0.4) ? m(80) : undefined });
   if (r < 0.36 && L) return mgr({ type: 'bid', lot: L.id, amt: R.p(0.2) ? A.capFor(S, t, L.pid) : A.nextBid(S, L) + (R.p(0.5) ? 0 : u * R.n(30)), max: R.p(0.2) ? m(100) : undefined });
   if (r < 0.5) return mgr({ type: 'max', pid: L && R.p(0.7) ? L.pid : pid(), amt: R.p(0.12) ? 0 : m(90) });
-  if (r < 0.57) return mgr({ type: 'queue', on: R.pick(['', 'now', 'now', 'late']), items: Array.from({ length: R.n(5) }, () => ({ pid: pid(), amt: R.p(0.3) ? m(20) : undefined })) });
+  if (r < 0.57) return mgr(behind(S, t, { type: 'queue', on: R.pick(['', 'now', 'now', 'late']), items: Array.from({ length: R.n(5) }, () => ({ pid: pid(), amt: R.p(0.3) ? m(20) : undefined })) }));
   if (r < 0.6) return mgr({ type: 'pass' });
   if (r < 0.605) return mgr({ type: 'chat', text: 'hi' });
   if (r < 0.61) { const E = A.entries(S), pick = E.filter(() => R.p(0.3)).concat(R.p(0.2) ? [{ pid: pid(), sig: 'x' }] : []); return cm({ type: 'cm.entered', pids: pick.map((x) => x.pid), on: R.p(0.6), sigs: R.p(0.5) ? pick.map((x) => (R.p(0.1) ? 'old' : x.sig)) : undefined }); }

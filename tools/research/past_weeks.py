@@ -1,7 +1,7 @@
 """Past seasons week by week, for the backtests that need more than this season (young_k.py, practice_leagues.py), and
 every goalie game of five of them (goalie_shots.py). The numbers come from the NHL stats API through tools/nhl_api.py.
 
-    python tools/research/past_weeks.py --fetch     once, about 25 minutes, one request at a time, cached in tools/cache
+    python tools/research/past_weeks.py --fetch     once, about an hour, one request at a time, cached in tools/cache
 
 season(s) stands in for our league's data in a past season: what each skater did each week, his NHL team's games that
 week, and a plain projection from the three seasons before (weights 5 / 4 / 3, pulled toward the average at his position
@@ -26,7 +26,8 @@ import scoreboard as SB  # noqa: E402
 
 CACHE = os.path.join(ROOT, "tools", "cache")
 CATS = ["PtD", "G", "A", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor"]
-WEEKLY = {20242025: ("2024-10-07", "2025-04-20"), 20252026: ("2025-10-06", "2026-04-19")}   # Mondays to Sundays
+WEEKLY = {20212022: ("2021-10-11", "2022-05-01"), 20222023: ("2022-10-10", "2023-04-16"), 20232024: ("2023-10-09", "2024-04-21"),
+          20242025: ("2024-10-07", "2025-04-20"), 20252026: ("2025-10-06", "2026-04-19")}   # Mondays to Sundays
 GOALIE_GAMES = [20212022, 20222023, 20232024, 20242025, 20252026]
 K = np.array([B.ROS_K[c] for c in CATS], float)
 SHR = np.array([B.ROS_SHRINK[c] for c in CATS], float)
@@ -52,6 +53,7 @@ def fetch():
         d = API.get_paged(u, f"goaliegames_{s}", None, sort=("gameId", "playerId"), uniq=("gameId", "playerId"))
         print(s, len(d["data"]), "goalie games", len(API.team_games(s, "summary")), "team games", flush=True)
     for s in WEEKLY:
+        API.stats_report("skater", "summary", s)
         for a, b in weeks(s):
             print(s, a, len(SB.range_stats(a, b, max_age_days=None)[0]), "skaters", flush=True)
 

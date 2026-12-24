@@ -1,25 +1,32 @@
-// The look, where a computer can judge it: on a phone (390), a tablet (768, dark and light) and a laptop (1366), does anything
-//   run into the next column of its table · break a name in the middle of a word · stand under a heading that is set to the
-//   other side of its colored cells · lose its green or red in your own row · take two lines in the side menu · touch the
-//   card above or below it, or its own card's edge
-//   and the auction's pages with a practice auction running, on the phone and the tablet
-//   node tools/test/look_check.js              the pages these were found on, about a minute
+// The look, where a computer can judge it: on a phone (390, also with "Larger" text), a tablet (768, dark and light, and held
+//   sideways), a laptop (1366) and a wide screen (1920), does anything run into the next column of its table · break a name in
+//   the middle of a word · stand under a heading that is set to the other side of its colored cells · lose its green or red in
+//   your own row · take two lines in the side menu · touch the card above or below it, or its own card's edge · lose the end of
+//   a name or a button's words · leave one side of a card empty · draw a chart much larger or smaller than it was made for (its
+//   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways
+//   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
+//   enough to read from the couch, nothing below the screen)
+//   node tools/test/look_check.js              the pages these were found on, a minute or two
 //   node tools/test/look_check.js all          every page (several minutes)
 //   node tools/test/look_check.js cats,race    these pages only
 const K = require('./page_kit.js');
 const TEAM = 'ROO', t0 = Date.now(), arg = process.argv[2];
-const PAGES = ['cats?v=next', 'cats', 'race?at=rc-whatif', 'pickup', 'aging', 'schedule', 'fixtures', 'windows', 'records', 'injuries', 'wjc', 'team'];
+const PAGES = ['cats?v=next', 'cats', 'race?at=rc-whatif', 'pickup', 'aging', 'schedule', 'fixtures', 'windows', 'records', 'injuries', 'wjc', 'team', 'live', 'playoffs', 'fa', 'mypage', 'tour'];
+const LOOKS = [[390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
 const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-market', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-rules', 'auction-setup', 'auction-admin'];
 (async () => {
   let browser = null, n = 0; const bad = {}, add = (k, h) => { (bad[k] = bad[k] || []).push(h); };
-  for (const [w, theme] of [[390, 'dark'], [768, 'dark'], [768, 'light'], [1366, 'dark']]) {
-    const S = await K.open({ browser, team: TEAM, theme, phone: w < 600, size: { width: w, height: 900 } }), P = S.page; browser = S.browser;
+  for (const [w, theme, look, tall] of LOOKS) {
+    const S = await K.open({ browser, team: TEAM, theme, phone: w < 600, size: { width: w, height: tall || 900 } }), P = S.page; browser = S.browser;
+    if (look) await P.evaluate((L) => { DP.U.store.set('look', L); DP.applyLook(); }, look);
     let pages = arg === 'all' ? await K.routes(P) : arg ? arg.split(',') : PAGES;
-    const at = ' at ' + w + (theme === 'light' ? ' light' : '');
-    if (w < 900 && (w < 600 || theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
+    const at = ' at ' + w + (look ? ' larger text' : theme === 'light' ? ' light' : '');
+    if (w < 900 && (w < 600 ? !look || arg : theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
+    if (w === 1920 && (!arg || arg === 'all' || /auction-board/.test(arg))) pages = pages.filter((h) => h !== 'auction-board').concat('practice', 'auction-board');
     for (const h of pages) {
       if (h === 'practice') { await K.go(P, 'auction-setup?practice=1'); await P.click('#aur-pf button'); await P.waitForFunction(() => DP.AU && DP.AU.v && DP.AU.live === 'practice', null, { timeout: 15000 }); await P.waitForTimeout(500); continue; }
       await K.go(P, h); n++;
+      if (h === 'auction-board' && w === 1920) { await P.click('#aur-fs'); await P.waitForFunction(() => document.fullscreenElement, null, { timeout: 5000 }); await P.waitForTimeout(400); }
       (await P.evaluate(() => {
         const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0, txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
         const words = (e, f) => { const W = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/[\p{L}\p{N}.'’-]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); f(m[0], r.getClientRects(), t.parentElement); } };
@@ -49,7 +56,24 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
           words(e, (word, R, t) => { if (!R.length || t.closest('.sr-only') || t.closest('.card, .callout') !== e) return; for (let y = t; y !== e; y = y.parentElement) { const s = getComputedStyle(y); if (s.overflowX !== 'visible' || /absolute|fixed/.test(s.position)) return; }
             if (Math.min(...[...R].map((r) => r.left)) < a.left + 5 || Math.max(...[...R].map((r) => r.right)) > a.right - 5) say('"' + word + '" in ' + nm(e) + ' stands on the card\'s edge'); });
         });
-        document.querySelectorAll('nav.side .hubp .navi a').forEach((a) => { const top = new Set(); if (seen(a)) words(a, (word, R) => { for (const r of R) top.add(Math.round(r.top)); }); if (top.size > 1) say('the menu\'s "' + txt(a) + '" takes two lines'); });
+        // words cut off where they can't be read by scrolling, charts out of scale, lines too long, a page wider than its screen
+        document.querySelectorAll('#main :is(button, .btn, .badge, h1, h2, h3, .tn)').forEach((e) => { if (seen(e) && !e.closest('.sr-only') && getComputedStyle(e).overflowX !== 'visible' && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 1 && !/auto|scroll/.test(getComputedStyle(e).overflowX)) say('"' + txt(e) + '" is cut off'); });
+        document.querySelectorAll('#main svg[viewBox]').forEach((e) => { const b = e.getBoundingClientRect(), k = b.width / e.viewBox.baseVal.width; if (b.width > 300 && e.querySelector('text') && (k > 1.3 || k < 0.75)) say('the chart "' + (e.getAttribute('aria-label') || '').slice(0, 40) + '" is drawn at ' + Math.round(k * 100) + '% of its size'); });
+        document.querySelectorAll('#main :is(p, li, .hint, .callout)').forEach((e) => {
+          if (!seen(e) || ![...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim().length > 20)) return; const s = getComputedStyle(e), f = parseFloat(s.fontSize), b = e.getBoundingClientRect();
+          const letters = Math.round((b.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / (f * 0.49)); if (letters > 175 && e.textContent.trim().length > letters * 1.1) say('"' + txt(e) + '…" runs ' + letters + ' letters to the line');
+        });
+        // two or three columns in a card: what belongs in the wide first one fell beside it
+        document.querySelectorAll('#main .card *').forEach((e) => {
+          if (e.childElementCount < 2 || !seen(e) || getComputedStyle(e).display !== 'grid') return; const a = e.getBoundingClientRect(), T = getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat); if (a.width < 520 || a.height < 300 || T.length < 2 || T.length > 3) return;
+          const H = [[a.top, a.top], [a.bottom, a.bottom]], put = (b) => { if (b.width > 1 && b.height > 1 && b.left < a.left + T[0] * 0.9) H.push([b.top, b.bottom]); };
+          words(e, (word, R) => [...R].forEach(put)); e.querySelectorAll('svg, img, canvas, input, select, button, td, .meter').forEach((x) => put(x.getBoundingClientRect()));
+          H.sort((x, y) => x[0] - y[0]); let end = a.top, gap = 0; H.forEach((x) => { gap = Math.max(gap, x[0] - end); end = Math.max(end, x[1]); }); if (gap > a.height * 0.5) say(nm(e.closest('.card')) + ' has an empty first column for ' + Math.round(gap) + ' px');
+        });
+        const tv = document.fullscreenElement && document.querySelector('#aur-bd');
+        if (tv) { words(tv, (word, R, e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (R.length && !e.closest('.tbadge, .sr-only') && f < innerWidth * 0.011) say('"' + word + '" on the TV board is ' + Math.round(f) + ' px'); }); if (tv.getBoundingClientRect().bottom > innerHeight + 1) say('the TV board is taller than the screen'); }
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) say('the page scrolls sideways');
+        document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
         return out;
       })).forEach((f) => add(f, h + at));
       S.errs.splice(0).forEach((e) => add(e, h + at));

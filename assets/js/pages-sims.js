@@ -50,11 +50,11 @@
       // opened without a week while one is being played: it shows the next one, so say who this week is against
       var nw = E.nowWeek(), opN = me && !q.w && nw >= 0 && nw < wi ? E.opponent(me, nw) : null;
       if (opN) h += '<p class="small muted">' + esc(DP.weekName(nw).replace(/^p/, 'P')) + ' against ' + esc(U.teamName(opN)) + ' is under way: <a href="#/live">Live</a> has the score. This is the next one to lock.</p>';
-      h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
+      h += DP.earlyNote('matchup') + '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
         '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + (yours ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: w, from: useSet ? 'set' : 'best', vs: useSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try a lineup</a>' : me && a !== me && b !== me && E.opponent(me, wi) ? '<a class="btn sm" href="' + U.hash('matchup', null, { w: w }) + '">' + ui.icon('matchup') + 'My own matchup</a>' : '') + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
       var lw0 = E.lockWeek(), wlab0 = U.wk(wk);
-      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
-        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
+      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() && !E.seasonOver() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
+        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() && !E.seasonOver() ? ' and the odds from here' : '') + '.</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
       // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
       // and their season
@@ -139,8 +139,9 @@
   DP.simAgain = function (root, q) {
     var E = DP.E, me = DP.state.team, dt = U.qs('#po-again', root), el = U.qs('#s-body', root); if (!dt || !el) return;
     // the choices, and the link's setting when it is one of them (another number of playoff teams stopped the run with an error)
-    var OPT = { n: [500, 1000, 1500, 2000, 5000], po: [8, 6, 4], noise: [0, 2, 3.5, 6] }, had = function (k) { return !!q[k] && OPT[k].indexOf(+q[k]) >= 0; };
-    var S = { n: had('n') ? +q.n : 1500, po: had('po') ? +q.po : 8, noise: had('noise') ? +q.noise : 3.5 }, asked = had('n') || had('po') || had('noise'), drawn = false, runId = 0;   // "Run" while a run is going starts over
+    var NZ = +(E.SEASON_NOISE * 100).toFixed(1);   // (the site's own setting, in %)
+    var OPT = { n: [500, 1000, 1500, 2000, 5000], po: [8, 6, 4], noise: [0, 3.5, NZ, 10] }, had = function (k) { return !!q[k] && OPT[k].indexOf(+q[k]) >= 0; };
+    var S = { n: had('n') ? +q.n : 1500, po: had('po') ? +q.po : 8, noise: had('noise') ? +q.noise : NZ }, asked = had('n') || had('po') || had('noise'), drawn = false, runId = 0;   // "Run" while a run is going starts over
     var opt = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
     var table = function (res) {
       ui.table(U.qs('#s-table', el), {
@@ -181,9 +182,9 @@
       if (drawn) return; drawn = true;
       el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt(OPT.n.map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
-        '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
+        '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [3.5, 'a little'], [NZ, 'medium'], [10, 'a lot']], S.noise) + '</select></label>' +
         '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
-      [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === 3.5 ? '' : S.noise }); run(); }); });
+      [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === NZ ? '' : S.noise }); run(); }); });
       U.qs('#s-run', el).addEventListener('click', run);
       if (asked) return run();
       U.qs('#s-status', el).textContent = 'Tonight\'s run is in the table above; its seeds are below.';
@@ -266,7 +267,7 @@
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
         DP.statTile('Roster', String(after.length), 'was ' + ros.length) +
         DP.statTile('Exp. cat wins', U.fmt(winsA.total, 1), ui.delta(winsA.total - winsB.total, 1).replace(/<[^>]+>/g, '') + ' vs now') +
-        DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank)) + '</div>';
+        (DP.early(0) ? '' : DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank))) + '</div>';
       if (capA[0].space < 0) h2 += '<div class="callout bad">Over the $' + capA[0].cap + 'M cap by ' + U.m(-capA[0].space) + '.</div>';
       h2 += '</div><div class="card"><h2>Category ranks before → after</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">Before</th><th class="num">After</th><th class="num">Δ exp. wins</th></tr></thead><tbody>' +
         E.CATS.map(function (c, i) { var b = catsB.rank[t][i], a2 = catsA.rank[t][i]; return '<tr><td><b>' + esc(c.l) + '</b></td><td class="num">' + U.ord(b) + '</td><td class="num ' + (a2 < b ? 'good' : a2 > b ? 'bad' : '') + '">' + U.ord(a2) + '</td><td class="num">' + ui.delta(winsA.byCat[i] - winsB.byCat[i], 2) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';
