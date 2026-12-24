@@ -187,8 +187,11 @@
     var tbl = function (head, rows, cls) { return '<div class="tbl-wrap"><table class="t rl-t' + (cls ? ' ' + cls : '') + '"><thead><tr>' + head.map(function (x) { return '<th' + (x[0] === '#' ? ' class="num">' + x.slice(1) : '>' + x) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (x, i) { return '<td' + (head[i][0] === '#' ? ' class="num"' : '') + '>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'; };
     var more = function (t, h) { return '<details class="fine"><summary>' + t + '</summary><div class="small">' + h + '</div></details>'; };
     var yrs = function (n) { return n + (n === 1 ? ' year' : ' years'); };
-    var bandRows = function (B) { return B.map(function (b, i) { var hi = B[i + 1] ? b[1] : null; return [hi == null ? m(b[0]) + ' and up' : m(b[0]) + ' – ' + m(hi), yrs(b[2])]; }); };
-    var catsOf = function (g) { return E.CATS.filter(function (c) { return (c.grp === 'G') === g; }).map(function (c) { return '<span class="chip nw" title="' + esc(c.name) + '">' + esc(c.l) + '</span>'; }).join(' '); };
+    // (a band that ends where the next one starts ends a cent before it: "$9.0M – $12.5M 5 years" stood over "$12.5M and up 6 years", and E.bandTerm gives $12.5M the six)
+    var bandRows = function (B) { return B.map(function (b, i) { var hi = B[i + 1] ? b[1] : null; if (hi !== null && hi >= B[i + 1][0]) hi = B[i + 1][0] - 0.01; return [hi == null ? m(b[0]) + ' and up' : m(b[0]) + ' – ' + m(hi), yrs(b[2])]; }); };
+    // each category with its name: the short ones stood in chips that looked like buttons, and a tap did nothing
+    var SAY = { GA2: 'goals count twice, assists once', STP: 'power-play and short-handed points', Cor: 'Corsi, shot attempts for minus against with him on the ice', GAA: 'goals-against average, the lower one wins' };
+    var catsOf = function (g) { return '<ul class="rl-c">' + E.CATS.filter(function (c) { return (c.grp === 'G') === g; }).map(function (c) { return '<li><b>' + esc(c.l) + '</b> ' + esc(SAY[c.k] || c.name.replace(/^[A-Z]/, function (x) { return x.toLowerCase(); })) + '</li>'; }).join('') + '</ul>'; };
     var po = E.weeks.filter(function (w) { return w.po; }), long = E.weeks.filter(function (w) { return !w.po && w.days > 7; });
     var adj = E.teams.filter(function (x) { return Math.abs(E.capAdj(x)[0] || 0) > 0.001; }), yA = E.Y0 + 1, Bn = E.bandsFor(yA), Bk = Object.keys(R.bands || {}).map(Number).sort(), old = Bk.filter(function (k) { return R.bands[k].bands !== Bn; });
     var menu = R.elcMenu || {}, prem = R.rfaPrem || [], F = E.initFormula() || { mult: [], base: [] }, S = [], T = {};
@@ -196,7 +199,7 @@
     var add = function (id, h, wide) { S.push([id, T[id][3] || T[id][1], h, wide]); };
 
     add('week', '<p>Head to head against one team, ' + E.CATS.length + ' categories. Each one is a win, a loss or a tie, and <b>the standings add up all of them</b> (a tie counts half).</p>' +
-      '<p class="rl-c"><span class="small muted">Skaters</span> ' + catsOf(false) + '</p><p class="rl-c"><span class="small muted">Goalies</span> ' + catsOf(true) + ' <span class="small muted">(lower GAA wins)</span></p>' +
+      '<h4 class="lab">Skaters</h4>' + catsOf(false) + '<h4 class="lab">Goalies</h4>' + catsOf(true) +
       '<p><b>Lineups lock for the whole week</b> at the first game\'s puck drop. Only starters count.</p>' +
       '<p><b>Goalie minimum:</b> fewer than ' + R.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '.</p>');
     add('roster', tbl(['Slot', '#Players', 'Counts to the ' + lim, 'On this season\'s cap'], [
