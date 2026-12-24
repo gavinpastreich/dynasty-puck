@@ -26,7 +26,7 @@ const measure = () => {
   out.spill = cards.filter((k) => [...k.querySelectorAll('*')].some((e) => !e.closest('.aur-go') && R(e).width && (R(e).right > R(k).right + 0.5 || R(e).bottom > R(k).bottom + 0.5))).map((k) => k.textContent.slice(0, 40));
   out.cut = cards.filter((k) => { const b = k.querySelector('.adr-nm button'); return b.scrollWidth > b.clientWidth + 1 || R(b).height > R(k.querySelector('.adr-nm')).height + 1; }).map((k) => k.textContent.slice(0, 40));
   out.small = [...new Set(qa('.adr *').filter((e) => vis(e) && [...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12 && !e.closest('.tbadge, .sr-only')).map((e) => e.className + ':' + e.textContent.trim().slice(0, 20)))].slice(0, 6);
-  out.low = [...new Set(qa('.adr button, .adr select, .adr input').filter((e) => vis(e) && !e.closest('.sr-only') && R(e).height < 27.5 && !e.matches('.linkbtn, .adr-nm button, .aur-star, [type=checkbox], [type=radio], .aur-x')).map((e) => (e.id || e.className) + ' ' + e.textContent.trim().slice(0, 20) + ' ' + Math.round(R(e).height)))].slice(0, 6);
+  out.low = [...new Set(qa('.adr button, .adr select, .adr input').filter((e) => vis(e) && !e.closest('.sr-only') && R(e).height < (e.matches('.plink') ? 23.5 : 27.5) && !e.matches('.linkbtn, .adr-nm button, .aur-star, [type=checkbox], [type=radio], .aur-x')).map((e) => (e.id || e.className) + ' ' + e.textContent.trim().slice(0, 20) + ' ' + Math.round(R(e).height)))].slice(0, 6);
   return out;
 };
 // every tab: opened, scrolled to its end, and its last line really on the screen
@@ -54,7 +54,7 @@ const walkTabs = async (pg) => {
     const at = who + ' ' + w + 'x' + h + ': '; await pg.setViewportSize({ width: w, height: h }); await sleep(350); const m = await pg.evaluate(measure); await shot(pg, 'after-' + who + '-' + w + 'x' + h);
     ok(m.page[0] <= 0 && m.page[1] <= 0, at + 'the page itself doesn\'t scroll', m.page); ok(!m.over.length, at + 'no part lies on another', m.over); ok(!m.outside.length, at + 'every part is inside the window', m.outside); ok(!m.wide.length, at + 'nothing is cut off sideways', m.wide);
     ok(m.n === 42 && m.order, at + 'all 42, the least time left first', m.n); ok(w < 1280 ? m.across >= 4 && m.across < 7 : m.across === 6, at + 'six players across', m.across + ' of ' + m.cw + ' px'); ok(m.cw >= 118, at + 'a card has room', m.cw); ok(m.whole >= m.across, at + 'a full row is in view with every notice showing', m.whole);
-    ok(!m.spill.length, at + 'nothing sticks out of a card', m.spill); ok(!m.cut.length, at + 'no name is cut off', m.cut); ok(!m.small.length, at + 'no text under 12 px', m.small); ok(!m.low.length, at + 'buttons at least 28 px high', m.low);
+    ok(!m.spill.length, at + 'nothing sticks out of a card', m.spill); ok(!m.cut.length, at + 'no name is cut off', m.cut); ok(!m.small.length, at + 'no text under 12 px', m.small); ok(!m.low.length, at + 'buttons at least 28 px high, a name in a list 24', m.low);
     const no = await walkTabs(pg); ok(!no.length, at + 'every tab can be read to its end', no);
   }
   // ---- a manager at 1366: the numbers, the roster bar, the tabs

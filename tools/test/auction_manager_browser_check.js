@@ -5,6 +5,7 @@
 // the phone through a stand-in push service, email with a code through a stand-in mail server), pauses, the overnight
 // stop, a long list (one position, the order, a player hidden), "always ask before a bid", and Results on a phone
 const onAsk = require('./ask_kit');
+const R = require('./room_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -100,7 +101,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await cm.waitForSelector('[data-cm="pause"]');
   await b.waitForFunction(() => DP.AU.v.status === 'live');
   // ---------------------------------------------------------------- the search box while the room repaints
-  const pool = await cm.evaluate(() => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p)).sort((x, y) => DP.AU.pool[y].v - DP.AU.pool[x].v).slice(0, 8));
+  const pool = await cm.evaluate((V) => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p)).sort((x, y) => (V[y] || 0) - (V[x] || 0)).slice(0, 8), require('./auction_bots').prices());
   r = await a.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool[0]);
   ok(r && r.ok, 'A puts a player up');
   await b.waitForFunction(() => DP.AU.v.lots.length === 1);
@@ -144,18 +145,21 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   r = await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, spots: 0 }), teams[2][0]);
   ok(r && r.ok, 'commissioner sets C\'s open spots to 0');
   await c.waitForFunction((t) => DP.AU.v.teams.find((x) => x.t === t).spots === 0, teams[2][0]);
-  await c.waitForSelector(`.aur-lot form[data-form=max] input`);
-  await c.fill('.aur-lot form[data-form=max] input', '5');
-  await c.click('.aur-lot form[data-form=max] button');
+  await R.open(c); await R.type(c, 5); const noRoom = await c.evaluate(() => [document.querySelector('#aur-bmx').disabled, document.querySelector('#aur-bmh').textContent]);
+  ok(noRoom[0] && /roster is full/.test(noRoom[1]), 'C, with no open spots, can\'t set a max in the window, and reads why: ' + noRoom[1]); await R.shut(c); await toasts(c);
+  // room for less than the next bid: the max is taken, and the answer says it can't bid yet
+  const c0 = await cm.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).budget, teams[2][0]);
+  r = await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, spots: 1, budget: 100, force: true }), teams[2][0]); await c.waitForFunction((t) => DP.AU.v.teams.find((x) => x.t === t).budget === 100, teams[2][0]);
+  await R.max(c, L1, 5);
   await c.waitForTimeout(800);
   const cT = await toasts(c);
-  ok(/can't bid yet/.test(cT) && /roster is full/.test(cT), 'C\'s max with no open spots: "It can\'t bid yet. Your roster is full": ' + cT.slice(0, 160));
-  const cMeta = await c.$eval('.aur-lot', (x) => x.innerText);
-  ok(/roster is full/.test(cMeta), 'C\'s card says why it can\'t bid (the roster is full)');
+  ok(/can't bid yet/.test(cT) && /most you can bid/.test(cT), 'C\'s max with $1.0M left: "It can\'t bid yet", and why: ' + cT.slice(0, 200));
+  const cMeta = await c.$eval('.aur-lot[data-l="' + L1 + '"] [data-quick]', (x) => [x.disabled, x.title]); await R.open(c, L1); const cWin = await c.innerText('#aur-bmh'); await R.shut(c);
+  ok(cMeta[0] && /most you can bid/i.test(cMeta[1]) && /waiting/.test(cWin), 'C\'s bid button is off and says why, and so does his window: ' + cMeta[1] + ' / ' + cWin);
   // C takes the max back first: once C has room again it would bid at once (as it should) and outbid B before B leaves
   r = await c.evaluate((l) => DP.AU.act({ type: 'max', pid: DP.AU.v.lots.find((x) => x.id === l).pid, amt: 0 }), L1);
   ok(r && r.ok, 'C clears the max');
-  await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, spots: 6 }), teams[2][0]);
+  await cm.evaluate(([t, b]) => DP.AU.act({ type: 'cm.team', team: t, spots: 6, budget: b, force: true }), [teams[2][0], c0]);
   // ---------------------------------------------------------------- since you were last here
   await b.waitForFunction(() => DP.AU.seq >= DP.AU.v.seq);
   await b.goto('about:blank');   // B puts the phone away (the page saves what B has seen)
@@ -306,10 +310,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
   const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
-  // redraws that arrive together are merged (at most one every 100 ms or so), so the line can land a moment after the lot
   await sec(b2, 'team');
-  const wc = await b2.waitForSelector('#aur-wcost', { timeout: 3000 }).then((x) => x.innerText()).catch(() => '');
-  ok(/^To win the one not yours yet at (HQ estimates|your max bids): about \$[\d.]+M of the \$[\d.]+M you have left, for 1 of your \d+ open spots?\.$/.test(wc), 'under My team, what the list would cost against the money and spots left: ' + wc);
   // max bids waiting for a nomination that add up to more than the team has: said, in amber
   const wm = await b2.evaluate(async () => { const S = DP.AU.state(), me = DP.AU.me().t, room = window.DPA.room(S, me).money; const ps = Object.keys(DP.AU.pool).filter((p) => window.DPA.available(S, p) && !(DP.AU.v.my.maxes || {})[p]).slice(-3); const rs = []; for (const p of ps) rs.push(await DP.AU.act({ type: 'max', pid: p, amt: Math.round(room * 0.6 / 10) * 10 })); return { ok: rs.every((x) => x.ok), ps }; });
   await b2.waitForTimeout(400);

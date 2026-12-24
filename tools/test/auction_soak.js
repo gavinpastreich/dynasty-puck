@@ -113,7 +113,7 @@ async function call(method, p, tok, body) {
   await cm.click('[data-cm="start"]');
   await cm.waitForSelector('[data-cm="pause"]');
   const teams = await cm.evaluate(() => DP.AU.v.teams.map((x) => ({ t: x.t, name: x.name, budget: x.budget, spots: x.spots })));
-  const pool0 = await cm.evaluate(() => Object.values(DP.AU.pool).filter((p) => !p.out).map((p) => ({ id: p.id, n: p.n, v: p.v || 0, htd: p.htd || null })));
+  const pool0 = await cm.evaluate((V) => Object.values(DP.AU.pool).filter((p) => !p.out).map((p) => ({ id: p.id, n: p.n, v: V[p.id] || 0, htd: p.htd || null })), require('./auction_bots').prices());
   ok(teams.length === 14 && pool0.length > 200, `14 teams, ${pool0.length} players in the pool, ${teams.reduce((a, x) => a + x.spots, 0)} open spots, $${(teams.reduce((a, x) => a + x.budget, 0) / 100).toFixed(1)}M of cap space`);
   const pwOf = (name) => (pws.find((x) => x[0] === name) || [])[1];
   const CM = (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-pass-1' })).token;

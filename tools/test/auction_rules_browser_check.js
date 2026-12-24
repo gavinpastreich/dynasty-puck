@@ -1,6 +1,7 @@
 // node tools/test/auction_rules_browser_check.js   (needs Playwright; PORT=8817 by default; screenshots go to a temp folder)
 // bid rules set before the start, the cap going in, results and exports: against a real auction server serving the site
 const onAsk = require('./ask_kit');
+const R = require('./room_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -10,7 +11,7 @@ const PORT = +process.env.PORT || 8817, URL0 = 'http://localhost:' + PORT;
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
 (async () => {
-  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300'], { stdio: ['ignore', 'pipe', 'pipe'] }); process.on('exit', () => srv.kill());
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
   for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
   if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
@@ -202,37 +203,33 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // B raises the max to $8M (still leads at $5.6M: nobody else bid). A types "6,1" (a decimal comma): $6.1M, not $61M;
   // B's max answers at once at $6.6M and A is told so, not "Bid in"
   r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 800 }));
-  await a.waitForSelector('.aur-lot form[data-form=bid] input');
-  await a.fill('.aur-lot form[data-form=bid] input', '6,1');
-  await a.click('.aur-lot form[data-form=bid] button');
+  await R.bid(a, '', '6,1');
   await a.waitForFunction(() => /Outbid at once|Bid in/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => {});
   const ob = await a.evaluate(() => [DP.AU.v.lots[0].bid, DP.AU.v.lots[0].by, (document.body.innerText.match(/(Outbid at once|Bid in)[^\n]*/) || [''])[0]]);
   console.log('    after 6,1:', ob[2]);
   ok(r.ok && ob[0] === 660 && ob[1] === lt[2], `"6,1" is read as $6.1M and B's $8M max answers at $6.6M (${ob.slice(0, 2)})`);
   ok(/^Outbid at once: .* still leads at \$6\.6M/.test(ob[2]), 'A is told at once that B still leads, not "Bid in"');
-  // a bid far over the estimate and the current bid (a slip like 25 for 2.5) asks first; saying no sends nothing. One
-  // over what the team can spend is refused before any question
-  const wild = await a.evaluate(() => { const L = DP.AU.v.lots[0], base = Math.max(L.bid, (DP.AU.pool[L.pid] || {}).v || 0); return { amt: Math.ceil(Math.max(2 * base, base + 300) / 50) * 50, cap: window.DPA.capFor(DP.AU.state(), DP.AU.me().t, L.pid) }; });
-  dialogs.length = 0; a._hold = 1;   // (the question stays open: answered by hand here)
-  await a.fill('.aur-lot form[data-form=bid] input', String(wild.cap / 100 + 5));
-  await a.click('.aur-lot form[data-form=bid] button'); await a.waitForTimeout(300);
-  const no0 = await a.evaluate((n) => [n, (document.querySelector('#toast, .toast') || {}).innerText || ''], dialogs.length);
-  ok(no0[0] === 0 && /most you can bid/i.test(no0[1]), 'a bid over what the team can spend is refused at once, with why, and no question: ' + no0[1].slice(0, 120));
-  await a.fill('.aur-lot form[data-form=bid] input', String(wild.amt / 100));
-  await a.click('.aur-lot form[data-form=bid] button');
-  await a.waitForTimeout(400);
-  // the page behind it goes on (clocks), "Cancel" has the keyboard, a held or second Enter doesn't say yes, Escape says no
-  const q = () => a.evaluate(() => { const d = document.querySelector('dialog.ask'), c = document.querySelector('.aur-lot .aur-clk'); return { open: !!(d && d.open), foc: document.activeElement.value, clk: c && c.textContent, named: !!d && (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent, modal: !!d && d.matches(':modal') }; });
-  const q1 = await q(); await a.waitForTimeout(1300); const q2 = await q();
-  ok(q1.open && q1.modal && q1.foc === 'no' && /^Bid \$/.test(q1.named) && q2.open && q1.clk !== q2.clk, 'the question is on top with "Cancel" under the keyboard, and the clocks behind it go on (' + q1.clk + ' → ' + q2.clk + ')');
+  // a bid far over the current one (a slip like 25 for 2.5) asks first, in the window it was typed in; not pressing again sends
+  // nothing. One over what the team can spend can't be sent, and the line under it says why
+  const wild = await a.evaluate(() => { const L = DP.AU.v.lots[0]; return { amt: Math.ceil(3 * L.bid / 50) * 50, cap: window.DPA.capFor(DP.AU.state(), DP.AU.me().t, L.pid) }; });
+  dialogs.length = 0; await R.open(a); await R.type(a, wild.cap / 100 + 5); const no0 = [await a.locator('#aur-bmn').isDisabled(), await a.innerText('#aur-bmh')];
+  ok(no0[0] && /most you can bid/i.test(no0[1]), 'a bid over what the team can spend can\'t be sent, with why, and no question: ' + no0[1].slice(0, 120));
+  await R.type(a, wild.amt / 100); await a.click('#aur-bmn'); await a.waitForTimeout(400); const q0 = await a.innerText('#aur-bmh');
+  ok(wild.amt <= wild.cap && q0.indexOf('$' + (wild.amt / 100).toFixed(1)) >= 0 && /takes the lead now/.test(q0) && /\d-year deal/.test(q0) && /Tap again if you mean it/.test(q0) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 660, 'a bid of $' + wild.amt / 100 + 'M where he goes for $6.6M asks first (with the years): ' + q0);
+  await R.type(a, wild.amt / 100 - 0.5); ok(!/Tap again/.test(await a.innerText('#aur-bmh')), 'another amount takes the question back'); await R.shut(a);
+  ok(await a.evaluate(() => DP.AU.v.lots[0].bid) === 660 && !dialogs.length, 'closing the window sends nothing');
+  // "Always ask before a bid", on for this device: the site's own question. The page behind it goes on (clocks), "Cancel" has the keyboard,
+  // a held or second Enter doesn't say yes, Escape says no
+  await a.evaluate(() => DP.U.store.set('aur_ask', true)); a._hold = 1;   // (the question stays open: answered by hand here)
+  const quick = () => a.locator('.aur-lot [data-quick]').first().click();
+  const q = () => a.evaluate(() => { const d = document.querySelector('dialog.ask'), c = document.querySelector('.aur-lot .aur-clk'); return { open: !!(d && d.open), foc: document.activeElement.value, clk: c && c.textContent, named: !!d && (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent, said: d ? d.textContent : '', modal: !!d && d.matches(':modal') }; });
+  await a.waitForTimeout(1600); await quick(); await a.waitForSelector('dialog.ask'); const q1 = await q(); await a.waitForTimeout(1300); const q2 = await q();
+  ok(q1.open && q1.modal && q1.foc === 'no' && /^Bid \$/.test(q1.named) && /\d years?, through/.test(q1.said) && q2.open && q1.clk !== q2.clk, 'the question is on top with "Cancel" under the keyboard, and the clocks behind it go on (' + q1.clk + ' → ' + q2.clk + ')');
   await a.keyboard.press('Escape'); await a.waitForTimeout(150); ok(!(await q()).open, 'Escape closes the question');
-  const cf = [dialogs.slice(), await a.evaluate(() => DP.AU.v.lots[0].bid)];
-  await a.locator('.aur-lot form[data-form=bid] button').first().click(); await a.waitForSelector('dialog.ask'); await a.evaluate(() => document.querySelector('dialog.ask [value=ok]').click());
+  await quick(); await a.waitForSelector('dialog.ask'); await a.evaluate(() => document.querySelector('dialog.ask [value=ok]').click());
   ok((await q()).open && await a.evaluate(() => DP.AU.v.lots[0].bid) === 660, 'a yes in the first moment (the second tap of a double tap) isn\'t taken');
   await a.evaluate(() => { location.hash = '#/auction-rules'; }); await a.waitForTimeout(400); ok(!(await q()).open, 'leaving the page takes the question away');
-  await a.evaluate(() => { location.hash = '#/auction-room'; }); await a.waitForSelector('.aur-lot form[data-form=bid] input'); a._hold = 0;
-  console.log('    asked:', JSON.stringify(cf[0]).slice(0, 200));
-  ok(wild.amt <= wild.cap && cf[0].length === 1 && cf[0][0].indexOf('$' + (wild.amt / 100).toFixed(1)) >= 0 && /×/.test(cf[0][0]) && /\d-year deal/.test(cf[0][0]) && cf[1] === 660, 'a bid of $' + wild.amt / 100 + 'M where he goes for $6.6M asks first (with the years); "no" sends nothing');
+  await a.evaluate(() => { DP.U.store.set('aur_ask', false); location.hash = '#/auction-room'; }); await a.waitForSelector('.aur-lot [data-quick]'); a._hold = 0;
   r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 3100 }));
   ok(r && !r.ok && /most anyone can bid/.test(r.err), 'a max over the $30M top bid is refused: ' + (r && r.err));
   // two sales: one entered by the commissioner, one run down

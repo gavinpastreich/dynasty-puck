@@ -5515,3 +5515,14 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - The arithmetic is in `assets/js/paint.js` (no page in it), for the site and for `tools/schemes.js`.
 - Paper is white in every scheme; the four keep their meaning colors on it.
 - Tests: `check_schemes.js` (contrast, distances, one source), `settings_check.js`, and `DP_SCHEME=ice node tools/test/<any browser check>.js` runs that check in a scheme (`a11y_check.js --phone` was run in all 16).
+
+## The auction room on a computer: a draft room (2026-12-24, staging)
+
+- `assets/js/pages-auctiondraft.js` puts the room together over 860 px of width; phones keep `phoneRoom` in `pages-auctionroom.js`. A room is blocks (`AU.BLOCKS`, one part of the
+  room each, drawn from `AU.ctx()`) and a row of `AU.LAYOUTS` that says which block stands where: another layout is another row, and the menu for it appears by itself.
+- A card there has a price and one button. Every other amount, a max, the bids so far and the commissioner's buttons are in the window a click on the card opens
+  (`bidModal`, the phone's bid box with more in it). Only the tabs in front are drawn; a look at a tab counts as having seen it.
+- What a person opened, folded or dragged is kept per device in `aur_desk`.
+- Tests: `auction_layout_browser_check.js`; the room it looks at is `auction_busy.js` (42 up; `--port` keeps one open to look at). `room_kit.js` opens, types and presses
+  in the window. Pages don't know HQ's estimates any more ("Nothing in the auction says what a player is worth" in docs/AUCTION_ROOM.md): a check that wants dear or cheap players
+  takes them from `prices()` in `auction_bots.js`.

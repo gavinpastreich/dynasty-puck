@@ -52,7 +52,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   const a = await mk('a'); await a.goto(URL0 + '/#/auction-setup'); await a.waitForSelector('#aur-lt'); await a.selectOption('#aur-lt', A); await a.fill('#aur-lp', pw(A)); await a.click('#aur-lf2 button'); await until(a, () => DP.AU.live === 'live');
 
   await act(cm, { type: 'cm.team', team: B, budget: 2000, force: true }); await act(cm, { type: 'cm.start', force: 1 }); await until(b, () => DP.AU.v.status === 'live');
-  const ps = await cm.evaluate((ts) => Object.values(DP.AU.pool).filter((p) => p.v >= 200 && p.v <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => y.v - x.v).slice(0, 4).map((p) => p.id), [A, B, C]);
+  const ps = await cm.evaluate(([ts, V]) => Object.values(DP.AU.pool).filter((p) => V[p.id] >= 200 && V[p.id] <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => V[y.id] - V[x.id]).slice(0, 4).map((p) => p.id), [[A, B, C], require('./auction_bots').prices()]);
   for (const p of ps.slice(0, 3)) await act(a, { type: 'nominate', pid: p, amt: 100 });
   await until(b, () => DP.AU.v.lots.length === 3); await go(b, 'auction-room', '.aur-lot'); const ids = await b.evaluate((q) => q.map((p) => DP.AU.v.lots.find((l) => l.pid === p).id), ps.slice(0, 3));
 

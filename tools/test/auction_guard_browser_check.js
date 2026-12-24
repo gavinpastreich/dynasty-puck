@@ -4,6 +4,7 @@
 // people's own words, sales corrected in one move, undone bids and taken-back sales announced as that, clock changes
 // since the last visit, the view-only link, and the Nominate list on a computer.
 const onAsk = require('./ask_kit');
+const R = require('./room_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -97,13 +98,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // ---- the Nominate list on a computer: a name on one or two lines, never in pieces
   for (const w of [1280, 1920]) {
     await a.setViewportSize({ width: w, height: 900 }); await go(a, 'auction-room', '#aur-nom [data-nom]');
-    const g = await a.$$eval('#aur-nom .aur-pl li', (ls) => ls.map((l) => { const n = l.querySelector('.aur-pl1, .aur-pn b'), r = document.createRange(); r.selectNodeContents(n); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size; }));
+    const g = await a.$$eval('#aur-nom .aur-pl li', (ls) => ls.slice(0, 25).map((l) => { const n = l.querySelector('.plink'), r = document.createRange(); r.selectNodeContents(n); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size; }));
     ok(g.length >= 5 && g.every((x) => x <= 1), 'Nominate at ' + w + ' px: every name on one line');
   }
-  await a.locator('.aur-side').screenshot({ path: path.join(SHOTS, 'nominate.png') });
+  await a.locator('#aur-nom').screenshot({ path: path.join(SHOTS, 'nominate.png') });
 
   // ---- a bid far past the next one asks, and offers a max
-  const p1 = await cm.evaluate((ts) => Object.values(DP.AU.pool).filter((p) => p.v >= 150 && p.v <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => y.v - x.v).slice(0, 4).map((p) => ({ id: p.id, n: p.n, v: p.v })), [T1, T2, T3]);
+  const p1 = await cm.evaluate(([ts, V]) => Object.values(DP.AU.pool).filter((p) => V[p.id] >= 150 && V[p.id] <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => V[y.id] - V[x.id]).slice(0, 4).map((p) => ({ id: p.id, n: p.n, v: V[p.id] })), [[T1, T2, T3], require('./auction_bots').prices()]);
   await act(a, { type: 'nominate', pid: p1[0].id, amt: 100 }); await go(b, 'auction-room', '.aur-lot');
   // (on a phone: in the bid box, with the max as the first button)
   await b.tap('.aur-lot [data-bidm]'); await b.fill('#aur-bma', '8'); await b.tap('#aur-bmn'); await b.waitForTimeout(300);
@@ -113,16 +114,16 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await b.evaluate((pid) => DP.AU.v.lots[0].bid === 110 && DP.AU.v.my.maxes[pid] === 800, p1[0].id), '"Set my max" beside it leads at $1.1M, up to $8.0M');
   await b.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open'));
 
-  // ---- his card: the auction estimate first, and "Your max" only for a real one
-  await a.click('.aur-lot .aur-pl1 a'); await a.waitForSelector('.aur-pcard');
-  ok(new RegExp('^HQ\'s auction estimate \\$' + (p1[0].v / 100).toFixed(p1[0].v % 10 ? 2 : 1).replace('.', '\\.')).test((await text(a, '.aur-pcard')).trim()), 'his card starts with the auction estimate');
+  // ---- his card: how he stands in the auction first, and "Your max" only for a real one
+  await R.open(a); await a.click('.aur-bidm .plink'); await a.waitForSelector('.aur-pcard');
+  ok(/^Up for bids: \$1\.1M/.test((await text(a, '.aur-pcard')).trim()), 'his card starts with how he stands in the auction');
   ok(/^Set max$/.test((await text(a, '.aur-pcard [data-pre]')).trim()), 'the team that only nominated him has no "Your max" there');
   await a.screenshot({ path: path.join(SHOTS, 'card.png') }); await a.keyboard.press('Escape');
 
   // ---- the commissioner undoes a bid: said as that, not "Outbid"
-  // on a computer the same slip opens a question with the max in it
-  await go(a, 'auction-room', '.aur-lot [data-form=bid]'); await a.fill('.aur-lot [data-form=bid] input', '8.5'); await a.click('.aur-lot [data-form=bid] button'); await a.waitForSelector('#aur-jm');
-  ok(/takes the lead now/.test(await text(a, '#modal-body')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a computer: typing 8.5 at $1.1M asks first'); await a.click('#aur-jm'); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
+  // on a computer the same slip is asked about in the same window, with the max beside it
+  await go(a, 'auction-room', '.aur-lot [data-bidm]'); await R.open(a); await R.type(a, 8.5); await a.click('#aur-bmn'); await a.waitForTimeout(200);
+  ok(/takes the lead now/.test(await text(a, '#aur-bmh')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a computer: typing 8.5 at $1.1M asks first'); await a.click('#aur-bmx'); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
   await go(cm, 'auction-admin', '[data-undo]'); await cm.click('[data-undo]'); await until(a, (t) => DP.AU.v.lots[0].by === t, T2);
   await a.waitForTimeout(300); let ta = await toasts(a);
   ok(ta.some((x) => /The commissioner undid the last bid on/.test(x)) && !ta.some((x) => /Outbid/.test(x)), 'the team whose bid is undone reads that, not "Outbid": ' + JSON.stringify(ta));

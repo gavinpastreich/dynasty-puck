@@ -40,6 +40,8 @@ function hq() {
   return HQ;
 }
 // next summer's auction, exactly what the setup page would send (all: every unowned player in the pool)
+// HQ's price estimates by player id. Pages and servers don't give them out before the end (A.poolFor), a check that wants dear or cheap players takes them here
+function prices() { const o = {}; setupNext().pool.forEach((p) => { o[p.id] = p.v || 0; }); return o; }
 function setupNext(o) { return JSON.parse(JSON.stringify(hq().DP.AU.hqSetup(o || {}))); }
 // the league's real 2026 auction, as it looked going in: each team's cap less the contracts it already had, its open spots, and
 // everyone who was free: the players signed there, the free agents picked up since, and the players still unowned.
@@ -169,4 +171,4 @@ function makeBots(S, t0, o) {
   };
   return { B, worth, next, alerted, look, isAway, targets };
 }
-module.exports = { A, TUNE, rng, hash, u01, gaussOf, hq, setupNext, setup2026, makeBots };
+module.exports = { A, TUNE, rng, hash, u01, gaussOf, hq, setupNext, prices, setup2026, makeBots };

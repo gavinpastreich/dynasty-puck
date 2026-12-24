@@ -175,7 +175,9 @@
   function onScreen(c) {
     if (!c || !c.getClientRects().length) return false;
     if (c.classList.contains('aur-big1')) return true;   // (the big buttons: he is the page)
-    var r = c.getBoundingClientRect(), me = U.qs('.aur-me'), tabs = U.qs('#aur-tabs'), top = me ? me.getBoundingClientRect().bottom : 60, tb = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect().top : innerHeight;
+    var r = c.getBoundingClientRect(), box = c.closest('.adr-scroll'), me = U.qs('.aur-me');
+    if (box) { var w = box.getBoundingClientRect(); return r.top >= w.top - 60 && r.bottom <= w.bottom + 40; }   // (the draft room's own list)
+    var tabs = U.qs('#aur-tabs'), top = me ? me.getBoundingClientRect().bottom : 60, tb = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect().top : innerHeight;
     return r.top >= top - 60 && r.bottom <= tb + 40;
   }
   // the marks: put on after every draw of the room (which starts the cards over) and five times a second while one is on

@@ -49,7 +49,7 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
   await go(cm, 'auction-recap', '#arc .callout'); ok(/hasn't opened/.test(await cm.innerText('#arc')), 'before it opens the page says there is nothing yet');
   await cmd({ type: 'cm.settings', patch: { openSecs: 10, extSecs: 3, nomPerTeam: 6, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });
   await cmd({ type: 'cm.start', force: true });
-  const v1 = (await api('/api/state', null, ct)).view, rich = v1.teams.filter((x) => x.money > 2500 && x.spotsLeft >= 5).map((x) => x.t), pool = Object.values((await api('/api/pool', null, ct)).pool).sort((a, b) => (b.v || 0) - (a.v || 0));
+  const v1 = (await api('/api/state', null, ct)).view, rich = v1.teams.filter((x) => x.money > 2500 && x.spotsLeft >= 5).map((x) => x.t), PV = require('./auction_bots').prices(), pool = Object.values((await api('/api/pool', null, ct)).pool).sort((a, b) => (PV[b.id] || 0) - (PV[a.id] || 0));
   const own = pool.find((p) => p.htd && rich.includes(p.htd)), E = own.htd, [B, C, D, G] = rich.filter((t) => t !== E), name = (t) => v1.teams.find((x) => x.t === t).name;
   const P = [...pool.filter((p) => pos(p.pos) === 'G' && !p.htd).slice(0, 1), ...pool.filter((p) => pos(p.pos) === 'D' && !p.htd).slice(0, 2), ...pool.filter((p) => pos(p.pos) === 'F' && !p.htd).slice(0, 9)];
   for (const t of [B, C, D, E, G]) tok[t] = (await api('/api/login', { team: t, password: pws[name(t)] })).token;
