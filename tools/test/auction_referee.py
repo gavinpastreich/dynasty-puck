@@ -1640,7 +1640,8 @@ def referee_file(path):
     bid a legal step over the last, every player sold to the last bidder standing, for its price, at the end of his clock, for the
     years and pay the rules say. What a line can't prove (a clock the commissioner set by hand) is left out and counted."""
     S = json.load(open(path, encoding='utf-8'))
-    if isinstance(S, dict) and 'view' in S:         # "Keep this auction": the record in raw/auctions/
+    short = isinstance(S, dict) and 'view' in S     # "Keep this auction": the record in raw/auctions/, without the lines on contract calls, the pool and the last players' time
+    if short:
         S = dict(S['view'], pool=S['pool'], log=S['log'])
     if not isinstance(S, dict) or not all(k in S for k in ('settings', 'teams', 'log', 'done', 'pool')):
         sys.exit('%s isn\'t a backup, a download or a record of an auction' % path)
@@ -1704,7 +1705,7 @@ def referee_file(path):
         elif k == 'clock' and l:
             l.sure = False
         elif k == 'last':
-            if e.get('auto') and (not closes or at_ < closes):
+            if e.get('auto') and not short and (not closes or at_ < closes):
                 bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
             closing, closes = not e.get('off'), None
         elif k == 'lastat' and e.get('soon'):       # (a reminder sets nothing: it says the time that was set)
@@ -1777,8 +1778,9 @@ def referee_file(path):
             out.append('%s: the history and the list of sales don\'t agree' % say.who((a or b).get('p') or b.get('pid')))
         elif has.get(i, a['t']) != holder(b):
             out.append('%s: by the trades in the history he is with %s, by the list of sales with %s' % (say.who(a['p']), say.team.get(has.get(i, a['t'])), say.team.get(holder(b))))
+    calls = {c['id'] for c in S.get('calls') or []} if short else ()
     for p, t in kept.items():
-        if not any(r.get('id') == p for x in S['teams'] if x['t'] == t for r in (x.get('cap') or {}).get('sheet') or []):
+        if p not in calls and not any(r.get('id') == p for x in S['teams'] if x['t'] == t for r in (x.get('cap') or {}).get('sheet') or []):
             out.append('%s: by the trades in the history he is with %s, but not on its cap sheet' % (say.who(p), say.team.get(t)))
     if counts != {x['id'] for x in trades.values() if not x.get('u')}:
         out.append('the history and the list of trades don\'t agree on which ones count')

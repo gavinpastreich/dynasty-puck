@@ -14,7 +14,7 @@ const num = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] 
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const node = (f, ...a) => { const r = cp.spawnSync(process.execPath, [path.join(HERE, f), ...a.map(String)], { encoding: 'utf8' }); ok(r.status === 0, f + ' ' + a.join(' ') + ': ' + (r.stderr || r.stdout).slice(-400)); };
 const referee = (...f) => { const r = cp.spawnSync('python3', [path.join(HERE, 'auction_referee.py'), ...f], { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || (r.error && r.error.message) || '') }; };
-const { write } = require('./auction_trace.js'), { create } = require('../../assets/js/auction-core.js');
+const { write } = require('./auction_trace.js'), { create, record, view } = require('../../assets/js/auction-core.js');
 const J = JSON.stringify, lines = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), put = (f, rows) => { fs.writeFileSync(f, rows.map(J).join('\n') + '\n'); return f; };
 const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--seed', +process.env.RANDOM_FROM || 1), T = path.join(DIR, 'traces');
 
@@ -95,6 +95,7 @@ const download = (f, change) => {
 const some = files.filter((f, i) => /mock|hand-|-5419\./.test(f) || i % 3 === 0);   // (5419: sold, given back and then kept after all, a download doesn't say what his hometown team was)
 r = referee(...some.map((f) => folder(f))); ok(r.ok, 'the server\'s folder:\n' + r.out.slice(0, 4000));
 r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out.slice(0, 4000));
+r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.slice(0, 4000));
 
 // planted faults: a room that gets one thing wrong, once
 const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change) => {
