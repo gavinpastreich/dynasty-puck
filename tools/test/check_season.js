@@ -2292,8 +2292,12 @@ if (!DP.liveRound()) {
   // player page: the injury list's two shares only when they differ to the eye, and one game is a game
   const wi = E.lockWeek(); if (wi !== null) E.P.filter((p) => p.inj && p.r).forEach((p) => {
     const iw = E.injWeek(p, wi), s = tx(DP.injWeekLine(p)); if (!iw) { ok(!s, `${p.n}: no week line without a listing for the week`); return; }
+    // the same on the badge and beside the games of the week
+    const twice = (h) => { const m = /played about (\d+\.\d) of[^"]*?(\d+\.\d) when their manager/.exec(h); return (m && m[1] === m[2]) || /\b1 games/.test(h); };
+    ok(!twice(DP.ui.injBadge(p)) && !(DP.avTag && twice(DP.avTag(p, wi))), `${p.n}: the badge says no number twice`, DP.ui.injBadge(p));
     const v = s.match(/about (\d+\.\d)/g) || []; ok(new Set(v).size === v.length && v.length >= 1 && !/\(1 games\)|\([^1]\d* game\)/.test(s), `${p.n}: ${s}`);
   });
+  ok(!/etters by rank: .*letters by rank|etters by rank: '/i.test(src('assets/js/pages-grades.js')), 'report cards: how the letters are given, said once');
   // Trade Deadline: "weakest" are three at most, and only categories in the league's bottom half
   const TS = DP.teamSummary(); E.teams.forEach((t) => { const w = DP.weakCats(TS[t], 3); ok(w.length <= 3 && w.every((c) => TS[t].rank[c] > E.teams.length / 2), `${t}: weakest categories ${w.map((c) => E.CATS[c].l + ' ' + TS[t].rank[c])}`); });
   ok(/three at most, only those in the bottom half of/.test(src('assets/js/pages-deadline.js')) && !/its three weakest/.test(src('assets/js/pages-deadline.js')), 'Trade Deadline says so');
