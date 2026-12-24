@@ -336,8 +336,8 @@ function setupDoc() {
   await one({ type: 'cm.lastat', to: Date.now() + 18e5 }, new RegExp('^🏁 Last players ' + AT + ': nobody new'), '... set again');
   // what the clock does about 15 minutes before, by itself (A.tick: told, and a line in the history): here straight from the alerts' own code
   {
-    const A = require('../../assets/js/auction-core.js'), sent = [], T0 = Date.now(), X = A.create(Object.assign(setupDoc(), { id: 'rem' }), T0);
-    const cmd = (a) => A.apply(X, { at: T0, by: { t: null, c: true }, a });
+    const A = require('../../assets/js/auction-core.js'), sent = [], T0 = Date.now(); let X = A.create(Object.assign(setupDoc(), { id: 'rem' }), T0);
+    const cmd = (a, at) => A.apply(X, { at: at || T0, by: { t: null, c: true }, a });
     ok(cmd({ type: 'cm.start' }).ok, 'the reminder: an auction by itself');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-rem-'));
     fs.writeFileSync(path.join(dir, 'alerts.json'), JSON.stringify({ secret: 'x', teams: { ROO: { mail: { a: 'a@example.test', ok: true } } } }));
@@ -347,6 +347,11 @@ function setupDoc() {
     A.tick(X, to1 - 16 * 6e4); Z.scan(); sent.push(pend());
     A.tick(X, to1 - 14 * 6e4); Z.scan(); sent.push(pend());
     ok(/^Last players .+: nobody new goes up after that$/.test(sent[0].join('|')) && sent[1].join() === sent[0].join() && /^Soon: last players .+\. Put up anybody you still want before then$/.test(sent[2].join('|')), 'the reminder about 15 minutes before takes the place of the first alert: ' + JSON.stringify(sent));
+    // called by hand with nobody up, before its time: over within the second, and not "no set time any more"
+    ok(cmd({ type: 'cm.last' }, to1 - 13 * 6e4).ok, 'the reminder: called by hand'); Z.scan(); ok(pend().join() === sent[2].join(), 'the last players called before their time, nobody up: nothing about the time: ' + JSON.stringify(pend()));
+    // a time that goes by before the auction opens: the opening says nothing of it
+    X = A.create(Object.assign(setupDoc(), { id: 'rem2' }), T0); Z.reset(); cmd({ type: 'cm.lastat', to: T0 + 6e4 }); Z.scan(); ok(cmd({ type: 'cm.start' }, T0 + 12e4).ok && !X.lastAt, 'the reminder: opened after its time'); Z.scan();
+    ok(pend().indexOf('The auction is open: players can be put up and bid on') >= 0 && !pend().some((x) => /no set time/.test(x)), 'a time that went by before the opening: only the opening is told: ' + JSON.stringify(pend()));
     fs.rmSync(dir, { recursive: true, force: true });
   }
   await one({ type: 'cm.lastat', to: Date.now() + 4000 }, /^🏁 Last players .+ \(it was .+\): nobody new/, '... and brought forward');
@@ -436,7 +441,7 @@ function setupDoc() {
   // ---- before the start: contract calls not made, a day before they close (once); then a queue that puts a player up
   const cm2 = su2.token, dC = device('calls'), dD = device('allmade');
   const mkCall = (id, t) => ({ id, t, n: 'Kept ' + id, pos: 'C', nhl: 'TOR', age: 24, v: 300, kind: 'rfa', sal: 200, opts: [[1, 200], [2, 300]], proj: 1, base: { c: [200, 0, 0, 0, 0, 0], sp: 1 } });
-  const doc3 = setupDoc(); doc3.id = 'alerts29'; doc3.calls = [mkCall('k1', 'ROO'), mkCall('k2', 'ROO'), mkCall('k3', 'TommyG10')];
+  const doc3 = setupDoc(); doc3.id = 'alerts29'; doc3.settings.sleep.tz = 'America/Los_Angeles'; doc3.calls = [mkCall('k1', 'ROO'), mkCall('k2', 'ROO'), mkCall('k3', 'TommyG10')];
   const su3 = await call('POST', '/api/setup', cm2, { key, setup: doc3, commishPassword: 'commish-secret-3', confirm: 'START OVER' });
   const roo4 = su3.ok && (await call('POST', '/api/login', null, { team: 'ROO', password: su3.passwords.ROO })).token;
   const tg4 = su3.ok && (await call('POST', '/api/login', null, { team: 'TommyG10', password: su3.passwords.TommyG10 })).token;
@@ -448,7 +453,7 @@ function setupDoc() {
   ok(!to('calls', k0).length, 'three days before they close: nothing yet');
   await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 20 * 36e5 } });
   await until(() => to('calls', k0).length); await sleep(900);
-  ok(bodies('calls', k0).length === 1 && /2 contract calls to make by/.test(bodies('calls', k0)[0]) && to('calls', k0)[0].msg.url === '#/auction-calls', 'inside the last day, a team with calls left is told, once: ' + bodies('calls', k0).join(' / '));
+  ok(bodies('calls', k0).length === 1 && /2 contract calls to make by \w{3},? (at )?\d+:\d\d [AP]M P[SD]T: /.test(bodies('calls', k0)[0]) && to('calls', k0)[0].msg.url === '#/auction-calls', 'inside the last day, a team with calls left is told, once: ' + bodies('calls', k0).join(' / '));
   ok(!to('allmade', k0).length, '... and a team that made its calls isn\'t');
   k0 = got.length; await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 10 * 36e5 } }); await sleep(900); const sooner = to('calls', k0).length;
   await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 22 * 36e5 } }); await until(() => to('calls', k0).length); await sleep(500);
@@ -456,12 +461,17 @@ function setupDoc() {
   ok((await act(roo4, { type: 'queue', on: 'now', items: [{ pid: 'p5' }] })).ok, 'a player queued before the start');
   m0 = mails.length; await al(roo4, { email: 'roo.manager@example.com' }); await until(() => mails.length > m0);
   await al(roo4, { code: (/: (\d{6})/.exec(textOf(mails[m0])) || [])[1] }); await sleep(400); m0 = mails.length;
+  // a time for the last players set before the start: told then, and again with the opening
+  k0 = got.length; r = await act(su3.token, { type: 'cm.lastat', to: Date.now() + 2 * 864e5 }); await until(() => bodies('calls', k0).length); await sleep(200);
+  ok(r.ok && bodies('calls', k0).length === 1 && /^🏁 Last players \w{3},? (at )?\d+:\d\d [AP]M P[SD]T: nobody new goes up after that$/.test(bodies('calls', k0)[0]), 'the last players\' time, set before the start: told, in the league\'s own time zone: ' + (r.err || bodies('calls', k0).join(' | ')));
   k0 = got.length;
   await act(su3.token, { type: 'cm.start', force: 1 });
   await until(() => bodies('calls', k0).some((x) => /next in your queue/.test(x)));
   ok(bodies('calls', k0).some((x) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(x)) && !bodies('allmade', k0).some((x) => /queue/.test(x)), 'its queue puts him up with the room closed, and only that team hears it was a queue');
+  ok(bodies('calls', k0).filter((x) => /The auction is open: .+\. Last players .+ P[SD]T: nobody new goes up after that$/.test(x)).length === 1 && bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).length === 1, 'the opening says when the last players are, once: ' + bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).join(' | '));
   await until(() => mails.slice(m0).some((m) => /queue/.test(textOf(m))), 8000);
   ok(mails.slice(m0).some((m) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(textOf(m))), '... and by email too');
+  await act(su3.token, { type: 'cm.lastat', off: 1 }); await sleep(200);
   // the league goes from turns to nominations: a queue that waited for its team's turn to run out puts nobody up, and that team hears it
   await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns' } }); await act(roo4, { type: 'queue', on: 'late', items: [{ pid: 'p9' }] }); await act(tg4, { type: 'queue', on: 'now', items: [] }); await sleep(300);
   k0 = got.length; await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'tokens' } });
@@ -490,10 +500,12 @@ function setupDoc() {
   await sleep(1700); m0 = mails.length; await act(su3.token, { type: 'cm.turn', team: 'TommyG10' }); await act(su3.token, { type: 'cm.turn', team: 'ROO' }); await act(su3.token, { type: 'cm.pause', why: 'Dinner' }); await act(su3.token, { type: 'cm.turn', team: 'TommyG10' });
   await until(() => mails.slice(m0).some((m) => /Dinner/.test(textOf(m))), 5000); const e5 = mails.slice(m0).map((m) => textOf(m)).join('');
   ok(/paused: Dinner/.test(e5) && !/Your turn/.test(e5), 'a turn that has passed when the email goes is left out: ' + e5.split('\n').slice(2, 6).join(' / '));
-  // the end: said once
+  // the end: said once. (By email: a time set for the last players is no news once it's over)
   await act(su3.token, { type: 'cm.resume' }); for (const L of (await call('GET', '/api/state', su3.token)).view.lots) await act(su3.token, { type: 'cm.void', lot: L.id });
-  await sleep(300); k0 = got.length; r = await act(su3.token, { type: 'cm.end' }); await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
+  await act(su3.token, { type: 'cm.lastat', to: Date.now() + 5 * 864e5 }); await sleep(200); k0 = got.length; r = await act(su3.token, { type: 'cm.end' }); await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
   ok(r.ok && both.every((n) => bodies(n, k0).join(' | ') === '🏁 The auction is over'), 'the auction is over: every team hears, once: ' + (r.err || bodies('calls', k0).join(' | ')));
+  await until(() => mails.slice(m0).some((m) => /is over/.test(textOf(m))), 5000); const e6 = mails.slice(m0).map((m) => textOf(m)).find((x) => /is over/.test(x)) || '';
+  ok(/The auction is over/.test(e6) && !/[Ll]ast players/.test(e6), '... by email too, without the time for the last players: ' + e6.split('\n').slice(2, 8).join(' / '));
   // ---- an alerts.json that can't be read: kept aside, never written over; the copy in backups/ takes its place
   await kill();
   const AF = path.join(DIR, 'alerts.json'), CP = path.join(DIR, 'backups', 'alerts-copy.json'), teams0 = JSON.stringify(JSON.parse(fs.readFileSync(AF, 'utf8')).teams);
