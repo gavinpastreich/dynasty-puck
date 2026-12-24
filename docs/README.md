@@ -16,7 +16,7 @@
 | Decision | Where | By when |
 | --- | --- | --- |
 | Does the new site go live? | [STAGING_REVIEW.md](STAGING_REVIEW.md) (what was kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side) | December 29 for a start on the 30th; any later day works too |
-| Six changes to the models | [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf), one line each | With the new site |
+| Six changes to the models | [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf), one line each | With the new site: one yes covers both |
 | The auction's rules | [AUCTION_DECISIONS.md](AUCTION_DECISIONS.md); most are the commissioner's to answer in the PDF above | April 2027 |
 
 ## When it is time
