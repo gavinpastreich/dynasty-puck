@@ -2006,7 +2006,7 @@ if (E.actual() && !E.actual().odd) {
 }
 // ---- Contention Windows during a playoff round: the title odds that start from its live score, as on the Standings
 {
-  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']);
+  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']); DP.pageHead = DP.pageHead || (() => '');   // (the heading comes with the menu, app.js)
   DP.liveRound = () => ({}); DP.getSim = (cb) => cb(E.teams.map((t) => ({ t, champ: t === x ? 0.547 : 0.02 })));
   DP.pages.windows.render(el); ok((got['[data-odds="' + x + '"]'] || {}).textContent === DP.poPct(0.547, 1) && /^\d+% of the title odds/.test((got['.stat .d'] || {}).textContent || '') && (el.innerHTML.match(/data-odds="[^"]*">…</g) || []).length === E.teams.length, 'contention windows in a playoff round: title odds from the round\'s score, none from before it');
   DP.liveRound = () => null; DP.pages.windows.render(el); ok((el.innerHTML.match(/data-odds="[^"]*">[<>~]?\d/g) || []).length === E.teams.length, '... and straight away the rest of the season');

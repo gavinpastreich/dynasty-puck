@@ -723,10 +723,11 @@ if (PART) (async () => {
   await pp.tap('#menubtn'); await pp.waitForTimeout(300);
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open')), 'phone: menu opens');
   await pp.tap('#nav [data-hub="league"]'); await pp.waitForTimeout(300);
-  ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
-  await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
-  ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
-  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
+  ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/power"]')), 'phone: a hub opens inside the menu');
+  await pp.tap('#nav a[href="#/power"]'); await pp.waitForTimeout(2500);
+  ok(await pp.evaluate(() => location.hash === '#/power' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
+  await pp.tap('#famtabs .subtabs a[href="#/windows"]'); await pp.waitForTimeout(2500);
+  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on This year or later'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
   await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet
