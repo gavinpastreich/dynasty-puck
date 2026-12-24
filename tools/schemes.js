@@ -46,9 +46,13 @@ const P = require('../assets/js/paint.js'), { SURF, TEXT, MEAN, contrast, far } 
 // ---- the two themes as they stand in the file
 function theme(css, t) { const i = css.indexOf(t === 'd' ? ':root, [data-theme="dark"] {' : '[data-theme="light"] {'), s = css.slice(i, css.indexOf('}', i)), o = {}; s.replace(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi, (_, k, v) => { o[k] = v.toLowerCase(); }); return o; }
 const BW = SCHEMES[0][6];
+const BG = { d: [['good', '#2ea043', 0.15], ['bad', '#f85149', 0.13], ['warn', '#d29922', 0.15]], l: [['good', '#1f883d', 0.12], ['bad', '#cf222e', 0.1], ['warn', '#d4a72c', 0.18]] };   // (--good-bg and so on, as app.css has them)
 function make(css) {
   const base = { d: theme(css, 'd'), l: theme(css, 'l') }, out = {};
-  SCHEMES.forEach(([k, name, dk, lt, ad, al, own]) => { out[k] = { name, d: P.scheme('d', dk[0], dk[1], ad, (own || {}).d), l: P.scheme('l', lt[0], lt[1], al, (own || {}).l) }; });
+  SCHEMES.forEach(([k, name, dk, lt, ad, al, own]) => { out[k] = { name, d: P.scheme('d', dk[0], dk[1], ad, (own || {}).d), l: P.scheme('l', lt[0], lt[1], al, (own || {}).l) }; 
+    // your team's rows are the accent at 9%: less where a warning on one could no longer be read
+    ['d', 'l'].forEach((t) => { const o = out[k][t], mix = (h, g, p) => P.hex(P.rgb(h).map((v, i) => v * p + P.rgb(g)[i] * (1 - p))); let p = 9; while (p > 4 && BG[t].some(([v, c, x]) => contrast(base[t][v], mix(c, mix(o.accent, o.card, p / 100), x)) < 4.55)) p--; if (p < 9) o.mine = 'color-mix(in srgb, var(--accent) ' + p + '%, transparent)'; });
+  });
   CLEAR.forEach(([k, name, X]) => {
     out[k] = { name, eyes: X.eyes || [], need: X.need || 4.5, clear: 1 };
     ['d', 'l'].forEach((t) => {
