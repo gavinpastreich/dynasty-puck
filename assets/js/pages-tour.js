@@ -5,12 +5,12 @@
   var DP = window.DP, U = DP.U, esc = U.esc;
   DP.pages = DP.pages || {};
 
-  // [step, its line, [[route, what it is for]]]. A page goes by its name in the menu (DP.pageName); 'pick' and 'install' are things to do
+  // [step, its line, [[route, what it is for, 1: its own button, not the one its page opens on]]]. A page goes by its name in the menu (DP.pageName); 'pick' and 'install' are things to do
   var STEPS = [
     ['Set up once', 'A minute, and the whole site is about your team.', [
       ['pick', 'Top right. Every page then shows your players, your matchup and your cap. Kept on this device only.'],
       ['install', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and works offline with the last numbers it loaded.'],
-      ['alerts', 'A push before every lineup lock, the calendar for your phone, or a Monday email.']
+      ['alerts', 'A push before every lineup lock, the calendar for your phone, or a Monday email.', 1]
     ]],
     ['Before the Monday lock', 'Lineups lock for the whole week, so this is the moment that counts.', [
       ['home', 'What needs you today: an empty spot, a player out injured, a prospect about to graduate.'],
@@ -121,14 +121,14 @@
       U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
       var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">What the site answers that Fantrax doesn\'t: the league\'s year first, then each page in the order a week goes. Everything is optional; use what helps you.</p></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. Just took it over? <a href="#/team?at=tj-new">Your team on one page</a>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
-        'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld(30) ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
+        'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld(30) ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules?view=methods">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
       h += DP.leagueYearHtml ? DP.leagueYearHtml() : '';
       // on a phone step 1 is open and the others start as their name and the pages in them; the whole tour was five screens
-      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (DO[x[0]] || DP.inSeason(x[0])); }).map(function (x) { return [x[0], (DO[x[0]] || [''])[0], DO[x[0]] ? DO[x[0]][1] : DP.pageName(x[0]), x[1]]; })]; }).map(function (s, i) {
+      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (DO[x[0]] || DP.inSeason(x[0])); }).map(function (x) { return [x[0], (DO[x[0]] || [''])[0], DO[x[0]] ? DO[x[0]][1] : DP.pageName(x[0]), x[1], x[2]]; })]; }).map(function (s, i) {
         var in3 = s[2].slice(0, 3).map(function (x) { return x[2]; }).join(', ') + (s[2].length > 3 ? ' and ' + (s[2].length - 3) + ' more' : '');
         return '<div class="card tour-step"' + (i ? ' data-fold="' + esc(in3) + '"' : '') + '><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x) {
-          var href = DO[x[0]] ? null : '#/' + DP.pageFront(x[0]);
+          var href = DO[x[0]] ? null : '#/' + (x[4] ? x[0] : DP.pageFront(x[0]));
           var inner = '<span class="tour-ic">' + (DP.ui.icon(x[0]) || DP.ui.em(x[1])) + '</span><span><b>' + esc(x[2]) + '</b><span class="small muted">' + esc(x[3]) + '</span></span>';
           var cls = 'tour-item';
           return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';

@@ -2,7 +2,8 @@
 //   node tools/test/joined_check.js [part of a page's name, "schedule"]     about 2 s a button
 // Every button of every such page, at desk and phone size: it opens, the heading is the page's name in the menu, exactly
 // one button is on (its own), the page has no second row that says the same, the menu shows the page once and lit, the
-// window's title says which view, and the page fits the screen. The search finds each under the name it had before; a
+// window's title says which view, a star's name for it isn't cut off, and the page fits the screen. On a phone its name in the
+// bar is whole. The search finds each under the name it had before; a
 // favorite, a place in the phone's bar and the keyboard go where they should.
 const K = require('./page_kit.js');
 const only = (process.argv.slice(2).filter((x) => x[0] !== "-")[0] || "").toLowerCase();
@@ -24,20 +25,31 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
           const row = document.querySelector('#famtabs .subtabs'), on = q('#famtabs .subtabs a.on'), lab = J.b.map((x) => x[1].toLowerCase());
           return { h: location.hash.slice(2), h1: t(document.querySelector('#main .page-head h1')), on: on.map(t), rows: q('#famtabs .subtabs').length, cur: q('#famtabs .tabs1 a.on').length, inView: !on[0] || (on[0].getBoundingClientRect().left >= -1 && on[0].getBoundingClientRect().right <= innerWidth + 1),
             again: q('#main .tviews, #main .tabs').filter((e) => [...e.querySelectorAll('button, a')].filter((b) => lab.includes(t(b).toLowerCase())).length > 1).map(t),
-            menu: [...document.querySelectorAll('#nav .hubp a')].filter((a) => J.r.some((r) => a.getAttribute('href').slice(2).split(/[?/]/)[0] === r)).length, lit: [...document.querySelectorAll('#nav .hubp a.on')].map(t), title: document.title,
+            menu: [...document.querySelectorAll('#nav .hubp a')].filter((a) => J.r.some((r) => a.getAttribute('href').slice(2).split(/[?/]/)[0] === r)).length, lit: [...document.querySelectorAll('#nav .hubp a.on')].map(t), title: document.title, star: DP.starIdea(),
             wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, more: !!row && row.scrollWidth > row.clientWidth + 1, fade: !!row && /more-/.test(row.className) };
         }, J);
         const want = J.b[0][0] === h ? J.name : J.name + ': ';
-        ok(!stuck && !errs.length && r.h === h && r.h1 === J.name && r.on.length === 1 && r.on[0] === label && r.rows === 1 && r.cur === 1 && r.inView && !r.again.length && r.menu === 1 && r.lit.length === 1 && r.lit[0] === J.name && r.title.startsWith(want) && r.wide <= 1 && r.more === r.fade,
+        ok(!stuck && !errs.length && r.h === h && r.h1 === J.name && r.on.length === 1 && r.on[0] === label && r.rows === 1 && r.cur === 1 && r.inView && !r.again.length && r.menu === 1 && r.lit.length === 1 && r.lit[0] === J.name && r.title.startsWith(want) && r.star.toLowerCase().endsWith((J.b[0][0] === h ? J.name : label).toLowerCase()) && r.wide <= 1 && r.more === r.fade,
           `${phone ? 'phone' : 'desk'}: ${J.name}, ${label} (#/${h})`, Object.assign(r, { stuck, errs }));
       }
-      if (phone) continue;
+      if (phone) {   // in the bar at the bottom each part has a name that fits
+        const cut = await page.evaluate((J) => { const o = J.r.map((r) => { DP.setTabs(['home', 'team', r, 'live']); const a = document.querySelectorAll('#tabbar a')[2]; return a.scrollWidth > a.clientWidth || /: /.test(a.textContent) ? a.textContent : ''; }).filter(Boolean); DP.setTabs(null); return o; }, J);
+        ok(!cut.length, `phone: ${J.name}: a name that fits in the bar for each part`, cut); continue;
+      }
       const found = await page.evaluate((J) => J.was.filter((x) => x[1]).map(([r, was]) => { const f = DP.jumpFind(was)[0]; return f && f.route === r ? null : [was, f && f.label]; }).filter(Boolean), J);
       ok(!found.length, `the search finds ${J.name} by the names its parts had: ${J.was.map((x) => x[1]).filter(Boolean).join(', ')}`, found);
       const kept = await page.evaluate((J) => { const U = DP.U; U.store.set('favs', J.r); U.store.set('tabs', ['home', 'team', J.r[J.r.length - 1], 'live']); DP.render(); const nav = [...document.querySelectorAll('#nav a[data-star]')].map((a) => a.getAttribute('href').slice(2)), bar = [...document.querySelectorAll('#tabbar a')].map((a) => a.getAttribute('href').slice(2)), names = DP.stars().map((x) => x.n); U.store.set('favs', []); U.store.set('tabs', null); DP.render(); return { nav, bar, names }; }, J);
       ok(kept.nav.join() === J.r.join() && kept.bar[2] === J.r[J.r.length - 1] && new Set(kept.names).size === J.r.length, `${J.name}: favorites and the phone's bar keep each part, under a name of its own`, kept);
       const two = J.b.filter(([h], i) => i && h.split('?')[0] === J.b[0][0].split('?')[0])[0];   // two views of one page: the keyboard stays on the button
-      if (two) { await K.go(page, J.b[0][0]); await page.focus(`#famtabs a[href="#/${two[0]}"]`); await page.keyboard.press('Enter'); await page.waitForTimeout(500); const a = await page.evaluate(() => document.activeElement.textContent); ok(a === two[1], `${J.name}: the keyboard stays on the button it pressed`, a); }
+      if (two) { await K.go(page, J.b[0][0]); await page.focus(`#famtabs a[href="#/${two[0]}"]`); await page.keyboard.press('Enter'); await page.waitForTimeout(500); const a = await page.evaluate(() => document.activeElement.textContent); ok(a === two[1], `${J.name}: the keyboard stays on the button it pressed`, a);
+        // opened from far down the other one (the search, a link in the text), it starts at its top
+        await K.go(page, J.b[0][0]); await page.evaluate(() => scrollTo(0, 1e5)); await page.waitForTimeout(200); const y0 = await page.evaluate(() => scrollY); await K.go(page, two[0]); const y = await page.evaluate(() => scrollY); ok(y0 > 50 && y === 0, `${J.name}: another view opens at its top (from ${y0} px down)`, y); }
+    }
+    if (!phone && 'rules & methods settings & alerts'.includes(only)) {   // links that name a view open that one, not the page's first
+      const L2 = []; for (const [at, sel, to] of [['home', '#main .foot a', 'rules?view=methods'], ['tour', '.fine a', 'rules?view=methods'], ['tour', 'a.tour-item', 'alerts'], ['rules?find=streak', '', '']]) {
+        await K.go(page, at); const r = await page.evaluate(([sel, to]) => sel ? [...document.querySelectorAll(sel)].some((a) => a.getAttribute('href') === '#/' + to) : document.title.startsWith(DP.viewName('rules', { view: 'methods' }) + ' '), [sel, to]); if (!r) L2.push(at + ' ' + to);
+      }
+      ok(!L2.length, 'links to how the numbers are made, and to the alerts, open those; a word to find is looked for in the methods, and the title says so', L2);
     }
     await S.ctx.close();
   }
