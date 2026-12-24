@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-24T05:26+00:00",
+"fetched": "2026-12-24T11:51+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -7084,7 +7084,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -7133,7 +7133,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7196,7 +7196,7 @@
 {
 "n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "10 new matches",
+"note": "9 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -7217,14 +7217,14 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7315,7 +7315,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
