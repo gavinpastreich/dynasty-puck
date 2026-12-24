@@ -35,11 +35,21 @@ const text = (P, s) => P.evaluate((s) => { const e = document.querySelector(s); 
   c = await P.evaluate(() => { const x = DP.E.teams.map((t) => [t, DP.irCheck(t).rows.find((r) => r.after < -0.0005)]).find((x) => x[1]); return x && x[0]; });
   if (c) { await K.go(P, 'team/' + c + '?view=week', 20000); r = await P.evaluate(() => { const a = document.querySelector('#tj-ir a[href*="view=room"]'); return a && a.getAttribute('href').slice(2); }); ok(!!r, 'make room: the IR card links to it when a player can\'t come back', c); if (r) { await K.go(P, r, 20000); ok(/more gets/.test(await text(P, '#mr-out')) && !/nothing has to go/i.test(await text(P, '#mr-out')), '... and it opens on what is missing', await text(P, '#mr-out')); } }
 
+  // ---- Call him up or keep him down?
+  await K.go(P, 'prospects', 20000); r = await text(P, '#callup'); ok(locks ? /(Call up|Nobody to call up)/.test(r) : /(nobody left to call up|Too early)/.test(r), 'call him up: an answer on top', r);
+  if (locks) {
+    r = await P.evaluate(() => { const L = DP.callUp.list('M.M'); return { say: [...document.querySelectorAll('#callup li .badge.good, #callup li .badge.warn, #callup li .mr-x > .badge')].length, want: L.rows.length, up: [...document.querySelectorAll('#callup li')].filter((l) => l.querySelector('.mr-x > .badge').textContent === 'Call him up').length, chk: L.chk ? L.chk.start.filter((x) => x.p.ct === 'MNR' && x.p.fs === 'M').length : 0 }; });
+    ok(r.want > 0 && r.say >= r.want && r.up === r.chk, 'call him up: a verdict for each, the ones to call up are the lineup check\'s', r);
+  }
+  await K.go(P, 'prospects?team=ROO', 20000); r = await text(P, '#callup'); ok(/^Call him up or keep him down\? .*\'s minor leaguers/.test(r), 'call him up: another team by its name', r);
+  r = await P.evaluate(() => { const h = DP.E.teams.map((t) => DP.needs(t).items.find((x) => x.k === 'grad')).find(Boolean); return h ? h.href : null; }); ok(!r || /at=callup/.test(r), 'call him up: "What needs me today" opens it', r);
+
   await B.close(); ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3));
   // ---- nobody's team picked, on a phone; then somebody's
   const B2 = await K.chromium.launch(), S2 = await K.open({ browser: B2, phone: true }), Q = S2.page; errs.push(S2.errs); Q.setDefaultTimeout(8000);
   await K.go(Q, 'cap?view=room'); ok(/Which team is yours/.test(await text(Q, '#cap-room-box')), 'make room: without a team it asks for one'); await Q.tap('#cap-room-box [data-myteam="ROO"]'); await Q.waitForFunction(() => document.querySelector('#mr-out li, #mr-out .callout')); await K.settle(Q, 20000);
   ok((await K.tooWide(Q)).over <= 1, 'make room: fits a phone'); r = await Q.evaluate(() => [...document.querySelectorAll('#cap-room button, #cap-room select, #cap-room input')].filter((e) => e.offsetHeight && e.offsetHeight < 32).map((e) => e.outerHTML.slice(0, 80))); ok(!r.length, 'make room: nothing too small to tap', r);
+  await K.go(Q, 'prospects', 20000); ok((await K.tooWide(Q)).over <= 1 && !!(await text(Q, '#callup')), 'call him up: fits a phone');
   await B2.close(); ok(!errs.flat().length, 'no errors on a phone', errs.flat().slice(0, 3));
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'Make room, call-ups and your picks: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

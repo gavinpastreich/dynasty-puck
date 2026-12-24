@@ -2162,7 +2162,7 @@ if (!DP.liveRound()) {
 // move frees what it says, and nobody is told to give away a player who isn't on the cap
 {
   global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
-  load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-makeroom.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
+  load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-makeroom.js', 'assets/js/pages-prospects.js', 'assets/js/pages-callup.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
   const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6; let nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
   E.teams.forEach((t) => {
     const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
@@ -2202,6 +2202,26 @@ if (!DP.liveRound()) {
   });
   ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
+}
+
+// ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
+{
+  const M = DP.callUp, seen = {}; let n0 = 0;
+  E.teams.forEach((t) => {
+    const L = M.list(t); if (!L || !L.chk) return;
+    const up = L.chk.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR'), before = E.rosters[t];
+    L.rows.forEach((r) => { r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); n0++; seen[r.v.k] = 1; });
+    ok(E.rosters[t] === before, `call him up, ${t}: the roster is put back`);
+    ok(up.every((p) => L.rows.some((r) => r.p === p && r.v.k === 'up')) && L.rows.every((r) => r.v.k !== 'up' || up.includes(r.p)), `call him up, ${t}: the ones to call up are the lineup check's`);
+    L.rows.forEach((r) => {
+      const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
+      if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
+      if (r.up) ok(g.week !== null && r.v.k === (r.use >= M.KEEP * r.of ? 'keep' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
+    });
+    L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
+  });
+  ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
 }
 
 console.log(`${n - fails}/${n} checks passed`);

@@ -94,8 +94,8 @@
       if (g.status === 'graduated') { past.push(p); return; }
       if (g.week === null || !g.date || g.date - now > 28 * DAY) return;
       var who = '<b>' + esc(p.n) + '</b> (' + g.cgp + '/' + g.thr + ' career games)', when = 'around ' + U.date(g.date);
-      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
-      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
+      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team, at: 'callup' }));
+      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team, at: 'callup' }));
     });
     // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock.
     // One the lineup line already says to sit is left out (errand test: "sit Michael Misa", and below it "check the news on Misa")
