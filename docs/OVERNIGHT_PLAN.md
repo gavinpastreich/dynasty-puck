@@ -446,7 +446,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 27.1 | The site and the auction room as a phone from 2021 shows them (iOS 15, Chrome 95), and a plain sentence on anything older | With 14 managers somebody has one, and nobody looked yet | Under way |
 | 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Under way |
 | 27.3 | The change to 2027-28 rehearsed in a copy with the checklist in hand, as a commissioner who doesn't code | It happens in August, when nobody is at the keyboard | Under way |
-| 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running |
+| 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running. At 6 PM Central the machine under it was switched off for 41 minutes: it came back by itself, paused, with every price and leader right and the clocks stopped at the second it went down |
 | 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done, both live and on staging |
 | 27.6 | GitHub's building blocks (`actions/checkout@v4` and so on) moved to their newer versions | GitHub calls the ones in use outdated; they run, with a notice | Not now: on the summer checklist. Nothing breaks today, and a change here could |
 | 27.7 | "Last players" at a set time: "no new players after 10 PM" happens by itself | So the commissioner doesn't have to watch the clock on the last evening | Done, staging |
@@ -458,7 +458,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 28.1 | A commissioner who has never seen the auction room runs a small test night from the printed guide alone | It's what the owner will do in January; everybody who tested so far knew the room | Under way |
-| 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Under way |
+| 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Done, staging: 111 checks, read back in LibreOffice; every file now has its columns in the same order |
 | 28.3 | One manager on a phone and a laptop at the same time: one asleep, one offline | People will do it without thinking | Under way |
 | 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Under way |
 | 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging, and the roster what-ifs in a third: 4,257 results the same to the last digit |
@@ -522,6 +522,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 00:45** (6:45 PM Central) Back after the usage limit (22:45 to 00:40) and a restart of the machine; all helpers go on. Merged since: **phone and email alerts for the
+  last players' time** (when it's set, moved or taken back, and 15 minutes before: they came only once nobody could put a player up any more), the auction's files in one column order,
+  the first finds of the evening from the printed guide ("Bid for a team" had the first team filled in: one tap was a real bid for the wrong one), playoff odds worked out in
+  slices so a phone doesn't stand still, and the change to 2027-28 rehearsed to the end.
 - **Dec 23, 22:30** (4:30 PM Central) **Speed**: the season simulation, the live odds and the roster what-ifs take a half to a third of the time; every result was compared with the old code
   (one slip found that way and fixed: a starter could stand on the bench of the lineup shown). **Shorter pages** on a phone. **Lineup advice**: every change has to be worth it by itself.
   **Auction room**: the time for the last players can be set in the setup form; a bid that a restored backup had taken back can't come back after a restart; the two sets of rules agree on
