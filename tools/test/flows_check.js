@@ -380,6 +380,9 @@ if (PART) (async () => {
   await go('standings', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#st-table th')].some((t) => /Odds, 30 days/.test(t.innerText)) && document.querySelectorAll('#st-table tbody svg.spark').length === DP.E.teams.length), 'standings: 30-day odds trend for every team');
   await go('playoffs', 4500);
+  // who is in or out is a column only once the math can settle anything; till then the hint says from which week, and Columns has it
+  { const t = await page.evaluate(() => { const F = DP.firstSettle(), M = DP.playoffMath(), from = F ? Math.min(F.in || 99, F.out || 99) : 0, L = [...document.querySelectorAll('#main table.t thead')].map((h) => [...h.querySelectorAll('th')].map((x) => x.textContent.replace(/[▾▴]/g, '').trim())).find((h) => h.some((x) => /^Title/.test(x))) || []; return { early: !!F && from > F.wk && DP.E.teams.every((x) => M[x].st === 'alive'), cols: L.filter((x) => /Settled|Points that guarantee/.test(x)).length, said: new RegExp('before week ' + from + '\\.').test(document.querySelector('#main').textContent), F }; }); ok(t.early ? !t.cols && t.said : t.cols === 2, 'playoff odds: "Settled" from the first week that can settle anything ' + JSON.stringify(t)); }
+  await go('playoffs', 4500);
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || document.querySelectorAll('#po-hist svg g.bl').length === DP.E.teams.length), 'playoff picture: odds through the season');
   await go('race', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');

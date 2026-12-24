@@ -62,11 +62,11 @@
     render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; if (DP.loadTrophies) DP.loadTrophies(function (T) { if (H.alive(box)) box.innerHTML = DP.trophyHtml(T[t] || []); }); } });
   reg('carriers', { name: 'Category carriers', ic: '🏋️', cat: 'team', team: 1, ns: [1, 2, 3], n: 2, size: 2, desc: 'Who produced your totals in each category this season (locked lineups).', link: function (t) { return '#/team/' + encodeURIComponent(t); },
     render: function (box, o, t) { var ns = H.finished().map(function (w) { return w.n; }); DP.loadWeeks(ns, function (details) { if (H.alive(box) && DP.carriers) box.innerHTML = DP.carriersHtml(DP.carriers(t, details), o.n || 2); }); } });
-  reg('magic', { name: 'Clinch & elimination', ic: '🔢', cat: 'league', ns: [8, 14], n: 14, desc: 'Who has clinched, who is out, and the points each team still needs to clinch on its own.', link: function () { return '#/playoffs'; },
+  reg('magic', { name: 'Clinch & elimination', ic: '🔢', cat: 'league', ns: [8, 14], n: 14, desc: 'Who has clinched, who is out, and the points that guarantee each team a place.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
       var M = DP.playoffMath ? DP.playoffMath() : null; if (!M) { box.innerHTML = '<p class="small muted">After the first week.</p>'; return; }
       var rows = DP.E.teams.map(function (t) { return { t: t, m: M[t] }; }).sort(function (a, b) { return b.m.pts - a.m.pts; });
-      box.innerHTML = H.list(rows.slice(0, o.n || 14).map(function (r) { var m = r.m; return H.li(U.teamChip(r.t, { link: 1 }) + (m.st === 'in' ? ' <span class="badge good">clinched</span>' : m.st === 'out' ? ' <span class="badge bad">out</span>' : ''), U.fmt(m.pts, 1) + ' pts' + (m.st === 'alive' ? ' · needs ' + U.fmt(m.need, 1) + ' more to clinch alone' : ''), r.t === DP.state.team ? 'mine' : ''); }));
+      box.innerHTML = H.list(rows.slice(0, o.n || 14).map(function (r) { var m = r.m; return H.li(U.teamChip(r.t, { link: 1 }) + (m.st === 'in' ? ' <span class="badge good">clinched</span>' : m.st === 'out' ? ' <span class="badge bad">out</span>' : ''), U.fmt(m.pts, 1) + ' pts' + (m.st === 'alive' ? ' · ' + U.fmt(m.need, 1) + ' more guarantee a place' : ''), r.t === DP.state.team ? 'mine' : ''); }));
     } });
   reg('rounds', { name: 'Odds by round', ic: '🎟️', cat: 'league', ns: [8, 14], n: 8, desc: 'Each team\'s chance to make the playoffs, the semifinal, the final and win it all.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
