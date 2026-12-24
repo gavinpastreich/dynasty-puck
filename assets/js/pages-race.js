@@ -153,7 +153,7 @@
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });
       setTimeout(function () { var b = U.qs('#rc-set', el); if (b && alive()) b.innerHTML = settled(me); }, 30);
-      DP.getSim(function (sim) {
+      DP.getSim(function (sim) { DP.warmOdds(function () {
         if (!alive()) return;
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         U.qs('#po-stakes', el).innerHTML = DP.stakesTable(sim, me);
@@ -192,7 +192,7 @@
             return '<tr' + (r.d < 0.01 ? ' class="faint"' : '') + '><td>' + U.teamChip(r.want, { link: 1, b: 1 }) + '<div class="ph-only small muted po-over">over ' + esc(U.teamName(r.over)) + '</div></td><td class="num nowrap">' + (none ? 'nothing' : '<b>+' + U.fmt(r.d * 100, 1) + '</b>') + '</td><td class="fxc-ph">' + U.teamChip(r.over, { link: 1 }) + '</td><td class="num">' + DP.poPct(r.hi) + ' / ' + DP.poPct(r.lo) + '</td><td class="num">' + (r.done ? '<b>' + r.done + '</b>' : U.odds(r.pw) + (r.live ? ' <span class="faint">live</span>' : '')) + '</td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">Each matchup is re-decided both ways in ' + N.toLocaleString('en-US') + ' simulated seasons with everything else the same. Differences under about half a point are noise.' + (rows.some(function (r) { return r.live && !r.done; }) ? ' "Live" is the chance with this week\'s score so far; the odds play the week from the nightly projection.' : '') + '</p>' : '');
         });
-      });
+      }, alive); });
     }
   };
 })();
