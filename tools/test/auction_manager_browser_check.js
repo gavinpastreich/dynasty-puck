@@ -269,7 +269,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(Array.isArray(srvWant) && srvWant.indexOf(wp) >= 0, 'tap ☆ in Nominate: the player is on the team\'s list, on the server (' + srvWant + ')');
   // the list follows the team: this phone's own copy wiped, a reload brings it back from the server
   await b2.evaluate(() => Object.keys(localStorage).filter((k) => /aur_want_/.test(k)).forEach((k) => localStorage.removeItem(k)));
-  await b2.reload(); await b2.waitForSelector('.aur-lot', { state: 'attached' });
+  await b2.reload(); await b2.waitForSelector('#aur-nom [data-want]');   // (a phone draws only the part that shows)
   await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
   ok(await b2.evaluate((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, wp), '... and after a reload with this device\'s copy gone, the star is still on (the list is the team\'s, on the server)');
   // another team puts him up with B's room closed: B's phone is told
