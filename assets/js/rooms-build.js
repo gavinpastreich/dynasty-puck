@@ -92,7 +92,7 @@
     root = U.qs('#rb', el); var $ = function (i) { return U.qs('#' + i, root); }, tid = 0, lt = 0, say = function (t, stay) { var e = $('rb-say'); if (!e) return; e.textContent = t; clearTimeout(tid); if (!stay) tid = setTimeout(function () { if (e.isConnected) e.textContent = ''; }, 3500); };
     var room = { k: 'build', n: 'Build your room', on: wire, paint: function () { if (B) B.fill(); }, tick: function (box, c) { boxes(c); }, more: function (id) { if (!on('c')) return false; var c = R.c; c.set('sel', id); B.fill(); var i = U.qs('[data-box] input', root); if (i) i.focus({ preventScroll: true }); return true; } };
     B = null; R.enter(room, kind, $('rm-box'));
-    B = P.board($('rb-board'), { pieces: PIECES, tree: tree, shelf: $('rb-shelf'), say: say, paint: paint, change: function () { keep(); line(); clearTimeout(lt); lt = setTimeout(line, 230); } });
+    B = P.board($('rb-board'), { pieces: PIECES, tree: tree, shelf: $('rb-shelf'), say: say, press: 'Drag it to move it. "Try it" makes the buttons work', paint: paint, change: function () { keep(); line(); clearTimeout(lt); lt = setTimeout(line, 230); } });
     if (wide) R.full(true); if (wide && window.innerHeight <= 700) say('Drag a piece onto the room, or tap it, then the spot', true); line(); R.c.redraw(); if (bad) U.toast('That link doesn\'t hold a layout any more: here is ' + (own ? 'yours' : 'the draft room'), 5000);
     // the shelf as a strip with only the numbers (they still can be dragged), for more room
     var fold = function (y) { root.classList.toggle('rb-thin', y); $('rb-shelf').classList.toggle('pz-strip', y); $('rb-fold').textContent = y ? '»' : '« Only the numbers'; $('rb-fold').setAttribute('aria-label', y ? 'Show the names of the pieces' : 'Fold the pieces to a strip with only the numbers'); };
@@ -102,7 +102,7 @@
     $('rb-start').onchange = function (e) { if (e.target.value === '') return; var s = STARTS[+e.target.value]; e.target.value = ''; B.to(P.read(s[1], PIECES), s[0] + '. Undo brings yours back'); };
     $('rb-kind').onchange = function (e) { DP.go('try-rooms', null, { l: P.code(B.tree) || undefined, n: texts(B.tree) || undefined, t: e.target.value === 'live' ? 'live' : undefined }); };
     U.qsa('[data-f]', root).forEach(function (b) { b.onclick = function () { var f = FRAMES[+b.dataset.f]; B.to(P.format(B.tree, f[1], function (l) { return PIECES[l.p].kind; }, function (l) { return PIECES[l.p].tall; }), f[0]); }; });
-    $('rb-try').onclick = function () { var t = B.build; B.mode(!t); root.classList.toggle('rb-on', t); $('rb-try').textContent = t ? '← Keep building' : 'Try it'; B.show(); R.c.redraw(); };
+    $('rb-try').onclick = function () { var t = B.build; say(''); B.mode(!t); root.classList.toggle('rb-on', t); $('rb-try').textContent = t ? '← Keep building' : 'Try it'; B.show(); R.c.redraw(); };
     // a phone: every piece in one screen, each with the same share of it, and the line and the note below (for a screenshot)
     if ($('rb-pic')) $('rb-pic').onclick = function (e) { var y = root.classList.toggle('rb-pic'); e.target.textContent = y ? 'Back to building' : 'Fit it all in one picture'; e.target.setAttribute('aria-pressed', y); if (!y) root.querySelector('.rb-foot').scrollIntoView({ block: 'end' }); };
     // the window gets as narrow as a phone, or wide again: the other way of building, with the same layout
@@ -128,7 +128,7 @@
   function paint(l, body, w, h, e) {
     var K = PIECES[l.p], c = R.c; if (!K) return; if (K.box) return bidBox(c, l, body, e);
     var html = K.draw(c, l, w, h), key = html.replace(/(data-end="\d+">)[^<]*/g, '$1'); if (e.html === key) return; e.html = key; var bot = l.p === 'p' ? U.qs('[data-talk]', body) : null, end = !bot || bot.scrollHeight - bot.scrollTop - bot.clientHeight < 40;
-    R.repaint(body, html); if (l.p === 'b' && h) shrink(body); if (l.p === 'p' && end && (bot = U.qs('[data-talk]', body))) bot.scrollTop = bot.scrollHeight;
+    R.repaint(body, html); U.qsa('[data-pct]', body).forEach(function (f) { f.style.width = Math.max(0, Math.min(100, (+f.dataset.pct - c.now()) / (c.S.settings.openSecs * 10))) + '%'; }); if (l.p === 'b' && h) shrink(body); if (l.p === 'p' && end && (bot = U.qs('[data-talk]', body))) bot.scrollTop = bot.scrollHeight;
   }
   // the big card is planned for our font; a wider one (it hasn't come yet, or the device has another) gets a little less zoom
   function shrink(body) {
