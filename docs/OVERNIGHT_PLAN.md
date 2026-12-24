@@ -532,6 +532,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 01:35** (7:35 PM Central) About 85 commits went to staging at 01:31, checked here first and opened once as published. It has **the league's numbers in a Google
+  Sheet** (29.1). In the next batch: **a max bid answers where the team was just outbid** (29.3, the last answer on the decision sheet that needed building); **380 mock auctions found a real
+  hole** (a team leading its hometown player at $0.9M could spend the $0.1M it saved, be outbid, and miss it for its last roster spot: kept now, and all 380 follow every rule);
+  **playoff and title odds a little less sure** (section 11 of `docs/wip/model-changes.md`: better in each of six held-out seasons on who finishes ahead of whom, and on our own 12 weeks); no season odds between a
+  summer's start and its auction; a contract sheet without the new auction stops the build and says so; four slow pages draw first; Free Agents never shows a list in the wrong order. Next:
+  this batch to staging, one manager on two devices, the commissioner's evening from the printed guide, then the rehearsal of the switch (25.4).
 - **Dec 24, 00:45** (6:45 PM Central) Back after the usage limit (22:45 to 00:40) and a restart of the machine; all helpers go on. Merged since: **phone and email alerts for the
   last players' time** (when it's set, moved or taken back, and 15 minutes before: they came only once nobody could put a player up any more), the auction's files in one column order,
   the first finds of the evening from the printed guide ("Bid for a team" had the first team filled in: one tap was a real bid for the wrong one), playoff odds worked out in
