@@ -63,6 +63,7 @@ switch)
   clean; sync; git merge-base --is-ancestor "origin/$PREVIEW" "origin/$LIVE" && die "the preview is live already"
   git merge-base --is-ancestor "origin/$LIVE" "origin/$PREVIEW" || die "the live branch has commits the preview doesn't: prepare first"
   git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && die "the tag $TAG is on GitHub already: choose another (TAG=name)"
+  scored "origin/$PREVIEW" || [ "${ANYWAY:-}" = 1 ] || die "the value history and the odds are still the old formulas': on the preview branch, bash tools/rescore_staging.sh, commit, push, then switch again (or ANYWAY=1 before the command: the next nightly update scores them)"
   on "$LIVE"; git tag -f "$TAG" "origin/$LIVE" >/dev/null
   git merge --quiet --no-ff -m "The new site goes live" "origin/$PREVIEW"
   git diff --quiet HEAD "origin/$PREVIEW" || die "the result isn't the preview's code"

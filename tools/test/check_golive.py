@@ -72,9 +72,14 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(printed(out)[0] == 0 and hub_has("preview", "data/league.js") == "night 2" and hub_has("preview", "assets/app.js") == "new code", "... the preview has its own code and the live site's data")
     c, chk = go("check")
     ok("rescore_staging.sh" in out and c == 1 and "NOT   the value history" in chk and "Ready" not in chk, f"the histories are the live site's now: prepare and check both say to score them again ({chk[-300:]})")
-    for f in ("values", "prospects"):   # what tools/rescore_staging.sh does
-        put(me, f"raw/2026-27/{f}/history.json", hist("new formulas"))
-    c, out = sh("git commit -qam scored && git push -q origin preview", me)[0], go("check")
+
+    def score():   # what tools/rescore_staging.sh does
+        for f in ("values", "prospects"):
+            put(me, f"raw/2026-27/{f}/history.json", hist("new formulas"))
+        return sh("git commit -qam scored && git push -q origin preview", me)[0]
+    c, sw = go("switch")
+    ok(c == 1 and "old formulas" in sw and hub_has("live", "assets/app.js") == "old code", f"switch without scoring them: stops ({sw[-200:]})")
+    c, out = score(), go("check")
     ok(c == 0 and out[0] == 0, f"check: ready ({out[1][-300:]})")
     r0 = refs()
     c, sw = go("switch")
@@ -84,7 +89,8 @@ with tempfile.TemporaryDirectory() as tmp:
     c, out = printed(sw)
     ok(c != 0 and refs() == r0 and hub_has("live", "assets/app.js") == "old code", "the nightly job got there first: the push is refused, tag and all, and the live site is untouched")
     c, out = go("prepare")
-    ok(c == 0 and printed(out)[0] == 0, f"... then prepare again ({out[-300:]})")
+    ok(c == 0 and printed(out)[0] == 0 and go("switch")[0] == 1, f"... then prepare again, and score again before the switch ({out[-300:]})")
+    score()
     c, sw = go("switch")
     ok(c == 0, f"... and switch again ({sw[-300:]})")
     if c == 0:
@@ -105,6 +111,7 @@ with tempfile.TemporaryDirectory() as tmp:
             night(6)
             c, out = go("prepare")
             printed(out)
+            score()
             c, sw = go("switch", TAG="mark2")
             ok(c == 0 and printed(sw)[0] == 0 and hub_has("live", "assets/new.js") == "only in the new one" and hub_has("live", "data/league.js") == "night 6", f"live a second time, with a new mark ({sw[-300:]})")
 
