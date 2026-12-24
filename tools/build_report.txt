@@ -1,5 +1,6 @@
-Dynasty Puck HQ build 2026-12-24T05:20:52
+Dynasty Puck HQ build 2026-12-24T11:48:55
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
+Fantrax: 8 roster changes since 2026-12-24T05:20:54+00:00
 Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
   > Jeremy Lauzon: FA -> ROO (Fantrax)
@@ -33,15 +34,21 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Mikael Granlund: FA -> BHHC (Fantrax)
   > Cole Perfetti: FA -> BHHC (Fantrax)
   > Jiri Kulich: mcianfra -> nebsnave (Fantrax)
+  > Brandon Hagel: BULLIES -> nebsnave (Fantrax)
   > Ian Moore: FA -> nebsnave (Fantrax)
   > Damon Severson: FA -> nebsnave (Fantrax)
+  > Philip Broberg: BULLIES -> nebsnave (Fantrax)
   > Ryan Hartman: mertin -> nebsnave (Fantrax)
   > Connor Brown: FA -> nebsnave (Fantrax)
   > Brett Pesce: FA -> btsay45 (Fantrax)
   > Michal Postava: FA -> btsay45 (Fantrax)
   > Garnet Hathaway: FA -> btsay45 (Fantrax)
+  > Tij Iginla: nebsnave -> BULLIES (Fantrax)
+  > Mikhail Yegorov: nebsnave -> BULLIES (Fantrax)
   > Jonathan Castagna: FA -> BULLIES (Fantrax)
+  > Pavel Dorofeyev: nebsnave -> BULLIES (Fantrax)
   > Ryker Evans: FA -> BULLIES (Fantrax)
+  > JJ Peterka: nebsnave -> BULLIES (Fantrax)
   > Mason Lohrei: FA -> BULLIES (Fantrax)
   > Stuart Skinner: btsay45 -> PuckLuck (Fantrax)
   > Sean Durzi: FA -> PuckLuck (Fantrax)
@@ -95,7 +102,7 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-24T05:20:54+00:00): 622 rostered; changes vs CSV: {'owner': 69, 'dropped': 25}
+Fantrax sync (2026-12-24T11:48:56+00:00): 622 rostered; changes vs CSV: {'owner': 75, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -106,7 +113,7 @@ Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1314 players (622 rostered)
 NHL id match: {'index': 1191, 'search': 122, None: 1}; unmatched 1 (rostered: 0)
-Build day: 2026-12-23 (NHL game day 2026-12-23: 0/0 games final)
+Build day: 2026-12-24 (NHL game day 2026-12-24: 0/0 games final)
 Landing pages: 1301/1301
 Cor translation (n=774): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 774/774 matched skaters
@@ -124,11 +131,11 @@ Payroll check (2026-27): Fantrax salary vs contract sheet column
   ROO       Fantrax $ 98.70M  sheet $ 99.90M  {'BID': 13, 'ELC1': 1, 'FA': 5, 'MNR': 26}   <- differs by -1.20M (Fantrax is current)  (IR relief $4.90M)
   TommyG10  Fantrax $100.75M  sheet $ 97.25M  {'BID': 18, 'ELC1': 1, 'FA': 3, 'RFA1': 2, 'MNR': 22}   <- differs by +3.50M (Fantrax is current)  (IR relief $6.50M)
   Wags8210  Fantrax $ 98.24M  sheet $ 98.84M  {'BID': 19, 'FA': 6, 'RFA1': 1, 'MNR': 20}   <- differs by -0.60M (Fantrax is current)  (IR relief $8.10M)
-  BULLIES   Fantrax $ 86.85M  sheet $ 88.85M  {'BID': 15, 'ELC1': 2, 'RFA1': 2, 'FA': 3, 'MNR': 21}   <- differs by -2.00M (Fantrax is current)
+  BULLIES   Fantrax $ 81.55M  sheet $ 88.85M  {'BID': 14, 'ELC1': 2, 'RFA1': 3, 'FA': 3, 'MNR': 23}   <- differs by -7.30M (Fantrax is current)
   nbracken  Fantrax $107.72M  sheet $ 99.42M  {'BID': 17, 'RFA1': 3, 'ELC1': 1, 'FA': 3, 'MNR': 21}   <- differs by +8.30M (Fantrax is current)  OVER CAP  (IR relief $1.90M)
   SPG       Fantrax $102.25M  sheet $100.25M  {'BID': 16, 'RFA1': 5, 'FA': 2, 'MNR': 21}   <- differs by +2.00M (Fantrax is current)  (IR relief $6.85M)
   BHHC      Fantrax $ 99.40M  sheet $ 96.40M  {'BID': 18, 'MNR': 22, 'FA': 3, 'ELC1': 1}   <- differs by +3.00M (Fantrax is current)  (IR relief $6.70M)
-  nebsnave  Fantrax $100.41M  sheet $ 98.81M  {'BID': 15, 'FA': 6, 'RFA1': 1, 'ELC1': 2, 'MNR': 20}   <- differs by +1.60M (Fantrax is current)  (IR relief $3.60M)
+  nebsnave  Fantrax $105.71M  sheet $ 98.81M  {'BID': 16, 'FA': 6, 'ELC1': 2, 'MNR': 18}   <- differs by +6.90M (Fantrax is current)  (IR relief $3.60M)
   M.M       Fantrax $102.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 4, 'ELC1': 3, 'MNR': 19}   <- differs by -0.80M (Fantrax is current)  (IR relief $8.40M)
   mcianfra  Fantrax $100.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 5, 'MNR': 22}   <- differs by +5.00M (Fantrax is current)  (IR relief $1.00M)
   btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)  (IR relief $1.00M)
@@ -167,12 +174,12 @@ NHL games outside the fantasy calendar: 0
 Opponent factors: 600 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.072, 'G': 0.095, 'SF': 0.065, 'GF': 0.075, 'W': 0.17}
 Depth (Daily Faceoff, 2026-12-24): 1210 line/PP/goalie tags; injuries matched 102/102, 1 with old news
 Availability: 1062 players from weekly games (10 weeks, 12 stored), 175 with no NHL games yet; 1155 injured player-weeks left out (+655 day-to-day weeks for the long run); lineups from 32 depth charts
-NHL roster snapshot 2026-12-23: 797 players on NHL rosters; 222 owned players on none
+NHL roster snapshot 2026-12-24: 797 players on NHL rosters; 222 owned players on none
 Season to date: Cor pbp
 Season to date (20262027): 917 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.867 vs 20252026; preseason SOG x0.959, Blk x0.952, goalies goals/shot x1.086 GAA x1.025; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
   rest-of-season games: 100 injured players expected to miss 1270 more games in all (curves from tools/research/injury_return.json)
-Recent form 2026-12-09..2026-12-22: 737 players with games
-Scoreboard: week 13 2026-12-21..2026-12-22: ROO 18 skater GP, M.M 17 skater GP, mertin 17 skater GP, BHHC 19 skater GP …
+Recent form 2026-12-10..2026-12-23: 736 players with games
+Scoreboard: week 13 2026-12-21..2026-12-23: ROO 18 skater GP, M.M 17 skater GP, mertin 17 skater GP, BHHC 19 skater GP …
 Weekly history: 12 finished weeks (12 frozen) in raw/2026-27/weekly
 Trades: 24 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
@@ -181,16 +188,18 @@ Fantrax weekly scores: 12 weeks (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
   ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)
   ! pick 2028 R2 (PuckLuck): trade replay says PuckLuck, Fantrax says btsay45 (using Fantrax)
   ! pick 2028 R3 (nbracken): trade replay says nbracken, Fantrax says BULLIES (using Fantrax)
+  ! pick 2028 R3 (nebsnave): trade replay says nebsnave, Fantrax says BULLIES (using Fantrax)
   ! pick 2029 R1 (ROO): trade replay says ROO, Fantrax says M.M (using Fantrax)
   ! pick 2029 R3 (M.M): trade replay says M.M, Fantrax says ROO (using Fantrax)
-Picks: Fantrax lists 126 future picks; 6 differ from the trade-history replay
-Trades: 4 new trade(s) picked up from the Fantrax nightly log
-  $ cap traded BULLIES: -4.00M (team cap $100.00M)
+Picks: Fantrax lists 126 future picks; 7 differ from the trade-history replay
+Trades: 5 new trade(s) picked up from the Fantrax nightly log
+  $ cap traded BULLIES: -7.00M (team cap $97.00M)
   $ cap traded CGN: -9.20M (team cap $94.80M)
   $ cap traded PuckLuck: -3.50M (team cap $100.50M)
   $ cap traded btsay45: +3.50M (team cap $107.50M)
   $ cap traded mertin: +9.20M (team cap $113.20M)
   $ cap traded nbracken: +4.00M (team cap $108.00M)
+  $ cap traded nebsnave: +3.00M (team cap $107.00M)
   $ cap penalty BULLIES: Frank Vatrano [2.0, 2.0] (contract sheet)
   $ cap penalty BULLIES: Tyson Hinds [0.5] (contract sheet)
   $ cap penalty CGN: Arber Xhekaj [1.25, 1.25] (contract sheet)
@@ -214,7 +223,7 @@ Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 
   ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
   ~ 2026 draft: dropped a wrong name match: Ryan Brown (#155) matched NHL id 8459531, born 1974-09-19, drafted 1993
   ~ scouted pre-draft but not drafted / name mismatch: ['ripa zajic', 'braidy wassilyn', 'jean cristoph lemieux', 'viktor fyodorov', 'landon amrhein', 'maxim isaksson', 'casper juustovaara karlsson', 'parker vaughan', 'alexey vlasov', 'ossi tukio', 'callum croskery', 'niko tournas', 'dayne beuker', 'axel brongel larsson', 'layne gallacher', 'cameron chartrand']
-wrote data/league.js (1.60 MB, 1314 players)
+wrote data/league.js (1.61 MB, 1314 players)
 wrote data/career.js (0.50 MB, 1155 players)
 wrote data/cal/*.ics (14 team feeds + league feed)
 Aging curves: 1138 skaters and 104 goalies over 10 seasons, 5188 skater / 423 goalie season pairs
