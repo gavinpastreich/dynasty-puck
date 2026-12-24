@@ -41,6 +41,7 @@
       if (!obj(v)) return undefined; var o = {};
       if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; var hex = function (c) { return /^#[0-9a-f]{6}$/i.test(c); }; if (v.accent === 'team' || hex(v.accent)) o.accent = v.accent; if (hex(v.page)) o.page = v.page; if (v.menu === 's' || hex(v.menu)) o.menu = v.menu; if (DP.schemeOk(v.scheme)) o.scheme = v.scheme; return o; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
+    { k: 'cardLook', g: 'look', d: '', say: function () { return 'how a player\'s card looks'; }, ok: one(['', 'hockey', 'mix', 'bars', 'plain', 'sheet']) },
     { k: 'quickEnter', g: 'how', d: false, say: function () { return 'what the Enter key on a name does'; }, ok: yes },
     { k: 'liveOff', g: 'how', d: false, say: function (v) { return 'live rosters ' + (v ? 'off' : 'on'); }, ok: yes },
     { k: 'zone', g: 'how', d: '', say: function () { return 'the time zone'; }, ok: one(['', 'own']) },

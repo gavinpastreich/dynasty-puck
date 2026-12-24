@@ -77,7 +77,7 @@ const G = {
     'back_check',
     'summer_check',
     'monkey_check',
-    'quick_check',
+    'quick_check', 'cards_check',
     'notes_check', 'deals_check', 'folds_check',
     'advanced_check',
     'mycats_check', 'words_check', 'answers_check', 'tradenext_check',

@@ -5555,3 +5555,13 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - No projected price or value in any room; a player's line is his real season so far. `rooms_check.js` looks for the words.
 - When the owner has picked: the parts people liked go into the real room, and this page, its two files, its test and its two documents go.
 - Tests: `rooms_check.js` (every room on a laptop and a phone), and a11y_check and look_check walk the rooms too.
+
+## The looks of a player's card (December 24, 2026)
+The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)
+are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`; '' = the classic one.
+- `quick.js` makes the parts once (`C.head`, `C.own`, `C.inj`, `C.tiles`, `C.why`, `C.season`, `C.form`, `C.games`, `C.btns`, `C.foot`); `card-looks.js` (in the "rest" part) only puts
+  them in another order, and adds a banner, bars or a table. A new fact on the card goes into a part, and every look has it. Until that file is there the card is the classic one.
+- The bars: `DP.catRank(p)`, this season per game against the players of his position with 15 games or more (goalies 8), "better than x%". GAA counts turned around. Three
+  shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
+- The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do) and writes in white or dark, whichever reaches 4.6:1 on both of its parts.
+- `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.

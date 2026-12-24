@@ -567,7 +567,10 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.14 | The time a bid adds, exact with 42 players up, and quickly on every device | "ensuring that that is updated rapidly to the rest of the league" | Under way |
 | 32.15 | Many auction rooms to click through, with a way to send opinions back, for the commissioner and a friend's Claude too | "build a ton of prospective formats and pages that I can have people look at" | Done, for staging: 13 rooms (`#/try-rooms`), `AUCTION_ROOMS_TO_TRY.md`, `AUCTION_REVIEW_BRIEF.md` |
 | 32.16 | A World Juniors page around our teams' prospects and the draft eligibles | "a lot of that information would have to center around already rostered players and the future draft eligibles" | Done, staging. The tournament starts December 26 |
-| 32.17 | The push to live on Saturday, before noon Central | "build on staging for now so a full push can be done on saturday" | Waits for the owner's yes after a look at staging |
+| 32.17 | The five card looks for real: everybody picks one, at the bottom of a player's card | "I was thinking more about the visual and how it looks" | Built and tested; on staging with the next push. The owner picks what everybody starts with (number 13) |
+| 32.18 | A shorter CLAUDE.md with the answers of December 24 | "yeah might as well make a new one" | Done, goes live with the rest |
+| 32.19 | Where the auction could run: free cloud computers, all ways in one table | "ensure you put together the different options needed for potential hosting" | Done, three pages |
+| 32.20 | The push to live on Saturday, before noon Central | "build on staging for now so a full push can be done on saturday" | Waits for the owner's yes after a look at staging |
 
 ## Ready for New Year's?
 
@@ -578,6 +581,7 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | 90 color looks, your own colors, a menu each person can change (32.6, 32.7, 32.11) | On staging, tested | A look from the owner | Yes |
 | World Juniors page: who to watch, by our teams (32.16) | On staging, tested | A look from the owner | Yes, before the first game |
 | Advanced stats behind a closed "Advanced" line on a player's page (32.9) | Tested; on staging with the next push | Nothing | Yes |
+| Six looks for a player's card (32.17) | Tested; on staging with the next push | Which one everybody starts with | Yes: until somebody picks another, the card stays as it is |
 | Rooms to try (32.15) | Tested; on staging with the next push | People's answers | It can go along: it's a page of its own |
 | Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |

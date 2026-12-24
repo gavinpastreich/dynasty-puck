@@ -2517,7 +2517,20 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .qv-s > div { text-align: center; } .qv-s dt { color: var(--muted); font-size: var(--fs-xs); } .qv-s dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .qv .pc-next .pct-k { flex-basis: 100%; }
 .qv .pc-opp { display: none; }
-.qv-b { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin: var(--s-4) 0 var(--s-3); } .qv-b .btn { min-height: 42px; }
+.qv-b { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); gap: var(--s-2); margin: var(--s-4) 0 var(--s-3); } .qv-b .btn { min-height: 42px; }
+/* the other looks of the card (card-looks.js) */
+.cl-top { position: relative; margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) var(--s-3); padding: 26px 62px 14px 130px; min-height: 122px; color: var(--ci); border-bottom: 5px solid var(--cb);
+  background: linear-gradient(115deg, var(--ca) 0 62%, var(--c2) 62.2% 100%); }
+.cl-top h2 { margin: 0; color: inherit; font-size: min(1.75rem, 8.4vw); line-height: 1.05; font-weight: 800; overflow-wrap: anywhere; } .cl-top h2 small { display: block; font-size: var(--fs-md); font-weight: 600; }
+.cl-top p { margin: 5px 0 0; font-size: var(--fs-sm); } .cl-pic { position: absolute; left: 14px; bottom: 0; width: 104px; } .cl-pic img { display: block; }
+.cl-pic .noimg { display: grid; place-items: center; width: 88px !important; height: 88px !important; margin: 0 0 12px 6px; border-radius: 50%; font-size: 2rem; font-weight: 700; background: color-mix(in srgb, var(--ci) 14%, transparent); }
+@media (max-width: 700px) { .cl-top { margin-top: 0; border-radius: var(--r-md) var(--r-md) 0 0; } }
+.cl-q .pct-k { display: none; }
+.modal-bg.qv .cl-top ~ .qv-c { margin-top: 0; } .qv .cl-two .stat .v { font-size: var(--fs-2xl); }
+.cl-bars { display: grid; gap: 7px; margin: var(--s-3) 0 6px; } .cl-bars > div { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; } .cl-bars > div > :first-child { flex: 0 0 2.7em; } .cl-bars b { flex: 0 0 3em; text-align: right; } .cl-bars .muted { flex: 0 0 9.6em; } .cl-bar { flex: 1 1 40px; height: 10px; border-radius: 5px; background: var(--line2); overflow: hidden; } .cl-bar i { display: block; height: 100%; border-radius: 5px; background: var(--warn); } .cl-bar .hi { background: var(--good); } .cl-bar .lo { background: var(--bad); }
+.cl-say { margin: var(--s-3) 0 0; font-size: var(--fs-md); }
+.cl-q { border-top: 1px solid var(--line2); padding: 12px 0 4px; } .cl-q h3 { margin: 0 0 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); } .cl-a { margin: 0 0 4px; font-size: var(--fs-xl); font-weight: 700; } .cl-qs { margin-top: var(--s-3); } .cl-q .qv-c { margin: 4px 0 6px; }
+.cl-t { width: 100%; border-collapse: collapse; margin: 0; font-size: var(--fs-sm); } .cl-t :is(th, td) { padding: 4px 6px; border-bottom: 1px solid var(--line2); text-align: left; } .cl-t th { color: var(--muted); font-weight: 600; } .cl-t .num { text-align: right; }
 .qv-why { margin: 0 0 var(--s-3); color: var(--ink2); } .qv-why.wait { min-height: 3em; }
 .qset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } .qset select { max-width: 100%; } .qset label:has(> [type=checkbox]) { display: flex; gap: var(--s-2); align-items: flex-start; } .qset [type=checkbox] { flex: none; margin: calc((1lh - 13px) / 2) 0 0; }
 @media (max-width: 860px) { .qset label:has(> [type=checkbox]) { min-height: 40px; padding: 9px 0; } .qset [type=checkbox] { width: 20px; height: 20px; margin-top: calc((1lh - 20px) / 2); } }   /* the size of the other checkboxes on a phone, with its first line of text */
