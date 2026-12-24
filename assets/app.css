@@ -2004,7 +2004,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: var(--r-md); padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
-.aur-form label[hidden] { display: none; }
+.aur-form label[hidden][hidden] { display: none; }   /* (twice: a label with a tick box in it is set to flex by a stronger rule above) */
 .aur-form label.aur-inl { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-size: inherit; }
 .aur-form label.aur-lock { margin-top: 10px; font-weight: 600; }
 .aur-res-tot td { font-weight: 600; }

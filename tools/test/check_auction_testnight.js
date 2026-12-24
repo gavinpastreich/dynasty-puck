@@ -88,10 +88,13 @@ async function testAuction() {
   await until(() => heard.length, 5000);
   // start over
   ok((await act(cm, { type: 'cm.settings', patch: { extSecs: 30 } })).ok, 'a setting changed during the test');
+  const L1 = Date.now() + 5 * 36e5; ok((await act(cm, { type: 'cm.lastat', to: L1, end: 0 })).ok, 'and a time for the last players');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
   const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
   v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
+  ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
+  ok((await act(cm, { type: 'cm.lastat', off: 1 })).ok && (await call('POST', '/api/test-reset', cm, {})).ok && !(await view(cm)).lastAt, 'taken back, it doesn\'t return with the next start'); v = await view(aa);
   ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
   ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
   ok(!!await until(() => heard.some((x) => x.created === v.created && x.log.includes('start')), 5000), 'a room open all along hears the new auction\'s news line by line'); ctl.abort();

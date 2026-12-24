@@ -390,7 +390,7 @@
     var not = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], open = v.calls && s.callsWho !== 'cm' && !(s.callsBy && AU.now() >= s.callsBy), todo = {};
     if (open) v.calls.forEach(function (c) { if (c.pick == null) todo[c.t] = (todo[c.t] || 0) + 1; });
     var due = v.teams.filter(function (x) { return todo[x.t]; });
-    return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
+    return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.' + (v.lastAt && v.lastAt.at > Math.max(AU.now(), s.startAt) ? ' Last players ' + z(v.lastAt.at) + ': nobody new goes up after that.' : '') + '\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
       (not.length ? '\nNot signed in yet: ' + not.map(function (x) { return x.name; }).join(', ') : '') +
       (due.length ? '\nContract calls still to make' + (s.callsBy ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') + '\n';
   }
@@ -404,7 +404,7 @@
     var w = whoIn(), out = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], quiet = w && w.al ? v.teams.filter(function (x) { return w.d[x.t] && !w.al[x.t]; }) : [];
     if (w) li(!out.length || !!v.settings.test, (out.length ? (v.teams.length - out.length) + ' of ' + v.teams.length + ' teams have signed in.' + (v.settings.test ? ' The computer plays the others.' : ' Not yet: ' + names(out)) : 'Every team has signed in') +
       (quiet.length ? (out.length ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remind="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
-    if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo">See them</a>' : 'Every contract call is made');
+    if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo&at=aur-cxl">See them</a>' : 'Every contract call is made');
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? 'Over the roster limit, so ' + (full.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + names(full) : 'Every team is within the roster limit');
     if (AU.noMax(v.settings)) li(false, 'Every new high bid adds ' + esc(A.secsTxt(v.settings.extSecs)) + ' to the clock, with no limit. ' + esc(AU.noMaxTxt(v.settings)) + ' <button type="button" class="btn sm" data-cm="clocks">Set a limit</button>');

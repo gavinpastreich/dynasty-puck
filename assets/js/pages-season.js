@@ -58,7 +58,8 @@
   function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
   DP.irCard = function (team) {
     var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
-    var h = '<div class="card span2" id="tj-ir"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
+    // (closed on a phone: who looks healthy again, or could go there, is in "What needs me" on top)
+    var h = '<div class="card span2" id="tj-ir" data-fold="' + (X.rows.length ? X.rows.length + ' on IR. ' : 'Nobody on IR. ') + 'Cap space now ' + esc(U.m(X.space)) + (X.rows.length ? ', ' + esc(U.m(X.all)) + ' with ' + (X.rows.length > 1 ? 'everyone' : 'that player') + ' back' : '') + '"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
     if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
@@ -585,7 +586,7 @@
         }).join('') + '</ul>' + (notes.length ? '<details class="fine"><summary>How each roster stands</summary>' + notes.map(function (c) { return '<p class="small"><b>' + esc(NATION[c] || c) + ':</b> ' + esc(W.rosterNotes[c]) + '.</p>'; }).join('') + '</details>' : '') + '</div>';
       }).join('') + '</div>';
       if ((W.status || []).length) h += '<details class="fine small"><summary>Roster news (' + W.status.length + ')</summary>' + W.status.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
-      h += '<div class="u-mt card flush"><h2>Everyone young enough</h2><div class="hint">' + rows.length + ' prospects on the site were born in ' + W.born + ' or later, ' + owned.length + ' of them on our teams. ' + named.length + ' are on a list (' + fin + ' on final rosters). The ' + owned.filter(function (r) { return r.nhl; }).length + ' already in the NHL usually stay with their teams. Stock = the Prospect Radar\'s score.</div><div id="wj-t" class="u-pad u-padb"></div></div>';
+      h += '<div class="u-mt card flush" data-fold="' + owned.length + ' of ours by name and country, and ' + (rows.length - owned.length) + ' unowned"><h2>Everyone young enough</h2><div class="hint">' + rows.length + ' prospects on the site were born in ' + W.born + ' or later, ' + owned.length + ' of them on our teams. ' + named.length + ' are on a list (' + fin + ' on final rosters). The ' + owned.filter(function (r) { return r.nhl; }).length + ' already in the NHL usually stay with their teams. Stock = the Prospect Radar\'s score.</div><div id="wj-t" class="u-pad u-padb"></div></div>';
       h += '<details class="fine small muted"><summary>Sources (checked ' + esc(W.checked || '') + ')</summary><p>' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p></details>';
       el.innerHTML = h;
       if (DP.wjcDraw) DP.wjcDraw(U.qs('#wj-day', el));

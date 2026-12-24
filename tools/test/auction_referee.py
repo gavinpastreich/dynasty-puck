@@ -859,9 +859,10 @@ class Referee:
             self.closes = None
             return
         to, new = a.get('to'), {'at': a.get('to'), 'end': 0 if a.get('end') == 0 else 1}
-        if not isinstance(to, int) or to <= now or to > now + 90 * 86400000:
-            raise No('not a time in the next 90 days')
-        if self.status == 'setup' and self.set['startAt'] and to <= self.set['startAt']:
+        opens = self.set['startAt'] if self.status == 'setup' else 0
+        if not isinstance(to, int) or to <= now or to > max(now, opens) + 90 * 86400000:
+            raise No('not a time in the next 90 days (or in the 90 after it opens)')
+        if opens and to <= opens:
             raise No('before the auction opens')
         if self.closes == new:
             raise No('nothing changed')

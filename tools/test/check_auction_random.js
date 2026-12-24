@@ -283,6 +283,7 @@ function start(setup) { return { S: A.create(cp(setup), T0), setup, hq: cp(setup
 function finish(C) {
   const S = C.S, bad = (m) => { throw Object.assign(new Error(m), { rule: m.slice(0, 60) }); };
   A.historyCsv(S); A.resultsCsv(S); A.contractRows(S); A.callRows(S); A.entries(S);
+  const odd = A.historyRows(S).slice(1).find((r) => !/^[A-Z]/.test(r[2])); if (odd) bad('the history file has a code for what happened: ' + odd[2]);
   const R = A.create(cp(C.setup), T0); C.kept.forEach((r) => { const x = JSON.parse(J(r)); if (x.tick) A.tick(R, x.at); else A.apply(R, x); });
   if (J(R) !== J(S)) { const k = Object.keys(S).filter((q) => J(R[q]) !== J(S[q])); bad('replaying the moves gives another auction (' + k.join(', ') + ')'); }
 }
@@ -301,9 +302,11 @@ function shrink(setup, recs, rule) {
   return L;
 }
 function run(seed) {
-  const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), C = start(setup), recs = []; let now = T0;
+  const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), recs = []; let now = T0;
   // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
-  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]);
+  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8);
+  if (!PLAIN && Q3.p(0.2)) setup.lastAt = { at: Math.max(T0, setup.settings.startAt || 0) + Q3.pick([1, 2 * M, 3 * H, 2 * DAY, 89 * DAY]) + Q3.n(900), end: Q3.p(0.5) ? 0 : 1 };   // (already in the setup)
+  const C = start(setup);
   const timed = (S) => (S.lastAt && Q.p(0.3) ? { type: 'cm.lastat', off: 1 } : { type: 'cm.lastat', to: Q.p(0.06) ? now - Q.n(3) : Q.p(0.15) && S.lots.length ? Q.pick(S.lots).ends : Q.p(0.15) && S.turn && S.turn.ends ? S.turn.ends : now + Q.pick([1000, 5000, 60e3, 16 * M, 40 * M, 3 * H, 9 * H, 2 * DAY]) + Q.n(900), end: Q.p(0.5) ? 0 : undefined });
   const go = (rec) => { rec = JSON.parse(J(rec)); recs.push(rec); return step(C, rec); };   // (as the record file has it)
   try {

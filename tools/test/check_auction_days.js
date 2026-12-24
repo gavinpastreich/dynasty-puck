@@ -61,6 +61,7 @@ async function call(method, p, tok, b) {
   const doc = X.setupNext(), y = +doc.settings.firstSeason.slice(0, 4), opens = Date.UTC(y, 6, 12, 14);   // 10 AM Eastern, a Monday or so in July
   Object.assign(doc.settings, { name: 'Three days', openSecs: 12 * 3600, extSecs: 6 * 3600, nomPerTeam: 3, startAt: opens, callsWho: 'teams', sleep: { on: true, from: 0, to: 480, tz: ET } });
   await start(opens - 26 * H);
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1], su = await call('POST', '/api/setup', null, { key, setup: doc, commishPassword: 'commish-secret-1' });
   ok(su.ok, 'set up: ' + su.err);
   const cm = su.token, tok = {}, dev = {}, teams = doc.teams.map((x) => x.t);

@@ -199,7 +199,7 @@ function install() {
     await as(t); const T0 = 'team ' + t + ' | ';
     await go('home');
     let s = await text(), h = await page.evaluate(() => __AG.txt(document.querySelector('#main .yw')));
-    let m = h.match(/(\d+-\d+-\d+) · (\d+)\w\w of 14 · dynasty power #(\d+)/); if (m) { add('home', T0 + 'record', m[1], 'text'); add('home', T0 + 'place', m[2]); add('home', T0 + 'dynasty power place', m[3]); }
+    let m = h.match(/(\d+-\d+-\d+) · (\d+)\w\w of 14/); if (m) { add('home', T0 + 'record', m[1], 'text'); add('home', T0 + 'place', m[2]); }
     if ((m = h.match(re('· vs TEAM \\(expected ([\\d.]+) of 15')))) { add('home', wk(t, L.lock, 'opponent'), NAME[m[1]], 'text'); add('home', wk(t, L.lock, 'expected cats, both best lineups'), m[2]); }
     one('home', T0 + 'live win chance', h, /(\S+%) to win the week/);
     if ((m = h.match(/Stakes: win → (\S+%) playoff odds, lose → (\S+%)/))) { add('home', T0 + 'playoff odds with a win this week', m[1]); add('home', T0 + 'playoff odds with a loss this week', m[2]); }

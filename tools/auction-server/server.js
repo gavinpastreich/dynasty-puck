@@ -147,7 +147,7 @@ function readMoves(B) {   // B: the backup, when there is no auction to say whic
   if (cameFrom) return;
   const M = readJson(F_MOVES, null) || {}; cameFrom = M.from || {};
   Object.keys(M.moves || {}).forEach((l) => M.moves[l].forEach((x) => moved.set(x[0], { ok: true, at: x[1], l })));
-  const now = S ? stretch(S) : Object.keys(cameFrom).pop() || stretch(B);
+  const now = S ? stretch(S) : Object.keys(cameFrom).filter((l) => l.startsWith(B.created + '.')).pop() || stretch(B);
   recLines().forEach((x) => { try { const r = JSON.parse(x); if (r.m) moved.set(r.m, { ok: true, at: r.at, l: now }); } catch (e) { /* settle sees to it */ } });
   for (const k of moved.keys()) { if (moved.size <= MOVED) break; moved.delete(k); }
 }
@@ -459,7 +459,7 @@ setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c
 function tickNow() {
   if (!S) return false;
   lookAtClock();
-  const at = nowMs(), d = disk;
+  const at = seenAt, d = disk;   // (the same look: a machine that stands still between two of them would sell what it slept through)
   let ch = false;
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
@@ -579,7 +579,7 @@ function cors(req, res) {
 }
 function send(res, code, obj, type) {
   // a device whose sign-in was ended is told why (a new password for its team, signed out elsewhere), not just "sign in"
-  if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy + '. Sign in again with your team\'s password' });
+  if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy });
   const body = type ? obj : JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
@@ -624,17 +624,18 @@ function newSession(t, c, req, w) {
   saveAcc();
   return token;
 }
-// sign-ins ended on purpose, and why (for the 401 those devices get next; kept in memory for a week, 5,000 at most)
-const gone = new Map();
-function ended(sid, why) { gone.set(sid, { why, at: nowMs() }); if (gone.size > 5000) gone.delete(gone.keys().next().value); }
+// sign-ins ended on purpose: why, and what to do now (for the 401 those devices get next; kept in memory for a week, 5,000 at
+// most). After a new set-up or a new password the old one is refused, so "your team's password" sent people the wrong way
+const gone = new Map(), NEWPW = 'Sign in again with the new password the commissioner sends you';
+function ended(sid, why, next) { gone.set(sid, { why: why + '. ' + (next || 'Sign in again with your team\'s password'), at: nowMs() }); if (gone.size > 5000) gone.delete(gone.keys().next().value); }
 function goneWhy(req) {
   const m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')), g = m && gone.get(sha(m[1]));
   return g && nowMs() - g.at < 7 * 864e5 && !acc.sessions[sha(m[1])] ? g.why : null;
 }
 // (a team whose last device this was: when it left, so a test's computer, which plays the team from then on, is told from its manager)
-function dropSessions(pred, why) {
+function dropSessions(pred, why, next) {
   let n = 0; const out = {};
-  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (pred(x, k)) { if (x.t) out[x.t] = 1; delete acc.sessions[k]; n++; if (why) ended(k, why); } });
+  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (pred(x, k)) { if (x.t) out[x.t] = 1; delete acc.sessions[k]; n++; if (why) ended(k, why, next); } });
   Object.keys(acc.sessions).forEach((k) => { delete out[acc.sessions[k].t]; });
   if (S && S.settings.test) Object.keys(out).forEach((t) => { (acc.left = acc.left || {})[t] = nowMs(); });
   streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } });
@@ -703,7 +704,7 @@ const routes = {
     const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
     switchTo(N, '');
-    Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
+    Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; ended(k, 'the auction was set up again from the start', x.w ? 'Ask the commissioner for the new view-only link' : x.c ? 'Sign in again with the new commissioner password' : NEWPW); });
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
@@ -757,7 +758,7 @@ const routes = {
     const b = await body(req, 1024), key = b.off ? '' : rand(18);
     const had = !!acc.watch;
     if (b.off) delete acc.watch; else acc.watch = { h: sha(key), at: nowMs() };
-    const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off');
+    const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off', 'Ask the commissioner for the new one');
     saveAcc(); if (key || n || had) keysNote(key ? 'The commissioner made a view-only link' + (had ? '; the one before it stopped working' : '') + '.' : 'The commissioner turned the view-only link off.');
     send(res, 200, { ok: true, key: key || undefined, at: acc.watch ? acc.watch.at : 0, signedOut: n });
   },
@@ -785,7 +786,7 @@ const routes = {
     const nw = norm(b.password);
     if (nw.length < 6 || nw.length > 100) return send(res, 400, { ok: false, err: 'A password is 6 to 100 characters' });
     acc.teams[sess.t] = setPw(nw);
-    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device') : 0;
+    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device', 'Sign in again with the new one') : 0;
     saveAcc();
     send(res, 200, { ok: true, signedOut: n, mailOff: b.others ? AL.forget(sess.t) : false });
   },
@@ -901,7 +902,7 @@ const routes = {
     const b = await body(req, 4096), t = typeof b.team === 'string' ? b.team : '';
     if (!Object.prototype.hasOwnProperty.call(acc.teams, t)) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
-    const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
+    const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team', NEWPW);
     if (n) { acc.held = Object.fromEntries(Object.entries(acc.held || {}).filter((x) => x[1] > nowMs())); acc.held[t] = nowMs() + HOLD; }   // (saved below)
     AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
@@ -917,7 +918,7 @@ const routes = {
     if (!pwOk(acc.commish, b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'The current commissioner password is wrong' }); }
     const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
     acc.commish = setPw(nw);
-    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
+    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed', 'Sign in again with the new one');   // other commissioner sign-ins end
     saveAcc(); keysNote('The commissioner password was changed' + (n ? ' (' + n + ' other device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
     send(res, 200, { ok: true, signedOut: n });
   },
@@ -930,7 +931,9 @@ const routes = {
     const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
     if (set.startAt && set.startAt <= at) set.startAt = 0;
     if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
-    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    // the time for the last players as it is now: moved or taken back since the setup, or gone by
+    const la = S.lastAt && !A.lastAtErr({ status: 'setup', settings: set }, S.lastAt.at, at) ? { at: S.lastAt.at, end: S.lastAt.end } : undefined;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set, lastAt: la }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
     switchTo(N, ''); AL.reset(); broadcast();
