@@ -30,8 +30,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
    - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
-     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours brings
-     him back. It hides him from the list only: alerts you turned on still come.
+     and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
+     a ★, brings him back. While he's hidden you get no alerts about him either.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
@@ -62,7 +62,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **About an hour left** comes once for each player, and again only if a bid has put his clock back over the hour. An overnight pause doesn't count as time
      left. If you were outbid (or he was put up) within that last hour, that alert was the one. Auctions with clocks under two hours don't have it.
    - **Quiet hours** (off until you set them): from 11 PM to 8 AM in your own time zone, or any hours you pick, for the whole team. Nothing is sent in them, being outbid
-     included, so set a max first on a player whose clock can run out at night. When they end you get one message with what still matters: not a lead you
+     included, so set a max first on a player whose clock can run out in them (the page names who would go in those hours without another bid). When they end you get one message with what still matters: not a lead you
      lost and won back, and one line for each player.
    - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent

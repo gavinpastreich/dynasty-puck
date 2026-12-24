@@ -140,6 +140,8 @@ function make(o) {
     const m = o.A.myMax(S(), t, L.pid), held = o.A.maxHeld(S(), t, L, m);   // (its max there is higher, but the money or the spot went to somebody else)
     return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at + (held ? '. Your max of ' + fm(m) + ' stopped: ' + held : '') };
   }
+  // a team that hid him (Room: "Hide him from my list") isn't after him: nothing about him, until it bids on him or stars him again
+  const hid = (t, id, pid) => { const h = ((D.teams[t] || {}).hide || {})[pid]; return !!h && !(S().maxes[t] || {})[pid] && !S().log.some((e) => e.l === id && e.t === t && e.at >= h && !e.u && /^(open|bid|auto|cm)$/.test(e.k)); };
   function scan() {
     const X = S(); if (!X) { prev = null; return; }
     const cur = snap(X);
@@ -158,7 +160,7 @@ function make(o) {
         // put up: the hometown team, and every team that had set a max on him before
         // (no discount in this auction, or a team that turned the hometown alert off: it hears of its max or its list instead)
         const h0 = X.settings.htdPct ? o.A.htdTeam(X, c.pid) : null, ht = h0 && kindsOf(h0).home ? h0 : null;
-        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', Object.assign({ k: 'home:' + id, lot: id, form: 'home' }, lotText('home', ht, L))]);
+        if (inLeague(ht) && ht !== L.nomBy && !hid(ht, id, c.pid)) ev.push([ht, 'home', Object.assign({ k: 'home:' + id, lot: id, form: 'home' }, lotText('home', ht, L))]);
         X.teams.forEach((x) => {
           const m = (X.maxes[x.t] || {})[c.pid];
           if (!m || x.t === L.nomBy || x.t === ht) return;
@@ -167,7 +169,7 @@ function make(o) {
         // ★ on a team's list, put up by another team (a max or the hometown alert says it already)
         X.teams.forEach((x) => {
           const w = (D.teams[x.t] || {}).want;
-          if (!w || w.indexOf(c.pid) < 0 || x.t === L.nomBy || x.t === ht || (X.maxes[x.t] || {})[c.pid]) return;
+          if (!w || w.indexOf(c.pid) < 0 || x.t === L.nomBy || x.t === ht || (X.maxes[x.t] || {})[c.pid] || hid(x.t, id, c.pid)) return;
           ev.push([x.t, 'want', Object.assign({ k: 'want:' + id, lot: id, form: 'want' }, lotText('want', x.t, L))]);
         });
       } else if (p.by && p.by !== c.by && did[id] === 'undo') {
@@ -244,7 +246,7 @@ function make(o) {
       if (L.ends <= now || !inHour(X, L, now)) return;
       X.teams.forEach((x) => {
         const t = x.t, d = D.teams[t]; if (!d || t === L.by || !kindsOf(t).soon || (l[L.id] || []).indexOf(t) >= 0) return;
-        if ((d.want || []).indexOf(L.pid) < 0 && !(X.maxes[t] || {})[L.pid] && !inBids(X, L, t)) return;
+        if ((d.want || []).indexOf(L.pid) < 0 && !(X.maxes[t] || {})[L.pid] && !inBids(X, L, t) || hid(t, L.id, L.pid)) return;
         told(L.id, t); ch = 1;
         deliver(t, 'soon', Object.assign({ k: 'soon:' + L.id, lot: L.id, form: 'soon', ttl: Math.max(60, Math.round((L.ends - now) / 1000)) }, lotText('soon', t, L)));
       });
@@ -377,7 +379,8 @@ function make(o) {
   function fresh(t, it) {
     const X = S(); if (!X) return null;
     if (it.lot) {
-      const L = X.lots.find((l) => l.id === it.lot);
+      const L = X.lots.find((l) => l.id === it.lot), who = L || X.done.find((d) => d.id === it.lot);
+      if (who && /^(want|home|soon)$/.test(it.form) && hid(t, it.lot, who.pid)) return null;
       // an outbid fixed since is left out; a max, list or queue alert is said as it stands. (An hour left: not when the team
       // leads now, or a bid gave him more: then it's told again)
       if (L && it.form === 'soon' && !inHour(X, L, Date.now())) return null;
@@ -469,10 +472,11 @@ function make(o) {
       if (soonOn(X)) X.lots.forEach((L) => { if (b.want[L.pid] === true && !w.has(L.pid) && inHour(X, L, Date.now())) told(L.id, t); });
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
+      if (x.hide) Object.keys(b.want).forEach((pid) => { if (b.want[pid] === true) delete x.hide[pid]; });   // (a star on somebody hidden: after him again)
       x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
       return done('Saved');
     }
-    // players up the team doesn't want in its list (only what its own pages show: alerts go on as they are)
+    // players up the team doesn't want in its list (its own pages leave them out, and so do its alerts: hid())
     if (b.hide && typeof b.hide === 'object' && !Array.isArray(b.hide)) {
       const pool = (S() && S().pool) || {}, x = team(t), h = Object.assign({}, x.hide);
       Object.keys(b.hide).slice(0, WANT_MAX).forEach((pid) => { if (b.hide[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) h[pid] = Date.now(); else if (b.hide[pid] === false) delete h[pid]; });

@@ -99,6 +99,12 @@ async function hourLeft() {
   await d.go(11.4 * H); ok(!(await d.news()).length, 'half an hour before midnight, the pause between: not yet'); await d.go(0.3 * H); n = await d.news();
   ok(n.length === 1 && /^SPG: ⏳ About an hour left on Player 1 \(the overnight pause not counted\), on your list: Team ROO leads at \$1\.0M, ends Tue 8:30 AM EDT$/.test(n[0]), 'an hour of clock left with the overnight pause in it: told the evening before: ' + n.join(' | '));
   await d.go(9 * H); ok(!(await d.news()).filter((x) => /⏳/.test(x)).length, '... and not again in the morning'); await d.end();
+  // hidden from the team's list: nothing about him, until it stars him again or bids
+  const h = onClock('hide', { openSecs: 24 * 3600, extSecs: 1800 }); for (const t of ['SPG', 'T7', 'T8']) await h.phone(t);
+  h.act(null, { type: 'cm.start' }); for (const t of ['SPG', 'T7', 'T8']) await h.post(t, { want: { p1: true, p2: true } }); h.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await h.settle(); h.seen();
+  for (const t of ['SPG', 'T7', 'T8']) await h.post(t, { hide: { p1: true } }); const s1 = await h.post('T7', { want: { p1: true } }); h.act('T8', { type: 'bid', lot: 'L1', amt: 110 }); h.act('ROO', { type: 'bid', lot: 'L1', amt: 120 }); await h.settle(); h.seen();
+  await h.go(23.2 * H); n = await h.news(); ok(!Object.keys(s1.hide).length && s1.want.join() === 'p1,p2' && n.length === 2 && ['T7: ⏳', 'T8: ⏳'].every((x) => n.some((y) => y.startsWith(x))), 'a player a team hides brings it no alert; one it starred again, or bid on since, does: ' + n.join(' | '));
+  await h.go(H); h.seen(); h.act(null, { type: 'cm.unsell', lot: 'L1' }); h.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); n = await h.news(); ok(n.some((x) => /^T7: ★ Player 1/.test(x)) && !n.some((x) => /^SPG: .*(★|is up)/.test(x)), '... nor when he is put up again: ' + n.join(' | ')); await h.end();
   // clocks under two hours: none
   const q = onClock('quick', { openSecs: 7100, extSecs: 600 }); await q.phone('SPG'); q.act(null, { type: 'cm.start' }); await q.post('SPG', { want: { p1: true } }); q.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await q.settle(); q.seen();
   await q.go(1.9 * H); ok(!(await q.news()).length && q.lot('p1'), 'clocks under two hours: no such alert'); await q.end();
@@ -248,7 +254,7 @@ async function unused() {
   ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
   v = await al(tok.TommyG10, { want: { p7: false } });
   ok(v.want.join() === 'p6', 'a player taken off the list');
-  // ---- players up that a team hides from its list: kept with the list, its own alone, and its alerts go on
+  // ---- players up that a team hides from its list: kept with the list, its own alone (its alerts: hourLeft)
   v = await al(tok.TommyG10, { hide: { p6: true, p9: true, nobody: true, p8: 'yes' } }); const hid0 = v.hide;
   ok(v.status === 200 && Object.keys(v.hide).join() === 'p6,p9' && Math.abs(v.hide.p6 - Date.now()) < 5000 && v.want.join() === 'p6', 'a team hides players (since when; not one outside the pool), and its list stays: ' + JSON.stringify(v.hide));
   v = await al(tok.TommyG10, { hide: { p9: false } }); ok(Object.keys(v.hide).join() === 'p6' && v.hide.p6 === hid0.p6 && v.wn > 0, '... one shown again');
