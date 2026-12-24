@@ -263,7 +263,7 @@ the box they reported it in. The reports aren't part of the auction's public his
   leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
   down at once.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
-  down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
+  down, the commissioner's own for a team too (marked): the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
   money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's

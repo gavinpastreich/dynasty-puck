@@ -988,9 +988,10 @@ const routes = {
     const out = [];
     for (let i = l.length - 1; i >= 0 && out.length < 200; i--) {
       let x; try { x = JSON.parse(l[i]); } catch (e) { continue; }
-      const a = x.a || {}, t = x.by && x.by.t; if (!t || !/^(bid|nominate)$/.test(a.type) || !S || x.at < S.created) continue;
+      // (the commissioner's bids and nominations for a team are in it too, marked: a.team is whose they were)
+      const a = x.a || {}, cm = /^cm\.(bid|nominate)$/.test(a.type), t = cm ? a.team : x.by && x.by.t; if (!t || !(cm || /^(bid|nominate)$/.test(a.type)) || !S || x.at < S.created || !S.teams.some((y) => y.t === t)) continue;
       const lot = a.lot && (S.lots.concat(S.done).find((y) => y.id === a.lot) || null);
-      out.push({ at: x.at, t, type: a.type, pid: String(a.pid || (lot && lot.pid) || '').slice(0, 40), amt: typeof a.amt === 'number' ? a.amt : undefined, err: String(x.err || '').slice(0, 300) });
+      out.push({ at: x.at, t, type: a.type.replace('cm.', ''), cm: cm ? 1 : undefined, pid: String(a.pid || (lot && lot.pid) || '').slice(0, 40), amt: typeof a.amt === 'number' ? a.amt : undefined, err: String(x.err || '').slice(0, 300) });
     }
     send(res, 200, { ok: true, refused: out });
   },

@@ -121,6 +121,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   // ---- "I bid in time": the server's own record of what it turned down
   await act(b, { type: 'bid', lot: ids[2], amt: 140 }); await cm.click('[data-refused]'); await cm.waitForSelector('#aur-ref');
   const rf = await text(cm, '#aur-ref tbody tr'); ok(rf.indexOf(nameOf(B)) >= 0 && /\d:\d\d:\d\d/.test(rf) && /\$1\.4M/.test(rf), 'the commissioner sees the refused bid, to the second and why: ' + rf.replace(/\s+/g, ' ').slice(0, 150));
+  const rc = (await cm.locator('#aur-ref tbody tr').nth(1).innerText()).replace(/\s+/g, ' '); ok(rc.indexOf(nameOf(B)) >= 0 && /\(by the commissioner\)/.test(rc) && !/\(by the commissioner\)/.test(rf), 'the one they made for a team is under it, marked as theirs: ' + rc.slice(0, 150));
   await cm.locator('#aur-crep').screenshot({ path: path.join(SHOTS, 'refused.png') });
 
   // ---- an announcement on a TV: nobody is there to press Got it, so it goes after ten minutes

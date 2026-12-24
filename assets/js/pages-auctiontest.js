@@ -153,9 +153,9 @@
       var n = Math.round((r.at - s.at) / 1000);
       return '<br><b>His clock ran out at ' + esc(t(s.at)) + '</b>' + (n < 1 ? ', less than a second before' : n < 120 ? ', ' + n + ' second' + (n === 1 ? '' : 's') + ' before' : '');
     };
-    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
+    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why, the commissioner\'s for a team too. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
       (REF.err ? '<p class="small bad">' + esc(REF.err) + '</p>' : !REF.l ? '' : !REF.l.length ? '<p class="small">None so far.</p>' : '<div class="tbl-wrap aur-refw" tabindex="0" role="region" aria-label="Refused bids"><table class="t" id="aur-ref"><thead><tr><th>Time</th><th>Team</th><th>Player</th><th class="num">Bid</th><th>What it was told</th></tr></thead><tbody>' + REF.l.map(function (r) {
-        return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
+        return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + (r.cm ? ' <span class="faint small">(by the commissioner)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>') +
       '<div class="controls" style="margin-top:8px"><button type="button" class="btn sm" data-refused="1">' + (REF.l ? 'Look again' : 'Show refused bids') + '</button></div>';
   }
