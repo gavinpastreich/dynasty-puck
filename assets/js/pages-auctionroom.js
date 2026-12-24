@@ -1076,7 +1076,7 @@
     if (!box) return;
     var pk = html.indexOf('aur-clk') >= 0 ? html.replace(CLK_TXT, '$1') : html;
     if (box._pk === pk && box._pf === box.firstChild && box._pn === box.childNodes.length) {
-      U.qsa('[data-keep]', box).forEach(function (i) { if (i.value) hintFor(i); });
+      U.qsa('[data-keep]', box).forEach(function (i) { if (i.value) hintFor(i, true); });
       return;
     }
     var keep = {}, put = scrolledIn(box), a = document.activeElement, r = a && a !== document.body && box.contains(a) ? a.getBoundingClientRect() : null, off = r && (r.top < 0 || r.bottom > window.innerHeight), at = [];
@@ -1085,7 +1085,7 @@
     DP.keepFocus(box, function () {
       if (put1) put1(); else box.innerHTML = html;
       var D = U.qsa('details', box); box._pd = D.map(function (d) { return d.open; }); if (D.length === folds.length) D.forEach(function (d, i) { if (folds[i] !== null) d.open = folds[i]; });
-      U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { if (i.value !== keep[k]) i.value = keep[k]; hintFor(i); unsaved(i); } });
+      U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { if (i.value !== keep[k]) i.value = keep[k]; hintFor(i, true); unsaved(i); } });
       put(); if (off) for (var p = box; p; p = p.parentElement) at.push([p, p.scrollTop]);
     });
     // (the button pressed last had been scrolled away from: keeping the focus on it doesn't bring the page back to it)
@@ -1150,11 +1150,12 @@
     if (AU.planHint) h += AU.planHint(pid, amt);
     return h;
   }
-  function hintFor(inp) {
+  // again: written once more because the card was (every bid does): shown, but not read out, only what is typed is
+  function hintFor(inp, again) {
     var f = inp && inp.closest && inp.closest('form[data-form]'); if (!f || (f.dataset.form !== 'bid' && f.dataset.form !== 'max')) return;
     var card = f.closest('.aur-lot'), out = card && U.qs('.aur-hint', card), S = AU.state(), me = AU.me().t; if (!out) return;
     var pid = f.dataset.ap || (lotOf(f.dataset.lot) || {}).pid;
-    out.innerHTML = typedHint(S, me, pid, inp.value, f.dataset.form);
+    out.setAttribute('aria-live', again ? 'off' : 'polite'); out.innerHTML = typedHint(S, me, pid, inp.value, f.dataset.form);
   }
   // the players up, in the order every page shows them: ending soonest first. With live clocks (a bid leaves a minute or
   // less) every bid would shuffle them under the thumbs, and half an eager manager's taps were held back for it (dress
