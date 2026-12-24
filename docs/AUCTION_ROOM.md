@@ -380,7 +380,8 @@ What the room does where the rules above don't say. The league can want any of t
   answer isn't lost: its card says "waiting", and it bids by itself if there's money again while he's up. The setting under
   "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
   before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
-- **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max or taking it off.
+- **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place at that price by changing its max, taking it off or
+  spending its money on somebody else.
 - **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
   you on him, his open spot needs the whole $1.0M again. The moment he's won it's free, and a max of yours that was short of it bids then. (An
   auction set up before December 24, 2026 has neither this nor the setting above, and goes on by the rules it started with.)
@@ -389,7 +390,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
   at once, so undoing its own bid changes nothing: its team lowers it, or the commissioner takes the player down.
 - **An undo that can't be**: one that puts another team back in the lead is refused when that team has used the money, the spot or a later season's
-  room since, the minimum bid it keeps for its other spots included. When the same team leads before and after, it always goes through.
+  room since, what it keeps back included (the minimum bid for each other open spot, and the rest of it for a hometown player it leads for less). When the same team leads before and after, it always goes through.
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last

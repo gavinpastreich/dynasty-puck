@@ -54,6 +54,9 @@ const hand = (name, setup, steps) => {
 const lead = (by, bid) => ({ p1: { by, bid } });
 hand('equal-maxes', league(), [[0, { type: 'cm.start' }], ['A', { type: 'max', pid: 'p1', amt: 500 }], ['B', { type: 'max', pid: 'p1', amt: 500 }], ['C', { type: 'nominate', pid: 'p1', amt: 100 }, lead('A', 500)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 500)],
   ['C', { type: 'bid', lot: 'L1', amt: 510 }, lead('C', 510)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 500)], [700, { p1: { by: 'A', now: 'A', pay: 500 } }]]);
+// a max of $1.0M waits for him, and he's put up at $1.0M by a team with a higher max: it leads, and still does with that max taken off
+hand('equal-max-at-the-opening-bid', league(), [[0, { type: 'cm.start' }], ['B', { type: 'max', pid: 'p1', amt: 100 }], ['A', { type: 'nominate', pid: 'p1', amt: 100, max: 400 }, lead('A', 100)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 100)],
+  ['C', { type: 'bid', lot: 'L1', amt: 110 }, lead('C', 110)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 100)], [700, { p1: { by: 'A', now: 'A', pay: 100 } }]]);
 // won, traded on twice, back with the team that won him: $5.0M a year for three years goes along, and the sale stays the winner's
 hand('traded-on', league(), [[0, { type: 'cm.start' }], [0, sell('p1', 'A', 500), { A: { money: 900, left: 4, rooms: [900, 2850, 5250] }, p1: { by: 'A', term: 3, now: 'A' } }],
   [0, trade(give('A', ['p1']), give('B')), { A: { money: 1400, left: 5, budget: 1400, spots: 5, rooms: [1400, 3350, 5750] }, B: { money: 900, left: 4, budget: 1400, spots: 5, rooms: [900, 2850, 5250] }, p1: { by: 'A', now: 'B', pay: 500 } }],

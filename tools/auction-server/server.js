@@ -52,7 +52,7 @@ const flag = (k) => argv.indexOf(k) >= 0;
 // --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
 // room in another folder, and nobody would see why (2026-12-24)
 const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
-if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim()); process.exit(0); }
+if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim() + '\n\nAll of them (more in docs/AUCTION_ROOM.md, "Hosting"): ' + TAKES.map((x) => x + ' <value>').concat(ALONE).sort().join(', ')); process.exit(0); }
 argv.forEach((x, i) => {
   const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
   const bad = TAKES.includes(x) ? (i + 1 >= argv.length || /^--/.test(argv[i + 1]) ? x + ' needs a value after it' : '') : ALONE.includes(x) ? '' : /^--[a-z-]+=/.test(x) && TAKES.includes(x.split('=')[0]) ? 'write ' + x.replace('=', ' ') + ', without the "="' : 'there is no option ' + x;

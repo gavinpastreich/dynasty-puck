@@ -321,6 +321,8 @@ class Referee:
                     if best is None or k < best[0]:
                         best = (k, t, r)
             if not best:
+                if mine > l.bid:    # (he leads over a max as high as his bid: that place is his, whatever he does with his own max or his money afterwards)
+                    l.since = min([l.since] + [self.maxes[(t, l.pid)][1] for t in self.teams if t != l.by and (t, l.pid) in self.maxes and self.reach(t, l) == l.bid])
                 return moved
             _, t, r = best
             if r > mine or (r == mine and self.maxes[(t, l.pid)][1] < mine_at):
