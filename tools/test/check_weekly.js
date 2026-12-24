@@ -106,6 +106,10 @@ weeks.forEach((w) => {
   const B = W.swingBits(w.n, F), C = (DP.modelCalls ? DP.modelCalls() || [] : []).filter((m) => m.n === w.n && m.res === 0 && !m.re).map((m) => m.pd);
   ok(!C.length || Math.min(...C) >= 0.35 ? !B.upset : B.upset && B.upset.pd === Math.min(...C), `week ${w.n}: the upset of the week is the site's own longest odds (${B.upset && B.upset.pd} of ${C.join(' ')})`);
   ok(!B.comeback || (B.comeback.low.d && B.comeback.low.p < 0.35 && res[B.comeback.t] === 1), `week ${w.n}: a comeback is a winner who was behind during the week`);
+  { // the odds before the week are not part of it: 8% before it and never under 60% in it is no comeback, 8% and then 30% is one from 30%
+    const F1 = (ps) => [{ f: { a: 'A', b: 'B', pts: ps.map((p, i) => ({ d: i ? '2026-10-0' + i : null, win: p, loss: 1 - p })) }, s: { t: 'A' } }], a = W.swingBits(-1, F1([0.08, 0.6, 0.7, 1])), b = W.swingBits(-1, F1([0.08, 0.3, 0.7, 1]));
+    ok(!a.comeback && a.low.low.p === 0.6 && b.comeback && b.comeback.low.p === 0.3 && b.comeback.low.d === '2026-10-01', 'a comeback counts from the first day of the week, not from the odds before it');
+  }
   ok(!B.wire || B.wire.z.f.pts.slice(0, -1).every((p) => p.d === null || (B.wire.t === B.wire.z.f.a ? p.win : p.loss) >= Math.max(0.5, B.wire.low.p)), `week ${w.n}: wire to wire`);
   ok(U.an('8%') === 'an 8%' && U.an('18%') === 'an 18%' && U.an('80%') === 'an 80%' && U.an('22%') === 'a 22%' && U.an('1%') === 'a 1%', 'a or an before a chance');
   const txt = W.chatText(D, {}, []);
@@ -125,6 +129,13 @@ if (fs.existsSync(wf)) {
   ok(st.skater && all.every((l) => l[1] + l[2] <= st.skater.l[1] + st.skater.l[2]), 'star of the week has the most points among locked starters');
   ok(!st.d || st.d.p.D, 'top defenseman is a defenseman');
   ok(!st.goalie || st.goalie.p.G, 'goalie of the week is a goalie');
+  { // three wins at .879 don't beat two at .950; one good night doesn't beat a week of two games; a shutout and a win count (one week each)
+    const g = (id, t, l) => ({ p: { n: id, G: true }, t, l }), T = E.teams, rest = T.slice(4).map((t, i) => g('r' + i, t, [2, 1, 5 + (i % 3), 56, 0, 120])), who = (...L) => W.goalieOfWeek(L.concat(rest)).p.n;
+    ok(who(g('wins', T[0], [3, 3, 7, 58, 0, 186]), g('good', T[1], [2, 2, 3, 60, 0, 121])) === 'good', 'goalie of the week: .879 on three wins is no week of a .950');
+    ok(who(g('one', T[0], [1, 1, 0, 30, 1, 60]), g('two', T[1], [2, 2, 4, 60, 0, 120])) === 'two', 'goalie of the week: two games at least where anybody has them');
+    ok(who(g('no', T[0], [2, 1, 4, 60, 0, 120]), g('so', T[1], [2, 1, 4, 60, 1, 120])) === 'so' && who(g('w1', T[0], [2, 1, 4, 60, 0, 120]), g('w2', T[1], [2, 2, 4, 60, 0, 120])) === 'w2', 'goalie of the week: shutouts and wins count');
+    ok(who(g('few', T[0], [2, 2, 5, 50, 0, 120]), g('lot', T[1], [2, 2, 5, 70, 0, 120])) === 'lot' && who(g('gaa', T[0], [2, 2, 3, 45, 0, 125]), g('leak', T[1], [2, 2, 5, 75, 0, 118])) === 'gaa', 'goalie of the week: save percentage and goals against count');
+  }
 }
 const X = W.nowBits(last.n);
 // each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add

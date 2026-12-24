@@ -53,6 +53,16 @@
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
   // (no chance at all while the season's auction is to come: DP.early)
   DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // How far playoff ('po') or title ('champ') odds can move by chance alone between the site's own n simulated seasons and the
+  // same n, on the same random draws, with a deal made: two standard errors. Shared draws leave 0.33 of the error two separate
+  // runs would have in playoff odds and 0.55 in title odds (nine deals, 24 seeds each; 0.41 and 0.68 at most, 2026-12-24)
+  var SHARED = { po: 0.4, champ: 0.65 };
+  DP.oddsNoise = function (k, a, b, n) {
+    var v = function (p) { p = Math.min(1 - 2 / n, Math.max(2 / n, p)); return p * (1 - p); };
+    return 2 * SHARED[k] * Math.sqrt((v(a) + v(b)) / n);
+  };
+  // the odds after a deal as text: the change only when it is more than that noise, else "about the same"
+  DP.oddsMove = function (k, a, b, n) { return { same: Math.abs(b - a) <= DP.oddsNoise(k, a, b, n), d: (b - a) * 100 }; };
   // A season whose auction is still to come (E.auctionDue; y: 0 = this one, 1 = the next, once this one is over): every page
   // leaves its odds, projected standings and power ranking out and says this instead. '' / null in a season under way
   DP.early = function (y) { return DP.E.auctionDue(y); };

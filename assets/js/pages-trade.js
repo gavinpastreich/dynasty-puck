@@ -53,6 +53,12 @@
     if (end && now > end) return '<div class="callout info">The ' + esc(E.YEARS[0]) + ' season is over and trades are open again. The hometown discount goes only to a team that held a player from the deadline (' + esc(E.deadlineText()) + ') until he became a free agent, so a pending free agent traded now carries none.</div>';
     return '';
   };
+  // Past trades: a side ahead on the model's values (the grade) and behind on the league lens, or the other way round: why, in a
+  // few words. sides = [{m, gm, l, gl}] (got and gave on each lens); '' when the two agree on who is ahead
+  DP.lensNote = function (sides) {
+    var split = sides.some(function (s) { var a = s.m - s.gm, b = s.l - s.gl; return a * b < 0 && Math.abs(a) >= 0.5 && Math.abs(b) >= 0.5; });
+    return split ? '<p class="small muted lens-note">The grade and the league lens don\'t agree here. The grade counts what each piece is worth in the model today; the league lens counts what teams in this league have paid for such pieces in their own trades.</p>' : '';
+  };
   DP.strategy = function (t) {
     var E = DP.E, C = E.contention(), c = C[t], D = DP.early(c.y0);
     // before the auction nobody is a buyer or a seller: what a team has signed, and what is still to be won
@@ -66,6 +72,8 @@
     }
     var top = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[0]); }, 0);
     if (c.tier === 'contender') return { key: 'buy', short: 'Buy for this season', text: 'A real title shot (' + DP.poPct(c.champ, 1) + ' title odds). Each ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so trading picks, prospects and later-year value for help this season makes sense.' };
+    // nearly sure of the playoffs, but not among the title favorites: there is no lane to pick
+    if (c.tier === 'bubble' && c.po >= 0.85) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds (win-now weight ×' + U.fmt(c.k[0], 2) + '; ' + U.fmt(E.CONTEND.contender, 1) + ' is a contender\'s). Small upgrades fit: they cost little and help the seed. A rental isn\'t worth a first-round pick or one of your best prospects.' };
     if (c.tier === 'bubble') return { key: 'decide', short: 'Pick a lane', text: 'On the edge (' + DP.poPct(c.champ, 1) + ' title odds, win-now weight ×' + U.fmt(c.k[0], 2) + '). A big move could make you a contender; otherwise your veterans are worth more to the teams ahead of you.' };
     // still well below average next season too: say so, since the sell list then includes young regulars whose value
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)
@@ -477,10 +485,10 @@
       o.textContent = base ? 'Simulating 1,500 seasons with the trade…' : 'Simulating 1,500 seasons twice…';
       var withTrade = function (before) { E.simSeason({ n: 1500, weeks: weeksA, alive: alive, then: function (after) {
         // two more rows of the table above
-        var row = function (l, k, d) { return '<tr class="tr-od"><td>' + l + '</td>' + teams.map(function (t) { var x = [before, after].map(function (R) { return DP.poPct(R.find(function (r) { return r.t === t; })[k], d); }); return '<td class="num">' + x[0] + ' → <b>' + x[1] + '</b></td>'; }).join('') + '</tr>'; };
+        var row = function (l, k, d) { return '<tr class="tr-od"><td>' + l + '</td>' + teams.map(function (t) { var x = [before, after].map(function (R) { return R.find(function (r) { return r.t === t; })[k]; }); return '<td class="num">' + DP.poPct(x[0], d) + (DP.oddsMove(k, x[0], x[1], 1500).same ? ' <span class="muted">about the same</span>' : ' → <b>' + DP.poPct(x[1], d) + '</b>') + '</td>'; }).join('') + '</tr>'; };
         U.qsa('.tr-od', box).forEach(function (r) { r.remove(); });
         U.qs('.tr-short tbody', box).insertAdjacentHTML('beforeend', row('Playoff odds', 'po') + row('Title odds', 'champ', 1));
-        o.innerHTML = '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. Moves of about a point or less are within the simulation\'s noise.</div>';
+        o.innerHTML = '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. "About the same": the change is no more than the simulation\'s own noise.</div>';
         // the deal moves the teams' windows too, and Team context weighs this season at each team's weight before it
         // (seventh HQ usability test: "costs Wags" next to +15 points of playoff odds). Its 2026-27 part scales with the
         // weight, so show it at the midpoint of before and after (the deal is worth somewhere between the two)
@@ -795,7 +803,7 @@
               // with three teams nobody's list is what another one gave
               (ts.length > 2 && s.gave.length ? '<div class="u-mts small"><span class="muted">Gave</span> ' + s.gave.map(function (x) { return thing(x.m) + ' <span class="faint">' + U.fmt(c.v(x, DP.E.LENS_MODEL), 1) + '</span>'; }).join(', ') + '</div>' : '') +
               '<div class="u-mts small muted">League lens: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
-          }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
+          }).join('') + '</div>' + DP.lensNote(ts.map(function (t) { return c.sides[t]; })) + '<div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
       if (top) list = list.filter(function (c) { return c !== top; });

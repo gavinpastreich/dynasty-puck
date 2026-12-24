@@ -61,6 +61,13 @@
     return { all: M, adds: adds, drops: drops, act: E.teams.map(function (t) { return act[t]; }) };
   };
 
+  // the best pickups first: value gained since the add plus 0.6 for each week in the adding team's lineup. Only players worth
+  // more now than on the night they were added (by what the page shows): "3.4 to 3.0" was called a best pickup until 2026-12-24
+  DP.goodPickups = function (adds) {
+    var score = function (a) { return a.d + 0.6 * a.st.wk; };
+    return adds.filter(function (a) { return a.p && a.d !== null && +U.fmt(a.v1, 1) > +U.fmt(a.v0, 1); }).sort(function (a, b) { return score(b) - score(a); });
+  };
+
   // the "Moves" view of the League Feed: best pickups, the ones that got away, the full log. team: the log's first filter
   DP.movesView = function (el, team) {
     var E = DP.E, me = DP.state.team;
@@ -70,15 +77,13 @@
       DP.loadWeeks(weeks, function (details) {
         var box = U.qs('.lz', el); if (!box) return;
         var X = DP.transactions(details), hh = '';
-        var pk = X.adds.filter(function (a) { return a.p; });
-        var score = function (a) { return (a.d || 0) + 0.6 * a.st.wk; };
-        var best = pk.slice().sort(function (a, b) { return score(b) - score(a); }).slice(0, 10);
+        var best = DP.goodPickups(X.adds).slice(0, 10);
         var li = function (a) {
           return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(U.moveDate(a.m)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · <span class="faint">since moved on</span>') + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
             '<span class="fmr small">' + (a.v0 === null && a.v1 === null ? '–' : (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1)) + '</span></li>';
         };
         var gone = X.drops.filter(function (d) { return d.p && d.d !== null && d.d > 0.3; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
-        hh += '<div class="' + (gone.length > 3 ? 'grid g2' : 'grid') + '"><div class="card"><h2>Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist' + (gone.length > 3 ? '' : ' two') + '">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
+        hh += '<div class="' + (gone.length > 3 ? 'grid g2' : 'grid') + '"><div class="card"><h2>Best pickups of the season</h2><div class="hint">Players worth more now than when they were added: value gained since plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist' + (gone.length > 3 ? '' : ' two') + '">' + best.map(li).join('') + '</ul>' : '<p class="small muted">' + (X.adds.length ? 'No pickup is worth more now than when he was added.' : 'No pickups yet.') + '</p>') + '</div>';
         hh += '<div class="card"><h2>The ones that got away</h2><div class="hint">Dropped players whose value has gone up most since.</div>' + (gone.length ? '<ul class="list-plain fmlist">' + gone.map(function (d) {
           return '<li><div class="fml">' + ui.pcell(d.p, { pos: 1 }) + '<div class="fmd small muted">dropped ' + esc(U.moveDate(d.m)) + ' by ' + U.teamLabel(d.m.from) + ' · now ' + (d.gm ? 'with ' + U.teamLabel(d.gm) : 'a free agent') + '</div></div><span class="fmr small">' + U.fmt(d.v0, 1) + ' → <b>' + U.fmt(d.v1, 1) + '</b><br>' + ui.delta(d.d, 1) + '</span></li>';
         }).join('') + '</ul>' : '<p class="small muted">No dropped player has gained much value since.</p>') + '</div></div>';

@@ -66,7 +66,7 @@ if (PART) (async () => {
     ok(r.row && r.told === r.full, 'trade: a ' + kind + ': the roster spot he needs is counted' + (r.told ? ', and who could go is named' : ''));
   }
   await page.click('#tr-odds'); await page.waitForSelector('.tr-short .tr-od', { timeout: 30000 }).catch(() => {});
-  ok(await page.evaluate(() => { const r = [...document.querySelectorAll('.tr-short .tr-od')]; return r.length === 2 && r.every((x) => [...x.cells].slice(1).every((c) => /% → .*%/.test(c.innerText))); }), 'trade: the odds before and after join the numbers on top');
+  ok(await page.evaluate(() => { const r = [...document.querySelectorAll('.tr-short .tr-od')]; return r.length === 2 && r.every((x) => [...x.cells].slice(1).every((c) => /% → .*%|% about the same/.test(c.innerText))); }), 'trade: the odds before and after join the numbers on top');
   // an old link: a deal that went through says so, and so does a player who has moved on since
   const old = await page.evaluate(() => { const E = DP.E, p = E.rosters.SPG[0], q = E.rosters.TommyG10[0]; return { n: p.n, a: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + p.id + '>SPG'), m: q.n, b: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + q.id + '>SPG') }; });
   const says = () => page.evaluate(() => [...document.querySelectorAll('#main .callout')].map((x) => x.innerText).join(' '));

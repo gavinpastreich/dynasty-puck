@@ -184,6 +184,24 @@
     }
     return out;
   }
+  // Goalie of the week: what the league counts. Wins, shutouts, goals kept out against the week's goals-against average over his
+  // minutes, and saves above the week's save percentage on his shots, each divided by the spread of the 14 teams' totals in it
+  // (as in the MVP race). Two games at least and no save percentage under the league's, where anybody has that (three wins at .879
+  // beat a week of .950: .879 is a good offense). gk = [{t, l: [GP, W, GA, SA, SHO, Min]}]
+  function goalieOfWeek(gk) {
+    var E = DP.E, minG = E.RULES.goalieMinGP || 2, sum = function (f) { return E.sum(gk.map(f)); }, SA = sum(function (x) { return x.l[3]; }), min = sum(function (x) { return x.l[5]; });
+    if (!SA || !min) return undefined;
+    var sv = sum(function (x) { return U.gSaves(x.l); }) / SA, gaa = sum(function (x) { return x.l[2]; }) / min;
+    var part = [function (l) { return l[1]; }, function (l) { return l[4]; }, function (l) { return gaa * l[5] - l[2]; }, function (l) { return U.gSaves(l) - sv * l[3]; }];
+    var sd = part.map(function (f) {
+      var by = {}; gk.forEach(function (x) { by[x.t] = (by[x.t] || 0) + f(x.l); });
+      var v = E.teams.map(function (t) { return by[t] || 0; }), m = E.sum(v) / v.length; return Math.sqrt(E.sum(v.map(function (y) { return (y - m) * (y - m); })) / v.length) || 1;
+    });
+    var some = function (L, f) { var M = L.filter(f); return M.length ? M : L; }, L = some(gk, function (x) { return x.l[0] >= minG; });
+    L = some(L, function (x) { return x.l[3] && U.gSaves(x.l) / x.l[3] >= sv; });
+    L.forEach(function (x) { x.gv = E.sum(part.map(function (f, i) { return f(x.l) / sd[i]; })); });
+    return L.slice().sort(function (a, b) { return b.gv - a.gv; })[0];
+  }
   // players of the week from the locked starters' lines (data/weeks/wNN.js): [GP, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor]; goalies [GP, W, GA, SA, SHO, Min]
   function stars(W) {
     var E = DP.E, sk = [], gk = [];
@@ -193,13 +211,12 @@
     });
     var top = function (list, f) { return list.slice().sort(function (a, b) { return f(b) - f(a); })[0]; };
     var pts = function (x) { return x.l[1] + x.l[2] + x.l[1] * 0.01; };
-    var sv = function (x) { return x.l[3] >= 40 ? 1 - x.l[2] / x.l[3] : 0; };
     return {
       skater: top(sk, function (x) { return pts(x) + x.l[4] * 0.001; }),
       d: top(sk.filter(function (x) { return x.p.D; }), function (x) { return pts(x) + x.l[4] * 0.001; }),
       grinder: top(sk, function (x) { return x.l[6] + x.l[7]; }),
       sniper: top(sk, function (x) { return x.l[1] * 10 + x.l[4] * 0.01; }),
-      goalie: top(gk, function (x) { return x.l[1] * 2 + sv(x) * 10 + x.l[4]; })
+      goalie: goalieOfWeek(gk)
     };
   }
   function pl(k, one, many) { return k + ' ' + (k === 1 ? one : many); }
@@ -253,7 +270,7 @@
     return head + '<div class="chart">' + s + '</div>' + chips;
   };
 
-  DP._weekly = { standingsAfter: standingsAfter, strength: strength, stars: stars, nowBits: nowBits, movesTxt: movesTxt, dealTxt: dealTxt, pickTxt: pickTxt, closest: closest, oddsMoves: oddsMoves, swingBits: swingBits, chatText: chatText, STOLE: STOLE }; // for tools/test/check_weekly.js
+  DP._weekly = { standingsAfter: standingsAfter, strength: strength, stars: stars, goalieOfWeek: goalieOfWeek, nowBits: nowBits, movesTxt: movesTxt, dealTxt: dealTxt, pickTxt: pickTxt, closest: closest, oddsMoves: oddsMoves, swingBits: swingBits, chatText: chatText, STOLE: STOLE }; // for tools/test/check_weekly.js
   DP.weekDetail = DP.weekDetail || {};
   // a week whose last games ended tonight has no file until the next morning's build (its bench lines come with it): its
   // player lines are the live scoreboard's, final, the same ones E.history counts the week from. Without this the MVP

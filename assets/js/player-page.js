@@ -65,6 +65,7 @@
       (U.fmt(iw.set, 1) !== U.fmt(iw.curve, 1) ? '; locked into a lineup by their manager, about <b>' + U.fmt(iw.set, 1) + '</b> (managers know more than the list)' : '') + '.' +
       (E.INJ_ADJ.pre[E.injGroup(p)] ? ' Suggested lineups count him as healthy until the lock: check the news before it.' : '');
   }
+  DP.injWeekLine = injWeekLine;   // (for the check)
   function availLine(p) {
     var E = DP.E;
     if (typeof p.av !== 'number' || !p.nt26 || !DP.league.ros || !DP.league.ros.av) return '';

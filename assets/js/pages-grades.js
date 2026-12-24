@@ -98,11 +98,11 @@
     var X = V && DP.transactions ? DP.transactions(details) : null;
     rows.forEach(function (r) { r.wav = X ? 0 : null; r.adds = 0; r.addWk = 0; r.addVal = 0; r.lost = 0; r.bestAdd = null; r.worstDrop = null; });
     if (X) {
+      DP.goodPickups(X.adds).forEach(function (a) { var r = by[a.m.to]; if (r && !r.bestAdd) r.bestAdd = a; });
       X.adds.forEach(function (a) {
         var r = by[a.m.to]; if (!r) return;
         var s = (a.kept && a.v1 !== null ? a.v1 : 0) + WEEK_START * (a.st ? a.st.wk : 0);
         r.adds++; r.addWk += a.st ? a.st.wk : 0; r.addVal += a.kept && a.v1 !== null ? a.v1 : 0; r.wav += s;
-        if (s > 0 && (!r.bestAdd || s > r.bestAdd.s)) r.bestAdd = { a: a, s: s };
       });
       X.drops.forEach(function (d) {
         var r = by[d.m.from]; if (!r || d.d === null || d.d <= 0 || d.gm === d.m.from) return;
@@ -150,7 +150,7 @@
   // a few lines per GM, all from the numbers above
   function notes(r) {
     var out = [];
-    if (r.bestAdd) { var a = r.bestAdd.a; out.push('Best pickup: ' + (a.p ? ui.plink(a.p) : esc(a.m.n)) + ' (' + U.moveDate(a.m) + (a.kept && a.v1 !== null ? ', worth ' + U.fmt(a.v1, 1) + ' now' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
+    if (r.bestAdd) { var a = r.bestAdd; out.push('Best pickup: ' + ui.plink(a.p) + ' (' + U.moveDate(a.m) + ', value ' + U.fmt(a.v0, 1) + ' then and ' + U.fmt(a.v1, 1) + ' now' + (a.kept ? '' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
     if (r.worstDrop && r.worstDrop.d >= 0.5) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + U.moveDate(r.worstDrop.m) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
     if (r.bestTr && r.bestTr.v >= 0.5) out.push('Best trade: ' + U.moveDate(r.bestTr.tr) + ' with ' + others(r.bestTr.tr, r.t) + ' (+' + U.fmt(r.bestTr.v, 1) + ' in value today).');
     if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + U.moveDate(r.worstTr.tr) + ' with ' + others(r.worstTr.tr, r.t) + ' (' + U.fmt(r.worstTr.v, 1) + ').');
