@@ -4,8 +4,7 @@ The new version of the site comes with seven changes to the numbers. All but the
 and on December 24 a second tester checked every line again with code of its own: all seven hold, and its corrections are in here. None is on the live site yet.
 **You said yes to all seven on December 24.** They go live together with the new site. Changed your mind about one? Add its number to your yes for the site, "without model change 3", and it stays out.
 
-The preview shows changes 3, 4, 5 and 7. Changes 1, 2 and 6 are worked out when the night's data is built, so Schaefer, Martone and the others only move on the first refresh after the
-new site is live. Each line has what that change does alone.
+The preview shows all seven since December 24: GitHub builds each night's data a second time with them, for the preview alone. Each line has what that change does alone.
 
 | # | What changes | Why: the test | What you'd notice |
 |---|---|---|---|

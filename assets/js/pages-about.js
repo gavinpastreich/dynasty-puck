@@ -8,6 +8,7 @@
   // the news from before the newest ones in pages-info.js (move the last of those here now and then: 12 or so stay there)
   DP.NEWS = DP.NEWS.concat([
     ['2026-12-24', 'Your own menu', '“Change this menu” at the bottom of the menu: hide the pages you never open, put the sections in your order, add your favorites at the top. What you hide waits under “Hidden”, one tap from coming back.', 'settings?at=set-menu'],
+    ['2026-12-24', 'World Juniors: who to watch', 'Your prospects at the tournament with their next game, everybody else\'s by team, the draft eligibles with their rank, and the drafted players on no team of ours. It starts December 26.', 'wjc'],
     ['2026-12-24', 'Your own colors', 'Ninety ready-made looks, each with a dark and a light side: classic ones, some with the menu in color, some from the rink, and all 32 NHL clubs. Four are made for color blindness and high contrast. Or pick the background, the menu and the accent yourself. Settings, under “Look”. Only you see it.', 'settings?at=set-scheme'],
     ['2026-12-23', 'Something wrong?', 'At the bottom of every page: “Something wrong here?” writes a message with the page, the date of the data and your device in it, ready for the group chat.', 'home'],
     ['2026-12-23', 'Room for the numbers', 'On a wide screen the tables use the whole width. On a phone they show the names and the columns that matter most, and the rest is a tap away. Read out loud by a phone or a screen reader, every button says what it is for.', 'players'],

@@ -35,7 +35,7 @@
       var t0 = Date.parse(B + ':00Z'), now = E.now().getTime(), all = Object.keys(V.p).map(off).filter(function (x) { return x !== null; });
       OFF = { V: V, v: E.version, is: !E.weeks.some(function (w, i) { var t = E.lockTime(i).getTime(); return t > t0 && t <= now; }) && E.sum(all) > 0.05 * all.length };
     }
-    return OFF.is && (id === undefined || off(id)) ? '<p class="small muted v-off">Saved with the live site\'s formulas; this preview counts shutouts differently.</p>' : '';
+    return OFF.is && (id === undefined || off(id)) ? '<p class="small muted v-off">Saved with the live site\'s formulas; this preview\'s model changes move some values a little.</p>' : '';
   };
   // the formulas changed and the nightly ran out of time re-scoring the nights before (tools/value_history.js): they are missing for now
   DP.valuesHalf = function () {

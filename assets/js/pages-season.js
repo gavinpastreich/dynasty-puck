@@ -517,15 +517,54 @@
     return /^Champ/.test(last.g) ? (won ? 'won gold' : 'won silver') : /^Third/.test(last.g) ? (won ? 'won bronze' : 'finished fourth') : /^Releg/.test(last.g) ? (won ? 'stayed up' : 'relegated') : /^Quarter/.test(last.g) && !won ? 'out in the quarterfinals' : '';
   };
   // your prospects: the ones on a roster with their line so far and their next game, then the ones who can't be there
-  function mineCard(W, rows, me) {
-    var my = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }), on = my.filter(function (r) { return r.named; }), off = my.filter(function (r) { return !r.named; });
-    if (!my.length) return '';
+  // the big table with everybody no team of ours has (its first and third filter)
+  function showFree(el) {
+    var t = U.qs('#wj-t', el), S = U.qsa('select', t); if (DP.unfold) DP.unfold(t);
+    [[0, 'un'], [2, 'on']].forEach(function (x) { if (S[x[0]]) { S[x[0]].value = x[1]; S[x[0]].dispatchEvent(new Event('change', { bubbles: true })); } }); t.closest('.card').scrollIntoView({ block: 'start' }); var f = U.qs('select', t); if (f) f.focus({ preventScroll: true });
+  }
+  // a country's next game in words, or how it went out
+  function nextGame(W) {
     var left = toPlay(W), today = etToday();
-    var next = function (c) {
+    return function (c) {
       var g = left.filter(function (x) { return !x.s && (x.a === c || x.b === c); })[0]; if (!g) return esc((NATION[c] || c) + ' ' + DP.wjcOut(W, c)).replace(/^.* $/, '');   // (nothing: a playoff pairing that isn't known yet)
       var o = g.a === c ? g.b : g.a, d = dayName(g.d), far = Date.parse(g.d) - Date.parse(today) > 6 * 864e5;
       return (g.d === today ? 'Today' : far ? d.replace(/^.*?, /, '') + ',' : d.replace(/,.*/, '')) + ' ' + esc(etTime(g)) + ' <span class="nw">vs ' + (FLAG[o] || '') + ' ' + esc(NATION[o] || o) + '</span>';
     };
+  }
+  var flagOf = function (c) { return '<span class="wj-f" title="' + esc(NATION[c] || c) + '">' + (FLAG[c] || esc(c)) + '</span>'; };
+  // everybody else's players there, by fantasy team, the team with the most first
+  function oursCard(W, rows, me) {
+    var by = {}, T = []; rows.forEach(function (r) { var g = r.p.gm; if (!r.named || !g || g === me) return; if (!by[g]) { by[g] = []; T.push(g); } by[g].push(r); });
+    if (!T.length) return '';
+    T.sort(function (a, b) { return by[b].length - by[a].length || (U.teamName(a) < U.teamName(b) ? -1 : 1); });
+    var n = T.reduce(function (a, t) { return a + by[t].length; }, 0), no = DP.E.teams.filter(function (t) { return !by[t] && t !== me; });
+    return '<div class="card" id="wj-ours"><h2>' + (me ? 'On the other teams' : 'On our teams') + ' <span class="faint small">' + n + '</span></h2><ul class="list-plain">' + T.map(function (t) {
+      return '<li><span class="wj-p">' + U.teamBadge(t, 'sm') + ' <b>' + esc(U.teamName(t)) + '</b> <span class="faint small">' + by[t].length + '</span><br><span class="wj-who">' + by[t].sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }).map(function (r) {
+        var l = DP.wjcLine(r.p); return '<span class="nw">' + flagOf(r.named) + ' ' + wjcLink(r) + (l ? ' <span class="small muted num">' + esc(l.G ? l.gp + ' GP' : l.g + '-' + l.a + '-' + l.pts) + '</span>' : '') + '</span>'; }).join(' ') + '</span></span></li>';
+    }).join('') + '</ul>' + (no.length ? '<p class="small muted u-mts">Nobody there: ' + no.map(function (t) { return esc(U.teamName(t)); }).join(', ') + '.</p>' : '') + '</div>';
+  }
+  function classCard(W) {
+    var L = DP.wjcClass ? DP.wjcClass(W) : [], next = nextGame(W); if (!L.length) return '';   // (DP.wjcClass: pages-draft.js)
+    var li = function (x) {
+      var s = x.s, G = String(x.pos).toUpperCase() === 'G', line = s && s.gp ? s.gp + ' GP' + (G || s.pts === undefined ? '' : ', ' + s.g + '-' + s.a + '-' + s.pts) : '', n = next(x.c);
+      return '<li>' + flagOf(x.c) + '<span class="wj-p"><b><a class="plink" href="' + U.hash('draft', null, String(x.y) === String(DP.yr(1)) ? { p: x.k } : { tab: 'later', p: x.k, y: x.y }) + '">' + esc(x.n) + '</a></b> <span class="small faint">' + esc([x.pos, x.team && x.lg && x.team.indexOf('(' + x.lg + ')') < 0 ? x.team + ' (' + x.lg + ')' : x.team || x.lg].filter(Boolean).join(' · ')) + '</span><br><span class="small muted">' + [line && esc(line) + ' this season', n].filter(Boolean).join(' · ') + '</span></span>' +
+        '<span class="u-right small">' + (x.gm ? U.teamBadge(x.gm, 'sm') + ' ' : '') + (x.rk ? '<b class="num">#' + x.rk + '</b>' : '<span class="faint">not ranked</span>') + '<br><span class="faint">' + x.y + '</span></span></li>';
+    };
+    return '<div class="card" id="wj-class"><h2>Draft eligibles to watch <span class="faint small">' + L.length + '</span></h2><div class="hint">No NHL club has drafted them yet. The number is their rank for that summer\'s draft, as in the <a href="#/draft">Draft Center</a>.</div><ul class="list-plain">' + L.slice(0, 8).map(li).join('') + '</ul>' +
+      (L.length > 8 ? '<details class="fine"><summary>The other ' + (L.length - 8) + '</summary><ul class="list-plain">' + L.slice(8).map(li).join('') + '</ul></details>' : '') + '</div>';
+  }
+  // drafted by an NHL club, on a roster there, and on no team of ours
+  function freeCard(W, rows) {
+    var L = rows.filter(function (r) { return r.named && !r.owned; }).sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }), next = nextGame(W); if (!L.length) return '';
+    return '<div class="card" id="wj-free"><h2>Drafted, but on no team of ours <span class="faint small">' + L.length + '</span></h2><div class="hint">The best by prospect value. A big tournament can change that.</div><ul class="list-plain">' + L.slice(0, 8).map(function (r) {
+      var t = DP.wjcLine(r.p), n = next(r.named);
+      return '<li>' + flagOf(r.named) + '<span class="wj-p"><b>' + wjcLink(r) + '</b> <span class="small faint">' + esc((r.p.pos || '') + (r.p.t ? ' · ' + r.p.t : '')) + '</span>' + (n ? '<br><span class="small muted">' + n + '</span>' : '') + '</span><span class="u-right small">' + (t ? '<span class="num nw">' + esc(wjcText(t)) + '</span>' : r.r ? '<span class="num">' + U.fmt(r.r.stock, 1) + '</span> <span class="faint">#' + r.r.rank + '</span>' : '') + '</span></li>';
+    }).join('') + '</ul>' + (L.length > 8 ? '<p class="u-mts"><button type="button" class="btn sm" id="wj-un">All ' + L.length + ' in the table below</button></p>' : '') + '</div>';
+  }
+  function mineCard(W, rows, me) {
+    var my = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }), on = my.filter(function (r) { return r.named; }), off = my.filter(function (r) { return !r.named; });
+    if (!my.length) return '';
+    var next = nextGame(W);
     var why = function (r) { return r.out ? r.out.why === 'injured' ? 'injured' : r.out.why || 'withdrew' : r.nhl ? 'in the NHL' : !r.g ? 'country not in it' : (W.rosters || {})[r.nat] ? 'not on the list' : 'no list yet'; };
     var by = {}, order = []; off.forEach(function (r) { var k = why(r); if (!by[k]) { by[k] = []; order.push(k); } by[k].push(r); });
     return '<div class="card" id="wj-mine"><h2>Your prospects</h2>' + (on.length ? '<ul class="list-plain">' + on.map(function (r) {
@@ -602,8 +641,10 @@
       var cdays = cd && g0 ? Math.round((Date.parse(g0.d + 'T12:00:00Z') - Date.parse(etToday() + 'T12:00:00Z')) / 864e5) : cd ? cd.d : 0;
       h += (cd ? '<div class="countdown"><div title="' + esc('Days to opening day; first game in ' + cd.text) + '"><div class="cd-n num">' + cdays + '</div><div class="cd-l">' + (cdays === 1 ? 'day' : 'days') + '</div></div><div class="cd-t">' : '<div class="small muted u-mt u-mb"><div>') + '<b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
       var rows = D.rows, owned = rows.filter(function (r) { return r.owned; }), named = rows.filter(function (r) { return r.named; }), fin = named.filter(function (r) { return DP.wjcFinal(W, r.named); }).length;
+      // who it's about: yours and the games, then everybody else's, the draft eligibles and the drafted ones without an owner
       h += '<div class="grid g2">' + (me ? mineCard(W, rows, me) : '') + gamesCard(W, rows, me) + '</div>';
       h += wjcLeaders(rows, me);
+      h += '<div class="grid g2 u-mt">' + oursCard(W, rows, me) + '<div class="grid">' + classCard(W) + freeCard(W, rows) + '</div></div>';
       // the ten countries: who of ours is on each list; how the lists stand is behind a click
       h += '<div class="grid g2 u-mt">' + Object.keys(W.groups || {}).map(function (g) {
         var G = W.groups[g], notes = G.teams.filter(function (c) { return (W.rosterNotes || {})[c]; });
@@ -626,7 +667,7 @@
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Owner', def: 'owned', opts: [['', 'Everyone'], ['owned', 'Owned'], ['mine', 'My team'], ['un', 'Not owned']], fn: function (r, v) { return v === 'owned' ? r.owned : v === 'mine' ? r.p.gm === me : !r.owned; } },
           { l: 'Country', opts: natOpts, fn: function (r, v) { return v === 'other' ? !r.g : r.nat === v; } },
-          { l: 'Show', opts: [['', 'All'], ['go', 'Not in the NHL'], ['nhl', 'In the NHL']], fn: function (r, v) { return v === 'nhl' ? r.nhl : !r.nhl; } }],
+          { l: 'Show', def: named.length ? 'on' : '', opts: [['', 'All'], ['on', 'At the tournament'], ['go', 'Not in the NHL'], ['nhl', 'In the NHL']], fn: function (r, v) { return v === 'on' ? !!r.named : v === 'nhl' ? r.nhl : !r.nhl; } }],
         cols: [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return r.r ? '<span class="pc">' + ui.pos(r.p) + '<span class="pct"><a class="plink" href="' + U.hash('radar', null, { p: r.r.key }) + '">' + esc(r.p.n) + '</a> <span class="faint small">' + esc(r.p.t || '') + '</span></span></span>' : ui.pcell(r.p, { pos: 1 }); } },
           { k: 'nat', ph: 1, l: 'Country', v: function (r) { return NATION[r.nat] || r.nat || ''; }, f: function (r) { return '<span class="nw" title="' + esc(NATION[r.nat] || r.nat || '') + '">' + (FLAG[r.nat] || '') + ' <span class="no-ph">' + esc(NATION[r.nat] || r.nat || '–') + '</span><span class="ph-only">' + esc(r.nat || '–') + '</span></span>' + (!r.g ? ' <span class="faint small">' + (r.nat === 'RUS' ? 'can\'t play' : 'not in the top group') + '</span>' : '') + (r.onFile ? ' <span class="faint small">(nationality on file: ' + esc(NATION[r.onFile] || r.onFile) + ')</span>' : ''); } },
@@ -639,6 +680,7 @@
           { k: 'stock', l: 'Prospect value', cls: 'num hw1', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } }
         ].filter(function (c) { return c.k !== 'tour' || rows.some(function (r) { return DP.wjcLine(r.p); }); })   // (empty until the first games)
       });
+      var un = U.qs('#wj-un', el); if (un) un.addEventListener('click', function () { showFree(el); });
     }
   };
 })();

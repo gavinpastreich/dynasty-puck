@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 24, 2026, 14:45 UTC.
+**Last updated:** Dec 24, 2026, 16:26 UTC.
 
 ## The live site, step by step
 
@@ -2191,7 +2191,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 22:
+Live site (`main`), 24:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2215,8 +2215,10 @@ Live site (`main`), 22:
 - Work summary: links to the log and the plan work in the PDF too
 - A player on or off IR since the nightly update: the cap space on the page is the new one
 - Win chances never read 100% or 0% while the week can still turn
+- Work summary: the auction room's last review, today's fixes on the live site
+- World Juniors: what our prospects did yesterday, on the page and on the Dashboard
 
-Staging only, 671:
+Staging only, 697:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2889,3 +2891,29 @@ Staging only, 671:
 - GO_LIVE: the auction set-up's addresses, later
 - Plan and notes: the auction room's last review, by ear, the speed after a live change
 - Morning report: the day's newest
+- Morning report on one page again
+- Plan: the list for the owner's yes, as it is today
+- Each of the seven model changes can be left out with one line, and a check tries the four in the engine
+- A call-up from IR: "clear cap first" counts the injured player who takes his slot
+- My Page, next week's ranges: the opponent's column is said by name too
+- Auction room: a phone that hears the last sale, the closing words and the end at once is told first that it's over
+- Nightly: a data gate whose answer can't be read leaves a note
+- Notes: the build tried without model changes 1, 2 and 6
+- Three more places wait for the season odds instead of standing still: Rules & Methods, the report card on a Team Hub, What if
+- While the season odds are worked out again, the page on screen stays where it is, and a run that breaks off no longer blocks it
+- Build notes: the odds wait on the page being read, and the cap space after a call-up
+- The league's season: the weeks ahead fill in cell by cell, not by drawing the table again after every week
+- GO_LIVE: any day without games; December 24 and 25 are the best two
+- Plan: the owner's message of December 24, and the review's notes
+- Plan: the right time
+- The ways to run the auction, with and without a server; the report and the plan after the owner's message
+- Notes: how fast each page opens, live, last table and new, and what is left for after the switch
+- Typing while the season odds are worked out again isn't lost, and the Trade Finder's work waits for them
+- Histories scored again with today's engine (numbers unchanged but for rounding)
+- Auction room: a sale reopened that had settled an owed nomination takes the team's free one
+- The auction's second rule book keeps a player the commissioner added when it starts from a backup
+- Where the auction could run: two pages to share; the plan for now is a home PC
+- Docs index: the hosting options
+- The owner's folder of documents, with dates; the picture book says what happens when they say yes
+- Report: the folder of documents, and the auction's home for now
+- The referee knows a sale reopened "anyway"; plan: the owner's two messages

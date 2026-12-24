@@ -1438,12 +1438,16 @@ after each day against the final result (70 matchups, 413 mid-week points).
   main's, run `bash tools/rescore_staging.sh` after every merge of main's nightly data (or in the middle of it: it settles the conflicts in data/ and
   raw/ with main's side), then commit the five files it names. The matchup calls "as made" (`asCalled`) stay the live site's.
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
-  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
-  shutouts: change them when another formula is what differs.
+  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so.
+
   Until December 24 its season odds were the live site's too (data/sim.js). `own_numbers()` in tools/assemble_site.sh now works them out at each deploy, with
   the preview's formulas on tonight's data, and takes the preview branch's own data/values.js and data/radar.js when they go up to the same night
-  (tools/rescore_staging.sh). What `tools/build_data.py` works out can't be shown there at all: model changes 1, 2 and 6 (docs/MODEL_CHANGES.md) come with
-  the first refresh after the switch.
+  (tools/rescore_staging.sh). What `tools/build_data.py` works out (model changes 1, 2 and 6, docs/MODEL_CHANGES.md)
+  comes from `tools/preview_numbers.sh`: the nightly job builds the same night once more with the preview branch's code, after the live data is committed
+  (no Fantrax, its own settings with the live league's values over them, a check of rosters, contracts and projections against the live file), and
+  `own_players()` in tools/assemble_site.sh puts the files that differ into /staging/data/. A deploy between two nights takes them from the published
+  preview again when they belong to the same night (data/preview.txt has the sum of the live league.js); if not, the preview shows the live numbers. If
+  that second build fails the live site doesn't notice.
 
 # 6. Prospects, the draft and World Juniors
 
