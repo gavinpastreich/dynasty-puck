@@ -36,8 +36,8 @@
   // ---------------------------------------------------------------- the 2027 class (cached per data + engine version)
   var cache = null;
   DP.draftView = function () {
-    var E = DP.E, D = DP.draft || null, B = ((DP.prospects || {}).boards || {});
-    if (cache && cache.v === E.version && cache.D === D) return cache;
+    var E = DP.E, D = DP.draft || null, B = ((DP.prospects || {}).boards || {}), day = E.now().toISOString().slice(0, 10);
+    if (cache && cache.v === E.version && cache.D === D && cache.day === day) return cache;   // (the day: "30 days" counts back from it)
     var cur = {}; ((B[DP.yr(1)] || {}).players || []).forEach(function (b) { cur[DP.draftKey(b.name)] = b; });
     var last = D ? (D.tkUpdated || (D.built || '').slice(0, 10)) : null, prev = D ? D.seeded : null;
     var rows = [];
@@ -52,7 +52,7 @@
     }
     // "Last 30 days" counts back from today, not from the board's last update (fifth data audit: from the update it
     // reached back before the November board and matched "Since September")
-    var refs = { pre: D ? D.seeded : null, '30': last ? addDays(E.now().toISOString().slice(0, 10), -30) : null, up: prev };
+    var refs = { pre: D ? D.seeded : null, '30': last ? addDays(day, -30) : null, up: prev };
     rows.forEach(function (x) {
       x.m = {};
       Object.keys(refs).forEach(function (w) {
@@ -68,7 +68,7 @@
       };
     });
     var by = {}; rows.forEach(function (x) { by[x.k] = x; });
-    return (cache = { v: E.version, D: D, own: !!D && D.ranked === false, rows: rows, by: by, last: last, refs: refs });
+    return (cache = { v: E.version, D: D, day: day, own: !!D && D.ranked === false, rows: rows, by: by, last: last, refs: refs });
   };
   function moveHtml(m) {
     if (!m) return '';

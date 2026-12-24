@@ -32,7 +32,7 @@
     if (!s.line) return s.wk ? 'no games' : '';
     var l = s.line;
     if (p && p.G) return l[0] + ' GP · ' + l[1] + ' W · ' + (l[3] ? U.rate(U.gSv(l)) : '–') + ' SV%' + (l[4] ? ' · ' + l[4] + ' SO' : '');
-    return l[0] + ' GP · ' + l[1] + ' G · ' + l[2] + ' A · ' + l[4] + ' SOG · ' + (l[6] + l[7]) + ' hits+blocks';
+    return l[0] + ' GP · ' + l[1] + ' G · ' + l[2] + ' A · ' + l[4] + ' SOG · ' + (l[6] + l[7]) + (l[6] + l[7] === 1 ? ' hit or block' : ' hits+blocks');
   }
   DP.transactions = function (details) {
     var E = DP.E, M = (DP.league.moves || []).slice();

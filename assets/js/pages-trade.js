@@ -10,7 +10,7 @@
     var E = DP.E, fit = E.fitLeagueLens();
     var custom = { key: 'custom', name: 'Custom', lam: q && q.lam !== undefined ? +q.lam : 0.5, disc: q && q.disc !== undefined ? +q.disc : 0.85, pick: q && q.pick !== undefined ? +q.pick : 1, now: q && +q.now ? +q.now : 1 };   // (now=0: a link made after the deadline; the slider starts at 0.25)
     var nm = function (L, name) { return Object.assign({}, L, { name: name }); };
-    var M = nm(E.LENS_MODEL, 'The site\'s model'), F = nm(fit, 'What our ' + fit.n + ' trades paid');
+    var M = nm(E.LENS_MODEL, 'The site\'s model'), F = nm(fit, fit.n === 1 ? 'What our one trade paid' : 'What our ' + fit.n + ' trades paid');
     return deal ? { model: E.tradeL(M), league: E.tradeL(F), custom: E.tradeL(custom) } : { model: M, league: F, custom: custom };
   };
   function lensText(L) {
@@ -592,7 +592,7 @@
       '<li><b>Cap hit:</b> ' + (f.lam <= 0.25 ? 'hardly counts' : f.lam >= 0.75 ? 'counts nearly in full' : 'counts in part') + ' (<b>' + Math.round(f.lam * 100) + '%</b>; the model takes 50%). ' + (f.lam <= 0.25 ? 'Teams here trade for talent and take little off for an expensive deal.' : '') + '</li>' +
       '<li><b>Later seasons:</b> each counts about <b>' + Math.round((1 - f.disc) * 100) + '% less</b> than the one before (model 15%).' + (f.disc >= 0.9 ? ' A patient league.' : '') + '</li>' +
       '<li><b>This season:</b> weighted <b>×' + f.now + '</b> (model ×1).</li></ul>' +
-      '<p class="small muted">By the model\'s values the two sides of these deals are typically ' + apart(f.base) + ' apart, by these prices ' + apart(f.err) + ' (100% = one side got everything). With only ' + f.n + ' trades, and players valued as of today instead of the day of the trade, take it as a hint.</p>';
+      '<p class="small muted">By the model\'s values the two sides of these deals are typically ' + apart(f.base) + ' apart, by these prices ' + apart(f.err) + ' (100% = one side got everything). With only ' + f.n + (f.n === 1 ? ' trade' : ' trades') + ', and players valued as of today instead of the day of the trade, take it as a hint.</p>';
     box.innerHTML = h;
   }
 
@@ -678,7 +678,7 @@
   function usual(p, L) {
     var E = DP.E, LL = L.key === 'league' ? null : E.tradeL(E.fitLeagueLens()), vl = LL ? E.dvWith(p, LL) : 0, on = !!LL && vl >= 1.5 && E.dvWith(p, L) >= 1.5;
     return { on: on, n: LL && LL.n, vl: vl, val: function (a) { return !on ? 0 : a.pk ? E.pickValue(a.pk, LL) : E.dvWith(a.p, LL); }, ok: function (v) { return !on || Math.abs(v - vl) <= 0.25 * Math.max(v, vl); },
-      badge: function (v) { return this.ok(v) ? '' : ' <span class="badge warn f-us" title="' + esc('By what this league\'s own ' + LL.n + ' trades paid, this is worth ' + U.fmt(v, 0) + ' against ' + U.fmt(vl, 0) + ' for ' + p.n + '.') + '">' + (v > vl ? 'more' : 'less') + ' than usual here</span>'; } };
+      badge: function (v) { return this.ok(v) ? '' : ' <span class="badge warn f-us" title="' + esc('By what this league\'s own ' + LL.n + (LL.n === 1 ? ' trade' : ' trades') + ' paid, this is worth ' + U.fmt(v, 0) + ' against ' + U.fmt(vl, 0) + ' for ' + p.n + '.') + '">' + (v > vl ? 'more' : 'less') + ' than usual here</span>'; } };
   }
   // the player a search names: when he came, if that was by a trade days ago (or this season, and one team is left out for it), and whether his team is built around him
   function cameLine(p) {
@@ -736,7 +736,7 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b>. Returns within ±' + U.fmt(band, 1) + ' of that (a player, a player and a pick, or one or two picks)' + (us.on ? ', about even by what this league\'s own ' + us.n + ' trades paid too' : '') + ', ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future' + (C.phone() ? ' (the Fit column)' : '') + '. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative trade value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + cameLine(x) + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + (nNew ? '<p>' + DP.leftNew([], nNew) + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b>. Returns within ±' + U.fmt(band, 1) + ' of that (a player, a player and a pick, or one or two picks)' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + ', ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future' + (C.phone() ? ' (the Fit column)' : '') + '. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative trade value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + cameLine(x) + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + (nNew ? '<p>' + DP.leftNew([], nNew) + '</p>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
@@ -778,7 +778,7 @@
     // a player you build around, for less than an offer you can't refuse: after the packages without one that help both teams, and it says so
     pk.forEach(function (x) { if (x.built && DP.noRefuse([x.v, vy], us.on ? [x.u, us.vl] : null, x.mine)) x.built = null; x.grp = x.score <= 0 ? 2 : x.built ? 1 : 0; });
     pk = pk.sort(function (a, b) { return a.grp - b.grp || b.score - a.score; }).slice(0, 25);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm, 1) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%' + (us.on ? ', about even by what this league\'s own ' + us.n + ' trades paid too' : '') + ', ranked by how much both teams gain for their own situation (roster fit × win-now weight). Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(y) + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') + (fresh.length ? '<p>' + DP.leftNew(fresh) + '</p>' : '') +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm, 1) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%' + (us.on ? ', about even by what this league\'s own ' + us.n + (us.n === 1 ? ' trade' : ' trades') + ' paid too' : '') + ', ranked by how much both teams gain for their own situation (roster fit × win-now weight). Your team: ' + DP.tierBadge(me, 1) + '.</p>' + cameLine(y) + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') + (fresh.length ? '<p>' + DP.leftNew(fresh) + '</p>' : '') +
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his trade value; the best rows show which side comes up short.</div>' : '') +
       (pk.length ? '<div class="tbl-wrap" id="f-get"><table class="t"><thead><tr><th>Package</th>' + (ph ? '' : '<th class="num">Trade value</th>') + '<th class="num">For you</th><th class="num">For them</th>' + (ph ? '' : '<th class="num">Mutual fit</th>') + '<th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + pk.map(function (x) {
@@ -821,7 +821,7 @@
       var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
       var SE = T.map(function (tr) { return tr.season; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort().reverse(), fs = SE.indexOf(hsh.q.season) >= 0 ? hsh.q.season : '', big = hsh.q.sort === 'big';
-      var h = '<div class="page-head"><h1>' + DP.pageHead('history') + '</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('history') + '</h1><p class="sub">Every trade in the Fantrax log (' + T.length + (T.length === 1 ? ' trade' : ' trades') + '), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
       var cards = T.map(function (tr) {

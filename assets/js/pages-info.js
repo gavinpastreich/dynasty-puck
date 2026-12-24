@@ -30,7 +30,7 @@
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
             var avg = E.avgWeekGames[i], tt = [0, 0, 0.2, 0.4, 0.8][x] === undefined ? 1 : [0, 0, 0.2, 0.4, 0.8][x];   // one shade for one number, in every week (by the week's average, a 3 was dark here and light there); the usual 3 stays quiet, a 4 stands out
-            return '<td class="hc" style="background:' + C.heat(tt) + ';color:' + C.heatInk(tt) + '" data-tip="' + esc('<div class="tv">' + x + ' games</div><div class="tl">' + t + ' · ' + U.wk(W[i], 'sh') + ' · league avg ' + avg.toFixed(1) + (E.b2b[t][i] ? ' · ' + E.b2b[t][i] + ' back-to-back' : '') + '</div>') + '">' + x + '</td>';
+            return '<td class="hc" style="background:' + C.heat(tt) + ';color:' + C.heatInk(tt) + '" data-tip="' + esc('<div class="tv">' + x + (x === 1 ? ' game' : ' games') + '</div><div class="tl">' + t + ' · ' + U.wk(W[i], 'sh') + ' · league avg ' + avg.toFixed(1) + (E.b2b[t][i] ? ' · ' + E.b2b[t][i] + ' back-to-back' : '') + '</div>') + '">' + x + '</td>';
           }).join('') + '<td class="num">' + E.sum(g) + '</td><td class="num"><b>' + E.sum(g.slice(E.REG_WEEKS)) + '</b></td></tr>';
         });
         // weeks with days off for the whole NHL (fourth HQ usability test: the holiday break wasn't labeled anywhere)

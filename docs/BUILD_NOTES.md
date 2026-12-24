@@ -5396,6 +5396,36 @@ Thirteen of the 14 teams still get eight deals, Wags8210 seven (it had eight). T
 **Options with a slip in them (2026-12-24).** `tools/auction-server/server.js` and `tools/build_data.py` print their usage with `--help` (both used to start), and stop with one sentence at an option they don't know or one without its value.
 `--help` of the auction server ends with every option there is; a new one goes into `TAKES` (with a value) or `ALONE` at the top of server.js, or the server refuses it. Test: `check_auction_server.js`.
 
+
+## A tab left open (2026-12-24, staging)
+
+The site keeps what it has worked out (`E._hist`, `DP._ts`, `DP.liveOddsCache` and many more). Each is right as long as everything it was worked out from is still the same, and a tab lives through a trade, a lineup
+lock, a newer score. `node tools/test/check_warm.js` (no browser, about 20 s on a quiet machine) looks for one that lives too long:
+
+- One process is the tab. It loads the published parts in their order (start.js and the Dashboard's code, then the rest), asks every function of `DP` and `E` that takes nothing, a team, a player, a week, a pick or two teams (about 390,
+  read from the source, so a new one is in at once), and then goes through 15 changes, each by the site's own way in: `DP.live.start()` with an fx.json, `DP.scoreFeed.pull()` with a score.json, `DP.mycats.set`, the clock.
+- After each change it asks everything again, and a second process that starts with the changed data is asked the same. Every answer has to be the same, to six decimals.
+- `PLANT` is a value kept for good on purpose: a run that doesn't find it after a trade, a drop, a change of slots or a new season fails.
+
+The changes: the later code and data arriving after the Dashboard, another team chosen, a trade with a pick and cap space, a second trade and a drop, both trades taken back and the dropped player claimed elsewhere, only slots, contracts and
+standings, a newer score, settings and tags, those taken back, the lock, the deadline, another night's numbers, the summer with the rookie draft done, the next season's first day. The last three replace the data in place, which the site
+itself never does (a tab that finds newer numbers says so and opens again).
+
+**What may differ** (`MAY`), both only after the clock has moved in an open tab, and gone with the next change of rosters or a reload: a player's floor and ceiling take the part of the season left when they are first asked for, his value the part
+left when the page was opened; and the fit to our own trades is worked out once.
+
+**What it found**: with only a slot changed, `DP.teamSummary` kept the old cap space (Team Hub, New to this team?, Tale of the Tape; fixed the same day, before this check: the code of the day before fails it); the draft board's "last 30 days" kept counting from the day the tab was opened; the Radar's list
+of send-downs was read once.
+
+A cache needs a key made of everything that goes into it: `E.version` for rosters, contracts, standings; the day or `E.openFrom()` for what the clock decides; the object itself (`cache.D === D`) for a data file. What a change of slots alone
+decides has no version: `live.js` clears `DP._ts` by hand.
+
+## Two notes on the checks (2026-12-24, staging)
+
+- **A browser that loses everything.** Once or twice, on a machine doing far too much, everything Chromium had kept for the site was gone after a reload, which reads like a choice the site didn't save. It saves in the press itself
+  (`U.store.set`); `quick_check.js notes` reads it back right after the press. `keepsStorage(page, lost)` in page_kit.js leaves a mark of its own before every reload: gone as well, and the check (in quick_check.js, the part) starts once more.
+- **"1 games".** `quick_check.js ones` draws the pages with one trade in the log, one prospect a team, a week with one game and one game left. A count next to a word needs its "one" form even where today's number is 295.
+
 ## Auction room: who leads when a max was already as high as the opening bid (2026-12-24, staging)
 
 Team B waits with a max of $1.0M, team A puts him up at $1.0M with a max of $4.0M: A leads. A then took its max off, lowered it to $1.0M, or spent the money on somebody else, and B led at the same $1.0M: B's max was older than A's bid.

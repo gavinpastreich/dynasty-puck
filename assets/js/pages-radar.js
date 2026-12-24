@@ -16,10 +16,10 @@
 
   // his latest NHL roster move (data/nhlmoves.js, nightly, the last 45 days): one sent down after his last NHL game isn't
   // in the NHL now, though he played there in the last two weeks (fourth HQ usability test: Cootes, sent down Dec 13)
-  var lastMv = null;
+  var lastMv = null, mvOf = null;
   DP.lastMove = function (id) {
     if (!DP.nhlmoves) return null;
-    if (!lastMv) { lastMv = {}; (DP.nhlmoves.ev || []).forEach(function (m) { if (m[6] && (!lastMv[m[6]] || m[0] >= lastMv[m[6]][0])) lastMv[m[6]] = m; }); }
+    if (mvOf !== DP.nhlmoves) { mvOf = DP.nhlmoves; lastMv = {}; (DP.nhlmoves.ev || []).forEach(function (m) { if (m[6] && (!lastMv[m[6]] || m[0] >= lastMv[m[6]][0])) lastMv[m[6]] = m; }); }
     return lastMv[id] || null;
   };
   // ---------------------------------------------------------------- the view model (cached per engine version)

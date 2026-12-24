@@ -136,7 +136,7 @@ function newSeason(at) {
 }
 
 // ---------------------------------------------------------------- a browser on it
-const { chromium } = require(process.env.PW_PATH || 'playwright');
+let chromium = null; try { ({ chromium } = require(process.env.PW_PATH || 'playwright')); } catch (e) { /* the data of another day needs no browser (check_warm.js) */ }
 // opts: { url, at (the browser's clock), tz, team, phone (default true), feeds: { 'score.json': text | null, 'fx.json': ... } }
 async function open(opts) {
   const browser = opts.browser || await chromium.launch();
