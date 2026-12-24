@@ -75,12 +75,12 @@
             tbx.hidden = false; tbx.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>' + ui.icon('medal') + ' Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/records?view=badges">All teams →</a></div>';
           }, 0); });
           // (the report card weighs every team's lineups: a week at a time first, then the card itself)
-          if (gbx && DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { U.inTurns(rns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () { setTimeout(function () {
+          if (gbx && DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { U.inTurns(rns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () { setTimeout(function () { DP.withOdds(function () {
             if (!here(gbx)) return;
             var G = DP.gmReport(details), r = G.by[t]; if (!r || r.gpa === null) return;
             gbx.hidden = false;
             gbx.innerHTML = 'GM report card: ' + DP.gradeChip(r.overall) + ' <span class="muted">(' + U.ord(r.rank) + ' of ' + G.rows.length + ')</span> · ' + DP.GRADE_KEYS.map(function (k) { return esc(k[1]) + (k[0] === 'val' && G.from ? ' since ' + U.date(new Date(G.from + 'T12:00:00Z')) : '') + ' ' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–'); }).join(' · ') + ' <a href="#/grades">All report cards →</a>';
-          }, 0); }, function () { return here(gbx); }); });
+          }); }, 0); }, function () { return here(gbx); }); });
           if (!rbox) return;
           var nChk = details.filter(function (W) { return !W.noBench; }).length;   // weeks with bench lines to check
           var RR = DP.teamRegrets(t, rns).sort(function (a, b) { return b.n - a.n; });

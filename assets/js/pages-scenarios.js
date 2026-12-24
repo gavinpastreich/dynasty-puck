@@ -23,7 +23,7 @@
   // done(result) given: both seasons are simulated a slice at a time (in one go a phone-speed CPU froze for about five
   // seconds; the numbers are the same), and alive() false stops it. Without done it answers at once.
   DP.runScenario = function (P, n, done, alive) {
-    var E = DP.E, o1 = { n: n || N }, o2 = { n: n || N, force: P }, base0 = !n || n === N ? E.baseSim() : null;
+    var E = DP.E, o1 = { n: n || N }, o2 = { n: n || N, force: P }, base0 = (!n || n === N) && (!done || DP.oddsReady()) ? E.baseSim() : null;   // (not there yet: the same seasons, in slices)
     var fin = function (base, sc) {
       var by = {};
       base.forEach(function (r) { by[r.t] = { t: r.t, po0: r.po, ch0: r.champ, seed0: r.avgSeed }; });
