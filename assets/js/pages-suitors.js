@@ -65,8 +65,9 @@
     var E = DP.E, L = o.L, D = o.deals || {};
     return E.teams.filter(function (t) { return t !== me && !DP.sentBack(p, t); }).map(function (t) {
       var u = o.use ? o.use(t) : E.useValue(t, [p], [], L), f = DP.fitSay(t, [p], [], u), d = (D[t] || []).filter(function (x) { return x.mine > 0 && x.theirs > -0.3; });
-      // (what fits both caps first; one that doesn't says so on its button: a team short of room is still a team that wants him)
-      d = d.filter(legal).concat(d.filter(function (x) { return !legal(x); }));
+      // (what fits both caps first; one that doesn't says so on its button: a team short of room is still a team that wants him;
+      // and first what they would send: somebody "hard to get" (built: pages-trade.js give) after the others, and his button says it, as in the list below)
+      var at = function (x) { return (x.built ? 2 : 0) + (legal(x) ? 0 : 1); }; d = [0, 1, 2, 3].reduce(function (l, k) { return l.concat(d.filter(function (x) { return at(x) === k; })); }, []);
       // a team that wants him and has something that helps you; one that would take him; one that has little use for him
       var tier = u.total < DP.DEAL_MIN ? 'no' : d.length ? 'yes' : 'maybe';
       if (!d.length && tier !== 'no') f.con.push('Nothing of theirs of about his value helps you, too');
@@ -80,7 +81,7 @@
     var row = function (x) {
       return '<div class="su"><div class="su-h">' + U.teamChip(x.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(x.t, 1) + '<span class="su-g" title="What he is worth to them over all seasons, in category wins (use value)">' + ui.delta(x.u.total, 1) + ' <span class="muted small">for them</span></span></div>' +
         '<ul class="su-l small">' + x.pro.slice(0, 4).map(function (s) { return li(s, 'pro'); }).join('') + x.con.slice(0, 3).map(function (s) { return li(s, 'con'); }).join('') + '</ul>' +
-        (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (legal(d) ? '' : ' <span class="su-x">needs cap space</span>') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
+        (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (d.built || !legal(d) ? ' <span class="su-x">' + [d.built ? 'hard to get' : '', legal(d) ? '' : 'needs cap space'].filter(Boolean).join(', ') + '</span>' : '') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
     };
     var first = yes.concat(may), more = first.slice(6);
     return '<div class="card su-c"><h2>Who could want ' + esc(p.n) + '</h2><p class="small muted">Every other team, by how much he would do for it' + (yes.length && may.length ? '; the ones with something that helps you come first' : '') + '. Reasons from the site\'s projections, contracts and cap; what a manager thinks of him you have to ask.</p>' +

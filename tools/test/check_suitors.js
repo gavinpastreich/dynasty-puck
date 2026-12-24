@@ -44,6 +44,12 @@ ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
     const say = DP.fitSay(t, [p], [], u).pro.some((s) => /for years/.test(s)), y = (p.c && p.c.y) || [], k = y.filter((v) => typeof v === 'number').length, held = p.ct === 'MNR' || k > 2 || (/^RFA/.test(y[k] || '') && !!E.nextDecision(p));
     if (say) yes++; else no++; ok(!say || held, `${p.n}: theirs for years`, y); ok(say || p.ct !== 'MNR', `${p.n}, in the minors: theirs for years`); }); } finally { E.contention = C0; }
   ok(yes > 20 && no > 0, 'some are, some aren\'t', [yes, no]); }
+// "Could send": what fits both caps first, a player the list below calls hard to get after the others, and his button says so
+{ const me = list[0], t = E.teams.find((x) => x !== me), by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L), x = E.rosters[me].filter((p) => p.r && !DP.cameBy(p)).sort(by)[0], q = E.rosters[t].filter((p) => p.r).sort(by), cap = (ok) => ({ mine: { ok }, theirs: { ok: true } });
+  DP.state.team = me; const deal = (p, built, ok) => ({ mine: 1, theirs: 1, p, built: built ? p : null, fit: cap(ok) }), A = deal(q[0], 1, true), B = deal(q[1], 0, false), D = deal(q[2], 0, true), run = (d) => DP.suitors(x, me, { L, use: () => ({ total: 5, g0: 0 }), deals: { [t]: d } }).find((s) => s.t === t);
+  const r = run([A, B, D]), one = run([A]), html = (s) => txt(DP.suitorsHtml([s], x, me, { link: () => '#', name: (d) => d.p.n })), says = (d, s) => html(s).split(d.p.n)[1] || '';
+  ok(r.deals.join() === [D, B].join() && r.deals[0] === D && r.deals[1] === B, 'a player who is hard to get comes after the others', r.deals.map((d) => d.p.n));
+  ok(one.deals[0] === A && /^ hard to get/.test(says(A, one)) && /^ needs cap space/.test(says(B, r)) && !/hard to get/.test(html(r)), 'and his button says it', html(one).slice(-120)); }
 // what a team paid: on made-up trades. A haul (this season, 1.5 times him and a first-round pick's worth) counts until it is last season's
 { const me = list[0]; DP.state.team = me; const T0 = DP.league.trades, by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L);
   const p = E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27 && E.dvWith(q, L) > 1).sort(by)[3] || E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27).sort(by)[0], from = E.teams.find((t) => t !== me), big = E.rosters[from].filter((q) => q.r).sort(by).slice(0, 2), day = (k) => new Date(Date.parse(U.today()) - k * 864e5).toISOString().slice(0, 10);
@@ -52,6 +58,9 @@ ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
   ok(!none.core && none.say === '', `${p.n}, 27 or older, came long ago: like anybody else`, none);
   ok(haul.core && Math.abs(haul.paid.v - v) < 1e-9 && haul.say === `you sent ${big[0].n} and ${big[1].n} for him on ${new Date(day(30) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`, 'a haul: probably not a thing, and what it was', haul);
   ok(!little.core && !old.core, 'nothing sent for him, or last season: nothing to say', [little, old]); DP.core(p);
+  // a player who isn't on file any more (retired: only his name in the trade) is a player, not a pick
+  DP.league.trades = [{ date: day(30), teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id, label: p.n }, { from: me, to: from, kind: 'player', label: 'Anze Kopitar' }, { from: me, to: from, kind: 'pick', year: 1999, round: 1, orig: me, label: '1999 R1' }].concat(big.map((q) => ({ from: me, to: from, kind: 'player', id: q.id, label: q.n }))) }].concat(T0);
+  const gone = DP.paid(p); ok(gone && gone.sent.join('; ') === ['Anze Kopitar', ...big.map((q) => q.n), 'a pick'].join('; '), 'a retired player in the trade stands there by his name', gone && gone.sent); DP.league.trades = T0; DP.core(p);
   const x = E.dvWith(p, L); DP.league.trades = [{ date: day(30), teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id }].concat(big.map((q) => ({ from: me, to: from, kind: 'player', id: q.id }))) }].concat(T0); DP.core(p);
   ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
 }
