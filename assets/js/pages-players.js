@@ -15,15 +15,15 @@
         ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.'],
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
-      var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Values are model estimates.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Values are model estimates.</p></div>';
       // the ready-made orders: beside the views; on a phone behind the table's Filters button, in sight only while one is picked
       var phone = U.vw() <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+      h += '<div class="controls">' + ui.choice('pl-view', 'Show', [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']], view) +
         (phone ? '' : firstSel) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
         (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far. Players projected for fewer than ' + RATE_GP + ' games in all are left out: a rate from one game says nothing.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
-      U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
+      U.qs('#pl-view', el).addEventListener('change', function (e) { DP.go('players', null, { view: e.target.value === 'value' ? undefined : e.target.value }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') {
         DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null, extra: phone ? firstSel : '' });
@@ -167,7 +167,7 @@
       var E = DP.E;
       var ids = (hsh.q.ids ? hsh.q.ids.split(',') : DP.cmp).filter(function (id) { return E.byId[id]; }).slice(0, 4);
       var ps = ids.map(function (id) { return E.byId[id]; });
-      var h = '<div class="page-head"><h1>' + ui.icon('compare') + 'Compare players</h1><p class="sub">Up to four players side by side. Add from any player card (＋ Compare) or search here.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('compare') + '</h1><p class="sub">Up to four players side by side. Add from any player card (＋ Compare) or search here.</p></div>';
       h += '<div class="controls"><label>Add player <input type="search" id="c-q" placeholder="Type a name…" list="c-list" aria-label="Add player to compare"></label><datalist id="c-list">' + E.P.slice().sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 900).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist>' +
         '<button class="btn sm ghost" id="c-clear">Clear</button>' + (ps.length ? '<button class="btn sm" id="c-share">' + ui.icon('link') + 'Copy link</button>' : '') + '</div>';
       // one tap instead of typing: who you looked at last and who you watch; with somebody in the list, players like the first
@@ -205,7 +205,7 @@
         if (p.G && (i === 2 || i === 3)) return p.r ? (i === 2 ? p.r.gaa : p.r.sv) : null;   // his rates from here on
         return typeof all === 'number' ? all - (Y ? Y[i] || 0 : 0) : null;
       };
-      if (SP.length) h += '<tr class="cmp-span"><td colspan="' + (ps.length + 1) + '"><div class="seg" role="group" aria-label="The categories below cover">' + SP.map(function (x) { return '<button type="button" data-span="' + x[0] + '" class="' + (x === S1 ? 'on' : '') + '" aria-pressed="' + (x === S1) + '">' + x[1] + '</button>'; }).join('') + '</div></td></tr>' + row('Games' + tag, function (p) { return p.p26 || p.ytd ? Math.round(cat(p, 0) || 0) : null; }, 'max');
+      if (SP.length) h += '<tr class="cmp-span"><td colspan="' + (ps.length + 1) + '">' + ui.choice('c-span', 'Categories over', SP.map(function (x) { return [x[0], x[1]]; }), S1[0]) + '</td></tr>' + row('Games' + tag, function (p) { return p.p26 || p.ytd ? Math.round(cat(p, 0) || 0) : null; }, 'max');
       if (skaters) {
         ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (l, j) {
           var i = j + 1; if (i === 1 && !ps.some(function (p) { return p.D; })) return;   // defensemen's points: only with one here
@@ -227,9 +227,7 @@
         if (!have.length) { box.innerHTML = '<p class="small muted">No value history for these players (unowned players with next to no value aren\'t tracked).</p>'; return; }
         box.innerHTML = C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), have.map(function (p) { return { name: p.n, values: V.p[p.id].v, color: C.SERIES[ps.indexOf(p)], dots: false }; }), { height: 220, width: C.full(), zero: false, maxLabels: 8, title: 'Dynasty value by night' });
       });
-      U.qsa('[data-span]', el).forEach(function (b) { b.addEventListener('click', function () {
-        U.store.set('cmpSpan', b.dataset.span); U.setQuery({ s: b.dataset.span }); DP.render(); var n = U.qs('[data-span="' + b.dataset.span + '"]'); if (n) n.focus({ preventScroll: true });
-      }); });
+      var sp = U.qs('#c-span', el); if (sp) sp.addEventListener('change', function () { U.store.set('cmpSpan', sp.value); U.setQuery({ s: sp.value }); DP.render(); var n = U.qs('#c-span'); if (n) n.focus({ preventScroll: true }); });
       wire();
       function wire() {
         var inp = U.qs('#c-q', el), did = '';

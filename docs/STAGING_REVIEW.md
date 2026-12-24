@@ -138,15 +138,15 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Season Grid | Rarely: who plays whom, and how likely each win is | **Joins** Schedule | Done |
 | The Weekly | Mondays, for the chat | **Stays** | |
 | **PLAYERS** | | | |
-| Players | Any time | **Stays** | |
-| Player Rater | Who has really produced so far | **Joins** Players | |
-| Compare | A pickup or a trade between two names | **Joins** Players | |
-| Hot & Cold | Weekly: who on my team is off his usual level | **Joins** Buy or Sell, as its first button | Gone: "Do streaks carry on?" (one sentence in the intro). "Everyone" closed on a computer too |
-| Buy Low / Sell High | Before a trade: is it luck? | **Stays**, called Buy or Sell | |
-| Breakout Watch | Before a trade or a pickup, for the young ones | **Joins** Buy or Sell | Gone: the second list (each player's page says it) |
-| Injuries & Depth | Before the lock | **Stays**, called Injuries & Lines | |
-| Lines & Ice Time | Before a pickup: who got a bigger role | **Joins** it | Gone: "Free agents moving up" (Free Agents has "on the rise") |
-| A player's page | Any time | **Stays** | Gone: "Plays like" ("seasons like his" says what happened next) |
+| Players | Any time | **Stays** | Done. Buttons: All players, Best so far, Compare |
+| Player Rater | Who has really produced so far | **Joins** Players | Done, as "Best so far" |
+| Compare | A pickup or a trade between two names | **Joins** Players | Done |
+| Hot & Cold | Weekly: who on my team is off his usual level | **Joins** Buy or Sell, as its first button | Done. Gone: "Do streaks carry on?" (one sentence in the intro). "Everyone" is closed on a computer too |
+| Buy Low / Sell High | Before a trade: is it luck? | **Stays**, called Buy or Sell | Done. Buttons: Hot & cold, Buy low, sell high, Breakouts |
+| Breakout Watch | Before a trade or a pickup, for the young ones | **Joins** Buy or Sell | Done. Gone: the second list (each player's page says it) |
+| Injuries & Depth | Before the lock | **Stays**, called Injuries & Lines | Done. Buttons: Injuries, Line changes, Ice time |
+| Lines & Ice Time | Before a pickup: who got a bigger role | **Joins** it | Done. Gone: "Free agents moving up" (Free Agents has "on the rise") |
+| A player's page | Any time | **Stays** | Done. Gone: "Plays like" ("seasons like his" says what happened next) |
 | **TRADES** | | | |
 | Trade Machine | Is this deal fair, for both | **Stays** | |
 | Trade Finder | Who to call | **Stays** | |

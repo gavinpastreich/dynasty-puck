@@ -287,7 +287,7 @@ if (PART) (async () => {
   await go('movers', 2000);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
   await go('compare', 1500);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare is a button of Players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
   const lop = await page.evaluate(() => { const E = DP.E, a = E.rosters['M.M'].slice().sort((x, y) => y.WAR - x.WAR)[2], b = E.rosters.ROO.slice().sort((x, y) => y.WAR - x.WAR)[5]; return encodeURIComponent('p:' + a.id + '>ROO|p:' + b.id + '>M.M'); });
   await go('trade?t=M.M,ROO&a=' + lop, 3500);
