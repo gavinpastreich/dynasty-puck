@@ -113,8 +113,9 @@ When the answers come back, paste them all at the bottom of the page with the 13
 
 1. Take a format at the top (one big part and a side, three columns, and so on), or "Start empty".
 2. Drag pieces from the left into the room. There are 18, each with a number: players up, bid box, rosters, everybody's money, chat... Drag their edges to make them bigger or smaller. Some have a menu for how they look, for example cards or a list.
-3. "Try it" takes the building tools away and lets you play: the practice auction runs in your room, against the computer.
-4. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
-5. **Send me a screenshot.** The line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
+3. "Try it" takes the building tools away and lets you play: a sample auction runs in your room.
+4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. The "Room menu" there has "Change my layout" to come back and move things. It's your layout on your device; nobody else's room changes.
+5. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
+6. **Send me a screenshot.** The line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
 
-It keeps what you built on that device. Then I'd make the real auction room look like it. If this way of putting things together works for you, the same can be done for other pages: the player card already has it.
+It keeps what you built on that device. Once you're happy with it, I'd make it the room everybody starts with. If this way of putting things together works for you, the same can be done for other pages: the player card already has it.
