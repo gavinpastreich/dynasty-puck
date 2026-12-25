@@ -1620,6 +1620,7 @@ body:has(.fxtabbar) fieldset { min-width: 0; }
 .t.mn td { padding: 4px 6px; } .t.mn td:first-child { padding-left: 0; } .t.mn td.num { white-space: nowrap; }
 .t.mn .mn-p { width: 27%; } @media (max-width: 700px) { .t.mn .mn-p { width: 84px; } } .t.mn .pbar { gap: 6px; } .t.mn .pbar .meter { min-width: 34px; } .t.mn .pbar > span { width: 32px; text-align: right; }
 .mn-f { margin: 4px 0 0; }
+.mn-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 4px 26px; align-items: start; } .mn-2 > .pc-shots, .mn-2 > .pc-shots > .mn-h { margin-top: 0; } .mn-all { grid-column: 1 / -1; }   /* (one table, or none: the other has the width) */
 .pc-adv { margin-top: 10px; } .pc-adv p { margin: 4px 0; }
 .mp-credit { white-space: nowrap; color: var(--muted); }
 .mp-src { margin: -4px 0 10px; }

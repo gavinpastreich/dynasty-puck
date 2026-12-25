@@ -5538,7 +5538,7 @@ The owner: "customizable sidebars for people … if they want to remove somethin
   (`DP.mpl`, 14 KB): lines and pairs with 100+ minutes at 5 on 5, most minutes first, by NHL ids; the page puts our names to them. Credit "Data: MoneyPuck.com".
 - Shown in "Advanced" at the end of a player's numbers (`DP.advBox`, `DP.fillAdv` in pages-shots.js): a closed line of its own, on a phone the last part of the closed card "More numbers".
   Nothing is loaded before somebody opens it. The expected goals and NHL EDGE lines stay where they were.
-  Since December 25 those two are small tables with bars in the card "More numbers" (`DP.shotTable`, `DP.edgeTable`, `data-as="table"` on the box); as one line they stay on the quick cards (`DP.shotLine`, `DP.edgeLine`).
+  Since December 25 those two are small tables with bars in the card "More numbers" (on a page of his own always: under the Dynasty outlook when that is short and the window wide, else across both cards, on a phone closed) (`DP.shotTable`, `DP.edgeTable`, `data-as="table"` on the box); as one line they stay on the quick cards (`DP.shotLine`, `DP.edgeLine`).
 - Why it says "little about what comes next": 543 forward lines with 100+ minutes in two seasons in a row (MoneyPuck, 2008-2025): the quarter that scored most went from 4.32 goals an hour to 3.20,
   all of them scored 2.94. Next season's goals correlate .31 with this season's goals and .30 with the expected ones (pairs .27 and .33). No projection reads it.
 

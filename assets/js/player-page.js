@@ -162,12 +162,13 @@
     h += '</tbody></table></div>';
     if (DP.formLine) h += DP.formLine(p);
     if (DP.iceLine) h += DP.iceLine(p);
-    // on a wide page the longer notes go under a short Dynasty outlook (no contract decision in it): this card ran
-    // twice as long as the one beside it
-    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = side || !!(full && Y && U.vw() <= 700);   // (on a phone they are a closed card of their own, once he has NHL games this season: without any there is a line at most)
+    // the longer notes are a card of their own, "More numbers": on a wide page under a short Dynasty outlook (no contract decision in it), else over the
+    // whole width under the two. In this card they made it twice as long as the one beside it, and a wall of text
+    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = !!(full && Y), phone = U.vw() <= 700;   // (on a phone it is closed. Without NHL games this season there is a line at most: no card)
+    if (apart) more += '<div class="mn-2">';
     if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"' + (apart ? ' data-as="table"' : '') + '></div>';
     if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"' + (apart ? ' data-as="table"' : '') + '></div>';
-    if (!apart) { h += more; more = ''; }
+    if (apart) more += '</div>'; else { h += more; more = ''; }
     h += availLine(p);
     if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
     if (DP.adpLine) h += DP.adpLine(p);
@@ -177,7 +178,7 @@
     h += '<div class="pc-trend" data-trend="' + esc(p.id) + '"></div>';
     var tkc = !p.tkc ? '' : '<p class="note"><b>Takeaways and Corsi before the season:</b> ' + U.fmt(p.tkc[0], 2) + ' and ' + U.fmt(p.tkc[1], 1) + ' a game. Fantrax doesn\'t project them, so these come from his ' + DP.yr(-3) + '-' + DP.yr(0).slice(2) + ' NHL games and from players in his role (' + U.fmt(p.tkc[2], 2) + ' and ' + U.fmt(p.tkc[3], 1) + '). This season\'s games move them like every other category.</p>';
     if (apart) more += tkc; else h += tkc;
-    if (full && Y && DP.advBox) { var adv = DP.advBox(p, apart && !side); if (apart) more += adv; else h += adv; }
+    if (full && Y && DP.advBox) { var adv = DP.advBox(p, apart && phone); if (apart) more += adv; else h += adv; }
     h += '</div>';
 
     // dynasty curve + contract timeline
@@ -207,7 +208,7 @@
       h += '<p class="note">Prospect model: ' + esc(pr.basis) + (pr.line ? ' · best recent line ' + esc(U.season(pr.line.season)) + ' ' + esc(pr.line.lg) + ' ' + pr.line.pts + ' pts in ' + pr.line.gp + ' GP (NHLe pace ' + U.fmt(pr.line.pace, 0) + ' pts/82)' : '') +
         (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.pct(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
     }
-    h += (apart && more ? '</div><div class="card"' + (side ? '' : ' data-fold="' + (p.G ? 'Shot quality, high-danger saves and goal support' : 'Shot quality, skating and shot speed, how Tk and Cor are projected') + '"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
+    h += (apart && more ? '</div><div class="card' + (side ? '' : ' mn-all') + '"' + (!phone ? '' : ' data-fold="' + (p.G ? 'Shot quality, high-danger saves and goal support' : 'Shot quality, skating and shot speed, how Tk and Cor are projected') + '"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
 
     // history tables (on a phone these start as a heading and a line: app.js foldCards)
     var fold = function (t) { return full ? ' data-fold="' + esc(t) + '"' : ''; }, H = p.h || [], hl = H[H.length - 1], nh = H.length + (H.length === 1 ? ' season' : ' seasons');
