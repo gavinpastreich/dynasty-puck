@@ -5997,4 +5997,4 @@ other contract calls than the defaults, or with a lower cap.
 - `inMenu()` scrolls the side menu to the section a step talks about: with eight starred pages, or in a window 600 px high, it was below the edge and had no ring.
 - The two lines in the menu are links to Start Here (`#/tour?show=1`) only until the rest of the code is there, and for the chat. After that the press is caught in pages-tour.js: the tour and the film start on the page somebody is on, so Back
   leads there. When the tour's file takes over 0.6 s and somebody has gone on to another page or opened a card, they get a message, not the tour.
-- After the season's last lineup lock (`E.lockWeek()` is null) seven lines are other ones (`OVER` in showme.js), because the pages say something else by then. The film has the season's lines.
+- After the season's last lineup lock (`E.lockWeek()` is null) eight lines are other ones (`SEC2` and `FOR2` in showme.js), because the pages say something else by then. The film has the season's lines.

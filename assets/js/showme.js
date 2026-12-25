@@ -69,8 +69,9 @@
     'try-rooms': 'Put the room together the way you like it.'
   };
   // the same where the season is over (no lineup left to set) and the page says something else by then, until the next season's first week is there
-  var OVER = {
-    week: 'The season\'s weeks to look back on, and who is unowned.',
+  var SEC2 = { week: 'The season\'s weeks to look back on, and who is unowned.' };
+  var FOR2 = {
+    home: 'What needs you today, how the season ended, your news.',
     live: 'Every matchup of the season, with its score.',
     matchup: 'Any two teams in any week, category by category.',
     pickup: 'Who is unowned, by next season\'s projection.',
@@ -78,8 +79,8 @@
     standings: 'How the season ended, and how far everybody got.',
     draft: 'This summer\'s class, your own list, and draft day.'
   };
-  DP.showFor = { sections: SEC, pages: FOR, over: OVER };
-  function says(k, where) { return DP.E.lockWeek() === null && OVER[k] || where[k] || ''; }
+  DP.showFor = { sections: SEC, pages: FOR, sections2: SEC2, pages2: FOR2 };
+  function says(k, now, over) { return DP.E.lockWeek() === null && over[k] || now[k] || ''; }
 
   // a section's pages as the menu lists them: [key, name]
   function pagesOf(h) {
@@ -102,7 +103,7 @@
       at: function () { return small() ? [U.qs('#nav'), one('#tabbar [data-act="menu"]')] : [U.qs('#famtabs .tabs1'), U.qs('#nav')]; } });
     hubs.forEach(function (h, i) {
       var L = pagesOf(h); if (!L.length) return;
-      S.push({ k: h[0], n: h[2], r: DP.pageFront(L[0][0]), h: h[2], t: says(h[0], SEC) + (i ? '' : ' ' + (small() ? 'Tap' : 'Click') + ' a line to see its page.'), L: L, live: true, page: true,
+      S.push({ k: h[0], n: h[2], r: DP.pageFront(L[0][0]), h: h[2], t: says(h[0], SEC, SEC2) + (i ? '' : ' ' + (small() ? 'Tap' : 'Click') + ' a line to see its page.'), L: L, live: true, page: true,
         at: function () { var here = U.qs('#nav .hub.here'); return [small() ? null : [here, here && here.nextElementSibling], U.qs('#famtabs .tabs1')]; } });
     });
     S.push({ k: 'card', n: 'A player\'s card', r: 'players', h: (small() ? 'Tap' : 'Click') + ' any player\'s name', card: true,
@@ -171,7 +172,7 @@
     b.className = s.L ? 'shm-b many' : 'shm-b';
     b.innerHTML = '<div class="shm-t"><label><span class="sr-only">Go to a part of the tour</span><select>' + S.map(function (x, i) { return '<option value="' + i + '"' + (i === at ? ' selected' : '') + '>' + (i + 1) + ' of ' + S.length + ': ' + esc(x.n) + '</option>'; }).join('') + '</select></label><button type="button" class="btn sm ghost" data-a="end">End tour</button></div>' +
       '<h2 id="shm-h" tabindex="-1" aria-describedby="shm-t">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(s.h) + '</h2><p id="shm-t">' + s.t + '</p>' +   // (s.t is this file's own text)
-      (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(says(x[0], FOR)) + '</span></button></li>'; }).join('') + '</ul>' : '') +
+      (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(says(x[0], FOR, FOR2)) + '</span></button></li>'; }).join('') + '</ul>' : '') +
       (s.last ? '<p class="shm-x"><button type="button" class="btn sm" data-a="film">Watch the video</button> <a class="btn sm" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">League guide (PDF)</a></p>' : '') +
       '<div class="shm-f"><button type="button" class="btn" data-a="back"' + (at ? '' : ' disabled') + '>Back</button>' + (s.team ? '<button type="button" class="btn" data-a="team">Pick your team</button>' : '') + '<button type="button" class="btn primary" data-a="' + (s.last ? 'done">Done' : 'next">' + (at ? 'Next' : 'Start')) + '</button></div>' +
       '<i class="shm-p" aria-hidden="true"><i style="width:' + Math.round(100 * (at + 1) / S.length) + '%"></i></i>';
@@ -191,6 +192,7 @@
     var pick = U.qs('#picker-bg').classList.contains('open') || !!U.qs('dialog.ask'); if (root.hidden !== pick) { root.hidden = pick; if (!pick) { redo(); return; } } if (pick) return;   // (the team is being picked: the tour waits, and knows it afterwards)
     var s = S[at], W = document.documentElement.clientWidth, H = window.innerHeight, b = U.qs('section', root), R = (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), pg = s.page && rect(U.qs('#main').parentNode, W, H);
     var key = JSON.stringify([at, sub, W, H, R, pg, b.offsetHeight]); if (key === drawn) return; drawn = key;
+    if (small() && s.menu && R[1] && R[0].r > R[1].l) R[0].b = R[1].t - 6;   // (a very narrow phone: the menu reaches over “More”, and where two holes meet it would be dim again)
     var all = 'M0 0H' + W + 'V' + H + 'H0Z', q = U.qsa('path', root); U.qs('svg', root).setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     q[0].setAttribute('d', pg ? all + hole(pg) + (R[1] ? hole(R[0]) : '') : all + R.map(hole).join(''));   // (a section's page isn't dimmed at all, and its tabs are on it)
     q[1].setAttribute('d', all + (s.live ? R.map(hole).join('') : ''));
