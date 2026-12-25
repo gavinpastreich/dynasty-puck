@@ -95,6 +95,9 @@ E.teams.forEach((t) => {
   ok(mv() === '' && mv({ [L[1].id]: 1 }) === L[0].n, 'full IR: no room there, until one of the three leaves it: ' + mv());
   ok(DP.roomMoves(t, wi).some((x) => x.p === L[0] && x.how === 'drop' && near(x.free + x.dead0, L[0].cy[0])) && DP.roomMoves(t, wi).length === E.roomMoves(t, wi).length, 'full IR: he can be dropped like anybody else');
   L[1].fs = 'M'; X = DP.irCheck(t); ok(X.toIR.map((o) => o.p).join() === [L[0]].join() && X.noSlot.length === 1 && mv() === L[0].n && h().includes(`${L[0].n} is injured (IR) but on the active roster: moving`), 'one slot open: the highest salary has it');
+  // out week to week but listed day-to-day: to IR in the Pickup Planner and the lineup check, so not the first to drop on this card (December 20 to 22, 2026: Hampus Lindholm)
+  ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; }); [L[0], L[4]].forEach((p) => { p.inj = null; }); X = DP.irCheck(t); const F = X.low[0].p, as = (inj) => { F.inj = inj; return [DP.irCheck(t).low.some((o) => o.p === F), DP.roomMoves(t, wi).find((x) => x.p === F).how].join(); };
+  ok(wi === null || (as(['DTD', 'knee', 'Week-to-week', asOf, 0]) === 'false,IR' && as(['DTD', 'knee', '', asOf, 0]) === 'true,drop'), `the IR card doesn't drop somebody the Pickup Planner sends to IR (${F.n})`);
   was.forEach(([p, fs, inj]) => { p.fs = fs; p.inj = inj; });
 }
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();
@@ -855,7 +858,8 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
   DP.meta.h2h.filter((m) => m[0] === SCW.week).forEach((m) => {
     const o = E.liveOdds(m[1], m[2], SCW, 300);
     ok(o.left && o.left.every((x) => x.sk >= 0 && x.sk <= 18 * 7 && x.g >= 0 && x.g <= 2 * 7), `live ${m[1]}-${m[2]}: games left in range`);
-    ok(near(o.left[0].g, o.restA.m.GGP) && near(o.left[1].g, o.restB.m.GGP), `live ${m[1]}-${m[2]}: goalie starts = the simulation's`);
+    // (a refresh while games are on, as the one at 0:17 AM Eastern can be: and what is left of the games its goalies are playing)
+    ok([o.restA, o.restB].every((r, i) => near(o.left[i].g, r.m.GGP + E.sum(r.on.map((x) => x.p * x.lf)))), `live ${m[1]}-${m[2]}: goalie starts = the simulation's`);
   });
 }
 
@@ -1457,9 +1461,11 @@ E.teams.slice(0, 4).forEach((t) => {
     const days = fs.readdirSync(GD).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => [f.slice(0, 10), JSON.parse(fs.readFileSync(path.join(GD, f), 'utf8')).s || {}]);
     const tot = (id, a, b) => { const t = [0, 0, 0, 0]; days.forEach(([d, s]) => { const r = s[id]; if (!r || d < a || d > b) return; t[0]++; t[1] += r[14]; t[2] += r[12]; t[3] += r[3] + r[4]; }); return t; };
     const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), last = days[days.length - 1][0], same = (v, t, k) => near(v, t[k] / t[0], 0.0151);
-    const off = R.filter(({ p, o }) => { const t = tot(p.nhl, '', '9'), s = DP.per60(p); return !(o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02))); }).map((x) => x.p.n);
+    // (a refresh while the last night's games are on has some of them in the season's numbers and not others: each player with that night or without it, and the 14 days end the day before. December 22, 2026)
+    const on = new Date(Date.parse(DP.meta.built.slice(0, 16) + ':00Z') - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) === last, till = on ? ['9', plus(last, -1)] : ['9'];
+    const off = R.filter(({ p, o }) => !till.some((e) => { const t = tot(p.nhl, '', e), s = DP.per60(p); return o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02)); })).map((x) => x.p.n);
     ok(off.length <= R.length * 0.03, `ice time: games, minutes, power play and points per 60 are the NHL's game rows, ${R.length} skaters; not so: ${off.slice(0, 6)}`);
-    const off14 = [0, 1, 2, 3, 4, 5].map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
+    const off14 = (on ? [-1] : []).concat([0, 1, 2, 3, 4, 5]).map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
     ok(Math.min(...off14) <= R.length * 0.03, 'ice time: the last 14 days are the NHL\'s game rows of 14 days; not so for: ' + off14);
   }
   const src = fs.readFileSync(path.join(ROOT, 'assets/js/pages-usage.js'), 'utf8'), big = /dcell\(x\.o\.dPp, 0\.5\)/.test(src);
@@ -2123,8 +2129,11 @@ if (E.actual() && !E.actual().odd) {
 
 // ---- the standings with the week that isn't in them yet (DP.withWeek): official record + the matchup's score, and nothing once it's in
 {
-  const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0;
+  // (the scores here are made up, so it has to be a day of that week and nothing official on file for it: on the Monday before the lock the week is over, its
+  // real result is what the pages show, and three of these failed on December 21, 2026; the block after this one has that Monday)
+  const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0, now0 = DP.nowOverride, fw0 = DP.finalWeek;
   if (wk && wk <= E.REG_WEEKS && DP.liveNow) {
+    DP.finalWeek = () => null; DP.nowOverride = new Date(E.lockTime(wk - 1).getTime() + 50 * 36e5).toISOString();
     const rng = E.rng(9), tot = () => ({ PtD: Math.floor(rng() * 9), G: 1 + Math.floor(rng() * 12), A: Math.floor(rng() * 20), GA2: Math.floor(rng() * 40), PIM: Math.floor(rng() * 20), SOG: 20 + Math.floor(rng() * 80), STP: Math.floor(rng() * 9), Hit: Math.floor(rng() * 60), Blk: Math.floor(rng() * 40), Tk: Math.floor(rng() * 20), Cor: Math.floor(rng() * 90 - 40), W: 1, GA: 3 + Math.floor(rng() * 5), SA: 60, SHO: 0, GGP: Math.floor(rng() * 4), GTOI: 120 });
     const mk = (o) => Object.assign({ week: wk, asOf: 'T' + Math.floor(rng() * 1e9), teams: Object.fromEntries(E.teams.map((t) => [t, { tot: tot(), active: [] }])) }, o);
     try {
@@ -2153,7 +2162,7 @@ if (E.actual() && !E.actual().odd) {
         try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b);
           const est = (e) => { DP.league.score = mk({ week: l.n, est: e }); return /estimated lineups/.test(say(l.end + 'T23:00:00-04:00')); }; ok(est({ period: l.n - 1 }) && !est(), 'the score line says when the lineups are estimated, as the card under it does'); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
       }
-    } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
+    } finally { DP.league.score = sc0; DP.withWeek.k = 0; DP.finalWeek = fw0; DP.nowOverride = now0; }
   }
 }
 // ---- a week that is over and still on the scoreboard (the Monday before the lock): My Page, the search box's answers and the
