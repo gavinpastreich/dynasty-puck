@@ -44,6 +44,10 @@ own_numbers() {
   mkdir -p "$s/tools"; git show FETCH_HEAD:tools/presim.js > "$s/tools/presim.js"; rm -f "$s/data/sim.js"
   (cd "$s" && timeout 120 node tools/presim.js) || rm -f "$s/data/sim.js"
   [ -s "$s/data/sim.js" ] || printf 'window.DP=window.DP||{};\n' > "$s/data/sim.js"
+  # the arrangement everybody's auction room opens in ("auctionLayout"): the preview's own setting, else the live site's. Settings changed on the
+  # preview branch start no nightly run, so a deploy is enough to see it there
+  git show FETCH_HEAD:tools/league_notes.py > "$s/tools/league_notes.py"; git show FETCH_HEAD:config/league.json > "$s/tools/league.json"
+  python3 "$s/tools/league_notes.py" --into "$s/data/league.js" "$s/tools/league.json" config/league.json || echo "The preview's auction room opens as the last nightly run had it"
   rm -r "$s/tools"
   for f in values radar; do
     a=$(nights < "data/$f.js"); if [ -n "$a" ] && [ "$a" = "$(git show "FETCH_HEAD:data/$f.js" 2>/dev/null | nights)" ]; then git show "FETCH_HEAD:data/$f.js" > "$s/data/$f.js"; echo "Preview: its own data/$f.js"; fi

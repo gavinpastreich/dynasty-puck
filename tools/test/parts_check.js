@@ -10,6 +10,7 @@
 // 4. a page opened before a release: the new code opens the new site once, never in circles
 // 5. a device that has been in the auction room has the code before it is asked for
 // 6. the parts come in any order
+// 7. the league's room ("auctionLayout") comes with the builder's code: only where one is set, never on a phone or for who picked the draft room
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), kit = require('./ask_kit');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -28,7 +29,7 @@ const server = http.createServer((q, r) => {
   const f = decodeURIComponent(new URL(q.url, AT).pathname).slice(1) || 'index.html', p = path.join(/^data\//.test(f) ? ROOT : D, f), part = f === 'assets/auction.min.js';
   if (q.method !== 'HEAD') S.log.push(f); if (part && S.down) return q.socket.destroy();
   if (part && S.gone || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
-  setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'index.html' ? S.page : S.page !== PAGE && f === 'assets/rest.min.js' ? next(fs.readFileSync(p, 'utf8')) : fs.readFileSync(p)); }, part ? S.slow : f === 'assets/rest.min.js' ? S.late : 0);
+  setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'data/league.js' && S.room ? fs.readFileSync(p, 'utf8') + '\nDP.meta.auctionLayout={"l":"R260a040s0"};' : f === 'index.html' ? S.page : S.page !== PAGE && f === 'assets/rest.min.js' ? next(fs.readFileSync(p, 'utf8')) : fs.readFileSync(p)); }, part ? S.slow : f === 'assets/rest.min.js' ? S.late : 0);
 });
 (async () => {
   const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
@@ -125,6 +126,11 @@ const server = http.createServer((q, r) => {
     if (!all[last]) continue; const a = await device(), e0 = errs.length; await a.route('**/assets/' + last + '.min.js*', async (x) => { await new Promise((f) => setTimeout(f, 1800)); await x.continue(); });
     await a.goto(AT + '#/' + r, { waitUntil: 'domcontentloaded' }); const there = await up(a, sel); ok(there && errs.length === e0 && !/couldn.t be loaded/.test(await text(a)), r + ' opens when "' + last + '" comes last', [there, errs.slice(e0), (await text(a)).slice(0, 80)]); await a.context().close();
   }
+  // the league's room: what is fetched for it, and what the first drawing of the room is
+  { const seen = []; for (const [what, on, kept, opts] of [['none set', 0], ['one set', 1], ['one set, the draft room picked', 1, { dp_aur_desk: '{"layout":"draft"}' }], ['one set, a phone', 1, null, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    S.room = on; S.log = []; const a = await device(kept, opts); await a.goto(AT + '#/auction-setup'); await up(a); await a.evaluate(() => { DP.AU.practice('SPG', { each: 3, openSecs: 300, ahead: 270 }); }); await a.evaluate(() => { window.first = ''; new MutationObserver(() => { const r = document.querySelector('.adr, .aur-lot'); if (r && !window.first) window.first = r.dataset.layout || 'phone'; }).observe(document.body, { childList: true, subtree: true }); location.hash = '#/auction-room'; });
+    await a.waitForFunction(() => window.first, null, { timeout: 9000 }).catch(() => 0); await a.waitForTimeout(400); seen.push(what + ': ' + await a.evaluate(() => window.first + (document.querySelector('.amy') ? ' ' + document.querySelectorAll('.amy-i').length : '')) + ', ' + S.log.filter((f) => f === 'assets/rooms.min.js').length); await a.context().close(); } S.room = 0;
+    ok(seen.join(' | ') === 'none set: draft, 0 | one set: league 2, 1 | one set, the draft room picked: draft, 0 | one set, a phone: phone, 0', 'the league\'s room: its code comes before the room is drawn, and only for who opens in it', seen); }
   await browser.close(); server.close(); fs.rmSync(D, { recursive: true, force: true });
   console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks of the site in parts passed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

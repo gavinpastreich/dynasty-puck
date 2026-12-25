@@ -30,7 +30,7 @@ module.exports = async function busy(o) {
     pg.on('pageerror', (e) => errs.push(t + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d|ERR_INTERNET|ERR_NETWORK_CHANGED|ERR_CONNECTION|Failed to load resource/.test(m.text())) errs.push(t + ': ' + m.text()); });
     onAsk(pg, (d) => { pg._asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(d.defaultValue()); });
     await pg.goto(base.url + '/#/auction-setup?server=' + encodeURIComponent(base.url)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary');
-    await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); await pg.evaluate((x) => { location.hash = x; }, route || '#/auction-room'); await pg.waitForSelector('.aur-lot, .aur-lc, .aur, #aur-bar > *'); return pg;
+    await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); await pg.evaluate((x) => { location.hash = x; }, route || '#/auction-room'); await pg.waitForSelector('.aur-lot:visible, .aur-lc:visible, .aur:visible, #aur-bar > *:visible, .amy-i:visible'); return pg;
   };
   const base = { url, su, T, tok, doc, errs, call, act, must, view, page, dir: DIR, srv, stop: () => { srv.kill('SIGTERM'); } };
   if (o.before) await o.before(base);

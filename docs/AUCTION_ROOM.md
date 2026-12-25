@@ -129,6 +129,16 @@ goes back to the draft room and to yours again. Same rules as everywhere:
 - What a layout leaves out opens from the top bar at the side: the players up (with how many you were outbid on), nominating, rosters, chat. Notices always have a line above it.
 - A phone keeps the phone's room.
 
+**The league's room.** One such layout can be everybody's: `auctionLayout` in `config/league.json` takes the code under "Build your room", or the whole link that **Copy it all** gives. Empty, as now, means the draft room. In the builder **For everybody** copies the sentence to send to Claude, with the layout in it.
+
+- The room, the practice room too, then opens in it on every laptop, tablet or larger screen where nobody has picked a layout: managers, the commissioner and guests with the view-only link.
+- **Room menu → Layout** has "The league's room" and "Draft room", and "The one I built" for whoever built one. A pick stays on that device, and each of the others is one choice away. **Change it for yourself** opens the league's room in the builder; a layout somebody has built stays theirs.
+- "Build your room" starts from it for whoever has built nothing, and has it first under "Start from…".
+- Phones don't change: up to 860 px wide the room is the phone's, with big buttons and its bar at the bottom. That's better there than any arrangement of small boxes.
+- Piece 18, "Something else", is only a box with a name in it. Leave it out of everybody's room until what it stands for is built.
+- A code that can't be read shows nobody an error: the room opens as the draft room. Commissioner Checks says what is wrong in one line, and `check_season.js` fails with it.
+- On the live site a change is there after the refresh it starts, a few minutes later; on the preview after its next deploy.
+
 (For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`. The roster next season is one file for every place it stands in, `assets/js/auction-roster.js`; so is who stands on the big card, with the bell, `assets/js/auction-big.js`.)
 
 ## For the commissioner
@@ -1023,7 +1033,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_clock_check.js` | the time a bid adds, with 42 players up: eleven settings against a rule written down a second time, to the millisecond, then a server with a phone, a laptop and the board (two bids at once, one in the last second, one just after it, a pause, a reload) | Playwright |
 | `auction_speed_check.js` | how long a bid takes to every other screen: fifteen pages, 42 players up, single bids and ten within a second; `--long`: also over a line of 80 and 250 ms (a minute, or two and a half) | Playwright |
 | `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
-| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", who stands on the big card and the bell, a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
+| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", who stands on the big card and the bell, the league's room (set, picked against, broken, on a phone), a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
 | `auction_onetap_browser_check.js` | one press, one player: after a bid neither the cursor nor the list lands on another player's Bid button (keyboard, mouse, finger), two quick taps on two players, the queue's arrows, the default for the contract calls left by both rules (40 s) | Playwright |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |

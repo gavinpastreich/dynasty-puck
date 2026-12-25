@@ -10,8 +10,11 @@
   // bar or the strip: tabs. Another layout is another line here: { name, left, mid, foot, right }, or { name, make: function (box, put) } that
   // builds its own frame in box and calls put('lots', someBox) for each block it wants. Shown when the address says ?layout=<key> or the
   // room's menu was set to it on this device. mine: what somebody put together in "Build your room" (#/try-rooms; pages-auctionmine.js, which
-  // comes with that page's code), there once a layout was sent here, or in a link (?layout=mine&l=CODE)
+  // comes with that page's code), there once a layout was sent here, or in a link (?layout=mine&l=CODE). league: such a layout as everybody's
+  // ("auctionLayout" in config/league.json, DP.leagueRoom): the room opens in it for whoever hasn't picked another one. A code nobody can read
+  // is as good as none: the draft room
   AU.LAYOUTS = {
+    league: { name: 'The league\'s room', has: function () { var x = DP.leagueRoom(); return !!x && (!DP.myRoom || DP.myRoom.reads(x)); }, make: function (box, put, X) { X.own = DP.leagueRoom(); DP.myRoom.make(box, put, X); }, top: function (c) { return DP.myRoom.top(c); }, menu: function () { var x = DP.leagueRoom(); return '<a href="' + U.hash('try-rooms', null, { l: x.l, n: x.n || undefined }) + '">Change it for yourself</a>'; } },
     draft: { name: 'Draft room', left: ['nominate', 'mylist'], mid: ['notes', 'lots'], foot: ['activity', 'chat', 'sold'], right: ['roster', 'money'] },
     mine: { name: 'The one I built', has: function (q) { return !!((q && q.layout === 'mine' && q.l) || desk.mine); }, make: function (box, put, X) { DP.myRoom.make(box, put, X); }, top: function (c) { return DP.myRoom.top(c); }, menu: function (q) { var l = q && q.layout === 'mine' && q.l ? q : (desk.mine || {}).link ? desk.mine : null; return '<a href="' + (l ? U.hash('try-rooms', null, { l: l.l, n: l.n || undefined }) : '#/try-rooms') + '">Change my layout</a>'; } }   // (link: it came with a link and isn't kept as mine there: that page would open with another one)
   };
@@ -25,7 +28,7 @@
   function keep(k, x) { desk[k] = x; var o = Object.assign({}, desk, U.store.get(KEY, {})); o[k] = x; U.store.set(KEY, o); }
   AU.deskKeep = keep;
   function can(k, q) { var l = AU.LAYOUTS[k]; return !!l && (!l.has || l.has(q) && !!DP.myRoom); }   // (its code couldn't be fetched: the draft room)
-  function layoutKey(q) { return q && can(q.layout, q) ? q.layout : can(desk.layout, q) ? desk.layout : 'draft'; }
+  function layoutKey(q) { return q && can(q.layout, q) ? q.layout : can(desk.layout, q) ? desk.layout : can('league', q) ? 'league' : 'draft'; }
 
   // ------------------------------------------------------------------ my own line, and what has to be known now
   // the strip never moves. What there is to know stands under it on one line: a single short notice as it is, more of them as "2 notices: the
@@ -323,7 +326,7 @@
       L.forEach(function (d) { d(c); }); if (cmDraw) cmDraw();
     }
     // a team's name anywhere in the room opens its roster in the bar
-    AU.showTeam = function (t) { if (!h.T(t)) return; rosT = t; if (!(key === 'mine' && DP.myRoom.team(t)) && !show('roster')) { location.hash = '#/auction-teams?team=' + encodeURIComponent(t); return; } U.say(h.tname(t) + ': roster'); };
+    AU.showTeam = function (t) { if (!h.T(t)) return; rosT = t; if (!(lay.make && DP.myRoom.team(t)) && !show('roster')) { location.hash = '#/auction-teams?team=' + encodeURIComponent(t); return; } U.say(h.tname(t) + ': roster'); };
     AU.alertsOnce(function () { if (document.contains(el)) draw(); });
     draw(); h.live(el, draw);
     window.addEventListener('resize', function rs() { if (!document.contains(el)) { window.removeEventListener('resize', rs); return; } if (built !== 'door' && built !== size() && !h.narrow()) draw(); });

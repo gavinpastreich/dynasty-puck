@@ -155,6 +155,11 @@ const server = http.createServer((q, r) => {
       ok(/app\.min\.js\?v=/.test(fs.readFileSync(w + '/_site/staging/index.html', 'utf8')) && fs.existsSync(w + '/_site/staging/data/x.js'), 'the next change on the preview branch: /staging/ is a preview again');
       ok(st8('sim') === 'preview:sim' && /^preview/.test(st8('values')) && /^live/.test(st8('radar')) && !fs.existsSync(w + '/_site/staging/tools') && /^live/.test(fs.readFileSync(w + '/_site/data/sim.js', 'utf8')), 'the preview has its own odds, and its own histories when they go up to the same night', [st8('sim'), st8('values'), st8('radar')]);
       g(w, 'checkout', '-q', 'preview'); fs.writeFileSync(w + '/tools/presim.js', 'process.exit(1)'); two('three'); run(); ok(st8('sim') === 'window.DP=window.DP||{};\n', 'odds that can\'t be worked out there: none, so each device does it, never the live site\'s', st8('sim'));
+      // the arrangement everybody's auction room opens in: set on the preview branch, it is there with the next deploy, on the preview only
+      const CODE = 'R250a050g0', cfg = (x) => { fs.mkdirSync(w + '/config', { recursive: true }); fs.writeFileSync(w + '/config/league.json', JSON.stringify({ auctionLayout: x })); }, lay = (d) => (/"auctionLayout":\{[^}]*\}/.exec(fs.readFileSync(w + '/_site/' + d + 'data/league.js', 'utf8')) || [''])[0];
+      cfg(''); fs.writeFileSync(w + '/data/league.js', 'window.DP=window.DP||{};\nDP.meta={"built":"x","cap":104.0};\n'); g(w, 'add', 'config'); two('a season');
+      g(w, 'checkout', '-q', 'preview'); cfg('https://example.test/#/try-rooms?l=' + CODE); fs.copyFileSync(path.join(ROOT, 'tools/league_notes.py'), w + '/tools/league_notes.py'); g(w, 'add', 'config'); two('four'); run();
+      ok(lay('staging/') === '"auctionLayout":{"l":"' + CODE + '"}' && !lay('') && !fs.existsSync(w + '/_site/staging/tools'), 'an auction room set on the preview branch opens there after a deploy, without a nightly run, and not on the live site', [lay('staging/'), lay('')]);
     } catch (e) { ok(false, 'the assembly runs', String(e.stderr || e.message).slice(0, 400)); } finally { fs.rmSync(T, { recursive: true, force: true }); } }
   console.log((n - bad) + '/' + n + ' checks of a release on devices that know the site passed (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   process.exit(bad ? 1 : 0);

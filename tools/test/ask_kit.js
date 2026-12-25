@@ -5,11 +5,14 @@
 // is opened; the browser's own pop-ups go to the same function.
 // And it keeps the league's own live roster feed out: a real trade made since the nightly data (December 24, 2026: six players) put other
 // players on the page than in the auction the check had set up. (The feed has its own check, live_fx_check.js.)
+// And the auction room opens as the draft room, whatever arrangement the league has set as everybody's ("auctionLayout" in config/league.json):
+// that is the room the checks know their way around in. (auction_ownroom_browser_check.js sets one after this.)
 'use strict';
 const quiet = new WeakSet();
 module.exports = function (pg, fn) {
   const c = pg.context(); if (!quiet.has(c)) {
     quiet.add(c); c.route(/\/live-data\//, (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })).catch(() => {});
+    c.addInitScript(() => { let m; const D = window.DP = window.DP || {}; Object.defineProperty(D, 'meta', { configurable: true, enumerable: true, get: () => m, set: (x) => { if (x) delete x.auctionLayout; m = x; } }); }).catch(() => {});
     // DP_WIDE=1: in a font wider than most phones' own, as on GitHub's machines (page_kit.js does the same for its pages)
     if (process.env.DP_WIDE) c.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'body, body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.appendChild(s); })).catch(() => {});
   }

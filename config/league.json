@@ -125,6 +125,9 @@
   "auctionRoom": "link",
   "auctionRoomNote": "Who sees the auction room on the live site. \"link\": only somebody who opens a link to it (nothing in the menu, the search or What's new). \"menu\": everybody. The owner, 2026-12-24: the league isn't told about it yet.",
 
+  "auctionLayout": "",
+  "auctionLayoutNote": "The arrangement the auction room opens in for everybody, from \"Build your room\": its code, or the whole link \"Copy it all\" gives. Empty: the draft room. Whoever has picked a layout keeps it; a phone has the phone's room either way.",
+
   "alerts": {
     "_what": "Opt-in alerts sent by GitHub Actions (.github/workflows/alerts.yml). Phone push topics are '<ntfyPrefix>-<team code letters>'. Email needs the league Gmail address below plus the repository secret DP_EMAIL_APP_PASSWORD (see docs/COMMISSIONER.md); leave emailAddress empty to hide email sign-up.",
     "ntfyPrefix": "dynastypuck-7q2",

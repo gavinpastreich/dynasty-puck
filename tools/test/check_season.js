@@ -2658,5 +2658,34 @@ if (!DP.liveRound()) {
   } finally { DP.eloData = el; }
 }
 
+// ---- the arrangement everybody's auction room opens in (`auctionLayout` in config/league.json, a code from "Build your room"): what is set can be
+// read by the pages, whole. A broken one only shows the draft room and a line on Commissioner Checks, so this is where it is noticed
+{
+  load(['assets/js/pieces.js', 'assets/js/pages-rooms.js', 'assets/js/rooms-kinds.js', 'assets/js/rooms-build.js', 'assets/js/pages-auctionmine.js']);
+  const cp = require('child_process'), P = DP.pieces, PC = DP.rooms.PIECES, py = (a) => cp.execFileSync('python3', a, { cwd: ROOT, encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
+  // (as the site reads it: tools/league_notes.py first, then the room itself). '' = fine, or what is wrong
+  const wrong = (r) => {
+    if (r.no) return r.no; if (!r.lay) return ''; const t = P.read(r.lay.l, PC, String(r.lay.n || '').split('~')), had = r.lay.l.match(/[a-z_]\d(w[0-9a-z])?/g) || [];
+    if (!t || !DP.myRoom.reads(r.lay)) return '`auctionLayout`: "Build your room" can\'t read ' + r.lay.l + ', so everybody gets the draft room. Copy the code from there again';
+    const gone = had.map((x) => x[0]).filter((x) => x !== '_' && !PC[x]), twice = had.map((x) => x[0]).filter((x, i, L) => PC[x] && !PC[x].many && L.indexOf(x) !== i);
+    return gone.length ? '`auctionLayout`: "Build your room" has no piece "' + gone.join('", "') + '" (any more), so it is missing from the room' : twice.length ? '`auctionLayout`: ' + twice.map((x) => PC[x].name).join(', ') + ' is in it twice; the room shows it once' : '';
+  };
+  const read = (list) => JSON.parse(py(['-c', 'import json, sys; sys.path.insert(0, "tools"); import league_notes as N\nprint(json.dumps([dict(zip(("lay", "no"), N.room(x))) for x in json.loads(sys.argv[1])]))', JSON.stringify(list)]));
+  const CF = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/league.json'), 'utf8')), now = wrong(read([CF.auctionLayout])[0]); ok(!now, now);
+  const code = 'R316C250m050g057C308f066a0w626R250p050x027s0', link = 'https://example.test/#/try-rooms?l=' + code + '&n=Trade%20offers', all = 'My auction room: Three columns\nWhat I\'d change or miss: a?\n' + link, G = read(['', null, code, link, all, 'Code ' + code + ' Trade offers']);
+  ok(!G[0].lay && !G[0].no && !G[1].lay && !G[1].no, 'auctionLayout: empty or missing is no layout, and nothing to say'); ok(G[2].lay.l === code && !G[2].lay.n && G.slice(3).every((r) => r.lay && r.lay.l === code && r.lay.n === 'Trade offers' && !wrong(r)), 'auctionLayout: the code, the link, the whole copied text and what the builder shows give the same room', JSON.stringify(G.slice(2)));
+  const B = read([code.slice(0, -1), code.slice(0, 12), 'zz9', '_0', 'https://example.test/#/try-rooms', 7, 'R250a050z0', 'R250a050a1']).map(wrong); ok(B.every((x) => /auctionLayout/.test(x) && x.length < 260), 'auctionLayout: every broken one is said in a sentence', JSON.stringify(B)); ok(/no piece "z"/.test(B[6]) && /Players up is in it twice/.test(B[7]), 'auctionLayout: a piece that is gone, and one twice, by name', B[6] + ' | ' + B[7]);
+  // both readers take the same codes for codes
+  { let s = 7; const rnd = (k) => { s = (s * 48271) % 2147483647; return s % k; }, L = []; for (let i = 0; i < 400; i++) { const c = code.split(''); for (let j = 0; j <= rnd(3); j++) { const p = rnd(c.length), x = 'RCabcs_w0123456789'[rnd(18)]; if (rnd(3)) c[p] = x; else c.splice(p, rnd(2), x); } L.push(c.join('')); }
+    const at = read(L), off = L.filter((x, i) => !!at[i].lay !== DP.myRoom.reads({ l: x })).filter((x) => !(x.match(/[a-z_]\d/g) || []).some((y) => !PC[y[0]])); ok(at.some((r) => r.lay) && at.some((r) => r.no) && !off.length, 'auctionLayout: the settings\' reader and the room agree on what is a layout', off.slice(0, 3).join(' ')); }
+  // into data that is built already (a deploy between two nights: tools/assemble_site.sh): the first file that has one, nothing else touched
+  { const os = require('os'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-layout-')), f = (x) => path.join(T, x), put = (x, o) => fs.writeFileSync(f(x), JSON.stringify(o)), src = fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), into = (...a) => { py(['tools/league_notes.py', '--into', f('league.js')].concat(a.map(f))); return fs.readFileSync(f('league.js'), 'utf8'); }, meta = (t) => JSON.parse(/^DP\.meta=(\{.*\});?$/m.exec(t)[1]);
+    try {
+      fs.writeFileSync(f('league.js'), src); put('mine', { auctionLayout: link }); put('none', { auctionLayout: '' }); put('bad', { auctionLayout: 'R2' }); put('live', { auctionLayout: 'R250a050b0' });
+      const had = meta(src).auctionLayout, a = into('mine', 'live'), m = meta(a); ok(m.auctionLayout.l === code && m.auctionLayout.n === 'Trade offers' && a.split('\n').length === src.split('\n').length && a.split('\n').filter((x, i) => x !== src.split('\n')[i]).length === 1, 'auctionLayout: written into built data, one line changed'); delete m.auctionLayout; const m0 = meta(src); delete m0.auctionLayout; ok(JSON.stringify(m) === JSON.stringify(m0), 'auctionLayout: the rest of DP.meta is the same');
+      ok(meta(into('none', 'live')).auctionLayout.l === 'R250a050b0' && meta(into('bad', 'live')).auctionLayout.l === 'R250a050b0', 'auctionLayout: none (or a broken one) on the preview: the live site\'s'); const z = into('none', 'none'); ok(!meta(z).auctionLayout && (had || z === src), 'auctionLayout: taken out again, the file is as it was');
+    } finally { fs.rmSync(T, { recursive: true, force: true }); } }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

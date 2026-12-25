@@ -208,6 +208,8 @@
   // ("My plan", who to go after with how much, is planning for any auction: it stands under My Team until then)
   DP.AUC_LINK = /^(auction-(?!plan$)|try-rooms$)/;
   DP.auctionQuiet = function () { return !DP.STAGING && (DP.meta || {}).auctionRoom !== 'menu' && !DP.U.store.get('aur_link', null); };
+  // the arrangement everybody's auction room opens in ("auctionLayout" in config/league.json, a layout from "Build your room"): { l: its code, n: names }, or null
+  DP.leagueRoom = function () { var x = (DP.meta || {}).auctionLayout; return x && x.l ? x : null; };
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
     // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)
