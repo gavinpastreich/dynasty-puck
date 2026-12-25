@@ -2321,6 +2321,11 @@
         (q.on ? '<p class="controls">' + sel('from', 'From') + sel('to', 'to') + '<span class="small muted">' + esc(tzName(q.tz)) + ' time</span>' + (tzName(q.tz) !== tzName(here) ? '<button type="button" class="btn sm ghost" data-al="qtz">Use ' + esc(tzName(here)) + ' time</button>' : '') + '</p>' +
           '<p class="small muted">What still matters comes as one message when they end. For a player whose clock can run out in them, set a max bid first: you\'d hear about a bid over yours too late.' + nightTxt(q) + '</p>' : '');
     }
+    // the bells on single players: what is chosen there goes before the ticks above
+    function bellsBit(o) {
+      var L = Object.keys(o || {}).filter(function (p) { return !A.sale(AU.state(), p); });
+      return '<p class="small muted">' + ui.icon('bell') + (L.length ? ' Your bells on one player: ' + L.map(function (p) { return DP.bigOne.link(p, pn(p)); }).join(', ') + '. For him, what you chose there goes before the ticks above.' : ' After one player in particular? Press the bell by his name in his bid window.') + '</p>';
+    }
     var gapTxt = function (ms) { var m = Math.round((ms || 6e5) / 6e4); return m >= 2 ? m + ' minutes' : m === 1 ? 'minute' : 'few seconds'; };
     function draw() {
       var v = st.v, h = '';
@@ -2344,7 +2349,7 @@
         else if (v.mail.ok) h += '<p class="good small">✓ To <b>' + esc(v.mail.to) + '</b>: what happened, at most one email every ' + gapTxt(v.mail.gap) + ' (an outbid that\'s fixed by then is left out).</p><p class="controls"><button type="button" class="btn sm" data-al="mtest">Send a test</button><button type="button" class="btn sm ghost" data-al="moff">Stop email alerts</button></p>';
         else if (v.mail.wait) h += '<form class="aur-form" data-alf="code"><p class="small">A six-digit code went to <b>' + esc(v.mail.to) + '</b>.</p><label>Code <input type="text" id="aur-alc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label><p class="controls"><button class="btn primary">Turn on</button><button type="button" class="btn ghost" data-al="moff">Use another address</button></p></form>';
         else h += '<form class="aur-form" data-alf="mail"><label>Email address <input type="email" id="aur-alm" autocomplete="email" spellcheck="false"></label><p><button class="btn">Send me a code</button></p></form>';
-        h += '<h3 class="aur-alh">What to send</h3><p class="small muted">All of these are on until you switch one off.</p>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('') + quietBit(v.quiet);
+        h += '<h3 class="aur-alh">What to send</h3><p class="small muted">All of these are on until you switch one off.</p>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('') + bellsBit(v.tell) + quietBit(v.quiet);
       }
       h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
       // (an address or a code half typed is still there after a tick under "What to send")
