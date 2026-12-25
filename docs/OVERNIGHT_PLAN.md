@@ -670,6 +670,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 18:00** (noon Central) *Checked:* the site on the data of nine real and several made-up nights up to the end of January, so tomorrow's and next week's data can't surprise it. One fault on a page: Power Rankings, "Every
+  ranking side by side", put teams level on points in an order of its own. Fixed. *The switch rehearsed once more* with today's versions of both branches, up to the papers: from tomorrow they say "on the site" where they say "on
+  staging" now. *The tour* has a step for the auction room where the menu has it. *For after Saturday:* in the auction room a press counts even when somebody else bids on that player in the same instant. *Waiting for:* Latvia's final
+  World Juniors roster, which its federation names today; a second pair of eyes is going over the tour.
 - **Dec 25, 16:45** (10:45 AM Central) *The owner looked:* the player card stays, the colors are liked, the message is fine. *New, asked for this morning:* two lines at the top of the menu. "Show me around" is a live tour over the real pages with the visitor's own team
   (14 steps, one line for each page, two or three minutes); "Watch the video" is the same as a film of three minutes, one for phones and one for wide screens. Both have a link for the chat, and the league's message and the guide name them. *A whole first refresh after the switch,
   rehearsed* with all 22 steps of the nightly: every page checked on its result; one fault in the Trade Machine found and fixed (its short list of categories could show four losses and no gain). In progress: checks on the data of ten earlier nights, a fresh review of the version for after Saturday.

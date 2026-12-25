@@ -5992,3 +5992,7 @@ other contract calls than the defaults, or with a lower cap.
   it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
 - **The film** is the same tour, recorded: `node tools/guide/build_video.js tour-phone` and `tour-laptop` write `assets/film/`. Every page is opened from the tour's own list, drawn figures stand in for the photos, the team is only
   an example. Record both again when the tour's words or the menu change. The service worker leaves films alone (a phone asks for them in pieces, and they would fill its storage).
+
+### An error that isn't the page's (December 25, 2026)
+- A page that is still loading when an error happens says "Something went wrong on this page" (`stuckError`, app.js). It did so for any error in the window, a browser extension's too. Now only errors in the site's own files count.
+  Opened from a folder (`file://`), a browser hides whose an error is: there every one without a file name counts, and the checks that open the site that way rely on it.
