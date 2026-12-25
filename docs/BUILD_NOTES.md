@@ -6200,5 +6200,5 @@ go live is their date, and the page has one block for them and one for December 
 - **Two servers on one folder** (`waits()` in server.js): the second one finds out within 11 seconds, by the first one's `alive`. Until then its clocks stand still, unless the process named in `alive` is known to be gone (a crash on this
   machine). Whatever starts working by itself in the server has to ask `waits()` too. Without it a player sold in those seconds stood in the records twice, and the next start played the last move a second time.
 - **A move sent again** (`resend()` in pages-auctionroom.js) goes out only under the sign-in it was made with: the `storage` event switches an open tab to another team in the middle of it.
-- Tried, and nothing found: 36,000 odd moves by a manager straight at the rules, 900 odd requests to every address, distinctive numbers for every private thing looked for in every answer, 45,000 views with parts left out on a line that loses,
-  doubles and delays them, 597 sales each corrected six ways, overnight pauses over five changes of the clocks.
+- Tried, and nothing found: 36,000 odd moves by a manager straight at the rules, 900 odd requests to the server's POST addresses (not the ones for signing in and passwords), distinctive numbers for every private thing looked for in every answer, 45,000 views with parts left out on a line that loses,
+  doubles and delays them, 597 sales each corrected six ways, overnight pauses over four changes of the clocks in three time zones.
