@@ -411,10 +411,15 @@
     var c = AU.conn; if (!c || c.mode !== 'server') return null;
     if (Date.now() - whoAt > 9000) {
       whoAt = Date.now(); clearTimeout(whoT); whoT = setTimeout(function () { if (U.qs('[data-who]')) whoIn(); }, 10000);
-      h.api('GET', '/api/devices').then(function (j) { if (!j.ok || AU.conn !== c) return; var d = {}, by = (j.alerts || {}).by || {}; j.devices.forEach(function (x) { if (x.t) d[x.t] = 1; }); var was = JSON.stringify(who && [who.d, who.al]); who = { c: c, d: d, al: j.alerts && (j.alerts.web || j.alerts.mail) ? by : null }; if (JSON.stringify([who.d, who.al]) !== was) h.emit(); });
+      h.api('GET', '/api/devices').then(function (j) { AU.sawDevices(c, j); });
     }
     return who && who.c === c ? who : null;
   }
+  // the list and "Who's signed in" (AU.devList, pages-auctionroom.js) stand on the same page and say how many: each one's answer goes to both,
+  // or one of them said "1 of 14" beside the other's "3 of 14" for up to 10 seconds
+  AU.sawDevices = function (c, j) {
+    if (!j.ok || AU.conn !== c) return; var d = {}, by = (j.alerts || {}).by || {}; j.devices.forEach(function (x) { if (x.t) d[x.t] = 1; }); var was = JSON.stringify(who && [who.d, who.al]); who = { c: c, d: d, al: j.alerts && (j.alerts.web || j.alerts.mail) ? by : null }; if (JSON.stringify([who.d, who.al]) !== was) { if (AU.devList) AU.devList(j); h.emit(); }
+  };
   // the message for the group: when it opens, where to sign in, and what is still to do, by team
   function remindText() {
     var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms)); };
