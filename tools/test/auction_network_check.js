@@ -111,13 +111,13 @@ function net(port) {
   const wholes = TEAMS.map((t) => VK.follow({ url: URL0, tok: tok[t], on: (g, x) => { LG.whole(t + ' ' + g, x); if (t === 'T8') LG.whole(t + ' ' + g, x.replace(/"net":\d+/, '"net":99')); } }));   // (T8's phone is told it is an older page than the server, below)
   let selling = true, held = false, sales = 0; const sale = async (i) => { const r = await act('cm', { type: 'cm.assign', pid: 'p' + (300 - i), team: TEAMS[i % 14], amt: 100 }); if (r.ok) sales++; if (r.ok && i % 4 === 3) await act('cm', { type: 'cm.unsell', lot: r.view.done[r.view.done.length - 1].id, how: 'pool' }); return r; };
   const seller = (async () => { for (let i = 0; selling && i < 140;) { if (!held) await sale(i++).catch(() => {}); await sleep(1100); } })(); let byHand = 150, nudge = 0;
-  // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone
+  // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone; alone: what it shows isn't held against the server's (it changes teams)
   async function phone(team, o) {
     o = o || {}; const n = o.net || await net(++nport); if (!o.net) nets.push(n); if (o.streams) n.streams = o.streams;
     const c = o.ctx || await B.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: o.sw ? 'allow' : 'block' }, o.opt)), g = await c.newPage();
     g.setDefaultTimeout(45000); g.net = n; g.ctx = c;
     g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); onAsk(g, (d) => d.accept());
-    await VK.watch(g, (tag, h) => LG.seen(team + ' on ' + n.port, team + ' ' + tag, h), !!process.env.STALE); g.parts = () => g.evaluate(() => window.__parts); g.sales = (k, ms) => until(() => g.evaluate((x) => DP.AU.v.done.length === x, k), ms);
+    if (!o.alone) await VK.watch(g, (tag, h) => LG.seen(team + ' on ' + n.port, team + ' ' + tag, h), !!process.env.STALE); g.parts = () => g.evaluate(() => window.__parts); g.sales = (k, ms) => until(() => g.evaluate((x) => DP.AU.v.done.length === x, k), ms);
     if (o.before) await o.before(g);
     if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: false } });
     await g.goto(n.url + '/#/' + (o.at || 'auction-room'), { waitUntil: 'commit' });
@@ -232,7 +232,13 @@ function net(port) {
     const a = await phone('T5'), b = await phone('T5', { ctx: a.ctx, net: a.net }), c = await phone('T5'); const L = await lot(); await Promise.all([a, b, c].map((g) => g.sees(L.id, 100)));
     await Promise.all([a, b, c].map((g) => quick(g, L))); await Promise.all([a, b, c].map((g) => g.sees(L.id, 110))); const t = await truth(L);
     ok(t.bids.length === 1 && t.bid === 110, 'the same bid tapped in two tabs and on a second phone at once: one bid (' + t.bids.length + ')'); await act('T6', { type: 'bid', lot: L.id, amt: 200 });
-    ok((await Promise.all([a, b, c].map((g) => g.sees(L.id, 200)))).every(Boolean), 'all three follow'); await a.ctx.close(); await c.ctx.close();
+    ok((await Promise.all([a, b, c].map((g) => g.sees(L.id, 200)))).every(Boolean), 'all three follow');
+    // the bid doesn't get out at first, and before it is sent again the other tab has signed in for another team: it isn't that team's bid
+    const d = await phone('T5', { alone: 1 }), e = await phone('T5', { ctx: d.ctx, net: d.net, alone: 1 }), n0 = d.net.acts; d.net.page = 502;
+    const sent = d.evaluate((x) => DP.AU.act({ type: 'bid', lot: x.id, pid: x.pid, amt: 300 }), L); await until(() => d.net.acts > n0); await e.evaluate((t) => DP.U.store.set('aur_conn', Object.assign({}, DP.AU.conn, { token: t, me: { t: 'T4', c: false } })), tok.T4);
+    d.net.page = 0; const r = await sent, now = await truth(L); ok(!r.ok && now.bid === 200 && now.by === 'T6' && await d.is(() => DP.AU.me().t === 'T4' && /got no answer\. Check whether it shows/.test(DP.AU.notes.join())), 'a bid on its way while the other tab signs in for another team never becomes that team\'s: ' + now.by + ' at ' + now.bid);
+    await d.ctx.close();
+    await a.ctx.close(); await c.ctx.close();
   });
   const pStore = part('storage', async () => {
     const g = await phone('T6', { noConn: true, noWait: true, at: 'auction-setup', before: (x) => x.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); }) });

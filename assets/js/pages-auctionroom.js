@@ -144,11 +144,12 @@
   // a request that's safe to send again (it carries a one-off id the server remembers): when the network drops it (a
   // phone moving from Wi-Fi to cell, a laptop waking up) it goes again by itself, twice, before the error shows
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12); }
+  // (only as the team that made it: with another tab signed in for another team meanwhile, one team's bid counted as the other's)
   function resend(method, path, body, url, token, waits, ms) {
-    waits = waits || [1000, 3000];
+    waits = waits || [1000, 3000]; var tok = (AU.conn || {}).token;
     return api(method, path, body, url, token, ms).then(function (j) {
       if (j.http !== 0 || !waits.length) return j;
-      return new Promise(function (ok) { setTimeout(ok, waits[0]); }).then(function () { return resend(method, path, body, url, token, waits.slice(1), ms); });
+      return new Promise(function (ok) { setTimeout(ok, waits[0]); }).then(function () { return token === undefined && (AU.conn || {}).token !== tok ? j : resend(method, path, body, url, token, waits.slice(1), ms); });
     });
   }
   function signedOut(why) {
@@ -547,8 +548,8 @@
   var qSent = null, qChain = Promise.resolve();
   AU.queue = function () { var v = AU.v; return qSent || (v && v.my && v.my.nq) || { on: '', items: [] }; };
   AU.queueSet = function (items, on, ok, btn) {
-    var q0 = AU.queue(), was = { on: q0.on, items: q0.items }, mine = qSent = { on: on, items: items };
-    qChain = qChain.then(function () { return act({ type: 'queue', items: items, on: on, was: was }, ok, btn); }).then(function (r) { if (qSent === mine) { qSent = null; emit(); } return r; });
+    var q0 = AU.queue(), was = { on: q0.on, items: q0.items }, mine = qSent = { on: on, items: items }, tok = (AU.conn || {}).token;
+    qChain = qChain.then(function () { return (AU.conn || {}).token !== tok ? { ok: false } : act({ type: 'queue', items: items, on: on, was: was }, ok, btn); }).then(function (r) { if (qSent === mine) { qSent = null; emit(); } return r; });
     emit();
     return qChain;
   };
