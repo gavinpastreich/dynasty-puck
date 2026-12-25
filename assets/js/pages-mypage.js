@@ -64,7 +64,7 @@
   reg('swing', { name: 'Up for grabs', ic: '⚖️', cat: 'week', team: 1, desc: 'The categories in your live matchup that are closest to a coin flip, with the current gap.', link: function () { return '#/live'; },
     render: function (box, o, t) {
       var E = E0(), g = liveGame(t), od = g && DP.liveOdds ? DP.liveOdds(t, g.opp) : null;
-      if (!od || g.sc.final) { box.innerHTML = '<p class="small muted">Shows while a week is being played.</p>'; return; }
+      if (!od || g.sc.final || DP.oddsGone(g.sc, od)) { box.innerHTML = '<p class="small muted">Shows while a week is being played.</p>'; return; }
       var s = od.cats.map(function (x, c) { return { x: x, c: c }; }).sort(function (p, q) { return Math.abs(p.x.pw - 0.5) - Math.abs(q.x.pw - 0.5); }).slice(0, o.n || 6);
       box.innerHTML = list(s.map(function (z) {
         var cat = E.CATS[z.c], ratio = cat.k === 'GAA' || cat.k === 'SV', d = ratio || z.x.a === null || z.x.b === null ? null : z.x.a - z.x.b;
