@@ -56,7 +56,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   }
   if (hit) {
     await go(hit.g[0][1].slice(2)); const big = await page.evaluate(() => { const r = [...document.querySelectorAll('#tr-res table')].filter((t) => /Biggest category changes/.test(t.textContent))[0]; return [...r.querySelectorAll('tbody tr')].filter((x) => /Colganites/.test(x.textContent))[0].children[2].textContent.replace(/−/g, '-'); });
-    const w = /\+[\d.]+/.exec(hit.g[0][0])[0]; ok(big.includes(w + ' ' + hit.l), 'and the Trade Machine shows the same gain under "Biggest category changes"', [w + ' ' + hit.l, big]);
+    const w = /\+[\d.]+/.exec(hit.g[0][0])[0]; // (it lists four, the biggest, one of them a gain if there is any: another category may have gained more)
+    const L4 = big.split(' · '); ok(big.includes(w + ' ' + hit.l) || (!L4.some((x) => x.endsWith(' ' + hit.l)) && L4.length === 4 && L4.some((x) => parseFloat(x) >= +w)), 'and the Trade Machine shows the same gain under "Biggest category changes"', [w + ' ' + hit.l, big]);
   }
   await go('finder?mode=give'); await page.waitForSelector('#f-t table');
   const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
