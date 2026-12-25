@@ -49,6 +49,7 @@ COL.forEach((a) => COL.forEach((b) => T.forEach((p) => ['square', 'puck', 'shiel
   const c = `${s}-${p}-${a}-${b}-${m}`, name = c + (small ? ' small' : ''), L = B.parts(B.read(c), small), on = L.edge ? [L.edge] : L.on; count++;
   on.forEach((x) => { const k = con(L.ink, x); low = Math.min(low, k); if (k < 4.5) out.ink.push(name + ' ' + k.toFixed(2)); const y = worst(L.ink, x); lowEye = Math.min(lowEye, y); if (y < 4) out.eye.push(name + ' ' + y.toFixed(2)); });
   if (L.edge && small) out.ink.push(name + ': an edge around letters that small');
+  if (L.edge && !(L[L.length - 2].all && L[L.length - 2].s === L.edge && / fill="#[0-9a-f]{6}" stroke=/.test(B.svg(B.read(c), small)))) out.ink.push(name + ': a fleck of the pattern inside the letters');
   // its outline: the first thing drawn, and the second color where that reaches the edge, on a dark card and on a white one
   const rim = L[0].f; if (con(rim, '#161b22') < 1.3 || con(rim, '#ffffff') < 1.3) out.edge.push(name + ' ' + rim);
   if (a !== b && P.far('#' + a, '#' + b) > 20 && p !== 'plain' && !small && !L.pattern) out.two.push(name);

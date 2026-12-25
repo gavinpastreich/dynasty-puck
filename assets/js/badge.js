@@ -113,7 +113,8 @@
     return { w: t, d: G.map(function (g, i) { var at = x; x += wide[i] * k + t + gap; return g.map(function (l) { return 'M' + l.map(function (p) { return p === 'z' ? 'Z' : r1(at + p[0] * k) + ',' + r1(top + p[1] * ky); }).join('L').replace(/LZ/, 'Z'); }).join(''); }).join('') };
   }
 
-  // ---- a badge as a list of paths: {d, f: fill} or {d, s: stroke, w: how thick}. small: under about 30 pixels
+  // ---- a badge as a list of paths: {d, f: fill} or {d, s: stroke, w: how thick} (all: what the line goes around too, so that no fleck of the
+  // pattern is left inside a B). small: under about 30 pixels
   var MADE = {};
   function parts(b, small) {
     var key = code(b) + (small ? '*' : ''); if (MADE[key]) return MADE[key];
@@ -135,21 +136,21 @@
     if (drawn) { var poly = points(face), pd = T.of(S.low, small).map(function (x) { return line(cut(poly, x)); }).join(''); if (pd) out.push({ d: pd, f: c }); }
     low = low && drawn;
     if (b.l) {
-      var at = low ? S.ll : S.l, L = lettersIn(b.l, rng ? [at[0], my + (at[1] - my) * 0.86, at[2] * 0.84, at[3] * 0.88] : at, 0.225); if (edge) out.push({ d: L.d, s: edge, w: L.w + 3.4 }); out.push({ d: L.d, s: ink, w: L.w, mark: 1 });
+      var at = low ? S.ll : S.l, L = lettersIn(b.l, rng ? [at[0], my + (at[1] - my) * 0.86, at[2] * 0.84, at[3] * 0.88] : at, 0.225); if (edge) out.push({ d: L.d, s: edge, w: L.w + 3.4, all: 1 }); out.push({ d: L.d, s: ink, w: L.w, mark: 1 });
     } else {
-      var B = low ? S.yl : S.y, d = scaled(SYM[b.y][1], 24, 24, B[2] / 48 * (rng ? 0.8 : 1), B[0], rng ? my + (B[1] - my) * 0.8 : B[1]); if (edge) out.push({ d: d, s: edge, w: 3.6, r: 1 }); out.push({ d: d, f: ink, mark: 1 });
+      var B = low ? S.yl : S.y, d = scaled(SYM[b.y][1], 24, 24, B[2] / 48 * (rng ? 0.8 : 1), B[0], rng ? my + (B[1] - my) * 0.8 : B[1]); if (edge) out.push({ d: d, s: edge, w: 3.6, r: 1, all: 1 }); out.push({ d: d, f: ink, mark: 1 });
     }
     out.ink = ink; out.edge = edge; out.on = under && !edge ? [a, c] : [a]; out.pattern = drawn || rng;
     return (MADE[key] = out);
   }
   function svg(b, small) {
     return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + parts(b, small).map(function (x) {
-      return '<path d="' + x.d + '"' + (x.s ? ' fill="none" stroke="' + x.s + '" stroke-width="' + r1(x.w) + '"' + (x.r ? ' stroke-linejoin="round"' : ' stroke-linecap="square"') : ' fill="' + x.f + '" fill-rule="evenodd"') + '/>';
+      return '<path d="' + x.d + '"' + (x.s ? ' fill="' + (x.all ? x.s : 'none') + '" stroke="' + x.s + '" stroke-width="' + r1(x.w) + '"' + (x.r ? ' stroke-linejoin="round"' : ' stroke-linecap="square"') : ' fill="' + x.f + '" fill-rule="evenodd"') + '/>';
     }).join('') + '</svg>';
   }
   function paint(ctx, b, x, y, size, small) {
     ctx.save(); ctx.translate(x, y); ctx.scale(size / 48, size / 48);
-    parts(b, small).forEach(function (q) { var p = new window.Path2D(q.d); if (q.s) { ctx.lineWidth = q.w; ctx.strokeStyle = q.s; ctx.lineJoin = q.r ? 'round' : 'miter'; ctx.lineCap = q.r ? 'butt' : 'square'; ctx.stroke(p); } else { ctx.fillStyle = q.f; ctx.fill(p, 'evenodd'); } });
+    parts(b, small).forEach(function (q) { var p = new window.Path2D(q.d); if (q.s) { if (q.all) { ctx.fillStyle = q.s; ctx.fill(p); } ctx.lineWidth = q.w; ctx.strokeStyle = q.s; ctx.lineJoin = q.r ? 'round' : 'miter'; ctx.lineCap = q.r ? 'butt' : 'square'; ctx.stroke(p); } else { ctx.fillStyle = q.f; ctx.fill(p, 'evenodd'); } });
     ctx.restore();
   }
   // how far two badges are from each other as somebody sees them in a list, in the steps of PAINT.far: mostly the first color, then shape, drawing
