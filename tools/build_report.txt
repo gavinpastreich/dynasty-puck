@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-25T12:14:10
+Dynasty Puck HQ build 2026-12-25T17:14:03
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -101,7 +101,7 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-25T12:14:12+00:00): 622 rostered; changes vs CSV: {'owner': 75, 'dropped': 25}
+Fantrax sync (2026-12-25T17:14:04+00:00): 622 rostered; changes vs CSV: {'owner': 75, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
