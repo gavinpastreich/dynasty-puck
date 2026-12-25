@@ -335,11 +335,14 @@
       else DP.go(x.route);
     }
     function open() {
-      if (U.qs('#modal-bg').classList.contains('open')) ui.closeModal();
+      var up = U.qs('#modal-bg').classList.contains('open'), from = up ? ui.modalFrom() : null; if (up) ui.closeModal();
       if (U.qs('#picker-bg').classList.contains('open')) DP.closePicker();
-      inp.focus(); inp.select();
+      inp.focus(); inp.select(); if (from && !came) came = from;   // (out of a player's panel: back to the name that opened it)
     }
     inp.addEventListener('input', show); inp.addEventListener('focus', function (e) { var f = e.relatedTarget; if (f && !f.closest('.search, #modal-bg, #picker-bg')) came = f; show(); });
+    // left for good (a page was opened, or a click somewhere else): what had the keyboard before that search isn't where the next one goes back to.
+    // (Another window in front leaves the field the active one)
+    inp.addEventListener('blur', function (e) { var t = e.relatedTarget; if (document.activeElement !== inp && !(t && t.closest('.search'))) came = null; });
     inp.addEventListener('click', function () { if (!box.classList.contains('open')) show(); });
     inp.addEventListener('keydown', function (e) {
       var up = box.classList.contains('open'), n = list.length;

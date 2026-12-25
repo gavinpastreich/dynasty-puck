@@ -51,7 +51,9 @@
     i.addEventListener('input', function () { find(false); }); i.addEventListener('change', function () { find(true); });
     U.qs('.lk-kinds', el).addEventListener('click', function (e) { var b = e.target.closest('[data-who]'); if (b) go(DP.E.byId[b.dataset.who]); });
   }
-  function mark(el, p) { U.qsa('[data-who]', el).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === p.id)); }); U.setQuery({ p: p.id }); U.say(p.n); var n = U.qs('#lk-n', el), b = U.qs('#lk-own a.btn', el); if (n) n.textContent = p.n; if (b) b.href = U.hash('try-cards', null, { view: 'build', p: p.id }); }
+  // the way to the other view, with the player who is on the cards now
+  var to = function (v, p) { return U.hash('try-cards', null, { view: v || undefined, p: p.id }); };
+  function mark(el, p) { U.qsa('[data-who]', el).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === p.id)); }); U.setQuery({ p: p.id }); U.say(p.n); var n = U.qs('#lk-n', el); if (n) n.textContent = p.n; U.qsa('[data-lkv]', el).forEach(function (a) { a.href = to(a.dataset.lkv, p); }); }
 
   // the look a tap opens, '' for who has names open something else (Settings: the full card in a window, or the page). "Use this one" said "Tap a player's
   // name anywhere: Stat sheet" to them, and the next tap opened the full card again
@@ -68,12 +70,12 @@
     var now = inUse(), M = say();
     var one = function (d) {
       var k = d[0], m = M[k] || {}, id = 'lk-' + k; return '<section class="lk" id="' + id + '" data-k="' + k + '" aria-labelledby="' + id + '-h"><div class="lk-h"><h2 id="' + id + '-h">' + (d[1] ? '<span class="lk-l">' + d[1] + '</span> ' : '') + esc(nameOf(k)) + (d[4] ? ' <span class="badge info">new</span>' : '') + '</h2><p>' + d[2] + '</p><p class="small muted">' + (d[1] ? 'Gives up: ' : '') + d[3] + '</p></div>' +
-        '<div class="lk-b"><button type="button" class="btn sm' + (k === now ? ' on' : '') + '" data-use="' + k + '" aria-pressed="' + (k === now) + '" aria-label="' + useIt(k === now) + ': ' + esc(nameOf(k)) + '">' + useIt(k === now) + '</button>' + (d[1] ? '' : '<a class="btn sm" href="' + U.hash('try-cards', null, { view: 'build', p: p.id }) + '">' + ui.icon('sliders') + 'Build it</a>') +
+        '<div class="lk-b"><button type="button" class="btn sm' + (k === now ? ' on' : '') + '" data-use="' + k + '" aria-pressed="' + (k === now) + '" aria-label="' + useIt(k === now) + ': ' + esc(nameOf(k)) + '">' + useIt(k === now) + '</button>' + (d[1] ? '' : '<a class="btn sm" data-lkv="build" href="' + to('build', p) + '">' + ui.icon('sliders') + 'Build it</a>') +
         '<span class="lk-t"><button type="button" class="btn sm" data-v="up" aria-pressed="' + (m.v === 'up') + '" aria-label="I like ' + esc(nameOf(k)) + '">👍</button><button type="button" class="btn sm" data-v="down" aria-pressed="' + (m.v === 'down') + '" aria-label="I don\'t like ' + esc(nameOf(k)) + '">👎</button></span></div>' +
         '<input type="text" class="lk-note" maxlength="300" placeholder="A note, if you like" aria-label="Your note on ' + esc(nameOf(k)) + '" value="' + esc(m.t || '') + '"><div class="lk-c">' + frame('') + '</div></section>';
     };
     var own = ['own', '', 'Put together from ' + DP.CARD_PARTS.length + ' pieces, in the order you like.', S.get('cardOwn', null) ? 'This is yours as it is now.' : 'It starts as the hockey card.'];
-    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name' + (now ? '' : ', once you use one of these (now it\'s ' + instead() + ')') + '. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('') + picker(p) +
+    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name' + (now ? '' : ', once you use one of these (now it\'s ' + instead() + ')') + '. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('', p) + picker(p) +
       '<nav class="lk-j" aria-label="Go to a design">' + ALL.concat([own]).map(function (d) { return '<button type="button" data-to="' + d[0] + '" aria-label="' + (d[1] ? d[1] + ', ' : '') + esc(nameOf(d[0])) + '">' + (d[1] || 'Own') + '</button>'; }).join('') + '</nav>' +
       '<div class="lk-all">' + ALL.concat([own]).map(one).join('') + '</div>' +
       '<div class="card" id="lk-mine"><h2>' + ui.icon('note') + 'My notes</h2><p class="small muted">Your thumbs and notes stay on this device until you copy them: into the group chat, or into a file on GitHub.</p><pre class="lk-txt" id="lk-txt"></pre><button type="button" class="btn primary" id="lk-copy">' + ui.icon('copy') + 'Copy my notes</button></div>';
@@ -99,7 +101,7 @@
     U.qs('#lk-copy', el).addEventListener('click', function () { U.copy(text(), 'Your notes are copied'); });
   }
   function use(k) { var was = DP.cardLook(), mode = DP.quickMode(), other = mode !== 'panel'; if (!S.set('cardLook', k) || other && !S.set('quick', 'panel')) return U.notKept(); if (k !== was || other) U.undo('Tap a player\'s name: ' + (k === 'own' ? 'your own card' : nameOf(k)) + '. Only the Prospects pages keep their own', function () { S.set('cardLook', was); if (other) S.set('quick', mode); DP.render(); }); }
-  var tabs = function (v) { return '<div class="seg lk-tabs"><a href="' + U.hash('try-cards') + '"' + (v ? ' class="off"' : ' class="on" aria-current="page"') + '>Side by side</a><a href="' + U.hash('try-cards', null, { view: 'build' }) + '"' + (v ? ' class="on" aria-current="page"' : ' class="off"') + '>Build your own</a></div>'; };
+  var tabs = function (v, p) { return '<div class="seg lk-tabs"><a data-lkv="" href="' + to('', p) + '"' + (v ? ' class="off"' : ' class="on" aria-current="page"') + '>Side by side</a><a data-lkv="build" href="' + to('build', p) + '"' + (v ? ' class="on" aria-current="page"' : ' class="off"') + '>Build your own</a></div>'; };
 
   // ------------------------------------------------------------ build your own
   var code = function (o) { return [o.top, o.rows, o.lines ? 1 : 0, o.parts.join('-')].join('.'); };
@@ -110,9 +112,9 @@
   function build(el, p, sent) {
     var o = sent || DP.cardOwn(), back = function (was) { if (was) S.set('cardOwn', was); else S.del('cardOwn'); DP.render(); };
     var opt = function (k, L, label) { return '<div class="cz-o"><span class="lab" id="cz-' + k + '">' + label + '</span><div class="seg" role="group" aria-labelledby="cz-' + k + '">' + L.map(function (x) { return '<button type="button" data-' + k + '="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
-    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">' + (sent ? 'A card somebody sent you, shown with <b id="lk-n">' + esc(p.n) + '</b>.' : 'Put a card together from ' + DP.CARD_PARTS.length + ' pieces. It shows <b id="lk-n">' + esc(p.n) + '</b> while you build, and it stays on this device.') + '</p></div>' + tabs('build') + picker(p) +
+    el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">' + (sent ? 'A card somebody sent you, shown with <b id="lk-n">' + esc(p.n) + '</b>.' : 'Put a card together from ' + DP.CARD_PARTS.length + ' pieces. It shows <b id="lk-n">' + esc(p.n) + '</b> while you build, and it stays on this device.') + '</p></div>' + tabs('build', p) + picker(p) +
       '<div class="cz-g"><div class="cz-c" tabindex="0" role="region" aria-label="The card as it is now">' + frame('') + '</div><div class="cz-p">' + (sent
-        ? '<div class="callout" id="cz-sent"><b>Do you want this card?</b><p>' + o.parts.map(function (k) { return esc(part(k)[1]); }).join(', ') + '.</p><p class="lk-b"><button type="button" class="btn primary" id="cz-take">Take it as mine</button><a class="btn" href="' + U.hash('try-cards', null, { view: 'build' }) + '">No, show me mine</a></p></div>'
+        ? '<div class="callout" id="cz-sent"><b>Do you want this card?</b><p>' + o.parts.map(function (k) { return esc(part(k)[1]); }).join(', ') + '.</p><p class="lk-b"><button type="button" class="btn primary" id="cz-take">Take it as mine</button><a class="btn" data-lkv="build" href="' + to('build', p) + '">No, show me mine</a></p></div>'
         : '<div class="cz-a"><button type="button" class="btn" id="cz-use"></button><button type="button" class="btn" id="cz-see">' + ui.icon('eye') + 'See it</button><button type="button" class="btn" id="cz-copy">' + ui.icon('copy') + 'Copy it</button></div>' +
           '<div class="cz-o"><span class="lab" id="cz-st">Start from</span><div class="lk-kinds" role="group" aria-labelledby="cz-st">' + DP.CARD_STARTS.map(function (s) { return '<button type="button" class="chip" data-start="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div></div>' +
           opt('top', DP.CARD_TOPS, 'Top') + '<div class="cz-2">' + opt('rows', [['n', 'Normal'], ['t', 'Closer']], 'Rows') + opt('lines', [['1', 'Yes'], ['0', 'No']], 'Lines between') + '</div>' +

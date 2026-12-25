@@ -2113,6 +2113,9 @@ if (E.actual() && !E.actual().odd) {
       const S0 = E.baseSim(); DP.league.score = mk({ final: true }); const SF = DP.stakes(S0), res = (a, b) => { const l = E.liveScore(DP.liveNow(a, b)); return l[0] > l[1] ? 'won' : l[0] < l[1] ? 'lost' : 'level'; };
       ok(SF.n === wk && SF.final && SF.games.every((g) => g.a.over === res(g.a.t, g.b.t) && g.b.over === res(g.b.t, g.a.t)), 'stakes of a week that is over: who won it, not a chance to win');
       ok(E.teams.every((t) => { const x = DP.poLive(t, S0), r = S0.find((q) => q.t === t).stakes, g = SF.games.find((q) => q.a.t === t || q.b.t === t), o = (g.a.t === t ? g.a : g.b).over; return x && near(x.live, o === 'won' ? r.poW : o === 'lost' ? r.poL : (r.poW + r.poL) / 2, 1e-6); }), 'playoff odds with a week that is over: the odds with its result');
+      { // the odds with the live score stand beside the others only where they read differently, and say what they are (Standings: "96%" over "96% live" in 11 of 14 rows)
+        DP.league.score = mk({}); const h = DP.stakesTable(S0, E.teams[0]), G = DP.stakes(S0).games, L = [].concat(...G.map((g) => [g.a, g.b])), dif = L.filter((x) => typeof x.poLive === 'number' && DP.poPct(x.poLive) !== DP.poPct(x.po)), num = [...h.matchAll(/">([^"]{2,8} with the score)</g)].map((m) => m[1]);
+        ok(L.some((x) => typeof x.poLive === 'number') && num.join() === dif.map((x) => DP.poPct(x.poLive) + ' with the score').join() && !/% live/.test(h), 'playoff odds with the live score: only where they differ from the odds above them', num.length + ' shown, ' + dif.length + ' differ'); DP.league.score = mk({ final: true }); }
       ok(/is over but not in the standings/.test(DP.midWeekNote()), 'the note under the season odds says the week is over');
       const g0 = E.weekGames(wk)[0], TM = DP.tapeMeetings(g0[1], g0[2]); ok(TM.next.indexOf(wk) < 0 && TM.real.some((g) => g.n === wk), 'two teams side by side: a week that is over is a result, not the next meeting');
       DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
@@ -2286,6 +2289,19 @@ if (!DP.liveRound()) {
   got.length = 0; runs = turns = 0; midway = null; E._bsim = null; DP.getSim((r) => got.push(r)); q.shift()(); E.baseSim(); go();
   ok(got.length === 1 && JSON.stringify(got[0]) === want && runs === 1, '...and it stops when the numbers have come another way');
   [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
+}
+
+// ---- pages opened one after the other that read the odds while they draw (DP.simFirst): one run for all of them during a playoff round too (each
+// started its own), one with the playoffs played out again once a round is over, and once more when the data changes under it
+{
+  const keep = [E._bsim, E._osim, global.setTimeout, E.simSeason, E.version, DP.liveRound, E.poWeeks, DP.partWait], q = [], kinds = []; let n = 0, turns = 0, midway = null;
+  DP.partWait = 9e5; global.setTimeout = (f, ms) => { if (ms !== DP.partWait) q.push(f); return 0; }; const go = () => { while (q.length) { q.shift()(); turns++; if (turns === midway) E.version++; } };
+  E.simSeason = (o) => { kinds.push(o.poOpen ? 'open' : 'base'); if (o.then) q.push(() => q.push(() => (o.alive() ? o.then([]) : 0))); return []; };
+  const ask = (k) => { n = turns = 0; kinds.length = 0; E.version++; for (let i = 0; i < k; i++) DP.simFirst(() => n++); go(); return n + ' ' + kinds.join(); };
+  DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.poWeeks = () => ({}); const a = ask(4), aD = DP.oddsReady(); E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); const b = ask(4), bD = !!E._osim && E._osim.v === E.version;
+  midway = 5; const c = ask(4), cD = DP.oddsReady() && E._osim.v === E.version;
+  ok(a === '4 base' && aD && b === '4 base,open' && bD, `the odds before a page is drawn, in a playoff round: one run for four pages (${a}; ${b})`); ok(/^4 base,(open,)?base,open$/.test(c) && cD, `...and again when the data changes under it (${c})`);
+  [E._bsim, E._osim, global.setTimeout, E.simSeason, E.version, DP.liveRound, E.poWeeks, DP.partWait] = keep;
 }
 
 // ---- the same during a playoff round, whose simulation starts from the live scores: a page left while it runs isn't kept for Back as finished
@@ -2463,6 +2479,10 @@ if (!DP.liveRound()) {
   const X = DP.transactions(Object.values(DP.weekDetail || {})), Y = DP.goodPickups(X.adds), Z = DP.goodPickups(X.adds.map((a) => Object.assign({}, a, { v1: a.v0, d: a.v0 === null ? null : 0 })));
   ok(Y.every((a) => +U.fmt(a.v1, 1) > +U.fmt(a.v0, 1)) && Z.length === 0, 'best pickups: only those worth more since');
   DP.gmReport(Object.values(DP.weekDetail || {})).rows.forEach((r) => { const m = Y.find((a) => a.m.to === r.t), l = r.notes.filter((x) => /^Best pickup/.test(x)); ok(m ? l.length === 1 && l[0].includes(`value ${U.fmt(m.v0, 1)} then and ${U.fmt(m.v1, 1)} now`) : !l.length, `report card, ${r.t}: best pickup`, l); });
+  // ... and one who isn't there any more: dropped or traded, and when, by the league's own log ("since moved on" said neither)
+  const Q = Y.filter((a) => !a.kept), ends = (a) => DP.league.moves.filter((x) => x.id === a.m.id && x.from === a.m.to && x.d >= a.m.d).sort((x, y) => (x.d < y.d ? -1 : 1))[0];
+  ok(Q.every((a) => { const x = ends(a); return DP.pickupGone(a) === (x ? (x.type === 'drop' ? 'dropped again ' : 'traded away ') + U.moveDate(x) : 'not on the team any more'); }) && Y.filter((a) => a.kept).every((a) => DP.pickupGone(a) === ''), 'best pickups: how the ones who are gone left', Q.map((a) => [a.p.n, DP.pickupGone(a)]).slice(0, 5));
+  DP.gmReport(Object.values(DP.weekDetail || {})).rows.forEach((r) => { const m = Y.find((a) => a.m.to === r.t); if (m) ok(r.notes[0].endsWith(m.kept ? ').' : '). ' + DP.pickupGone(m).replace(/^./, (c) => c.toUpperCase()) + '.'), `report card, ${r.t}: what became of the best pickup`, r.notes[0].slice(-60)); });
   // two strengths, two names
   ok(!/Starters\\' ' \+|statTile\('Starters'/.test(src('assets/js/pages-tape.js') + src('assets/js/pages-team.js')) && /so its number is higher/.test(src('assets/js/pages-team.js')) && /higher than a week\\'s lineup on the Team Hub/.test(src('assets/js/pages-extras.js')) && !/projected strength|strength <\/span>ahead/.test(src('assets/js/pages-power.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'a week\'s lineup, the best of the whole roster and the power rankings\' projection have names of their own');
   // past trades: the grade and the league lens on different sides is explained, once, and only then

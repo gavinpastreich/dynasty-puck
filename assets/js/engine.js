@@ -1300,7 +1300,10 @@
     b.forEach(function (r) { if (price >= r[0] - 1e-9) term = r[2]; });
     return term;
   };
-  function r3(x) { return Math.round(x * 1000) / 1000; }
+  // a contract's price in whole cents, half a cent up, as the league's sheet and the auction room have it (c100 in pages-auctionroom.js): 1.75 x $2.9M
+  // + $4M is $9.08M, not $9.075M, which the planner wrote as $9.07M (binary: 9.0749999). Done where a price is worked out (E.resignOptions, E.extPrices, E.htdPrice),
+  // not where it is written, so every page and every sum has the same one
+  function cents(x) { return Math.round(+(x * 100).toFixed(4)) / 100; }
   // re-sign options when a deal ends. kinds:
   //  elcUp   - ELC is up: 2y $2.5M, 3y $4.0M, 4y $5.5M, 5y $7.0M, 6y $9.0M, or 1 more ELC year at $1.75M (then UFA)
   //  rfa     - a post-ELC RFA deal is up (under 27 on June 30): 2-6 yrs at base x 1.5 (2-4) / 1.75 (5-6); base can't drop
@@ -1314,10 +1317,10 @@
       out.push({ L: 1, price: R.elcExt || 1.75, next: 'ufa', label: '1-yr ELC extension, then UFA' });
       [2, 3, 4, 5, 6].forEach(function (L) { out.push({ L: L, price: menu[L], base: menu[L], next: 'rfa', label: L + ' yrs (post-ELC)' }); });
     } else if (st.kind === 'rfa') {
-      [2, 3, 4, 5, 6].forEach(function (L) { var b = Math.max(st.base, menu[L]); out.push({ L: L, price: r3(b * prem[L - 1]), base: b, next: 'rfa', label: L + ' yrs RFA' }); });
+      [2, 3, 4, 5, 6].forEach(function (L) { var b = Math.max(st.base, menu[L]); out.push({ L: L, price: cents(b * prem[L - 1]), base: b, next: 'rfa', label: L + ' yrs RFA' }); });
     } else {
       var sc = E.initFormula();
-      for (var L = 1; L <= 6; L++) { var pr = r3(sc.mult[L - 1] * st.sal + sc.base[L - 1]); out.push({ L: L, price: pr, base: pr, next: 'rfa', label: L + ' yr' + (L > 1 ? 's' : '') + ' RFA' }); }
+      for (var L = 1; L <= 6; L++) { var pr = cents(sc.mult[L - 1] * st.sal + sc.base[L - 1]); out.push({ L: L, price: pr, base: pr, next: 'rfa', label: L + ' yr' + (L > 1 ? 's' : '') + ' RFA' }); }
     }
     return out;
   };
@@ -1548,7 +1551,7 @@
     return (M[y] = have < E.AUCTION_FULL * need ? { y: y, have: have, need: need, one: one, by: by } : null);
   };
   E.tradeL = function (L) { L = L || E.LENS_MODEL; return L.now && E.nextOnly() ? Object.assign({}, L, { now: 0 }) : L; };
-  E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
+  E.htdPrice = function (bid) { return cents(bid * (1 - (E.RULES.htdPct || 0))); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
   E.auctionPrice = function (p, y) {
     var A = E.auction; if (!A || A.none) return null;
@@ -2342,7 +2345,7 @@
   E.cmpKeys = function (a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   E.extPrices = function (sal, scale) {
     var s = scale || E.initFormula();
-    return s.base.map(function (b, i) { return Math.round((s.mult[i] * sal + b) * 1000) / 1000; });
+    return s.base.map(function (b, i) { return cents(s.mult[i] * sal + b); });
   };
 
   // ---------------------------------------------------------------- valuation lenses, draft picks, trades

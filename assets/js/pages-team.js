@@ -266,7 +266,7 @@
         if (b && DP.poLive) setTimeout(el._live = function () {
           if (!document.body.contains(b)) return;
           var Lv = DP.poLive(t, sim), was = U.qs('.t-live', b); if (was) { was.nextSibling.remove(); was.remove(); }
-          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span class="t-live" title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.odds(Lv.pw) + ' to win).">' + DP.poPct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
+          var wl = Lv && DP.poWithScore(Lv.po, Lv.live, ' with week ' + Lv.wk + '\'s live score'); if (wl) b.insertAdjacentHTML('afterbegin', '<span class="t-live" title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.odds(Lv.pw) + ' to win).">' + wl + '</span><br>');
         }, 0);
         // 30 days ago, from the nightly odds history (Playoff Picture chart)
         if (b && DP.loadValues) DP.loadValues(function (V) {

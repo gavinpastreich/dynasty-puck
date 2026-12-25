@@ -423,6 +423,11 @@ PARTS.jump = async (open) => {
   await K('g'); await K('h'); await page.waitForTimeout(200); ks = await kp(); ok(ks.open && ks.hash === '#/breakout', 'keys: nothing happens under an open panel', ks);
   await K('Escape'); await page.waitForTimeout(150); await K('g'); await K('b'); await K('h'); await page.waitForTimeout(200); ks = await kp(); ok(!ks.open && ks.hash === '#/breakout', 'keys: a letter after another one is just a letter', ks);
   for (const [k, h] of [['c', '#/cap'], ['m', '#/matchup'], ['x', '#/trade'], ['p', '#/players']]) { await K('g'); await K(k); await page.waitForTimeout(500); ks = await kp(); ok(ks.hash.indexOf(h) === 0, 'keys: G then ' + k.toUpperCase() + ' opens ' + h, ks.hash); }
+  // closed, the search gives the keyboard back to what had it, and to nothing when nothing had it (the team button of an earlier search got it then)
+  { const had = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? '' : a.dataset.pid || a.className || a.id; }), esc = async () => { await K('Escape'); await page.waitForTimeout(250); return had(); }, F = [];
+    await page.focus('.teambtn'); await K('/'); F.push(await esc()); await K('/'); await page.keyboard.type('breakout'); await K('Enter'); await page.waitForTimeout(600); const lost = await had(); await K('/'); await page.waitForTimeout(100); F.push(lost || await esc());
+    await page.evaluate(() => { location.hash = '#/standings'; }); await page.waitForTimeout(500); await page.focus('.teambtn'); await K('Control+k'); await page.keyboard.type('makar'); await page.waitForTimeout(120); await K('Enter'); await page.waitForTimeout(400); await K('Control+k'); await page.waitForTimeout(150); F.push(await esc());
+    ok(F[0] === 'teambtn' && F[1] === '' && F[2] === 'teambtn', 'jump: closed, the keyboard is back at what had it, never at an older place', F); await page.evaluate(() => document.activeElement.blur()); }
   // actions
   const act = async (q) => { await page.evaluate(() => { const i = document.querySelector('#gsearch'); i.blur(); i.value = ''; }); await page.keyboard.press('Control+k'); await page.keyboard.type(q); await page.waitForTimeout(120); await page.keyboard.press('Enter'); await page.waitForTimeout(600); return st(); };
   await act('light mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), 'jump: light mode'); await act('dark mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'jump: dark mode');
@@ -636,6 +641,10 @@ PARTS.oneway = async (open) => {
     if (top && !top.ir.back.length && /with IR back/.test(tx)) bad.push('nobody comes back');
     rows.forEach((r) => { const id = r.querySelector('[data-pid]').dataset.pid, x = X.rows.find((y) => y.p.id === id); if (x && x.ir.back.length && __tx(r).indexOf(DP.U.m(x.ir.low) + ' with IR back') < 0) bad.push(x.p.n); });
     return bad.slice(0, 3).join('; ');
+  });
+  if (wi !== null) await each('Free Agents: "Side by side" never puts a goalie next to skaters', (t) => {
+    const d = __as(t, 'pickup'), a = d.querySelector('#pk-cmp'), L = a ? decodeURIComponent(a.hash.split('ids=')[1]).split(',').map((id) => DP.E.byId[id]) : []; d.remove();
+    return L.some((p) => !p.G !== !L[0].G) ? L.map((p) => p.n + ' ' + p.slot).join(', ') : '';
   });
   if (wi !== null) await each('a weak category is the same one on Category Insights, Free Agents, the Trade Deadline and the Team Hub', (t) => {
     const E = DP.E, c = __as(t, 'cats', { view: 'mine' }), f = __as(t, 'fa'), g = __as(t, 'deadline'), h = __as(t, 'team', { view: 'strat' }), R = {}, bad = [];
