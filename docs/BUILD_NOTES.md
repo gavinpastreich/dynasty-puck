@@ -5699,3 +5699,10 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
 - Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
 - A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
+
+### Before the launch: what is private, and text from outside (Dec 25, 2026)
+
+- `tools/test/foreign_check.js`: every free text in data/ gets a tail that starts a script where a page doesn't escape it, and every page is opened with such values in all its address parameters. A page that shows a new field from a source needs `esc()`: a
+  club's name from Tankathon had none in the Draft Center. `check_docs.js` looks for e-mail addresses, keys, folders of somebody's computer and names of people in the league in every file; it says the place, never the text (its output is public).
+- The people in the league's draft sheets are matched to teams by fingerprints (`PEOPLE`, `person_key()` in tools/build_data.py). The names themselves are still in the two sheets under raw/2026-27/league and in the repository's history.
+- Errors that go to a job's log can hold a subscriber's address (Gmail quotes it): `no_addresses()` in tools/alerts_email.py.
