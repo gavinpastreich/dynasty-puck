@@ -480,6 +480,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /This link's layout couldn't be read/.test(document.querySelector('#main').innerText)), 'my page: a share link that was cut off says so');
   await page.evaluate((l) => { location.hash = '#/mypage?l=' + l; }, all); await page.waitForTimeout(9000);
   ok(await page.evaluate(() => /A shared layout/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#mp-grid .mw').length === Object.keys(DP.WIDGETS).length && ![...document.querySelectorAll('.mw-body')].some((b) => /could not load/.test(b.innerText))), 'my page: a shared layout with every widget renders');
+  { const vp = page.viewportSize(); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);   // (a sentence in a list's flex row fell into columns, a word or two wide, and made the page a third wider than a phone)
+    const w = await page.evaluate(() => ({ page: document.documentElement.scrollWidth - innerWidth, L: [...document.querySelectorAll('#mp-grid .mw')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.querySelector('.mw-head').innerText.split('\n')[0]), cols: [...document.querySelectorAll('#mp-grid .mwlist > li')].filter((l) => [...l.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()) && l.children.length).length })); await page.setViewportSize(vp);
+    ok(w.page <= 1 && !w.L.length && !w.cols, 'my page: every widget fits a phone, and a sentence stays a sentence ' + JSON.stringify(w)); }
   await page.click('#mp-use'); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('dp_mypage')).w.length === Object.keys(DP.WIDGETS).length && !/A shared layout/.test(document.querySelector('#main').innerText)), 'my page: "use it" saves the shared layout');
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
