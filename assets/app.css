@@ -2984,10 +2984,10 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 .mz > i:first-child { left: 24%; right: 0; top: 11px; bottom: 0; border: solid var(--line); border-width: 1px 0 0 1px; }
 .mz > i:first-child::before { content: ""; position: absolute; right: calc(100% + 5px); top: 7px; width: 11px; height: 3px; border-radius: 2px; background: var(--ma, var(--accent)); box-shadow: 0 8px 0 var(--mi, var(--muted)), 0 16px 0 var(--mi, var(--muted)), 0 24px 0 var(--mi, var(--muted)); }
 .mz > i:nth-child(2) { left: calc(24% + 6px); right: 6px; top: 17px; bottom: 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
-.mz > i:nth-child(2)::before { content: ""; position: absolute; left: 6px; top: 6px; width: 52%; height: 4px; border-radius: 2px; background: var(--ink); }
+.mz > i:nth-child(2)::before { content: ""; position: absolute; left: clamp(2px, 33% - 7.5px, 6px); top: 6px; width: 52%; height: 4px; border-radius: 2px; background: var(--ink); }
 .mz > i:nth-child(2)::after { content: ""; position: absolute; left: 6px; right: 6px; top: 27px; height: 1px; background: var(--line); }
-.mz > b { top: 28px; font-size: 9px; line-height: 14px; font-weight: 700; letter-spacing: -.02em; } .mz > b:nth-of-type(1) { left: calc(24% + 13px); color: var(--good); } .mz > b:nth-of-type(2) { right: 12px; color: var(--bad); }
-.mz > i:last-child { left: calc(24% + 13px); bottom: 12px; width: 34%; height: 9px; border-radius: 3px; background: var(--accent); }
+.mz > b { top: 28px; font-size: 9px; line-height: 14px; font-weight: 700; letter-spacing: -.02em; } .mz > b:nth-of-type(1) { left: calc(24% + clamp(9px, 30% - 8px, 13px)); color: var(--good); } .mz > b:nth-of-type(2) { right: clamp(8px, 30% - 9px, 12px); color: var(--bad); }   /* (nearer the edge in the smallest pictures, 54 px on a phone of 320: there the two touched) */
+.mz > i:last-child { left: calc(24% + clamp(9px, 30% - 8px, 13px)); bottom: 12px; width: 34%; height: 9px; border-radius: 3px; background: var(--accent); }
 /* the button: a palette with paint on it, so that it says what it is */
 .pal-d circle { stroke: none; fill: var(--s2); } .pal-d circle:nth-child(2) { fill: var(--s3); } .pal-d circle:nth-child(3) { fill: var(--s1); } #themebtn .gi { width: 1.375rem; height: 1.375rem; }
 /* the panel under the palette button; the page stays in sight, so that the new colors are seen on it */
