@@ -9,7 +9,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 | # | The decision | Where it stands | When |
 |---|---|---|---|
 | **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
-| **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | Being built as a new card, "L" |
+| **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
 | **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Both being built |
 | **16** | Managers' names in two league files on GitHub: swap them for team names? | **Yes** | Done |
@@ -68,12 +68,12 @@ Same player, same numbers, five looks. The pictures are the drafts of that day; 
 
 **Your answer:** B, "assuming the picture of the player will also be there". The lines and how the information fits need cleaning up, and you weren't sure whether clubs have colors. Later: you want possible cards here on GitHub, to work on them.
 
-**Your second look, that night:** "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and "my own card" then go from there." I'm building that card now: the bars from F, the club colors and the season's numbers from B, the bigger picture and the contract season by season from your own card. It comes to staging as "L", with pictures in the same folder.
+**Your second look, that night:** "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and "my own card" then go from there." [That card is "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick): the bars from F, the club colors and the season's numbers from B, the big picture and the contract season by season from your own card. Everybody starts with it; whoever chose another look keeps it.
 
 **What I did with your first answer:**
 
-- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces.
-- B is the card everybody sees first on staging now, with the photo, fewer lines and the numbers in one grid. Whoever liked another look can still pick it.
+- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Twelve of them, the new one first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 27 pieces.
+- B itself got the photo, fewer lines and the numbers in one grid. It is one of the looks to pick.
 - The colors on the card are the player's NHL club's.
 - The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). Under "Ask the league, and put the answers together" it has a message for the group chat, and a place to paste everybody's answers.
 

@@ -11,7 +11,7 @@ const PH = [
   ['matchup', 'Your next matchup', 'Opponent Scouting is part of it, so there is one chance to win instead of two that disagreed. "Try a lineup" is new.'],
   ['trade', 'A trade', '"In short" is new: who the deal helps and why, before all the detail. On a phone the detail is folded, and a tap opens it.'],
   ['players', 'Players', 'One list, "Show", for what to look at, the best contracts too. Filters and columns sit behind a button each, and more of the list fits on the first screen.'],
-  ['player', 'One player', 'A tap on a name opens a hockey card first, with his club\'s colors and his photo; this is the full page. Tags ("target", "not interested") and a private note are new.'],
+  ['player', 'One player', 'A tap on a name opens his card first, with his club\'s colors, his photo and three tabs (season, contract, lately); this is the full page. Tags ("target", "not interested") and a private note are new.'],
   ['standings', 'Standings', 'Under each record: what it becomes with this week\'s score so far.'],
   ['menu', 'The menu', 'Groups that open, instead of one long list. Pages that answered the same question are one page now.']
 ];

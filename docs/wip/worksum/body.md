@@ -18,7 +18,7 @@ Saturday: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* The World Juni
 
 **3. What I made of your answers last night, all on staging:**
 
-- **The hockey card** (your B) is cleaned up, with the photo on it, and is the card everybody sees first. The colors are the player's NHL club's.
+- **A new player card, "Hat trick" (L),** from the best of B, F and "My own card", is the card everybody sees first: the photo in the club's colors, then three tabs (season, contract, lately).
 - **Trades:** every idea says what speaks for it and what stands in the way, for both teams. A player has all the teams that could want him, not one. Young players under control, and those somebody paid a lot for, aren't blocked, but they come last,
   under "Probably not a thing", with the reason.
 - **[Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors):** our 14 colors were the site's own pick. Now each manager can choose one. The page has a message for the group chat and puts the answers together.

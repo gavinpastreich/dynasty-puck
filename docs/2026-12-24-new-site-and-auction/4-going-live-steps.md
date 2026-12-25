@@ -109,7 +109,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 - **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
-- **A new look**, a Settings page (90 color schemes, dark, light, text size), the hockey card on a tap on a name (with ten other looks and one of one's own), notes and tags on players, "What needs me today".
+- **A new look**, a Settings page (90 color schemes, dark, light, text size), a card in the club's colors on a tap on a name (with eleven other looks and one of one's own), notes and tags on players, "What needs me today".
 - **Player values move a little** ([eight changes to the model](3-model-changes.pdf): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):
   0.6 points on average, more than 2 for 40 of 622 owned players, with the first seven together ([MODEL_CHANGES.md](3-model-changes.pdf) has what each does alone; the eighth
   moves Brock Faber down by 3 and nobody else we own by more than 1.4). The preview shows them all. Up most: Stian Solberg (+13), Michael Brandsegg-Nygard (+12),
