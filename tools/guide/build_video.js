@@ -66,7 +66,7 @@ async function auction() {
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()])); await cm.click('text=Done');
   // the teams with a real team name (a space in it, not somebody's user name), and players whose old team is one of them
-  const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.filter((x) => / /.test(x.name)).sort((a, b) => b.maxNow - a.maxNow).map((x) => ({ t: x.t, n: x.name })), pool: Object.values(DP.AU.pool).filter((p) => p.v >= 100 && p.v <= 600).sort((a, b) => b.v - a.v).map((p) => ({ id: p.id, n: p.n, v: p.v, htd: p.htd || '' })) }));
+  const st = await cm.evaluate((V) => ({ teams: DP.AU.v.teams.filter((x) => / /.test(x.name)).sort((a, b) => b.maxNow - a.maxNow).map((x) => ({ t: x.t, n: x.name })), pool: Object.values(DP.AU.pool).filter((p) => V[p.id] >= 100 && V[p.id] <= 600).sort((a, b) => V[b.id] - V[a.id]).map((p) => ({ id: p.id, n: p.n, v: V[p.id], htd: p.htd || '' })) }), require('../test/auction_bots').prices());   // (the room itself knows no estimates)
   const ME = st.teams[1], named = st.pool.filter((p) => p.htd !== ME.t && st.teams.some((x) => x.t === p.htd)), [M, N] = named;
   const [T2, T3, T4] = st.teams.filter((x) => x !== ME && ![M, N].some((p) => p.htd === x.t)), [A, B, S1, S2] = named.slice(2).filter((p) => ![T2, T3, T4].some((x) => x.t === p.htd));   // (nobody bids on his own hometown player: one thing less to explain)
   const login = async (team, link) => {
@@ -88,13 +88,13 @@ async function auction() {
   await lot.locator('[data-quick]').tap(); await now(() => document.querySelector('.aur-lot.lead')); await first(); await snap(a, 'lead', 'Green: you lead', { s: 1.4, toast: 1 });
   await bid(c, 300); await now(() => document.querySelector('.aur-lot.out')); await first(); await snap(a, 'out', 'Red: somebody outbid you', { s: 1.8, toast: 1 }); await ready();
   await snap(a, 'max', 'Don\'t want to keep watching?\nSet a max', { tap: lot.locator('[data-bidm]') });
-  const MAX = Math.round(M.v * 1.3 / 50) * 50; await lot.locator('[data-bidm]').tap(); await a.waitForSelector('#aur-bma'); await a.fill('#aur-bma', String(MAX / 100)); await now(() => !document.querySelector('#aur-bmx').disabled); await a.waitForTimeout(400);
+  const MAX = Math.max(550, Math.round(M.v * 1.3 / 50) * 50); await lot.locator('[data-bidm]').tap(); await a.waitForSelector('#aur-bma'); await a.fill('#aur-bma', String(MAX / 100)); await now(() => !document.querySelector('#aur-bmx').disabled); await a.waitForTimeout(400);
   await snap(a, 'maxform', 'Type the most you\'d pay.\nOnly you see it', { tap: '#aur-bmx' });
   await a.locator('#aur-bmx').tap(); await now(() => !document.querySelector('#modal-bg.open') && document.querySelector('.aur-lot.lead')); await first(); await snap(a, 'maxset', 'Now the room bids for you,\none step at a time', { s: 1.7, toast: 1 });
   await act(b, { type: 'bid', lot: await lotId(M.id), amt: MAX - 150 }); await now((x) => document.querySelector('.aur-lot.lead .aur-bid').textContent.indexOf(x) >= 0, ((MAX - 140) / 100).toFixed(1)); await ready(); await first(); await snap(a, 'answered', '', { s: 1.4 });
   await snap(a, 'money', '"Can bid up to": the most you can spend on one player', { box: '.aur-me' });
   await snap(a, 'nomtab', 'Put a player up yourself:\ntap Nominate', { tap: a.locator('#aur-tabs a, #aur-tabs button').filter({ hasText: 'Nominate' }) });
-  await a.locator('#aur-tabs a, #aur-tabs button').filter({ hasText: 'Nominate' }).tap(); await a.waitForSelector('#aur-nom [data-nom]'); const last = N.n.split(' ').pop();
+  await a.locator('#aur-tabs a, #aur-tabs button').filter({ hasText: 'Nominate' }).tap(); await a.waitForSelector('#aur-nom [data-nom]'); const last = N.n.split(' ').slice(1).join(' ');   // ("eriksson ek": "ek" alone finds half the league)
   await a.fill('#aur-q', last.toLowerCase()); await now((id) => document.querySelectorAll('#aur-nom [data-nom]').length < 4 && document.querySelector('#aur-nom [data-nom="' + id + '"]'), N.id); await under(a, '#aur-nom', 104);
   await snap(a, 'find', 'Find him by name', { tap: '#aur-nom [data-nom="' + N.id + '"]' });
   await a.locator('#aur-nom [data-nom="' + N.id + '"]').tap(); await a.waitForSelector('#modal-bg.open'); await a.waitForTimeout(500);

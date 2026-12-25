@@ -142,8 +142,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.fill('#aur-assign [name=amt]', '4'); await cm.click('#aur-assign button.primary'); await cm.waitForSelector('[data-fixs]');
   await act(b, { type: 'queue', items: [{ pid: p1[1].id }], on: 'now' }).catch(() => {});
   await until(a, (id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id); await toasts(a); await toasts(b);
-  await cm.click('[data-fixs]'); await cm.selectOption('#aur-fxt', T3); await cm.fill('#aur-fxa', '3.5'); await cm.click('#aur-fxk');
+  await cm.click('[data-fixs]'); const fy = await cm.evaluate(() => window.scrollY); await cm.selectOption('#aur-fxt', T3); await cm.fill('#aur-fxa', '3.5'); await cm.click('#aur-fxk');
   ok(await until(cm, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1] && d.bid === 350) && !DP.AU.v.lots.some((l) => l.pid === x[0]), [p1[1].id, T3]), 'the sale moves to the right team and price in one step');
+  await cm.waitForTimeout(400); const fz = await cm.evaluate(() => [window.scrollY, document.activeElement.textContent.trim(), !!document.activeElement.dataset.fixs]); ok(Math.abs(fz[0] - fy) < 60 && fz[2], 'and the page stays at that sale, not at the first team\'s Save button: ' + fy + ' to ' + fz.join(', '));
   await until(a, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1]), [p1[1].id, T3]); await a.waitForTimeout(300); ta = await toasts(a);
   ok(ta.some((x) => /The commissioner corrected the sale of/.test(x)), 'the team that lost him is told: ' + JSON.stringify(ta));
 
@@ -233,10 +234,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await b.evaluate(() => { const w = document.querySelector('#aur-tt .tbl-wrap').getBoundingClientRect(), t = document.querySelector('#aur-tt tbody tr').cells[1].getBoundingClientRect(); return /Can bid up to/.test(document.querySelector('#aur-tt thead tr').cells[1].textContent) && t.right <= w.right + 1; }), 'Teams on a phone: "Can bid up to" is in sight without scrolling');
   // ---- the Teams table on a phone: Save beside the boxes, standing out once something is typed, and a budget saved with it
   await cm.setViewportSize({ width: 390, height: 844 }); await go(cm, 'auction-admin', '.aur-tadm [data-tsave]'); await cm.waitForTimeout(300);
-  const tb = '[data-tb="' + T3 + '"]', ts = '[data-tsave="' + T3 + '"]', bud = await cm.inputValue(tb); await cm.locator(tb).scrollIntoViewIfNeeded(); await cm.fill(tb, String(+bud + 1));
+  const tb = '[data-tb="' + T3 + '"]', ts = '[data-tsave="' + T3 + '"]', bud = await cm.inputValue(tb); await cm.locator(tb).scrollIntoViewIfNeeded(); const bud1 = Math.ceil(+bud) + 1; await cm.fill(tb, String(bud1));   // ("25" comes back as "25.0")
   const lay = await cm.evaluate(([x, y]) => { const i = document.querySelector(x).getBoundingClientRect(), b = document.querySelector(y), r = b.getBoundingClientRect(); return { right: r.right <= document.documentElement.clientWidth, line: Math.abs(r.bottom - i.bottom) < 8, on: b.classList.contains('primary'), others: document.querySelectorAll('.aur-tadm .primary').length, wide: document.documentElement.scrollWidth <= document.documentElement.clientWidth }; }, [tb, ts]);
   ok(lay.right && lay.line && lay.on && lay.others === 1 && lay.wide, 'on a phone a team\'s Save button is beside its budget, and stands out once something is typed (' + JSON.stringify(lay) + ')');
-  await cm.click(ts); ok(await until(cm, ([t, x]) => Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget - x) < 0.001 || Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget / 100 - x) < 0.001, [T3, +bud + 1]) && await until(cm, () => !document.querySelector('.aur-tadm .primary')), '... and saves it');
+  await cm.click(ts); ok(await until(cm, ([t, x]) => Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget - x) < 0.001 || Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget / 100 - x) < 0.001, [T3, bud1]) && await until(cm, () => !document.querySelector('.aur-tadm .primary')), '... and saves it');
   // ---- "set its open spots to 0" (the commissioner's guide): the page asks, and sends what the team has already won and leads
   const has = await cm.evaluate((t) => { const x = DP.AU.v.teams.find((y) => y.t === t); return { won: x.won, leads: x.leads, spots: x.spots }; }, T3), n0 = has.won + has.leads, sp3 = (t) => { const x = DP.AU.v.teams.find((y) => y.t === t); return [x.spots, x.spotsLeft, x.maxNow]; };
   dialogs.length = 0; cm._no = 1; await cm.fill('[data-ts="' + T3 + '"]', '0'); await cm.click(ts); await cm.waitForTimeout(600); const q0 = (dialogs[0] || '').replace(/\n/g, ' '), no0 = await cm.evaluate(sp3, T3);

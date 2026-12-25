@@ -96,10 +96,10 @@ let srv = null;
   // on a laptop: a full room of its own (auction_busy.js, made-up bids), a player's window, and the board
   const B = await require('../test/auction_busy')({ port: PORT + 1 });
   try {
-    const d = await B.page(browser, B.teams[0], { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }), save = async (pg, name, o) => { await pg.evaluate(() => document.querySelectorAll('#toast, .toast, .toasts').forEach((e) => { e.style.visibility = 'hidden'; })); await pg.screenshot(Object.assign({ path: path.join(OUT, name + '.png') }, o || {})); console.log('shot', name); };
+    const d = await B.page(browser, B.teams[0], { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2, timezoneId: 'America/New_York' }), save = async (pg, name, o) => { await pg.evaluate(() => document.querySelectorAll('#toast, .toast, .toasts').forEach((e) => { e.style.visibility = 'hidden'; })); await pg.screenshot(Object.assign({ path: path.join(OUT, name + '.png') }, o || {})); console.log('shot', name); };
     await d.waitForSelector('.adr-lot'); await d.waitForTimeout(5000); await save(d, 'desk');
     await d.click('.adr-lot:not(.lead) .adr-l1'); await d.waitForSelector('.aur-bidm'); await d.waitForTimeout(400); { const b = await d.locator('#modal-bg > *').last().boundingBox(); await save(d, 'deskbid', { clip: { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 430) } }); }
-    const t = await B.page(browser, B.teams[1], { viewport: { width: 1920, height: 1080 } }, '#/auction-board?alone=1'); await t.waitForSelector('.bd-lot'); await t.waitForTimeout(5000); await save(t, 'board');
+    const t = await B.page(browser, B.teams[1], { viewport: { width: 1920, height: 1080 }, timezoneId: 'America/New_York' }, '#/auction-board?alone=1'); await t.waitForSelector('.bd-lot'); await t.waitForTimeout(5000); await save(t, 'board');
   } finally { B.stop(); }
   await browser.close();
 })().catch((e) => { console.log('stopped: ' + (e.stack || e.message)); process.exitCode = 1; }).finally(() => { if (srv) srv.kill(); process.exit(); });
