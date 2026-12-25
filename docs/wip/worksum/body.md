@@ -12,8 +12,8 @@ what is new. Before noon Central on Saturday is best, because the World Juniors 
 
 **2. Two things to play with, both made for a screenshot:**
 
-- **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** the auction room as 18 numbered puzzle pieces, best on a laptop. Drag them, resize them, press "Try it". The line at the bottom says your layout in words, so one screenshot tells me everything. What's missing goes
-  into "What I'd change", and an empty piece can be named anything.
+- **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** the auction room as 18 numbered puzzle pieces, best on a laptop. Drag them, resize them, then press **"Use it in the auction room"**: a practice auction against the computer opens in your layout. The line at the bottom says the layout in words, so one screenshot
+  tells me everything. What's missing goes into "What I'd change".
 - **[Player cards](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards):** every design as a picture, with room for your notes. [Build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) works like the room.
 
 **3. What I made of your answers last night, all on staging:**
