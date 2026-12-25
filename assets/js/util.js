@@ -612,7 +612,8 @@
     return U.tie(d.toLocaleString('en-US', o) + (own ? '' : ' ET'));
   };
   // a clock time stays in one piece, with its AM or PM and its zone ("11:59" at the end of a line, "PM ET" on the next). Every clock time on a page goes through here
-  U.tie = function (s) { return String(s).replace(/(\d|M|m\.)[ \u202f](?=[A-Z]{2,5}\b|[ap]\.m\.|your time)/g, '$1\u00a0').replace(/your time/g, 'your\u00a0time'); };
+  // ("7:00 PM" and "your time" can part: in one piece they ran off the side of a phone with very large letters)
+  U.tie = function (s) { return String(s).replace(/(\d|M|m\.)[ \u202f](?=[A-Z]{2,5}\b|[ap]\.m\.)/g, '$1\u00a0').replace(/your time/g, 'your\u00a0time'); };
   // the same moment on the reader's own clock, ", 11:00 AM your time", for a device on another zone while league times are in ET
   // (a manager in Denver read "2:00 PM ET" and had to work it out); '' where both are the same
   U.ownTime = function (d) {
