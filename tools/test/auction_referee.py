@@ -1289,8 +1289,7 @@ class Referee:
             self.set = dict(self.set, caps=a['caps'])
         was, self.pool = self.pool, {}
         for p in a['pool']:
-            w = was.get(p['id']) or {}
-            self.pool[p['id']] = dict(p, **{k: w[k] for k in ('out',) if k in w}, **({'htd': hand[p['id']], 'hand': 1} if p['id'] in hand else {}))
+            self.pool[p['id']] = dict(p, **({'htd': hand[p['id']], 'hand': 1} if p['id'] in hand else {}))   # (as HQ has him now; taken out by hand: below)
         for i, p in was.items():
             if i not in self.pool and (p.get('added') or self.sale_of(i)):
                 self.pool[i] = p
