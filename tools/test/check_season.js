@@ -73,6 +73,15 @@ E.teams.forEach((t) => {
   ok(X.low.every((o) => near(o.drop, o.p.sal26 * (E.deadCapCounts(o.p) ? 1 - E.RULES.deadCapPct : 1)) && near(o.drop + o.dead, o.p.sal26)), `${t}: drop frees salary minus dead cap`);
   ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), `${t}: cheapest to lose first (dynasty value plus dead cap, then use)`);
 });
+{ // the sum under the IR table: "both" for two of them, "all 3" for three, nothing for one
+  const t = E.teams[0], ros = E.rosters[t], was = ros.map((p) => [p, p.fs]), L = ros.filter((p) => (p.fs === 'A' || p.fs === 'R') && p.ct !== 'MNR').slice(0, 3); ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; });
+  const said = L.map((p) => { p.fs = 'IR'; return (/Activating (.*?) leaves (.*?) of space/.exec(tx0(DP.irCard(t))) || []).slice(1); }), X = DP.irCheck(t); was.forEach((x) => { x[0].fs = x[1]; });
+  ok(!said[0].length && said[1][0] === 'both' && said[2][0] === 'all 3' && said[2][1] === U.m(X.all), 'activating both, or all 3', JSON.stringify(said));
+}
+{ // "Your path": the opponents of a round the precomputed simulation has three, one or none of
+  const [a, b, c, d] = E.teams, N = (t) => U.esc(U.teamName(t)), say = (o) => DP.pathOpps(o, 0.02);
+  ok(say({ [a]: 0.004, [b]: 0.01, [c]: 0.002, [d]: 0.001 }) === ` Likeliest opponents: ${N(b)} 50%, ${N(a)} 20%, ${N(c)} 10%` && say({ [a]: 0.01 }) === ` Likeliest opponent: ${N(a)} 50%` && / against whom\.$/.test(say({})) && !/opponent/.test(say({})), 'the likeliest opponents, one, or none', [say({ [a]: 0.01 }), say({})].join('|'));
+}
 { // a full IR, made up: four hurt or healthy players where only three slots are. One out for good, one day-to-day and one healthy in a slot, and one hurt on the bench
   const t = E.teams[0], ros = E.rosters[t], L = ros.filter((p) => (p.fs === 'A' || p.fs === 'R') && p.ct !== 'MNR' && p.r).sort((a, b) => b.sal26 - a.sal26).slice(0, 5), was = ros.map((p) => [p, p.fs, p.inj]), asOf = '2026-12-24', wi = E.lockWeek();
   ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; if (p.fs === 'A' || p.fs === 'R') p.inj = null; });
