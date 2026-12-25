@@ -138,6 +138,9 @@
     else DP.quickView(id);
   };
 
+  // the fold at a card's bottom opens in sight, not below the panel's edge (.stick: opened by itself, after a choice, in sight already)
+  document.addEventListener('toggle', function (e) { var d = e.target, m = d.open && d.matches('.qv-set:not(.stick)') && d.closest('.modal'); if (m) m.scrollTop = m.scrollHeight; }, true);
+
   // on a wide screen a click on another name beside the panel shows that player, without closing it first
   document.addEventListener('click', function (e) {
     var b = bg(); if (e.target !== b || !b.classList.contains('qv') || U.vw() <= 700) return;
