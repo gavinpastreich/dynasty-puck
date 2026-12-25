@@ -5836,3 +5836,9 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
 - Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
 - The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.
+
+### Read as the people who get Saturday's messages (Dec 25, 2026)
+- A change in `tools/guide/guide.html` reaches the league only with a new `assets/Dynasty-Puck-HQ-Guide.pdf`: the auction was out of the text for a day and still in the PDF behind the menu. check_docs.js fails now while `auctionRoom` is `"link"` and the PDF links to the room.
+- A player's card (the box in ui.js, `openAt`) gives the focus and the scroll place back when it closes, but not when a link in it opened another page: that page starts at its top.
+- What a stranger to the league's chat is asked to send (Rooms to try) goes to whoever sent the link, never into the group chat, as long as the league isn't told.
+- The commissioner's PDF beside the messages (`docs/2026-12-24-new-site-and-auction/6-...`) has the live site's links; the one in `docs/` has the preview's until it is built again after `tools/go_live.sh after`.

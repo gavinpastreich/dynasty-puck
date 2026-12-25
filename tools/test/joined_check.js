@@ -76,6 +76,7 @@ async function arrow(page, name, row) {
       ok(!said.length, `${phone ? 'phone' : 'desk'}: before the league is told, no page and no menu says a word about the auction room`, said);
       const found = await q.evaluate(() => { const o = DP.jumpFind ? DP.jumpFind('auction room') : null; return { nav: [].concat.apply([], DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r) => /^auction-|^try-rooms/.test(r)).join(), news: DP.news().filter((x) => /auction-(?!plan)|try-rooms/.test(x[3] || '')).length, all: DP.NEWS.length > DP.news().length, o }; });
       ok(found.nav === 'auction-plan' && !found.news && found.all, '... nor do the search and the news; My plan stands under My Team', found);
+      await K.go(q, 'auction-plan'); ok(await q.evaluate(() => !!document.querySelector('#main .foot [data-wrong]')), '... My plan has "Something wrong here?" at its bottom like every page');
       await q.evaluate(() => { location.hash = '#/auction-setup?practice=1'; }); await q.waitForFunction(() => window.DP && DP._navCur === 'auction-setup' && !DP.auctionQuiet() && document.querySelector('#aur-pf'), null, { timeout: 30000 });
       ok(await q.evaluate(() => /auction-setup/.test(document.querySelector('#nav').innerHTML) && DP.HUBS.some((h) => h[0] === 'auctionroom') && !DP.HUBS.filter((h) => h[0] === 'myteam')[0][3].some((t) => t[0] === 'My plan')), '... a link to it opens it, and from then on it has its section');
       ok(!Q.errs.length, '... without an error', Q.errs); await Q.ctx.close();

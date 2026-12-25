@@ -144,6 +144,8 @@ GUIDES.forEach((f) => {
   // a link in a PDF goes to the web, never to the folder it was built in (2026-12-24: two in the work summary did)
   ['docs', 'assets'].forEach((d) => fs.readdirSync(at(d)).filter((f) => /\.pdf$/.test(f)).forEach((f) => ok(!fs.readFileSync(at(d + '/' + f), 'latin1').includes('file:///'), d + '/' + f + ': no link to a file on the computer that built it')));
   ok(fs.existsSync(at('docs/AUCTION_FOR_THE_COMMISSIONER.pdf')), 'docs/AUCTION_FOR_THE_COMMISSIONER.pdf is there');
+  // while the league isn't told about the auction room, the guide in the menu has no way into it (built once before guide.html was cleaned, it did)
+  if (cfg.auctionRoom !== 'menu') ok(!/URI \([^)]*(#\/(auction-(?!plan)|try-rooms)|Auction-Quick-Guide)/.test(fs.readFileSync(at('assets/Dynasty-Puck-HQ-Guide.pdf'), 'latin1')), 'assets/Dynasty-Puck-HQ-Guide.pdf: no link to the auction room (build it again: tools/guide/build_guide.py)');
 }
 
 // ---- the commissioner's table of settings: each one exists, and none is missing from it
