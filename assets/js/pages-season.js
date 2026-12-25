@@ -46,9 +46,10 @@
     // card went straight to a drop (the Rats: Karlsson before Barkey)
     var toMin = DP.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
+    // (minors: a Minors slot only for somebody short of the graduation limit, as under Make room: it was named for Tanner Jeannot, 29, with hundreds of NHL games)
     var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
-      return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
+      return { p: p, minors: (p.cgp || 0) < p.gradThr ? p.sal26 : 0, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
     return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
@@ -87,7 +88,7 @@
       var often = function (x) { return x.use * 2 > x.of; }, down = function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot' + (often(x) ? ' too, but the best lineup wants him.' : ': that frees a spot and nobody has to be dropped.') + '</li>'; };
       h += hurtLines(X) + X.toMin.filter(function (x) { return !often(x); }).map(down).join('');
       X.low.forEach(function (o) {
-        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
+        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): ' + (o.minors ? 'a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; ' : '') + 'dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
       });
       h += X.toMin.filter(often).map(down).join('') + '</ul>';
     }

@@ -71,6 +71,8 @@ E.teams.forEach((t) => {
     ok(X.swaps.every((s) => s.r.st !== 'out' && X.noSlot.includes(s.o) && near(s.after, space - s.r.add + s.o.free)) && X.swaps.length === Math.min(X.noSlot.length, X.rows.filter((r) => /healthy|soon/.test(r.st)).length), `${t}: who makes way for whom`);
     ok(X.noSlot.every((o) => h.includes(`${o.p.n} is injured`) && h.includes('IR slots are taken')) && E.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length - DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length >= 0 && DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length <= free, `${t}: nobody is sent to an IR slot that isn't there`); }
   ok(X.low.every((o) => near(o.drop, o.p.sal26 * (E.deadCapCounts(o.p) ? 1 - E.RULES.deadCapPct : 1)) && near(o.drop + o.dead, o.p.sal26)), `${t}: drop frees salary minus dead cap`);
+  // a Minors slot is only named for somebody short of the graduation limit (Tanner Jeannot, 29: "a Minors slot (if Fantrax lets him) takes $1.00M off". 2026-12-25)
+  { const h = tx0(DP.irCard(t)); X.low.forEach((o) => { const at = h.indexOf(o.p.n + ' (' + o.p.ct + ' '), can = (o.p.cgp || 0) < o.p.gradThr; ok(near(o.minors, can ? o.p.sal26 : 0) && (at < 0 || /^[^)]*\): a Minors slot/.test(h.slice(at + o.p.n.length + 2)) === can), `${t}: ${o.p.n} (${o.p.cgp} NHL games) ${can ? 'may' : 'can\'t'} go to the minors`); }); }
   ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), `${t}: cheapest to lose first (dynasty value plus dead cap, then use)`);
 });
 { // a full IR, made up: four hurt or healthy players where only three slots are. One out for good, one day-to-day and one healthy in a slot, and one hurt on the bench
