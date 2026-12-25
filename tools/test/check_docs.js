@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'IDEAS'].map((x) => 'docs/' + x + '.md');
+const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
 const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 

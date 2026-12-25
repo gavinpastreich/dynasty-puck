@@ -5,6 +5,8 @@ They need nothing else: no account, no password, and nothing to start on your si
 
 ## The message to paste
 
+(Sending it on Saturday, December 26, or after? [This message](2026-12-26-messages-for-saturday/2-for-the-commissioner.md) is newer and says what would help most. One of the two is enough.)
+
 > I've been working on an auction room for our league, for next summer's free agents, in place of CouchManagers. It knows our contracts, the cap and hometown discounts, and
 > you'd run it. Could you try it? It takes about fifteen minutes. The PDF takes you through it step by step, on your phone or a laptop. It's only practice against the computer: nothing in
 > it touches Fantrax or the real league. The last two pages are rule questions, with three that only you and the league can answer. No hurry, there's time until April.
