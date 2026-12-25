@@ -92,7 +92,7 @@
     root = U.qs('#rb', el); var $ = function (i) { return U.qs('#' + i, root); }, tid = 0, lt = 0, say = function (t, stay) { var e = $('rb-say'); if (!e) return; e.textContent = t; clearTimeout(tid); if (!stay) tid = setTimeout(function () { if (e.isConnected) e.textContent = ''; }, 3500); };
     var room = { k: 'build', n: 'Build your room', on: wire, paint: function () { if (B) B.fill(); }, tick: function (box, c) { boxes(c); }, more: function (id) { if (!on('c')) return false; var c = R.c; c.set('sel', id); B.fill(); var i = U.qs('[data-box] input', root); if (i) i.focus({ preventScroll: true }); return true; } };
     B = null; R.enter(room, kind, $('rm-box'));
-    B = P.board($('rb-board'), { pieces: PIECES, tree: tree, shelf: $('rb-shelf'), say: say, press: 'Drag it to move it. "Try it" makes the buttons work', paint: paint, change: function () { keep(); line(); clearTimeout(lt); lt = setTimeout(line, 230); } });
+    B = P.board($('rb-board'), { pieces: PIECES, tree: tree, shelf: $('rb-shelf'), say: say, press: 'Drag it to move it. "Try it" makes the buttons work', paint: paint, typing: function () { line(); }, change: function () { keep(); line(); clearTimeout(lt); lt = setTimeout(line, 230); } });
     if (wide) R.full(true); if (wide && window.innerHeight <= 700) say('Drag a piece onto the room, or tap it, then the spot', true); line(); R.c.redraw(); if (bad) U.toast('That link doesn\'t hold a layout any more: here is ' + (own ? 'yours' : 'the draft room'), 5000);
     // the shelf as a strip with only the numbers (they still can be dragged), for more room
     var fold = function (y) { root.classList.toggle('rb-thin', y); $('rb-shelf').classList.toggle('pz-strip', y); $('rb-fold').textContent = y ? '»' : '« Only the numbers'; $('rb-fold').setAttribute('aria-label', y ? 'Show the names of the pieces' : 'Fold the pieces to a strip with only the numbers'); };
@@ -122,8 +122,9 @@
 
     // kept on this device, and in the address: a copy of the address is the layout
     function keep() { if (mine) { var o = U.store.get(KEY, null) || {}; o.l = P.code(B.tree) || '_0'; o.n = texts(B.tree); U.store.set(KEY, o); } try { history.replaceState(history.state, '', hash(B.tree) + (kind === 'live' ? '&t=live' : '')); } catch (x) { /* only the address */ } }
-    function words() { return P.words(B.tree, function (l) { var K = PIECES[l.p], e = l.p === 'a' && !l.s && !B.flat() && U.qs('[data-i="a"] .rb-cards', root), n = e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : l.c, A = [K.styles ? K.styles[l.s] : '', n > 1 ? n + ' wide' : ''].filter(Boolean).join(', '); return B.name(l) + (A ? ' (' + A + ')' : ''); }); }
-    function line() { if (!root.isConnected || nr !== busy) return; $('rb-line').textContent = words(); $('rb-code').textContent = (P.code(B.tree) || 'empty') + (texts(B.tree) ? ' ' + texts(B.tree) : ''); $('rb-undo').disabled = !B.can()[0]; $('rb-redo').disabled = !B.can()[1]; }
+    function words() { return P.words(B.now(), function (l) { var K = PIECES[l.p], e = l.p === 'a' && !l.s && !B.flat() && U.qs('[data-i="a"] .rb-cards', root), n = e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : l.c, A = [K.styles ? K.styles[l.s] : '', n > 1 ? n + ' wide' : ''].filter(Boolean).join(', '); return B.name(l) + (A ? ' (' + A + ')' : ''); }); }
+    // (with a name still being typed: written there only when the box was left, it pushed the button away that was just being pressed)
+    function line() { if (!root.isConnected || nr !== busy) return; var n = texts(B.now()); $('rb-line').textContent = words(); $('rb-code').textContent = (P.code(B.tree) || 'empty') + (n ? ' ' + n : ''); $('rb-undo').disabled = !B.can()[0]; $('rb-redo').disabled = !B.can()[1]; }
     function all() { var w = $('rb-note').value.trim(); return 'My auction room: ' + words() + (w ? '\nWhat I\'d change or miss: ' + w : '') + '\n' + location.href.split('#')[0] + hash(B.tree); }
     R.build.line = line;
   };
