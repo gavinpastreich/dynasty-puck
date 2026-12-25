@@ -106,6 +106,11 @@
     save(s); redraw();
     U.undo(by ? 'The order is set' : 'The order is today\'s projection', function () { U.store.put(key(), was); redraw(); });
   }
+  // the way to the draft room, for whoever may know of it (DP.draftQuiet in util.js), and on a device that is signed in there the way to have its picks here
+  function roomLine(v) {
+    var c = U.store.get('dr_conn', null), on = v !== 'tv' && !!(c && c.url && c.token); if (v === 'tv' || DP.draftQuiet() && !on) return '';
+    return '<div class="controls"><a class="btn sm" id="dd-room" href="#/draft-room">' + (on ? 'To the draft room' : 'Draft room (try it)') + '</a>' + (on ? '<button type="button" class="btn sm" id="dd-take">Take over the picks from the draft room</button><span class="small muted">Its order, trades and picks take the place of what stands here</span>' : '') + '</div>';
+  }
   // the board as a draft room has it (v: its draft, pages-draftroom.js), for a device that is signed in there: order, trades and picks take
   // the place of what stands here. Answers how many picks, or a sentence that says why not
   function fromRoom(v) {
@@ -220,8 +225,11 @@
     var v = q.v === 'results' || q.v === 'tv' ? q.v : '';
     look.me = q.team === 'none' ? null : team(q.team) ? q.team : DP.state.team || null;
     el.innerHTML = ui.moreRow('<div class="seg tviews" role="group" aria-label="Draft day views">' + [['', 'Draft'], ['results', 'Results'], ['tv', 'Board for a TV']].map(function (x) {
-      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') + '<div class="controls"><a class="btn sm" id="dd-room" href="#/draft-room">Draft room (try it)</a>' + (v !== 'tv' && DP.draftRoom.linked() ? '<button type="button" class="btn sm" id="dd-take">Take over the picks from the draft room</button><span class="small muted">Its order, trades and picks take the place of what stands here</span>' : '') + '</div>' + '<div id="dd"></div>';
-    var tk = U.qs('#dd-take', el); if (tk) tk.onclick = function () { tk.disabled = true; DP.draftRoom.picks().then(function (r) { tk.disabled = false; var x = r && r.ok ? fromRoom(r.v) : (r && r.err) || 'Sign in to the draft room first'; if (typeof x === 'string') U.toast(x, 6000); }); };
+      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') + roomLine(v) + '<div id="dd"></div>';
+    var tk = U.qs('#dd-take', el); if (tk) tk.onclick = function take() {
+      if (DP.waitParts(['draftroom'], take)) return; if (!DP.draftRoom) { U.toast('The draft room\'s code couldn\'t be loaded. Try again in a moment', 6000); return; }
+      tk.disabled = true; DP.draftRoom.picks().then(function (r) { tk.disabled = false; var x = r && r.ok ? fromRoom(r.v) : (r && r.err) || 'Sign in to the draft room first'; if (typeof x === 'string') U.toast(x, 6000); });
+    };
     U.qsa('[data-ddv]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: 'day', v: b.dataset.ddv || undefined, team: q.team }); }); });
     var box = U.qs('#dd', el);
     page = { el: box, draw: null };

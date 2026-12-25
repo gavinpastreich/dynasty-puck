@@ -25,6 +25,9 @@
 
   // ------------------------------------------------------------------ what a new draft starts from: the site's own data
   // every player nobody has: next June's NHL draft class and the unowned prospects, with facts about them and nothing else
+  // (countries by name everywhere: the class has "Sweden", the NHL's lists have "SWE", and a search for "sweden" found only the first)
+  var LAND = { CAN: 'Canada', SWE: 'Sweden', RUS: 'Russia', FIN: 'Finland', CZE: 'Czechia', SVK: 'Slovakia', BLR: 'Belarus', CHE: 'Switzerland', LVA: 'Latvia', DEU: 'Germany', DNK: 'Denmark', NOR: 'Norway', KAZ: 'Kazakhstan', AUT: 'Austria', FRA: 'France', CHN: 'China', AUS: 'Australia', SVN: 'Slovenia',
+    HUN: 'Hungary', GBR: 'Great Britain', ITA: 'Italy', MDA: 'Moldova', UKR: 'Ukraine', LTU: 'Lithuania', EST: 'Estonia', POL: 'Poland', JPN: 'Japan', KOR: 'South Korea', NLD: 'Netherlands', UZB: 'Uzbekistan', ZAF: 'South Africa' };
   function players() {
     var E = DP.E, out = [], seen = {}, V = DP.draftView(), season = function (r, back) {
       if (!r) return null; var l = [r[2], r[3], r[4], r[5]]; return l.every(function (x) { return typeof x === 'number'; }) ? { y: back ? DP.sy(-back) : '', lg: r[0], l: l } : null;
@@ -37,7 +40,7 @@
     E.prospectPool().forEach(function (y) {
       var p = y.p; if (y.owned || seen[p.id]) return; seen[p.id] = 1;
       var a = E.seasonLines(p)[0], b = a ? null : E.seasonLines(p, 1)[0], l = a || b;
-      out.push({ id: p.id, n: p.n, g: p.G || p.pos === 'G' ? 'G' : p.D || p.pos === 'D' ? 'D' : 'F', pos: p.pos, club: p.t, dr: p.dr || undefined, dob: p.dob, ht: p.ht ? Math.floor(p.ht / 12) + '\'' + p.ht % 12 + '"' : undefined, wt: p.wt, nat: p.nat, team: l ? l[1] : undefined, lg: l ? l[0] : undefined, s: a ? season(a) : b ? season(b, 1) : undefined });
+      out.push({ id: p.id, n: p.n, g: p.G || p.pos === 'G' ? 'G' : p.D || p.pos === 'D' ? 'D' : 'F', pos: p.pos, club: p.t, dr: p.dr || undefined, dob: p.dob, ht: p.ht ? Math.floor(p.ht / 12) + '\'' + p.ht % 12 + '"' : undefined, wt: p.wt, nat: LAND[p.nat] || p.nat, team: l ? l[1] : undefined, lg: l ? l[0] : undefined, s: a ? season(a) : b ? season(b, 1) : undefined });
     });
     return out;
   }
@@ -154,7 +157,17 @@
 
   // ------------------------------------------------------------------ my turn? Told on every page of the site, and in the tab's title
   var told = '';
+  // somebody in my queue whom another team took: said once, and kept under the queue (it just got shorter, and nobody saw why)
+  function lostQ() {
+    var v = R.v, my = v.my, was = R.q0; R.q0 = my ? my.l.slice() : null; if (!my || !was || R.qk !== v.created + my.t) { R.qk = my ? v.created + my.t : ''; R.went = []; return; }
+    var g = A.gone(v), L = was.filter(function (id) { return my.l.indexOf(id) < 0 && g[id] !== undefined && v.order[g[id]].t !== my.t; }); if (!L.length) return;
+    R.went = L.concat(R.went).slice(0, 5); if (shown()) U.toast(L.map(wentTxt).join('. '), 6000);
+  }
+  function wentTxt(id) { var i = A.gone(R.v)[id]; return i === undefined ? '' : R.v.order[i].n + ' from your queue went to ' + tn(R.v.order[i].t) + ' at ' + lab(i); }
   function changed() {
+    if (R && R.v) lostQ();
+    // "Undo" goes with the pick after it: another team has picked, so it can't be taken back by the team any more
+    if (R && R.und && R.mode === 'server' && (!R.v.last || R.v.last.s !== R.und.s)) { var o = U.qs('#toast'); if (o && o.textContent === R.und.x) o.style.display = 'none'; R.und = null; }
     var v = R && R.v, T = v && v.status === 'live' && v.turn, mine = T && R.me.t && T.t === R.me.t && !v.paused, k = mine ? v.created + '.' + T.i + '.' + T.at : '';
     if (look.to !== null && v && (v.status !== 'live' || !v.order[look.to] || v.order[look.to].p)) look.to = null;
     if (k) DP.draftBell.ring(k);
@@ -191,7 +204,7 @@
     if (T.ends) return dur(T.ends - now()) + ' left'; var t = now() - T.at; if (T.up) return 'time is up'; return t < 60000 ? '' : 'for ' + (t < 36e5 ? Math.floor(t / 60000) + ' min' : dur(t));
   }
   setInterval(function () { if (!shown() || document.hidden) return; U.qsa('[data-drclk]', page.el).forEach(function (x) { var t = clockTxt(); if (x.textContent !== t) x.textContent = t; x.classList.toggle('bad', !!(R && R.v && R.v.turn && (R.v.turn.up || R.v.turn.ends && R.v.turn.ends - now() < 15000))); }); }, 500);
-  var clk = function () { return ' <span class="num drr-clk" data-drclk>' + clockTxt() + '</span>'; };
+  var clk = function () { return '<span class="num drr-clk" data-drclk>' + clockTxt() + '</span>'; };
   function b(act, label, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-dr="' + esc(act) + '">' + label + '</button>'; }
   function topHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, M = me ? A.mine(v, me) : null, T = v.turn, sub = '', acts = '', big, team = null, mine = false, prac = R.mode === 'practice';
@@ -201,7 +214,7 @@
     } else if (look.to !== null) { team = v.order[look.to].t; big = 'Pick ' + lab(look.to) + ' for ' + esc(tn(team)); sub = 'Press Pick beside the player this team takes.'; acts = b('back', 'Never mind', 'sm'); mine = true; }
     else {
       team = T.t; mine = team === me && !v.paused; var x = v.order[T.i];
-      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' + lab(T.i) + '</b>. Press <b>Pick</b> beside a player' : 'On the clock with pick <b>' + lab(T.i) + '</b>') + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(open from earlier)</span>' : '') + clk();
+      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' : 'On the clock with pick <b>') + lab(T.i) + '</b>' + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(open from earlier)</span>' : '') + clk() + (mine ? '. Press <b>Pick</b> beside a player' : '');
       if (!mine && M) {
         var nx = M.next[0], w = nx === undefined ? 0 : A.until(v, nx);
         acts = '<span class="drr-me">' + (M.late.length ? '<b>' + lab(M.late[0]) + ' is still yours to make.</b> Pick whenever you like.' : nx === undefined ? 'You have no more picks.' : w === 1 ? '<b>You\'re next</b>, at ' + lab(nx) : '<b>' + many(w, 'pick') + '</b> until yours, ' + lab(nx)) + '</span>';
@@ -277,6 +290,7 @@
       return '<li><span class="num drr-qn">' + (i + 1) + '</span><div class="drr-pl">' + posName(p) + '<span class="drr-bio">' + esc([p.rk ? '#' + p.rk : p.dr ? '#' + p.dr[2] + ' in ' + p.dr[0] : '', p.club, from(p)].filter(Boolean).join(' · ')) + '</span></div><div class="drr-qb">' + (!i && to >= 0 && look.to === null && !(R.v.turn && R.v.turn.i === to) ? pickBtn(p, to, 1) : '') +
         '<button type="button" class="btn sm ghost" data-dr="up:' + esc(p.id) + '" aria-label="' + esc('Move up: ' + p.n) + '"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn sm ghost" data-dr="dn:' + esc(p.id) + '" aria-label="' + esc('Move down: ' + p.n) + '"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button><button type="button" class="btn sm ghost" data-dr="star:' + esc(p.id) + '" aria-label="' + esc('Take out of your queue: ' + p.n) + '">✕</button></div></li>';
     }).join('') + '</ol>' : '<p class="muted">Empty. Press ☆ beside a player to keep them here, in the order you want. Only you see it.</p>') +
+      (R.went || []).map(wentTxt).filter(Boolean).map(function (x) { return '<p class="small muted drr-went">' + esc(x) + '</p>'; }).join('') +
       (v.settings.ahead && v.status !== 'done' ? '<label class="tog drr-auto"><input type="checkbox" data-dr="auto"' + (my.on ? ' checked' : '') + '><span>Pick from my queue when I\'m on the clock<span class="drr-bio">' + (my.on ? 'On: a few seconds after your turn starts, the first player still there is yours' + (R.mode === 'server' ? ', even with this page closed.' : '.') : 'Off: you make every pick yourself.') + '</span></span></label>' : '');
   }
   function mineHtml() {
@@ -297,7 +311,7 @@
     return '<table class="drr-b" style="--n:' + Rn.length + '"><thead><tr><th scope="col">Team</th>' + Rn.map(function (r) { return '<th scope="col">Round ' + r + '</th>'; }).join('') + '</tr></thead><tbody>' + F.map(function (f) {
       return '<tr' + (f === me ? ' class="me"' : '') + '><th scope="row">' + U.teamBadge(f, tv ? '' : 'sm') + '<span class="drr-bt">' + esc(tn(f)) + '</span></th>' + Rn.map(function (r) {
         var i = by[r + ' ' + f], x = v.order[i]; if (!x) return '<td></td>'; var p = x.p && v.pool[x.p], own = x.t !== x.f ? '<span class="drr-own" title="' + esc('This pick is ' + U.poss(tn(x.t))) + '">' + U.teamBadge(x.t, 'sm') + '<span class="sr-only">' + esc(tn(x.t)) + '</span></span>' : '';
-        var inn = '<span class="num drr-bl">' + lab(i) + '</span>' + own + (x.p ? '<b class="drr-bn">' + esc(x.n) + '</b><span class="drr-bio">' + esc([x.g, p && (p.club || p.team)].filter(Boolean).join(' · ')) + '</span>' : i === at ? '<b class="drr-bn">On the clock</b>' : x.x === 1 ? '<span class="drr-bn muted">Still to pick</span>' : x.x === 2 ? '<span class="drr-bn muted">Given up</span>' : own ? '<span class="drr-bn muted">' + esc(tn(x.t)) + '</span>' : '');
+        var inn = '<span class="num drr-bl">' + lab(i) + '</span>' + own + (x.p ? '<b class="drr-bn' + (/\S{12}/.test(x.n) ? ' long' : '') + '">' + esc(x.n) + '</b><span class="drr-bio">' + esc([x.g, p && (p.club || p.team)].filter(Boolean).join(' · ')) + '</span>' : i === at ? '<b class="drr-bn">On the clock</b>' : x.x === 1 ? '<span class="drr-bn muted">Still to pick</span>' : x.x === 2 ? '<span class="drr-bn muted">Given up</span>' : own ? '<span class="drr-bn muted">' + esc(tn(x.t)) + '</span>' : '');
         return '<td class="' + (i === at ? 'now ' : '') + (x.p ? 'in g-' + x.g : '') + (x.t === me ? ' mine' : '') + '">' + (!tv && (cm() || x.p) ? '<button type="button" data-dr="cell:' + i + '">' + inn + '</button>' : '<div>' + inn + '</div>') + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table>';
@@ -323,7 +337,7 @@
       var a = e.target.closest('[data-a]'); if (!a) return; m.onclick = null; ui.closeModal(); if (a.dataset.a !== 'yes' || R !== r) return;
       send(Object.assign({ type: forT ? 'cm.pick' : 'pick', i: to }, forT && x.p ? { was: x.p } : {}, w)).then(function (ok) {
         if (!ok || R !== r) return; var s = R.v.last && R.v.last.i === to ? R.v.last.s : 0; look.to = null; look.q = ''; var q = U.qs('#dr-find', page && page.el); if (q) q.value = ''; changed();
-        if (s && (forT || r.v.settings.takeBack || r.mode === 'practice')) U.undo((forT ? tn(team) + ' takes ' : 'You took ') + name + ' at ' + A.lab(r.v, to), function () { takeBack(s, forT); }); else U.toast('Picked: ' + name);
+        if (s && (forT || r.v.settings.takeBack || r.mode === 'practice')) U.undo((forT ? tn(team) + ' takes ' : 'You took ') + name + ' at ' + A.lab(r.v, to), function () { takeBack(s, forT); }), r.und = { s: s, x: U.qs('#toast').textContent }; else U.toast('Picked: ' + name);
       });
     };
   }
@@ -478,7 +492,7 @@
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
       $('dr-findrow').hidden = midv !== 'players';
       if (midv === 'players') put('dr-pos', seg('pos', [['', 'All'], ['F', 'F', 'Forwards'], ['D', 'D', 'Defense'], ['G', 'G', 'Goalies']], look.pos, 'Which players') + (wide ? '' : '<label class="drr-sort">Sort ' + '<select id="dr-sort">' + Object.keys(SORT).filter(function (k) { return k !== 'pg' || look.pos !== 'G'; }).map(function (k) { return '<option value="' + k + '"' + (k === look.sort ? ' selected' : '') + '>' + sortName(k) + '</option>'; }).join('') + '</select></label>'));
-      if (put('dr-mid', midv === 'players' ? listHtml() : midv === 'board' ? '<div class="drr-bw">' + boardHtml() + '</div>' : midv === 'queue' ? '<section class="card"><h2>My queue</h2>' + queueHtml() + '</section><section class="card"><h2>My picks</h2>' + mineHtml() + '</section>' : '<section class="card"><h2>What happened</h2>' + logHtml() + '</section>') && page.midv !== midv) { $('dr-mid').scrollTop = 0; page.midv = midv; }
+      if (put('dr-mid', midv === 'players' ? listHtml() : midv === 'board' ? '<div class="drr-bw">' + boardHtml() + '</div>' : midv === 'queue' ? '<section class="card"><h2>My queue</h2>' + queueHtml() + '</section><section class="card"><h2>My picks</h2>' + mineHtml() + '</section>' : '<section class="card"><h2>' + (R.mode === 'server' ? 'What happened, and chat' : 'What happened') + '</h2>' + logHtml() + '</section>') && page.midv !== midv) { $('dr-mid').scrollTop = 0; page.midv = midv; }
       if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', R.mode === 'server' ? 'History & chat' : 'History']].filter(own).map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
     }
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
@@ -489,6 +503,8 @@
     el.addEventListener('change', function (e) { if (e.target.dataset.dr === 'auto') send({ type: 'queue', op: 'on', on: e.target.checked ? 1 : 0 }); else if (e.target.id === 'dr-sort') { look.sort = e.target.value; look.desc = SORT[look.sort][1]; if (look.pos === 'G' && look.sort === 's2') look.desc = 0; page.draw(); } });
     el.addEventListener('input', function (e) { if (e.target.id === 'dr-find') { look.q = e.target.value; look.n = 40; page.draw(); } });
     el.addEventListener('submit', function (e) { if (e.target.dataset.drchat === undefined) return; e.preventDefault(); var i = U.qs('input', e.target), t = i.value.trim(); if (!t) return; i.value = ''; send({ type: 'chat', text: t }).then(function (ok) { if (!ok && i.isConnected) i.value = t; }); });
+    // (a phone: the field goes up under the line that says who is on the clock, or the keyboard covers everything it finds)
+    if (!wide && !tv) $('dr-find').addEventListener('focus', function () { var f = this; setTimeout(function () { var k = U.qs('.drr-stick', el); if (!k || document.activeElement !== f) return; window.scrollBy({ top: f.getBoundingClientRect().top - k.offsetHeight - (parseFloat(getComputedStyle(k).top) || 0) - 6 }); }, 300); });
     var fi = $('dr-find'); if (fi) { fi.value = look.q; fi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = U.qs('.drr-go, [data-dr^="add:"]', el); if (f && look.q) { e.preventDefault(); f.focus(); } } }); }
     var mq = window.matchMedia('(min-width: 861px)'), flip = function () { if (!el.isConnected) { if (mq.removeEventListener) mq.removeEventListener('change', flip); } else DP.render(); }; if (mq.addEventListener) mq.addEventListener('change', flip);
   }

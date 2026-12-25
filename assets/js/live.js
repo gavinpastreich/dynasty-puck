@@ -193,6 +193,7 @@
         // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
         // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
+        else if (route === 'draft-room') { /* the same: its list is its own, and the setup form may be half filled in */ }
         else { var box = U.page; DP.getSim(function () { if (U.page === box) DP.renderSoon(); }); }   // the season simulated with the new rosters first, in slices (a page that needs it would do it in one piece); not under a dialog or while something is typed: right after. A page opened meanwhile has them already
       }
       var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)

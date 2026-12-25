@@ -208,6 +208,9 @@
   // ("My plan", who to go after with how much, is planning for any auction: it stands under My Team until then)
   DP.AUC_LINK = /^(auction-(?!plan$)|try-rooms$)/;
   DP.auctionQuiet = function () { return !DP.STAGING && (DP.meta || {}).auctionRoom !== 'menu' && !DP.U.store.get('aur_link', null); };
+  // The draft room (#/draft-room) by the same rule, with a setting of its own ("draftRoom" in config/league.json): "link" or, once the league
+  // may see it, "menu". Until then: not in the menu, the search or What's new, and no word of it on Draft day. docs/wip/DRAFT_ROOM.md
+  DP.draftQuiet = function () { return !DP.STAGING && (DP.meta || {}).draftRoom !== 'menu' && !DP.U.store.get('dr_link', null); };
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
     // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)
