@@ -6202,3 +6202,13 @@ go live is their date, and the page has one block for them and one for December 
 - **A move sent again** (`resend()` in pages-auctionroom.js) goes out only under the sign-in it was made with: the `storage` event switches an open tab to another team in the middle of it.
 - Tried, and nothing found: 36,000 odd moves by a manager straight at the rules, 900 odd requests to the server's POST addresses (not the ones for signing in and passwords), distinctive numbers for every private thing looked for in every answer, 45,000 views with parts left out on a line that loses,
   doubles and delays them, 597 sales each corrected six ways, overnight pauses over four changes of the clocks in three time zones.
+
+## Leftovers put right (2026-12-25)
+- **Day-to-day, but out for weeks.** Daily Faceoff can list a player as DTD with "Week-to-week" as his return (Hampus Lindholm, December 20 to 22). The lineups count him out, and nothing said that an IR slot may be open to him. `DP.irCheck(t).irMay` has
+  those players now, for slots nobody who is OUT or on IR needs, and the card and "What needs me today" say it with an "if": Fantrax goes by its own list. In the 277 stored readings of our rosters from September 26 to December 25, 45 of the 104 players
+  put into an IR slot were DTD in Daily Faceoff's list that night, so it often works. A plain DTD gets no line: most of them play again within days.
+- **Rosters in a tab left open.** `live.js` reads `fx.json` again when the tab is looked at after half an hour (`live.every`), through `live.start()` like the first time, so the page is drawn by `DP.renderSoon`. A read already used, one for another week, or no answer
+  leaves the page and the "Live" chip as they were, without a message (after no answer it may ask again in two minutes). Not in the auction and draft rooms. Check: `live_fx_check.js`.
+- **A page that is drawn again by itself keeps what is being read where it was** (`heads()` and `hold()` in app.js), also when something new has come in above it: on a phone the scoreboard moved down 87 px with a night's first games. It
+  goes by the headings on the screen, by their words without numbers and brackets. At the very top of a page nothing is moved, and not once the reader has moved the page. Check: `shell_check.js late`.
+- **Show me around in very low windows** (`flat` in showme.js: under 300 px, 300% zoom on a laptop): the list of steps and all buttons are in one line. There a ring as large as the menu can't be free of the box; it lies where it covers the least.
