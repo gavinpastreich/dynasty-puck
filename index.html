@@ -37,6 +37,8 @@
     if (m) m.content = getComputedStyle(R).getPropertyValue('--bg').trim() || (light ? '#f6f8fa' : '#0d1117');
   };
   dpLook();
+  /* the preview isn't for search engines: people should find the real site */
+  if (/\/staging\//.test(location.pathname)) (function (m) { m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m); })(document.createElement('meta'));
   /* This page and its code belong together. On a slow connection the offline copy (sw.js) can give an older page the newest code:
      util.js looks for dpShell and fetches the page again. The other way round (this page is the older one and its code is gone
      from the site) is caught here: fetch the page once more and open it again, once a minute at most */

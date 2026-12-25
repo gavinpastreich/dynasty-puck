@@ -5725,3 +5725,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - `DP.partSay(t, p, u)` (pages-suitors.js) is the seller's side of `DP.fitSay`: u is what the team loses with him (`E.useValue(t, [], [p], L)`), so its numbers are negative. Somebody the team is built around (`DP.core`) never gets
   "not contending" or "adds little" as a reason to go. "In their best lineup" counts healthy players by projected WAR; a player at or below a free agent has no number there.
 - When nothing under Acquire helps both teams, only the three deals that come closest are shown, those that are worse for both last; the rest are one press away. check_suitors.js works every sentence out again for all 379 players worth something.
+
+### Before the launch: what is private, and text from outside (Dec 25, 2026)
+- `tools/test/foreign_check.js`: every free text in data/ gets a tail that starts a script where a page doesn't escape it, and every page is opened with such values in all its address parameters. A page that shows a new field from a source needs `esc()`: a
+  club's name from Tankathon had none in the Draft Center. `check_docs.js` looks for e-mail addresses, keys, folders of somebody's computer and names of people in the league in every file; it says the place, never the text (its output is public).
+- The people in the league's draft sheets are matched to teams by fingerprints (`PEOPLE`, `person_key()` in tools/build_data.py). The names themselves are still in the two sheets under raw/2026-27/league and in the repository's history.
+- Errors that go to a job's log can hold a subscriber's address (Gmail quotes it): `no_addresses()` in tools/alerts_email.py.
