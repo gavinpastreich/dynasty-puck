@@ -535,6 +535,8 @@
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
   A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t && !l.noTok; }).length; };   // nominations out: a lot that gives none back isn't one
   var LASTNO = 'No new players: the commissioner called the last ones';
+  // no nominations at all: the commissioner puts everybody up
+  A.noNoms = function (set) { return set.nomMode === 'tokens' && !set.nomPerTeam && set.tokenTo !== 'winner'; };
   // can this team put a player up now? '' or the reason in words
   A.canNominate = function (S, t, at) {
     var set = S.settings;
@@ -550,7 +552,7 @@
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';
     if (!canOpen(S, t)) return 'Not enough budget left to open a bid at the minimum';
     if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + poss(nameOf(S, cur)) + ' turn to nominate' : 'Nobody is on the clock to nominate'; }
-    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
+    else if ((S.tok[t] || 0) < 1) return A.noNoms(set) ? 'The commissioner puts the players up in this auction' : 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
   };
   function nameOf(S, t) { var x = teamOf(S, t); return x ? x.name : t; }
@@ -1106,7 +1108,9 @@
     if (k === 'callsDef') return { proj: 'the default one stands', pool: 'he is let go' }[x] || String(x);
     if (k === 'futureCap') return { off: 'not checked', warn: 'warned', block: 'refused' }[x] || String(x);
     if ((k === 'caps' || k === 'stepTiers' || k === 'bands') && !Array.isArray(x)) return String(x);
-    if (k === 'caps') return x.map(A.fmtM).join(', ');
+    if (k === 'caps') return x.map(A.fmtM).join(', ') || 'none';
+    if (k === 'nomMode') return { tokens: 'when a team likes', turns: 'in turns' }[x] || String(x);
+    if (k === 'tokenTo') return { nominator: 'the team that put him up', winner: 'the team that won him' }[x] || String(x);
     if (k === 'stepTiers') return x.length ? x.map(function (r) { return A.fmtM(r[1]) + ' from ' + A.fmtM(r[0]); }).join(', ') : 'none';
     if (k === 'bands') return x.map(function (b) { return b[2] + 'y ' + A.fmtM(b[0]) + (b[1] == null ? '+' : '–' + A.fmtM(b[1])); }).join(', ');
     if (typeof x === 'boolean') return x ? 'on' : 'off';

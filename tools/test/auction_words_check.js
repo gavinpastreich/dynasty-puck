@@ -65,6 +65,39 @@ function market(C, m, w) {
   const top = C.sales.slice().sort((a, b) => b.bid - a.bid); ok(m.top.length === Math.min(10, N) && m.top.every((t, i) => t.includes(' for ' + fm(top[i].bid) + ', ')), w + 'Market: the highest winning bids, highest first', m.top);
   C.teams.forEach((x) => { const r = m.need.find((y) => y.includes(x.n)) || ''; ok(r.includes(x.n + ' ' + [fm(x.money), x.spots, fm(x.most), x.spots > 0 ? fm(Math.max(0, Math.round(x.money / x.spots))) : '–'].join(' ') + ' '), w + 'Market: ' + x.n + ' has ' + fm(x.money) + ', ' + x.spots + ' spots, bids up to ' + fm(x.most), r); });
 }
+// ---- the Rules page and the folded line over the settings, with one setting after another changed: [change, what has to be said, what may not be]
+const NY = { on: true, from: 0, to: 480, tz: 'America/New_York' };
+const SAYS = [
+  [{}, /The clock starts at 24 h; any new high bid leaves at least 12 h on it\. The commissioner can change the clocks while it runs/, /when it's your turn/, /24 h for a new player.*3 players up per team · clocks stop from 12:00 AM to 8:00 AM New York time$/],
+  [{ lockRules: true }, /The rules are locked/, /The commissioner can change the clocks|change any setting/, /locked at the start/],
+  [{ extSecs: 0 }, /The clock starts at 24 h; a new high bid adds nothing\./, /can change both/, /a new high bid adds nothing/],
+  [{ sleepBids: false }, /Nobody can bid or put a player up then, and nothing closes until morning/, /Bids still count overnight/, /New York time, no bids then/],
+  [{ sleep: Object.assign({}, NY, { on: false }) }, /Max bids, a nomination queue/, /[Oo]vernight/, /no overnight pause/],
+  [{ stepTiers: [[500, 25], [1000, 50]] }, /at least \$0\.1M over the current one, from \$5\.0M at least \$0\.25M, from \$10\.0M at least \$0\.5M\./, /bigger from/, /in steps of \$0\.1M \(\$0\.25M from \$5\.0M, \$0\.5M from \$10\.0M\)/],
+  [{ minBid: 50 }, /never under \$0\.9M; a smaller bid is paid as it is.*Under \$1\.0M 1 2/, null, /bids from \$0\.5M/],
+  [{ htdPct: 0 }, /Budgets, open spots and contract years are/, /[Hh]ometown/, /./],
+  [{ caps: [] }, /Each team has a budget for 20\d\d-\d\d, set by the commissioner/, /cap space for|Later seasons/, /./],
+  [{ caps: [11350], futureCap: 'block' }, /This auction has no cap for them, so no bid is checked against one/, /is refused\. Can bid/, /./],
+  [{ futureCap: 'off' }, /The room doesn't check a bid against them/, /warns you when a bid would put you over/, /./],
+  [{ reserve: false }, /Nothing is kept for your other open spots/, /It keeps \$/, /./],
+  [{ nomPerTeam: 0 }, /The commissioner puts the players up: teams have no nominations/, /Nomination queue|starts with 0/, /only you put players up/],
+  [{ nomMode: 'turns' }, /Teams nominate in turn.*when your turn comes, with the room closed too.*outbid, when it's your turn and/, /about to run out|starts with 3/, /teams put players up in turns ·/],
+  [{ nomMode: 'turns', nomSecs: 7200 }, /A team has 2 h to nominate before its turn passes.*or only if it's about to run out/, null, /in turns, 2 h each/]
+];
+async function rulesSay(browser, st, errs) {
+  const me = st.S.teams[0].t, P = Object.assign(cp(st.S), { you: me, seen: st.at + 60000 }); Object.assign(P.settings, { sleep: NY, openSecs: 86400, extSecs: 43200, nomPerTeam: 3, htdPct: 10, minSalary: 90 });
+  const O = await K.open({ browser, team: me, size: { width: 1400, height: 1000 } }), pg = O.page, was = cp(P.settings); errs.push(O.errs); pg.setDefaultTimeout(15000); await pg.clock.install({ time: st.at + 60000 });
+  await pg.evaluate(([P, t]) => { localStorage.setItem('dp_aur_practice', JSON.stringify(P)); localStorage.setItem('dp_aur_conn', JSON.stringify({ mode: 'practice', me: { t, c: true } })); }, [P, me]); await pg.reload(); await pg.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'));
+  await K.go(pg, 'auction-rules', 15000); await pg.waitForSelector('.aur-rules');
+  for (const [patch, yes, no, line] of SAYS) {
+    const [text, l] = await pg.evaluate(async ([patch, back]) => {   // (changed the way the commissioner does, and back after it)
+      const put = async (x) => { const r = await DP.AU.act({ type: 'cm.settings', patch: x, force: true }); return !r || r.ok || /Nothing changed/.test(r.err) ? '' : r.err; }, e = await put(patch);
+      DP.pages['auction-rules'].render(document.querySelector('#main')); const o = [(e || '') + document.querySelector('#aur-rl').innerText.replace(/\s+/g, ' ').replace(/ ([;,.])/g, '$1'), DP.AU.h.rulesLine(DP.AU.v.settings)]; await put(back); return o;
+    }, [patch, Object.fromEntries(Object.keys(patch).map((k) => [k, was[k]]))]), w = 'the rules with ' + JSON.stringify(patch) + ': ';
+    ok(yes.test(text), w + 'say ' + yes, text.slice(0, 1500)); ok(!no || !no.test(text), w + 'don\'t say ' + no, (no && no.exec(text) || [])[0]); ok(line.test(l), w + 'the line', l);
+  }
+  await O.ctx.close();
+}
 (async () => {
   const X = states(27, 5), Y = states(15, 5), browser = await K.chromium.launch(), errs = []; let wonAny = 0;
   const flat = () => { const s = (e) => e.innerText.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim(), o = { text: {}, items: {} }; document.querySelectorAll('.yr-card').forEach((c) => { const k = c.id.slice(4); o.text[k] = [...c.querySelectorAll('.stat, li, .yr-lead')].map(s).join(' | ') + ' '; o.items[k] = [...c.querySelectorAll('li')].map((l) => s(l.lastElementChild)); }); return o; };
@@ -92,6 +125,7 @@ function market(C, m, w) {
     } else ok(await K.go(pg, 'auction-plan', 15000).then(() => pg.isHidden('#aur-gpq')), w + 'My plan: nobody to add any more');
     await O.ctx.close();
   }
+  await rulesSay(browser, X.mid, errs);
   ok(wonAny, 'My plan was read for a team that had won somebody'); await browser.close(); ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3)); fs.rmSync(DIR, { recursive: true, force: true });
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'The auction in words: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - T0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

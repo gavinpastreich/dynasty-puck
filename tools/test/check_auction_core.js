@@ -28,6 +28,11 @@ const no = (r, m, re) => ok(!r.ok && (!re || re.test(r.err)), m + ' (got ' + JSO
 const lotFor = (S, pid) => A.openLot(S, pid);
 
 // ------------------------------------------------------------------ settings
+{ // a change of settings in the history's words, never the settings' own names; nominations only the commissioner makes say so
+  eq([['nomMode', 'tokens', 'turns'], ['tokenTo', 'nominator', 'winner'], ['caps', [10400], []]].map((x) => A.setChange(...x)), ['nominations when a team likes → in turns', 'a sold player\'s nomination goes to the team that put him up → the team that won him', 'caps $104.0M → none'], 'settings in words');
+  const S = mk({ settings: { nomPerTeam: 0 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'no nominations: opened'); no(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'no nominations: the team is told who puts players up', /^The commissioner puts the players up/);
+  must(go(S, T0 + M, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1), 'no nominations: the commissioner does'); A.tick(S, T0 + 25 * H); ok(!S.lots.length && S.tok.A === 0 && /^The commissioner/.test(A.canNominate(S, 'A', T0 + 25 * H)), 'no nominations: his sale gives the team none');
+}
 (function () {
   const d = A.defaults();
   ok(A.cleanSettings({ minBid: 50 }, d).set.minBid === 50, 'settings: minBid applied');

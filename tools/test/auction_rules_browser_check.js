@@ -286,6 +286,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
       ok(off[0] <= 0 && !off[1].length, `text at 200%, ${who}, ${rt}: all of it on the screen (${off[0]} ${off[1].slice(0, 4).join(', ')})`);
     }
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } });
+    // the setup form's teams at the usual size: a name with its two boxes under it, nothing to swipe for and no number cut off
+    if (who === 'commissioner') { const tb = await pg.evaluate(async () => { await new Promise((r) => setTimeout(r, 200)); const w = document.querySelector('#aur-steams .tbl-wrap'), W = w.getBoundingClientRect(); return [w.scrollWidth <= w.clientWidth, [...w.querySelectorAll('tbody tr')].filter((r) => { const n = r.cells[0].getBoundingClientRect(), I = [...r.querySelectorAll('input')], b = I.map((i) => i.getBoundingClientRect()); return I.length === 2 && b.every((x) => x.top >= n.bottom && x.right <= W.right + 1 && x.width >= 60) && Math.abs(b[0].top - b[1].top) < 2 && I.every((i) => i.scrollWidth <= i.clientWidth) && [...r.cells].slice(1).every((c) => c.dataset.l); }).length]; }); ok(tb[0] && tb[1] === 14, 'phone setup: every team\'s budget and open spots stand under its name, on the screen: ' + tb); }
   }
   await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);
   await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });
