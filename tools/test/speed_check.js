@@ -16,6 +16,10 @@ const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), WRITE = ARG.includes('--write'), ALL = ARG.includes('--all') || WRITE;
 const FILE = path.join(__dirname, 'speed_budget.json'), B = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, TEAM = 'ROO', t0 = Date.now();
 const EXTRA = ['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'player/*05w9c*', 'player/*0457k*', 'matchup?view=try', 'draft?tab=day'], FIRST = ((ARG.find((a) => a.startsWith('--first=')) || '').slice(8) || 'home,team/' + TEAM).split(',');
+const DEF = (t) => [].concat(...[...t.matchAll(/src="([^"]+)"/g)].map((m) => [...fs.readFileSync(path.join(K.ROOT, m[1]), 'utf8').matchAll(/DP\.pages(?:\.|\[')([\w-]+)(?:'\])? = \{/g)].map((x) => x[1])));   // the pages a part's files define
+// kilobytes: what a visit really fetches. In a checkout every script stands in index.html by itself, and the parts nobody gets before one of their
+// pages is opened (tools/bundle_site.py: the rooms, the draft room, the long texts) would count too; "rest" comes right after the first page, so it does
+const LATER = new Set(); fs.readFileSync(path.join(K.ROOT, 'index.html'), 'utf8').replace(/<!-- part:(\w+)\b[\s\S]*?<!-- \/part:\1 -->/g, (t, k) => { if (k !== 'rest' && !FIRST.some((h) => DEF(t).includes(h.split(/[/?]/)[0]))) t.replace(/src="([^"]+)"/g, (x, f) => LATER.add(path.join(K.ROOT, f))); return t; });
 const NAME = { n: 'elements', w: 'units of work', max: 'units in one piece', first: 'units before anything shows', lay: 'layouts', kb: 'KB', cls: 'jump' };
 // what a page may take: its budget with room for a week's new games and trades; a page without one yet gets the last line.
 // first: code that runs for the first time costs more units on GitHub's machine than on the one the budgets come from: 9.6 and 10.0 for a commit
@@ -24,7 +28,7 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
 
 (async () => {
   const S = await K.open({ team: TEAM, phone: true }), got = {}, size = {};
-  let kb = 0; const count = (P) => P.on('request', (r) => { const f = r.url().replace(/^file:\/\//, '').replace(/[?#].*$/, ''); if (r.url().startsWith('file:')) { try { kb += (size[f] = size[f] || fs.statSync(f).size) / 1024; } catch (e) { /* not a file */ } } });
+  let kb = 0; const count = (P) => P.on('request', (r) => { const f = r.url().replace(/^file:\/\//, '').replace(/[?#].*$/, ''); if (r.url().startsWith('file:') && !LATER.has(f)) { try { kb += (size[f] = size[f] || fs.statSync(f).size) / 1024; } catch (e) { /* not a file */ } } });
   // jumps, and a cheap way to see that a page has finished: nothing added for a moment, and it doesn't say it is loading
   const watch = () => { window.__cls = 0; window.__mut = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift' }); new MutationObserver((m) => { window.__mut += m.length; const b = document.getElementById('main'); if (!window.__shown && b && b.querySelector('h1, h2') && b.textContent.length > 250) { window.__shown = 1; performance.mark('shown'); } }).observe(document, { childList: true, subtree: true, characterData: true }); };
   // (idle by the processor time it uses, not by the clock: work done in slices leaves gaps, and a busy machine makes them long)
@@ -80,7 +84,7 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
   if (ALL) Object.keys(got).forEach((h) => { const g = got[h]; console.log(h.padEnd(28) + 'elements ' + String(g.n).padStart(5) + '  work ' + g.w.toFixed(1).padStart(5) + '  longest ' + g.max.toFixed(1).padStart(4) + (g.first ? '  first look ' + g.first.toFixed(1) : '') + '  layouts ' + String(g.lay).padStart(3) + '  jump ' + g.cls.toFixed(3) + '  KB ' + String(g.kb).padStart(5) + '  unit ' + g.u + ' ms'); });
   if (WRITE) {
     const O = ONLY.length ? B.pages || {} : {}; Object.keys(got).forEach((h) => { const g = got[h]; O[h] = { n: g.n, w: g.w, max: g.max, lay: g.lay, kb: g.kb, cls: +g.cls.toFixed(3) }; if (g.first) O[h].first = g.first; });
-    fs.writeFileSync(FILE, '{ "about": "What each page took when this was written (tools/test/speed_check.js --write); the check allows some room on top",\n  "pages": {\n' + Object.keys(O).map((h) => '    ' + JSON.stringify(h) + ': ' + JSON.stringify(O[h])).join(',\n') + '\n  } }\n'); console.log('✓ budgets for ' + Object.keys(got).length + ' pages written');
+    fs.writeFileSync(FILE, '{ "about": "What each page took when this was written (tools/test/speed_check.js --write); the check allows some room on top. KB of a first load: what a visit fetches, without the parts that come with a page of theirs (rooms, draft room, long texts)",\n  "pages": {\n' + Object.keys(O).map((h) => '    ' + JSON.stringify(h) + ': ' + JSON.stringify(O[h])).join(',\n') + '\n  } }\n'); console.log('✓ budgets for ' + Object.keys(got).length + ' pages written');
   }
   const L = WRITE ? [] : Object.keys(got).map((h) => [h, over(h)]).filter((x) => x[1].length); L.forEach((x) => console.log('✗ ' + x[0] + ': ' + x[1].join(', ')));
   if (L.some((x) => x[1].some((y) => /^layouts/.test(y)))) console.log('  (many layouts: something asks for a size, like innerWidth or offsetHeight, while the page draws; U.vw() keeps the width)');
