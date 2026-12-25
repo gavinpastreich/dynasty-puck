@@ -65,6 +65,19 @@ jobs:
         timeout-minutes: 8
         run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --minutes=30 --status=result.txt | tee out.txt || true
+      # what a check can't tell: does it look right on an iPhone. Pictures to look at, in the run's files for a week; they fail nothing
+      - name: Pictures of the pages
+        if: always() && matrix.what == 'room'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tools/test/eyes.js ${{ matrix.browser }} pictures
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.what == 'room'
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Say how it went
         if: always()
         uses: ./.github/actions/say

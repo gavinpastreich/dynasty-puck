@@ -5871,3 +5871,8 @@ A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an em
 - Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
+
+### Pictures in Safari's and Firefox's engines (Dec 25, 2026)
+`tools/test/eyes.js webkit <folder>` photographs 19 places on a phone, some of them again in light, on a small phone, a tablet and a laptop, from a small web server of its own. A check says
+whether something is cut off; only a look says whether a page is right. "Site checks" makes them on every push to the preview (the two `room` jobs) and keeps them for a week as
+`pictures-webkit` and `pictures-firefox` in the run's files. They fail nothing.
