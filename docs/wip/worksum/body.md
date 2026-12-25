@@ -21,7 +21,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
-**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. When one extra piece can't even out a trade, the Trade Machine now tries two together. On a laptop, Live shows the other matchups beside yours. Every page passes its checks in the engines of Chrome, Safari and Firefox. One auction ran for 31 hours in real time, on a 4-hour clock (this report first said 24-hour clocks; that was wrong): 48 players sold, and a second set of books never differed.
+**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. When one extra piece can't even out a trade, the Trade Machine now tries two together. On a laptop, Live shows the other matchups beside yours. On a slow phone the first page is there after 4.7 seconds; the live site takes 8.5. Every page passes its checks in the engines of Chrome, Safari and Firefox. One auction ran for 31 hours in real time, on a 4-hour clock (this report first said 24-hour clocks; that was wrong): 48 players sold, and a second set of books never differed.
 
 ## In one minute
 

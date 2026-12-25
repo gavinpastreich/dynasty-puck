@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 08:28** (2:28 AM Central) *All twelve of GitHub's marks are green on staging*, in the engines of Chrome, Safari and Firefox. New on it since 1 AM Central: one setting that makes a layout from "Build your room" everybody's auction room (empty until the
+  owner sends one), the site's own look for dropdowns in Safari, and six small things from a fresh review of the night (two blocks of My Page torn into columns, the goalie watch in the playoff final, two pages of an old copy, a season simulation that broke off,
+  "1 games", the shade under a chart line with gaps). 854 random auctions agree with the second set of books. *Speed, measured on the published sites with Lighthouse's slow phone:* the first full page takes 4.7 seconds on staging and 8.5 on the live site. *Live site:* Finland
+  replaced Juho Piiparinen with Samu Alalauri on December 24; the World Juniors page has it. *Kept apart for after Saturday,* in one patch: the draft room and the badges managers can design (33.5, 33.6), the whole round of checks is running on them. *Next:* the night's refresh, Latvia's final
+  roster (due today), the freeze this evening.
 - **Dec 25, 07:40** (1:40 AM Central) *Staging since 1:06 AM Central, looked at in three engines.* Ten of GitHub's twelve marks were green. The other two were the checks' own: the auction's second set of books forgot who had put a player up when a sale was
   corrected and the player went back up (1 of 159 random auctions; all agree now), and Firefox names an error planted on purpose differently. *Pictures from Safari's and Firefox's engines* of 19 places on phones, a tablet and a laptop: all as in Chrome but for two small things, both
   fixed: gray dropdowns in Safari, and "Full page" cut off on the smallest phone's player card. *Corrected:* the real-time auction ran on a 4-hour clock; the report had said 24-hour clocks. *The scoreboard's old and new code* gave the same file for a real night of 11 games.
