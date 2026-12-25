@@ -281,15 +281,18 @@
     if (sc.length) h += '<ul class="wjd-s small" aria-label="Scores">' + sc.map(function (g) { return '<li>' + DP.wjcVs(g) + '</li>'; }).join('') + '</ul>';
     box.innerHTML = h + body(D, me) + '<details class="fine"><summary>Where these lines come from</summary><p>The NHL\'s player pages, read each night: they give a total for the tournament, and a day\'s line is what the total gained since the night before. Skaters\' totals are goals-assists-points; goalies\' are wins-losses and save percentage. Scores are from NHL.com\'s results, read each night and again during the day' + (LV.at ? ' (last new one: ' + esc(U.leagueTime(LV.at, { month: 'short', day: 'numeric' })) + ')' : '') + '. Game times are Eastern.</p></details></section>';
     var q = function (id) { return U.qs('#' + id, box); };
-    if (q('wjd-d')) q('wjd-d').addEventListener('change', function (e) { DP.wjcCard(box, e.target.value); q('wjd-d').focus(); });
+    if (q('wjd-d')) q('wjd-d').addEventListener('change', function (e) { chosen = e.target.value; DP.wjcCard(box, chosen); q('wjd-d').focus(); });
     if (q('wjd-copy')) q('wjd-copy').addEventListener('click', function () { var S = share(D); U.copy([S.head].concat(S.lines, [S.url]).join('\n'), 'Copied for the group chat'); });
     if (q('wjd-img')) q('wjd-img').addEventListener('click', function () { var S = share(D); DP.shareCard({ title: 'World Juniors', sub: S.head.replace('World Juniors, ', '').replace(/^./, function (c) { return c.toUpperCase(); }), rows: S.rows, foot: S.url }, 'dynasty-puck-world-juniors-' + (D.all ? 'teams' : D.day) + '.png'); });
   };
-  // the page's slot: filled at once when the file is there, else as soon as it is
+  // the page's slot: filled at once when the file is there, else as soon as it is. chosen: the day picked in the list stays when the page is drawn
+  // again where it stands (a score that has just come in), until the page is opened anew
+  var chosen = null;
   DP.wjcDraw = function (box) {
+    if (!ui._again) chosen = null;
     if (!DP.wjcDay()) return;
     LV.pull();
-    DP.loadWjcLog(function () { if (document.body.contains(box) || !box.isConnected) DP.wjcCard(box); });
+    DP.loadWjcLog(function () { if (document.body.contains(box) || !box.isConnected) DP.wjcCard(box, chosen && (chosen === 'all' || DP.wjcDay(chosen).E) ? chosen : null); });
   };
 
   // ------------------------------------------------------------ the line in "What needs me today"

@@ -154,6 +154,10 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     ok(/^Yesterday at the World Juniors\s+Day[\s\S]*Championship game|^Yesterday at the World Juniors\s+Day/.test(t), 'the last day, chosen after the final', t);
     await P.evaluate(() => { DP.U.copy = (x) => { window.__copied = x; }; }); await P.click('#wjd-copy');
     ok(/^World Juniors, Tuesday, January 5\n[\s\S]*#\/wjc$/.test(await P.evaluate(() => window.__copied || '')), 'copy as text');
+    // a score that comes in draws the page again: the day somebody reads stays, until the page is opened anew
+    const val = () => P.$eval('#wjd-d', (e) => e.value); await P.evaluate(() => { document.activeElement.blur(); document.querySelector('#wj-day')._was = 1; DP.renderSoon(); }); await P.waitForFunction(() => { const e = document.querySelector('#wj-day'); return e && !e._was && e.querySelector('#wjd-d'); }, null, { timeout: 15000 });
+    const kept = await val(); await P.evaluate(() => { location.hash = '#/rules'; }); await P.waitForFunction(() => !document.querySelector('#wj-day')); await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wjd-d'); const anew = await val();
+    ok(kept === '2027-01-05' && anew === 'all', 'the day chosen stays when a score comes in, and is the newest again when the page is opened anew', kept + ', ' + anew);
     // every day's rows of every player add up to the table
     const off = await P.evaluate(() => { const D = DP.wjcDay('all'), sum = {}; D.days.forEach((E) => DP.wjcDay(E.d).rows.forEach((x) => { sum[x.p.nhl] = (sum[x.p.nhl] || 0) + (x.G ? 0 : x.l[3]); })); return DP.wjcTeams(D).filter((o) => o.ps.reduce((a, x) => a + (sum[x.p.nhl] || 0), 0) !== o.pts).map((o) => o.t); });
     ok(!off.length, 'the days add up to the table', off);
