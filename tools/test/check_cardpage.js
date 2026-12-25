@@ -28,6 +28,10 @@ for (const p of list) {
     const cap = /Cap hit (.*?) Status/.exec(P), y = part('years', p), r = (x) => (x[0] === '–' ? x : (x[0] === '~' ? '~' : '') + dol(x).toFixed(1));
     if (cap && y) ok('every season', (cap[1].match(/~?\$[\d.]+M?|–/g) || []).map(r).join() === (y.replace(/^.*?\$ millions/, '').match(/~?\d[\d.]* (?=\d\d-\d\d)|– (?=\d\d-\d\d)/g) || []).map((x) => r(x.trim())).join(), p, cap[1], y);
   }
+  // a minors contract: how long it is $0 and how far he is ("Until: He has played 84 NHL games. Now: 0"); "Straight answers": every skater's goals and assists
+  // (a defenseman's stopped at his goals). December 25
+  if (p.gm && p.ct === 'MNR') { const t = part('terms', p), g = E.graduation(p); ok('$0 until', g.status === 'graduated' ? /\$0 until This summer: \d+ NHL games, over the line of \d+ Then/.test(t) : t.includes('$0 until The summer after his ' + U.ord(g.thr) + ' NHL game. So far: ' + (p.cgp || 0) + ' Then'), p, t); }
+  const SL = DP.seasonLine(p); if (SL && !p.G) { const t = txt(DP.quickHtml(p, 'plain')), v = (k) => SL.find((x) => x[0] === k)[1] + ' ' + k; ok('straight answers', t.includes(v('G') + ', ' + v('A') + ' ') && (p.slot !== 'D' || t.includes(v('Pt-D'))), p, t.slice(0, 400)); }
   // his last 14 days, his next seven, this week
   const l = /Last 14 days \([^)]*\): (\d+) GP, (.*?)(?: · | Hot &| Ice time| Availability| How| Next 7)/.exec(P), f = part('form', p); if (l || f) { ok('last 14 days, games', l && l[1] === one(/(\d+) games?/, f), p, l && l[0], f); ok('last 14 days', stats(l ? l[2] : '') === stats((f.split(':')[1] || '').split(/[+-±]\d+%|vs/)[0]), p, l && l[2], f); }
   const days = (s) => (s.match(/\d+\/\d+ (?:vs|@) \w+/g) || []).join(), N = (/Next 7 days (.*?)(?: Week \d+| Opponents| Career| Dynasty)/.exec(P) || [])[1] || ''; ok('next 7 days', days(N) === days(part('games', p)), p, N, part('games', p));
@@ -65,7 +69,7 @@ for (const p of kinds) {
 // a free agent whose NHL games were never read: no "0" made up for him
 for (const p of E.P.filter((q) => q.cgps && !q.cgp && !q.gm)) ok('NHL games not on file', /Career NHL GP – no NHL record on file/.test(txt(DP.playerHtml(p, true))), p);
 // (each of them has to have been on both for enough players: a text that changed would otherwise pass by not being found)
-const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'beside the bars': 3000, 'above the bars': 500, 'ice time': 300, 'the season before': 25, 'whose next game': 400, 'no bargain': 20, 'age, every design': 3000, 'shot quality adds up': 500, 'dropped, his page': 4, 'dropped, every design': 40, 'dropped, his value line': 3 }; let n = 0, fails = 0;
+const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'beside the bars': 3000, 'above the bars': 500, 'ice time': 300, 'the season before': 25, 'whose next game': 400, 'no bargain': 20, '$0 until': 100, 'straight answers': 300, 'age, every design': 3000, 'shot quality adds up': 500, 'dropped, his page': 4, 'dropped, every design': 40, 'dropped, his value line': 3 }; let n = 0, fails = 0;
 Object.keys(least).forEach((k) => { if ((seen[k] || 0) < least[k]) { fails++; console.log('✗ ' + k + ': read on ' + (seen[k] || 0) + ' cards only: has the text changed?'); } });
 for (const k in seen) { n += seen[k]; if (bad[k]) { fails += bad[k].length; console.log('✗ ' + k + ': ' + bad[k].length + ' of ' + seen[k] + ' differ'); bad[k].slice(0, 5).forEach((x) => console.log('    ' + x.slice(0, 300))); } }
 console.log((fails ? '❌ ' + fails + ' differences: ' : '✅ ') + n + ' numbers on the cards of ' + list.length + ' players say what their pages say'); process.exit(fails ? 1 : 0);
