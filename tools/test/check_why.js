@@ -193,12 +193,16 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
 // ---- a week that is over but not in Fantrax's table yet (no answer from December 16 to 22, 2026) counts in that night's odds
 {
   const vm = require('vm'), open = () => { const x = vm.createContext({ console }); x.window = x; x.self = x; [league, prospects, VH.ENGINE].forEach((c) => vm.runInContext(c, x)); x.DP.nowOverride = built + ':00Z'; x.DP.E.init(); return x.DP; };
-  const D = open(), E = D.E, a = E.actual(), H = a && !a.odd && E.history(), w = H && H.weeks.filter((x) => x.n === a.done)[0], str = (r) => E.teams.map((t) => [r[t].W, r[t].L, r[t].T].join('-')).join(' ');
+  // (on the night itself the table may be behind already: Fantrax silent, or a Monday morning before it has the week that ended on Sunday. Then those weeks come first, and the
+  // rest is tried on the table with them in it. December 21, 2026)
+  const D = open(), E = D.E, a0 = E.actual(), H = a0 && !a0.odd && E.history(), due = H ? H.weeks.filter((x) => x.n > a0.done && x.n < E.REG_WEEKS).length : 0, added = VH.bookLate(D), a = E.actual(), w = H && H.weeks.filter((x) => x.n === a.done)[0], str = (r) => E.teams.map((t) => [r[t].W, r[t].L, r[t].T].join('-')).join(' ');
+  const upto = (x) => { x.league.standings = a.list.map((r) => Object.assign({}, r)); return x; };
   if (w && a.done > 1 && a.done < E.REG_WEEKS && w.games.length * 2 === E.teams.length) {
-    ok(VH.bookLate(D) === 0 && !D.live, 'every finished week is in the table: nothing is added');
+    ok(added === due && !!D.live === due > 0 && a.done === a0.done + due, 'the finished weeks that aren\'t in the table are added, and nothing when it has them all: ' + added + ' of ' + due);
+    ok(E.teams.every((t) => { const g = H.weeks.filter((x) => x.n > a0.done && x.n <= a.done).map((x) => { const y = x.games.filter((z) => z.a === t || z.b === t)[0]; return y.a === t ? y.sa : y.sb; }); return ['W', 'L', 'T'].every((k) => a.rec[t][k] === a0.rec[t][k] + E.sum(g.map((x) => x[k]))); }), 'each team\'s record then: the table\'s and those weeks\' scores');
     const was = str(a.rec), B = open(); B.league.standings = a.list.map((r) => { const g = w.games.filter((x) => x.a === r.t || x.b === r.t)[0], s = g.a === r.t ? g.sa : g.sb; return Object.assign({}, r, { W: r.W - s.W, L: r.L - s.L, T: r.T - s.T }); });
     ok(B.E.actual().done === a.done - 1 && VH.bookLate(B) === 1 && B.E.actual().done === a.done && str(B.E.actual().rec) === was, 'the table a week behind: the week is added as the site scored it');
-    const po = (x) => { const o = {}; x.E.simSeason({ n: 300 }).forEach((r) => { o[r.t] = r.po; }); return o; }, p1 = po(open()), p2 = po(B); ok(E.teams.every((t) => near(p1[t], p2[t], 1e-9)), '... and the odds are the ones with the table up to date');
+    const po = (x) => { const o = {}; x.E.simSeason({ n: 300 }).forEach((r) => { o[r.t] = r.po; }); return o; }, p1 = po(upto(open())), p2 = po(B); ok(E.teams.every((t) => near(p1[t], p2[t], 1e-9)), '... and the odds are the ones with the table up to date');
   } else ok(true, 'no finished week to take back');
 }
 console.log(`${n - fails}/${n} checks passed (${real.length} real and 3 made-up nights, ${lines} lines, ${((Date.now() - T0) / 1000).toFixed(0)} s)`);
