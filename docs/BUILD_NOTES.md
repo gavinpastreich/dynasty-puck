@@ -5764,3 +5764,13 @@ What each page says to all 14 managers was read once from start to end. What sta
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
+
+### The newest pages on other days (December 25, 2026)
+Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final and the trade deadline, in the playoffs, in July, in a season set to 2027-28, and offline.
+- `DP.scoreOld(sc)`: a score that never became final and whose week is over by eight hours or more (no refresh came through, or the copy kept offline). Such a score is "last score
+  seen" (`U.wkIs(name, final, old)`), without odds. `DP.weekPast(n)` alone is too early for it: Sunday's late games end after midnight.
+- Between a lock and the first live score, `score.json` still holds the week before. The Dashboard then names this week's opponent itself (`data-note="noscore"`).
+- A week is named with `U.wk(E.weeks[i])`, never `'Week ' + n`: in the playoffs that is "Playoffs round 1". `E.lockWeek()` is null in the week of the final; `DP.lockWeekNo()` is
+  the last week then.
+- After the trade deadline `DP.fitSay` says nothing about this season, so a card can end up without a reason; the last lines of the function see to that.
+- Playwright's moved clock replaces `performance.getEntriesByType` too, and `DP.offlineOn` saves nothing then: for an offline test make the visit first, move the clock after it.
