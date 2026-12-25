@@ -3,7 +3,7 @@
    every link, file, folder, setting, job, check, server option and page address a document names exists; every button
    it says to press is a text of the site, the server or a GitHub job; and no table row has a cell too many (an unescaped
    "|" cuts the rest of a row off on GitHub). In docs/BUILD_NOTES.md: the links in its contents, and every title that the code or
-   another document names. And nothing private in any file: e-mail addresses, keys, names of people in the league.
+   another document names. In Rules & Methods, "How the numbers are made": every card, column or button it names is on a page. And nothing private in any file: e-mail addresses, keys, names of people in the league.
      node tools/test/check_docs.js            Failures say file:line. A renamed button fails here until the text follows it. */
 'use strict';
 const fs = require('fs'), path = require('path');
