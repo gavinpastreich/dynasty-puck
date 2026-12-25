@@ -15,6 +15,10 @@ sys.path.insert(0, os.environ.get("WJC_LOG_DIR") or os.path.join(ROOT, "tools", 
 import wjc_log as L  # noqa: E402
 
 W = json.load(open(os.path.join(ROOT, "tools", "research", "wjc.json"), encoding="utf-8"))
+# as it was before the first game: playoff teams typed into the file by hand would play twice a day here
+for _g in W["playoffs"]:
+    for _k in ("a", "b", "s", "x"):
+        _g.pop(_k, None)
 SEASON = L.API.SEASON
 NAME = {}
 for k, v in L.TEAM.items():
