@@ -4,7 +4,8 @@
 
 What must hold: the script never pushes; the printed push is all or nothing (branch and tag, or both branches); when the
 nightly job got to the live branch first, the push is refused, the live site is untouched and the documented steps (prepare,
-score the histories again, push, switch, push: docs/GO_LIVE.md) work from there; histories made with the old formulas are pointed out; back keeps the nights since; and the new version can go live again.
+score the histories again, push, switch, push: docs/GO_LIVE.md) work from there; histories made with the old formulas are pointed out; back keeps the nights since; and the new version can go live again. After the
+switch (`after`, on copies of the real files): nothing that people use still points at the preview, twice changes nothing, and `back` undoes it.
 """
 import hashlib
 import os
@@ -45,9 +46,17 @@ with tempfile.TemporaryDirectory() as tmp:
                     "raw/2026-27/values/history.json": hist("old formulas"), "raw/2026-27/prospects/history.json": hist("old formulas"), "tools/assemble_site.sh": 'echo "${BUNDLE:-all}"', "tools/research/slot_history.py": "print('slots')",
                     "tools/model_breaks.js": "module.exports = [\n  { date: '2026-11-19', note: 'a' },\n];\n"}.items():
         put(job, f, text)
-    with open(os.path.join(ROOT, "tools", "go_live.sh"), encoding="utf-8") as f:
-        put(job, "tools/go_live.sh", f.read())
+    STORY = "On staging: https://gavinpastreich.github.io/dynasty-puck/staging/"
+    put(job, "docs/WORK_LOG.md", STORY)
     sh("git checkout -q -b live; git add -A; git commit -qm start; git push -q origin live; git checkout -q -b preview", job)
+    # what `after` changes, as it is today: every document and set-up file that names the preview, and the two that it words anew
+    OLD = r"gavinpastreich\.github\.io/dynasty-puck/staging|claude/happy-lamport-cxojhx"
+    USED = subprocess.run(["git", "grep", "-lIE", OLD, "--", "docs/*.md", "tools/auction-server", "tools/guide", ".github", ":!docs/BUILD_NOTES.md", ":!docs/WORK_*"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    done = "docs/AUCTION_TEST_NIGHT.md" not in USED   # (this checkout is from after the switch: its files say so already)
+    for f in {*USED, "docs/README.md", "docs/COMMISSIONER.md", "tools/go_live.sh"}:
+        with open(os.path.join(ROOT, f), encoding="utf-8") as h:
+            put(job, f, h.read())
+    put(job, "docs/new.md", "[Rooms on staging](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms)\n"); put(job, "CLAUDE.md", STORY)   # noqa: E702  (a document nobody told the script about; and the one it leaves alone)
     put(job, "assets/app.js", "new code"); put(job, "assets/new.js", "only in the new one"); put(job, "assets/js/engine.js", "new formulas"); put(job, "data/league.js", "preview night"); put(job, "tools/research/injuries.json", "p")   # noqa: E702
     sh("git add -A; git commit -qm new; git push -q origin preview; git checkout -q live", job)
 
@@ -57,13 +66,16 @@ with tempfile.TemporaryDirectory() as tmp:
         for f in ("data/league.js", "raw/2026-27/values/v.json", "raw/2026-27/fantrax/snap.json", "tools/research/injuries.json"):
             put(job, f, f"night {k}")
         return sh("git add -A; git commit -qm night; git push -q origin live", job)[0]
-    go = lambda what, **k: sh(f"bash tools/go_live.sh {what}", me, **k)   # noqa: E731
+    go = lambda what, **k: sh(f"bash {ROOT}/tools/go_live.sh {what}", me, **k)   # noqa: E731
     hub_has = lambda b, f: sh(f"git show {b}:{f}", hub)[1]   # noqa: E731
     refs = lambda: sh("git for-each-ref", hub)[1]   # noqa: E731
     printed = lambda out: sh(re.findall(r"^  (git push .*)$", out, re.M)[-1], me)   # noqa: E731  (what the script says to type)
     night(2)
     sh("git fetch -q; git checkout -q live", me)
 
+    points = lambda b: sorted(set(sh(f"git grep -lE '{OLD}' {b} -- . | sed 's/^[^:]*://'", hub)[1].split()))   # noqa: E731  (the files that name the preview)
+    c, out = go("after")
+    ok(c == 1 and "isn't live" in out, "after, before the switch: stops")
     r0 = refs()
     c, out = go("check")
     ok(c == 1 and "NOT   the preview branch has everything" in out, "check: says that prepare is still to do")
@@ -96,6 +108,25 @@ with tempfile.TemporaryDirectory() as tmp:
     if c == 0:
         c, out = printed(sw)
         ok(c == 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("live", "data/league.js") == "night 3" and hub_has("mark", "assets/app.js") == "old code", f"the new site is live with the newest data, and the mark is the old one ({out[-300:]})")
+        r0, was = refs(), points("live")
+        c, af = go("after")
+        ok(c == 0 and refs() == r0 and (done or "look yourself" not in af) and "Ready here" in af, f"after: works, finds every sentence it words anew, pushes nothing ({af[-600:]})" + (" - words changed? tools/go_live.sh, after)" if "look yourself" in af else ""))
+        night(3.5)   # the nightly job was faster here too
+        ok(printed(af)[0] != 0, "... refused when the nightly job got there first")
+        c, af = go("after")
+        ok(c == 0 and printed(af)[0] == 0, f"... and simply done again ({af[-300:]})")
+        now = points("live")
+        told = [f for f in now if not re.match(r"CLAUDE\.md|docs/(GO_LIVE|COMMISSIONER|STAGING_REVIEW|WORK_LOG|OVERNIGHT_PLAN|NEXT_TIME)\.md|docs/wip/|docs/2026-12-24-(decisions-for-you|new-site-and-auction/[14]-)|\.github/|tools/(go_live\.sh|guide/before_after\.js)", f)]
+        ok("docs/new.md" in was and not told, f"nothing people use points at the preview any more ({told})")
+        ok(hub_has("live", "docs/new.md") == "[Rooms on the site](https://gavinpastreich.github.io/dynasty-puck/#/try-rooms)" and hub_has("live", "docs/WORK_LOG.md") == STORY and hub_has("live", "CLAUDE.md") == STORY, "a link is called what it is now; the work log and CLAUDE.md stay")
+        if not done:
+            ok('BRANCH="${DP_BRANCH:-live}"\n' in hub_has("live", "tools/auction-server/deploy/setup-vps.sh") and "branches: [live, claude/happy-lamport-cxojhx]" in hub_has("live", ".github/workflows/site-checks.yml"), "the server's set-up takes the live branch, and a fix that goes straight to it is checked by GitHub")
+            names = lambda b: set(re.findall(r"\]\(([^)]+)\)", hub_has(b, "docs/README.md")))   # noqa: E731
+            ok(names("preview") <= names("live"), f"the list of documents still names every one of them ({names('preview') - names('live')})")
+            ok("Does the new site go live?" not in hub_has("live", "docs/README.md") and "Nothing here is live yet" not in hub_has("live", "docs/2026-12-24-new-site-and-auction/README.md"), "no document asks for the yes that was given")
+        r0 = refs()
+        c, out = go("after")
+        ok(c == 0 and refs() == r0 and "Nothing points" in out and "look yourself" not in out and sh("git status --porcelain", me)[1] == "", f"after, a second time: nothing left to do ({out[-300:]})")
         night(4)
         c, out = go("back")
         ok(c == 0 and "--atomic" in out, f"back: works ({out[-300:]})")
@@ -108,12 +139,19 @@ with tempfile.TemporaryDirectory() as tmp:
             c, out = printed(bk)
             ok(c == 0 and hub_has("live", "assets/app.js") == "old code" and hub_has("live", "data/league.js") == "night 5" and "only in" not in hub_has("live", "assets/new.js"), f"the old site is back, tonight's data stays ({out[-300:]})")
             ok(hub_has("preview", "assets/app.js") == "new code", "... and the preview keeps the new version")
+            ok("staging/#/try-rooms" in hub_has("live", "docs/new.md") and "look yourself" not in bk and points("preview") == was, "the documents name the preview again, where the new version is now")
             night(6)
             c, out = go("prepare")
             printed(out)
             score()
             c, sw = go("switch", TAG="mark2")
             ok(c == 0 and printed(sw)[0] == 0 and hub_has("live", "assets/new.js") == "only in the new one" and hub_has("live", "data/league.js") == "night 6", f"live a second time, with a new mark ({sw[-300:]})")
+            c, af = go("after")
+            ok(c == 0 and printed(af)[0] == 0 and "staging" not in hub_has("live", "docs/new.md"), f"... and after works again ({af[-300:]})")
+            sh("git fetch -q && git switch -q preview && git merge -q --ff-only origin/preview; git merge -q --no-edit origin/live && git push -q origin preview", me)
+            ok("staging" not in hub_has("preview", "docs/new.md"), "(work goes on: the preview has the live branch's commits)")
+            c, bk = go("back", TAG="mark2")
+            ok(c == 0 and printed(bk)[0] == 0 and points("preview") == was and hub_has("preview", "assets/app.js") == "new code" and hub_has("live", "assets/app.js") == "old code", f"back once more: also the preview's own files name the preview again ({bk[-300:]})")
 
 print(f"check_golive: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)
