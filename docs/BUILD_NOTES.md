@@ -5732,3 +5732,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
   club's name from Tankathon had none in the Draft Center. `check_docs.js` looks for e-mail addresses, keys, folders of somebody's computer and names of people in the league in every file; it says the place, never the text (its output is public).
 - The people in the league's draft sheets are matched to teams by fingerprints (`PEOPLE`, `person_key()` in tools/build_data.py). The names themselves are still in the two sheets under raw/2026-27/league and in the repository's history.
 - Errors that go to a job's log can hold a subscriber's address (Gmail quotes it): `no_addresses()` in tools/alerts_email.py.
+
+### Columns that line up (Dec 25, 2026)
+- A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
+- `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
+- From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
