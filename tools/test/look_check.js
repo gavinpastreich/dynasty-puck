@@ -1,10 +1,11 @@
 // The look, where a computer can judge it: on a phone (390, also with "Larger" text), a tablet (768, dark and light, and held
-//   sideways), a laptop (1366) and a wide screen (1920), does anything run into the next column of its table · break a name in
+//   sideways: 1024, where the side menu leaves the least room beside it, and 1180), a laptop (1366) and a wide screen (1920), does anything run into the next column of its table · break a name in
 //   the middle of a word · stand under a heading that is set to the other side of its colored cells · lose its green or red in
 //   your own row · take two lines in the side menu · touch the card above or below it, or its own card's edge · lose the end of
 //   a name or a button's words · leave one side of a card empty · draw a chart much larger or smaller than it was made for (its
 //   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways · hide some of a row
-//   of buttons without saying so (it fades, or has an arrow: ui.moreRow)
+//   of buttons without saying so (it fades, or has an arrow: ui.moreRow) · let the numbers of one column start at another place
+//   on every line (Power's ranks side by side, the standings with this week so far) · cut off a phone's table that has to fit
 //   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
 //   enough to read from the couch, nothing below the screen)
 //   node tools/test/look_check.js              the pages these were found on, a minute or two
@@ -13,7 +14,7 @@
 const K = require('./page_kit.js');
 const TEAM = 'ROO', t0 = Date.now(), arg = process.argv[2];
 const PAGES = ['cats?v=next', 'cats', 'race?at=rc-whatif', 'pickup', 'aging', 'schedule', 'fixtures', 'windows', 'records', 'injuries', 'wjc', 'team', 'live', 'playoffs', 'fa', 'mypage', 'tour'];
-const LOOKS = [[390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
+const LOOKS = [[390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1024, 'dark', null, 768], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
 const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-market', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-rules', 'auction-setup', 'auction-admin', ...['draft', 'list', 'inbox', 'stage', 'clock', 'holes', 'thumb', 'chat', 'board', 'sheet', 'steps', 'desk', 'arena'].map((r) => 'try-rooms?r=' + r)];
 (async () => {
   let browser = null, n = 0; const bad = {}, add = (k, h) => { (bad[k] = bad[k] || []).push(h); };
@@ -47,6 +48,9 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
             const edge = td.getBoundingClientRect().right;
             words(td, (word, R, e) => { if (e.closest('.sr-only') || !R.length) return; let box = e; while (box !== td && getComputedStyle(box).overflowX === 'visible') box = box.parentElement; if (box === td && Math.max(...[...R].map((r) => r.right)) > edge + 1.5) say('"' + txt(td) + '" runs into the next column'); });
           });
+          // one place for every number of a column: the colored ranks, and the record with its place behind it
+          T.querySelectorAll('tbody tr:first-child > td').forEach((c0, i) => ['.gr', '.st-pl', '.st-mv'].forEach((q) => { const x = [...T.querySelectorAll('tbody tr')].map((r) => r.children[i] && r.children[i].querySelector(q)).filter((e) => e && seen(e)).map((e) => e.getBoundingClientRect()); if (T.matches('.rkhub, #st-table .t') && x.length > 5 && Math.max(...x.map((b) => b.left)) - Math.min(...x.map((b) => b.left)) > 2) say('the numbers in column ' + (i + 1) + ' of ' + txt(T.querySelector('thead')).slice(0, 20) + '… start at different places'); }));
+          if (innerWidth >= 390 && innerWidth < 600 && !DP.U.store.get('look', {}).text && T.matches('.pstat, #st-table .t')) { const w = T.closest('.tbl-wrap'), c = T.tHead.rows[0].children[T.matches('.pstat') ? T.tHead.rows[0].children.length - 1 : 3]; if (w && c.getBoundingClientRect().right > w.getBoundingClientRect().right + 5) say('the table ' + txt(T.querySelector('thead')).slice(0, 20) + '…, up to its "' + txt(c) + '", is wider than the phone'); }
           if (T.matches('.heat')) { const row = T.querySelector('tbody tr:has(td.hc)'); if (row) [...T.querySelectorAll('thead th')].forEach((th, i) => { const c = row.children[i]; if (c && c.matches('.hc') && seen(c) && getComputedStyle(th).textAlign !== getComputedStyle(c).textAlign) say('the headings of ' + txt(T.querySelector('thead')).slice(0, 20) + '… aren\'t over their colored cells'); }); }
           const plain = T.querySelector('tr.mine td:not(.hot, .cold, .agd, .hc)'); if (plain) T.querySelectorAll('tr.mine td:is(.hot, .cold, .agd)').forEach((c) => { if (getComputedStyle(c).backgroundColor === getComputedStyle(plain).backgroundColor) say('"' + txt(c) + '" in your own row has lost its color'); });
         });

@@ -294,7 +294,7 @@ details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; 
 .mw-pages label { display: flex; align-items: center; gap: 7px; } .mw-pages .gi { color: var(--muted); }
 @media (pointer: coarse) { .mw-pages label { min-height: 40px; } }
 .pm-act { display: block; margin: 6px 0 2px; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 861px) and (max-width: 1180px) {   /* (and in half a page beside the menu) */
   /* a result: winner and score on the first line, the other team and the week under it */
   .list-plain li:has(> .teamchip ~ .teamchip ~ .u-right:last-child) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; }
   .list-plain li:has(> .teamchip ~ .teamchip ~ .u-right:last-child) > .teamchip:first-child { grid-column: 1 / 3; }
@@ -397,7 +397,7 @@ table.t tr.mine td { background: var(--mine); } table.t tbody:not(:has(> tr:not(
 }
 table.t tr.sep td { border-top: 2px solid var(--line); }
 table.t tr td.hot { background: var(--good-bg); } table.t tr td.cold { background: var(--bad-bg); }   /* (tr: also in your own row, whose tint would win) */
-.st-pl { display: inline-block; min-width: 2.3em; } .st-mv { display: inline-block; min-width: 1.6em; text-align: left; } .st-ph, .st-ph > .small { font-size: var(--fs-xs); } @media (max-width: 700px) { table.t.t:has(.st-ph) :is(th, td) { padding-left: 4px; padding-right: 4px; } }   /* Standings, "with this week so far": record, place and move, each under the one above */
+.st-pl { display: inline-block; min-width: 2.6em; } .st-mv { display: inline-block; min-width: 1.6em; text-align: left; } .st-ph, .st-ph > .small { font-size: var(--fs-xs); } @media (max-width: 700px) { table.t.t:has(.st-ph) :is(th, td) { padding-left: 4px; padding-right: 4px; } }   /* Standings, "with this week so far": record, place and move, each under the one above */
 .tbl-more { text-align: center; padding: 8px; } .tbl-more:empty { padding: 4px 0 0; } .tbl-more p { text-align: left; }
 /* a manager's own tables (tables.js): the saved views' chips, the Columns panel, the heading row's copy under the site's header */
 .tv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .tv-row[hidden], .tbl-wrap.fhead[hidden] { display: none; }
@@ -905,7 +905,7 @@ table.t th { font-size: var(--fs-xs); }
 .bt.mine { background: var(--mine); }
 .bt.mine :is(.muted, .sd) { color: var(--ink2); }
 .bt .sd { width: .8em; color: var(--muted); font-size: var(--fs-xs); text-align: right; flex: none; }
-@media (max-width: 900px) { .bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1060px) { .bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .bracket { grid-template-columns: minmax(0, 1fr); } }
 
 /* scouting: category ranks grid */
@@ -1183,7 +1183,7 @@ nav.side .navi a { padding-right: 30px; }
 nav.side .navi .fav { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 2px 5px; background: none; border: 0; color: var(--faint); font-size: var(--fs-lg); cursor: pointer; opacity: 0; line-height: 1; border-radius: var(--r-sm); }
 nav.side .navi:hover .fav, nav.side .navi .fav:focus-visible, nav.side .navi .fav.on { opacity: 1; }
 @media (min-width: 1280px) { nav.side .hubp .navi a { padding-right: 22px; white-space: nowrap; } nav.side .hubp .navi .fav { right: -1px; } }   /* the longest name, Commissioner Checks, on one line */
-@media (min-width: 1100px) and (max-width: 1279px) {   /* (a tablet held sideways: the star is always there, and wider) */
+@media (min-width: 1000px) and (max-width: 1279px) {   /* (a tablet held sideways: the star is always there, and wider) */
   nav.side { width: max(236px, 14.2rem); flex-basis: max(236px, 14.2rem); } nav.side .hubp { margin-left: 6px; } nav.side .hubp .navi a { padding: 4px 28px 4px 5px; gap: 6px; white-space: nowrap; } nav.side .hubp .navi .fav { right: -3px; }
   nav.side .hub .hubl { padding-right: 2px; white-space: nowrap; }
 }
@@ -1227,7 +1227,7 @@ nav.side .navi .fav.put { opacity: 1; color: var(--muted); } nav.side .navi .fav
 .luckbars .lb.dn { background: var(--bad); align-self: flex-start; margin-top: 15px; }
 /* Rankings Hub */
 .rkhub th a { color: inherit; }
-.rkhub .rk-v { display: inline-block; min-width: 5.5ch; } .rkhub .rk-v.rk-w { min-width: 9.5ch; } .rkhub .gr { min-width: 2.4em; text-align: center; } .rkhub.t.t :is(th, td) { padding-left: 6px; padding-right: 6px; } @media (min-width: 1200px) { .rkhub td:nth-child(2) { white-space: nowrap; } }   /* the number beside a rank has a width of its own, so the ranks stand under each other */
+.rkhub .rk-v { display: inline-block; min-width: 5.5ch; } .rkhub .rk-v.rk-w { min-width: 9.5ch; } .rkhub .gr { min-width: 2.7em; text-align: center; } .rkhub.t.t :is(th, td) { padding-left: 6px; padding-right: 6px; } @media (min-width: 1200px) { .rkhub td:nth-child(2) { white-space: nowrap; } }   /* the number beside a rank has a width of its own, so the ranks stand under each other */
 .rkhub .rk-n { display: inline-block; width: auto; min-width: 2.2em; padding: 1px 5px; border-radius: var(--r-sm); font-weight: 700; text-align: center; }
 .rkhub .rk-n.top { background: var(--good-bg); color: var(--good); }
 .rkhub .rk-n.bot { background: var(--bad-bg); color: var(--bad); }
@@ -1411,7 +1411,7 @@ nav.side .hub.fxhub { margin-top: 10px; border-top: 1px solid var(--line2); padd
 nav.side .hub.fxhub .hubl { line-height: 1.25; min-width: 0; }
 nav.side .hub.fxhub .fxlab { display: block; min-width: 0; }
 nav.side .hub.fxhub .fxnew { display: table; margin: 3px 0 0; }
-@media (min-width: 1100px), (max-width: 860px) { nav.side .hub.fxhub .fxnew { display: inline-block; margin: 0 0 0 4px; } }
+@media (min-width: 1000px), (max-width: 860px) { nav.side .hub.fxhub .fxnew { display: inline-block; margin: 0 0 0 4px; } }
 .fxnew { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--on-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--on-line); vertical-align: 1px; }
 .fxbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; margin: 0 0 14px; border-radius: var(--radius);
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--card)), color-mix(in srgb, var(--accent2) 14%, var(--card))); border: 1px solid var(--line2); }
@@ -2878,7 +2878,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 .dz > li.drag { background: var(--card2); border-style: solid; } .dz-b { display: flex; align-items: center; gap: 4px; min-height: 44px; } .dz-b h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); } .dz-b .btn { min-width: 36px; min-height: 36px; justify-content: center; } .dz > li.drag .tc-h { cursor: grabbing; }
 .dz > li > p { margin: 0; } .dz-c { max-height: 104px; overflow: hidden; opacity: .8; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); } .dz-c > * { margin: 0 !important; } .dz-c ul { list-style-type: disc; } .dz-c .list-plain, .dz-c .yw-todo { list-style: none; }
 .grid.g2 > .dz-w { grid-column: 1 / -1; } /* half a page wide and nobody beside it */
-@media (max-width: 860px) { .set-g { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px) { .set-g { grid-template-columns: minmax(0, 1fr); } }   /* two columns only where the choices fit beside their names (861 to 1040 px went sideways) */
 @media (max-width: 600px) { .set-g .btn { white-space: normal; max-width: 100%; } .set-c > .seg { flex-wrap: wrap; } .set-l { grid-template-columns: minmax(0, 1fr); } .set-x { grid-column: 1; } .set-c > .seg { display: flex; } .set-c > .seg button { flex: 1 1 auto; min-height: 40px; } .set-c > select { width: 100%; } }
 /* ---------- one step at a time (step.js): ‹ list › for weeks and teams, ‹ 3 of 48 › for the players of a list */
 .stepper { display: inline-flex; align-items: stretch; gap: 4px; max-width: 100%; min-width: 0; } .stepper select { flex: 1 1 auto; min-width: 0; }
