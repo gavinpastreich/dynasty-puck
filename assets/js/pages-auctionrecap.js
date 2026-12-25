@@ -161,9 +161,12 @@
     },
     pos: function (F) {
       var R = F.sales, min = F.set.minBid, o = [], tot = sum(R, function (r) { return r.pay; }); if (R.length < 3) return null;
-      POS.forEach(function (k) {
+      // (the shares add up to 100: what rounding down leaves goes to the largest remainders. Each rounded by itself, they said 44, 52 and 5)
+      var pc = POS.map(function (k, i) { var x = 100 * sum(R.filter(function (r) { return r.pos1 === k; }), function (r) { return r.pay; }) / tot; return { i: i, n: Math.floor(x), r: x % 1 }; }), rest = 100 - sum(pc, function (x) { return x.n; });
+      pc.slice().sort(function (a, b) { return b.r - a.r; }).slice(0, rest).forEach(function (x) { x.n++; });
+      POS.forEach(function (k, i) {
         var L = R.filter(function (r) { return r.pos1 === k; }), p = sum(L, function (r) { return r.pay; }), b = most(L, function (r) { return r.pay; });
-        o.push({ kind: 'item', top: PNAME[k], text: L.length ? fm(p) + ' for ' + plural(L.length, 'player') : 'Nobody sold', sub: b ? [Math.round(p / tot * 100) + '% of the money. Most: ', who(b), ', ' + fm(b.pay) + ' to ' + tn(F, b.t) + level(L, function (r) { return r.pay; }, b, function (r) { return r.n + ' (' + tn(F, r.t) + ')'; })] : '' });
+        o.push({ kind: 'item', top: PNAME[k], text: L.length ? fm(p) + ' for ' + plural(L.length, 'player') : 'Nobody sold', sub: b ? [pc[i].n + '% of the money. Most: ', who(b), ', ' + fm(b.pay) + ' to ' + tn(F, b.t) + level(L, function (r) { return r.pay; }, b, function (r) { return r.n + ' (' + tn(F, r.t) + ')'; })] : '' });
       });
       o.push({ kind: 'nums', per: 3, list: [[R.filter(function (r) { return r.bid === min; }).length, 'Went for the ' + fm(min) + ' minimum'], [R.filter(function (r) { return r.bid >= 500; }).length, 'Went for $5M or more'], [fm(median(R.map(function (r) { return r.bid; }))), 'The middle price']] });
       return { id: 'pos', title: 'Where the money went', sub: sub(F), rows: o };
