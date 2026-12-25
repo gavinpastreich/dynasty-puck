@@ -104,6 +104,8 @@
     // what the last build couldn't use of the notice, the rule changes and the league's dates in the settings (tools/league_notes.py)
     (Array.isArray(DP.meta.setNotes) ? DP.meta.setNotes : []).forEach(function (x) { add(1, null, '<b>In the settings file:</b> ' + esc(x).replace(/`([^`]+)`/g, '<code>$1</code>')); });
     if (DP.fewSales()) add(1, null, DP.fewSales());
+    // and of the last draft's file (tools/draft_file.py)
+    (Array.isArray(DP.meta.draftNotes) ? DP.meta.draftNotes : []).forEach(function (x) { add(1, null, '<b>In the draft\'s file:</b> ' + esc(x)); });
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
     var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};
     (L.penalties || []).forEach(function (x) { pen[x.gm + '|' + x.n] = x; });

@@ -6100,3 +6100,6 @@ go live is their date, and the page has one block for them and one for December 
   into that table while the team has a color. Where the color comes from, first one wins: the answer to the color survey on this device (until the settings have a badge for the team), the badge's two colors,
   `teams[].color`. The color is the menu; the accent is the badge's second color, else a paler or deeper tone of the first, and white or black when all of them are too near good, bad or a warning.
   `check_schemes.js` measures fourteen made-up teams, `yours_check.js schemes` the tap, another team, a badge, the survey and no team.
+- **A summer's draft from a CSV**: `tools/draft_file.py` reads the Draft day page's file and both of the draft room's, found by their names in the season's raw folder, its `league/` and the seasons' before. Several
+  of them: the one with the most picks. A bad line used to stop the whole nightly (`int()`); now it costs that line and is a sentence in `DP.meta.draftNotes` (Commissioner Checks). Change a column in
+  `A.resultsRows` (draft-core.js) or the Draft day page's CSV, and `check_draftfile.py` has to pass.
