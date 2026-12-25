@@ -9,23 +9,23 @@ Everything that waits for you, in one place, each with what I'd do. **Two ways t
 
 No answer means nothing breaks: I keep to what is marked "until then".
 
-**You answered nearly everything on December 24, in the chat.** Still open: how the player cards should look (4), who hosts the auction (5), and one price that is the commissioner's call (7a).
-**New ones (12 to 15) are in their own folder:** [new decisions](../2026-12-24-new-decisions).
+**You answered nearly everything on December 24, in the chat.** Still open: who hosts the auction (5), and one price that is the commissioner's call (7a).
+**New ones (12 to 16) are in their own folder:** [new decisions](../2026-12-24-new-decisions). Start there: number 12 has a date, Saturday, December 26.
 **To pass on:** [the list for the commissioner](for-the-commissioner.md), with a message ready to paste.
 
 | # | The decision | What I'd do | By when |
 |---|---|---|---|
-| ✔ 1 | Put the new site live? | **You: not yet.** Staging goes on, the live site stays | When you say so |
+| ✔ 1 | Put the new site live? | **You: not yet.** Staging goes on, the live site stays | Asked again for Saturday, December 26: [number 12](../2026-12-24-new-decisions) |
 | ✔ 2 | Pages you want back, or gone | **You: leave them under "Where did it go?" for now** | Done |
 | ✔ 3 | The seven model changes | **You: fine, all seven** | They come with the new site |
-| **4** | Player cards: how they look | Five looks to pick from are here: [new decisions, number 13](../2026-12-24-new-decisions) | No rush |
+| ✔ 4 | Player cards: how they look | **You: B, the hockey card,** in [new decisions, number 13](../2026-12-24-new-decisions) | On staging |
 | **5** | Who hosts the auction | **You: not decided yet.** All the options are in [one PDF](../2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) | About March 2027 |
 | ✔ 6 | Contract calls: in the room, or in a Google Sheet | **You: in the room.** It's built. A draft room for the minor league draft is on the list for later | Done |
 | ✔ 7 | Five auction rules only your league can set | **You: four of five settled.** 7a goes to the commissioner | 7a by April 2027 |
 | ✔ 8 | A test night for the auction | **You: some time in the next few months** | Tell me the evening |
 | ✔ 9 | Five facts only you know | **You: three answered,** two are on the commissioner's list | Waiting for the commissioner |
-| ✔ 10 | A shorter instruction file for Claude | **You: yes** | Being done |
-| ✔ 11 | Advanced stats: which ones to add | **You: all three, but not up front** | Being built, for staging |
+| ✔ 10 | A shorter instruction file for Claude | **You: yes** | Done, comes with the new site |
+| ✔ 11 | Advanced stats: which ones to add | **You: all three, but not up front** | On staging |
 
 ---
 
@@ -40,7 +40,7 @@ What changes, in pictures: [Before and after](../2026-12-24-new-site-and-auction
 
 **Your answer (December 24):** don't push to live yet.
 
-When you're ready, say "Follow docs/GO_LIVE.md. Yes, put the new site live."
+When you're ready, say "Follow docs/GO_LIVE.md. Yes, put the new site live." The best day is Saturday, December 26, before noon Central: [number 12](../2026-12-24-new-decisions) says why.
 
 ## 2. Pages you want back, or gone
 
@@ -59,9 +59,15 @@ Solberg, Brandsegg-Nygard and Silayev up, Martone and Edvinsson down. **I'd take
 
 **Your answer (December 24):** updating the models is fine. All seven are on staging and go live together with the new site.
 
+An eighth has joined them since, from your yes to 11a: shots are projected from every try, blocked and wide ones too. It moves little.
+
 ## 4. Player cards
 
-You wanted to go over these together. This is what they look like on a phone today (photos of the players show on the real site; the picture machine can't load them).
+You picked the look since: **B, the hockey card** ([new decisions, number 13](../2026-12-24-new-decisions)). Every design is in [player cards](../2026-12-24-player-cards).
+
+<details><summary>What I asked first, with pictures of the old card (4a to 4e)</summary>
+
+You wanted to go over these together. This is what they looked like on a phone that day (photos of the players show on the real site; the picture machine can't load them).
 
 **The panel, when you tap a name:**
 
@@ -79,9 +85,11 @@ You wanted to go over these together. This is what they look like on a phone tod
 | 4d | The full page starts with five boxes. "Career NHL GP" only matters for a prospect who may graduate | Show that box only for players on a minors contract, so four are left |
 | 4e | What's missing? Something you look up elsewhere for every player? | Your call. Advanced stats have their own number, 11 |
 
+</details>
+
 **Your answer (December 24):** unsure yet; you were thinking about how they look, more than about what's on them.
 
-So 4a to 4e wait. Next come a few different looks for the panel and the page, side by side, for you to pick from.
+So 4a to 4e wait.
 
 ## 5. Who hosts the auction
 
@@ -146,7 +154,7 @@ It was tested by scripts and by up to 15 automated browsers, never by people. Tw
 - **9b:** an ELC that ends can always be extended by his team, whatever his age. Once that extension ends he's an RFA if he's under 27, else a free agent. So Greaves can be extended in 2028, and Askarov too. That's how the site counts it.
 - **9c:** probably an error, he should be on a minors contract: on the commissioner's list.
 - **9d:** he does a lot by hand: on the commissioner's list.
-- **9e:** the minor league draft has no time limit per pick. The auction usually has 24 hours per nomination and 3 nominations per person: the room started with 2, that's being changed to 3.
+- **9e:** the minor league draft has no time limit per pick. The auction usually has 24 hours per nomination and 3 nominations per person: the room started with 2, now it's 3.
 
 ## 10. A shorter instruction file for Claude
 
@@ -154,6 +162,8 @@ The file every Claude session reads first (CLAUDE.md) has grown very long. A ver
 **I'd switch: say "Use the new CLAUDE.md".**
 
 **Your answer (December 24):** yes, make a new one.
+
+It's on staging and comes with the new site.
 
 ## 11. Advanced stats: which ones to add
 
@@ -169,4 +179,4 @@ Lines and pairs are in a third one. The whole list with the test results: [advan
 
 **Your answers (December 24):** add all three, for later use, but not up front.
 
-11a goes into the projection and shows no new number. 11b and 11c go into a closed part of the player page. 11c doesn't move a projection before it's tested again in February.
+11a goes into the projection and shows no new number. 11b and 11c go into a closed part of the player page. 11c doesn't move a projection before it's tested again in February. All three are on staging; for 11b and 11c open "Advanced" on a player's page.

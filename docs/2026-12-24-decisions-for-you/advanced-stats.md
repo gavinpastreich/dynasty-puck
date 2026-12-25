@@ -1,6 +1,6 @@
 # Advanced stats: what is worth adding
 
-December 24, 2026. What else could be tracked for players, and does MoneyPuck have an API? Nothing here is built.
+December 24, 2026. What else could be tracked for players, and does MoneyPuck have an API? This is the research from before you answered. You said yes to the three below, and they are on staging now.
 
 **Short answer.** It is mostly a rabbit hole. Of about 50 advanced numbers tried against our categories, one clearly beats what the site already does (all shot
 attempts, for shots on goal), one might (a goalie's team, for wins), and one is only good to look at (how a line is doing). MoneyPuck lists no API, but it
