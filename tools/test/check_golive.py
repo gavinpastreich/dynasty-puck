@@ -135,8 +135,11 @@ with tempfile.TemporaryDirectory() as tmp:
         c, out = go("after")
         ok(c == 0 and refs() == r0 and "Nothing points" in out and "look yourself" not in out and sh("git status --porcelain", me)[1] == "", f"after, a second time: nothing left to do ({out[-300:]})")
         night(4)
+        # a fix made straight on the live site, and no `prepare` since: it was in neither version afterwards, without a word (December 25's rehearsal)
+        put(job, "assets/fix.js", "a fix"); sh("git add -A; git commit -qm 'A fix on the live site'; git push -q origin live", job)   # noqa: E702
         c, out = go("back")
         ok(c == 0 and "--atomic" in out, f"back: works ({out[-300:]})")
+        ok(re.search(r"^    \w+ A fix on the live site$", out, re.M) and "night" not in out and "What pointed" not in out, f"... and names what only the live site has ({out[-600:]})")
         c, bk = 0, out
         night(5)
         ok(printed(bk)[0] != 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("preview", "assets/new.js") == "only in the new one", "back, with the nightly job faster: refused whole")
@@ -146,6 +149,8 @@ with tempfile.TemporaryDirectory() as tmp:
             c, out = printed(bk)
             ok(c == 0 and hub_has("live", "assets/app.js") == "old code" and hub_has("live", "data/league.js") == "night 5" and "only in" not in hub_has("live", "assets/new.js"), f"the old site is back, tonight's data stays ({out[-300:]})")
             ok(hub_has("preview", "assets/app.js") == "new code", "... and the preview keeps the new version")
+            c, out = sh(re.findall(r"^    (git switch .*)$", bk, re.M)[-1], me)
+            ok(c == 0 and hub_has("preview", "assets/fix.js") == "a fix" and "a fix" not in hub_has("live", "assets/fix.js"), f"... and the line it gave brings the fix along ({out[-300:]})")
             ok("staging/#/try-rooms" in hub_has("live", "docs/new.md") and "look yourself" not in bk and points("preview") == was, "the documents name the preview again, where the new version is now")
             night(6)
             c, out = go("prepare")
@@ -159,6 +164,13 @@ with tempfile.TemporaryDirectory() as tmp:
             ok("staging" not in hub_has("preview", "docs/new.md"), "(work goes on: the preview has the live branch's commits)")
             c, bk = go("back", TAG="mark2")
             ok(c == 0 and printed(bk)[0] == 0 and points("preview") == was and hub_has("preview", "assets/app.js") == "new code" and hub_has("live", "assets/app.js") == "old code", f"back once more: also the preview's own files name the preview again ({bk[-300:]})")
+
+# git diff keeps the index to itself until it has ended: a loop that reads from it and changes the index stopped with "index.lock: File exists", two times
+# out of three, in the prepare of December 25's rehearsal (a small repository like the ones above is too quick to show it)
+for f in ("go_live.sh", "rescore_staging.sh"):
+    with open(os.path.join(ROOT, "tools", f), encoding="utf-8") as h:
+        text = h.read()
+        ok("--diff-filter=U |" not in text and "< <(git diff" not in text, f"{f}: the list of conflicts is read whole before anything is changed")
 
 print(f"check_golive: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

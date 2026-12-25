@@ -5887,6 +5887,9 @@ A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an em
 - Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
+- In a script, never let a loop that changes the index read straight from `git diff` (`git diff ... | while read f; do git checkout ...`): `git diff` may hold the index until it has
+  ended, and the loop stops with "index.lock: File exists". It hit `prepare` 8 times out of 12 with a document changed on both sides. Take the whole list first.
+- `back` keeps the preview's files, so a fix made straight on `main` after the switch and not yet brought over by `prepare` would be in neither version: it lists them.
 
 ### Pictures in Safari's and Firefox's engines (Dec 25, 2026)
 `tools/test/eyes.js webkit <folder>` photographs 19 places on a phone, some of them again in light, on a small phone, a tablet and a laptop, from a small web server of its own. A check says
