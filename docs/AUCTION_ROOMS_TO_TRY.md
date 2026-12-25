@@ -6,7 +6,7 @@
 
 It's one practice auction, shown in 13 different ways. You play your own team against the computer, with real players and practice money. Nothing you do reaches anybody, and you can start over at any time.
 
-**Would you rather build your own?** [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms) has the auction room as 18 numbered pieces: players up, bid box, everybody's money, chat and so on. Drag them where you want them, pull their edges, and press "Try it". Best on a laptop. The line at the bottom says your whole layout in words, so a screenshot is enough, or "Copy it all" for a link that opens the same room.
+**Would you rather build your own?** [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms) has the auction room as 18 numbered pieces: players up, bid box, everybody's money, chat and so on. Drag them where you want them, pull their edges, and press "Try it". Best on a laptop. The line at the bottom says your whole layout in words, so a screenshot is enough, or "Copy it all" for a link that opens the same room. On a laptop, "Use it in the auction room" puts the real auction room into your layout; there, **Room menu**, "Change my layout" brings you back, and "Layout" switches back to the usual one ("Draft room").
 
 ## What to do
 
