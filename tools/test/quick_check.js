@@ -637,6 +637,10 @@ PARTS.oneway = async (open) => {
     rows.forEach((r) => { const id = r.querySelector('[data-pid]').dataset.pid, x = X.rows.find((y) => y.p.id === id); if (x && x.ir.back.length && __tx(r).indexOf(DP.U.m(x.ir.low) + ' with IR back') < 0) bad.push(x.p.n); });
     return bad.slice(0, 3).join('; ');
   });
+  if (wi !== null) await each('Free Agents: "Side by side" never puts a goalie next to skaters', (t) => {
+    const d = __as(t, 'pickup'), a = d.querySelector('#pk-cmp'), L = a ? decodeURIComponent(a.hash.split('ids=')[1]).split(',').map((id) => DP.E.byId[id]) : []; d.remove();
+    return L.some((p) => !p.G !== !L[0].G) ? L.map((p) => p.n + ' ' + p.slot).join(', ') : '';
+  });
   if (wi !== null) await each('a weak category is the same one on Category Insights, Free Agents, the Trade Deadline and the Team Hub', (t) => {
     const E = DP.E, c = __as(t, 'cats', { view: 'mine' }), f = __as(t, 'fa'), g = __as(t, 'deadline'), h = __as(t, 'team', { view: 'strat' }), R = {}, bad = [];
     const T = [...c.querySelectorAll('table')].find((x) => /Verdict/.test(x.textContent)); [...T.querySelectorAll('tbody tr')].forEach((r) => { R[__tx(r.querySelector('b'))] = +(__tx(r.cells[1]).match(/ (\d+)(st|nd|rd|th)/) || [])[1]; });

@@ -133,9 +133,11 @@
         // on a phone "Making room" is a screen further down: who goes, in a line above the list (one for all of them when it's the same)
         var goes = function (r) { return r.R.over ? r.R.moves.length < r.R.over ? '' : r.R.moves.slice(0, r.R.over).map(function (d) { return DP.roomMoveText(d, true); }).join(', ') : 'nobody has to go'; }, g0 = goes(best[0]);
         var room1 = g0 ? '<p class="small pk-go"><b>Room for ' + (best.every(function (r) { return goes(r) === g0; }) && best.length > 1 ? 'any of them' : esc(best[0].p.n)) + ':</b> ' + g0 + '.</p>' : '';
-        // the best two and the one who would go, side by side (it took ten taps by hand)
-        var second = best[1] || X.good.filter(function (r) { return r !== best[0] && r.gain > 0; })[0], gone1 = best[0].R.moves.filter(function (d) { return d.how === 'drop'; })[0];
-        var trio = [best[0], second, gone1].filter(Boolean).map(function (x) { return x.p; });
+        // the best two and the one who would go, side by side (it took ten taps by hand): goalies with goalies, skaters with skaters
+        // (a goalie beside two skaters has no category in common with them, and stood in half of the teams' links)
+        var like = function (x) { return x !== best[0] && !x.p.G === !best[0].p.G; };
+        var second = best.concat(X.good.filter(function (r) { return r.gain > 0; })).filter(like)[0], gone1 = best[0].R.moves.filter(function (d) { return d.how === 'drop'; })[0];
+        var trio = [best[0], second, gone1 && like(gone1) ? gone1 : null].filter(Boolean).map(function (x) { return x.p; });
         var beside = trio.length > 1 ? '<p class="small u-mb0"><a id="pk-cmp" href="' + U.hash('compare', null, { ids: trio.map(function (p) { return p.id; }).join(',') }) + '">Side by side: ' + trio.map(function (p) { return esc(p.n); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' →</a></p>' : '';
         h += '<div class="grid g2"><div class="card"><h2>Best adds for ' + (fc === null ? '' : fcN + ' in ') + U.wk(w, 'in') + '</h2><div class="hint">' + (fc === null ? '' : esc(E.CATS[fc].l) + ' % = how much likelier you are to win that category with him (a tie counts ½). ') + (fc === null ? 'Best first: what each adds, less ' + E.DROP_WORTH + ' per player you\'d have to drop. ' : '') + 'Win chances from ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup.</div>' + room1 + '<ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
