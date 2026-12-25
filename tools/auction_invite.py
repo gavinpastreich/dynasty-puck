@@ -27,6 +27,7 @@ The room: {link}
 Before then:
 - Sign in as your team. Your password comes from the commissioner.
 - Press "Alerts" in the room and choose how you want to be told while it's closed: a notification on your phone or computer, or an email. Being on this list doesn't turn that on.
+- Some of your contracts are up? Say under "Contract calls" whom you keep and whom you let go. It closes when the auction opens, or earlier if the commissioner set a time.
 - After one player in particular? Press the bell beside his name. You hear when he's put up, when somebody outbids you on him, and when about an hour is left.
 
 You get this because you signed up for the weekly Dynasty Puck email. To leave that list, reply with 'unsubscribe'.
