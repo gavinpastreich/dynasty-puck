@@ -391,7 +391,8 @@ It's also refused, with no "anyway", when
 - a player is in it twice, or the team he'd go to has no list of contracts to put his row on;
 - there's cap space in it for a season that can't have any (no cap set that far, or not the first season where only that one counts).
 
-It can be entered during a pause, overnight, and after the auction is over.
+It can be entered during a pause, overnight, and after the auction is over. The same cap space between the same two teams a second time (typed in two
+windows, say) is asked about first.
 
 **Right after it** the max bids that can bid again do, once, for all the money and spots it set free. The clock that ends first goes first, as
 after any change to a budget. A leader never loses a player by a trade. With turns, a team on the clock that can't nominate any more is passed over.
@@ -426,7 +427,7 @@ What the room does where the rules above don't say. The league can want any of t
   answer isn't lost: its card says "waiting", and it bids by itself if there's money again while he's up. The setting under
   "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
   before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
-- **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place at that price by changing its max, taking it off or
+- **Equal bids**: the one made first leads. That goes for maxes and for typed bids, and also when the server's clock is put back in between. The team that leads doesn't lose its place at that price by changing its max, taking it off or
   spending its money on somebody else.
 - **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
   you on him, his open spot needs the whole $1.0M again. The moment he's won it's free, and a max of yours that was short of it bids then. (An

@@ -55,6 +55,10 @@ const hand = (name, setup, steps) => {
 const lead = (by, bid) => ({ p1: { by, bid } });
 hand('equal-maxes', league(), [[0, { type: 'cm.start' }], ['A', { type: 'max', pid: 'p1', amt: 500 }], ['B', { type: 'max', pid: 'p1', amt: 500 }], ['C', { type: 'nominate', pid: 'p1', amt: 100 }, lead('A', 500)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 500)],
   ['C', { type: 'bid', lot: 'L1', amt: 510 }, lead('C', 510)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 500)], [700, { p1: { by: 'A', now: 'A', pay: 500 } }]]);
+// the server's clock put back 20 seconds between two equal bids: the first one made leads all the same (max and max, max and a typed bid, a max set before he's up)
+const on = (pid, by, bid) => ({ [pid]: { by, bid } });
+hand('clock-put-back', league(), [[0, { type: 'cm.start' }], [60], ['C', { type: 'nominate', pid: 'p1', amt: 100 }], ['C', { type: 'nominate', pid: 'p2', amt: 100 }], ['B', { type: 'max', pid: 'p1', amt: 500 }, on('p1', 'B', 110)], ['B', { type: 'max', pid: 'p2', amt: 500 }], ['B', { type: 'max', pid: 'p3', amt: 200 }], [-20],
+  ['A', { type: 'max', pid: 'p1', amt: 500 }, on('p1', 'B', 500)], ['A', { type: 'bid', lot: 'L2', amt: 500 }, on('p2', 'B', 500)], ['A', { type: 'max', pid: 'p3', amt: 200 }], ['C', { type: 'nominate', pid: 'p3', amt: 100 }, on('p3', 'B', 200)], ['A', { type: 'bid', lot: 'L1', amt: 510 }, on('p1', 'A', 510)], [0, { type: 'cm.undo', lot: 'L1' }, on('p1', 'B', 500)]]);
 // a max of $1.0M waits for him, and he's put up at $1.0M by a team with a higher max: it leads, and still does with that max taken off
 hand('equal-max-at-the-opening-bid', league(), [[0, { type: 'cm.start' }], ['B', { type: 'max', pid: 'p1', amt: 100 }], ['A', { type: 'nominate', pid: 'p1', amt: 100, max: 400 }, lead('A', 100)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 100)],
   ['C', { type: 'bid', lot: 'L1', amt: 110 }, lead('C', 110)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 100)], [700, { p1: { by: 'A', now: 'A', pay: 100 } }]]);
