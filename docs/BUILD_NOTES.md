@@ -5844,3 +5844,11 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The server keeps the bell in the same `alerts.json` (`tell: {pid: {up, out, hour}}`) and asks `goes(t, kind, it)` wherever it asked `kindsOf(t)[kind]` before. So there is one list of alerts, with the same rules for doubles, quiet hours and what is no longer true; every alert about a player carries his `pid` for it.
 - The star a bell sets goes with the bell (`s` on the entry), one somebody set by hand stays; a star taken off takes the bell along.
 - `tools/auction_invite.py` reads the weekly email's list with `read_list(imap, look=True)`: reading it the usual way marks new sign-ups as seen, and their welcome email would never go out. `already_emailed()` doesn't count a message that begins with "[Test]" any more.
+
+### After a fresh review of those three (Dec 25, 2026)
+- `DP.applyLook()` returns false when the browser's storage refuses the worked-out colors: they show for this visit, and whoever called it says that they won't be kept.
+- The page behind the color panel is drawn again with `DP.renderSoon()` while something half typed stands on it (a chat message, a setup code), else at once.
+- Whatever leaves players out has to say so in its other sentences too: "nothing he has closes the gap", "only X would do" and "no single move frees that much" were written when nobody was left out. `check_deals.js` works the first two out for itself, `M.most` (pages-makeroom.js) is the most a set of moves can free.
+- `DP.core` is remembered per lineup lock: over a lock an open page and a fresh one disagreed about who is probably not for sale (`check_warm.js`).
+- A counteroffer of two pieces is only looked for when no single piece that may be named does it (`pairs()` in pages-trade.js, the 40 pairs that promise the giver most); each of the two has to count.
+- A copy whose week is over but whose score is from the middle of it shows no odds (`DP.oddsGone(sc, odds)` in pages-live.js): they were for games played since.
