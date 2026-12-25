@@ -1,6 +1,7 @@
 """Checks for what keeps the timed jobs honest and quiet: which troubles of the nightly refresh email somebody
 (tools/nightly_health.py), saving to main while others push (tools/push_main.sh), the watch over the jobs that never fail a
-run (tools/run_watch.py), starting the live scoreboard (tools/live_wake.py), and the workflow files themselves. No network:
+run (tools/run_watch.py), starting the live scoreboard (tools/live_wake.py), the workflow files themselves, and no
+subscriber's address in the alert emails' log (tools/alerts_email.py). No network:
 the repositories are folders made here and GitHub is a stand-in. A few seconds.
 
     python tools/test/check_nightly.py
@@ -298,6 +299,25 @@ if yaml:
     for w, job in (("alerts.yml", "alerts"), ("live-score.yml", "score")):
         ok(W[w]["jobs"][job].get("continue-on-error"), f"{w}: a failed run is made up for by the next one, no email")
         ok(any(re.search(rf"run_watch\.py {re.escape(w)} {job}\b", json.dumps(x)) for x in W.values()), f"... and somebody watches {w}")
+
+    # what a person types into a job's form reaches a command as a variable, never as a piece of the command itself
+    for w, d in W.items():
+        typed = [x.get("name", "?") for j in d["jobs"].values() for x in j.get("steps", []) if re.search(r"\$\{\{[^}]*(inputs\.|github\.event\.|github\.head_ref)", str(x.get("run", "")))]
+        ok(not typed, f"{w}: typed text stands inside the command of {typed}")
+    push = [x for x in W["alerts.yml"]["jobs"]["alerts"]["steps"] if "tools/alerts.js" in str(x.get("run", ""))][0]
+    for mode, args in (("", ""), ("weekly", "--force weekly"), ("x; echo ran $(echo ran)", "--force x; echo ran $(echo ran)")):
+        r = subprocess.run(["bash", "-e", "-c", 'node() { shift; printf "%s" "$*"; }\n' + push["run"]], env=dict(os.environ, MODE=mode), capture_output=True, text=True)
+        ok(r.stdout == args, f"alerts.yml, started with {mode!r}: the script gets {r.stdout!r}")
+
+# ---------------------------------------------------------------- 6. nobody's address in a public log
+import smtplib  # noqa: E402
+import alerts_email as AE  # noqa: E402
+
+said = AE.no_addresses(smtplib.SMTPRecipientsRefused({"some.one+x@example.com": (550, b"5.1.1 <some.one+x@example.com>: no such user")}))
+ok("example.com" not in said and "some.one" not in said and "550" in said and "no such user" in said, f"a refused address isn't in the log, the reason is: {said}")
+ok(AE.no_addresses(TimeoutError("timed out")) == "timed out", "an error without an address stays as it is")
+src = open(os.path.join(ROOT, "tools", "alerts_email.py"), encoding="utf-8").read()
+ok(not re.search(r"print\([^\n]*[ ,(]e[,)]", src.replace("no_addresses(e)", "")), "alerts_email.py prints no error with the addresses in it")
 
 print(f"check_nightly: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

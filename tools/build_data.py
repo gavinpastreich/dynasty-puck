@@ -13,6 +13,7 @@ Run:  python tools/build_data.py            (uses cache, fetches what's missing)
 import csv
 import datetime as dt
 import functools
+import hashlib
 import json
 import math
 import os
@@ -2560,13 +2561,22 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
 
 
 # ----------------------------------------------------------------------------- league (minor-league) drafts
-PEOPLE = {  # real owner names in the league draft sheets -> current GM code
-    "Kevin Colgan": "CGN", "Ryan Lessman": "ROO", "Charlie Sayers": "PuckLuck", "Hayden Kennedy": "BULLIES",
-    "Mike Cianfrani": "mcianfra", "Brian Sayers": "btsay45", "Gavin Pastreich": "M.M", "Josh Wagner": "Wags8210",
-    "Martin McElhone": "mertin", "Ben Evans": "nebsnave", "Nick Algeo": "SPG", "Christian Breitenbach": "BHHC",
-    "Nick Brackenridge": "nbracken", "Tommy G": "TommyG10", "Tommy Guerriero": "TommyG10",
-    "Lauren Steeves": "BULLIES",  # 'Lsleeves' in the trade log; team now run by Hayden Kennedy
+# The league draft sheets name people, not teams. Which person runs which team isn't for a public file, so only a fingerprint of
+# each name stands here. Another name: python3 -c "import sys; sys.path.insert(0, 'tools'); import build_data as B; print(B.person_key('First Last'))"
+PEOPLE = {  # person_key(name in a draft sheet) -> current GM code
+    "0892e29e5fdc": "nebsnave", "0c8687d5d473": "btsay45", "11e7791cf45e": "BHHC", "15188a80c2b4": "TommyG10",
+    "21f01ce32d69": "mertin", "343991dea994": "CGN", "42cf7b8e0340": "SPG", "44e973d40349": "ROO",
+    "54fb3ba367e5": "BULLIES", "5bd29c296dd0": "nbracken", "6eea5b7ff15f": "BULLIES", "72016f8daa09": "M.M",
+    "736b25618c2c": "mcianfra", "c05933c43011": "PuckLuck", "dd1b76d2f9ed": "Wags8210", "f7ee1930d74c": "TommyG10",
 }
+
+
+def person_key(name):
+    return hashlib.sha256(" ".join(str(name or "").split()).lower().encode("utf-8")).hexdigest()[:12]
+
+
+def person_team(name):
+    return PEOPLE.get(person_key(name))
 
 
 def load_drafts(players):
@@ -2606,7 +2616,7 @@ def load_drafts(players):
             for r in list(wb[tab].iter_rows(values_only=True))[1:]:
                 if not r[1]:
                     continue
-                picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": PEOPLE.get(r[2]) or team_code(r[2]), "owner": PEOPLE.get(r[3]) or team_code(r[3]),
+                picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": person_team(r[2]) or team_code(r[2]), "owner": person_team(r[3]) or team_code(r[3]),
                               "n": r[5], "id": pid_of(r[5], idmap)})
         elif f_c:
             with open(f_c, encoding="utf-8-sig") as f:
@@ -2637,8 +2647,8 @@ def load_drafts(players):
         people = {}
         for r in rows:
             nm = r[2]
-            if nm in PEOPLE:
-                people[nm] = PEOPLE[nm]
+            if person_team(nm):
+                people[nm] = person_team(nm)
                 continue
             votes = Counter()
             for r2 in rows:
@@ -2646,11 +2656,11 @@ def load_drafts(players):
                     fid = pid_of(r2[3], idmap)
                     if fid and by_id[fid]["gm"]:
                         votes[by_id[fid]["gm"]] += 1
-            taken = set(PEOPLE[r3[2]] for r3 in rows if r3[2] in PEOPLE)  # teams still run by 2025 owners
+            taken = set(person_team(r3[2]) for r3 in rows if person_team(r3[2]))  # teams still run by 2025 owners
             cand = [(k, v) for k, v in votes.most_common() if k not in taken]
             people[nm] = cand[0][0] if cand else None
         for nm, code in people.items():
-            if nm not in PEOPLE:
+            if not person_team(nm):
                 log(f"2025 draft: a departed owner's picks credited to {code} (inferred from where their picks are today)")
         picks = []
         for r in rows:

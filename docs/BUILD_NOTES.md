@@ -139,12 +139,11 @@ dailyfaceoff.com (__NEXT_DATA__ JSON), thehockeywriters.com, lscluster.hockeytec
 EliteProspects returns 403 (bot protection) for both curl and WebFetch.
 
 Trade history (uploaded 2026-09-25): raw/2026-27/league/trades_*.csv -> 17 trades (Nov 2025 – Aug 2026).
-- Old team names: Cawlidge Hockey = ROO, Gavitron = M.M (commissioner's own team, confirmed), Lsleeves = BULLIES.
+- Old team names: Cawlidge Hockey = ROO, Gavitron = M.M, Lsleeves = BULLIES (all confirmed).
 - League draft: 3 rounds; picks exist through 2029; each year adds a new row. Ownership replayed from trades
   (each team starts with its own picks). 2026 picks assumed used (2026 draftees are on MNR rosters).
-- Told the commissioner M.M's picks: 2027 R1, R2, R2(ROO), R2(SPG), R3(BULLIES); 2028 R3; 2029 R1-R3.
-  Awaiting confirmation + draft-order rule (assumed reverse standings, no lottery).
-- Commissioner confirmed M.M picks are correct (2026-09-25). Draft order: reverse standings, worst = 1, champion = 14 (playoff teams by result). All 2026 picks used. Offered: intro minor-league draft + 2026 rookie draft records (requested).
+- One team's picks worked out by hand as a test (docs/MM_PICKS_CHECK.md), M.M's: 2027 R1, R2, R2(ROO), R2(SPG), R3(BULLIES); 2028 R3; 2029 R1-R3.
+  Confirmed correct (2026-09-25). Draft order: reverse standings, worst = 1, champion = 14 (playoff teams by result). All 2026 picks used. Offered: intro minor-league draft + 2026 rookie draft records (requested).
 
 ## 2026-09-26: Fantrax sync + contract rules v2
 Fantrax: the league's public read-only API works without login (and sends `Access-Control-Allow-Origin: *`):

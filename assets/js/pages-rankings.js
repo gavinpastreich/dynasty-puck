@@ -38,7 +38,7 @@
   DP.rankingsTable = function (box, col) {
     var E = DP.E, me = DP.state.team, wrap = function () { return U.qs('.tbl-wrap', box); };
     var see = function (n) {
-      var w = wrap(), c = w && col && U.qs('[data-c="' + col + '"]', w); if (!c) return;
+      var w = wrap(), c = w && /^\w+$/.test(col || '') && U.qs('[data-c="' + col + '"]', w); if (!c) return;
       if (!w.clientWidth) { if (n) setTimeout(function () { see(n - 1); }, 100); return; }   // (the card is still closed)
       w.scrollLeft = c.offsetLeft + c.offsetWidth - w.clientWidth + 16; col = '';
     };

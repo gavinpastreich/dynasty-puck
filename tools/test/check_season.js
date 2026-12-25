@@ -1276,6 +1276,7 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
   if (g) {
     const P = {}; P[wk + '|' + g[1] + '|' + g[2]] = -1;
     ok(JSON.stringify(DP.decodePicks(DP.encodePicks(P))) === JSON.stringify(P), 'scenarios: picks survive the link');
+    ok(JSON.stringify(DP.decodePicks('13!%E0%A4%A!SPG!1~' + DP.encodePicks(P) + '~%')) === JSON.stringify(P), 'scenarios: a pick mangled in the link is left out, the others count');
     ok(JSON.stringify(E.simSeason({ n: 300, seed: 5 })) === JSON.stringify(E.simSeason({ n: 300, seed: 5, force: {} })), 'scenarios: no picks = the same simulation');
     const base = E.simSeason({ n: 600, seed: 9 }), forced = E.simSeason({ n: 600, seed: 9, force: P });
     const po = (R, t) => R.find((r) => r.t === t).po;
