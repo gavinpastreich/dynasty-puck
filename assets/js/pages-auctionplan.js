@@ -301,7 +301,8 @@
   // are the NHL's numbers, his contract is the league's
   function season(p, x) {
     var L = DP.lineCats[p.G ? 'G' : 'F'], o = []; if (!x || !x[0]) return '';
-    L.forEach(function (l, i) { if (l === 'Pt-D') l = 'P'; o.push([l, DP.catFmt(l, x[i])]); }); return DP.quickCells(o);
+    // (P: everybody's points. The league's category is points by defensemen, 0 on a forward's line)
+    L.forEach(function (l, i) { var y = x[i]; if (l === 'Pt-D') { l = 'P'; y = x[L.indexOf('G')] + x[L.indexOf('A')]; } o.push([l, DP.catFmt(l, y)]); }); return DP.quickCells(o);
   }
   AU.playerHtml = function (p) {
     var E = DP.E, me = p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (p.ct === 'MNR' ? '' : ' <b>' + U.sal(p.sal26) + '</b>') : '<span class="badge info">On no team</span>', yrs = (p.cy || []).map(function (x) { return typeof x === 'number'; }).lastIndexOf(true);

@@ -254,6 +254,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const a2 = await login(T1); await go(a2, 'auction-room', '.aur-lot button[data-bidm]');
   await require('./room_kit').open(a2, q[0]); await a2.click('.aur-bidm .plink'); await a2.waitForSelector('.aur-pcard [data-cbid]');
   ok(/Up for bids/.test(await a2.locator('.aur-pcard').innerText()) && await a2.locator('#modal-body h2').count() > 0, 'a name in the room opens the larger view, and from there his card: where he stands here, then his seasons');
+  // (the league's line has points by defensemen there: a forward's card said "P 0" beside his goals and assists)
+  const pts = await a2.evaluate(() => DP.E.P.filter((x) => !x.G && x.ytd && x.ytd[0] && x.ytd[2] + x.ytd[3] > 9 && DP.AU.pool[x.id]).map((x) => { const d = document.createElement('div'); d.innerHTML = DP.AU.playerHtml(x); const v = (k) => { const y = [...d.querySelector('.qv-s').children].find((z) => z.querySelector('dt').textContent === k); return y ? +y.querySelector('dd').textContent.replace(/\D/g, '') : NaN; }; return [x.n, x.pos, v('P'), v('G') + v('A')]; }));
+  ok(pts.length > 20 && pts.some((x) => x[1] !== 'D') && pts.every((x) => x[2] === x[3]), 'the points on a card are goals and assists, a forward\'s too (' + pts.length + ' players): ' + JSON.stringify(pts.find((x) => x[2] !== x[3]) || pts[0]));
   await a2.click('.aur-pcard [data-cbid]');
   ok(await until(a2, () => /you lead/.test((document.querySelector('.aur-pcard') || {}).textContent || '')), 'a bid from the card counts, and the card follows it');
   await a2.evaluate(() => DP.ui.closeModal());
