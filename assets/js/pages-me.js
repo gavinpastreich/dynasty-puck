@@ -50,7 +50,7 @@
     var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
     var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
     body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
-      (rows.length ? '<div id="wl-t"></div><p class="small muted">Prospect value and rank when you starred him, and now, as in the Rankings. Kept on this device only.</p>' : '');
+      (rows.length ? '<div id="wl-t"></div><p class="small muted">Prospect value and rank now, and how far he has moved since the night you starred him, both nights by today\'s formulas. Kept on this device only.</p>' : '');
     if (nhl.length) ui.table(U.qs('#wl-n', body), {
       rows: nhl, sort: 'dv', csv: 'my-player-watchlist.csv',
       cols: [
@@ -64,6 +64,14 @@
       ]
     });
     if (!rows.length) return;
+    // how far he moved since the night he was starred, from the Radar's history: every night in it is in today's formulas. The number kept with
+    // the star is that day's: after a projection update it said "+10.6" for a prospect starred the same day. (Kept for one without a history)
+    var since = function (r) {
+      var R = V.R, h = r.row && r.row.h, n = h ? h.v.length - 1 : 0, i = -1; if (!r.row) return null;
+      if (h && r.w.d) R.dates.forEach(function (d, j) { if (d <= r.w.d && typeof h.v[j] === 'number') i = j; });
+      if (i >= 0 && typeof h.v[n] === 'number') return { d: +(h.v[n] - h.v[i]).toFixed(1) || 0, dr: h.r[i] && h.r[n] ? h.r[i] - h.r[n] : 0 };
+      return typeof r.w.s === 'number' ? { d: +(r.row.stock - r.w.s).toFixed(1) || 0, dr: r.w.r ? r.w.r - r.row.rank : 0 } : null;
+    };
     ui.table(U.qs('#wl-t', body), {
       rows: rows, sort: 'chg', csv: 'my-prospect-watchlist.csv',
       cols: [
@@ -72,7 +80,7 @@
         { k: 'where', l: 'Playing', v: null, f: function (r) { return r.row && r.row.where ? esc(r.row.where.lg) + ' <span class="faint small">' + esc(r.row.where.team || '') + '</span>' : '–'; } },
         { k: 'since', l: 'Starred', v: function (r) { return r.w.d; }, f: function (r) { return '<span class="small">' + esc(U.date(new Date(r.w.d + 'T12:00:00Z'))) + '</span>'; } },
         { k: 'stock', l: 'Prospect value', cls: 'num hw1', title: 'His dynasty value as a prospect on a $0 minors contract, with a whole season counted: one scale for every prospect, owned or not', v: function (r) { return r.row ? r.row.stock : null; }, f: function (r) { return r.row ? U.fmt(r.row.stock, 1) + ' <span class="faint small">#' + r.row.rank + '</span>' : '–'; } },
-        { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return r.row && typeof r.w.s === 'number' ? r.row.stock - r.w.s : null; }, f: function (r) { if (!r.row || typeof r.w.s !== 'number') return '–'; var d = +(r.row.stock - r.w.s).toFixed(1) || 0, dr = r.w.r ? r.w.r - r.row.rank : 0; return ui.delta(d, 1) + (dr ? ' <span class="small ' + (dr > 0 ? 'good' : 'bad') + '">' + (dr > 0 ? '▲' : '▼') + Math.abs(dr) + '</span>' : ''); } },
+        { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { var c = since(r); return c ? c.d : null; }, f: function (r) { var c = since(r); return !c ? '–' : ui.delta(c.d, 1) + (c.dr ? ' <span class="small ' + (c.dr > 0 ? 'good' : 'bad') + '">' + (c.dr > 0 ? '▲' : '▼') + Math.abs(c.dr) + '</span>' : ''); } },
         { k: 'news', l: 'Latest headline', v: null, f: function (r) { var it = r.row && r.row.news[0]; return it ? '<span class="small"><a target="_blank" rel="noopener" href="' + esc(it.u) + '">' + esc(it.t.slice(0, 70)) + (it.t.length > 70 ? '…' : '') + '</a> <span class="faint">' + esc(U.date(new Date(it.d + 'T12:00:00Z'))) + '</span></span>' : '<span class="faint small">–</span>'; } },
         { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" aria-label="Watch ' + esc(r.w.n || '') + '" title="Remove">★</button>'; } }
       ]
