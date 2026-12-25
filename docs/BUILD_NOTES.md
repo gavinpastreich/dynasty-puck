@@ -5764,3 +5764,8 @@ What each page says to all 14 managers was read once from start to end. What sta
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
+
+### The auction read by a stranger (Dec 25, 2026)
+- A max's `at` and a lead's `_from` (auction-core.js) are when it counts as made, not always the record's time: `madeAt()` puts a bid after every one already on that
+  player, so a clock put back between two equal bids doesn't turn them round. The referee does the same (`made_at`). The records and the history keep the server's time.
+- `node tools/test/check_auction_core.js` has every pair (max, typed bid, nomination) from 5 seconds apart to 50 seconds back in time, both ways round the team order.
