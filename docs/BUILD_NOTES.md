@@ -5918,6 +5918,6 @@ The color-blind before and after takes your team's average week only when it has
 
 **The auction room against the raw files, team by team (2026-12-25).** All 14 teams' next-season sheets, contract calls, pool, bid window and
 exports were worked out again from raw/ and config/ and compared with the text on screen. Who is in the minors is counted in one place,
-`DP.nextRoster.minors(S, team)` (auction-roster.js): a graduate with a contract call never counts there. With today's contracts no single bid can
-put a team over a later season's cap (each team has more room in every later season than next season's), so that warning is only seen after trades,
-several long deals or a lower cap.
+`DP.nextRoster.minors(S, team)` (auction-roster.js): a graduate with a contract call never counts there. With today's contracts bids alone can't
+put a team over a later season's cap (each team has more room in every later season than next season), so that warning is only seen after trades,
+other contract calls than the defaults, or with a lower cap.
