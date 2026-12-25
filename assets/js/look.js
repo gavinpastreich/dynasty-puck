@@ -16,7 +16,7 @@
   // none). Until the settings have a badge for the team, what was picked on this device in the color survey comes first (pages-colors.js)
   function teamKey() {
     var t = DP.state && DP.state.team, b = t && U.badgeOf(t), c = t ? U.teamColor(t).toLowerCase() : ''; if (/^#[0-9a-f]{3}$/.test(c)) c = c.replace(/[0-9a-f]/g, '$&$&'); c = c.slice(0, 7);
-    var own = t && !U.badgeCode(t) && (S.get('teamcolor', {}) || {})[t]; if (own && HEX.test(own.c || '')) { c = own.c.toLowerCase(); b = own.b && window.BADGE ? window.BADGE.read(own.b) : null; }
+    var own = t && !U.badgeCode(t) && (S.get('teamcolor', {}) || {})[t]; if (own && typeof own.c === 'string' && HEX.test(own.c)) { c = own.c.toLowerCase(); b = own.b && window.BADGE ? window.BADGE.read(own.b) : null; }
     return b ? (b.b === c ? [b.b, b.a] : [b.a, b.b]).join() : c === '#6e7681' ? '' : c;
   }
   var teamNow = '';

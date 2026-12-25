@@ -3455,7 +3455,7 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   To see this in a test, the certificate must be trusted (`--ignore-certificate-errors-spki-list`): with `ignoreHTTPSErrors` Chromium keeps no cache at all.
 - **The watchlist's "Since starred"** compares two nights of the Radar's history (both in today's formulas), not the number stored with the star: the old
   site's formulas gave other values, and a prospect starred that day read "+10.6".
-- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link`: the
+- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link` or `dr_link`: the
   preview has the auction room in its menu, so having been in it there isn't having been sent a link (`DP.auctionQuiet`).
 - **A page of the site before December 26, 2026 that was left open** asks nobody whether there is a newer version (`lookNewer()` is only in the new one): all 71 pages go on working
   on the new site's data files until it is opened again. A reload gives the new site at once, a new tab after GitHub's ten minutes. Playwright's `route()` turns the browser's cache
@@ -6117,3 +6117,10 @@ go live is their date, and the page has one block for them and one for December 
   It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).
 - The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
   about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
+
+### A read of the version after the switch with fresh eyes (December 25, 2026)
+- **The draft room's front page** puts the league's sign-in before the practice for whoever comes by the commissioner's link or was signed in before (`url` in `doorPage()`), the practice first for everybody else.
+- **A goalie's outlook** falls from this season to the next at ages where the curve is flat (`E.G_KEEP`), and nothing on his page said why. `DP.packNote(p)` (player-page.js) says it there and on Compare; the
+  Aging Curves and the age outlook say "for age alone" beside the model's percentage. `check_proj.js` has the case.
+- **The last label under a line chart** ends with the chart where it would run out of it (`C.lines` in charts.js); the others stand under their points.
+- `draftroom_check.js`: the room looks at the clock once a second and draws when it sees a change, so a check that moves the clock has to wait a second first, or the change is never seen.

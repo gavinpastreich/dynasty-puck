@@ -532,5 +532,5 @@
     page.draw();
   }
 
-  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key, year: year, fromRoom: fromRoom };
+  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key, year: year, moved: moved, fromRoom: fromRoom };
 })();

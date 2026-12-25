@@ -124,7 +124,8 @@
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W0 + 'px" role="img" aria-label="' + esc((o.title || 'line chart') + (o.ends ? ': ' + series.map(function (s) { return s.name; }).join(', ') : '')) + '">';
     ticks.forEach(function (t) { s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(t) + '" y2="' + py(t) + '"/><text class="axis" x="' + (padL - 6) + '" y="' + (py(t) + 4) + '" text-anchor="end">' + esc(o.tickFmt ? o.tickFmt(t) : U.fmt(t, Math.abs(hi - lo) < 3 ? 1 : 0)) + '</text>'; });
     var every = Math.max(1, Math.ceil(n / Math.min(o.maxLabels || 8, W < 400 ? 5 : 99)));
-    x.forEach(function (l, i) { if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += '<text class="axis" x="' + px(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(l) + '</text>'; });
+    // (under its point; the last one ends with the picture where it would run out of it)
+    x.forEach(function (l, i) { var end = px(i) + String(l).length * 3.7 > W; if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += '<text class="axis" x="' + (end ? W : px(i)) + '" y="' + (H - 8) + '" text-anchor="' + (end ? 'end' : 'middle') + '">' + esc(l) + '</text>'; });
     series.forEach(function (sr, k) {
       var col = sr.color || C.SERIES[k], d = '', pen = false, fill = '', from = 0, base = py(Math.max(lo, 0));
       // (the shade under a line with a gap is one piece for each part of it: in one, it ran slantwise from the last part to the first day)

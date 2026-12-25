@@ -110,6 +110,8 @@
     if (E.wasRegular(p)) return few + '. Regulars of ' + E.SHORT.none + ' and up who played that little were mostly gone a year later, so no later season counts: the 0.0 from ' + E.YEARS[1].slice(2) + ' on.';
     return few + ', and ' + (E.SHORT ? 'up to ' + E.SHORT.join : 'under 20') + ' the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
   };
+  // why a good goalie's outlook falls (and a poor one's climbs) from this season to the next at an age where the curve is flat: E.G_KEEP
+  DP.packNote = function (p) { return p.G && DP.E.G_KEEP.share < 1 && DP.E.nhlPath(p) ? ' A goalie\'s later seasons start closer to an average starter\'s than this one: the best and the worst both come back to the pack.' : ''; };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -192,7 +194,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.laterNote(p) + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.packNote(p) + DP.laterNote(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };

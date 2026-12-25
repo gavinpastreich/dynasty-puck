@@ -80,6 +80,8 @@ ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
   const says = (p) => /(under 20|up to 10) the model makes no forecast for the later seasons|mostly gone a year later, so no later season counts/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
   const v = P.filter((p) => p.G && !p._pros && p.projGP >= 40 && p.yWar[1] > 1)[0], q = Object.assign(Object.create(v), { projGP: 5 }); q.yWar = E.projectYears(q).war;
   ok(v && !says(v), `${v && v.n}: a full season projected, no such line`);
+  // (and why a good goalie's next season is so much less than this one: only beside a goalie's own path)
+  const pack = (p) => /later seasons start closer to an average starter/.test(txt(DP.playerHtml(p, true))), sk = P.find((p) => !p.G && p.projGP >= 60); ok(pack(v) === (E.G_KEEP.share < 1) && !pack(sk), `${v.n}, ${sk.n}: the line about a goalie's later seasons`);
   ok(says(q) === blank(q), `${q.n} with 5 games: later seasons ${q.yWar.slice(1, 4)}, the line ${says(q) ? 'stands' : 'is missing'}`);
   const y = Object.assign(Object.create(v), { projGP: 5, age: 29, dob: null }), o = Object.assign(Object.create(v), { projGP: 5, age: 36, dob: null }); [y, o].forEach((x) => { x.yWar = E.projectYears(x).war; });
   ok(!E.wasRegular(v) || (y.yWar[1] > 0 && !says(y)), `a regular of 29 with 5 games keeps later seasons (${y.yWar.slice(1, 4)}), without the line`);

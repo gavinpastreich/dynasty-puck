@@ -120,7 +120,7 @@
   DP.nowList = nowList;
   if (DP.AUC_LINK.test(U.parseHash(location.hash).route)) U.store.set('aur_link', 1);   // (somebody sent this device a link to the auction room: DP.auctionQuiet)
   // the draft room, by the same rule (DP.draftQuiet): after the Draft Center, once it may be seen
-  if (U.parseHash(location.hash).route === 'draft-room') U.store.set('dr_link', 1);
+  if (!DP.STAGING && U.parseHash(location.hash).route === 'draft-room') U.store.set('dr_link', 1);   // (the preview shows it to everybody, and what it keeps goes along to the live site once: util.js)
   if (!DP.draftQuiet()) HUBS.forEach(function (h) { if (h[0] === 'prospects') h[3].splice(h[3].findIndex(function (t) { return t[0] === 'Draft'; }) + 1, 0, ['Draft room', ['draft-room']]); });
   if (DP.auctionQuiet()) HUBS = HUBS.filter(function (h) { if (h[0] === 'myteam') h[3].push(['My plan', ['auction-plan']]); return h[0] !== 'auctionroom'; });
   if (!DP.FX) {
