@@ -232,7 +232,7 @@
   // a row with more to the side fades out there (a phone)
   function rowFade(w) { var d = w.scrollWidth - w.clientWidth; w.classList.toggle('more-r', d > 1 && w.scrollLeft < d - 1); w.classList.toggle('more-l', d > 1 && w.scrollLeft > 1); }
   // (and a page's own: its views, a choice of a few, the chips of a player's page)
-  var ROWS = ':is(#main, #modal-body) :is(.seg, .pjump, .aur-chips, .rm-cols, .rm-board, .rb-shelf ul)';
+  var ROWS = ':is(#main, #modal-body) :is(.seg, .pjump, .aur-chips, .rm-cols, .rm-board, #rb-shelf)';
   function rowFades() { U.qsa(ROWS).forEach(rowFade); }
   DP.rowFade = rowFade;
   document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.parentNode && t.matches && (t.parentNode.id === 'famtabs' || t.matches(ROWS))) rowFade(t); }, true);
