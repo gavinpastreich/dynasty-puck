@@ -34,8 +34,8 @@
   DP.HOLD = 3; DP.HOLD_C = 10; DP.HOLD_AGE = 25; DP.CORE_PAY = 0.1;
   var CO = {}, HAUL = 1.5;
   function hold(p) {
-    var E = DP.E, n = E.nextOnly(), T = (DP.league && DP.league.trades) || [], v; if (!p.gm || !p.age) return null;
-    if (CO.v !== E.version || CO.n !== n || CO.t !== T || CO.k !== T.length) CO = { v: E.version, n: n, t: T, k: T.length, L: E.tradeL(E.LENS_MODEL), by: {} };
+    var E = DP.E, n = E.nextOnly(), lw = E.lockWeek(), T = (DP.league && DP.league.trades) || [], v; if (!p.gm || !p.age) return null;
+    if (CO.v !== E.version || CO.n !== n || CO.w !== lw || CO.t !== T || CO.k !== T.length) CO = { v: E.version, n: n, w: lw, t: T, k: T.length, L: E.tradeL(E.LENS_MODEL), by: {} };
     if ((v = CO.by[p.id]) !== undefined) return v;
     var w = E.dvWith(p, CO.L), kid = U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && w >= (E.contention()[p.gm].at(n && E.YEARS[1] ? 1 : 0).tier === 'contender' ? DP.HOLD_C : DP.HOLD), pd = DP.paid(p, w);
     return (CO.by[p.id] = kid || (pd && pd.now) ? { kid: kid, paid: pd && pd.now ? pd : null } : null);
