@@ -217,7 +217,7 @@
     return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
-      (up.length ? 'Without ' + (up.length > 1 ? 'them' : 'him') + ', the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
+      (up.length ? 'Without ' + (up.length > 2 ? 'those ' + up.length : up.map(function (p) { return esc(p.n); }).join(' and ')) + ', the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
   };
   // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
   // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)

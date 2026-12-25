@@ -9,7 +9,7 @@ const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
 let n = 0, fails = 0; const ok = (c, m, x) => { n++; if (!c) { fails++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 300)); } };
 const L = E.tradeL(E.LENS_MODEL), txt = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const list = process.argv.slice(2).length ? process.argv.slice(2) : E.teams, y1 = E.nextOnly();
-let nPro = 0, nCon = 0;
+let nPro = 0, nCon = 0, bare = 0, said = 0;
 for (const me of list) {
   DP.state.team = me;
   // the players a manager would look up first: the three worth most, and the three oldest regulars
@@ -28,7 +28,9 @@ for (const me of list) {
       // where he stands on their depth chart: the players at his position with more WAR
       const no = /their No\. (\d+) |\(No\. (\d+) of (\d+) /.exec(T), better = E.rosters[t].filter((q) => q.r && q.slot === p.slot && q.WAR > p.WAR && !q._out).length + 1, LU = E.RULES.lineup || { F: 12, D: 6, G: 2 };
       if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
-      if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot/.test(T)) ok(C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
+      if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot|make the playoffs/.test(T)) { const po = E.contention()[t].po; ok(C.tier === 'bubble' && (po >= 0.9 ? /Likely to make the playoffs \((\d+|>99)%\)/ : /Fighting for a playoff spot \((\d+|<1)%\)/).test(T), `${w}: fighting for a playoff spot, or as good as in`, T); }
+      if (/most from /.test(T)) ok(x.u.later >= 0.7 * x.u.total && pro.length === 1, `${w}: helps most later`, [x.u.later, x.u.total, T]);
+      if (x.tier !== 'no' && !pro.length) { bare++; if (x.u.later >= 0.7 * x.u.total && !y1) ok(false, `${w}: worth ${x.u.total.toFixed(1)} to them, and not a word why`, T); } else if (x.tier !== 'no') said++;
       if (/^Not contending|Building for later/m.test(pro.concat(con).join('\n'))) ok(C.tier !== 'contender' && C.tier !== 'bubble', `${w}: not contending`);
       // the cap: what has to come back is what they would be over by today (the number beside the deals below), then once their injured are back
       const cap = DP.tradeCap(t, [p], []), near = (s, need) => Math.abs(+s - need) < (need < 9.995 ? 0.006 : 0.051), m = /No cap room: \$([\d.]+)M has to come back(?:, \$([\d.]+)M once their injured are back)?/.exec(T), r = /Cap room today, but \$([\d.]+)M over once their injured are back/.exec(T);
@@ -38,6 +40,7 @@ for (const me of list) {
   }
 }
 ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
+ok(bare < said / 10, 'a team that could use him nearly always comes with a reason', [bare, said]);
 // "theirs for years", said to a team that builds for later: signed past next season, in the minors, or rights to sign him again. From the
 // contract as it is on file (Luke Evangelista, one more season and then the auction, was "24 and theirs for years"). Every young player
 { const C0 = E.contention, t = list[0], at = () => ({ tier: 'out' }), u = { g0: 0, total: 1 }; E.contention = () => Object.fromEntries(E.teams.map((x) => [x, { tier: 'out', po: 0, k: [1, 1], at }])); let yes = 0, no = 0;

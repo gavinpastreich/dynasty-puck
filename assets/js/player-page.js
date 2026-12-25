@@ -431,7 +431,7 @@
     }
     var idle = DP.streakIdle(p, S, v[8]);
     if (idle > 0) bits.push('<span class="muted">last played ' + esc(date(v[8])) + '</span>');
-    return bits.join(' · ');
+    return bits.join(' · ').replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
   };
   function gameLog(p, el) {
     if (!p.nhl || !p.ytd) return;

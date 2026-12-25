@@ -139,7 +139,7 @@
       // weeks that is part of the deadline's own line. Those marked Untouchable aren't counted, and when nobody left is worth a call there is no line
       var is = 'the trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days'), at = ' (' + esc(E.deadlineText()) + ')', go = dd <= U.DEAL_SEASON ? toSell(team) : 0, who = '<b>' + pl(go, 'contract') + '</b> end' + (go === 1 ? 's' : '') + ' this season', T = 'T' + is.slice(1);
       if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', T + at + (go ? ': ' + who + ', see who to sell.' : '<span data-lean>' + esc(DP.leanText ? DP.leanText(team) : '') + '</span>.'), go ? hub('strat') : '#/deadline', go ? 'tj-strat' : null);
-      else if (go) add(70, 'sell', '', 'trade', who + ' and ' + is + ': who to sell. Listed are the ones worth more to another team.', hub('strat'), 'tj-strat');
+      else if (go) add(70, 'sell', '', 'trade', who + ', and ' + is + '. See who to sell: the ones worth more to another team.', hub('strat'), 'tj-strat');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
     }
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcMine(team).rows.filter(function (r) { return r.named; }).length : 0;
