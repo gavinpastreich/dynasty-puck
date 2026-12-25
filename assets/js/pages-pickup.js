@@ -169,7 +169,7 @@
         filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v || (v === 'D' && r.p.fd); } }, { l: 'Show', opts: [['', 'All'], ['in', 'Would start'], ['wv', 'On waivers']], fn: function (r, v) { return v === 'in' ? r.starts : r.p.wv; } }],
         cols: [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
-          { k: 'g', l: 'Games', cls: 'num', title: 'NHL games this week (▲ soft / ▼ tough opponents)', v: function (r) { return r.g; }, f: function (r) { return r.g + DP.oppTag(r.p, E.games(r.p, wi)); } },
+          { k: 'g', l: 'Games', cls: 'num', title: 'NHL games this week (▲ soft / ▼ tough opponents)', v: function (r) { return r.g; }, f: function (r) { return DP.oppTag(r.p, E.games(r.p, wi)) + r.g; } },
           { k: 'gain', l: 'Category wins added', cls: 'num hw2', title: 'How many more categories your best lineup can expect to win that week with him in it', v: function (r) { return r.gain; }, f: function (r) { return r.gain > 0.005 ? '<b>' + ui.delta(r.gain, 2) + '</b>' : '<span class="faint">0</span>'; } }].concat(focusCol).concat(DP.tryLu && lw !== null && wi >= lw ? [{ k: 'try', l: 'Try', title: 'See the week with this player in the lineup, and who makes room', cls: 'nw', v: null, f: tryIt }] : []).concat([
           // what it replaces and the cap after it come before the category moves: on a phone they were off the screen
           // and the moves wrapped one to a line (third HQ usability test)

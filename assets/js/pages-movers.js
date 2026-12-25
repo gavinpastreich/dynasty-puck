@@ -279,7 +279,7 @@
         if (!L) return;
         var ev = DP.lineEvents(L, 30).filter(function (e) { return e.p === p; }).reverse().slice(0, 4);
         if (!ev.length) return;
-        parts.l = '<div class="pct-row"><span class="pct-k">' + ui.icon('shuffle') + ' Lines</span>' + ev.map(function (e) { return lineChip(e) + ' <span class="faint small">' + esc(day(e.d).replace(/,.*/, '')) + '</span>'; }).join(' ') + ' <a class="small" href="#/lines?days=30">Line changes</a></div>';
+        parts.l = '<div class="pct-row"><span class="pct-k">' + ui.icon('shuffle') + ' Lines</span>' + ev.map(function (e) { return '<span class="nw">' + lineChip(e) + ' <span class="faint small">' + esc(day(e.d).replace(/,.*/, '')) + '</span></span>'; }).join(' ') + ' <a class="small" href="#/lines?days=30">Line changes</a></div>';
         show();
       });
     });

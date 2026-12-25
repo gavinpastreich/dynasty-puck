@@ -292,7 +292,7 @@
     document.title = p.n + ' · Prospects · Dynasty Puck HQ';
     var bio = [];
     if (p.age) bio.push('Age ' + U.fmt(U.ageNow(p), 1));
-    if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
+    if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + '\u00a0lb' : ''));
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
     var h = '<p><a href="#/radar">← Prospects</a></p>' + (DP.trailBar ? DP.trailBar({ id: 'radar:' + row.key }) : '') + '<div class="phead">' + DP.headshot(p) + '<div class="ph-tx"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +

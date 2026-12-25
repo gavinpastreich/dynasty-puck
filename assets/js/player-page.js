@@ -106,7 +106,7 @@
     var bio = [];
     if (p.age) bio.push('Age ' + U.fmt(U.ageNow(p), 1));
     if (p.sh) bio.push((p.G ? 'Catches ' : 'Shoots ') + p.sh);
-    if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
+    if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + '\u00a0lb' : ''));
     if (p.nat) bio.push(p.nat);
     if (dr && dr[0]) bio.push('Drafted ' + dr[0] + (dr[2] ? ' #' + dr[2] + ' (R' + dr[1] + ')' : '') + (dr[3] ? ' by ' + dr[3] : ''));
     else if (p.nhl) bio.push('Undrafted');
@@ -125,7 +125,7 @@
     h += '<div class="u-mt stats">';
     h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + DP.slotText(p) + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' · the games he plays (the Dynasty outlook fills the rest)' : '') : 'no ' + DP.sy(0) + ' NHL projection', 'Projected ' + DP.sy(0) + ' category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
-    h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (' + DP.sy(0) + ')' : 'vs a ' + U.rule('min') + ' signing', '');
+    h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? { h: 'market − salary <span class="nw">(' + DP.sy(0) + ')</span>' } : 'vs a ' + U.rule('min') + ' signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
     h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + [DP.dvAfter(p), rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : DP.dvAfter(p) ? '' : 'discounted wins, 7 seasons'].filter(Boolean).join(' · '), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
     if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : (grad.status === 'stays MNR' && !E.seasonOver() && DP.gradCant(p, grad) ? 'can\'t graduate in ' : 'not projected to graduate in ') + DP.sy(0) + (grad.status === 'stays MNR' && (E.seasonOver() || !DP.gradCant(p, grad)) ? ' (' + DP.gradOdds(grad) + ' chance)' : ''), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
@@ -138,7 +138,7 @@
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
     h += (full ? '<h2 class="sr-only">Numbers and projections</h2>' : '') + '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates' + (p.G && p.r ? ' (from here: ' + p.r.gaa.toFixed(2) + ' GAA, ' + U.rate(p.r.sv) + ' SV%)' : '') + '. The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + (!p.G && DP.league.ros && DP.league.ros.sogAtt ? '; shots lean on all his attempts, not only the ones on goal' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
-    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th class="pp"><span class="no-ph">Percentile</span><span class="ph-in">Pct</span></th></tr></thead><tbody>';
+    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num nw" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th class="pp"><span class="no-ph">Percentile</span><span class="ph-in">Pct</span></th></tr></thead><tbody>';
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
     // far, "season proj" 19. HQ usability test).
@@ -290,13 +290,14 @@
   function movesCard(p) {
     var M = DP.playerMoves(p); if (!M.length) return '';
     var tn = function (t) { return U.teamChip(t, { link: 1 }); };
+    var when = function (x) { return x.w + (x.season && x.season !== DP.sy(0) ? ', ' + String(x.d).slice(0, 4) : ''); };   // (last season's "Dec 26" read as a day still to come)
     var li = function (x) {
       var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.m(x.sal / 1e6, 1) : '') + '</span>' : '')
         : x.k === 'drop' ? '🗑️ Dropped by ' + tn(x.from)
         : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
-      return '<li><span class="small muted nw" style="min-width:86px">' + esc(x.w) + '</span><span>' + what + '</span></li>';
+      return '<li><span class="small muted nw" style="min-width:86px">' + esc(when(x)) + '</span><span>' + what + '</span></li>';
     };
-    return '<div class="u-mt card" data-fold="' + esc(M.length + (M.length === 1 ? ' move' : ' moves') + ' on file, the last: ' + M[0].w) + '"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Past trades</a> has the value of each.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
+    return '<div class="u-mt card" data-fold="' + esc(M.length + (M.length === 1 ? ' move' : ' moves') + ' on file, the last: ' + when(M[0])) + '"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Past trades</a> has the value of each.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
   }
   DP.pages.player = {
     title: 'Player',
