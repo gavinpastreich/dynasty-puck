@@ -71,7 +71,8 @@
   var sgn = function (d, dp) { return U.chg(d, dp === undefined ? 1 : dp); };
   var dCls = function (d, big) { return d >= big ? 'good' : d <= -big ? 'bad' : 'muted'; };
   var ord = function (v) { var n = Math.round(v * 100), s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return n + s; };
-  var pc = function (v) { return v === null || v === undefined ? '' : ' <span class="faint">(' + ord(v) + ' pct)</span>'; };
+  var ep = function (v) { return Math.max(1, Math.min(99, Math.round(v * 100))) / 100; };   // a 0-1 percentile, shown 1st-99th (there is no 0th or 100th)
+  var pc = function (v) { return v === null || v === undefined ? '' : ' <span class="faint">(' + ord(ep(v)) + ' pct)</span>'; };
 
   // when a file was fetched, for the player-page lines: they can be a game behind the rest of the page (the second data
   // audit, 2026-12-18: a fetch before the night's games ended is kept until the next one, 12-20 hours later)
@@ -82,11 +83,11 @@
     var R = DP.mpRows(), x = R && R.byId[p.id]; if (!x) return '';
     if (p.G) {
       return '<span class="pct-k">' + ui.icon('target') + ' Shot quality</span> <b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b> goals saved above expected on ' + x.sa + ' shots (' + x.ga + ' allowed, ' + U.fmt(x.xga, 1) + ' expected from where the shots came from)' + pc(x.pc_per100) +
-        '; high-danger attempts against (MoneyPuck\'s count: unblocked, misses included): ' + x.hdga + (x.hdga === 1 ? ' goal on ' : ' goals on ') + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
+        '; high-danger attempts against (MoneyPuck\'s count: a 20% chance or better, misses included): ' + x.hdga + (x.hdga === 1 ? ' goal on ' : ' goals on ') + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
     }
     var bits = ['<b>' + x.g + '</b> goal' + (x.g === 1 ? '' : 's') + ' on <b>' + U.fmt(x.xg, 1) + '</b> expected (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)',
       U.fmt(x.xg60, 2) + ' expected goals per 60 min' + pc(x.pc_xg60),
-      U.fmt(x.hdpg, 2) + ' high-danger attempts a game <span class="faint">(MoneyPuck\'s count: unblocked, misses included)</span>' + pc(x.pc_hdpg)];
+      U.fmt(x.hdpg, 2) + ' high-danger attempts a game <span class="faint">(MoneyPuck\'s count: a 20% chance or better, misses included)</span>' + pc(x.pc_hdpg)];
     if (x.gp >= 5) bits.push('on-ice share of expected goals at 5 on 5 <b>' + U.pct(x.xgf) + '</b>');
     if (x.ppxg >= 0.5) bits.push('power play ' + U.fmt(x.ppxg, 1) + ' xG');
     return '<span class="pct-k">' + ui.icon('target') + ' Shot quality</span> ' + bits.join(' · ') + asOf(DP.mp) + '. ' + CREDIT;
@@ -98,15 +99,17 @@
       return '<tr><td' + (r[3] ? ' title="' + U.esc(r[3]) + '"' : '') + '>' + r[0] + '</td><td class="num">' + r[1] + '</td><td class="mn-p">' + (r[2] === null || r[2] === undefined ? '' : '<div class="pbar">' + ui.meter(r[2], r[2] >= 0.75 ? 'good' : r[2] < 0.25 ? 'bad' : '', ord(r[2]) + ' percentile') + '<span class="small muted num">' + ord(r[2]) + '</span></div>') + '</td></tr>';
     }).join('') + '</tbody></table><p class="small muted mn-f">' + foot + '</p>';
   };
+  // (MoneyPuck's "high danger" is an attempt that goes in one time in five or more, the NHL's every shot on goal from the slot and crease: about three times as
+  // many. Both stand on this card, so each says which it is, in the row itself: a phone shows no hover text)
   DP.shotTable = function (p) {
-    var R = DP.mpRows(), x = R && R.byId[p.id]; if (!x) return '';
+    var R = DP.mpRows(), x = R && R.byId[p.id], q = function (v) { return v === null || v === undefined ? null : ep(v); }; if (!x) return '';
     var rows = [];
-    if (p.G) rows.push(['Goals saved above expected', '<b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b>', x.pc_per100, 'Expected goals from where the shots came from, minus the goals he allowed'],
-      ['Goals allowed on ' + x.sa + ' shots, ' + U.fmt(x.xga, 1) + ' expected', '<b>' + x.ga + '</b>', null], ['High-danger goals allowed, ' + U.fmt(x.hdxga, 1) + ' expected', '<b>' + x.hdga + '</b>', null, 'High danger as MoneyPuck counts it: unblocked attempts, misses included']);
+    if (p.G) rows.push(['Goals saved above expected', '<b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b>', q(x.pc_per100), 'Expected goals from where the shots came from, minus the goals he allowed'],
+      ['Goals allowed on ' + x.sa + ' shots, ' + U.fmt(x.xga, 1) + ' expected', '<b>' + x.ga + '</b>', null], ['High-danger goals allowed (20%+ chances), ' + U.fmt(x.hdxga, 1) + ' expected', '<b>' + x.hdga + '</b>', null, 'High danger as MoneyPuck counts it: unblocked attempts, misses included, each with a 20% chance of a goal or better']);
     else {
       rows.push(['Goals, ' + U.fmt(x.xg, 1) + ' expected', '<b>' + x.g + '</b> (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)', null, 'What his shots were worth, given where and how they were taken'],
-        ['Expected goals per 60 minutes', '<b>' + U.fmt(x.xg60, 2) + '</b>', x.pc_xg60], ['High-danger attempts a game', '<b>' + U.fmt(x.hdpg, 2) + '</b>', x.pc_hdpg, 'As MoneyPuck counts them: unblocked, misses included']);
-      if (x.gp >= 5) rows.push(['Share of expected goals with him on, 5 on 5', '<b>' + U.pct(x.xgf) + '</b>', x.pc_xgf, 'His team\'s expected goals, as a share of both teams\', while he is on the ice']);
+        ['Expected goals per 60 minutes', '<b>' + U.fmt(x.xg60, 2) + '</b>', q(x.pc_xg60)], ['High-danger attempts a game (20%+ chances)', '<b>' + U.fmt(x.hdpg, 2) + '</b>', q(x.pc_hdpg), 'As MoneyPuck counts them: unblocked, misses included, each with a 20% chance of a goal or better']);
+      if (x.gp >= 5) rows.push(['Share of expected goals with him on, 5 on 5', '<b>' + U.pct(x.xgf) + '</b>', q(x.pc_xgf), 'His team\'s expected goals, as a share of both teams\', while he is on the ice']);
       if (x.ppxg >= 0.5) rows.push(['Expected goals on the power play', '<b>' + U.fmt(x.ppxg, 1) + '</b>', null]);
     }
     return numTable('Shot quality', 'target', rows, 'Bars: among ' + (p.G ? 'goalies' : p.pos === 'D' ? 'defensemen' : 'forwards') + ' with ' + MIN_GP + '+ games' + asOf(DP.mp) + '. ' + CREDIT + ' <a href="#/luck?sig=all' + (p.G ? '&k=G' : '') + '">Next to everyone else →</a>');
@@ -136,8 +139,7 @@
     sc.onload = end; sc.onerror = function () { DP._edgeFailed = true; end(); };
     document.head.appendChild(sc);
   };
-  var ep = function (v) { return Math.max(1, Math.min(99, Math.round(v * 100))) / 100; };   // the NHL's 0-1 percentile, shown 1st-99th
-  var epc = function (v) { return v === null || v === undefined ? '' : ' <span class="faint">(' + ord(ep(v)) + ' pct)</span>'; };
+  var epc = pc;   // the NHL's own percentiles, 0-1 as well
   DP.edgeLine = function (p) {
     var X = DP.edge; if (!X) return '';
     var r = p.G ? X.gk[p.id] : X.sk[p.id]; if (!r || !r[0]) return '';
@@ -159,7 +161,7 @@
     var X = DP.edge, r = X && (p.G ? X.gk[p.id] : X.sk[p.id]), rows = []; if (!r || !r[0]) return '';
     var row = function (l, v, q, t) { rows.push([l, v, q === null || q === undefined ? null : ep(q), t]); }, b = function (x) { return '<b>' + x + '</b>'; };
     if (p.G) {
-      if (r[1] !== null && r[3]) row('High-danger save %, ' + r[3] + ' shots', b(U.rate(r[1])), r[2], 'Shots on goal from the slot and crease');
+      if (r[1] !== null && r[3]) row('High-danger save % (slot and crease), ' + r[3] + ' shots', b(U.rate(r[1])), r[2], 'As the NHL counts them: shots on goal from the slot and crease');
       if (r[4] !== null) row('Goal support a game', b(U.fmt(r[4], 2)), r[5], 'The goals his team scores for him, which drive Wins');
       if (r[6] !== null) row('Starts at .900 or better', b(U.pct(r[6])), r[7]);
     } else {
@@ -167,7 +169,7 @@
       if (r[3] !== null) row('Bursts over 20 mph', b(r[3]) + ', ' + U.fmt(r[3] / r[0], 1) + ' a game', r[4]);
       if (r[5]) row('Hardest shot', b(U.fmt(r[5], 1) + ' mph'), r[6]);
       if (r[7] !== null) row('Even-strength time in the offensive zone', b(U.pct(r[7])), r[8]);
-      if (r[9] !== null) row('High-danger shots on goal', b(r[9]) + ', ' + r[11] + ' goal' + (r[11] === 1 ? '' : 's'), r[10], 'From the slot and crease, on goal only');
+      if (r[9] !== null) row('High-danger shots on goal (slot and crease)', b(r[9]) + ', ' + r[11] + ' goal' + (r[11] === 1 ? '' : 's'), r[10], 'As the NHL counts them: on goal only');
     }
     return rows.length ? numTable(p.G ? 'Tracked by the NHL' : 'Speed, shot and zone time', 'bolt', rows, 'Bars: the NHL\'s own percentiles' + asOf(X) + '. ' + ECREDIT) : '';
   };
