@@ -5905,3 +5905,8 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 ### What the message to the league promises (Dec 25, 2026)
 `node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
 The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).
+
+### The advice, read as a long-time manager (Dec 25, 2026)
+- `E.projectYears` has a floor of 20 projected NHL games: a veteran under it (past the prospect model's age) gets 0.0 WAR for every later season, not a low number. Tonight that is one star, Igor Shesterkin (5 games, out for the season). Without the floor he stands at 3.0 next season; his dynasty value is -9.2 both ways, because at $12.2M dropping him is the cheaper path either way. `DP.laterNote` says it on his page. A later model change should let such a player use `E.futureWar`.
+- `M.deal` (Make room) holds its price against two lists: dynasty value, and what our own trades paid (`DP.ourPrices`). A star on a big contract is close to nothing on the first (Cole Caufield 1.1) and not on the second (8.9).
+- The IR card on the Team Hub offers a Minors slot only under the graduation limit (`minors: 0` otherwise), as Make room does.
