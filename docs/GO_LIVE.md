@@ -139,14 +139,12 @@ September again.
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
-**For the group chat:** send the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), by what somebody wants to do) and, if you like, the picture
-`docs/NEW_SITE_FOR_THE_CHAT.png` with these words. (`python3 tools/guide/build_news_card.py site` makes the picture again from the newest screens.)
+- **No auction room, yet**: it isn't in the menu, the search or the news of the live site until the league is told. A link to it opens it. To show it to everybody: tell Claude "show
+  everybody the auction room", or set `auctionRoom` in `config/league.json` to `"menu"`.
 
-> The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
-> Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or
-> look under Start Here. New: a list of what needs you today, the cheapest way to make cap space, who to call up from the minors, what your picks are worth, notes on players,
-> a World Juniors page with everybody's prospects, and 90 color schemes to pick from (Settings), your NHL club's too. Player values moved a bit, goalies and
-> rookies most, because the projections got better. If something looks wrong, send me a screenshot.
+**What to send:** three messages to copy, for the league, the commissioner and the friend with Claude: [docs/2026-12-26-messages-for-saturday](2026-12-26-messages-for-saturday/README.md).
+With the league's go the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf)) and, if you like, the picture `docs/NEW_SITE_FOR_THE_CHAT.png`
+(`python3 tools/guide/build_news_card.py site` makes it again from the newest screens).
 
 ## What was rehearsed, and what couldn't be
 

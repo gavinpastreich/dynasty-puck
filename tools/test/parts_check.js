@@ -35,7 +35,7 @@ const server = http.createServer((q, r) => {
   const parts = () => S.log.filter((f) => f === 'assets/auction.min.js').length;
   const device = async (kept, opts) => {
     const c = await browser.newContext(Object.assign({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' }, opts)); await c.route((u) => /^http/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
-    await c.addInitScript((o) => { if (!localStorage.getItem('dp_team')) Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }, Object.assign({ dp_team: '"SPG"', dp_newlook: '{"done":1}' }, kept));
+    await c.addInitScript((o) => { if (!localStorage.getItem('dp_team')) Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }, Object.assign({ dp_team: '"SPG"', dp_newlook: '{"done":1}', dp_aur_link: '1' /* (this device knows the auction room; a quiet one loads the page again: joined_check) */ }, kept));
     const p = await c.newPage(); kit(p, (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message.split('\n')[0])); return p;
   };
   const up = (p, sel) => p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).then(() => (sel ? p.waitForSelector(sel, { timeout: 8000 }) : 0)).then(() => true, () => false);

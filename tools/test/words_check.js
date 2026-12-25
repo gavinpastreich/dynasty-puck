@@ -10,7 +10,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 (async () => {
   await new Promise((r) => srv.listen(PORT, '127.0.0.1', r)); const b = await chromium.launch(), errs = [];
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }); await c.addInitScript(() => localStorage.setItem('dp_team', '"ROO"'));
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }); await c.addInitScript(() => { localStorage.setItem('dp_team', '"ROO"'); localStorage.setItem('dp_aur_link', '1'); });
   const p = await c.newPage(), shot = async (f) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + f + '.png' }); };
   p.on('pageerror', (e) => errs.push(e.message)); await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const open = async (h) => { await p.goto(`http://127.0.0.1:${PORT}/#/rules`); await p.goto(`http://127.0.0.1:${PORT}/#/${h}`); await p.waitForFunction(() => document.querySelector('#main .foot-w') && document.querySelector('#main .card, #main table')); await p.waitForTimeout(700); };
