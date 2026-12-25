@@ -670,7 +670,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 25, 07:50** (1:50 AM Central) *Staging since 1:06 AM Central, looked at in three engines.* Ten of GitHub's twelve marks were green. The other two were the checks' own: the auction's second set of books forgot who had put a player up when a sale was
+- **Dec 25, 07:40** (1:40 AM Central) *Staging since 1:06 AM Central, looked at in three engines.* Ten of GitHub's twelve marks were green. The other two were the checks' own: the auction's second set of books forgot who had put a player up when a sale was
   corrected and the player went back up (1 of 159 random auctions; all agree now), and Firefox names an error planted on purpose differently. *Pictures from Safari's and Firefox's engines* of 19 places on phones, a tablet and a laptop: all as in Chrome but for two small things, both
   fixed: gray dropdowns in Safari, and "Full page" cut off on the smallest phone's player card. *Corrected:* the real-time auction ran on a 4-hour clock; the report had said 24-hour clocks. *The scoreboard's old and new code* gave the same file for a real night of 11 games.
   *Running:* one setting that makes the owner's layout everybody's auction room, a fresh review of the night's changes. *Next:* staging once more, the night's refresh, Latvia's final roster.
