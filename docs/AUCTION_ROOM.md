@@ -85,6 +85,13 @@ The quick guide has what they need. This is how each thing works, for when someb
    the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
+**Never used it before? "Show me around"** leads through the room on a practice auction, in ten short steps: who is up, bidding, being outbid, the max bid, the
+money, next season's roster, nominating, the hometown discount, the chat, the alerts. It asks you to bid, to set a max and to put a player up, and goes on
+without it too (**Skip**). The clocks wait while it is open, and afterwards you can go on practicing. The button is on the auction room's first page, on
+Practice & sign in, on Auction rules and at the top of **Things to try**; typing "how do I bid" in the search box finds it. The link to send:
+`https://gavinpastreich.github.io/dynasty-puck/#/auction-room?show=1`. Somebody signed in to the real auction is asked first: the tour never touches it, and at
+its end they are back there, still signed in.
+
 To learn the buttons alone: Practice & sign in → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
 page is closed or out of sight, and **Go on** starts it again. **Back to the auction** in
 the bar brings you back, still signed in.
@@ -1023,6 +1030,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
+| `auction_tour_browser_check.js` | "Show me around" in the auction room: every step on phones, a tablet, a laptop with the keyboard alone and a layout of one's own; the clocks stand still, every way in and out, and signed in to a real server nothing is sent to it | Playwright |
 | `auction_practice_browser_check.js` | the practice auction as somebody from outside meets it: its own link, "Yours", number boxes on a phone, away and back, results that say they are made up | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |

@@ -6195,3 +6195,18 @@ go live is their date, and the page has one block for them and one for December 
   27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
   weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
 - `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.
+
+### Show me around the auction room (December 25, 2026)
+- `#/auction-room?show=1` (`DP.showRoom` in pages-auctionroom.js) loads the part "show" and calls `DP.auctionTour()` in `assets/js/auction-tour.js`: ten steps over a practice auction that is on. The address loses `show=1` at once, so a reload
+  doesn't start it again. Every amount, time and percentage in the words comes from the auction's settings; the check changes some and looks.
+- **One engine for both tours**: `DP.showTour(T, k)` in showme.js. The site's tour is `SITE`, this one is `ROOM`; what a tour and a step can have stands above the function. With `room: true` the box never lies on what is ringed (else the ring
+  ends where the box begins), a step can wait for something (`done`), and a window the reader opens makes the box one line beside it.
+- **Time stands still, it isn't paused**: `AU.hold(true)`. A pause locks the bid buttons and takes the money line away. `pNow()` is the practice auction's clock; `stood` is where it stands (not `held`: that name is taken further down in the same
+  function, and a second `var` of it let the clocks run). `AU.hold(false, 45)` lets go: the engine's own pause and resume move every clock, with 45 seconds left at least. `AU.put(team, action)` is a move of one of the computer's teams: the bid
+  in "Somebody bid more". Whoever hasn't bid by then gets a bid made for them, or there would be nothing to see.
+- **Never the real auction.** Somebody signed in is asked, `AU.toPractice()` keeps the sign-in (`conn.was`), and every way out of the tour ends in `AU.offPractice()`. A practice auction that is there is used if it has something to show;
+  one that is over or full is only replaced after a question.
+- `choose()` takes the first player up whose leader has no secret max above his price, so that the reader's bid leads.
+- Search box: "how do I bid" and the like are in `SAID` (jump.js), only where the room is known (`DP.auctionQuiet()`). The site's own tour is found by its name there as well, else "show me around" would only have found this one.
+- A film of it: `build_video.js` has no kind for it yet. It would open the link, press what `#showme` asks for and take a picture at each step, as its kind `tour-phone` does.
+- Check: `auction_tour_browser_check.js` (names of screens after it run only those).
