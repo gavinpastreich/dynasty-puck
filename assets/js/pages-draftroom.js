@@ -287,7 +287,7 @@
   }
   function logHtml() {
     var L = R.log.slice(-150).reverse(), can = R.me.t || cm();
-    return (R.mode === 'server' && can ? '<form class="drr-chat" data-drchat><input type="text" maxlength="300" placeholder="Say something to the league" aria-label="Message to the league" autocomplete="off" id="dr-chat"><button class="btn sm">Send</button></form>' : '') +
+    return (R.mode === 'server' && can ? '<form class="drr-chat" data-drchat><input type="text" maxlength="300" placeholder="Message the league" aria-label="Message to the league" autocomplete="off" id="dr-chat"><button class="btn sm">Send</button></form>' : '') +
       '<ol class="drr-log">' + L.map(function (e) { return '<li class="k-' + esc(e.k) + (e.u ? ' undone' : '') + '"><span class="faint num">' + new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</span> <span>' + esc(A.sayLog(R.v, e)) + (e.u ? ' <span class="faint">(taken back)</span>' : '') + '</span></li>'; }).join('') + '</ol>';
   }
 
