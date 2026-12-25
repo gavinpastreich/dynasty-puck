@@ -5700,3 +5700,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
 - Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
 - A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
+
+### A review of the week's new pages (Dec 25, 2026)
+- A text field whose `change` draws its part of the page again loses the press that left it: the button under the finger is a new one by the time the finger lifts, so "Copy my answer" on Team colors did nothing the first time. Take the value on `input`, and change only the texts that show it.
+- `DP.holdSay()` is HTML already (names are escaped in it): never through `U.esc` again, in a tooltip either.
+- `DP.PO_IN` (pages-trade.js): from which playoff odds a team is "in", for the Team Hub's advice and for the reasons beside a deal.
+- A player worth less than nothing has a range below zero (`DP.nearValue`): under Acquire nothing of yours has to match it, and the page says so instead of naming a range.
