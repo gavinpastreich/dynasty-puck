@@ -5,6 +5,7 @@
 //   page     the pictures show what somebody has; every button leads to where it is changed; what is on is marked in place, the keyboard stays
 //   wide     nothing goes sideways or is cut at 390, 1024 and 1366 px, in ten schemes, dark and light, with the largest text
 //   place    in the menu for everybody, in the search under many words, on Start Here and in Settings; the team colors survey in none of them
+//   odd      a scheme this version doesn't know; a full storage; another tab; something half typed on the page behind; text at 200%
 //   node tools/test/yours_check.js [parts]          (about 60 s; exit 1 on a finding; --shots=DIR keeps pictures)
 'use strict';
 const path = require('path'), K = require('./page_kit.js');
@@ -136,6 +137,21 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     await K.go(page, 'tour'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && !document.querySelector('#main a[href="#/team-colors"]')), 'on Start Here, and the survey isn\'t'); await K.go(page, 'settings'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && ![...document.querySelectorAll('#famtabs a, #main a')].some((a) => /team-colors/.test(a.getAttribute('href')))), 'in Settings, and the survey isn\'t');
     await K.go(page, 'data'); await page.waitForTimeout(300); ok(await page.evaluate(() => DP.NEWS.some((n) => /^yours/.test(n[3])) && !DP.NEWS.some((n) => /team-colors/.test(n[3])) && !document.querySelector('#main a[href="#/team-colors"]')), 'under What\'s new, and the survey isn\'t');
     await K.go(page, 'team-colors'); ok(await page.evaluate(() => /Team colors/.test(document.querySelector('#main h1').textContent)), 'the survey still opens by its address');
+    errs.push(...S.errs); await S.ctx.close();
+  }
+
+  if (run('odd')) {
+    const S = await K.open({ browser, phone: true, first: 'home', team: 'ROO' }), page = S.page, on = (p) => p.evaluate(() => [document.querySelector('[data-on]').textContent, [...document.querySelectorAll('#yo-sch .sch[aria-pressed="true"]')].map((x) => x.textContent.replace(/^[^A-Z]*/, '')).join()].join());
+    for (const L of [{ scheme: 'nope' }, { scheme: ['tor'] }, { scheme: 5 }]) { await put(page, { look: L }); await again(page); await page.click('#themebtn'); await page.waitForSelector('.pal-b'); const x = await page.evaluate(() => [[...document.querySelectorAll('.pal-b .sch[aria-pressed="true"]')].map((t) => t.dataset.v).join(), [...document.querySelectorAll('.pal-b .sch-n')].every((t) => t.textContent.trim())].join()); ok(x === ',true', 'a scheme this version doesn\'t know, ' + JSON.stringify(L) + ': the site\'s own is marked, and every tile has a name: ' + x); await page.keyboard.press('Escape'); }
+    // typed on the page behind the panel and not sent yet: it stays
+    await put(page, { look: {} }); await K.go(page, 'home'); await again(page); await K.go(page, 'settings?at=set-move'); await page.click('#set-code'); await page.keyboard.type('half'); await page.click('#themebtn'); await page.click('.pal-b [data-v="pine"]'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.querySelector('#set-code').value + document.documentElement.dataset.scheme) === 'halfpine', 'something half typed on the page behind it stays'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    // two tabs
+    await K.go(page, 'yours'); const two = await S.ctx.newPage(); await two.goto(K.URL0 + '#/yours'); await two.waitForSelector('#yo-sch .sch'); await two.click('#yo-sch [data-v="maroon"]'); await page.waitForTimeout(300); ok(await on(page) === 'Maroon,Maroon', 'chosen in another tab: this one says so too: ' + await on(page)); await two.close();
+    // the browser's text at 200%: the line that stays in sight can be read and leaves room for the rest
+    { const st = await page.addStyleTag({ content: 'html { font-size: 32px !important }' }), x = await page.evaluate(() => [document.querySelector('.yo-now').offsetHeight, document.querySelector('.yo-on').offsetWidth, document.documentElement.scrollWidth - innerWidth]); ok(x[0] < 200 && x[1] > 100 && x[2] <= 1, 'text at 200% on a phone: what is on is a line, not a letter a line: ' + x); await st.evaluate((e) => e.remove()); }
+    // a full storage: the name of the scheme goes in, its colors may not: it is seen all the same, and the browser is blamed
+    await page.evaluate(() => { localStorage.removeItem('dp_paint'); let s = 'x'.repeat(1e6), i = 0; while (s.length) { try { localStorage.setItem('zz' + i++, s); } catch (e) { s = s.slice(0, s.length >> 1); } } }); await page.click('[data-schg="nhl"]'); await page.click('#yo-sch [data-v="tor"]');
+    { const x = await page.evaluate(() => { const r = [document.querySelector('[data-on]').textContent, getComputedStyle(document.body).backgroundColor !== 'rgb(13, 17, 23)', /storage is full/.test(document.querySelector('#toast').textContent)].join(); Object.keys(localStorage).filter((k) => /^zz/.test(k)).forEach((k) => localStorage.removeItem(k)); return r; }); ok(x === 'Maple Leafs,true,true' || x === 'Puck,false,true', 'a full storage: what it says is on is on, and it says that it won\'t be kept: ' + x); }
     errs.push(...S.errs); await S.ctx.close();
   }
 

@@ -8,7 +8,8 @@
   var many = function () { return LK.groups().reduce(function (a, g) { return a + g[2].length; }, 0); };
 
   // ------------------------------------------------------------ what is chosen, and choosing
-  LK.now = function () { return S.get('look', {}) || {}; };
+  // (a scheme this version doesn't know, from an older or a newer one, is none: "On now" stood there without a name, and a tile without one in the panel)
+  LK.now = function () { var L = S.get('look', {}) || {}; if (L.scheme && !(typeof L.scheme === 'string' && DP.schemeOk(L.scheme))) { L = Object.assign({}, L); delete L.scheme; } return L; };
   LK.theme = function () { var t = S.get('theme', null); return t === 'light' || t === 'auto' ? t : 'dark'; };
   LK.groups = function () { return [['', 'Classic', DP.SCHEMES]].concat(DP.LOOKS, [['clear', 'Easier to tell apart', DP.CLEAR]]); };
   LK.count = many;
@@ -18,7 +19,7 @@
   LK.own = function (L) { return ['page', 'menu', 'accent'].some(function (p) { return !!L[p]; }); };
   // one step back, on the page and in the panel, for this visit: the colors that were on before each choice, the newest last
   var COLORS = ['scheme', 'accent', 'page', 'menu', 'gb'], past = [];
-  function put(L, theme) { var a = L ? S.set('look', L) : true, b = theme ? S.set('theme', theme) : true; DP.applyLook(); if (a === false || b === false) U.notKept(); }
+  function put(L, theme) { var a = L ? S.set('look', L) : true, b = theme ? S.set('theme', theme) : true, c = DP.applyLook(); if (a === false || b === false || c === false) U.notKept(); }
   function step(L, theme) { var L0 = LK.now(); past = past.slice(-29).concat([[COLORS.map(function (k) { return L0[k]; }), LK.theme()]]); put(L, theme); }
   LK.can = function () { return past.length > 0; };
   LK.depth = function () { return past.length; };
@@ -100,8 +101,17 @@
   var again = 0;
   function follow() {
     if (DP.pages.yours && DP.pages.yours.fresh && DP._route === 'yours') { DP.pages.yours.fresh(); return; }
-    clearTimeout(again); var here = location.hash; again = setTimeout(function () { if (location.hash === here) DP.render(); }, 250);
+    clearTimeout(again); var here = location.hash; again = setTimeout(function () {
+      if (location.hash !== here) return;   // (something typed there and not sent yet, a chat message, is worth more than a chart's colors: that page is drawn again later)
+      if (U.qsa('textarea, input', U.qs('#main')).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); })) DP.renderSoon(); else DP.render();
+    }, 250);
   }
+
+  // chosen in another tab: the colors are here already (look.js), so what says which ones are on follows
+  window.addEventListener('storage', function (e) {
+    if (!/^dps?_(theme|look)$/.test(e.key || '')) return; var b = U.qs('#modal-bg.open.pal .pal-b');
+    if (b) { mark(b); LK.side(b); LK.fill(b); } if (DP._route === 'yours' && DP.pages.yours.fresh) DP.pages.yours.fresh();
+  });
 
   // ------------------------------------------------------------ the panel: under the button, on a phone from below
   // (of the 90: a few from every group, as different as they come)
