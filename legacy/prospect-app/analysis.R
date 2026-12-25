@@ -5,7 +5,7 @@ cat(paste(rep("=", 80), collapse=""), "\n")
 cat("FILE 74: SKATER PROSPECT ANALYSIS (MNR Contracts)\n")
 cat(paste(rep("=", 80), collapse=""), "\n\n")
 
-df74 <- read.csv("C:/Users/gavin/Downloads/files/dynasty-puck-prospect-app/prospect-app/Fantrax-Players-Dynasty_Puck__74_.csv",
+df74 <- read.csv("Fantrax-Players-Dynasty_Puck__74_.csv",
                   stringsAsFactors = FALSE)
 
 # Filter MNR contracts
@@ -75,7 +75,7 @@ cat(paste(rep("=", 80), collapse=""), "\n")
 cat("FILE 75: GOALIE PROSPECT ANALYSIS (MNR Contracts)\n")
 cat(paste(rep("=", 80), collapse=""), "\n\n")
 
-df75 <- read.csv("C:/Users/gavin/Downloads/files/dynasty-puck-prospect-app/prospect-app/Fantrax-Players-Dynasty_Puck__75_.csv",
+df75 <- read.csv("Fantrax-Players-Dynasty_Puck__75_.csv",
                   stringsAsFactors = FALSE)
 
 mnr_g <- df75[df75$Contract == "MNR", ]
@@ -143,7 +143,7 @@ cat(paste(rep("=", 80), collapse=""), "\n")
 cat("2026 DRAFT: TOP 20 PROSPECTS (ALL COLUMNS)\n")
 cat(paste(rep("=", 80), collapse=""), "\n\n")
 
-draft <- read.csv("C:/Users/gavin/Downloads/files/dynasty-puck-prospect-app/prospect-app/draft_2026.csv",
+draft <- read.csv("draft_2026.csv",
                    stringsAsFactors = FALSE)
 
 top20_draft <- head(draft, 20)

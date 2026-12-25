@@ -6,6 +6,7 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+.Rhistory
 tools/out/
 tools/research/nhle_backtest.json.gz
 league-data/
