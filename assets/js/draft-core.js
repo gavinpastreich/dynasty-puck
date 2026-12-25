@@ -342,7 +342,7 @@
       case 'undo': return undo(S, at, a.s, t, false);
       case 'queue': return queue(S, at, t, a);
       case 'chat':
-        w = word(a.text, 500); if (!w) return 'Write something first';
+        w = word(a.text, 500); if (a.note && cm) w = A.say(w); if (!w) return 'Write something first';
         e = { k: a.note && cm ? 'note' : 'chat', x: w }; if (t && !(a.note && cm)) e.t = t; logE(S, at, e); return '';
       // ---- the commissioner's
       case 'cm.start':
@@ -387,7 +387,7 @@
         if (S.status !== 'live') return 'The draft isn\'t running'; if (S.paused) return 'The draft is paused already';
         // (the server was away for a while: that costs nobody anything when no clock runs)
         if (a.auto && a.back !== undefined && !(S.turn && S.turn.ends)) return 'No clock is running';
-        w = A.say(word(a.why, 300)); S.paused = { at: at, why: w, auto: a.auto ? 1 : 0 };
+        w = word(a.why, 300); if (a.auto) w = A.say(w); S.paused = { at: at, why: w, auto: a.auto ? 1 : 0 };
         if (S.turn && S.turn.ends) { S.turn.left = Math.max(0, S.turn.ends - at); delete S.turn.ends; }
         e = { k: 'pause' }; if (w) e.x = w; if (!a.auto) e.cm = 1; logE(S, at, e); return '';
       case 'cm.resume':
@@ -485,7 +485,8 @@
   }
   A.fromServer = function (raw) { return defuse(JSON.parse(raw), ''); };
   // the server's own sentences are the auction's: this room says "draft" in them
-  A.say = function (x) { return typeof x !== 'string' ? x : x.replace(/\b([Aa])n auction\b/g, '$1 draft').replace(/\bauction\b/g, 'draft').replace(/\bAuction\b/g, 'Draft').replace(/, and any bid\b/g, ''); };
+  // (not inside a file's or folder's name)
+  A.say = function (x) { return typeof x !== 'string' ? x : x.replace(/Auction room → Practice & sign in/g, 'Draft room page').replace(/\b([Aa])n auction(?![\w\/-])/g, '$1 draft').replace(/(^|[^\w\/.-])([Aa])uction(?![\w\/-])/g, function (m, b, a) { return b + (a === 'A' ? 'D' : 'd') + 'raft'; }); };
 
   // ------------------------------------------------------------------ the results and the history as files
   var text = function (x) { x = x == null ? '' : String(x); return /^[=+@\t\r-]./.test(x) && !/^[+-]?[\d.,]+%?$/.test(x) ? "'" + x : x; };

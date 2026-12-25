@@ -34,6 +34,9 @@
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
    repository, so the room is at http://host:port/#/auction-room).
 
+   --room draft makes it the server of the draft room instead (docs/wip/DRAFT_ROOM.md): the rules of draft-core.js, its own
+   folder (draft-data) and port (8811), no alerts; everything else is the same. A folder holds one of the two, never both.
+
    Alerts with the room closed (alerts.js; kept in alerts.json): Web Push to the managers' phones and computers needs a
    sender address for the push services (--vapid-subject mailto:you@example.com or https://..., AUCTION_VAPID_SUBJECT;
    by default the site's https address from --site-url or --origin); email needs a mail account in the environment
@@ -42,8 +45,6 @@
    --no-alerts turns both off. */
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
-const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
-require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));   // A.botStep: the computer's teams in a test auction
 const VERSION = '2026-12-18';
 
 const argv = process.argv.slice(2);
@@ -51,16 +52,23 @@ const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv
 const flag = (k) => argv.indexOf(k) >= 0;
 // --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
 // room in another folder, and nobody would see why (2026-12-24)
-const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
+const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --room --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
 if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim() + '\n\nAll of them (more in docs/AUCTION_ROOM.md, "Hosting"): ' + TAKES.map((x) => x + ' <value>').concat(ALONE).sort().join(', ')); process.exit(0); }
 argv.forEach((x, i) => {
   const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
   const bad = TAKES.includes(x) ? (i + 1 >= argv.length || /^--/.test(argv[i + 1]) ? x + ' needs a value after it' : '') : ALONE.includes(x) ? '' : /^--[a-z-]+=/.test(x) && TAKES.includes(x.split('=')[0]) ? 'write ' + x.replace('=', ' ') + ', without the "="' : 'there is no option ' + x;
   if (bad) { console.error('Not started: ' + bad + '. All of them: node tools/auction-server/server.js --help'); process.exit(2); }
 });
-const PORT = +arg('--port', process.env.PORT || 8810);
+// the room: the auction's, or the prospect draft's (--room draft) with its own rules, folder and port. Everything below is the auction's;
+// the few lines that ask DRAFT are the draft's
+const ROOM = arg('--room', 'auction'), DRAFT = ROOM === 'draft';
+if (!DRAFT && ROOM !== 'auction') { console.error('Not started: --room is auction or draft'); process.exit(2); }
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', DRAFT ? 'draft-core.js' : 'auction-core.js'));
+if (!DRAFT) require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));   // A.botStep: the computer's teams in a test auction (a draft's are in draft-core.js)
+if (DRAFT) ['log', 'error'].forEach((k) => { const f = console[k].bind(console); console[k] = (...x) => f(...x.map(A.say)); });   // (its words say "draft")
+const PORT = +arg('--port', process.env.PORT || (DRAFT ? 8811 : 8810));
 const HOST = arg('--host', process.env.AUCTION_HOST || '') || undefined;   // 127.0.0.1: only programs on this machine (a front or tunnel beside it) can connect
-const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
+const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), ROOM + '-data')));
 const ORIGIN = arg('--origin', process.env.AUCTION_ORIGIN || '*');
 const TRUST_PROXY = flag('--trust-proxy') || process.env.AUCTION_TRUST_PROXY === '1';
 // behind an HTTPS front, where the visitor's address is: a header the front sets and a visitor can't (Fly.io:
@@ -118,7 +126,12 @@ function writeAtomic(f, s, mode) {
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
-const good = (x) => !!(x && typeof x === 'object' && x.settings && Array.isArray(x.teams) && Array.isArray(x.lots) && Array.isArray(x.log) && x.v > 0);   // an auction, whole
+const good = (x) => !!(x && typeof x === 'object' && x.settings && Array.isArray(x.teams) && Array.isArray(x.lots) && Array.isArray(x.log) && x.v > 0 && (x.room || 'auction') === ROOM);   // an auction, whole
+// (a folder of the other room: not "damaged", and nothing in it is touched)
+[F_STATE, F_BASE].forEach((f) => {
+  const x = readJson(f, null), its = x && typeof x === 'object' && x.settings ? x.room || 'auction' : ROOM; if (its === ROOM) return;
+  console.error('Not started: ' + DIR + ' is the folder of the ' + (DRAFT ? 'other room, the one for free agents' : 'draft room (start that one with --room draft)') + '. Give this one its own with --dir'); process.exit(2);
+});
 // a file that can't be read is kept beside, never written over
 function aside(f) { const to = f + '.bad-' + stamp(); try { fs.renameSync(f, to); } catch (e) { /* stays */ } return path.basename(to); }
 
@@ -299,7 +312,7 @@ function ofTest(x) {
 }
 function backup(tag) {
   if (!S) return '';
-  const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
+  const name = ROOM + '-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
   writeAtomic(f, JSON.stringify(S));
   lastBackupN = S._rn || 0; lastOwnAt = Date.now();
   if (tag !== 'own') { lastBackupV = S.v; lastBackupAt = Date.now(); }
@@ -327,7 +340,7 @@ function switchTo(N, tag) {
 }
 // when a backup was made: from its name; a file called something else (a copy somebody kept): the last thing that happened in it
 function madeAt(name, B) {
-  const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(name); if (n) return Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z');
+  const n = /^(?:auction|draft)-(.{10})T(..)-(..)-(..)-(...)Z/.exec(name); if (n) return Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z');
   let at = B.log.length ? B.log[B.log.length - 1].at : 0; Object.values(B.maxes || {}).forEach((m) => Object.values(m).forEach((x) => { at = Math.max(at, x.at || 0); })); return at;
 }
 // a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
@@ -424,7 +437,7 @@ const past = (v, look) => {
   for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
   return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
 };
-const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+const AL = DRAFT ? { free: () => ({}), wantN: () => 0, nagN: () => 0, track() {}, scan() {}, reset() {}, newAuction() {}, forget: () => false, status: () => ({}), view: () => ({ ok: true, web: false, mail: false }), post: () => ({ ok: false, err: 'The draft room has no alerts yet' }), remind: () => ({ code: 409, err: 'The draft room has no reminders yet' }) } : require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
@@ -630,6 +643,7 @@ function cors(req, res) {
 function send(res, code, obj, type) {
   // a device whose sign-in was ended is told why (a new password for its team, signed out elsewhere), not just "sign in"
   if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy });
+  if (DRAFT && !type && obj && obj.err) obj = Object.assign({}, obj, { err: A.say(obj.err) });
   const body = type ? obj : JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
@@ -730,7 +744,7 @@ function keysNote(text) {
 }
 
 const routes = {
-  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '' }),
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: DRAFT ? 'dynasty-puck-draft' : 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '' }),
   'GET /api/dates.ics': (req, res) => {
     const x = datesIcs(); if (!x) return send(res, 404, { ok: false, err: 'No date is set' });
     res.setHeader('Content-Disposition', 'inline; filename="auction.ics"'); send(res, 200, x, 'text/calendar; charset=utf-8');
@@ -1123,7 +1137,8 @@ server.listen(PORT, HOST, () => {
   else if (S) console.log('Auction "' + S.settings.name + '": ' + S.status + (S.paused ? ' (paused)' : '') + ', version ' + S.v + ', ' + (S._rn || 0) + ' records');
   if (acc.setupKey && S) console.log('\n  NEW SETUP KEY (for starting over): ' + acc.setupKey + '\n');
   const al = AL.status();
-  if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
+  if (DRAFT) console.log('Alerts with the room closed: the draft room has none yet');
+  else if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
   else console.log('Alerts with the room closed: notifications ' + (al.web ? 'on (sender ' + VAPID_SUBJECT + ')' : 'off (no --vapid-subject, https --site-url or https --origin)') + ', email ' + (al.mail ? 'on (from ' + MAIL_FROM + ')' : 'off (no AUCTION_SMTP)') + (SITE_URL ? ', room at ' + SITE_URL : ''));
 });
 function stop() { try { if (S) saveState(); if (!taking) heartbeat('stopped'); } catch (e) { /* best effort */ } process.exit(0); }
