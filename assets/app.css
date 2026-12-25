@@ -2933,7 +2933,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 .su-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); } .su-g { margin-left: auto; white-space: nowrap; }
 .su-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .su-l li { display: flex; gap: 8px; align-items: flex-start; } .su-l .gi { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .su-l .pro .gi { color: var(--good); } .su-l .con { color: var(--muted); } .su-l .con .gi { color: var(--warn); }
-.su-d { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; } .su-n li { padding: 4px 0; }
+.su-d { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; } .su-n li { padding: 4px 0; } .su-d > .muted { flex-basis: 100%; margin-bottom: -4px; }
 .f-hold .gi { width: 14px; height: 14px; vertical-align: -2px; }
 .su-x { color: var(--warn); font-weight: 600; margin-left: 4px; }
 .deal .su-l { margin: 0 0 var(--s-2); }
