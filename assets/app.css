@@ -1376,7 +1376,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .gwatch { margin: 0 0 var(--gap); } .gwatch > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink); }
 .gwatch { position: relative; } .gwatch > summary { padding-right: 22px; } .gwatch > summary::after { content: '▾'; position: absolute; right: 14px; top: 14px; color: var(--muted); } .gwatch[open] > summary::after { content: '▴'; }
 .gwatch > summary::-webkit-details-marker { display: none; } .gwatch > summary { list-style: none; }
-.lv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.lv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; } .lv-body > [id], .lv-body > [id] > :not(h3) + h3 { margin-top: 14px; }
 .gw-l { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
 .gw-l li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line2); }
 .gw-l li .small { grid-column: 2; }
@@ -1396,7 +1396,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
   .card > h2.lv-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .lv-da { display: none; }
   .lv-ta { grid-area: 1 / 1; } .lv-sa { grid-area: 1 / 2; } .lv-tb { grid-area: 2 / 1; flex-direction: row-reverse; justify-content: flex-end; } .lv-sb { grid-area: 2 / 2; } .lv-h .lv-sa, .lv-h .lv-sb { font-size: var(--fs-xl); } .lv-tag { grid-area: 3 / 1 / 4 / 3; }
 }
-.lv-fold .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
+.lv-fold .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; } .lv-fold .lv-card.lv-open .lv-tg { margin: 4px 0 8px; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
 @media (min-width: 901px) {   /* folded matchups two to a row; your matchup, opened ones and notes take the full width */
@@ -1990,6 +1990,13 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 @media (min-width: 1100px) { /* your matchup: the categories on the left, what they mean on the right */
   .lv-card.mine-card .lv-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: repeat(11, auto) 1fr; gap: 0 24px; align-content: start; }
   .lv-card.mine-card .lv-body > .tbl-wrap:has(> .lv-cats) { grid-column: 1; grid-row: 1 / span 12; } .lv-card.mine-card .lv-body > [id] { grid-column: 1 / -1; }
+}
+@media screen and (min-width: 1280px) {   /* a laptop: the rest of the league stands beside your matchup (the lower half of its card was empty there), and the card's words go around its table as on a phone. "Open all matchups" puts them under each other again (.lv-all, pages-live.js) */
+  .lv-fold:not(.lv-all):has(> .mine-card):has(> .lv-card:not(.mine-card)) { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); grid-template-rows: repeat(16, auto) 1fr; }
+  .lv-fold:not(.lv-all):has(> .lv-card:not(.mine-card)) > .mine-card.mine-card { grid-column: 1; grid-row: 1 / span 17; } .lv-fold:not(.lv-all):has(> .callout:first-child) > .mine-card.mine-card { grid-row: 2 / span 16; }
+  .lv-fold:not(.lv-all):has(> .mine-card) > :is(.lv-card:not(.mine-card), .gwatch) { grid-column: 2; } .lv-fold:not(.lv-all):has(> .mine-card) > .lv-card:not(.mine-card) > .lv-h { font-size: var(--fs-md); }
+  .lv-fold:not(.lv-all):has(> .mine-card) > .lv-card:not(.mine-card):has(> p) .lv-tag { min-height: 0; }
+  .lv-fold:not(.lv-all):has(> .lv-card:not(.mine-card)) > .mine-card .lv-body { display: block; }
 }
 #live-games { min-height: 70vh; }
 @media (max-width: 520px) { .lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 70px; } table.t.lv-cats thead th, table.t.lv-cats tbody td { padding-left: 4px; padding-right: 4px; } table.t.lv-cats thead th { white-space: normal; } table.t.lv-cats td.num { white-space: nowrap; } }
