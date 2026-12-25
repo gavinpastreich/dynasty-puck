@@ -13,6 +13,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (/\/staging\//.test(new URL(req.url).pathname)) return; // the preview copy is always fetched fresh
   if (/^\?look=/.test(new URL(req.url).search)) return;   // is there a newer version of the site? (app.js, lookNewer). Not by req.cache: Firefox can say 'no-store' for the page itself
+  if (/\.mp4$/.test(new URL(req.url).pathname)) return;   // a film comes in pieces, which can't be kept, and is too big for the offline copy
   if (/\/api\//.test(new URL(req.url).pathname)) return; // a server's live data (the auction room's stream) is never saved
   // a part of the site asked for once more after it failed (&try=2: app.js, loadPart) is the same file: kept under its own name,
   // the only one the next visit asks for

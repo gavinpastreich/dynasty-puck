@@ -5968,3 +5968,13 @@ other contract calls than the defaults, or with a lower cap.
   It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).
 - The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
   about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
+
+### "Show me around" and the video (Dec 25, 2026)
+- The owner asked for two lines in the menu that teach the site. `DP.MENU_MORE` in menu.js has them (`x:show`, `x:film`); app.js puts them at the very top until the tour was seen once (`toured`), afterwards they stand
+  with the League guide. Links for the chat: `#/tour?show=1` and `#/tour?film=1`.
+- **The tour** is `assets/js/showme.js`, a part of its own (`part:show` in index.html), fetched on the first press. It goes over the real pages with the visitor's own team: fourteen steps, one for each section of the menu. The list
+  of pages comes from the menu itself; only the sentence for each page is in the file (`FOR`, a line under 65 letters). **A new page in the menu needs its line there**: `showme_check.js` says which one is missing.
+- The page behind the box can be read but not used, except for what is ringed: a ringed tab or section takes the tour along. For the browser the whole tour is one step, so Back leads to where it was started. The player's card in
+  it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
+- **The film** is the same tour, recorded: `node tools/guide/build_video.js tour-phone` and `tour-laptop` write `assets/film/`. Every page is opened from the tour's own list, drawn figures stand in for the photos, the team is only
+  an example. Record both again when the tour's words or the menu change. The service worker leaves films alone (a phone asks for them in pieces, and they would fill its storage).

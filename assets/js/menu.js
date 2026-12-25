@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, KEY = 'menu', editing = false, at = null;
-  DP.MENU_MORE = { 'x:guide': ['download', 'League guide (PDF)', 'assets/Dynasty-Puck-HQ-Guide.pdf'], 'x:went': ['tour', 'Where did it go?', '#/tour?at=went-list'] };
+  DP.MENU_MORE = { 'x:show': ['pointer', 'Show me around', '#/tour?show=1'], 'x:film': ['play', 'Watch the video', '#/tour?film=1'], 'x:guide': ['download', 'League guide (PDF)', 'assets/Dynasty-Puck-HQ-Guide.pdf'], 'x:went': ['tour', 'Where did it go?', '#/tour?at=went-list'] };
   var joined = function (r) { return (DP.JOINED || []).filter(function (J) { return J.r.indexOf(r) >= 0; })[0]; };
   // a page of several buttons is one line in the menu, so one key: its first address
   DP.menuKey = function (r) { var J = joined(r); return J ? J.r[0] : r; };

@@ -282,7 +282,9 @@
       var open = !!opened.hidden || L.some(function (x) { return x[0]; });
       return L.length ? '<button type="button" class="grp mn-hid" data-hub="hidden" aria-expanded="' + open + '"><span>Hidden <b>' + L.length + '</b></span><span aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button>' + (open ? '<div class="hubp">' + L.map(function (x) { return x[1]; }).join('') + '</div>' : '') : '';
     };
-    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item([x.r, pageInfo(x.r)[1], x.n], true); }).join('') : '') +
+    // the tour and the video: at the very top until the tour was seen once, then with the league guide
+    var learn = more('x:show') + more('x:film'), top = learn && !U.store.get('toured', null);
+    return (top ? '<div class="grp">Learn the site</div>' + learn : '') + (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item([x.r, pageInfo(x.r)[1], x.n], true); }).join('') : '') +
       '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + M.hubs.map(function (h) {
         var i = HUBS.indexOf(h), P = NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !hid[DP.menuKey(pg[0])]; });
         if (hid['h:' + h[0]] || !P.length) return '';
@@ -292,7 +294,7 @@
           (open ? '<div class="hubp">' + P.filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
             var J = joined(pg[0]); return J && J === SET || pg[0] === 'yours' ? '' : !J ? item(pg) : L.filter(function (x) { return joined(x[0]) === J; })[0] === pg ? item(PG[J.r[0]], false, J) : '';   // (once, however many pages it has)
           }).join('') + '</div>' : '');
-      }).join('') + more('x:guide') + item(PG.yours) + item(PG.settings, false, SET) +   // Make it yours, Settings & Alerts: always in sight, so not a second time under "Rules & help"
+      }).join('') + (top ? '' : learn) + more('x:guide') + item(PG.yours) + item(PG.settings, false, SET) +   // Make it yours, Settings & Alerts: always in sight, so not a second time under "Rules & help"
       // somebody who knows the old menu looks for an old name here first
       more('x:went') + '<button type="button" class="mn-go" data-act="menu-edit"><span class="i" aria-hidden="true">' + ui.icon('sliders') + '</span>Change this menu</button>' + hidden() + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
@@ -618,7 +620,7 @@
   // list only matters where it is listed, a deal kept from the Trade Finder's list not on that list, a card opened only on
   // pages of its own kind; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
-    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop|newlook|went|tradeWith|radarShow|alertTeam)$/.test(k)) return;
+    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|toured|newsTop|newlook|went|tradeWith|radarShow|alertTeam)$/.test(k)) return;
     var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : k === 'deals' ? /^#\/(home|team|trade|mypage|settings)?([/?]|$)|^$/ : k === 'folds' ? new RegExp('^#/(settings|' + String(current).replace(/\W/g, '.') + ')([/?]|$)') : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };

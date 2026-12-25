@@ -5,6 +5,7 @@
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
 Pick your team once, when it asks or at the top right, and the site starts with your roster, your matchup and your cap.
+Then tap "Show me around" at the top of the menu ("More" on a phone): every page and what it's for, in two or three minutes. "Watch the video" under it is the same as a film.
 
 WHAT'S IN IT
 Home: what needs you today, like an empty spot, an injury or a prospect about to graduate
@@ -15,7 +16,7 @@ Trades: see what a trade does for both teams, or pick a player and see who could
 League: standings, playoff odds, power rankings, the record book
 Prospects: rankings, who's close to graduating, the next draft class
 World Juniors (under Prospects): your guys and their next game. It starts today
-Rules & help: a short tour under Start Here, and our rules in one place
+Rules & help: how to use the site week by week, and our rules in one place
 
 MAKE IT YOURS (only you see it; all of it is on the page with that name, in the menu)
 Colors: tap the palette at the top right. 90 schemes, your NHL club's too, four for color-blind eyes, or mix your own
@@ -34,7 +35,7 @@ Values and odds are estimates. Something looks wrong? "Something wrong here?" at
 
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
-Pick your team at the top. Home then shows what needs you today, and there's a World Juniors page with your prospects, starting today.
+Pick your team at the top, then tap "Show me around" in the menu for a quick tour. Home shows what needs you today, and there's a World Juniors page with your prospects, starting today.
 Make it yours with the palette at the top right: 90 color schemes, your NHL club's too, and four for color-blind eyes.
 Missing an old page? Search its old name. Something looks wrong? Send me a screenshot.
 ```

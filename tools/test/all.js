@@ -92,7 +92,7 @@ const G = {
     'teamcolor_check',
     'rulewords_check',
     'moved_check', 'joined_check',
-    'newlook_check',
+    'newlook_check', 'showme_check',
     'look_check',
     'review_check', 'pastseasons_check',
     'switch_check',

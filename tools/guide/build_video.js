@@ -1,7 +1,10 @@
-// The two short films for the group chat, without sound: how to bid in the auction room, and what's new on the site.
+// The short films, without sound. For the group chat: how to bid in the auction room, and what's new on the site. In the site's own menu
+// ("Watch the video"): the tour of "Show me around" (assets/js/showme.js), once for phones and once for wide screens.
 //
 //     node tools/guide/build_video.js auction [out.mp4]     docs/AUCTION_IN_40_SECONDS.mp4
 //     node tools/guide/build_video.js site [out.mp4]        docs/NEW_SITE_IN_40_SECONDS.mp4
+//     node tools/guide/build_video.js tour-phone            assets/film/tour-phone.mp4 and .jpg (its first picture)
+//     node tools/guide/build_video.js tour-laptop           assets/film/tour-laptop.mp4 and .jpg; both again when the tour's words change
 //
 // Each opens the real pages of this checkout at a phone's size (needs Playwright, PW_PATH to point at it, and ffmpeg, FFMPEG to
 // point at it), keeps a picture at every step, and cuts them together at 1080 x 1920: the words on top, a finger's mark on the button
@@ -18,10 +21,10 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const REPO = path.resolve(__dirname, '../..'), argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i < 0 ? null : argv.splice(i, 2)[1]; };
 const KEEP = opt('--keep'), FROM = opt('--from'), KIND = argv[0];
-const FILMS = { auction: { out: 'AUCTION_IN_40_SECONDS.mp4', shoot: auction }, site: { out: 'NEW_SITE_IN_40_SECONDS.mp4', shoot: site } };
-if (!FILMS[KIND]) { console.log('node tools/guide/build_video.js auction|site [out.mp4] [--keep DIR | --from DIR]'); process.exit(1); }
-const OUT = path.resolve(argv[1] || path.join(REPO, 'docs', FILMS[KIND].out)), WORK = path.resolve(FROM || KEEP || fs.mkdtempSync(path.join(os.tmpdir(), 'dp-video-')));
-const W = 1080, H = 1920, FPS = 30, SCALE = W / 390, PHONE = { width: 390, height: 609 }, HEAD = Math.round(H - PHONE.height * SCALE);   // (609: what a browser's own bars leave of a phone 844 high, so nothing is cut off under the words)
+const FILMS = { auction: { out: 'docs/AUCTION_IN_40_SECONDS.mp4', shoot: auction }, site: { out: 'docs/NEW_SITE_IN_40_SECONDS.mp4', shoot: site }, 'tour-phone': { out: 'assets/film/tour-phone.mp4', shoot: tour, still: 1 }, 'tour-laptop': { out: 'assets/film/tour-laptop.mp4', shoot: tour, still: 1, wide: 1 } };
+if (!FILMS[KIND]) { console.log('node tools/guide/build_video.js auction|site|tour-phone|tour-laptop [out.mp4] [--keep DIR | --from DIR]'); process.exit(1); }
+const OUT = path.resolve(argv[1] || path.join(REPO, FILMS[KIND].out)), WORK = path.resolve(FROM || KEEP || fs.mkdtempSync(path.join(os.tmpdir(), 'dp-video-')));
+const WIDE = FILMS[KIND].wide, W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920, FPS = 30, SCALE = W / 390, PHONE = { width: 390, height: 609 }, HEAD = Math.round(H - PHONE.height * SCALE);   // (609: what a browser's own bars leave of a phone 844 high, so nothing is cut off under the words)
 const film = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- a picture of what the phone shows. cap: the words over it ("" = the ones before stay); tap: the button pressed next; box: what the
@@ -110,15 +113,53 @@ async function auction() {
   await browser.close(); srv.kill();
 }
 
-// ---------------------------------------------------------------- the site
-async function site() {
-  const kit = require('../test/page_kit'), figure = require('./figure.js'), photos = {}; let club = {}, inNet = {}; const { browser, open } = await phones(async (ctx) => {
+// the site with nothing fetched from outside but the NHL teams' logos, and drawn figures for the players' photos. know(page): once a page is open, their clubs' colors
+async function drawn() {
+  const figure = require('./figure.js'), photos = {}; let club = {}, inNet = {}; const P = await phones(async (ctx) => {
     await ctx.route(/^https?:/, (r) => r.abort());   // only the NHL teams' logos come from outside; a drawn figure stands in for a player's photo, as in card_pictures.js
     await ctx.route('https://assets.nhle.com/**', (r) => { const u = r.request().url(), m = /\/mugs\/nhl\/\d+\/([A-Z]+)\/(\d+)\.png/.exec(u); if (m) return r.fulfill({ contentType: 'image/svg+xml', body: figure(club[m[1]] || ['#5b6675', '#8b96a5'], inNet[m[2]]) }); try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: /\.svg/.test(u) ? 'image/svg+xml' : 'image/png', body: photos[u] }); } catch (e) { r.abort(); } });
   });
+  P.know = async (p) => { [club, inNet] = await p.evaluate(() => { const c = {}, g = {}; DP.E.P.forEach((x) => { if (x.nhl && x.pos === 'G') g[x.nhl] = 1; }); Object.keys(window.PAINT.PRESETS).forEach((k) => { c[k.toUpperCase()] = window.PAINT.PRESETS[k].slice(1, 3); }); return [c, g]; }); };
+  return P;
+}
+
+// ---------------------------------------------------------------- the tour in the menu, step by step, with every page it names
+async function tour() {
+  const kit = require('../test/page_kit'), { browser, open, know } = await drawn();
+  const p = await open(WIDE ? { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false } : { viewport: { width: 390, height: 693 } }), ready = () => p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'));
+  await p.goto(kit.URL0 + '#/rules'); await ready(); await know(p);
+  await p.evaluate(() => { DP.U.store.set('team', DP.E.rosters.ROO ? 'ROO' : DP.meta.gms[0].code); DP.U.store.set('newsTop', '*'); DP.U.store.set('tourSeen', true); });   // (a team as an example, the one of the other pictures too)
+  await p.goto(kit.URL0 + '#/home'); await p.reload(); await ready(); await kit.settle(p, 20000);
+  // the film turns its own pages, so the box goes without its buttons and its list of steps
+  await p.addStyleTag({ content: '#showme .shm-t, #showme .shm-f, #showme .shm-x { display: none !important; } #showme .shm-b { padding: 8px 18px 20px !important; max-height: none !important; } #showme .shm-b ul { margin-bottom: 4px; }' });
+  const shot = async (name, words, least) => {
+    const stuck = await kit.settle(p, 25000); if (stuck) throw new Error(name + ': ' + stuck);
+    if (/finder/.test(name)) await p.waitForSelector('#ds-out .deal', { timeout: 60000 });   // (it thinks for a while)
+    await p.waitForFunction(() => [...document.images].every((i) => i.complete || i.getBoundingClientRect().top > innerHeight)).catch(() => {}); await p.waitForTimeout(450);
+    const t = await p.evaluate(() => { const q = document.querySelector('#toast'); if (q) q.style.display = 'none'; return document.body.innerText; }), leak = /\S+@\S+\.\w+|localhost\S*|\bauction room\b/i.exec(t); if (leak) throw new Error(name + ': the page shows "' + leak[0] + '"');
+    await p.screenshot({ path: path.join(WORK, name + '.png') }); film.push({ img: name + '.png', full: 1, s: Math.max(least, 0.7 + words / 21) }); console.log('  ' + name);
+  };
+  card('Find your way around', 'Every section of the league site and what it is for, in a little over two minutes. There is no sound.', 3);
+  await p.evaluate(() => DP.showAround()); await p.waitForSelector('#showme section');
+  const now = () => p.evaluate(() => DP.showStep()), len = (q) => p.evaluate((q) => (document.querySelector('#showme ' + q) || { textContent: '' }).textContent.length, q);
+  for (let i = 0; i < 40; i++) {
+    const k = await now(); if (!k) break;
+    const L = await p.$$eval('#showme li button', (b) => b.map((x) => x.dataset.k));
+    if (k !== 'hello') await shot(k, (await len('p')) + (L.length ? await len('li button.on') : 0), 3);   // (the welcome is the film's first picture)
+    for (const x of L.slice(1)) { await p.$eval('#showme li button[data-k="' + x + '"]', (b) => b.click()); await p.waitForFunction((x) => DP.showStep().endsWith(':' + x), x); await shot(k + '-' + x, await len('li button.on'), 2.2); }
+    if (k === 'bye') break;
+    await p.keyboard.press('ArrowRight'); await p.waitForFunction((k) => DP.showStep().split(':')[0] !== k, k.split(':')[0]);
+  }
+  card('Now you', '“Show me around” in the menu does the same on your own page, at your own pace.', 3.5);
+  await browser.close();
+}
+
+// ---------------------------------------------------------------- the site
+async function site() {
+  const kit = require('../test/page_kit'), { browser, open, know } = await drawn();
   const p = await open(), ready = () => p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')), go = async (r) => { const stuck = await kit.go(p, r, 20000); if (stuck) throw new Error(r + ': ' + stuck); };
   await p.goto(kit.URL0 + '#/rules'); await ready();
-  [club, inNet] = await p.evaluate(() => { const c = {}, g = {}; DP.E.P.forEach((x) => { if (x.nhl && x.pos === 'G') g[x.nhl] = 1; }); Object.keys(window.PAINT.PRESETS).forEach((k) => { c[k.toUpperCase()] = window.PAINT.PRESETS[k].slice(1, 3); }); return [c, g]; });
+  await know(p);
   // whose phone it is: a team with a real team name (a space in it) and the closest week ahead, with one swap that helps. The trade: two
   // players of about the same value, his and another such team's, each the only one of his last name
   const W = await p.evaluate(() => {
@@ -180,16 +221,17 @@ async function cut() {
     window.__scene = async (s, k, n) => {
       const o = document.createElement('canvas'); o.width = W; o.height = H; back(); g.textBaseline = 'alphabetic'; let bad = null;
       if (s.title) {
-        g.textAlign = 'center'; g.drawImage(ICON, W / 2 - 130, 470, 260, 260); g.fillStyle = '#fff'; g.font = font(92, 800); const t = lines(s.title, 920); t.forEach((x, i) => g.fillText(x, W / 2, 890 + i * 106));
-        g.fillStyle = '#c5ced8'; g.font = font(50, 500); const y = 890 + t.length * 106 + 10; lines(s.text, 880).forEach((x, i) => g.fillText(x, W / 2, y + i * 72));
-      } else {
+        const y0 = H / 2 - 490; g.textAlign = 'center'; g.drawImage(ICON, W / 2 - 130, y0, 260, 260); g.fillStyle = '#fff'; g.font = font(92, 800); const t = lines(s.title, 920); t.forEach((x, i) => g.fillText(x, W / 2, y0 + 420 + i * 106));
+        g.fillStyle = '#c5ced8'; g.font = font(50, 500); const y = y0 + 420 + t.length * 106 + 10; lines(s.text, 880).forEach((x, i) => g.fillText(x, W / 2, y + i * 72));
+      } else if (s.full) { g.imageSmoothingQuality = 'high'; g.drawImage(await load(s.src), 0, 0, W, H); }
+      else {
         g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = font(60, 750); const t = lines(s.cap, W - 112); if (t.length > 2) bad = s.cap;
         t.forEach((x, i) => g.fillText(x, 56, (t.length > 1 ? 114 : 150) + i * 72));
         const im = await load(s.src); g.save(); g.beginPath(); g.roundRect(0, HEAD, W, H, [36, 36, 0, 0]); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, HEAD, W, im.height * W / im.width); g.restore();
         if (s.box) { g.strokeStyle = '#f0883e'; g.lineWidth = 9; g.beginPath(); g.roundRect(Math.max(8, s.box.x * SCALE - 8), HEAD + s.box.y * SCALE - 8, Math.min(W - 16, s.box.width * SCALE + 16), s.box.height * SCALE + 16, 20); g.stroke(); }
         g.strokeStyle = '#f0883e'; g.lineWidth = 4; g.beginPath(); g.roundRect(0, HEAD, W, H, [36, 36, 0, 0]); g.stroke();
       }
-      const w = (W - 112 - (n - 1) * 8) / n; for (let i = 0; i < n; i++) { g.fillStyle = i <= k ? '#f0883e' : 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(56 + i * (w + 8), 34, w, 8, 4); g.fill(); }
+      const w = (W - 112 - (n - 1) * 8) / n; if (!s.full && !s.still) for (let i = 0; i < n; i++) { g.fillStyle = i <= k ? '#f0883e' : 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(56 + i * (w + 8), 34, w, 8, 4); g.fill(); }
       o.getContext('2d').drawImage(c, 0, 0); s.o = o; (window.__S = window.__S || [])[k] = s; return bad;
     };
     // k: the picture; mix: how much of the one after it is there already (0 to 1); t: how far the tap is (0 = no finger yet, 1 = done)
@@ -204,9 +246,9 @@ async function cut() {
       return c.toDataURL('image/png').slice(22);
     };
   }, { W, H, HEAD, SCALE, icon: file(path.join(REPO, 'assets/icon-192.png')) });
-  for (let k = 0; k < F.length; k++) { const bad = await pg.evaluate(([s, i, n]) => __scene(s, i, n), [Object.assign({}, F[k], F[k].img ? { src: file(path.join(WORK, F[k].img)) } : {}), k, F.length]); if (bad) throw new Error('more than two lines: ' + bad); }
-  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(FPS), '-i', '-', '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-profile:v', 'high', '-level', '4.0',
-    '-g', String(2 * FPS), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-threads', '2', '-map_metadata', '-1', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+  for (let k = 0; k < F.length; k++) { const bad = await pg.evaluate(([s, i, n]) => __scene(s, i, n), [Object.assign({ still: FILMS[KIND].still }, F[k], F[k].img ? { src: file(path.join(WORK, F[k].img)) } : {}), k, F.length]); if (bad) throw new Error('more than two lines: ' + bad); }
+  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(FPS), '-i', '-', '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', FILMS[KIND].still ? '27' : '24', '-profile:v', 'high', '-level', '4.0',
+    '-g', String((FILMS[KIND].still ? 10 : 2) * FPS), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-threads', '2', '-map_metadata', '-1', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((r) => ff.on('close', r)); ff.stdin.on('error', () => {}); let n = 0;
   const put = async (k, mix, t, times) => { const b = Buffer.from(await pg.evaluate((a) => __frame(...a), [k, mix, t]), 'base64'); for (let i = 0; i < times; i++) { n++; if (!ff.stdin.write(b)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]); } };
   const TAP = 20, MIX = 6;   // (frames: a tap, a change of picture)
@@ -217,11 +259,12 @@ async function cut() {
     if (k < F.length - 1) for (let i = 1; i <= MIX; i++) await put(k, i / (MIX + 1), s.tap ? 1 : 0, 1);
   }
   ff.stdin.end(); const code = await done; await browser.close(); if (code) throw new Error('ffmpeg stopped (' + code + ')');
+  if (FILMS[KIND].still) execFileSync(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-ss', '0.5', '-i', OUT, '-frames:v', '1', '-vf', 'scale=iw*2/3:-2', '-q:v', '4', OUT.replace(/\.mp4$/, '.jpg')]);
   console.log(path.relative(process.cwd(), OUT) + ': ' + (n / FPS).toFixed(1) + ' seconds, ' + (fs.statSync(OUT).size / 1048576).toFixed(1) + ' MB');
 }
 
 (async () => {
-  fs.mkdirSync(WORK, { recursive: true });
+  fs.mkdirSync(WORK, { recursive: true }); fs.mkdirSync(path.dirname(OUT), { recursive: true });
   if (!FROM) { await FILMS[KIND].shoot(); fs.writeFileSync(path.join(WORK, 'film.json'), JSON.stringify(film, null, 1)); }
   await cut();
 })().catch((e) => { console.error('stopped: ' + (e.stack || e)); process.exitCode = 1; }).finally(() => process.exit());

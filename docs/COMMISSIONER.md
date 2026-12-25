@@ -301,6 +301,7 @@ too). Run one again after a change to what it shows, and look at it before you s
 | [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
 | `assets/link-card.jpg` | anybody a link to the site is sent to: the chat shows it under the link | `node tools/guide/build_link_card.js` |
 | [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4) and [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) | an extra | `node tools/guide/build_video.js site` or `auction` |
+| `assets/film/tour-phone.mp4` and `tour-laptop.mp4` ("Watch the video" in the menu) | when the menu or the tour's words change | `node tools/guide/build_video.js tour-phone`, then `tour-laptop` |
 
 ## For whoever changes the code: a new season
 
