@@ -245,7 +245,7 @@
     return '<div class="card" id="set-how"><h2 aria-label="How it works">' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
       line('Player names', DP.quickSettingsHtml(), p ? 'Try it: ' + ui.plink(p) : '') +
       line('Live rosters', '<label class="tog"><input type="checkbox" id="set-live"' + (S.get('liveOff', false) ? '' : ' checked') + '>Follow Fantrax on game days</label>', 'Off, the site shows the rosters and standings of its last nightly refresh. The live scores aren\'t affected.') +
-      line('Lineup locks, deadlines and World Juniors games', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Other times, like when the data was updated, are in your own zone already.')) + '</div>';
+      line('Lineup locks, deadlines and World Juniors games', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(U.wk(E.weeks[wi])) + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Other times, like when the data was updated, are in your own zone already.')) + '</div>';
   }
   function moveCard() {
     var prev = S.get(PREV, null), old = prev && prev.was && Date.now() - prev.at < KEEP_DAYS * DAY, has = Object.keys(DP.setupNow());

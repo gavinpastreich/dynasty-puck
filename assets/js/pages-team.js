@@ -23,7 +23,7 @@
         U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
         return;
       }
-      var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek(), wkS = E.weeks[hsh.q.wk - 1] ? hsh.q.wk - 1 : wk0;   // wkS: the week "Roster by slot" opens on
+      var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = DP.lockWeekNo() - 1, wkS = E.weeks[hsh.q.wk - 1] ? hsh.q.wk - 1 : wk0;   // wkS: the week "Roster by slot" opens on
       // once the season is over there is no lineup to set: no "This week", and what to do with the team first (the choice is kept
       // apart, so in autumn the page opens where it used to)
       var off = E.seasonOver(), VW = off ? ['strat', 'roster', 'season'].map(function (k) { return HUB.views.filter(function (v) { return v[0] === k; })[0]; }) : HUB.views;
@@ -197,7 +197,7 @@
         DP.capTile(t) +
         // the lineup of the week in progress or to come; once the season is over, what the roster holds
         (off ? DP.statTile('Roster', String(ros.length), 'players, ' + s.nMnr + ' of them MNR', '', U.hash('team', t, { view: 'roster', at: 'tj-roster' }))
-          : DP.statTile('Week ' + DP.planWeek() + ' lineup', U.fmt(HL.war, 1) + ' <span class="unit">WAR</span>', (DP.planWeek() < DP.lockWeekNo() ? 'under way · ' : '') + 'its starters\' season WAR · average age ' + U.fmt(HL.age, 1), '', U.hash('team', t, { view: 'week', wk: DP.planWeek() - 1 === wk0 ? undefined : DP.planWeek(), at: 'tj-slots' }))) +
+          : DP.statTile(U.wk(E.weeks[DP.planWeek() - 1]) + ' lineup', U.fmt(HL.war, 1) + ' <span class="unit">WAR</span>', (DP.planWeek() < DP.lockWeekNo() ? 'under way · ' : '') + 'its starters\' season WAR · average age ' + U.fmt(HL.age, 1), '', U.hash('team', t, { view: 'week', wk: DP.planWeek() - 1 === wk0 ? undefined : DP.planWeek(), at: 'tj-slots' }))) +
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.tileTo('value', t)) +
         DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.tileTo('pool', t)) + '</div>';
       h += '<details class="small muted"' + (own ? ' id="hub-more"' : '') + ' style="margin:-4px 0 10px"><summary>' + (own ? 'More on these numbers' : 'What WAR and dynasty value mean') + '</summary>' + (own ? '<p id="t-why" hidden><b>Why the title odds are where they are:</b> <span></span></p>' : '') + '<b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (<a href="#/rules?view=methods&amp;at=m-4">how it is worked out</a>). A team\'s dynasty value adds up its players\'. The lineup\'s WAR counts only the starters of that one week. Power Rankings, This year or later, takes the best ' + U.rule('lineup') + ' of the whole roster over a full season, so its number is higher.</details>' +
@@ -306,7 +306,7 @@
     var K = DP.callsIn(t);
     flags.push(esc(DP.sy(1)) + ' cap space: <b>' + DP.fmM(K.list.length ? DP.auctionMoney(t).space : K.signed) + '</b>' + (K.list.length ? ' with ' + (K.left === K.list.length ? 'the site\'s pick on each contract call' : K.left ? 'your calls so far and the site\'s picks for the rest' : 'your calls') + ': ' + K.kept + '. With only the contracts signed today it is <b>' + DP.fmM(K.signed) + '</b>' : ' with the contracts signed today') +
       ' (' + U.m(nextYr.total) + ' of a ' + U.m(nextYr.cap, 1) + ' cap).');
-    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + DP.callNames(K.list) + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
+    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> ' + (E.seasonOver() ? 'this' : 'next') + ' summer: ' + DP.callNames(K.list) + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
     if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
     h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';

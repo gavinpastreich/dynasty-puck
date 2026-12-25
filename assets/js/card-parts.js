@@ -109,13 +109,13 @@
     var g = ['F', 'D', 'G'].filter(function (s) { return A[s].some(function (x) { return x.p.id === p.id; }); })[0], has = {}, L = g ? A[g].slice().sort(function (a, b) { return b.v - a.v; }) : [];
     of(A).forEach(function (x) { has[x.p.id] = 1; });
     var other = g ? of(Z).filter(function (x) { return !has[x.p.id]; })[0] : null, G = p.r ? E.gain(me, mine ? [] : [p], mine ? [p] : []) : null;
-    return { mine: mine, wk: wi + 1, on: !!g, g: g, at: L.map(function (x) { return x.p.id; }).indexOf(p.id) + 1, of: E.RULES.lineup[g || p.slot], other: other && other.p, gain: G, out: E.injuredOut(p, wi) };
+    return { mine: mine, wk: U.wk(E.weeks[wi], 'in').replace(/^W/, 'w'), on: !!g, g: g, at: L.map(function (x) { return x.p.id; }).indexOf(p.id) + 1, of: E.RULES.lineup[g || p.slot], other: other && other.p, gain: G, out: E.injuredOut(p, wi) };
   }
   function myTeam(p) {
     var E = DP.E, me = DP.state.team; if (!me) return '<section class="cp cp-team"><p class="cp-h">For which team?</p><p class="hc-p">Pick yours, and this says whether he\'d start for you and where he\'d help. <button type="button" class="btn sm" data-act="pick-team">Pick your team</button></p></section>';
     var f = fit(p), n = NAMES[p.slot]; if (!f) return '';
     var say = !p.r ? 'Too early to help you' : f.out && !f.on ? (f.mine ? 'Hurt: he sits for now' : 'Hurt: he couldn\'t start now') : f.mine ? (f.on ? (p.fs === 'A' ? 'He starts for you' : 'He\'d start for you') : { A: 'He\'d sit for you', M: 'He\'s in the minors', IR: 'He\'s in an IR slot' }[p.fs] || 'He\'s on your bench') : f.on ? 'He\'d start for you' : 'He wouldn\'t start for you';
-    var sub = !p.r ? 'No NHL games projected this season' : f.on ? (f.at === 1 ? 'The best' : U.ord(f.at) + ' best') + ' of your ' + f.of + ' ' + NAMES[f.g] + ' in week ' + f.wk : f.out ? '' : 'Your ' + f.of + ' ' + n + ' are worth more in week ' + f.wk;
+    var sub = !p.r ? 'No NHL games projected this season' : f.on ? (f.at === 1 ? 'The best' : U.ord(f.at) + ' best') + ' of your ' + f.of + ' ' + NAMES[f.g] + ' in ' + f.wk : f.out ? '' : 'Your ' + f.of + ' ' + n + ' are worth more in ' + f.wk;
     var h = '<div class="cp-hero" style="' + U.heroTc(me) + '">' + U.teamBadge(me, 'lg') + '<p><b class="cp-h">' + say + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</p></div>', G = f.gain;
     if (f.on && f.other) h += '<div class="hc-rs">' + B.row(f.mine ? 'Without him' : 'He\'d replace', '<p>' + ui.plink(f.other) + (f.mine ? ' plays' : ', who\'d go to the bench') + '</p>') + '</div>';
     if (G) {
@@ -147,7 +147,7 @@
         var r = sc[d], t = E.dateOfDay(d), o = r && d >= t0 ? DP.dayEase(p, d) : null, e = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? 's' : 't'; if (r) n++;
         h += '<li class="' + [r ? (r[2] ? 'h' : 'a') : '', d < t0 ? 'past' : '', d === t0 ? 'now' : '', r && sc[d - 1] && d > w.d0 && (d - w.d0) % 7 ? 'bb' : ''].join(' ') + '"><small>' + wday(d) + '<span> ' + t.getUTCDate() + '</span></small>' + (r ? '<b><span>' + (r[2] ? 'vs' : '@') + '</span> ' + esc(r[1]) + '</b>' + (e ? '<em class="' + (e === 's' ? 'good' : 'bad') + '">' + (e === 's' ? '▲<span class="sr-only"> an easier game</span>' : '▼<span class="sr-only"> a harder game</span>') + '</em>' : '') : '<b class="faint" aria-label="no game">·</b>') + '</li>';
       }
-      return B.lab('Week ' + w.n + (i === lw ? ', the next lineup' : i === E.nowWeek() ? ', now' : ''), many(n, 'game')) + '<ol>' + h + '</ol>';
+      return B.lab(U.wk(w) + (i === lw ? ', the next lineup' : i === E.nowWeek() ? ', now' : ''), many(n, 'game')) + '<ol>' + h + '</ol>';
     };
     return '<section class="cp cp-wk">' + wk(wi) + wk(wi + 1) + '<p class="cp-key"><span><i class="k2"></i>at home</span><span><i class="ko"></i>away</span><span><b class="good">▲</b> easier</span><span><b class="bad">▼</b> harder</span></p></section>';
   }
