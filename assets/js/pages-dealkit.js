@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15, CLEAR = 0.5, LOSES = 1.5;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
+  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15, CLEAR = 0.5, LOSES = 1.5, ENOUGH = 5;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
   DP.DEAL_MIN = 0.2;   // what a deal has to be worth to a team to be named, in category wins over the seasons (the Team Hub's buy and sell lists too)
 
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
@@ -215,25 +215,40 @@
     var loses = function (u, t) { return u.g0 < -LOSES && race(t); }, meOk = aim === 'later';
     // ... and a team that isn't contending isn't told first of a deal that gets it nothing but players of 28 and up (a goalie of 33 stood third for a team
     // with 1% playoff odds, over "most of what he gives comes too early for you"). A pick or picks worth as much with them, and it's another deal
-    var soon = function (t, l) { var P = l.filter(function (a) { return a.kind === 'player'; }); return !!C[t] && C[t].tier === 'out' && P.length > 0 && P.every(function (a) { return a.p.age && U.ageNow(a.p) >= 28; }) && 2 * sum(P, 'v') > sum(l, 'v'); };
-    var rank = function (d) { return d.s - (core(d.g) ? 100 : 0) - (soon(S.me, d.r) || soon(d.t, d.g) ? 50 : 0); };
+    // (nor of one for its younger player that brings mostly somebody of 28 and up, 3 years older than him, and a prospect: a hurt goalie of 30 for Lafreniere, 25)
+    var old = function (a) { return a.kind === 'player' && !!a.p.age && U.ageNow(a.p) >= 28; }, main = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0]; };
+    var soon = function (t, l, g) {
+      var P = l.filter(function (a) { return a.kind === 'player'; }), O = P.filter(old), x = main(g); if (!C[t] || C[t].tier !== 'out' || !O.length || 2 * sum(O, 'v') <= sum(l, 'v')) return false;
+      return O.length === P.length || (x.kind === 'player' && !!x.p.age && !old(x) && !DP.pendingUFA(x.p) && U.ageNow(main(O).p) - U.ageNow(x.p) >= 3);
+    };
+    // ... nor a team in the race of one that takes a regular from its lineups for a prospect or a pick, and category wins this season with him (the Team Hub tells the same team to buy)
+    var plays = function (a) { return a.kind === 'player' && a.p.r && DP.E.seasonWar(a.p) > 0; }, sells = function (t, u, l, g) { return race(t) && u.g0 <= -0.3 && plays(main(g)) && !plays(main(l)); };
+    // ... and nobody of a first-round pick for a first-round pick with a prospect on top: none of the league's first 29 trades had one each way (asked for picks: there)
+    var first = function (l) { return l.some(function (a) { return a.kind === 'pick' && +a.pk.round === 1; }); }, swap = function (d) { return want !== 'pick' && first(d.g) && first(d.r) && pls(d.g.concat(d.r)).every(function (p) { return p.ct === 'MNR'; }); };
+    // all of these come after the others (d.late: how far), and only while the list has fewer than ENOUGH deals: better five good ideas than eight
+    var late = function (d) { d.late = cat >= 0 ? 0 : (core(d.g) ? 100 : 0) + (core(d.r) ? 50 : 0) + (swap(d) || soon(S.me, d.r, d.g) || soon(d.t, d.g, d.r) || (!meOk && sells(S.me, d.mine, d.r, d.g)) || sells(d.t, d.theirs, d.g, d.r) ? 60 : 0); };
+    var rank = function (d) { return d.s - (cat >= 0 && core(d.g) ? 100 : d.late); };
     var best = function () {
-      var all = S.all.filter(function (d) { return d.ok && (meOk || !loses(d.mine, S.me)) && !loses(d.theirs, d.t) && !newly(d.g, d.t) && !newly(d.r, S.me) && yes(d.g, d.r, d.mine.total) && yes(d.r, d.g, d.theirs.total) && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isNow) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || rank(b) - rank(a); });
-      var out = [], nT = {}, nG = {}, nR = {}, n = f.n || 8, H = DP.tradesWithPick(), bestFor = {}, worth = function (d) { return cat >= 0 ? catGain(d, cat) : d.mine.total; };
+      var all = S.all.filter(function (d) { return d.ok && (meOk || !loses(d.mine, S.me)) && !loses(d.theirs, d.t) && !newly(d.g, d.t) && !newly(d.r, S.me) && yes(d.g, d.r, d.mine.total) && yes(d.r, d.g, d.theirs.total) && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isNow) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }); all.forEach(late); all.sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || rank(b) - rank(a); });
+      var out = [], nT = {}, nG = {}, nR = {}, nP = {}, n = f.n || 8, H = DP.tradesWithPick(), bestFor = {}, worth = function (d) { return cat >= 0 ? catGain(d, cat) : d.mine.total; };
       all.forEach(function (d) { var r1 = top(d.r); if (!bestFor[r1]) bestFor[r1] = d; });
-      var add = function (d) {
+      var add = function (d, pass) {
         var g1 = top(d.g), r1 = top(d.r), b = bestFor[r1];
         if (out.length >= n || (nT[d.t] || 0) >= 2 || (nG[g1] || 0) >= 2 || nR[r1]) return;   // variety: a target once, a team or my piece twice
         // ... but never a price for him that is clearly worse than his best one, left out only for the piece it asks for or for having no draft
         // pick (below): "a first for Faulk and a second" (+0.3) stood here, and nothing said that Garand alone would do (+2.7)
         if (b !== d && worth(b) - worth(d) >= (cat >= 0 ? CAT_MIN : CLEAR)) { d = b; g1 = top(d.g); }
+        // ... and my piece to two teams, not to one twice for something else (one name for Timo Meier was the owner's complaint), and no small piece on top of
+        // every offer (the same goalie prospect stood in five of eight): in three at most. Fewer than ENOUGH that way: then these too, and last the late ones
+        if (pass ? out.length >= ENOUGH : nP[d.t + g1] || d.g.some(function (a) { return nP[a.k] >= 3; })) return;
+        nP[d.t + g1] = 1; d.g.forEach(function (a) { nP[a.k] = (nP[a.k] || 0) + 1; });
         nT[d.t] = (nT[d.t] || 0) + 1; nG[g1] = (nG[g1] || 0) + 1; nR[r1] = 1; out.push(d);
       };
       // the way this league trades (H): when most of its trades have a draft pick in them, the best deals without one fill no more than half of
       // the list, as long as there are others. A pick is worth the same to both sides, so by fit alone one deal in ten had one (25 of the
       // league's first 28 trades did)
-      var bare = 0; all.some(function (d) { var k = !H.usual || want === 'pick' || cat >= 0 || DP.dealHasPick(d), was = out.length; if (k || bare < n / 2) add(d); if (!k) bare += out.length - was; return out.length >= n; });
-      all.some(function (d) { if (out.indexOf(d) < 0) add(d); return out.length >= n; });
+      var bare = 0; all.some(function (d) { if (d.late) return false; var k = !H.usual || want === 'pick' || cat >= 0 || DP.dealHasPick(d), was = out.length; if (k || bare < n / 2) add(d, 0); if (!k) bare += out.length - was; return out.length >= n; });
+      [0, 1, 2].forEach(function (pass) { all.some(function (d) { if (out.indexOf(d) < 0 && (pass === 2 || !d.late)) add(d, pass); return out.length >= n; }); });
       return out.sort(function (a, b) { return all.indexOf(a) - all.indexOf(b); });
     };
     if (!then) { pool(S); return best(); }

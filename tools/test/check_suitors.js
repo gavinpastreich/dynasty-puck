@@ -105,7 +105,24 @@ if (!y1) { const t = E.teams.find((x) => x !== list[0]), T0 = DP.tradeCap, p = E
 // somebody who is hurt is said to be, and nobody else is
 { const lw = E.lockWeek(), say = (p) => DP.fitSay(E.teams.find((t) => t !== p.gm), [p], [], { g0: 0, total: 1 }).con.filter((s) => / is (out hurt|holding out)/.test(s)); let yes = 0;
   if (!y1 && lw !== null) E.P.filter((p) => p.r && p.gm).forEach((p) => { const h = E.injuredOut(p, lw + 1); if (h) yes++; ok(say(p).length === (h ? 1 : 0), `${p.n}: out hurt or not`, [p.inj, say(p)]); });
-  console.log(yes + ' players out hurt'); }
+  console.log(yes + ' players out hurt');
+  // ... and his place in the lineup is from when he is back: nothing about it for one whose season is over ("would start for them" stood beside "is out hurt, for months").
+  // Everybody who is out now, and three healthy regulars of every team with an injury made up; alone and with a prospect beside him
+  const line = (p, t) => DP.fitSay(t, [p], [], { g0: 0, total: 1 }), about = (f) => f.pro.concat(f.con).map(txt).filter((x) => /would (be|start|fill)|wouldn't start/.test(x)), other = (p) => E.teams[(E.teams.indexOf(p.gm) + 5) % E.teams.length], W = (p) => E.seasonWar(p); let nb = 0;
+  if (!y1 && lw !== null) E.P.filter((p) => p.r && p.gm && W(p) > 0 && E.injuredOut(p, lw + 1)).concat(E.teams.flatMap((t) => E.rosters[t].filter((p) => p.r && W(p) > 0 && !E.injuredOut(p, lw + 1)).sort((a, b) => W(b) - W(a)).slice(0, 3))).forEach((p) => {
+    const was = p.inj, t = other(p), S = (E.RULES.lineup || { F: 12, D: 6, G: 2 })[p.slot]; [was].concat(['Season', 'Months', 'Week-to-week'].map((r) => ['OUT', '', r])).forEach((inj) => { p.inj = inj; const out = E.injuredOut(p, lw + 1), T = about(line(p, t)); if (out) nb++;
+      ok(out && inj[2] === 'Season' ? !T.length : T.length === 1 && / once he is back/.test(T[0]) === (out && !/wouldn't start/.test(T[0])), `${p.n} to ${t}, ${inj ? inj[2] || inj[0] : 'healthy'}: his place in the lineup`, T); }); p.inj = was; });
+  ok(y1 || lw === null || nb > 100, 'injuries tried', nb); }
+// a team that isn't contending hears first what is for later: the young player who comes, also beside a veteran who would start for it
+{ const y = y1 && E.YEARS[1] ? 1 : 0, T = E.teams.filter((t) => E.contention()[t].at(y).tier === 'out'), K = E.P.filter((p) => p.gm && p.ct === 'MNR' && p.age && U.ageNow(p) < 22).slice(0, 12), V = E.P.filter((p) => p.gm && p.r && p.WAR > 4 && U.ageNow(p) >= 28).slice(0, 12); let k = 0;
+  T.forEach((t) => K.forEach((q, i) => { const v = V[i]; if (!v || q.gm === t || v.gm === t) return; [[q], [v, q]].forEach((P) => { const u = E.useValue(t, P, [], L), r = DP.fitSay(t, P, [], u).pro.map(txt); k++; ok(/^Building for later, and /.test(r[0]) && (P.length === 1 || r[0].includes(q.n)), `${P.map((p) => p.n).join(' + ')} to ${t}: what is for later first`, r); }); }));
+  ok(!T.length || k > 20, 'some to look at', k); }
+// "most of what he gives comes too early": said of a player of 28 and up to every team that isn't contending, when half of his projected value over the seasons is
+// in by the end of the next one, and only then (it stood beside +20 category wins for Cale Makar, 28 and signed for years)
+{ const y = y1 && E.YEARS[1] ? 1 : 0, T = E.teams.filter((t) => E.contention()[t].at(y).tier === 'out'), half = (P) => { const Y = (E.YEARS || []).map((_, i) => E.sum(P.map((p) => Math.max(0, (p.yVal || [])[i] || 0)))).slice(y), all = E.sum(Y); let s0 = 0; const i = Y.findIndex((v) => (s0 += v) >= all / 2); return i < 0 ? 0 : i; }; let yes = 0, no = 0;
+  T.slice(0, 2).forEach((t) => { const O = E.P.filter((p) => p.gm && p.gm !== t && p.age && U.ageNow(p) >= 28 && E.dvWith(p, L) > 0.5), one = (P, w) => { const say = DP.fitSay(t, P, [], { g0: 0, total: 1 }).con.some((x) => /too early for /.test(x)), is = half(P) < 2; if (is) yes++; else no++; ok(say === is, `${w} to ${t}: too early or not`, P.map((p) => p.yVal)); };
+    O.forEach((p, i) => { one([p], p.n); if (i % 5 === 0 && O[i + 1]) one([p, O[i + 1]], p.n + ' + ' + O[i + 1].n); }); });
+  ok(!T.length || (yes > 50 && no > 0), 'some come too early, some don\'t', [yes, no]); console.log(`"too early" said ${yes} times, and ${no} times not, for players of 28 and up`); }
 // what a team paid: on made-up trades. A haul (this season, 1.5 times him and a first-round pick's worth) counts until it is last season's
 { const me = list[0]; DP.state.team = me; const T0 = DP.league.trades, by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L);
   const p = E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27 && E.dvWith(q, L) > 1).sort(by)[3] || E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27).sort(by)[0], from = E.teams.find((t) => t !== me), big = E.rosters[from].filter((q) => q.r).sort(by).slice(0, 2), day = (k) => new Date(Date.parse(U.today()) - k * 864e5).toISOString().slice(0, 10);

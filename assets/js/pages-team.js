@@ -330,7 +330,7 @@
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to, at = esc(U.teamName(who)) + only(' ' + DP.tierBadge(who, 1));
       var end = side === 'sell' && !ky && DP.pendingUFA(p), when = typeof x.now === 'number' && !end ? (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '';   // (a contract that ends: all of it is this season's)
-      if (side === 'buy') return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to you than to his team, over the seasons (use value)', 'get', 'on ' + at + ' · ' + pay(p), val(p) + (when ? ' · ' + when : ''));
+      if (side === 'buy') return row(p, ui.delta(x.gap, 1), 'Category wins he is worth more to you than to his team, over the seasons (use value)', 'get', 'on ' + at + ' · ' + pay(p), val(p) + (DP.core(p) ? ' · probably not a thing' + only(': ' + DP.holdSay(p)) : when ? ' · ' + when : ''));
       // (on a phone the badges alone: two more names made a fifth line)
       var next = (x.more || []).length ? '<span class="no-ph">, then ' + x.more.map(function (u) { return esc(U.teamName(u)); }).join(' and ') + '</span>' + (x.over ? '' : '<span class="ph-in nw">, then ' + x.more.map(U.teamLabel).join(' ') + '</span>') : '';
       var back = x.over > 0.0005 ? ', <span class="bad">' + only('with ') + U.m(x.over) + only(' coming') + ' back</span>' : '', his = pay(p) + only(' · ' + val(p)) + (when ? ' · ' + when : '');
@@ -362,9 +362,11 @@
     var newHtml = function (r) { return r.fresh.length ? '<p>' + DP.leftNew(r.fresh) + '</p>' : ''; };
     var buy = function (done) {
       var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !DP.sentBack(p, me) && !(own && DP.notes.off(p)); })
-        .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, punt.length ? 48 : 24);   // (the quick order counts every category)
+        .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }), star = function (x) { return DP.core(x.p); }, not = function (x) { return !star(x); };
+      // whom their teams are probably not selling: the two worth most to you at the end, with the reason. They were 23 of the 30 names five contenders were told to buy
+      shortlist = shortlist.filter(not).slice(0, punt.length ? 40 : 18).concat(shortlist.filter(star).slice(0, punt.length ? 16 : 8));   // (the quick order counts every category)
       U.inTurns(shortlist, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt), m = E.useValue(x.p.gm, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
-        done(first(shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), 6));
+        var l = shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), S = first(l.filter(star), 2), O = first(l.filter(not), 6 - S.length), r = O.concat(S); r.fresh = O.fresh.concat(S.fresh); done(r);
       }, alive);
     };
     var sell = function (done) {

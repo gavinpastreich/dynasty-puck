@@ -46,8 +46,11 @@
       // team that can still make the playoffs, and the deal takes none of them away for him. Three buyers of this season had one such position each, and each bought there (docs/BUILD_NOTES.md)
       var able = function (l) { return l.filter(function (q) { return q.r && q.slot === main.slot && W(q) > 0 && !(lw !== null && E.injuredOut(q, lw + 1)); }).length; }, fit = able(E.rosters[t]), hole = S - fit >= S / 6 && able(gets) > able(gives) && E.contention()[t].po >= 0.1;
       var good = '<span title="Healthy, and projected better than a free agent">worth starting</span>';
-      if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot] + (!hole ? '' : fit ? ', with only ' + fit + ' ' + good + ' for ' + S + ' spots' : ', with none ' + good + ' now'));
-      else if (n <= S) pro.push(hole ? he + ' would fill a hole: only ' + fit + ' ' + (fit === 1 ? POS : ALL)[main.slot] + ' ' + good + ' for ' + S + ' spots' : he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
+      // (one who is out: from when he is back, and nothing when that isn't this season: "would start for them" stood beside "is out hurt, for months")
+      var off = lw !== null && E.injuredOut(main, lw + 1), back = off ? ' once he is back' : '', gone = off && main.inj[2] === 'Season';
+      if (gone) hole = false;
+      else if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot] + back + (!hole ? '' : fit ? ', with only ' + fit + ' ' + good + ' for ' + S + ' spots' : ', with none ' + good + ' now'));
+      else if (n <= S) pro.push(hole ? he + ' would fill a hole: only ' + fit + ' ' + (fit === 1 ? POS : ALL)[main.slot] + ' ' + good + ' for ' + S + ' spots' : he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')' + back);
       // (never beside a gain for this season: "he wouldn't start for you" stood under Barkov's +2.3 category wins to Book Hockey HC's lineups)
       else if (gets.length > 1 || u.g0 < 0.3) con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
@@ -57,10 +60,13 @@
       con.push((gets.length > 1 ? esc(p.n) : 'He') + (p.inj[4] ? ' is holding out for a contract' : ' is out hurt' + ({ Season: ', for the season', Months: ', for months', 'Week-to-week': ', week to week' }[p.inj[2]] || '')));
     });
     // 3. what the team is playing for
-    var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
+    // "too early": only when most of what they are projected to give comes this season and the next (it stood beside +20 category wins for them: Cale Makar, 28, signed for years)
+    var give = function (n) { return E.sum(gets.map(function (p) { return E.sum((p.yVal || []).slice(y, n).map(function (v) { return Math.max(0, v); })); })); };
+    var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }) && 2 * give(y + 2) >= give(), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
     if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
     else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) { var po = E.contention()[t].po; pro.push((po >= DP.PO_IN ? 'Likely to make the playoffs (' : 'Fighting for a playoff spot (') + DP.poPct(po, 0) + ')'); } }
-    else if (C.tier === 'out') { if (kid) pro.push('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
+    // (first: a deal's card shows two reasons a side, and "Ryan Hartman would start for them" hid the 20-year-old who came with him)
+    else if (C.tier === 'out') { if (kid) pro.unshift('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
     // 4. the contract
     var ends = !late && gets.filter(DP.pendingUFA)[0], next = gets.filter(function (p) { return p.cy && typeof p.cy[1] === 'number' && p.ct !== 'MNR'; })[0];
     if (ends && C.tier !== 'contender') con.push(gets.length > 1 ? esc(ends.n) + '\'s contract ends this season' : 'His contract ends this season');
