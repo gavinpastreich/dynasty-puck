@@ -272,6 +272,10 @@
     var key = layoutKey(hsh.q), lay = AU.LAYOUTS[key], L = [], areas = [], built = '', want = hsh.q.nom ? 'nominate' : { nom: 'nominate', team: 'roster', chat: 'chat' }[hsh.q.s] || '';
     var size = function () { var w = window.innerWidth; return w < 1200 ? 'two' : w < 1536 ? 'three' : 'full'; };
     function show(k) { return areas.some(function (a) { return a.show(k); }); }
+    // ready to type a name in: as soon as the search is there (in a busy room the drawing waits a moment, and what was typed until then was lost)
+    function toSearch() {
+      var n = 0, at = document.activeElement, go = function () { var q = U.qs('#aur-q', el), a = document.activeElement; if (a !== at && a !== document.body) return; if (q && q.getClientRects().length) q.focus(); else if (++n < 40 && document.contains(el)) setTimeout(go, 50); }; go();
+    }
     function put(name, box, o) { var d = BLOCKS[name](box, o); L.push(d); return d; }
     // the frame of a layout given as a table
     function frame(root) {
@@ -298,7 +302,7 @@
       el.innerHTML = '<div class="adr" data-layout="' + esc(key) + '" data-size="' + built + '"><div class="adr-top"></div><div id="aur-off" class="aur-off" role="status" hidden></div><div class="adr-body"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div></div>';
       var root = U.qs('.adr', el); L.push(topBar(U.qs('.adr-top', el), key, lay, hsh.q));
       if (lay.make) lay.make(U.qs('.adr-body', el), put, { areas: areas, each: function (d) { L.push(d); }, q: hsh.q, desk: desk }); else frame(U.qs('.adr-body', el));
-      if (want) { show(want); if (want === 'nominate') setTimeout(function () { var q = U.qs('#aur-q', root); if (q) q.focus(); }, 50); want = ''; }
+      if (want) { show(want); if (want === 'nominate') setTimeout(toSearch, 50); want = ''; }
     }
     AU.chatOn = function () { var a = areas.filter(function (x) { return x.names.indexOf('chat') >= 0; })[0]; return a ? a.on('chat') : !!U.qs('.adr'); };
     function draw() {
@@ -317,7 +321,7 @@
       if (d.tm) { AU.showTeam(d.tm); return; }
       if (d.board) openBoard(); else if (d.cmo) cmPanel(root); else if (d.show) show(d.show);
       // (links to parts of this very room)
-      else if (/^#\/auction-room\?(nom=1|s=nom)$/.test(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); if (show('nominate')) { var q = U.qs('#aur-q', el); if (q) q.focus(); } }
+      else if (/^#\/auction-room\?(nom=1|s=nom)$/.test(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); if (show('nominate')) toSearch(); }
       else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.lotSig = null; if (!U.qs('#aur-lots', el)) show('lots'); draw(); }
     });
     h.roomEvents(el, { draw: draw, filter: function (k) { AU.filter = k; AU.lotSig = null; draw(); } });
