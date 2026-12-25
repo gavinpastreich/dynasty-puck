@@ -375,7 +375,7 @@
   var FOR = [['', 'All'], ['slow', '24-hour auction'], ['eve', 'One evening'], ['phone', 'On a phone'], ['new', 'First auction'], ['tv', 'TV or second screen'], ['cm', 'Commissioner']];
   function gallery(el, q) {
     var m = mem(), f = q.for || '', done = R.list.filter(function (r) { return m[r.k]; }).length;
-    var h = '<div class="page-head"><h1>' + DP.pageHead('try-rooms') + '</h1><p class="sub">The same auction in ' + R.list.length + ' different rooms. Try two or three on the device you\'d really use, and tell us which one you\'d want in the summer.</p></div>' +
+    var h = '<div class="page-head"><h1>' + DP.ui.icon('try-rooms') + 'Rooms to try</h1><p class="sub">The same auction in ' + R.list.length + ' different rooms. Try two or three on the device you\'d really use, and tell us which one you\'d want in the summer.</p></div>' +
       '<p><a class="btn primary" href="#/try-rooms">← Build your own room</a> <span class="muted">These are examples to look at.</span></p><div class="callout"><b>How it works.</b> Every room is a practice auction against the computer: our teams, real players, practice money. Nothing you do reaches anybody. In each room there are a few quick things to do, timed, and three questions; then copy your answers at the bottom of this page into the group chat. No room shows what a player is projected to cost: what he\'s worth is up to you.</div>' +
       '<div class="rm-for pills" role="group" aria-label="Rooms for">' + FOR.map(function (x) { return '<a class="btn sm' + (x[0] === f ? ' primary" aria-current="true' : '') + '" href="' + U.hash('try-rooms', null, { for: x[0] || undefined, all: x[0] ? undefined : 1 }) + '">' + x[1] + '</a>'; }).join('') + '</div>' +
       '<div class="rm-all">' + R.list.filter(function (r) { return !f || r.for.indexOf(f) >= 0; }).map(function (r) {
@@ -455,7 +455,7 @@
   R.state = function () { return X; };   // (tools/test/rooms_check.js)
   DP.pages = DP.pages || {};
   DP.pages['try-rooms'] = {
-    title: 'Rooms to try',
+    title: 'Build your room',
     render: function (el, hsh) { rules(); if (!U.qs('#rm-css')) { var st = document.createElement('style'); st.id = 'rm-css'; st.textContent = R.css; document.head.appendChild(st); } stop(); box = null; var r = R.by[(hsh.q || {}).r]; if (r) room(el, r, hsh.q); else if (R.build && !(hsh.q || {}).all && !(hsh.q || {}).for) R.build(el, hsh.q || {}); else { if (ROOT.classList.contains('rm-full')) full(false); gallery(el, hsh.q || {}); } }
   };
 })();
