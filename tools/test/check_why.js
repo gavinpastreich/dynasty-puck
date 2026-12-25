@@ -73,6 +73,9 @@ const real = nights.filter((x) => x.real), use = (real.length === 3 ? real : nig
 const hist = () => { const h = { dates, p: {} }; ids.forEach((id) => { h.p[id] = { v: use.map((x) => (x.w.P[id] ? Math.round(100 * x.w.DV[id]) / 100 : null)).concat(Math.round(100 * W.DV[id]) / 100) }; }); return h; };
 const files = (skip) => ({ warm() {}, done() {}, get: (d) => { const x = use.find((y) => y.day === d); return d === skip || !x ? null : x.f; } });
 const ref = [3, 3, 2, 1, 0], H = hist();
+// (the dates of real projection updates mean nothing on these nights: the day the new version goes live, and 7, 30 and 88 days after it, one fell on a
+// night here and took its window's reasons away)
+const BREAKS = require('../model_breaks.js'); BREAKS.length = 0;
 const [Y, said] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, files()));
 ok(Y.j.join() === '2,3,4', `reasons for the three windows (${Y.j}; ${said.split('\n')[0]})`);
 load(['data/league.js', 'data/prospects.js', 'data/nhlmoves.js', 'assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-movers.js']);
@@ -95,6 +98,9 @@ ok(lines > 200, `lines written (${lines})`);
 ok(!off.length, `the written parts add up to the written change (${off.length} don't: ${off.slice(0, 4).join(', ')})`);
 ok(!hole.length, `no holes in the words (${hole.length}: ${hole.slice(0, 2).join(' // ')})`);
 ok(silent.length <= 0.01 * lines, `everybody who moved has a reason (${silent.length} without: ${silent.slice(0, 5).map((id) => W.P[id].n).join(', ')})`);
+
+BREAKS.push({ date: tonight, note: 'x' }); const [Y1] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, files())); BREAKS.length = 0;
+ok(Y1.j.join() === '3,4', `the night a projection update goes live: nothing to explain since the night before, the longer windows go up to that night (${Y1.j})`);
 
 // ---- nights that are missing or can't be used
 const [Z, s2] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, files(use[1].day)));

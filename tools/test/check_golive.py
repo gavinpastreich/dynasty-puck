@@ -79,8 +79,15 @@ with tempfile.TemporaryDirectory() as tmp:
     r0 = refs()
     c, out = go("check")
     ok(c == 1 and "NOT   the preview branch has everything" in out, "check: says that prepare is still to do")
+    # a document changed on both branches (December 25: five of them, the morning report and the commissioner's PDF among them): it stops, names it, and what it
+    # says to type leads on. It said "then git commit", and the next prepare refused that very commit
+    sh("git checkout -q preview; printf 'the preview says' > docs/x.md; git commit -qam p; git push -q origin preview; git checkout -q live; git pull -q origin live; printf 'the live site says' > docs/x.md; git commit -qam l; git push -q origin live", job)
+    r0 = refs()
     c, out = go("prepare")
-    ok(c == 0 and refs() == r0, f"prepare: works, and pushes nothing ({out[-300:]})")
+    ok(c == 1 and "docs/x.md" in out and "data/league.js" not in out and refs() == r0, f"prepare, one document changed on both sides: stops and names it ({out[-300:]})")
+    c, out = sh("git checkout -q --theirs -- docs/x.md && " + re.findall(r"^  (git add .*)$", out, re.M)[-1].replace("tools/go_live.sh", f"{ROOT}/tools/go_live.sh"), me)
+    ok(c == 0 and refs() == r0 and "Prepared" in out, f"... put together by hand, the line it gave goes on from there; still nothing is pushed ({out[-300:]})")
+    ok(sh("cat docs/x.md data/league.js", me)[1] == "the live site saysnight 2", "... with the document as chosen and the live site's data")
     ok(printed(out)[0] == 0 and hub_has("preview", "data/league.js") == "night 2" and hub_has("preview", "assets/app.js") == "new code", "... the preview has its own code and the live site's data")
     c, chk = go("check")
     ok("rescore_staging.sh" in out and c == 1 and "NOT   the value history" in chk and "Ready" not in chk, f"the histories are the live site's now: prepare and check both say to score them again ({chk[-300:]})")
