@@ -311,7 +311,7 @@ function install() {
     const head = await page.evaluate(() => { const h1 = document.querySelector('#main h1'); return [__AG.txt(h1), __AG.txt(h1 && h1.parentNode)]; });
     let m = head[1].match(/([A-Z]{2,3}) · Age ([\d.]+)/); if (m) { add(pg, k + 'NHL team', m[1], 'text'); add(pg, k + 'age', m[2]); }
     m = s.match(re('Owned by \\S+ TEAM (BID|RFA1|ELC1|MNR|FA) (\\$[\\d.]+M)')); if (m) { add(pg, k + 'owner', NAME[m[1]], 'text'); add(pg, k + 'contract', m[2], 'text'); add(pg, k + 'salary', m[3]); }
-    m = s.match(/Cat [\d-]+ So far Preseason Final proj WAR Percentile GP (?:\S+ )?(\d+) \S+ (\d+) /); if (m) { add(pg, k + 'GP so far', m[1]); add(pg, k + 'projected GP', m[2]); }
+    m = s.match(/Cat [\d-]+ So far Preseason Final proj WAR Percentile (?:Pct )?GP (?:\S+ )?(\d+) \S+ (\d+) /); if (m) { add(pg, k + 'GP so far', m[1]); add(pg, k + 'projected GP', m[2]); }
     m = s.match(/ G \d+ (\d+) \S+ \d+ [+-]/); if (m) add(pg, k + 'goals so far', m[1]); m = s.match(/ SOG \d+ (\d+) \S+ \d+ [+-]/); if (m) add(pg, k + 'shots so far', m[1]);
     m = s.match(/Last 14 days \([^)]*\): .*? · ([+-−]?\d+%) vs his projection/); if (m) add(pg, k + 'last 14 days', m[1]);
   }

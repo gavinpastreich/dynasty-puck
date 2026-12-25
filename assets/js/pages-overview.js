@@ -345,7 +345,7 @@
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
-      return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, the best lineup <b>' + U.fmt(chk.eOpt, 2) + '</b>.' +
+      return '<div class="callout warn"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, the best lineup <b>' + U.fmt(chk.eOpt, 2) + '</b>.' +
         (chk.start.length ? ' Start ' + chk.start.slice(0, 3).map(nm).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + (chk.sit.length ? ' over ' + chk.sit.slice(0, 3).map(function (x) { return ui.plink(x.p) + why(x.p); }).join(', ') + (chk.sit.length > 3 ? ' +' + (chk.sit.length - 3) + ' more' : '') : '') + '.' : '') +
         (chk.irCap && DP.callUpCap(team, chk) < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-DP.callUpCap(team, chk)) + ' over the cap.</span>' : '') +
         (chk.room ? ' ' + DP.roomText(chk, true) : '') +
@@ -407,15 +407,15 @@
     var told = [];   // a trade is one line, not one for every player and pick in it
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = E.tradeOf(m);
-      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li>' + day(m) + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</li>'); } return; }
+      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li>' + day(m) + '<span>' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</span></li>'); } return; }
       var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;
-      items.push('<li>' + day(m) + txt + '</li>');
+      items.push('<li>' + day(m) + '<span>' + txt + '</span></li>');
     });
     if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + esc(((L.fantrax || {}).fetched || '2026-09-26').slice(0, 10)) + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
-    return '<ul class="u-ul small">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted">' + (items.length - (limit || 12)) + ' older moves in the <a href="#/feed?view=moves">League Feed</a>.</p>' : '');
+    return '<ul class="list-plain small act-l">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted u-mts">' + (items.length - (limit || 12)) + ' older moves in the <a href="#/feed?view=moves">League Feed</a>.</p>' : '');
   };
 
   // ------------------------------------------------------------ Dashboard

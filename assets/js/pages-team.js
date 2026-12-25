@@ -154,10 +154,10 @@
         DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
         var sum = DP.starterSum(lu);
         U.qs('#t-lineup', el).innerHTML = '<p class="small">Its ' + sum.n + ' starters: <b>' + U.fmt(sum.war, 1) + '</b> season WAR, average age ' + U.fmt(sum.age, 1) + '.</p><h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
-          '<h3 class="u-mts small muted">Defense (6)</h3><div class="lineup">' + lu.D.map(slot).join('') + '</div>' +
-          '<h3 class="u-mts small muted">Goalies (2)</h3><div class="lineup">' + lu.G.map(slot).join('') + '</div>' +
+          '<h3 class="u-mt small muted">Defense (6)</h3><div class="lineup">' + lu.D.map(slot).join('') + '</div>' +
+          '<h3 class="u-mt small muted">Goalies (2)</h3><div class="lineup">' + lu.G.map(slot).join('') + '</div>' +
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.odds(1 - agg.r.gFail) + ' chance of reaching ' + (E.RULES.goalieMinGP || 2) + ' goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +
-          '<h3 class="u-mts small muted">Bench (3)</h3><div class="lineup">' + lu.bench.map(slot).join('') + '</div>' +
+          '<h3 class="u-mt small muted">Bench (3)</h3><div class="lineup">' + lu.bench.map(slot).join('') + '</div>' +
           '<p class="u-mts">' + DP.chat.btn('lineup', '') + '</p>' +
           marks(lu.F.concat(lu.D, lu.G, lu.bench), wi) +
           '<details class="u-mts"><summary>Reserves / minors (' + rest.length + ')</summary><div class="u-mts lineup">' + rest.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ' ' + ui.pill(p.ct) + '<span class="gms">' + (p.projGP ? p.projGP + ' GP proj' : 'no NHL proj') + '</span></div>'; }).join('') + '</div></details>';

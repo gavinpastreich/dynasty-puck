@@ -181,7 +181,11 @@
       var recX = function (r) { return r.x ? U.wlt(r.x) : '–'; };
       // the week that isn't in the standings yet, as the Live Scoreboard has it: the record and place with it, and what it moves
       var WW = DP.withWeek ? DP.withWeek() : null, PH = DP.C.phone(), wkL = WW ? 'With week ' + WW.wk + (WW.final ? '' : ' so far') : '';
-      var recW = function (r) { var x = WW.rec[r.t], d = x.was - x.place; return '<span class="nw">' + x.W + '-' + x.L + '-' + x.T + '</span> <span class="nw">' + (PH ? '' : U.ord(x.place)) + (d ? ' <span class="small ' + (d > 0 ? 'good">▲' : 'bad">▼') + Math.abs(d) + '</span>' : '') + '</span>'; };
+      // (the arrow never pushes a record out of its column: on a computer it has a place of its own behind, on a phone it stands in front)
+      var recW = function (r) {
+        var x = WW.rec[r.t], d = x.was - x.place, mv = d ? '<span class="small ' + (d > 0 ? 'good">▲' : 'bad">▼') + Math.abs(d) + '</span>' : '', rec = x.W + '-' + x.L + '-' + x.T;
+        return '<span class="nw' + (PH ? ' st-ph">' + (mv ? mv + ' ' : '') + rec : '">' + rec + ' <span class="st-pl">' + U.ord(x.place) + '</span> <span class="st-mv">' + mv + '</span>') + '</span>';
+      };
       var tbl = ui.table(U.qs('#st-table', el), {
         rows: rows, sort: soon ? 't' : act && !act.odd ? 'pct' : 'proj', desc: soon ? false : undefined, csv: 'dynasty-puck-standings.csv',
         filters: divs.length > 1 ? [{ l: 'Division', opts: [['', 'Both']].concat(divs.map(function (d) { return [d, d]; })), fn: function (r, v) { return r.div === v; } }] : [], rowCls: function (r) { return r.t === me ? 'mine' : ''; },
