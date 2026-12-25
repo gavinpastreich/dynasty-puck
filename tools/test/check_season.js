@@ -95,6 +95,9 @@ E.teams.forEach((t) => {
   ok(mv() === '' && mv({ [L[1].id]: 1 }) === L[0].n, 'full IR: no room there, until one of the three leaves it: ' + mv());
   ok(DP.roomMoves(t, wi).some((x) => x.p === L[0] && x.how === 'drop' && near(x.free + x.dead0, L[0].cy[0])) && DP.roomMoves(t, wi).length === E.roomMoves(t, wi).length, 'full IR: he can be dropped like anybody else');
   L[1].fs = 'M'; X = DP.irCheck(t); ok(X.toIR.map((o) => o.p).join() === [L[0]].join() && X.noSlot.length === 1 && mv() === L[0].n && h().includes(`${L[0].n} is injured (IR) but on the active roster: moving`), 'one slot open: the highest salary has it');
+  // out week to week but listed day-to-day: to IR in the Pickup Planner and the lineup check, so not the first to drop on this card (December 20 to 22, 2026: Hampus Lindholm)
+  ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; }); [L[0], L[4]].forEach((p) => { p.inj = null; }); X = DP.irCheck(t); const F = X.low[0].p, as = (inj) => { F.inj = inj; return [DP.irCheck(t).low.some((o) => o.p === F), DP.roomMoves(t, wi).find((x) => x.p === F).how].join(); };
+  ok(wi === null || (as(['DTD', 'knee', 'Week-to-week', asOf, 0]) === 'false,IR' && as(['DTD', 'knee', '', asOf, 0]) === 'true,drop'), `the IR card doesn't drop somebody the Pickup Planner sends to IR (${F.n})`);
   was.forEach(([p, fs, inj]) => { p.fs = fs; p.inj = inj; });
 }
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();

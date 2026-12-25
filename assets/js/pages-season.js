@@ -44,10 +44,12 @@
     var swaps = rows.filter(function (r) { return r.st === 'healthy' || r.st === 'soon'; }).slice(0, noSlot.length).map(function (r, i) { return { r: r, o: noSlot[i], after: r.after + noSlot[i].free }; });
     // an MNR player who can go back down costs nobody: the lineup check and the Pickup Planner name him first (E.roomMoves), and this
     // card went straight to a drop (the Rats: Karlsson before Barkey)
-    var toMin = DP.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
+    var ways = DP.roomMoves(team, wi), toMin = ways.filter(function (x) { return x.how === 'minors'; });
+    // somebody listed day-to-day who is out week to week goes to IR there ("if Fantrax lets him into an IR slot"): not one to drop here (Hampus Lindholm, 2026-12-20)
+    var irToo = function (p) { return ways.some(function (x) { return x.p === p && x.how === 'IR'; }); };
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
     // (minors: a Minors slot only for somebody short of the graduation limit, as under Make room: it was named for Tanner Jeannot, 29, with hundreds of NHL games)
-    var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
+    var low = onRoster.filter(function (p) { return !hurt(p) && !irToo(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: (p.cgp || 0) < p.gradThr ? p.sal26 : 0, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
