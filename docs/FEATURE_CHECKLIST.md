@@ -3,7 +3,7 @@
 Everything the league owner has asked for across sessions, plus extras. Check items off in this file
 as you ship them, and add any new ideas you come up with.
 
-The list keeps the names pages had when they were built. On staging since 2026-12-24 the menu has 30 pages instead of 69: many of the
+The list keeps the names pages had when they were built. On staging since 2026-12-24 the menu has about 30 pages instead of 69: many of the
 features below are now part of another page, and a few are put away. `docs/wip/staging-pages.md` says where each one went.
 
 ## A. Must-haves (explicitly requested)

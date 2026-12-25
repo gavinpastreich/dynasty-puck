@@ -12,7 +12,7 @@
 Eight changes to the player values and odds come with it (your yes of December 24; the eighth is from your answer on the advanced stats), each tested first: [`MODEL_CHANGES.md`](MODEL_CHANGES.md) has them on two pages, and you can leave any of them out.
 **The preview shows them already**, worked out again every night (the eighth from December 25 on). A few players move a lot: Schaefer is worth 109.5 there against 101.5 on the live site, Martone 19.7 against 28.4 (December 24).
 
-The live site hasn't changed. The new one has 30 pages in the menu instead of 69, and three of them only show in their season (29 today: Mock Draft comes after our playoffs). **Every old link, favorite,
+The live site hasn't changed. The new one has 31 pages in the menu instead of 69, and some of them only show in their season (Mock Draft comes after our playoffs). **Every old link, favorite,
 phone-bar button and My Page block opens the right place.**
 
 ## What is nowhere on the site any more

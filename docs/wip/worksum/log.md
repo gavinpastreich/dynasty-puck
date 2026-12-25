@@ -390,7 +390,7 @@ you" #2.
 
 Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.md` on the staging branch. In short:
 
-- **Fewer pages:** the menu went from 69 pages to 30 in eight parts. What was merged opens at its old address, and the search knows the old names.
+- **Fewer pages:** the menu went from 69 pages to 31 in eight parts. What was merged opens at its old address, and the search knows the old names.
 - **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md` on the staging branch).
 - **Your answers of December 24, during the day:** color schemes, a menu everybody can change, a World Juniors page around our prospects and the draft eligibles, reasons for and against every trade idea.
 - **The auction room, after your look at it:** a draft room for a laptop with six players across, nominations on the left and rosters on the right, no estimated prices, 13 rooms to compare, and "Build your room".

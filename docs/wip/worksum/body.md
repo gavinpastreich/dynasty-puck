@@ -29,7 +29,7 @@ staging, listed in [the work log](WORK_LOG.md).
   on Sep 26. It has 69 pages in its menu, rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard
   every 15 minutes during games. The Fantrax API key is in, so rosters, lineups, contracts and standings are current.
 - **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) is the next version, on the same data. It goes live
-  on Saturday, December 26, with your yes of December 24: the cleaned-up site (30 pages in eight sections, faster, and yours to arrange). **The
+  on Saturday, December 26, with your yes of December 24: the cleaned-up site (31 pages in eight sections, faster, and yours to arrange). **The
   auction room that replaces CouchManagers**, due for the summer 2027 auction, comes along, but only a link opens it for now.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.

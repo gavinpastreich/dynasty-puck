@@ -123,7 +123,7 @@ September again.
 
 ## What managers will notice
 
-- **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: 31 pages in eight parts instead of 69 (Mock Draft joins them after our playoffs). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (90 color schemes, dark, light, text size), a card in the club's colors on a tap on a name (with eleven other looks and one of one's own), notes and tags on players, "What needs me today".
 - **Player values move a little** ([eight changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):
