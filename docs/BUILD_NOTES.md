@@ -5737,3 +5737,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
 - `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
 - From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
+
+## Sentences read team by team (December 25, 2026)
+What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
+- A player's place on a depth chart ("No. 13 of forwards") goes by his whole-season WAR, the games he missed in it too. His worth from here on (`useValue().g0`) can say the opposite for someone back from an injury, so "wouldn't start" and "isn't in the best lineup" are only written when `g0` doesn't contradict them (`pages-suitors.js`).
+- `DP.strategy(t)` and the Team Hub's strategy card are read by other managers too: "you" only when `t` is the visitor's own team.
