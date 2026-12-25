@@ -3,7 +3,7 @@
    every link, file, folder, setting, job, check, server option and page address a document names exists; every button
    it says to press is a text of the site, the server or a GitHub job; and no table row has a cell too many (an unescaped
    "|" cuts the rest of a row off on GitHub). In docs/BUILD_NOTES.md: the links in its contents, and every title that the code or
-   another document names.
+   another document names. And nothing private in any file: e-mail addresses, keys, names of people in the league.
      node tools/test/check_docs.js            Failures say file:line. A renamed button fails here until the text follows it. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -79,6 +79,25 @@ GUIDES.forEach((f) => {
 {
   const s = read('assets/js/pages-info.js'), n = (s.slice(s.indexOf('DP.NEWS = ['), s.indexOf('\n  ];', s.indexOf('DP.NEWS = ['))).match(/^\s+\['20/gm) || []).length;
   ok(n >= 10 && n < 40, 'assets/js/pages-info.js has ' + n + ' news entries (10 to 39 belong there)');
+}
+
+// ---- nothing private in what anybody can read (this repository is public): no person's e-mail address or name, no key, no path on
+// somebody's computer. The names are the ones in the league's draft sheets, by their fingerprints (PEOPLE in tools/build_data.py)
+{
+  const T = /\.(js|py|md|html|json|ya?ml|sh|bat|txt|css|R|toml|example|patch|ics)$|\/(Caddyfile|Dockerfile[.\w]*)$/, files = ['docs', 'assets', 'config', 'tools', '.github', '.devcontainer', 'fa', 'prospects', 'legacy'].reduce((l, d) => l.concat(walk(d, T)), ['index.html', 'sw.js', 'manifest.json', 'README.md', 'CLAUDE.md']).filter((f) => !/\/(node_modules|out|cache)\//.test(f));
+  const people = new Set(((/^PEOPLE = \{([\s\S]*?)^\}/m.exec(read('tools/build_data.py')) || [])[1] || '').match(/"[0-9a-f]{12}"/g)), key = (t) => '"' + require('crypto').createHash('sha256').update(t.toLowerCase()).digest('hex').slice(0, 12) + '"';
+  const MAIL = /[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi, FINE = /@([\w-]+\.)*(example\.\w+|[\w-]+\.(test|invalid)|users\.noreply\.github\.com)$|^noreply@anthropic\.com$|@(smtp\.|fcm\.)|^you@/i, own = ((cfg.alerts || {}).emailAddress || '').toLowerCase();
+  const KEY = /\bgh[pousr]_[A-Za-z0-9]{30}|\bgithub_pat_\w{20}|\bsk-[\w-]{24}|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{35}|\bxox[abprs]-\w{8}|-----BEGIN [A-Z ]*PRIVATE KEY-----/, HOME = /[A-Z]:[\\/]+Users[\\/]+[\w.]+|\/Users\/[a-z][\w.]*\//;
+  const pairs = new Map(), at1 = (s, i) => ':' + (s.slice(0, i).split('\n').length);
+  files.forEach((f) => {
+    const s = read(f), k = KEY.exec(s), h = HOME.exec(s);   // (what is found isn't printed: this check's output is public as well)
+    for (const m of s.matchAll(MAIL)) if (!FINE.test(m[0]) && m[0].toLowerCase() !== own) ok(false, f + at1(s, m.index) + ' has somebody\'s e-mail address');
+    if (k) ok(false, f + at1(s, k.index) + ' looks like a key or a token'); if (h && f !== 'tools/test/check_docs.js') ok(false, f + at1(s, h.index) + ' has a path on somebody\'s computer');
+    if (!/^legacy\/|\.ics$|^tools\/research\/.*\.json$/.test(f)) for (const m of s.matchAll(/\b([A-Z][a-z]+)(?= ([A-Z][A-Za-z]*)\b)/g)) { const t = m[1] + ' ' + m[2]; if (!pairs.has(t)) pairs.set(t, f + at1(s, m.index)); }
+  });
+  ok(people.size > 13, 'tools/build_data.py has the fingerprints of the names in the draft sheets: ' + people.size);
+  for (const [t, where] of pairs) if (people.has(key(t))) ok(false, where + ' has the name of somebody in the league');
+  ok(files.length > 500 && pairs.size > 1000, 'read for private details: ' + files.length + ' files, ' + pairs.size + ' names');
 }
 
 // ---- docs/README.md says which document is for whom: every file of the folder is in it (or its other format is)
