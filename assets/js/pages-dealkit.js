@@ -69,7 +69,8 @@
     var more = 0; (ps || []).forEach(function (p) { var h = hold(p); if (h && h.paid) more += Math.max(0, h.paid.v - Math.max(0, DP.E.dvWith(p, CO.L))); });
     return v[1] >= Math.max((1 + DP.CORE_PAY) * v[0], v[0] + more) && (!l || l[1] >= l[0]) && gain >= 1;
   };
-  DP.noRefuseText = function () { return 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more trade value back, and a category win or more better off'; };
+  // (p: one who cost his team a haul: that much at least)
+  DP.noRefuseText = function (p) { return 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more trade value back' + (p && DP.holdPaid(p) ? ' (and no less than what was sent for him)' : '') + ', and a category win or more better off'; };
 
   // the pieces a team could move: its best players (and prospects) by trade value and its best picks
   function pieces(t, L, LL) {
