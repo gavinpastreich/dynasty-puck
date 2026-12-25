@@ -10,7 +10,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   var WEAK = 8, CAT = 0.15, POS = { F: 'forward', D: 'defenseman', G: 'goalie' }, ALL = { F: 'forwards', D: 'defensemen', G: 'goalies' };
   // "goals-against average", without "(lower wins)"; an abbreviation as it is
-  function name(c) { var n = c.name.replace(/ \([^)]*\)/, ''); return /^(?!Corsi)[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n; }
+  function name(c) { var n = c.name.replace(/ \([^)]*\)/, ''); return /^\d/.test(n) ? n.toLowerCase() : /^(?!Corsi)[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n; }
   function and(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l.join(''); }
 
   // where he would stand among a team's healthy players at his position this season: 1 = its best
@@ -47,7 +47,7 @@
     // 3. what the team is playing for
     var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
     if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
-    else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) pro.push('Fighting for a playoff spot (' + DP.poPct(E.contention()[t].po, 0) + ')'); }
+    else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) { var po = E.contention()[t].po; pro.push((po >= 0.9 ? 'Likely to make the playoffs (' : 'Fighting for a playoff spot (') + DP.poPct(po, 0) + ')'); } }
     else if (C.tier === 'out') { if (kid) pro.push('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
     // 4. the contract
     var ends = !late && gets.filter(DP.pendingUFA)[0], next = gets.filter(function (p) { return p.cy && typeof p.cy[1] === 'number' && p.ct !== 'MNR'; })[0];
@@ -62,6 +62,8 @@
       var out = {}, s1; gives.forEach(function (p) { out[p.id] = 1; }); s1 = E.teamCap(t, E.rosters[t].filter(function (p) { return !out[p.id]; }).concat(gets))[1];
       if (s1.space < -0.0005 && gets.some(function (p) { return p.cy && p.cy[1] > 0; })) con.push(U.m(-s1.space) + ' over the ' + DP.sy(1) + ' cap with ' + (gets.length > 1 ? 'them' : 'him'));
     }
+    // (a team that wants somebody young for later only: "+2.7 for them" stood over an empty card)
+    if (!pro.length && !y && E.YEARS[1] && u.total >= DP.DEAL_MIN && u.later >= 0.7 * u.total) pro.push((gets.length > 1 ? 'They' : 'He') + ' would help ' + them + ' most from ' + DP.sy(1) + ' on');
     return { pro: pro, con: con, cap: c };
   };
 
@@ -81,7 +83,7 @@
       if (d.length > 2 && at(d[0]) === 1) { var gap = function (x) { return short(x.fit.mine) + short(x.fit.theirs); }, near = d.filter(function (x) { return at(x) === 1; }).sort(function (a, b) { return gap(a) - gap(b); })[0]; if (near !== d[0] && gap(near) <= gap(d[0]) / 2) d = [d[0], near]; }
       // a team that wants him and has something that helps you; one that would take him; one that has little use for him
       var tier = u.total < DP.DEAL_MIN ? 'no' : d.length ? 'yes' : 'maybe';
-      if (!d.length && tier !== 'no') f.con.push('Nothing of theirs of about his value helps you, too');
+      if (!d.length && tier !== 'no') f.con.push('No return of about his value helps both of you');
       return { t: t, u: u, pro: f.pro, con: f.con, cap: f.cap, deals: d.slice(0, 2), tier: tier };
     }).sort(function (a, b) { var k = { yes: 0, maybe: 1, no: 2 }; return k[a.tier] - k[b.tier] || b.u.total - a.u.total; });
   };
