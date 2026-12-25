@@ -80,6 +80,9 @@ const SAYS = [
   [{ caps: [11350], futureCap: 'block' }, /This auction has no cap for them, so no bid is checked against one/, /is refused\. Can bid/, /./],
   [{ futureCap: 'off' }, /The room doesn't check a bid against them/, /warns you when a bid would put you over/, /./],
   [{ reserve: false }, /Nothing is kept for your other open spots/, /It keeps \$/, /./],
+  [{ startAt: 1815400800000, callsBy: 1815300000000 }, /can change them until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d/, /until the auction opens/, /./],
+  [{ startAt: 1815400800000, callsBy: 1815500000000 }, /can change them until the auction opens/, null, /./],   // (the opening closes the calls: a later time says nothing)
+  [{ callsWho: 'cm', callsDef: 'pool' }, /The commissioner enters every team's calls.*A call nobody made by the start: he is let go/, /default call stands|Each team makes its own/, /./],
   [{ nomPerTeam: 0 }, /The commissioner puts the players up: teams have no nominations/, /Nomination queue|starts with 0/, /only you put players up/],
   [{ nomMode: 'turns' }, /Teams nominate in turn.*when your turn comes, with the room closed too.*outbid, when it's your turn and/, /about to run out|starts with 3/, /teams put players up in turns ·/],
   [{ nomMode: 'turns', nomSecs: 7200 }, /A team has 2 h to nominate before its turn passes.*or only if it's about to run out/, null, /in turns, 2 h each/]

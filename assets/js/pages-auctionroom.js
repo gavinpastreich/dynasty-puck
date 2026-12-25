@@ -1445,7 +1445,7 @@
       return at > now ? '<p><b>' + esc(what) + '</b><br>' + esc(when(at)) + ', your time<br><a class="btn sm" target="_blank" rel="noopener" href="' + esc('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(s.name + ': ' + what.toLowerCase()) +
         '&dates=' + t(at) + '/' + t(at + mins * 6e4) + '&details=' + encodeURIComponent(more + ' ' + page + pg)) + '">Google Calendar</a></p>' : '';
     };
-    var both = (s.callsWho !== 'cm' && v && (v.calls || []).length ? row(s.callsBy, 15, 'Contract calls close', 'Last chance to keep a player or let him go.', 'calls') : '') + row(s.startAt, 60, 'The auction opens', 'Sign in with your team\'s password.', 'room');
+    var both = (s.callsWho !== 'cm' && v && (v.calls || []).length ? row(A.callsEnd(s), 15, 'Contract calls close', 'Last chance to keep a player or let him go.', 'calls') : '') + row(s.startAt, 60, 'The auction opens', 'Sign in with your team\'s password.', 'room');
     if (!both) return;
     ui.modal('<h2>Put it in your calendar</h2>' + both + '<p><a class="btn sm" target="_blank" rel="noopener" href="' + esc(url + '/api/dates.ics') + '">Apple, Outlook and others (a calendar file)</a></p>' +
       '<p class="small muted">The file reminds you a day and an hour before. If the commissioner moves a time, add it again: your calendar doesn\'t change by itself.</p>');
@@ -1577,7 +1577,7 @@
       part('me');
       if (v.status === 'setup' && v.calls) {
         var todo = v.calls.filter(function (c) { return c.t === me.t && c.pick == null; }), shutC = set.callsWho === 'cm' || (set.callsBy && now >= set.callsBy);
-        if (todo.length && !shutC && location.hash.indexOf('#/auction-calls') !== 0) h += '<div class="callout warn">' + ui.icon('pen') + ' <b>' + todo.length + ' contract call' + (todo.length === 1 ? '' : 's') + ' to make</b>' + (set.callsBy ? ' by ' + esc(clockZ(set.callsBy)) : ' before the auction opens') + ': ' + todo.slice(0, 4).map(function (c) { return esc(c.n); }).join(', ') + (todo.length > 4 ? ' and ' + (todo.length - 4) + ' more' : '') + '. <a href="#/auction-calls">Keep or let go</a></div>';
+        if (todo.length && !shutC && location.hash.indexOf('#/auction-calls') !== 0) h += '<div class="callout warn">' + ui.icon('pen') + ' <b>' + todo.length + ' contract call' + (todo.length === 1 ? '' : 's') + ' to make</b>' + (A.callsEnd(set) ? ' by ' + esc(clockZ(set.callsBy)) : ' before the auction opens') + ': ' + todo.slice(0, 4).map(function (c) { return esc(c.n); }).join(', ') + (todo.length > 4 ? ' and ' + (todo.length - 4) + ' more' : '') + '. <a href="#/auction-calls">Keep or let go</a></div>';
       }
       var st = T(me.t), sw = v.status === 'done' || (v.status === 'live' && !(st.money < 0 || st.spotsLeft < 0 || fullIn(st))) ? '' : stuck(st);
       if (sw) h += '<div class="callout bad"><b>' + (v.status === 'setup' ? 'As it stands you won\'t be able to bid on anyone' : 'You can\'t bid or nominate') + ':</b> you\'re ' + esc(sw.replace(/^only/, 'left with only').replace('its budget', 'your budget')) + '. ' +
@@ -2740,7 +2740,7 @@
           (set.maxLots ? '<li>' + (set.maxLots === 1 ? '<b>One player</b> is up at a time' : 'At most <b>' + set.maxLots + '</b> players are up at once') + '.</li>' : '') +
           (noNom ? '' : '<li><b>Nomination queue:</b> list players in your own order and the room puts them up for you' + (set.nomMode === 'turns' ? ', when your turn comes' + (set.nomSecs ? ' or only if it\'s about to run out' : '') : ' as soon as you can nominate') + ', with the room closed too. Private, like max bids.</li>') +
           '</ul></div>' + (!AU.v || AU.v.calls ? '<div class="card"><h2>Contract calls before it opens</h2><ul class="aur-rules"><li>Each player whose entry-level or RFA deal is up, and each graduated prospect, is <b>kept</b> (for how many years, at the league\'s price) or <b>let go</b>. A player let go is in the auction pool' + (set.htdPct ? ', with his team\'s hometown discount if it held him from the trade deadline on' : '') + '.</li>' +
-            '<li>' + (set.callsWho === 'cm' ? 'The commissioner enters every team\'s calls.' : 'Each team makes its own on <a href="#/auction-calls">Contract calls</a>, and can change them until ' + (set.callsBy ? '<b>' + esc(when(set.callsBy)) + '</b>' : 'the auction opens') + '. Everyone sees them as they\'re made.') + '</li>' +
+            '<li>' + (set.callsWho === 'cm' ? 'The commissioner enters every team\'s calls.' : 'Each team makes its own on <a href="#/auction-calls">Contract calls</a>, and can change them until ' + (A.callsEnd(set) ? '<b>' + esc(when(set.callsBy)) + '</b>' : 'the auction opens') + '. Everyone sees them as they\'re made.') + '</li>' +
             '<li>A call nobody made by the start: ' + (set.callsDef === 'pool' ? 'he is <b>let go</b>.' : 'the <b>default call</b> stands: each one says what it is under Contract calls.') + '</li></ul></div>' : '') + '<div class="card"><h2>Contract length</h2><p class="small muted">The winning bid sets the years:</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th><th>Through</th></tr></thead><tbody>' +
           (set.minBid < set.bands[0][0] ? '<tr><td>Under ' + fm(set.bands[0][0]) + '</td><td class="num">1</td><td>' + esc(A.thru(S || { settings: set }, 1)) + '</td></tr>' : '') +
           set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + esc(A.thru(S || { settings: set }, b[2])) + '</td></tr>'; }).join('') +
@@ -3255,6 +3255,10 @@
     var show = function (n, on) { if (E0[n]) E0[n].closest('label').hidden = !on; };
     if (E0.nomMode) { var tk = E0.nomMode.value !== 'turns'; show('nomPerTeam', tk); show('tokenTo', tk); show('remind', tk); show('nomT', !tk); }
     if (E0.callsWho) show('callsBy', E0.callsWho.value === 'teams');   // (the commissioner enters them until the start)
+    if (E0.htdPct) show('minSalary', +E0.htdPct.value > 0);
+    // (no caps: the budgets are typed. No contract calls: nothing to say about them)
+    var away = function (c, off) { U.qsa(c, f).forEach(function (x) { x.hidden = off; }); }, sc = U.qs('#aur-scalls', f);
+    if (E0.capsOn) away('.aur-caps, .aur-capn', !E0.capsOn.checked); if (sc) away('.aur-calln', !sc.checked);
     if (E0.sleepOn) ['sleepFrom', 'sleepTo', 'tz', 'sleepBids'].forEach(function (n) { show(n, E0.sleepOn.checked); });
     var rs = U.qs('.aur-rsum', f); if (rs) {   // (the setup form's folded rules)
       var rr = readRules(f), cx = rr.err ? {} : A.cleanSettings(rr.p, A.defaults()), la = lastOf(f), lk = la && cx.set ? lastLook({ status: 'setup', settings: cx.set }, la.at, E0.lastAt.value) : null, ln = U.qs('.aur-lastn', f), cu = U.qs('.aur-caut', f);
@@ -3330,7 +3334,7 @@
       '<label><input type="checkbox" name="capsOn"' + (on ? ' checked' : '') + '> Budgets are cap space: each season\'s cap, plus traded cap, minus the contracts a team already has</label>' +
       '<div class="aur-setg aur-caps">' + caps.map(function (c, k) { return '<label>' + esc(A.season(Sx, k)) + ' cap ($M) <input type="text" name="cap' + k + '" inputmode="decimal" value="' + (c === '' ? '' : inM(c)) + '"></label>'; }).join('') +
       '<label>A bid that puts a team over a later season\'s cap ' + sel('futureCap', s.futureCap || 'warn', [['warn', 'is allowed, with a warning'], ['block', 'is refused'], ['off', 'isn\'t checked']]) + '</label></div>' +
-      '<p class="small muted">The first season\'s cap space is the budget; a winning bid can\'t go over it. Later seasons count every contract won for its years.</p>' +
+      '<p class="small muted aur-capn">The first season\'s cap space is the budget; a winning bid can\'t go over it. Later seasons count every contract won for its years.</p>' +
       '<h3 class="aur-h3">Clocks</h3><div class="aur-setg">' +
       clockFields(s) +
       '<label><input type="checkbox" name="sleepOn"' + (sl.on ? ' checked' : '') + '> Overnight pause</label>' +
@@ -3340,12 +3344,12 @@
       '<label><input type="checkbox" name="sleepBids"' + (s.sleepBids ? ' checked' : '') + '> Take bids overnight (clocks still wait)</label></div>' +
       '<h3 class="aur-h3">Nominations</h3><div class="aur-setg">' +
       '<label>Teams put players up ' + sel('nomMode', s.nomMode, [['tokens', 'when they like, a few each'], ['turns', 'in turns, one team at a time']]) + '</label>' +
-      '<label>How many each team can have up <input type="number" name="nomPerTeam" min="0" max="50" value="' + s.nomPerTeam + '"></label>' +
+      '<label>How many each team can have up (0 = only you put players up) <input type="number" name="nomPerTeam" min="0" max="50" value="' + s.nomPerTeam + '"></label>' +
       '<label>When he\'s sold, the next one is put up by ' + sel('tokenTo', s.tokenTo, [['nominator', 'the team that put him up'], ['winner', 'the team that won him']]) + '</label>' +
       '<label>Most players up at once (0 = no limit) <input type="number" name="maxLots" min="0" max="500" value="' + s.maxLots + '"></label>' +
       durIn('nomT', s.nomSecs, 'Time for each turn (0 = no limit)') +
       '<label><input type="checkbox" name="remind"' + (s.remind ? ' checked' : '') + '> Remind teams that haven\'t used a nomination (you get a button for it; nothing goes out by itself, and each team can switch it off)</label></div>' +
-      '<h3 class="aur-h3">Contract calls before it opens</h3><div class="aur-setg">' +
+      '<h3 class="aur-h3 aur-calln">Contract calls before it opens</h3><div class="aur-setg aur-calln">' +
       '<label>Keep-or-let-go calls are made by ' + sel('callsWho', s.callsWho, [['teams', 'each team, in the room'], ['cm', 'the commissioner (from a shared sheet, say)']]) + '</label>' +
       '<label>They close at (empty = when the auction opens) <input type="datetime-local" name="callsBy" value="' + dtl(s.callsBy) + '"></label>' +
       '<label>A call nobody made by the start ' + sel('callsDef', s.callsDef, [['proj', 'is the default one'], ['pool', 'lets him go, into the pool']]) + '</label></div>' +

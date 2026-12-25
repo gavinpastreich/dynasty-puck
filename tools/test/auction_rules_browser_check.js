@@ -42,6 +42,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const caut = () => cm.$$eval('#aur-sf .aur-caut p', (x) => x.map((y) => y.textContent).join(' ')), kind = (x) => cm.selectOption('#aur-sf [name=nomMode]', x), c0 = await caut();
   await kind('turns'); const c1 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '1'); const c2 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '0'); await kind('tokens');
   ok(c0 === '' && /no time limit/.test(c1) && /One player at a time with a clock of 24 h/.test(c2) && (await caut()) === '', 'setup: warns about turns with no limit and one player at a time on a day-long clock');
+  // what another choice switches off is put away: the caps without cap space, the discount's floor without a discount, the calls' time and the calls
+  const seen = () => cm.evaluate(() => [['cap0'], ['futureCap'], ['minSalary'], ['callsBy'], ['callsDef']].map(([n]) => +!!document.querySelector('#aur-sf [name=' + n + ']').offsetParent).join('') + (document.querySelector('#aur-sf .aur-capn').offsetParent ? ' budget' : ''));
+  const s0 = await seen(); await cm.uncheck('#aur-sf [name=capsOn]'); await cm.fill('#aur-sf [name=htdPct]', '0'); await cm.selectOption('#aur-sf [name=callsWho]', 'cm'); const s1 = await seen(); await cm.uncheck('#aur-scalls'); const s2 = await seen();
+  await cm.check('#aur-scalls'); await cm.selectOption('#aur-sf [name=callsWho]', 'teams'); await cm.fill('#aur-sf [name=htdPct]', '10'); await cm.check('#aur-sf [name=capsOn]'); ok([s0, s1, s2, await seen()].join(' | ') === '11111 budget | 00001 | 00000 | 11111 budget', 'setup: boxes another choice switches off are put away, and come back: ' + [s0, s1, s2].join(' | '));
   await cm.fill('#aur-sf [name=unit]', '0.1');
   await cm.fill('#aur-sf [name=maxBid]', '30');
   await cm.click('#aur-sf [data-rows=tiers]');

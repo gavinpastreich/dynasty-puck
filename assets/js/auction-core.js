@@ -1089,6 +1089,7 @@
     }
     if (set.openSecs <= 900 && (most > 10 || (turns && !most && set.nomSecs && set.nomSecs * 6 < set.openSecs))) o.push('Many players can be up at once' + (most ? ' (' + most + ')' : '') + ' on a clock of ' + secsTxt(set.openSecs) + ': hard to follow. For a live evening, let only a few be up at once.');
     if (set.openSecs >= 1200 && set.extSecs && set.extSecs < 60) o.push('A new player is up for ' + secsTxt(set.openSecs) + ', but a new high bid leaves only ' + secsTxt(set.extSecs) + ': check that both are in the right unit (seconds, minutes or hours).');
+    if (set.callsWho === 'teams' && set.callsBy && !A.callsEnd(set)) o.push('Contract calls are set to close after the auction opens. The opening closes them: set an earlier time, or leave it empty.');
     if (set.openSecs >= 6 * 3600 && !(set.sleep && set.sleep.on)) o.push('There is no overnight pause, so players can be sold in the middle of the night.');
     return o;
   };
@@ -1116,6 +1117,8 @@
     if (typeof x === 'boolean') return x ? 'on' : 'off';
     return String(x);
   }
+  // when the teams' contract calls close, when that is a time of its own: the opening ends them all the same, so a later one is none (0)
+  A.callsEnd = function (set) { return set.callsBy && !(set.startAt && set.callsBy >= set.startAt) ? set.callsBy : 0; };
   A.setName = function (k) { return SET_NAME[k] || k; };
   // a number outside what a setting takes, in the units people type: "A new lot's clock: from 10 seconds to 30 days"
   function badSetting(k, lo, hi) {
