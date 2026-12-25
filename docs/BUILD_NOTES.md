@@ -5978,6 +5978,7 @@ A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th m
   1.00, the whole path 0.74, the rule 0.55 (x 0.55 of nothing's, 0.41 to 1.03 over players; x 0.75 of the whole path's, 0.58 to 0.87); goalies 1.45, 1.43, 1.12. A handful of stars (Kucherov 2020-21, Werenski 2022-23)
   make most of the difference to nothing, hence the wide range.
 - Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything. For goalies of 28 to 33 it is still a little high.
+- Last season's games are read from `p.s25`, not `p.h`: the published site sends the season lines after its first page (tools/bundle_site.py), and values that wait for them jump. `moredata_check.js` found that.
 - Left as it was: anybody who wasn't a regular last season, and one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
 - `value26` (the auction's price line) takes such a player's normal season too, as its comment always said.
 - Effect on December 25: Shesterkin's later seasons 0.0 -> 1.8, 1.6, 1.3, 1.0. No owned player's value moves: at $12.2M he stays worth less than the dead cap of dropping him (-9.2). It counts for the next one to

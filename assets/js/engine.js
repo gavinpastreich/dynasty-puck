@@ -1276,9 +1276,8 @@
   // right, then ever less of it, and from `none` on nothing (96% of the skaters of 34 and up were gone the next season). Old seasons don't
   // say who was hurt and who wasn't wanted, so it is one rule for both. E.SHORT = null: nothing for anybody, as before.
   E.SHORT = { gp: 20, was: { S: 41, G: 25 }, full: 28, none: 34 };
-  E.wasRegular = function (p) {
-    var S = E.SHORT, last = DP.meta.seasonId - 10001; return !!S && !!p.r && !!p.war && (p.h || []).some(function (x) { return x[0] === last && x[1] >= S.was[p.G ? 'G' : 'S']; });
-  };
+  // (last season's games from s25: the season lines, p.h, come after the first page: tools/bundle_site.py)
+  E.wasRegular = function (p) { var S = E.SHORT; return !!S && !!p.r && !!p.war && ((p.s25 || [])[0] || 0) >= S.was[p.G ? 'G' : 'S']; };
   // his NHL path: now = this season's WAR, later = the later seasons' before aging, part = his own share of the games (E.laterGames),
   // keep = the share of that path that counts from next season on; null: none (a prospect, or nobody)
   E.nhlPath = function (p) {

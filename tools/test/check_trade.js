@@ -147,14 +147,15 @@ if (vet) {
 // a regular of last season with under 20 games in this one (hurt since October): his later seasons are the normal path times what is left of it
 // at his age, not 0.0 for good; nobody else with under 20 games has any but a prospect's (tools/research/short_season.py)
 {
-  const S = E.SHORT, was = (p) => (p.h || []).some((x) => x[0] === DP.meta.seasonId - 10001 && x[1] >= (p.G ? S.was.G : S.was.S)), left = (p) => Math.max(0, Math.min(1, (S.none - E.prosAge(p)) / (S.none - S.full)));
+  const S = E.SHORT, was = (p) => p.s25[0] >= (p.G ? S.was.G : S.was.S), left = (p) => Math.max(0, Math.min(1, (S.none - E.prosAge(p)) / (S.none - S.full)));
   const few = E.P.filter((p) => p.r && p.war && p.projGP < 20 && !p._pros), old = few.filter((p) => was(p) && left(p) > 0);
+  ok(E.P.every((p) => { const l = (p.h || []).find((x) => x[0] === DP.meta.seasonId - 10001); return (l ? l[1] : 0) === (p.s25[0] || 0); }), 'last season\'s games are the same in both places the data has them (p.s25 is there from the first page on, p.h comes later)');
   ok(few.every((p) => p.yWar[0] === 0) && few.filter((p) => !old.includes(p)).every((p) => p.yWar.every((x) => x === 0)), 'under 20 games and no regular last season, or 34 and up: nothing later');
   ok(old.every((p) => { const m0 = E.ageMult(p.slot, p.age), g = E.laterGames(p), w = E.futureWar(p, p.G ? 0 : undefined); return [1, 2, 3, 4, 5, 6].every((y) => near(p.yWar[y], left(p) * E.ageWar(p, w, p.age + y, m0, g ? g.part : 1), 1e-9)); }), `under 20 games after a regular season: the path that is left at his age (${old.length})`);
   // the same good player with 12 games this season instead of his own, at three ages, and as a man without a last season
   const cut = (p, o) => { const f = 12 / p.p26[0], q = Object.assign({}, p, { p26: p.p26.map((v, i) => (p.G && (i === 2 || i === 3) ? v : v * f)), ytd: p.ytd && [12].concat(p.ytd.slice(1)) }, o); E.revalue(q); return q; };
   const dob = (y) => (E.Y0 - y) + '-06-15', good = ['F', 'D', 'G'].map((s) => E.P.filter((p) => p.gm && p.slot === s && was(p) && p.age > 25 && !p._pros).sort((a, b) => b.WAR - a.WAR)[0]);
-  good.forEach((p) => { const y = cut(p, { dob: dob(26) }), m = cut(p, { dob: dob(31) }), o = cut(p, { dob: dob(35) }), n = cut(p, { dob: dob(26), h: [] });
+  good.forEach((p) => { const y = cut(p, { dob: dob(26) }), m = cut(p, { dob: dob(31) }), o = cut(p, { dob: dob(35) }), n = cut(p, { dob: dob(26), s25: p.s25.map(() => 0) });
     ok(y.yWar[0] === 0 && y.yWar[1] > 1 && m.yWar[1] > 0 && m.yWar[1] < y.yWar[1] && o.yWar.every((x) => x === 0) && n.yWar.every((x) => x === 0), `${p.slot} ${p.WAR.toFixed(1)} WAR, 12 games this season: ${y.yWar[1].toFixed(1)} next season at 26, ${m.yWar[1].toFixed(1)} at 31, nothing at 35 or without a season before`);
     ok(E.dvRange(y).hi >= y.DV && E.dvRange(y).lo <= y.DV, '... and his value is inside its range'); });
 }
