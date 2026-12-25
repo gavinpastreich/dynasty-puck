@@ -86,7 +86,8 @@ const server = http.createServer((q, r) => {
     ok(w0 !== w1 && /^true/.test(w1) && !/false/.test(w1) && w1 === w2, 'late: a phone, drawn again: a table\'s filters and the unfolded cards stay open', [w0, w1, w2]);
     await p.evaluate(() => { location.hash = '#/standings'; }); await up(p, '#main .tbl-wrap.wide'); await p.waitForTimeout(500); const wide = () => p.evaluate(() => [...document.querySelectorAll('#main .tbl-wrap')].map((x) => Math.round(x.scrollLeft)).join());
     await p.evaluate(() => { document.querySelector('#main .tbl-wrap.wide').scrollLeft = 60; }); await p.waitForTimeout(300); const s1 = await wide(); await p.evaluate(() => { document.querySelector('#main h1').setAttribute('data-old', 1); DP.renderSoon(); }); await p.waitForFunction(() => !document.querySelector('#main h1[data-old]')); await p.waitForTimeout(600);
-    ok(/60/.test(s1) && s1 === await wide(), 'late: and a wide table stays where it was scrolled to', [s1, await wide()]); await p.context().close();
+    ok(/60/.test(s1) && s1 === await wide(), 'late: and a wide table stays where it was scrolled to', [s1, await wide()]);
+    await p.evaluate(() => { DP.renderSoon(); location.hash = '#/schedule'; }); await p.waitForTimeout(1600); ok(await p.evaluate(() => document.querySelector('#main').style.minHeight === '' && /schedule/.test(location.hash)), 'late: a page opened right after that has its own height'); await p.context().close();
     // the Dashboard without the code that comes later, and Back to it once it is there
     S.rest = false; p = await device({ dp_visitAt: String(Date.now() - 9 * 864e5) }); await p.goto(AT); await up(p); await p.waitForFunction(() => window.dpParts && DP.E && !DP.partDue('rest'), null, { timeout: 9000 }).catch(() => 0);
     const mark = () => p.evaluate(() => { const m = document.querySelector('#main'); const was = !!m.__first; m.__first = 1; return was; }); await mark();
