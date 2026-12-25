@@ -5762,6 +5762,7 @@ What each page says to all 14 managers was read once from start to end. What sta
 - The cap space for the summer (planner, My plan, auction setup) has HQ's expected contract calls in it until a team makes them. In the room a one-year call
   takes out what HQ expected for the seasons after it, so 2028-29 can differ from the planner by that one contract.
 - `U.m` has no nudge for half cents on purpose: with one, a $10.85M salary read $10.9M there and $10.8M where `toFixed` is used by itself.
+  Contract prices are whole cents where they are worked out instead (`cents()` in engine.js: `E.resignOptions`, `E.extPrices`, `E.htdPrice`), half a cent up like `c100` in the auction room.
 
 ### Papers and pictures of the auction room (Dec 24, 2026)
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
@@ -5800,3 +5801,9 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
   the last week then.
 - After the trade deadline `DP.fitSay` says nothing about this season, so a card can end up without a reason; the last lines of the function see to that.
 - Playwright's moved clock replaces `performance.getEntriesByType` too, and `DP.offlineOn` saves nothing then: for an offline test make the visit first, move the clock after it.
+
+### Small things that were left (Dec 25, 2026)
+- `DP.poWithScore(po, live, words)`: the second number beside a team's playoff odds (with this week's live score) is shown only where it reads differently from the first, and always with what it is.
+- A table with a cell over two rows gives its name column `class="stick"` and itself `hasstick`: on a phone the first cell of a row stays put, and in the second of the two rows that is another column.
+- Build your room: which way of building (dragging on one screen, or pieces under each other) goes by the window, 900 px, and the board is told (`narrow`). It decided by its own width before, and from 740 to 860 the pieces lay over the words below.
+- In a playoff round the season is simulated again after every new score: `oneRun()` in pages-overview.js lets the pages that ask meanwhile wait for the same run.
