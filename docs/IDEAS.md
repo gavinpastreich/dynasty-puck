@@ -24,5 +24,5 @@ Nothing here is promised or needed. To have one built, tell Claude which. What's
 
 - Using the measured aging curves for the dynasty values: it moved players of 33 and over up and teenagers down, both known errors of the method, and
   a steeper or flatter curve predicted no better (BUILD_NOTES.md, `age_war.py`, `age_cats.py`).
-- Expected goals instead of shots × normal shooting %: it predicted the next season worse (Rules & Methods, section 67).
+- Expected goals instead of shots × normal shooting %: it predicted the next season worse (Rules & Methods, How the numbers are made, "Shot quality and lines").
 - Planning to give up a category: worth about 0.1 category wins in a season.

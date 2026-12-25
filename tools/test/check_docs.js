@@ -3,7 +3,7 @@
    every link, file, folder, setting, job, check, server option and page address a document names exists; every button
    it says to press is a text of the site, the server or a GitHub job; and no table row has a cell too many (an unescaped
    "|" cuts the rest of a row off on GitHub). In docs/BUILD_NOTES.md: the links in its contents, and every title that the code or
-   another document names. And nothing private in any file: e-mail addresses, keys, names of people in the league.
+   another document names. In Rules & Methods, "How the numbers are made": every card, column or button it names is on a page. And nothing private in any file: e-mail addresses, keys, names of people in the league.
      node tools/test/check_docs.js            Failures say file:line. A renamed button fails here until the text follows it. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -104,6 +104,23 @@ GUIDES.forEach((f) => {
 {
   const idx = read('docs/README.md');
   fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
+}
+
+// ---- "How the numbers are made" (pages-about.js): what it calls by a name in quotes is on a page of the site (2026-12-25: a card of Draft Picks,
+// two columns of What moved and a scale of Trade Values had gone and were still explained), a "section N" is one of its chapters, and
+// nobody outside it is sent to a number: the chapters show names, not numbers
+{
+  const L = read('assets/js/pages-about.js').split('\n'), a = L.findIndex((l) => /<h3>1 · /.test(l)), z = L.length - 1 - [...L].reverse().findIndex((l) => /<h3>\d+ · /.test(l));
+  const nums = new Set(L.map((l) => (/<h3>(\d+) · /.exec(l) || [])[1]).filter(Boolean)), text = L.slice(a, z + 6).filter((l) => !/^\s*\/\//.test(l));
+  const rest = plain(code.filter((f) => !/\/(pages-about|pages-info|app|jump)\.js$/.test(f)).map((f) => read(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n').replace(/\s\/\/ .*/g, '')).join('\n')).toLowerCase();
+  const own = ['like …', 'who would help most', 'who could want him', "with week n's live score", '2027 tab', 'salary cap: $x'];   // (put together on the screen, or a way to say it)
+  let k = 0; ok(a > 0 && nums.size > 60, 'the chapters of "How the numbers are made" are found: ' + nums.size);
+  text.forEach((l) => {
+    for (const m of plain(l).replace(/<[^>]*>/g, '').matchAll(/"([A-Za-z][^"<>+]{2,60})"/g)) { const t = m[1].replace(/[ ,.\\]+$/, '').toLowerCase(); k++; ok(own.includes(t) || rest.includes(t), 'assets/js/pages-about.js, "How the numbers are made" names "' + m[1] + '", which no page shows'); }
+    for (const m of l.matchAll(/\b(?:section|entry) (\d+)/g)) ok(/^section/.test(m[0]) && nums.has(m[1]), 'assets/js/pages-about.js: "' + m[0] + '" is no chapter');
+  });
+  ok(k > 20, 'names in quotes read: ' + k);
+  code.filter((f) => !/pages-about|auction/.test(f)).concat(DOCS, 'docs/MODEL_CHANGES.md').forEach((f) => { const i = read(f).split('\n').findIndex((l) => !/^\s*(\/\/|\*)/.test(l) && /(Methods|Rules)[^.<]{0,12}, section \d+/.test(l.replace(/\s\/\/ .*/, ''))); ok(i < 0, f + ':' + (i + 1) + ' sends to a section by its number, and they have names'); });
 }
 
 // ---- the PDF for the league's commissioner: its questions are the ones in docs/AUCTION_DECISIONS.md (same number, same page: the

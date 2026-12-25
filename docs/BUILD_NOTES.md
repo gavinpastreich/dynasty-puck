@@ -5764,3 +5764,12 @@ What each page says to all 14 managers was read once from start to end. What sta
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
+
+## Ideas no manager would send (December 25, 2026)
+All 112 deals of "Search every team" were read for the 14 teams and held against the league's 29 trades on file. What came back again and again is held back in `DP.dealPick` (pages-dealkit.js); no value, projection or price changed.
+- `d.late`: such a deal comes after the others and only while the list has fewer than `ENOUGH` (5) without it, so a list can be shorter than eight. In it: somebody on either side who is probably not for sale (`DP.core`); a first-round pick each way with
+  only prospects beside them (none of the 29 trades; still there under "Draft picks"); a team that isn't contending getting mostly players of 28 and up for its own player under 28, 3 years younger; a team in the race giving a regular for a prospect or a pick and losing 0.3 category wins or more this season (your own side may with "Build for later").
+- One piece of yours goes to one team once and is in three deals at most. With a category chosen none of this counts: the most help comes first.
+- `check_deals.js` works all of it out a second way for the 18 choices of "Looking for" and "Aim". A new rule in `rank` or `late` has to be written there too (`late`, `why`).
+- `DP.fitSay`: "Building for later" is the first reason of a team that isn't contending (a card shows two a side); a hurt player's place in the lineup is "once he is back", and nothing for one whose season is over; "comes too early" only when half of his projected value is in by the end of next season.
+- Team Hub, Buy targets: players who are probably not for sale stand at the end, two at most, and say so.

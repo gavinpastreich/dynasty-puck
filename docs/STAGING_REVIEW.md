@@ -19,7 +19,7 @@ phone-bar button and My Page block opens the right place.**
 
 - **Leaderboards**: the top-10 list for each statistic. Players sorts by any column, and has short lists (most WAR, best and worst contracts, closest to graduating).
 - **NHL Standings** with the NHL teams' own stats, and **NHL Team Stacks**.
-- **Punt Planner**: which categories to give up. In our standings that gains about 0.1 category wins in a whole season; the Trade Finder has a small version.
+- **Punt Planner**: which categories to give up. In our standings that gains about 0.1 category wins in a whole season. What is left: name up to five under Category Insights, My team, and the Trade Finder and Free Agents go by it.
 - **Market Check**: the whole list next to other leagues' drafts. Each player's page has his own line.
 - **War Room**: "Mark sold". The auction room does it.
 - **Transactions**: how active each GM is.

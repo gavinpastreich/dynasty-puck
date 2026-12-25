@@ -49,7 +49,7 @@
     add('Max bid', 'The most you\'d pay for a player, known only to you. The auction room bids for you, one step at a time and only as high as it takes to lead, up to your max.', 'maximum bid, private max, proxy bid', 'auction-rules', /\bmax bids?\b|\b(?:set|your|my|a) max\b|\bmax or other/i);
     add('Can bid up to', 'The most you can bid on one player right now: the money you have left, minus the minimum bid for each of your other open spots. Players you lead count as bought.', 'most you can bid', 'auction-rules', /\bcan bid up to\b/i);
     add('Nomination queue', 'Players you line up in your own order. The auction room puts them up for you when you can nominate. Only you see it.', 'queue', 'auction-rules', /\bnomination queue\b|＋ Queue/i);
-    add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit.', 'hq, estimated price', 'auction-plan', /\bHQ estimates?\b|\bHQ \$/);
+    add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit. The auction room doesn\'t show it while the auction runs.', 'hq, estimated price, projected price', 'offseason?tab=auction', /\bHQ(?:.s)? estimates?\b|\bprojected price\b/i);
     // values
     add('WAR', 'Wins above replacement: how many category wins he adds over a season, compared with the best player you could pick up for free. The site\'s main measure of a player.', 'wins above replacement', nums + '&at=m-3');
     add('Dynasty value', 'What a player is worth over the next seven seasons on his contract: his projected WAR year by year, with age counted, minus what he costs against the cap. Later years count less.', 'long term value', nums + '&at=m-4', /\bdynasty value\b/i);
@@ -73,7 +73,7 @@
     add('Expected goals', 'How many goals the shots were worth, given where and how they were taken (MoneyPuck\'s model). Goals saved above expected is the goalie\'s side of it.', 'xg, xga, gsax, goals saved above expected, shot quality', 'luck', /\bexpected goals\b|\bx?GSAx\b|\bxG\b|above expected/i);
     add('High-danger', 'Shots and chances from right in front of the net.', 'hd, high danger chances', 'luck', /\bhigh-danger\b/i);
     add('ADP', 'Average draft position: where he went, on average, in Fantrax drafts before the season.', 'average draft position', null);
-    add('Elo', 'A rating that goes up with a win and down with a loss, more against a strong opponent. From weekly results only.', 'rating', 'power', /\bElo\b/);
+    add('Elo', 'A rating that goes up with a win and down with a loss, more against a strong opponent. From weekly results only.', 'rating', nums + '&at=m-54', /\bElo\b/);
     // prospects
     add('NHLe', 'NHL equivalent: points in another league, turned into what they would be in the NHL.', 'nhl equivalent, league factor', nums + '&at=m-9');
     add('P/GP', 'Points per game.', 'points per game, p gp', null, /\bP\/GP\b/);
