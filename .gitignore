@@ -13,7 +13,10 @@ league-data/
 
 # the auction server host settings (tools/auction-server/deploy/env.example)
 tools/auction-server/deploy/.env
-/auction-test/
+# the rooms' own folders, where tools/auction-server/server.js and test-night.js put them when they're started from here: passwords' hashes, keys, private maxes
+auction-data/
+draft-data/
+/auction-test*/
 # Cloudflare's program, where tools/auction-server/test-night.js tells a Mac to put it
 /cloudflared
 /cloudflared.exe
