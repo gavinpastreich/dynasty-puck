@@ -1021,6 +1021,19 @@ function mkCalls(o) {
   const id = lotFor(S, 'p1').id; must(go(S, T0 + 5e3, 'C', { type: 'bid', lot: id, amt: 510 }), 'equal maxes: C bids $5.1M'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: id }, 1), 'equal maxes: undone'); eq(at(), ['A', 500], 'equal maxes: A leads as before');
   ok(!/_from|"from"/.test(JSON.stringify([A.view(S, 'B').lots, A.view(S, null).lots])), 'equal maxes: when the leader\'s max was set is on nobody else\'s page');
 })();
+// of two equal bids the first one made leads, however close together they come and whatever the machine's clock says by then (put back by seconds, it made
+// the later one the first; a millisecond apart, as the server times two moves of one instant, the order of the teams decided)
+[1, 2, 5000, 0, -1, -1500, -50000].forEach((d) => [['A', 'B'], ['B', 'A']].forEach(([one, two]) => {
+  const said = (how) => 'equal bids: ' + one + '\'s first, ' + two + '\'s ' + d + ' ms later, ' + how, T1 = T0 + 200e3, up = (S, t, at) => must(go(S, at, t, { type: 'nominate', pid: 'p1', amt: 100 }), 'equal bids: ' + t + ' puts him up');
+  const open = () => { const S = mk({ settings: { openSecs: 36000, nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'equal bids: started'); return S; }, lead = (S) => { const L = lotFor(S, 'p1'); return [L.by, L.bid]; };
+  const max = (S, t, at, amt) => must(go(S, at, t, { type: 'max', pid: 'p1', amt: amt || 500 }), 'equal bids: a max'), bid = (S, t, at) => must(go(S, at, t, { type: 'bid', lot: lotFor(S, 'p1').id, amt: 500 }), 'equal bids: a bid');
+  let S = open(); up(S, 'C', T0 + 1); max(S, one, T1); max(S, two, T1 + d); eq(lead(S), [one, 500], said('two maxes'));
+  S = open(); up(S, 'C', T0 + 1); max(S, one, T1); bid(S, two, T1 + d); eq(lead(S), [one, 500], said('a max, then a typed bid'));
+  S = open(); max(S, one, T1); max(S, two, T1 + d); up(S, 'C', T1 + 100); eq(lead(S), [one, 500], said('two maxes before he goes up'));
+  S = open(); max(S, one, T1); must(go(S, T1 + d, two, { type: 'nominate', pid: 'p1', amt: 500 }), 'equal bids: put up at the max'); eq(lead(S), [one, 500], said('a max, then he goes up at that price'));
+  S = open(); up(S, 'C', T0 + 1); bid(S, one, T1); must(go(S, T1, one, { type: 'max', pid: 'p1', amt: 0 }), 'equal bids: his max off');
+  S.teams.forEach((x) => { if (x.t === two) { x.budget = 500; x.spots = 1; } }); max(S, two, T1 + d, 600); eq(lead(S), [one, 500], said('a typed bid, then a max its team can only pay up to that'));
+}));
 // a max as high as the opening bid was there first, and he put him up with a higher max of his own: he leads, and still does at that price without that max
 (function () {
   const go2 = (S, at, t, a, m) => must(go(S, at, t, a, t ? 0 : 1), 'a max like the opening bid: ' + m), who = (S) => { const L = lotFor(S, 'p1'); return [L.by, L.bid]; };

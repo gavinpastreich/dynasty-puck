@@ -719,10 +719,19 @@
     if (L._u.length > UNDO_KEEP) L._u.shift();
   }
   function sealGroup(S, g) { S.lots.forEach(function (L) { var top = L._u && L._u[L._u.length - 1]; if (top && top.g === g && !top.post) top.post = cpMaxes(S, L.pid); }); }
+  // when a bid or a max of team t on him counts as made, against equal ones: after those already there, whatever the machine's clock says by now
+  // (put back by seconds, it made the later of two equal bids the first)
+  function madeAt(S, t, pid, at) {
+    var L = openLotOfPid(S, pid), was = L && L.by !== t ? [L._from || L.leadAt] : [];
+    S.teams.forEach(function (x) { var m = x.t !== t && S.maxes[x.t][pid]; if (m) was.push(m.at); });
+    return was.reduce(function (n, w) { return w >= n ? w + 1 : n; }, at);
+  }
+  // team t leads L with a bid typed at that moment
+  function leadBy(S, L, t, at) { var m = madeAt(S, t, L.pid, at); L.by = t; L.leadAt = at; if (m > at) L._from = m; else delete L._from; }
   function setMax(S, t, pid, a, at) {
     var cur = S.maxes[t][pid];
     if (!a) { delete S.maxes[t][pid]; return; }
-    if (!cur || cur.a !== a) S.maxes[t][pid] = { a: a, at: at };
+    if (!cur || cur.a !== a) S.maxes[t][pid] = { a: a, at: madeAt(S, t, pid, at) };
   }
   // a new high bid's time: at least extSecs left, or extSecs more ('add': once per move, however far the max bids carry it)
   function bump(S, L, at, g) {
@@ -736,15 +745,15 @@
   }
   // the teams that could lead lot L, best first: each one's max (the leader's own bid counts as one) held to what it can
   // afford, of equal ones the earlier. _from: when the max that made the leading bid was set, or an equal one he led over (private; none: he bid
-  // by hand, at leadAt). Between equal maxes the lead goes by that, and it still does once the leader has taken his off
+  // by hand, at leadAt, see leadBy). Between equal maxes the lead goes by that, and it still does once the leader has taken his off
   function cands(S, L) {
     var out = [];
     S.teams.forEach(function (x, i) {
       var t = x.t, m = S.maxes[t][L.pid], a = m ? m.a : 0, mt = m ? m.at : 0;
-      if (t === L.by && a < L.bid) { a = L.bid; mt = L.leadAt; }
+      if (t === L.by && a < L.bid) { a = L.bid; mt = L._from || L.leadAt; }
       if (!a && t !== L.by) return;   // (a sale entered at $0 and reopened: its team leads at $0)
       var eff = Math.min(a, A.capFor(S, t, L.pid)); eff -= eff % (S.settings.unit || 1);
-      if (t === L.by) { eff = Math.max(eff, L.bid); if (eff === L.bid) mt = Math.min(mt, (L._from || L.leadAt) - 1); }   // (the lead isn't lost by changing the max)
+      if (t === L.by) { eff = Math.max(eff, L.bid); if (eff === L.bid) mt = Math.min(mt, (L._from || L.leadAt) - 0.5); }   // (the lead isn't lost by changing the max; half: before an equal time, after one a millisecond earlier)
       else if (eff < L.bid) return;
       out.push({ t: t, eff: eff, at: mt, i: i });
     });
@@ -1160,7 +1169,7 @@
     touch(S, L, g);
     setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at);
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
-    L.by = t; L.bid = amt; L.leadAt = at; delete L._from; bump(S, L, at, g);
+    leadBy(S, L, t, at); L.bid = amt; bump(S, L, at, g);
     resolveAll(S, at, g, L);
   }
   function topWhy(set) { return 'The most anyone can bid on one player is ' + A.fmtM(set.maxBid) + ': a max over that can never be used'; }
@@ -1183,7 +1192,7 @@
   }
   function doNominate(S, at, t, pid, amt, mx, g, cm) {
     var L = { id: 'L' + (++S.nl), pid: pid, nomBy: t, at: at, bid: amt, by: t, leadAt: at, ends: A.addAwake(S.settings, at, S.settings.openSecs * 1000), n: 0 };
-    S.lots.push(L); delete S.idle;
+    leadBy(S, L, t, at); S.lots.push(L); delete S.idle;
     var e = { k: 'open', t: t, p: pid, l: L.id, a: amt, g: g }; if (cm) e.cm = 1;
     L.n = 1; logE(S, at, e);
     setMax(S, t, pid, newMax(S, t, pid, amt, mx), at);

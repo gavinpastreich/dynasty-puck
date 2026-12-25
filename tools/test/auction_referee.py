@@ -373,10 +373,15 @@ class Referee:
         l.back.append({'g': self.g, 'bid': was[0], 'by': was[1], 'ends': l.ends, 'since': was[2], 'maxes': self.set_in, 'set': {k: self.maxes.get(k) for k in self.set_in}})
         self.extend(l, now)
 
+    def made_at(self, t, pid, now):
+        """of two equal bids the one made first leads, whatever the machine's clock said: a new one counts after those already there"""
+        there = [m[1] for (o, p), m in self.maxes.items() if p == pid and o != t] + [l.since for l in self.lots if l.pid == pid and l.by != t]
+        return max([now] + [w + 1 for w in there])
+
     def set_max(self, t, pid, amt, now):
         self.set_in.setdefault((t, pid), self.maxes.get((t, pid)))
         if self.maxes.get((t, pid), [None])[0] != amt:          # (the same max sent again was still made when it was made)
-            self.maxes[(t, pid)] = [amt, now]
+            self.maxes[(t, pid)] = [amt, self.made_at(t, pid, now)]
 
     def extend(self, l, now):
         """a new high bid leaves at least so long on the clock, or adds so long to it (up to the most a clock can hold)"""
@@ -417,7 +422,7 @@ class Referee:
         self.n += 1
         self.empty = 0
         l = Lot('L%d' % self.n, pid, t, t, amt, self.nights.add(now, self.set['openSecs'] * 1000))
-        l.since = now
+        l.since = self.made_at(t, pid, now)
         self.lots.append(l)
         self.passed(l, (amt, t))
         if mx:
@@ -712,7 +717,8 @@ class Referee:
         if not self.fits(t, l.pid, amt):
             raise No('over what it can bid')
         was = (l.bid, l.by, l.since)
-        l.bid, l.by, l.since = amt, t, now
+        l.since = self.made_at(t, l.pid, now)
+        l.bid, l.by = amt, t
         if mx and mx > amt:
             self.set_max(t, l.pid, mx, now)
         elif (t, l.pid) in self.maxes and (amt > self.maxes[(t, l.pid)][0] or (mx and mx < self.maxes[(t, l.pid)][0])):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
