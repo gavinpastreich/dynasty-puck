@@ -5986,7 +5986,7 @@ other contract calls than the defaults, or with a lower cap.
 ### Show me around, and the video (Dec 25, 2026)
 - The owner asked for two lines in the menu that teach the site. `DP.MENU_MORE` in menu.js has them (`x:show`, `x:film`); app.js puts them at the very top until the tour was seen once (`toured`), afterwards they stand
   with the League guide. Links for the chat: `#/tour?show=1` and `#/tour?film=1`.
-- **The tour** is `assets/js/showme.js`, a part of its own (`part:show` in index.html), fetched on the first press. It goes over the real pages with the visitor's own team: fourteen steps, one for each section of the menu. The list
+- **The tour** is `assets/js/showme.js`, a part of its own (`part:show` in index.html), fetched on the first press. It goes over the real pages with the visitor's own team: fourteen steps, one for each section of the menu (fifteen where the menu has the auction room). The list
   of pages comes from the menu itself; only the sentence for each page is in the file (`FOR`, a line under 65 letters). **A new page in the menu needs its line there**: `showme_check.js` says which one is missing.
 - The page behind the box can be read but not used, except for what is ringed: a ringed tab or section takes the tour along. For the browser the whole tour is one step, so Back leads to where it was started. The player's card in
   it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
