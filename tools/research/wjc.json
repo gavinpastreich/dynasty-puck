@@ -51,7 +51,7 @@
   ],
   "status": [
     "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament), Slovakia (December 22), Switzerland, Germany, the United States and Finland (all four December 23). Still a camp list, as of December 23: Latvia, due by December 25. A player missing from a camp list can still be added, and one on it can still be cut."
+    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament), Slovakia (December 22), Switzerland, Germany, the United States and Finland (all four December 23). Still a camp list, as of December 25: Latvia, due by December 25. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -217,11 +217,11 @@
       "Patrik Kerkola",
       "Jester Rossi",
       "Jooa Sammalniemi",
+      "Samu Alalauri",
       "Lasse Boelius",
       "Lenni Kokkonen",
       "Jesper Kotajärvi",
       "Max Laatikainen",
-      "Juho Piiparinen",
       "Veeti Ruotsalainen",
       "Julius Saari",
       "Vertti Svensk",
@@ -333,7 +333,7 @@
     "DEU": "final 25, named December 23: the camp list without Mateu Späth Mariscal, who was cut",
     "SWE": "final 25, named December 4; Karl Annborn replaced the injured Ola Palme on December 9",
     "CZE": "the federation's 25-player nomination for the tournament (December 2), with reserves on standby; some outlets still call it a camp roster",
-    "FIN": "roster of 25, announced December 23: the same players as the camp group named December 12",
+    "FIN": "final 25, announced December 23; Samu Alalauri replaced Juho Piiparinen, who couldn't take part, on December 24",
     "CHE": "final 25, named December 23: Lou Bächler, Finn Bichsel, Flavien Etter and Elia Liniger were cut from the 29-player camp",
     "LVA": "28 candidates for the camp in Lloydminster, named December 16; final roster due December 25",
     "NOR": "final 25-player squad (3 G, 8 D, 14 F) from the Norwegian federation"
@@ -403,13 +403,18 @@
       "c": "USA",
       "d": "2026-12-23",
       "why": "cut"
+    },
+    "Juho Piiparinen": {
+      "c": "FIN",
+      "d": "2026-12-24",
+      "why": "unavailable"
     }
   },
   "aliases": {
     "Mikey Berchild": "Michael Berchild",
     "Will Horcoff": "William Horcoff"
   },
-  "checked": "2026-12-23",
+  "checked": "2026-12-25",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -442,6 +447,10 @@
     {
       "name": "Leijonauutiset: Finland's World Juniors camp group (Finnish)",
       "url": "https://leijonauutiset.fi/maajoukkueet/nuoret-leijonat-suuntaavat-kanadaan-tassa-suomen-mm-leirille-valitut-25-pelaajaa/"
+    },
+    {
+      "name": "Hockey.com: Alalauri replaces Piiparinen on Finland's roster (December 24)",
+      "url": "https://www.hockey.com/news/finland-replaces-juho-piiparinen-with-samu-alalauri-for-world-8tdlbc"
     },
     {
       "name": "USA Hockey: preliminary roster",

@@ -281,7 +281,7 @@
           return o + '</div>';
         }
         o += '<h2 class="u-mt">What your plan costs</h2>';
-        if (!n) return o + '<p class="muted">' + (X.length ? 'Nobody on your list is left to win. Add someone below.' : 'Nobody on it yet. Add players below, in the order you want them.') + '</p></div>';
+        if (!n) return o + '<p class="muted">' + (X.length ? 'Nobody on your list is left to win. Add someone below.' : 'Nobody on it yet. Add the players you want, in the order you want them.') + '</p></div>';
         var none = z.on.filter(function (x) { return !x.t && !x.s; }).length, bad = z.left < 0, many = z.more < 0, outN = names(z.out), keep = !bad && !many && z.out.length;
         // (a target you lead is paid from the money the lead already holds: said, or the two totals don't match)
         var dear = z.on.filter(function (x) { return x.now > (x.t || x.s || set.minBid); }), led = z.on.filter(function (x) { return x.lead; }), held = led.length ? z.money - z.room.money : 0;

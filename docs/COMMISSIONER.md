@@ -200,11 +200,11 @@ are fine if they are in `oldTeamNames`. A mistake in the file is named in that r
 ## World Juniors (until January 5, 2027)
 
 Nothing to type during the tournament: scores, playoff pairings and the prospects' lines are read every night from NHL.com. Only the
-last rosters come in by hand (Finland by December 24, Latvia December 25): ask Claude, or edit `tools/research/wjc.json`:
+last roster comes in by hand (Latvia, December 25): ask Claude, or edit `tools/research/wjc.json`:
 
 - `"rosters"`: the country and its players as listed, e.g. `"USA": ["First Last", "First Last"]`. Add the country to `"final"` once it's the
   tournament roster, and change its line under `"rosterNotes"`.
-- `"out"`: a player who was on the list and isn't any more: `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (or `injured`, `cut`).
+- `"out"`: a player who was on the list and isn't any more: `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (or `injured`, `cut`, `unavailable`).
 - `"aliases"`: a name written differently from the site's, `"Will Horcoff": "William Horcoff"` (the roster's, then the site's).
 
 If a refresh warns that NHL.com's story couldn't be read: give a playoff game its two countries under `"playoffs"` (`"a": "CAN", "b": "FIN"`; typed ones
