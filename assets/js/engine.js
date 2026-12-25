@@ -3234,6 +3234,11 @@
     v.ggp = tot.GGP || 0;
     return v;
   };
+  // A matchup's result from team t's seat: categories it won, categories the other team won, and level. The league counts categories only, so whoever won
+  // more of them has the week. In the standings (g.sa, g.sb) a category both lost (both teams under the goalie minimum) is a loss for each: 5-6-4 against
+  // 4-7-4 there, "won 5-4-4" here
+  E.seat = function (g, t) { var a = g.a === t, m = a ? g.sa : g.sb, o = a ? g.sb : g.sa; return { W: m.W, L: o.W, T: m.T }; };
+  E.lostByBoth = function (g) { return Math.max(0, E.NC - g.sa.W - g.sb.W - g.sa.T); };
   // the categories the goalie minimum decides, in words ("GAA and SV%", or "all four goalie categories")
   E.gMinLabel = function () {
     var l = E.CATS.filter(function (c, i) { return E.GMIN && E.GMIN[i]; }).map(function (c) { return c.l; });

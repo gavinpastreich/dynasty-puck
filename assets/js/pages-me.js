@@ -121,7 +121,7 @@
       var H = E.history(), wk = H.weeks.filter(function (w) { return w.games && w.games.length && w.to >= d0; });
       wk.forEach(function (w) {
         var g = w.games.filter(function (x) { return x.a === me || x.b === me; })[0]; if (!g) return;
-        var s = g.a === me ? g.sa : g.sb, o = g.a === me ? g.b : g.a;
+        var s = E.seat(g, me), o = g.a === me ? g.b : g.a;
         out.items.push({ ic: s.W > s.L ? '✓' : s.W < s.L ? '✕' : '–', html: 'Week ' + w.n + ': ' + (s.W > s.L ? 'beat ' : s.W < s.L ? 'lost to ' : 'tied ') + esc(U.teamName(o)) + ' ' + s.W + '-' + s.L + '-' + s.T, href: U.hash('weekly', null, { w: w.n }) });
       });
       // the newest Power Rankings, if a week finished since the last visit

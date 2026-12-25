@@ -37,7 +37,7 @@
     var E = DP.E, H = E.history(), w = H.weeks.filter(function (x) { return x.n === n; })[0], r = P.by[t], bits = [];
     var g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0], me, op, res;
     if (g) {
-      me = g.a === t ? g.sa : g.sb; op = g.a === t ? g.b : g.a; res = me.W > me.L ? 'Beat' : me.W < me.L ? 'Lost to' : 'Tied';
+      me = E.seat(g, t); op = g.a === t ? g.b : g.a; res = me.W > me.L ? 'Beat' : me.W < me.L ? 'Lost to' : 'Tied';
       bits.push(res + ' ' + esc(U.teamName(op)) + ' ' + me.W + '-' + me.L + (me.T ? '-' + me.T : '') + '.');
     }
     var a = w && ap(w, t);
@@ -66,7 +66,7 @@
     var E = DP.E, w = E.history().weeks.filter(function (x) { return x.n === n; })[0];
     return P.rows.map(function (r) {
       var t = r.t, d = prev && prev.by[t] ? prev.by[t].rank - r.rank : 0, g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0], s = r.rank + '. ' + U.teamName(t) + (d ? ' (' + (d > 0 ? '▲' + d : '▼' + -d) + ')' : '');
-      if (g) { var me = g.a === t ? g.sa : g.sb; s += (me.W > me.L ? ' beat ' : me.W < me.L ? ' lost to ' : ' tied ') + U.teamName(g.a === t ? g.b : g.a) + ' ' + me.W + '-' + me.L + (me.T ? '-' + me.T : ''); }
+      if (g) { var me = E.seat(g, t); s += (me.W > me.L ? ' beat ' : me.W < me.L ? ' lost to ' : ' tied ') + U.teamName(g.a === t ? g.b : g.a) + ' ' + me.W + '-' + me.L + (me.T ? '-' + me.T : ''); }
       if (O && O[t] && Math.abs(O[t].d) >= 0.05) return s + ', playoff odds ' + DP.poPct(O[t].a) + ' → ' + DP.poPct(O[t].b);
       var pl = W && W.teams && W.teams[t] ? W.teams[t].pl || {} : {}, top = Object.keys(pl).map(function (id) { return { p: E.byId[id], l: pl[id] }; }).filter(function (x) { return x.p && !x.p.G; }).sort(function (a, b) { return 2 * b.l[1] + b.l[2] - 2 * a.l[1] - a.l[2]; })[0];
       return s + (top && 2 * top.l[1] + top.l[2] >= 5 ? ', ' + top.p.n + ' ' + top.l[1] + ' G, ' + top.l[2] + ' A' : '');

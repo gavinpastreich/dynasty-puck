@@ -5904,7 +5904,7 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an email to the owner, so it has to hold on every day of the week and on the day of a switch. Found by running the refresh with the clock on December 26, 27 and 28:
 - Take tags out with `/<(?=[a-z/!])[^>]*>/gi`: "<1% chance" is text, and `/<[^>]+>/g` eats the sentence up to the next tag.
 - On a Monday before the lock the next week's lineups are the ones to set (`DP.weekLu`), not `E.baseline`.
-- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
+- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). A week's result is read with `E.seat(g, t)`, never from `g.sa.L`: see "Ten small wishes" below.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
 - In a script, never let a loop that changes the index read straight from `git diff` (`git diff ... | while read f; do git checkout ...`): `git diff` may hold the index until it has
@@ -6094,3 +6094,5 @@ go live is their date, and the page has one block for them and one for December 
   main part (the Dashboard's stakes) still gets the line at the foot of the screen. Checked in `quick_check.js once`.
 - **Names in "What needs me today"** open the player card (`nm()` in needs.js, `ui.plink`). A link can't stand in a link, so a line with players in it (`li.nd`) has its own link lying over the whole row
   (`.nd-go`) and the names over that; a line without players is one link, as before. `DP.wjcTodo(team, true)` gives the World Juniors line with links. Checked in `quick_check.js needs`.
+- **Who won a week.** The league counts categories, a week has no official winner. The site gives it to the team that won more categories, on every page: `E.seat(g, team)` has the matchup from that team's side
+  (won, won by the other, level). When both teams miss the goalie minimum the standings add a loss for GAA and SV% to both (5-6-4 and 4-7-4); the week is then "won 5-4-4", and The Weekly says that both lost those two.

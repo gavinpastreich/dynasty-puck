@@ -762,7 +762,7 @@ svg text.ax { font-size: 11px; fill: var(--muted); }
 .list-plain.mvlist li { display: block; } .list-plain.st-no li { display: block; } .list-plain li:has(> .wkchip) { align-items: flex-start; }
 #cap-league td { vertical-align: top; }   /* the committed sums of a team on one line, whatever stands under them */
 /* The Weekly's results: the scores under each other at the end of the line; on a phone the winner above the loser */
-.wk-res li { gap: 2px 6px; flex-wrap: wrap; } .wk-res .num { order: 1; margin-left: auto; } .wk-br { display: none; } @media (max-width: 700px) { .wk-br { display: block; flex-basis: 100%; } }
+.wk-res li { gap: 2px 6px; flex-wrap: wrap; } .wk-res .num { order: 1; margin-left: auto; } .wk-br { display: none; } @media (max-width: 700px) { .wk-br { display: block; flex-basis: 100%; } } .wk-res li > .small { order: 2; flex: 1 0 100%; }
 .wk-res li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
 .list-plain.mvlist li.mine-li { background: var(--mine); }
 

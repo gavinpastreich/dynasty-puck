@@ -136,8 +136,8 @@
     render: function (box) {
       var lw = lastPlayed(); if (!lw) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
       box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E0().weeks[lw.n - 1]) + '</p>' + list(DP.weekResults(lw).map(function (g) {
-        var aw = g.sa.W > g.sa.L, bw = g.sb.W > g.sb.L;
-        return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sa.L + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
+        var aw = g.sa.W > g.sb.W, bw = g.sb.W > g.sa.W;
+        return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sb.W + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
       }));
     } });
   reg('streaks', { name: 'Category streaks', ic: '🧩', cat: 'league', team: 1, ns: [5, 8, 12], n: 6, desc: 'Category win and loss runs still going (3+ weeks). Set "Everyone" for the whole league.', anyTeam: 1, link: function () { return '#/records?view=runs'; },
