@@ -39,9 +39,16 @@
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   var TEAM_RE = /^[A-Za-z0-9_.-]{1,20}$/, PID_RE = /^[A-Za-z0-9_.*:-]{1,70}$/;
   function badId(x) { return typeof x !== 'string' || x in Object.prototype; }
-  function word(s, n) { return typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
+  // free text on one line: without control characters, the marks that turn the direction of everything after them, invisible spaces, half
+  // characters and piles of accents (a name or a message with those reached into the lines around it on every screen)
+  var ODD = /[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+  function word(s, n) {
+    if (typeof s !== 'string') return '';
+    return s.slice(0, 20000).replace(ODD, ' ').replace(/([\u0300-\u036f]{2})[\u0300-\u036f]+/g, '$1').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, function (m) { return m.length === 2 ? m : ''; }).trim();
+  }
   // a name as letters only, accents dropped: the same player, however it is typed
   A.nameKey = function (n) { return String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  var NONAME = /[<>{}()\[\]\\|\/=+*_~^$#@%&!?;:"\d\u2190-\u2bff\ud800-\udfff\ufe0f]/;   // what no name has: signs, digits, emoji
   var POS1 = { F: 'forward', D: 'defenseman', G: 'goalie' };
 
   // ------------------------------------------------------------------ settings
@@ -272,6 +279,7 @@
     }
     var n = word(a.name, 60); k = A.nameKey(n);
     if (k.length < 3 || !POS1[a.g]) return { err: 'Type the player\'s full name and choose the position' };
+    if (NONAME.test(n)) return { err: 'Type the player\'s full name and choose the position. A name has letters, spaces, hyphens and apostrophes, nothing else' };   // ("Jan Novák (D)" was somebody else than Jan Novák on the list)
     for (var id in S.pool) if (A.nameKey(S.pool[id].n) === k) return { err: g[id] !== undefined ? S.pool[id].n + ' went at ' + A.lab(S, g[id]) + ' to ' + nameOf(S, S.order[g[id]].t) : S.pool[id].n + ' is on the list: pick from there' };
     if (own(S.held, k)) return { err: n + ' is on ' + nameOf(S, S.held[k]) + ' already' };
     return { p: { id: 'x:' + k.slice(0, 60), n: n, g: a.g, x: 1 }, np: 1 };
@@ -292,11 +300,14 @@
       if (u.k !== 'pick' || u.t !== t || u.cm) return 'Only the commissioner can take that back';
       if (!S.settings.takeBack) return 'Only the commissioner takes a pick back in this draft';
       if (S.paused) return 'The draft is paused';
+      if (S.log.some(function (e) { return e.k === 'end' && e.cm && !e.u && e.s > u.s; }) && S.status === 'done') return 'The draft was ended. Only the commissioner can take that back';
     }
     S.u.pop();
     var e0 = null; S.log.forEach(function (e) { if (e.s === u.s) { e0 = e; e.u = 1; us.push(e.s); } else if (e.s > u.s && e.k === 'end') { e.u = 1; us.push(e.s); } });
     if (u.o) S.order = u.o; else u.c.forEach(function (c) { S.order[c[0]] = c[1]; });
-    if (u.np) { delete S.pool[u.np]; S.pv++; }
+    if (u.np) { delete S.pool[u.np]; var tw = S.tw && own(S.tw, u.np) ? S.tw[u.np] : null; if (tw && !own(S.pool, tw.id)) S.pool[tw.id] = tw; S.pv++; }
+    // (back at a place: somebody a newer list has dropped since, or has under another number)
+    S.order.forEach(function (x) { if (!x.p || own(S.pool, x.p) || !S.ex || !own(S.ex, x.p)) return; var p = S.pool[x.p] = S.ex[x.p]; Object.keys(S.pool).forEach(function (k) { if (k !== x.p && one(p, S.pool[k])) delete S.pool[k]; }); S.pv++; });
     var g = A.gone(S), p0 = e0 && e0.k === 'pick' ? e0.p : null;
     if (u.q0 && p0 && own(S.pool, p0)) Object.keys(u.q0).forEach(function (q) { var L = S.nq[q]; if (L && L.l.indexOf(p0) < 0) { L.l.splice(Math.min(u.q0[q], L.l.length), 0, p0); S.mn[q] = (S.mn[q] || 0) + 1; } });
     // (the change that is taken back had freed somebody who has gone since? It can't: the newest goes first)
@@ -327,7 +338,7 @@
   A.apply = function (S, rec) {
     var at = rec && rec.at, by = (rec && rec.by) || {}, a = (rec && rec.a) || {}, t = by.t || null, cm = !!by.c, me = t && teamOf(S, t);
     if (!isInt(at)) return { ok: false, err: 'No time on the move' };
-    if (typeof a.type !== 'string') return { ok: false, err: 'No move' };
+    if (typeof a.type !== 'string') return { ok: false, err: 'The room doesn\'t know that move' };
     if (own(MGR, a.type) ? !me && !(cm && a.type === 'chat') : !cm) return { ok: false, err: own(MGR, a.type) ? 'Sign in as a team to do that' : 'Only the commissioner can do that' };
     var r = act(S, at, me ? t : null, cm, a);
     if (r) return { ok: false, err: r };
@@ -424,12 +435,12 @@
       if (L.length >= QUEUE_MAX) return 'A queue holds ' + QUEUE_MAX + ' players'; L.push(a.pid);
     } else if (a.op === 'del') { i = L.indexOf(a.pid); if (i < 0) return 'That player isn\'t in your queue'; L.splice(i, 1); }
     else if (a.op === 'move') { i = L.indexOf(a.pid); if (i < 0) return 'That player isn\'t in your queue'; if (!intIn(a.to, 0, L.length - 1)) return 'There is no such place'; L.splice(i, 1); L.splice(a.to, 0, a.pid); }
-    else if (a.op === 'on') { if (a.on && !S.settings.ahead) return 'In this draft every team makes its own picks'; q.on = a.on ? 1 : 0; if (q.on) q.at = at; else delete q.at; }
+    else if (a.op === 'on') { if (a.on && !S.settings.ahead) return 'In this draft every team makes its own picks'; q.on = a.on ? 1 : 0; }
     else if (a.op === 'set') {   // a whole list, only into an empty queue (what this device had starred before)
       if (L.length) return 'Your queue isn\'t empty'; if (!Array.isArray(a.list)) return 'No list'; var seen = {};
       L = a.list.slice(0, QUEUE_MAX).filter(function (k) { if (!ok(k) || seen[k]) return false; seen[k] = 1; return true; }); if (!L.length) return 'None of them is on the list'; q.l = L;
     } else return 'The room doesn\'t know that move';
-    S.nq[t] = q; return '';
+    q.at = at; S.nq[t] = q; return '';   // (at: a queue that picks by itself waits again after each change, or it would take somebody in the middle of putting it in order)
   }
   // picks change hands: [[place, the team that has it, the team that gets it], ...]
   function trade(S, at, a) {
@@ -461,14 +472,30 @@
     S.u = [{ s: e.s, k: 'order', cm: 1, c: [], o: o }];   // (the way back before this one counts in places, which have moved)
     S.turn = null; turnOn(S, at); return '';
   }
-  // a newer list of players (the site's data has moved on since the setup). Everybody picked or typed in stays
+  // the same person under two numbers: a prospect gets another one when an NHL club drafts them, or with the first page on Fantrax. The same
+  // name, and not two different birthdays
+  function one(p, q) { var k = A.nameKey(p.n); return !!k && k === A.nameKey(q.n) && (!p.dob || !q.dob || p.dob === q.dob); }
+  // a newer list of players (the site's data has moved on since the setup). Whoever was picked stays as they are, and so does a name typed in
+  // that the new list doesn't have; nobody is on it twice (a player already picked was free again under a new number); a queue follows
+  // its players to their new numbers
   function newPool(S, at, a) {
-    var P, by = {}, g = A.gone(S); S.teams.forEach(function (x) { by[x.t] = 1; });
+    var P, by = {}, g = A.gone(S), was = S.pool, ix = {}, to = {}, tw = {}, ex = {}; S.teams.forEach(function (x) { by[x.t] = 1; });
     try { P = cleanPool(a.pool); } catch (e) { return e.message; }
-    Object.keys(S.pool).forEach(function (k) { if (!own(P, k) && (g[k] !== undefined || S.pool[k].x)) P[k] = S.pool[k]; });
+    Object.keys(P).forEach(function (k) { var n = A.nameKey(P[k].n); (own(ix, n) ? ix[n] : ix[n] = []).push(k); });
+    var twins = function (p) { var n = A.nameKey(p.n); return (own(ix, n) ? ix[n] : []).filter(function (k) { return k !== p.id && own(P, k) && one(p, P[k]); }); };
+    Object.keys(was).forEach(function (k) {
+      var p = was[k], went = g[k] !== undefined, T; if (!went && !p.x) return; T = twins(p); if (!went && T.length) return;
+      T.forEach(function (y) { tw[k] = P[y]; delete P[y]; }); if (!own(P, k)) P[k] = p;
+    });
     if (Object.keys(P).length < S.order.length) return 'There are fewer players on the list than picks to make';
+    Object.keys(was).forEach(function (k) { if (own(P, k)) return; var T = twins(was[k]).filter(function (y) { return !own(was, y); }); if (T.length) to[k] = T[0]; });
+    // (kept for the way back: tw, the new entry of somebody who stays under the old number; ex, who was at a place before a change)
+    S.u.forEach(function (u) { u.c.forEach(function (c) { var k = c[1].p; if (k && !own(P, k)) ex[k] = own(was, k) ? was[k] : S.ex[k]; }); }); S.ex = ex; S.tw = tw;
     S.pool = P; S.held = cleanHeld(a.held, by); S.asof = word(a.asof, 30); S.pv++;
-    Object.keys(S.nq).forEach(function (t) { var n = S.nq[t].l.length; S.nq[t].l = S.nq[t].l.filter(function (k) { return own(P, k); }); if (S.nq[t].l.length !== n) S.mn[t] = (S.mn[t] || 0) + 1; });
+    Object.keys(S.nq).forEach(function (t) {
+      var l = S.nq[t].l, L = l.map(function (k) { return own(to, k) ? to[k] : k; }).filter(function (k, i, x) { return own(P, k) && x.indexOf(k) === i; });
+      if (L.join() !== l.join()) { S.nq[t].l = L; S.mn[t] = (S.mn[t] || 0) + 1; }
+    });
     logE(S, at, { k: 'pool', cm: 1 }); return '';
   }
 
