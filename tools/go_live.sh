@@ -112,7 +112,7 @@ after)
   F=docs/2026-12-24-new-site-and-auction/README.md
   say_now $F "**Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24." "**The new version is the live site now.** The auction room in it is for practice until the summer."
   say_now $F "**Try the new site:**" "**The site:**"
-  say_now $F $'- **To say yes:** tell Claude *"Follow docs/GO_LIVE.md. Yes, put the new site live."*\n' ""
+  say_now $F $'- **It goes live on Saturday, December 26, mid-morning Central.** You don\'t have to do anything for that.\n' ""
   # GitHub's checks: a fix that goes straight to the live site gets its tick too, not only the preview's
   for f in site-checks auction-checks; do say_now .github/workflows/$f.yml "branches: [$OLD_BRANCH]" "branches: [$LIVE, $OLD_BRANCH]"; done
   left=$(pointing -n); [ -z "$left" ] || die "still pointing at the preview: $left"

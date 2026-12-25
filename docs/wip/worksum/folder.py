@@ -14,7 +14,7 @@ NEW, MAIN = sys.argv[1:3]
 NAME = "2026-12-24-new-site-and-auction"
 BLOB = "https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/"
 # (file in the new version, its name in the folder, what it is, for whom)
-SITE = [("docs/STAGING_REVIEW.md", "1-whats-changing-START-HERE.md", "What goes, what's new, and how to say yes", "You"),
+SITE = [("docs/STAGING_REVIEW.md", "1-whats-changing-START-HERE.md", "What goes and what's new", "You"),
         ("docs/BEFORE_AND_AFTER.pdf", "2-old-and-new-side-by-side.pdf", "Pictures of the live site next to the new one", "You"),
         ("docs/MODEL_CHANGES.pdf", "3-model-changes.pdf", "The eight changes to player values and odds, and who moves", "You"),
         ("docs/GO_LIVE.md", "4-going-live-steps.md", "How the switch is done and undone, and a message for the league chat", "You, and Claude on the day"),
@@ -59,7 +59,7 @@ text = f"""# New site and auction: the documents of December 24, 2026
 Everything about the new version of the site (staging) and the 2027 auction room, in one place. **Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24.
 
 - **Try the new site:** [gavinpastreich.github.io/dynasty-puck/staging](https://gavinpastreich.github.io/dynasty-puck/staging/)
-- **To say yes:** tell Claude *"Follow docs/GO_LIVE.md. Yes, put the new site live."*
+- **It goes live on Saturday, December 26, mid-morning Central.** You don't have to do anything for that.
 
 ## The new site
 
