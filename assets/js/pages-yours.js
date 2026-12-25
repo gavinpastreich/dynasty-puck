@@ -186,7 +186,7 @@
     var F = facts(), nav = [['home', 'Home'], ['myteam', 'My Team'], ['week', 'This Week'], ['players', 'Players'], ['trades', 'Trades'], ['league', 'League']];
     return '<div class="yo-n"><p class="yo-on" aria-live="polite"><span class="muted small">On now</span> <b data-on></b></p><button type="button" class="btn sm" data-lk="undo">Undo</button><button type="button" class="btn sm" data-lk="plain">Back to normal</button></div>' +
       '<div class="yo-x" aria-hidden="true"><div class="ye-top ye-m"><b><span>Dynasty Puck</span> HQ</b>' + ui.icon('palette') + '</div><div class="ye-b"><div class="ye-nav ye-m">' + nav.map(function (x, i) { return '<span' + (i ? '' : ' class="on"') + '>' + ui.icon(x[0]) + x[1] + '</span>'; }).join('') + '</div>' +
-      '<div class="ye-c"><div class="card"><h3>' + (F ? esc(U.teamName(F.t)) : 'Your team') + '</h3><p class="small muted">An average week against the league’s</p>' + table(F) + chart(F) + pills() + '<div class="controls"><span class="btn primary sm">Set lineup</span><span class="btn sm">Compare</span></div><p class="small u-mb0"><a>A link</a> · <span class="badge warn">Careful</span></p></div></div></div></div>';
+      '<div class="ye-c"><div class="card"><p class="ye-h">' + (F ? esc(U.teamName(F.t)) : 'Your team') + '</p><p class="small muted">An average week against the league’s</p>' + table(F) + chart(F) + pills() + '<div class="controls"><span class="btn primary sm">Set lineup</span><span class="btn sm">Compare</span></div><p class="small u-mb0"><span class="ye-a">A link</span> · <span class="badge warn">Careful</span></p></div></div></div></div>';
   }
 
   // the other things to change, each as a small picture of how it is now
