@@ -102,7 +102,7 @@
   function rid() { var a = new Uint8Array(12); window.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function connect(conn) { close(); R = { mode: 'server', conn: conn, call: function (method, path, body) { return api(method, path, body, conn.url, conn.token); }, me: conn.me, v: null, pool: null, log: [], key: '', on: 0, bad: 0, next: 0, heard: Date.now(), off: Date.now(), asked: Date.now(), said: 0, out: null, unsure: [], notes: [] }; U.store.set(CK, conn); listen(); }
   function close() { if (R && R.es) R.es.close(); R = null; look.to = null; look.mid = ''; }
-  function signedOut(why) { close(); U.store.del(CK); door.why = why || ''; if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
+  function signedOut(why) { if (why === 'Not signed in') why = 'This device isn\'t signed in to the draft any more. Sign in again below.'; close(); U.store.del(CK); door.why = why || ''; if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
   var last = function (r) { return r.log.length ? r.log[r.log.length - 1].s : 0; };
   function listen() {
     var r = R; if (r.es || r.busy) return; r.busy = 1;
