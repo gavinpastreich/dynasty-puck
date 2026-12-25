@@ -134,16 +134,26 @@
   // "Show me around": the tour over the real pages (showme.js, a file of its own), and the short film of it. Both are in the menu, on
   // Start Here, and have a link for the chat: #/tour?show=1 and #/tour?film=1
   DP.showAround = function (k) {
-    var late = setTimeout(function () { U.toast('One moment: the tour is on its way', 4000); }, 600);
-    DP.loadPart('show', function (ok) { clearTimeout(late); if (ok && DP.showMe) DP.showMe(k); else U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); });
+    var slow = 0, was = location.hash, late = setTimeout(function () { slow = 1; U.toast('One moment: the tour is on its way', 4000); }, 600);
+    DP.loadPart('show', function (ok) {
+      clearTimeout(late);
+      // it took long, and somebody has gone on to another page or opened a card since: they aren't pulled away from it
+      if (ok && slow && (location.hash !== was || U.qs('#modal-bg').classList.contains('open'))) { U.toast('The tour is ready: “Show me around” in the menu starts it', 5000); return; }
+      if (ok && DP.showMe) DP.showMe(k); else U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000);
+    });
   };
   DP.film = function () {
+    if (DP.showEnd) DP.showEnd();
     var f = 'assets/film/tour-' + (U.vw() <= 700 ? 'phone' : 'laptop'), m = DP.ui.modal('<h2>Find your way around</h2><video class="film' + (U.vw() <= 700 ? ' tall' : '') + '" controls playsinline preload="metadata" poster="' + f + '.jpg" src="' + f + '.mp4"></video><p class="small muted film-p">There is no sound: the words are in the picture. <a href="' + f + '.mp4" target="_blank" rel="noopener">Open it on its own</a>, or go through the site yourself: <button type="button" class="btn sm" data-act="showme">Show me around</button></p>'), v = U.qs('video', m);
     v.addEventListener('error', function () { if (!v.isConnected) return; v.outerHTML = '<div class="callout warn" role="status">The video can\'t be played here right now. The tour shows the same.</div>'; });
     v.addEventListener('ended', function () { U.store.set('toured', 1); DP.menuDraw(); });
   };
   document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('[data-act="showme"]')) return;
+    var a = e.target.closest && e.target.closest('[data-act="showme"], #nav a[href^="#/tour?show="], #nav a[href^="#/tour?film="]'); if (!a) return;
+    if (a.tagName === 'A') {   // the two lines in the menu: from the page somebody is on, not by way of Start Here, so Back and the closed video lead there
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); DP.menuOpen(false); if (/film/.test(a.getAttribute('href'))) { DP.film(); return; }
+    }
     if (U.qs('#modal-bg').classList.contains('open')) { DP.ui.closeModal(); setTimeout(DP.showAround, 120); } else DP.showAround();   // (the step back that closing a dialog makes comes first)
   });
   DP.tourSteps = STEPS;
