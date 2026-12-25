@@ -6160,3 +6160,7 @@ go live is their date, and the page has one block for them and one for December 
   `paint()` in pages-auctionroom.js now lets the one region under the finger wait until the press is over (at most 1.5 seconds) and draws it right after; every other region goes on. The clicked button acts as always, and the server
   still refuses a bid that is no longer high enough.
 - Found by a room check that failed once on GitHub's slow machine. `auction_onetap_browser_check.js` holds a button down while somebody else bids (fails without it).
+
+### An error that isn't the page's (December 25, 2026)
+- A page that is still loading when an error happens says "Something went wrong on this page" (`stuckError`, app.js). It did so for any error in the window, a browser extension's too. Now only errors in the site's own files count.
+  Opened from a folder (`file://`), a browser hides whose an error is: there every one without a file name counts, and the checks that open the site that way rely on it.
