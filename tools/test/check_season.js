@@ -2659,5 +2659,9 @@ if (!DP.liveRound()) {
   } finally { DP.eloData = el; }
 }
 
+{ // the shade under a line with gaps: a piece for each part, straight down at both its ends (in one it ran slantwise from the last part back to the first day)
+  const fill = (v) => { const m = /<path d="([^"]+)" fill="[^"]+" opacity=".1"/.exec(DP.C.lines(v.map((_, i) => 'd' + i), [{ name: 'x', values: v, area: true }], {})); return m[1].split('Z').filter(Boolean).map((p) => p.slice(1).split('L').map((q) => +q.split(',')[0])); };
+  const F = [[null, 2, 3, null, 4, 5], [1, 2, 3], [1, null, 2, 3, null]].map((v) => fill(v)), up = (p) => Math.abs(p[0] - p[p.length - 1]) < 0.06 && Math.abs(p[p.length - 2] - p[p.length - 3]) < 0.06;
+  ok(F.map((f) => f.length).join() === '2,1,2' && F.every((f) => f.every(up)), 'charts: the shade under a line with gaps stays under the line ' + JSON.stringify(F)); }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
