@@ -108,6 +108,10 @@
       });
       // a good player for a fraction of his worth is no way to make room: the Trade Finder has other kinds of deals for him
       if (d && v - d.w > Math.max(1, 0.35 * v)) d = null;
+      // ... nor by what our own trades paid ("Trade Values", on the same scale), for one worth a first-round pick there: with his $9M a season Cole Caufield, 25,
+      // is worth 1.1 to the model, and the page sent him to the Gators for a third-rounder. Our trades have him at 8.9, that pick at 1.6
+      if (d && mem.o === undefined) mem.o = DP.ourPrices();
+      if (d && mem.o) { v = E.dvWith(p, mem.o.L) * mem.o.k; if (v >= DP.HOLD && v - E.sum(d.get.map(function (k) { return E.pickValue(k, mem.o.L); })) * mem.o.k > 0.35 * v) d = null; }
     }
     return (mem.d[p.id] = d);
   };
@@ -247,7 +251,7 @@
       if (fresh.length) h += '<p>' + DP.leftNew(fresh, 0, 'Left out of the trades: ') + '</p>';
       if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
       box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
-        'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. A team that isn\'t contending isn\'t named for a player of 28 or older or one whose contract ends this season. A player who costs ' + DP.HOLD + ' or more to let go (about a first-round pick) isn\'t listed as a drop, and a trade that costs as much only when nothing else is enough. Whether that team says yes is up to it.</p></details>';
+        'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. A team that isn\'t contending isn\'t named for a player of 28 or older or one whose contract ends this season. A player who costs ' + DP.HOLD + ' or more to let go (about a first-round pick) isn\'t listed as a drop, and a trade that costs as much only when nothing else is enough. A player worth a first-round pick, by dynasty value or by what the league\'s own trades paid (Trade Values), isn\'t named for much less than that. Whether that team says yes is up to it.</p></details>';
     }
     // nothing is enough but letting somebody go whom nobody lets go: that is said, with who they are and where to find a trade for them
     function tooDear(D) {

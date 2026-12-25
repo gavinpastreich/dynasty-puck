@@ -2369,11 +2369,13 @@ if (!DP.liveRound()) {
 {
   global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
   load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-prospects.js', 'assets/js/pages-callup.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
-  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6, out0 = (t) => !E.nextOnly() && !DP.early(0) && E.contention()[t].tier === 'out', built = [], sold = [], hid = []; let nDear = 0, nLast = 0, nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
+  const M = DP.makeRoom, OP = DP.ourPrices(), near = (a, b) => Math.abs(a - b) < 1e-6, out0 = (t) => !E.nextOnly() && !DP.early(0) && E.contention()[t].tier === 'out', built = [], sold = [], hid = []; let nDear = 0, nLast = 0, nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
   E.teams.forEach((t) => {
     const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
     if (E.lockWeek() !== null) { ok(near(S.find((s) => s.k === 'now').have, E.teamCap(t)[0].space), `make room, ${t}: today's space is the cap table's`); ok(!ir.back.length === !S.some((s) => s.k === 'back') && (!ir.back.length || near(S[0].have, ir.low)), `make room, ${t}: with the IR players back as in the Trade Finder`); }
     ok(near(Y1.have, DP.auctionMoney(t).space / 100), `make room, ${t}: next season's space is the Offseason Planner's`);
+    // nobody worth a first-round pick by what our own trades paid goes for a fraction of it (Cole Caufield, 25, for a third-rounder. 2026-12-25)
+    if (OP) E.rosters[t].filter((p) => p.sal26 > 0).forEach((p) => { const d = M.deal(t, p); if (!d) return; const v1 = E.dvWith(p, OP.L) * OP.k, w1 = E.sum(d.get.map((k) => E.pickValue(k, OP.L))) * OP.k; ok(v1 < DP.HOLD || w1 >= 0.65 * v1 - 1e-6, `make room, ${t}: ${p.n}, ${v1.toFixed(1)} by our trades, is not sent away for ${w1.toFixed(1)}`); });
     S.forEach((s) => {
       const steps = M.steps(t, s), where = `make room, ${t} ${s.l}`;
       steps.forEach((x) => {
