@@ -5905,3 +5905,8 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 ### What the message to the league promises (Dec 25, 2026)
 `node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
 The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).
+
+### Seven managers' pages against the raw files (Dec 25, 2026)
+- `E.teamCats(weeks)` without a second argument counts from week 1. What a page shows as a category rank is over the weeks to come: `E.teamCats(weeks, E.openFrom())`, the words for it are `DP.catsOver()` (the Signing Sim had other ranks than the Team Hub).
+- `DP.callUp.list(t).none`: minor leaguers who graduate this season and are in no lineup still to come. They get no row and no verdict, only a line (`noneText`), because "What needs me today" names them and leads to that card.
+- A pickup shown as somebody's best needs `DP.pickupGone(a)` beside it: the value counts on after the team dropped him.
