@@ -647,6 +647,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 03:55** (9:55 PM Central on the 24th) *The review list, and what the helpers of the evening found.* [What to look at first](2026-12-25-what-to-look-at-first.md) is on GitHub with the decision pages and new card pictures (32.30). On staging, or ready for it:
+  - *Trade ideas read as a manager would* (all 112 of them, held against the league's 29 trades): no first for a first, no team that isn't contending getting older, one of your players not in every offer, and "Buy targets" no longer names 23 untouchable kids out of 30.
+  - *A fresh review of the newest code* found five faults, all fixed. The one that mattered: after one search, every player card fell back to the old look.
+  - *The site's texts read against the site:* Rules & Methods named columns and cards that are gone; only deals from the 2025 auction can be re-signed by the sheet, and the pages say so now.
+  - *GitHub's checks* found that the auction's second opinion disagreed with the room once in 157 random auctions: the referee was wrong (a player taken out of the pool and then sold by hand), and that auction is a test now. Two auction texts said "HQ expects", which the auction pages must not.
+  - *At work:* later dates and a changed season on the newest pages, the review list played through, counteroffers and Make room, one plain sentence on top of every long method chapter, the look of the first pages, small leftovers, the auction as a friend's Claude would review it, the draft room apart from staging.
 - **Dec 25, 02:52** (8:52 PM Central on the 24th) *The night before the review.* New on staging since 02:43: no manager's name or address in anything published (names in two old draft sheets are number 16 for the owner), staging itself no longer shows up in search engines; 26 repairs to
   the look of the main pages, at laptop, tablet and phone width; the sentences read as each of the 14 managers; "More numbers" on a player's page is two small tables with bars instead of lines of text; a player's place on a depth chart goes by what he is worth when he plays (a No. 2 defenseman back from a long
   injury stood there as the eighth). The draft room has a first working version, apart from staging. Seven helpers are at work: somebody who comes from the old site on Saturday, the switch rehearsed on a copy, numbers worked out a second time (goalies' averages were rounded twice, 2.39 stood there as 2.40),
