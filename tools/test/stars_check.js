@@ -76,7 +76,7 @@ const pick = (P, id, i, v) => P.selectOption('#' + id + ' [data-r=f' + i + ']', 
   await K.go(P, 'cap?team=CGN'); await P.keyboard.press('/'); await P.keyboard.type('star this view'); await P.waitForTimeout(150); await P.keyboard.press('Enter'); await P.waitForSelector('.modal form input'); ok(/Colganites/.test(await P.$eval('.modal form input', (e) => e.value)), 'from the search box too'); await P.keyboard.press('Escape');
 
   // the page's first button by its long address is the page itself; another button isn't
-  await P.evaluate(() => { window.__favs = DP.U.store.get('favs', []); DP.setFavs(window.__favs.concat(['rules'])); }); const L3 = []; for (const h of ['rules', 'rules?view=rules', 'rules?view=methods']) { await K.go(P, h); L3.push([await P.evaluate(() => DP.viewNow().h), (await lit(P)).on]); }
+  await P.evaluate(() => { window.__favs = DP.U.store.get('favs', []); DP.setFavs(window.__favs.concat(['rules'])); }); const L3 = []; for (const h of ['rules', 'rules?view=rules', 'rules?view=methods']) { await K.go(P, h); await P.waitForFunction(() => /^rules/.test(DP.viewNow().h), null, { timeout: 8000 }).catch(() => 0); L3.push([await P.evaluate(() => DP.viewNow().h), (await lit(P)).on]); }
   ok(eq(L3, [['rules', true], ['rules', true], ['rules?view=methods', false]]), 'a page starred is lit by its long address too', L3); await P.evaluate(() => { DP.setFavs(window.__favs); });
 
   // a page that draws itself again keeps its star

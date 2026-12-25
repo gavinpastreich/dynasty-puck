@@ -101,7 +101,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const g = await a.$$eval('#aur-nom .aur-pl li', (ls) => ls.slice(0, 25).map((l) => { const n = l.querySelector('.plink'), r = document.createRange(); r.selectNodeContents(n); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size; }));
     ok(g.length >= 5 && g.every((x) => x <= 1), 'Nominate at ' + w + ' px: every name on one line');
   }
-  await a.locator('#aur-nom').screenshot({ path: path.join(SHOTS, 'nominate.png') });
+  await a.locator('#aur-nom').screenshot({ path: path.join(SHOTS, 'nominate.png') }).catch(() => 0);   // (drawn again just then: Safari's engine on a slow machine, nearly every time)
 
   // ---- a bid far past the next one asks, and offers a max
   const p1 = await cm.evaluate(([ts, V]) => Object.values(DP.AU.pool).filter((p) => V[p.id] >= 150 && V[p.id] <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => V[y.id] - V[x.id]).slice(0, 4).map((p) => ({ id: p.id, n: p.n, v: V[p.id] })), [[T1, T2, T3], require('./auction_bots').prices()]);
@@ -144,7 +144,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await until(a, (id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id); await toasts(a); await toasts(b);
   await cm.click('[data-fixs]'); const fy = await cm.evaluate(() => window.scrollY); await cm.selectOption('#aur-fxt', T3); await cm.fill('#aur-fxa', '3.5'); await cm.click('#aur-fxk');
   ok(await until(cm, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1] && d.bid === 350) && !DP.AU.v.lots.some((l) => l.pid === x[0]), [p1[1].id, T3]), 'the sale moves to the right team and price in one step');
-  await cm.waitForTimeout(400); const fz = await cm.evaluate(() => [window.scrollY, document.activeElement.textContent.trim(), !!document.activeElement.dataset.fixs]); ok(Math.abs(fz[0] - fy) < 60 && fz[2], 'and the page stays at that sale, not at the first team\'s Save button: ' + fy + ' to ' + fz.join(', '));
+  await until(cm, () => document.activeElement && !!document.activeElement.dataset.fixs, null, 5000); const fz = await cm.evaluate(() => [window.scrollY, document.activeElement.textContent.trim(), !!document.activeElement.dataset.fixs]); ok(Math.abs(fz[0] - fy) < 60 && fz[2], 'and the page stays at that sale, not at the first team\'s Save button: ' + fy + ' to ' + fz.join(', '));
   await until(a, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1]), [p1[1].id, T3]); await a.waitForTimeout(300); ta = await toasts(a);
   ok(ta.some((x) => /The commissioner corrected the sale of/.test(x)), 'the team that lost him is told: ' + JSON.stringify(ta));
 
@@ -160,7 +160,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   dialogs.length = 0; cm._no = 1; await cm.click('[data-fixs="' + hm.id + '"]'); await cm.selectOption('#aur-fxt', hm.other); await cm.click('#aur-fxk'); await cm.waitForTimeout(400);
   ok(dialogs.length === 1 && /^Move .+ to .+\?/.test(dialogs[0]) && dialogs[0].endsWith(short('')) && await sale(hm.t), 'another team in "Correct the sale": the same, and Cancel leaves the window as it was');
   await cm.click('#aur-fxk'); ok(await until(cm, ([p, t]) => DP.AU.v.done.some((d) => d.pid === p && !d.ret && d.by === t), [hm.pid, hm.other]), '... and with "Save it" he moves: nothing is refused');
-  await cm.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open')); await press('pool'); ok(dialogs.length === 1 && !/short of/.test(dialogs[0]) && !(await sale()), 'a team that isn\'t left short: the question as it was');
+  await cm.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open')); await press('pool'); const gone = await until(cm, (p) => !DP.AU.v.done.some((d) => d.pid === p && !d.ret), hm.pid); ok(dialogs.length === 1 && !/short of/.test(dialogs[0]) && gone, 'a team that isn\'t left short: the question as it was' + (gone ? '' : ': ' + JSON.stringify(dialogs)));
   await act(cm, { type: 'cm.team', team: hm.t, budget: hm.b0 }); await toasts(a); await toasts(b);
 
   // ---- the view-only link: said to be one, and not replaced by accident
