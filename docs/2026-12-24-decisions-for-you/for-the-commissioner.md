@@ -4,6 +4,8 @@ December 24, 2026. Things only the commissioner can answer or change in Fantrax.
 
 ## To paste into the chat
 
+(The [message for Saturday, December 26](../2026-12-26-messages-for-saturday/2-for-the-commissioner.md) has the same five points and a sixth, the goalie minimum. Send that one.)
+
 > Hey, a few things from the league site that need you:
 > 1. **Colby Barlow** (Wags8210): Fantrax has him on a BID contract at $0. The contract sheet has him on a minors contract (MNR). I think it should be MNR. Can you check and change it in Fantrax?
 > 2. **Import:** does your Commissioner menu in Fantrax have an import for rosters or salaries ("Import Rosters", an upload of any kind)? If yes, a screenshot of it, with the columns it asks for, would be great. It would save typing about 50 contracts after the auction.

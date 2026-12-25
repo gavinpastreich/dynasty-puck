@@ -38,6 +38,47 @@
     var games = W.games.concat(W.playoffs || []).slice().sort(function (a, b) { return DP.wjcAt(a) - DP.wjcAt(b); });
     return now < DP.wjcAt(games[0]) ? null : { W: W, games: games, over: now >= +DP.wjcAt(games[games.length - 1]) + GAME };
   };
+
+  // ------------------------------------------------------------ the scores of the day
+  // The live scoreboard's job reads NHL.com's results between two nightlies too (tools/research/wjc_results.py --live) and puts
+  // what is new in wjc.json, next to score.json. Only this page asks for it, and only when it can have something the nightly
+  // didn't: a game that can be over without a score here, or a next round without its countries. The players' lines stay the nightly's
+  var LV = DP.wjcLive = { at: null, asked: 0 };
+  LV.due = function () {
+    var T = DP.wjcOn(), now = +DP.E.now(); if (!T || now > +noon(T.W.end) + 2 * DAY) return false;
+    var over = function (g) { return now >= +DP.wjcAt(g) + 2 * 36e5; }, open = T.games.filter(function (g) { return g.g && !(g.a && g.b); })[0];
+    return T.games.some(function (g) { return !g.s && over(g); }) || !!open && T.games.every(function (g) { return g.d >= open.d || over(g); });
+  };
+  // the file laid over the nightly's games: true when it changed something. Another tournament's, a broken one, or one the nightly
+  // has been past (it reads the same story up to half an hour before its own time) changes nothing. Countries that are here already
+  // stay: they can be typed in by hand (as in apply() there)
+  LV.lay = function (R) {
+    var W = DP.wjcOf(), at = R ? Date.parse(R.at) : 0, built = Date.parse(String(DP.meta.built).slice(0, 16) + ':00Z') || 0, n = 0;
+    if (!W || !at || R.start !== W.start || at < built - 18e5) return false;
+    var put = function (g, s, x) {
+      if (!Array.isArray(s) || s.length !== 2 || s[0] === s[1] || !s.every(function (v) { return v >= 0 && v <= 30 && v === Math.floor(v); })) return;
+      x = x === 'OT' || x === 'SO' ? x : ''; if (g.s && g.s[0] === s[0] && g.s[1] === s[1] && (g.x || '') === x) return;
+      g.s = s.slice(); if (x) g.x = x; else delete g.x; n++;
+    };
+    (W.games || []).forEach(function (g) { var x = (R.games || {})[g.d + ' ' + g.a + ' ' + g.b]; if (x) put(g, x.s, x.x); });
+    (W.playoffs || []).forEach(function (g) {
+      var x = (R.playoffs || {})[g.g], c = /^[A-Z]{3}$/; if (!x || !c.test(x.a) || !c.test(x.b) || x.a === x.b) return;
+      if (!(g.a && g.b)) { g.a = x.a; g.b = x.b; if (/^\d\d:\d\d$/.test(x.t)) g.t = x.t; n++; }
+      if (g.a === x.a && g.b === x.b) put(g, x.s, x.x); else if (g.a === x.b && g.b === x.a && Array.isArray(x.s)) put(g, x.s.slice().reverse(), x.x);
+    });
+    if (n) { LV.at = new Date(at); if (U.onStore) U.onStore('wjclive'); }   // (onStore: pages kept for Back say the old thing)
+    return n > 0;
+  };
+  LV.pull = function () {
+    var url = DP.live && DP.live.file ? DP.live.url('wjc.json') : null;
+    if (!url || !window.fetch || Date.now() - LV.asked < 12e4 || !LV.due()) return;
+    LV.asked = Date.now();
+    DP.live.file(url).then(function (R) { if (LV.lay(R) && U.parseHash().route === 'wjc') DP.renderSoon(); }).catch(function () { /* no signal, or half a file: the nightly's scores stay */ });
+  };
+  // the page left open: looked for again every five minutes, and when somebody comes back to it
+  var look = function () { if (!document.hidden && U.parseHash().route === 'wjc') LV.pull(); };
+  if (typeof document !== 'undefined') { setInterval(look, 3e5); document.addEventListener('visibilitychange', look); }
+
   // null before the first game. d = the day to show: a date, 'all', or nothing = the newest
   DP.wjcDay = function (d) {
     var T = DP.wjcOn(), R = T && DP.wjcRows(); if (!R) return null;
@@ -145,7 +186,8 @@
       if (S && S.mine.length) who = '<b>Yours:</b> ' + S.mine.map(function (r) { return '<span class="nw">' + esc(DP.wjcShort(r)) + '</span>'; }).join(', ') + (S.other.length ? ' · ' + S.other.length + ' more from the league' : '');
       else if (S && S.other.length) who = pl(S.other.length, 'prospect') + ' from the league';
       return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (DP.wjcHow(g) === 'on now' ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
-    }).join('') + '</ul>' + (D.tonight.some(function (g) { return !g.a; }) ? '<p class="small muted u-mb0">The pairings aren\'t on this page yet.</p>' : '');
+    }).join('') + '</ul>' + (D.tonight.some(function (g) { return !g.a; }) ? '<p class="small muted u-mb0">The pairings aren\'t on this page yet.</p>' : '') +
+      (D.E && D.tonight.some(function (g) { return g.s; }) ? '<p class="small muted u-mb0">' + (D.day === D.today ? 'The rest of today\'s' : 'Today\'s') + ' goals and assists come in overnight.</p>' : '');   // (without any line yet the card's first sentence says so)
   }
   // yours with no line that day: his country was off, or it played and he has none
   function rest(D, me) {
@@ -227,7 +269,7 @@
     if (!D) { box.innerHTML = ''; return; }
     var h = '<section class="card wjd-c" aria-labelledby="wjd-t"><h2 id="wjd-t">' + esc(title(D)) + '</h2>', s = sub(D), has = D.all ? D.L && D.days.length : D.E;
     if (s) h += '<p class="hint">' + esc(s) + '</p>';
-    var sc = scores(D), P = D.W.playoffs || [], fin = P.filter(function (g) { return /^Champ/.test(g.g) && g.s; })[0];
+    var sc = scores(D).filter(function (g) { return g.d !== D.today; }), P = D.W.playoffs || [], fin = P.filter(function (g) { return /^Champ/.test(g.g) && g.s; })[0];
     if (D.all && fin) h += '<p>' + [fin].concat(P.filter(function (g) { return /^Third/.test(g.g) && g.s; })).map(function (g) { return '<span class="muted">' + (g === fin ? 'Final' : 'Bronze') + '</span> ' + DP.wjcVs(g); }).join(' <span class="muted">·</span> ') + '</p>';
     if (D.days.length) {
       var sel = D.all ? 'all' : D.E.d;
@@ -237,7 +279,7 @@
         (has ? '<button type="button" class="btn" id="wjd-copy">' + ui.icon('copy') + 'Copy as text</button>' + (DP.shareCard ? '<button type="button" class="btn" id="wjd-img">' + ui.icon('image') + 'Share as image</button>' : '') : '') + '</div>';
     }
     if (sc.length) h += '<ul class="wjd-s small" aria-label="Scores">' + sc.map(function (g) { return '<li>' + DP.wjcVs(g) + '</li>'; }).join('') + '</ul>';
-    box.innerHTML = h + body(D, me) + '<details class="fine"><summary>Where these lines come from</summary><p>The NHL\'s player pages, read each night: they give a total for the tournament, and a day\'s line is what the total gained since the night before. Skaters\' totals are goals-assists-points; goalies\' are wins-losses and save percentage. Game times are Eastern.</p></details></section>';
+    box.innerHTML = h + body(D, me) + '<details class="fine"><summary>Where these lines come from</summary><p>The NHL\'s player pages, read each night: they give a total for the tournament, and a day\'s line is what the total gained since the night before. Skaters\' totals are goals-assists-points; goalies\' are wins-losses and save percentage. Scores are from NHL.com\'s results, read each night and again during the day' + (LV.at ? ' (last new one: ' + esc(U.leagueTime(LV.at, { month: 'short', day: 'numeric' })) + ')' : '') + '. Game times are Eastern.</p></details></section>';
     var q = function (id) { return U.qs('#' + id, box); };
     if (q('wjd-d')) q('wjd-d').addEventListener('change', function (e) { DP.wjcCard(box, e.target.value); q('wjd-d').focus(); });
     if (q('wjd-copy')) q('wjd-copy').addEventListener('click', function () { var S = share(D); U.copy([S.head].concat(S.lines, [S.url]).join('\n'), 'Copied for the group chat'); });
@@ -246,6 +288,7 @@
   // the page's slot: filled at once when the file is there, else as soon as it is
   DP.wjcDraw = function (box) {
     if (!DP.wjcDay()) return;
+    LV.pull();
     DP.loadWjcLog(function () { if (document.body.contains(box) || !box.isConnected) DP.wjcCard(box); });
   };
 

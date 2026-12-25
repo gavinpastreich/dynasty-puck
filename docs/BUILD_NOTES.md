@@ -1749,7 +1749,7 @@ The late-pick option-value floor (0.3 × 0.97^k) still applies.
   nightly's day-by-day log (`data/wjclog.js`, tools/research/wjc_log.py). Nothing before the first game starts; until the first lines are in,
   today's games. Then the newest day with lines ("Yesterday at the World Juniors"; the weekday's name after a day off or
   a failed night, with which day's lines are still missing): yours, the best six skaters and two goalies of the other
-  teams, three unowned players, the rest folded away, and today's games (by the schedule and the clock: no scores). An
+  teams, three unowned players, the rest folded away, and today's games (their scores as soon as they are known, below). An
   older day can be picked. 3.5 hours after the final starts it becomes a table by fantasy team. Copy as text and the
   picture show the whole league, not "yours first". Plus-minus is in the tooltip (the league doesn't use it).
 - The line in "What needs me today" is `DP.wjcTodo`, with `DP.wjcNews` in front once there are lines from yesterday (or
@@ -1798,6 +1798,22 @@ folded.
 - A warning on the run says when over four finished games have no score: the story moved or changed its form.
 - `tools/test/check_wjcresults.py` reads the 2026 story as it ended (all 29 games, who met whom in the playoffs included) and the 2027 one as it
   stood on December 23 (20 group games, the same as ours).
+
+### Scores the same day: wjc.json (2026-12-25)
+- The live scoreboard's job (`wjc_refresh()` in tools/scoreboard.py) starts `wjc_results.py --live=wjc.json` at most every 15 minutes while the
+  tournament is on. It asks NHL.com only when a game that began over 2 hours ago (18 at most) has no score in the last nightly or in wjc.json, or
+  when the round before the next pairings is over. The file has the form of results.json plus `start`; tools/live_publish.sh puts it next to
+  score.json on `live-data`.
+- **Nothing in it can hurt the scoreboard**: it is a program of its own, stopped after 8 seconds, started once the pass's own scores are out; every
+  failure is one line in the log. It is published by itself only on top of what is out already. live-score.yml doesn't fetch an old wjc.json: a new run
+  reads the story again on its first pass.
+- While the job waits for the first puck drop it wakes every 15 minutes instead of 30, on tournament days only (so Fantrax is read every 15 minutes
+  then too). There are NHL games on every day from December 26 to January 6 and `waitHours` is 20, so the job is up all day by itself.
+- The page (`DP.wjcLive` in pages-wjcday.js) asks for the file only on the World Juniors page and only when it can have something the nightly didn't;
+  again every five minutes while the page is open. `lay()` checks every value, then changes `DP.research.wjc` in place: newest wins, countries that
+  are there stay. How late a score is depends on NHL.com's editors, plus up to 15 minutes, plus GitHub's 5-minute cache.
+- The players' lines stay the nightly's. The card says "Today's goals and assists come in overnight" as soon as one of today's scores is in.
+- Tests: check_wjcresults.py (`live:`), check_live.py (19 and 20: evenings with every fault, the scoreboard's passes compared), `wjcday_check.js scores`.
 
 ## Draft day (staging, December 23, 2026)
 
@@ -5871,6 +5887,9 @@ A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an em
 - Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
+- In a script, never let a loop that changes the index read straight from `git diff` (`git diff ... | while read f; do git checkout ...`): `git diff` may hold the index until it has
+  ended, and the loop stops with "index.lock: File exists". It hit `prepare` 8 times out of 12 with a document changed on both sides. Take the whole list first.
+- `back` keeps the preview's files, so a fix made straight on `main` after the switch and not yet brought over by `prepare` would be in neither version: it lists them.
 
 ### Pictures in Safari's and Firefox's engines (Dec 25, 2026)
 `tools/test/eyes.js webkit <folder>` photographs 19 places on a phone, some of them again in light, on a small phone, a tablet and a laptop, from a small web server of its own. A check says
@@ -5912,3 +5931,6 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - One of the badge's two colors is always the team's color (`teams[].color`, charts and bars). `DP.sortColors` changes it in the badge when a team gets its backup color.
 - An auction shows a team's badge only while the team has the color it had when the auction was set up (`U.roomBadge`).
 - Tests: `check_badge.js` (code, drawing, contrast, nothing changed without one), `badge_check.js` (the page, and nine others with fourteen badges), `teamcolor_check.js`.
+### What the message to the league promises (Dec 25, 2026)
+`node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
+The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).

@@ -21,10 +21,11 @@
 
   // fx.json sits next to score.json on the live-data branch; GitHub serves it through a 5-minute cache, and the job
   // rewrites it at most every 15 minutes, so the cache costs little
-  live.url = function () {
+  live.url = function (f) {   // (f: another file there, wjc.json in pages-wjcday.js)
     var u = ((DP.meta || {}).live || {}).url || '';
-    return /\/score\.json$/.test(u) ? u.replace(/score\.json$/, 'fx.json') : null;
+    return /\/score\.json$/.test(u) ? u.replace(/score\.json$/, f || 'fx.json') : null;
   };
+  live.file = getFx;
   function getFx(url, ms) {
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);

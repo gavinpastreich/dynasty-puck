@@ -1289,8 +1289,7 @@ class Referee:
             self.set = dict(self.set, caps=a['caps'])
         was, self.pool = self.pool, {}
         for p in a['pool']:
-            w = was.get(p['id']) or {}
-            self.pool[p['id']] = dict(p, **{k: w[k] for k in ('out',) if k in w}, **({'htd': hand[p['id']], 'hand': 1} if p['id'] in hand else {}))
+            self.pool[p['id']] = dict(p, **({'htd': hand[p['id']], 'hand': 1} if p['id'] in hand else {}))   # (as HQ has him now; taken out by hand: below)
         for i, p in was.items():
             if i not in self.pool and (p.get('added') or self.sale_of(i)):
                 self.pool[i] = p
@@ -1600,6 +1599,9 @@ def referee_folder(d):
     refused = [r for r in refused if recs and r['at'] > recs[0]['at'] and r['at'] not in moments and r['a'].get('type') in ('bid', 'max', 'nominate') and 'start' not in r['a']]
     way = {}
     turned, turns = 0, {e['at']: e['t'] for e in S['log'] if e['k'] == 'turn'}
+    said = {}
+    for e in S['log']:
+        said.setdefault(e['at'], set()).add(e['k'])
 
     def look(at):
         for l in R.lots + [x['lot'] for x in R.sales if x.get('lot') and not x['off']]:       # (one can get a bid and be sold in the same moment)
@@ -1616,6 +1618,11 @@ def referee_folder(d):
             if ok:
                 out.append('%s, %s: the room refused %s of %s (%s); the referee would have counted it' % (
                     say.when(q['at']), say.team.get((q.get('by') or {}).get('t'), '?'), q['a']['type'], say.m(q['a'].get('amt')), q.get('err')))
+        # a turn was given and none was let go by, so nobody was on the clock until then: no team could nominate for a while (a change of the
+        # commissioner's during a pause, say). The room takes the turn back at once and the history has no line for that
+        k = said.get(r['at'], ())
+        if r.get('tick') and 'turn' in k and not {'miss', 'pass', 'open'} & set(k) and R.turn and R.turn['ends'] and R.turn['ends'] <= r['at']:
+            R.turn = None
         try:
             ok, why = R.move(r)
         except Exception as e:          # noqa: BLE001 (a file with something the referee doesn't know is a finding too)

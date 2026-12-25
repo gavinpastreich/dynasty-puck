@@ -41,7 +41,9 @@ ok(R.length === 61 && R.some((r) => r.bid === 0) && R.filter((r) => r.htd).lengt
 // the kept file read back by the room (a paste of its own copy changes nothing, names in quotes and all)
 const back = A.readCalls(S, A.toTsv(A.callSheet(S))), back2 = A.readCalls(S, A.toCsv(A.callSheet(S)));
 [back, back2].forEach((b) => ok(!b.need.length && !b.miss.length && b.picks.every((p) => { const c = A.call(S, p.pid); return c.pick === p.y && (p.a === undefined || p.a === c.a); }) && b.picks.length === S.calls.length, 'contract calls: its own copy reads back the same: ' + JSON.stringify([b.need, b.miss, b.picks.length])));
-const py = cp.spawnSync('python3', [path.join(__dirname, 'auction_files.py'), DIR], { encoding: 'utf8', timeout: 170e3 }); process.stdout.write(py.stdout || ''); if (py.status) { fail++; if (py.stderr) console.log(py.stderr.slice(-1500)); }
+const py = cp.spawnSync('python3', [path.join(__dirname, 'auction_files.py'), DIR], { encoding: 'utf8', timeout: 170e3 }); process.stdout.write(py.stdout || '');
+// (without Python, or stopped after three minutes, there is no status: it used to count as fine)
+if (py.status !== 0) { fail++; console.log(py.error ? '  ✗ nothing was read back: ' + (py.error.code === 'ENOENT' ? 'this check needs Python 3 (python3) with openpyxl' : py.error.message) : (py.stderr || '').slice(-1500)); }
 if (KEEP) console.log('  files in ' + DIR); else fs.rmSync(DIR, { recursive: true, force: true });
 console.log((fail ? '❌' : '✅') + ' the auction\'s files: ' + pass + ' checks here, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

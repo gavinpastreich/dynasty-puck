@@ -254,7 +254,8 @@
       if (S.from !== 'set' && p.r) { l = ids(DP.pickupWeek(me, wi, p, S.them(S.vs), S.punt).A); if (l.indexOf(id) < 0) l = null; }
       if (!l) { var w = best(p, st, ['']); forced = !!w && S.from !== 'set'; if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
       var old = S.mv[S.from], two = function (m) { return m.slice(0, 2).join(); }; S.set(l);
-      if (old.map(two).join(';') === S.mv[S.from].map(two).join(';')) S.mv[S.from] = old; else if (old.length) aside = { k: S.from, mv: old };   // (the same again: who goes has been picked)
+      if (old.map(two).join(';') !== S.mv[S.from].map(two).join(';')) { if (old.length) aside = T.kept = { k: S.from, mv: old, fa: Object.keys(S.fa), at: Date.now(), who: [me, wi, id].join() }; }
+      else { S.mv[S.from] = old; if (T.kept && T.kept.who === [me, wi, id].join() && Date.now() - T.kept.at < 5000) aside = T.kept; }   // (the same again: who goes has been picked. A page opened while a box is closing is drawn twice, app.js: the swaps put aside are still offered)
       return id;
     }
     // where a player is worth most: in for one of `outs` (an empty spot first)
@@ -422,7 +423,7 @@
       else if (d.tlgo !== undefined) makeRoom(d.tlgo);
       else if (d.tl) sheet(d.tl); else if (d.tlfill) sheet('', d.tlfill);
       else if (shut()) return;
-      else if (d.tlback !== undefined) { S.from = aside.k; S.mv[aside.k] = aside.mv; box('#tl-aside').remove(); save(S); draw(aloud); }
+      else if (d.tlback !== undefined) { S.from = aside.k; S.mv[aside.k] = aside.mv; aside.fa.forEach(function (i) { S.fa[i] = 1; }); box('#tl-aside').remove(); save(S); draw(aloud); }
       else if (d.tlfrom) { S.from = d.tlfrom; save(S); draw(aloud); }
       else if (d.tlundo !== undefined) { last = S.mv[S.from].pop(); save(S); draw(function () { if (!changed()) look(last[0] || last[1]); }); }
       else { last = S.mv[S.from]; S.mv[S.from] = []; save(S); draw(function () { box('.tl-row').focus({ preventScroll: true }); }); U.undo('Back to the lineup you started from', function () { S.mv[S.from] = last; save(S); draw(aloud); }); }
