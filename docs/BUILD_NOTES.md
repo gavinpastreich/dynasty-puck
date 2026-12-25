@@ -6083,7 +6083,8 @@ go live is their date, and the page has one block for them and one for December 
 - **A bar in the middle** (`.meter` without good, warn or bad) is blue, and gray wherever "good" is blue (Blue and red, Red-green, Light and dark).
 - **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
   Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
-- **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
+- **What only a color says** in the site's own scheme: nothing any more in the bars of "Category by category" (the names stand on their sides, the side ahead has the bold number) and on Aging Curves
+  (`ends: true` of `DP.C.lines` writes each line's name at its right end instead of a legend, 13 px apart at least; ice time, which often ends where Hits or Blocks do, is dotted).
 
 ## Ten small wishes for the version after the switch (2026-12-25)
 - **Clock times** stay in one piece: `U.tie` (util.js) puts non-breaking spaces between a time, its AM or PM and its zone. `U.leagueTime`, `U.ownTime`, `U.fxText`, `U.builtText`, the World Juniors times, the auction

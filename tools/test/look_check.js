@@ -80,6 +80,7 @@ const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', '
         });
         // words cut off where they can't be read by scrolling, charts out of scale, lines too long, a page wider than its screen
         document.querySelectorAll('#main :is(button, .btn, .badge, h1, h2, h3, .tn)').forEach((e) => { if (seen(e) && !e.closest('.sr-only') && getComputedStyle(e).overflowX !== 'visible' && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 1 && !/auto|scroll/.test(getComputedStyle(e).overflowX)) say('"' + txt(e) + '" is cut off'); });
+        document.querySelectorAll('#main svg[viewBox] text').forEach((e) => { const a = e.getBoundingClientRect(), b = e.ownerSVGElement.getBoundingClientRect(); if (a.width && b.width > 200 && (a.right > b.right + 2 || a.left < b.left - 2)) say('"' + txt(e) + '" runs out of its chart'); });
         document.querySelectorAll('#main svg[viewBox]').forEach((e) => { const b = e.getBoundingClientRect(), k = b.width / e.viewBox.baseVal.width; if (b.width > 300 && e.querySelector('text') && (k > 1.3 || k < 0.75)) say('the chart "' + (e.getAttribute('aria-label') || '').slice(0, 40) + '" is drawn at ' + Math.round(k * 100) + '% of its size'); });
         document.querySelectorAll('#main :is(p, li, .hint, .callout)').forEach((e) => {
           if (!seen(e) || ![...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim().length > 20)) return; const s = getComputedStyle(e), f = parseFloat(s.fontSize), b = e.getBoundingClientRect();

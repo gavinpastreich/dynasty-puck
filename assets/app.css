@@ -542,7 +542,8 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .probrow { display: grid; grid-template-columns: max(52px, 2.9rem) max(36px, 2.1rem) 1fr max(36px, 2.1rem) max(76px, 4.7rem); gap: 6px; align-items: center; font-size: var(--fs-sm); margin: 3px 0; }
 .probbar { display: flex; height: 16px; border-radius: var(--r-sm); overflow: hidden; gap: 2px; background: var(--card2); }
 .probbar span { display: block; height: 100%; }
-.probrow .pa { text-align: right; } .probrow .pb { text-align: left; }
+.probrow .pa { text-align: right; } .probrow .pb { text-align: left; } .probrow :is(.pa, .pb):not(.up) { color: var(--muted); } .probrow .up { font-weight: 700; }
+.probkey { justify-content: space-between; } .probkey > :last-child { margin-left: auto; text-align: right; } .probkey > :last-child .k { margin: 0 0 0 5px; }
 .drop { border: 2px dashed var(--line); border-radius: var(--r-lg); padding: 26px; text-align: center; color: var(--muted); }
 .drop.over { border-color: var(--accent); background: var(--warn-bg); }
 .toast .btn { margin: -3px -5px -3px 10px; }
