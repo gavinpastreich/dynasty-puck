@@ -63,7 +63,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '
     await page.context().close();
   }
   if (!ONLY || ONLY.includes('+')) {
-    const page = await open('dark', true); await page.evaluate(() => { DP.U.store.set('cardOwn', { v: 1, top: 'big', rows: 'n', lines: true, parts: ['team', 'contract', 'dv', 'next', 'years', 'bars', 'btns'] }); location.hash = '#/try-cards?view=build'; }); await page.waitForSelector('.cz-t > li'); await page.waitForTimeout(700);
+    const page = await open('dark', true); await page.evaluate(() => { location.hash = '#/try-cards?view=build'; }); await page.waitForSelector('.cz-t > li'); await page.waitForTimeout(700);
     const f = path.join(OUT, 'build-your-own.png'); await page.screenshot({ path: f }); console.log(execFileSync('python3', ['-c', SMALL, f]).toString().trim());
   }
   await browser.close();
