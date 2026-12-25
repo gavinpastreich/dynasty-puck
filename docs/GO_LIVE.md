@@ -94,9 +94,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 - `CLAUDE.md`, the instructions Claude reads first, comes along in its shorter version (your yes of December 24). Nothing to do.
 - Was step 6 of the first hour done? `bash tools/go_live.sh after` answers "Nothing points at the preview any more that shouldn't."
-- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) keeps the preview's address in its links and its QR code. They open the live site as long as the preview has
-  nothing new. Made again with `python3 tools/guide/build_auction_commissioner.py` it has the live address.
-  The copy that goes with the message, [6-auction-for-the-commissioner.pdf](2026-12-24-new-site-and-auction/6-auction-for-the-commissioner.pdf), has it already.
+- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) has the live site's address since December 25 already (`DP_LIVE=1`), so it's right from the day of the switch.
 
 ## Going back
 

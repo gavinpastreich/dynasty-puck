@@ -19,7 +19,7 @@ SITE = [("docs/STAGING_REVIEW.md", "1-whats-changing-START-HERE.md", "What goes,
         ("docs/MODEL_CHANGES.pdf", "3-model-changes.pdf", "The eight changes to player values and odds, and who moves", "You"),
         ("docs/GO_LIVE.md", "4-going-live-steps.md", "How the switch is done and undone, and a message for the league chat", "You, and Claude on the day"),
         ("assets/Dynasty-Puck-HQ-Guide.pdf", "5-guide-for-the-league.pdf", "The new site explained", "The league, **once it's live**")]
-ROOM = [("docs/AUCTION_FOR_THE_COMMISSIONER.pdf", "6-auction-for-the-commissioner.pdf", "What the auction room does, a 15-minute try-out, and the rule questions to tick", "The league commissioner"),
+ROOM = [("docs/AUCTION_FOR_THE_COMMISSIONER.pdf", "6-auction-for-the-commissioner.pdf", "What the auction room does, a 15-minute try-out, and the rule questions to tick. Its links open the live site: send it once the new version is there", "The league commissioner"),
         ("docs/AUCTION_HOSTING_OPTIONS.pdf", "7-auction-where-it-could-run.pdf", "Your own PC, a rented server and the others: cost and catch", "Anyone who might help run it"),
         ("docs/AUCTION_TEST_NIGHT.md", "8-auction-test-night.md", "How to hold a practice auction with a few managers", "You, later"),
         ("docs/AUCTION_QUICK_GUIDE.pdf", "9-auction-guide-for-managers.pdf", "How to bid", "The league, **before the auction**")]
