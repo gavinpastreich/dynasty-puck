@@ -450,7 +450,7 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 @media (min-width: 701px) { table.t.pcar :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* a club's full name on one line */
 .t.pstat th.pp { min-width: 90px; }
 /* a phone: every column of it on the screen, the percentile as its number alone (the change in WAR was cut through the middle) */
-@media (max-width: 600px) { table.t.pstat :is(th, td) { padding-left: 4px; padding-right: 4px; } table.t.pstat th.num:not(.nw) { white-space: normal; } .t.pstat th.pp { min-width: 0; text-align: right; } .t.pstat .pbar .meter { display: none; } .t.pstat .pbar { justify-content: flex-end; } }
+@media (max-width: 600px) { table.t.pstat :is(th, td) { padding-left: 3px; padding-right: 3px; } table.t.pstat th.num:not(.nw) { white-space: normal; } .t.pstat th.pp { min-width: 0; text-align: right; } .t.pstat .pbar .meter { display: none; } .t.pstat .pbar { justify-content: flex-end; } }
 .t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: var(--fs-sm); }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: var(--r-sm); }
@@ -2962,7 +2962,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 /* League Feed: two results under each other, each with two team names to tap */
 @media (max-width: 700px) { .feed a.teamchip { min-height: 24px; } }
 @media (max-width: 700px) { #v-t th.hw { white-space: normal; min-width: 5em; } }   /* Trade Values on a phone: both prices and "Worth to you" next to the name */
-@media (max-width: 600px) { #pk-best .pk-say { white-space: normal; } }   /* "4 games · SOG +4% · +0.05 cats · costs $1.00M · 1 drop · 97%" was 6 px wider than a phone */
+@media (max-width: 600px) { #pk-best .pk-say { white-space: normal; flex: 1 1 100%; margin-left: 31px; text-align: left; } #pk-best .pk-try, #pk-best .pk-say + .pk-try { margin-left: 31px; } }   /* "4 games · SOG +4% · +0.05 cats · costs $1.00M · 1 drop · 97%" was 6 px wider than a phone */
 /* who could want him, and why (pages-suitors.js) */
 .su-c { margin: var(--s-4) 0; } .su-c > h2 { margin-top: 0; }
 .su-g2 { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
