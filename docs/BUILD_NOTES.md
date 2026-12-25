@@ -5700,3 +5700,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
 - Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
 - A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
+
+### Columns that line up (Dec 25, 2026)
+
+- A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
+- `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
+- From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
