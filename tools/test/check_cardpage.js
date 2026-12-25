@@ -33,6 +33,14 @@ for (const p of list) {
   const days = (s) => (s.match(/\d+\/\d+ (?:vs|@) \w+/g) || []).join(), N = (/Next 7 days (.*?)(?: Week \d+| Opponents| Career| Dynasty)/.exec(P) || [])[1] || ''; ok('next 7 days', days(N) === days(part('games', p)), p, N, part('games', p));
   // the season so far, category by category
   const S = part('season', p); if (/So far Preseason/.test(P)) for (const k of p.slot === 'G' ? ['W', 'GAA', 'SV%', 'SHO'] : ['G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor']) { const a = new RegExp(' ' + k + ' (\\S+) (\\S+) ').exec(from), b = new RegExp(' ' + k + ' (\\S+)').exec(S); if (a && b) ok('season so far', a[2] === b[1], p, k, a[0], b[0]); }
+  // the same numbers beside the bars, what stands above them (Hat trick), and the season before of a goalie
+  if (/So far Preseason/.test(P)) {
+    const at = (k) => { const m = new RegExp(' ' + k.replace('+', '\\+') + ' (\\S+) (\\S+) ').exec(from); return m && m[2]; }, B = part('bars', p), T = part('tot', p);
+    if (B) for (const k of p.slot === 'G' ? ['W', 'GAA', 'SV%', 'SHO'] : ['G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor']) ok('beside the bars', at(k) === one(new RegExp(' ' + k + ' (\\S+) (?:\\d+%|all)'), B), p, k, at(k), B);
+    if (T) { ok('above the bars', one(/GP (\d+)/, T) === at('GP') && one(/2G\+A (\d+)/, T) === at('2G+A'), p, T); const g = +at('G') + +at('A'); ok('above the bars', (/P a game/.test(T) ? one(/P a game ([\d.]+)/, T) === (g / at('GP')).toFixed(2) : +one(/ P (\d+)/, T) === g), p, T, g); ok('ice time', one(/Ice time (\d+:\d\d)/, T) === one(/Ice time : (\d+:\d\d) a game/, P), p, T, one(/Ice time : (.{20})/, P)); }
+    const Z = p.slot === 'G' ? [...part('past', p).matchAll(new RegExp(DP.sy(-1).slice(2) + ' NHL ([A-Z][a-z]+ )?(\\d+) (\\d+) ([\\d.]+) ([\\d.]+)', 'g'))] : [], Y = Z.length === 1 && Z[0], was = (k) => { const m = new RegExp(' ' + k + ' (\\S+) ').exec(from); return m && m[1]; }; if (Y) ok('the season before', !Y[1] && [was('GP'), was('W'), was('GAA'), was('SV%')].join() === Y.slice(2).join(), p, Y[0], was('GP'), was('W'), was('GAA'), was('SV%'));
+    if (Z.length > 1) ok('the season before, two clubs', Z.every((z) => z[1]) && [2, 3].map((i) => Z.reduce((q, z) => q + +z[i], 0)).join() === [was('GP'), was('W')].join(), p, Z.map((z) => z[0]).join(' / '), was('GP'), was('W'));
+  }
   // hurt or away: the club's next game isn't called his; and nobody who adds no wins is a bargain, whatever he costs
   const nx = part('next', p); if (nx) ok('whose next game', /His club's next/.test(nx) === DP.outNow(p) && /Next game/.test(nx) !== DP.outNow(p), p, nx);
   if (p.r && !(p.WAR > 0)) ok('no bargain', !/A bargain|\d more than he costs/.test(part('cost', p) + part('worth', p)), p, part('cost', p));
@@ -41,7 +49,7 @@ for (const p of list) {
   const age = one(/Age (\d+\.?\d*)/, P); if (age) DP.CARD_LOOKS.forEach((x) => { const a = one(/age (\d+\.?\d*)/i, txt(DP.quickHtml(p, x[0]))); if (a) ok('age, every design', +a === +age, p, x[0], a, age); });
 }
 // (each of them has to have been on both for enough players: a text that changed would otherwise pass by not being found)
-const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'whose next game': 400, 'no bargain': 20, 'age, every design': 3000 }; let n = 0, fails = 0;
+const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'beside the bars': 3000, 'above the bars': 500, 'ice time': 300, 'the season before': 25, 'whose next game': 400, 'no bargain': 20, 'age, every design': 3000 }; let n = 0, fails = 0;
 Object.keys(least).forEach((k) => { if ((seen[k] || 0) < least[k]) { fails++; console.log('✗ ' + k + ': read on ' + (seen[k] || 0) + ' cards only: has the text changed?'); } });
 for (const k in seen) { n += seen[k]; if (bad[k]) { fails += bad[k].length; console.log('✗ ' + k + ': ' + bad[k].length + ' of ' + seen[k] + ' differ'); bad[k].slice(0, 5).forEach((x) => console.log('    ' + x.slice(0, 300))); } }
 console.log((fails ? '❌ ' + fails + ' differences: ' : '✅ ') + n + ' numbers on the cards of ' + list.length + ' players say what their pages say'); process.exit(fails ? 1 : 0);
