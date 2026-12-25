@@ -60,7 +60,7 @@ module.exports = async function busy(o) {
 if (require.main === module) {
   const a = process.argv, i = a.indexOf('--port'), num = (n, d) => { const j = a.indexOf(n); return j > 0 ? +a[j + 1] : d; };
   module.exports({ port: i > 0 ? +a[i + 1] : 8890, lots: num('--lots', 42), bids: num('--bids', 150), chat: num('--chat', 32) }).then(async (B) => {
-    const v = await B.view(); console.log(B.url + '/#/auction-setup\nCommissioner (no team): commish-pass-1'); B.teams.forEach((t) => console.log(t + ': ' + B.su.passwords[t]));
+    const v = await B.view(); console.log(B.url + '/#/auction-setup\nCommissioner (no team): commish-pass-1'); const named = Object.fromEntries(v.teams.map((x) => [x.t, x.name])); B.teams.forEach((t) => console.log(named[t] + ': ' + B.su.passwords[t]));
     console.log(v.lots.length + ' up, ' + v.done.length + ' sold, ' + v.seq + ' lines. Ctrl+C stops it.'); ['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { B.stop(); process.exit(0); })); setInterval(() => {}, 1e9);
   }, (e) => { console.error(e); process.exit(1); });
 }

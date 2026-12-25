@@ -12,6 +12,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const HERE = __dirname, DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-referee-')), argv = process.argv.slice(2);
 const num = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] : d; }, began = Date.now();
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+// (said first: without Python it played for a minute and then said "the room and the referee don't agree")
+if (cp.spawnSync('python3', ['-c', 'import sys; sys.exit(sys.version_info < (3, 9))']).status !== 0) { console.log('❌ the referee needs Python 3.9 or newer, as python3: nothing was compared'); process.exit(1); }
 const node = (f, ...a) => { const r = cp.spawnSync(process.execPath, [path.join(HERE, f), ...a.map(String)], { encoding: 'utf8' }); ok(r.status === 0, f + ' ' + a.join(' ') + ': ' + (r.stderr || r.stdout).slice(-400)); };
 const referee = (...f) => { const r = cp.spawnSync('python3', [path.join(HERE, 'auction_referee.py'), ...f], { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || (r.error && r.error.message) || '') }; };
 const { write } = require('./auction_trace.js'), { create, record, view, apply, tick } = require('../../assets/js/auction-core.js');
