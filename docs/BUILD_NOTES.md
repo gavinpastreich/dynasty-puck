@@ -3684,6 +3684,9 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/speed_check.js`: a budget for every page (tools/test/speed_budget.json) of elements, layouts, work, longest
   freeze and jumps, counted so that a busy machine gives the same answer. After a change that is meant to cost something:
   `--write`. `--all` prints the numbers, `DP_ROOT=path` measures another copy (the live site's checkout, say).
+  Kilobytes of the site opened fresh (since 2026-12-25): what a visit fetches. The checkout loads the parts that come with a page of theirs (auction, rooms, draft room, about: 1.6 MB) as plain scripts too; those no longer count.
+  Dashboard 5,809 KB, Team Hub 6,454 KB (6,302 and 6,949 the old way). The draft room, badges and card pictures cost 86 KB of it: badge.js 21 (the Dashboard draws badges), app.css 21 (17 the draft room's rules),
+  card-picture.js and pages-colors.js 30 (in `rest`, after the first page), the shared files 14.
 - `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random
   clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
   and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
@@ -6058,8 +6061,10 @@ go live is their date, and the page has one block for them and one for December 
   its sentence. No step is shifted. The first nightly on the live site that has one is its date, kept in `model_breaks.json` beside the others.
 - With the four `off`, the new engine gives all 1,314 players the old site's value (same data, `git show origin/main:assets/js/engine.js` against ours, December 25). The one exception is Alex Laferriere, by 0.005:
   the next price is $7.33M now, rounded as on the league's sheet, and was $7.325M. Change 5 moves no value, only odds.
+  With all six `off` (9 and 10 came after): the same, one player by 0.01.
 - `updates()` in value_history.js names the owned players a point or more off, up to 80 (`V.rules[].moved`). On a night the build's projections changed too, the two can't be told apart, so it is what the site said the night before
   (that night's files from git with the old formulas, `from`) and what it says that night. Without git, or for a formula change alone: tonight's value without it and with it.
+  An update that goes live later is left out of both of an earlier block's numbers: December 26 keeps saying what the site said then, once 9 and 10 are live too.
 - `DP.updateNotes` (pages-movers.js) writes one block a night for both lists: four names, up to four more of one's own roster, the sentences folded. The Prospect Radar has the block without names. The watchlist's table of NHL
   players keeps the value of the day of the star, so it says when the projections were updated since.
 - The next formula change: one entry in `RULES`, its words without a semicolon (the page splits there). `check_why.js` tries each switch.
