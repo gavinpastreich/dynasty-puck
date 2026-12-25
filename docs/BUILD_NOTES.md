@@ -5966,3 +5966,5 @@ other contract calls than the defaults, or with a lower cap.
   trade in between makes them differ), counteroffers counted the link in "Left out: ..., who came by trade", Trade away had the old 30% band, and Balance it called
   a deal at 10.0% fair that the page rounds the other way. One was the page: "our own trades paid about 3 times that for a pick" came from next year's picks alone.
   It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).
+- The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
+  about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
