@@ -44,9 +44,9 @@
     render: function (box, o, t) {
       var E = E0(), g = liveGame(t);
       if (g) {
-        var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? DP.scoreNow(t, g.opp, od) : [0, 0, E.NC], fin = !!g.sc.final;
-        box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">' + U.wkIs(U.wk(E.weeks[g.n - 1]), fin) + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
-          (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + DP.oddsText(t, g.opp, od, true) + (DP.liveOver(od) ? '' : ' · ' + U.pct(od.tie) + ' tie') + '</p>' : '') + (od ? catChips(od) : '');
+        var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? DP.scoreNow(t, g.opp, od) : [0, 0, E.NC], old = DP.scoreOld(g.sc), fin = !!g.sc.final;
+        box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">' + U.wkIs(U.wk(E.weeks[g.n - 1]), fin, old) + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
+          (od && !fin && !old ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + DP.oddsText(t, g.opp, od, true) + (DP.liveOver(od) ? '' : ' · ' + U.pct(od.tie) + ' tie') + '</p>' : '') + (od ? catChips(od) : '');
         return;
       }
       W.next.render(box, o, t);

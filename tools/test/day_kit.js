@@ -36,7 +36,7 @@ function serve(files) {
 const DAY = 864e5, iso = (t) => new Date(t).toISOString().slice(0, 10), noon = (d) => Date.parse(d + 'T12:00:00Z');
 const etDay = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 const addDays = (d, n) => iso(noon(d) + n * DAY);
-function loadData() {   // data/league.js in its own box, with the engine for the week-by-week results
+function loadData() {   // data/league.js in its own box, with the engine for the week-by-week results (getElementById: in a built site bundle_site.py puts a line in front of every script that asks for it)
   const box = vm.createContext({ console }); box.window = box; box.self = box;
   box.document = { addEventListener() {}, querySelector() { return null; }, getElementById() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
   ['data/league.js', 'data/prospects.js'].forEach((f) => vm.runInContext(read(f), box));

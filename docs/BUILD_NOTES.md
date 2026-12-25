@@ -5790,3 +5790,13 @@ All 112 deals of "Search every team" were read for the 14 teams and held against
 ### The auction room before the league is told (Dec 25, 2026)
 - The owner wants no word about the offseason auction in Saturday's message to the league. So the site doesn't bring it up either: `auctionRoom` in config/league.json is `"link"` (`DP.auctionQuiet()` in util.js, `DP.meta.auctionRoom`; missing counts as "link"). Then the section isn't in the menu, the search, What's new, the words or the texts, and "My plan" stands under My Team. Opening any of its pages by a link sets `dp_aur_link` on that device and starts the site once more; from then on it has the section. The preview (`DP.STAGING`) always shows it. `"menu"` gives it to everybody.
 - A new text that names the auction room outside its own pages asks `DP.auctionQuiet()` first. Test: `node tools/test/joined_check.js auction` reads 14 pages as a device nobody has sent a link to (`quiet: true` in page_kit.js; every other check has the section).
+
+### The newest pages on other days (December 25, 2026)
+Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final and the trade deadline, in the playoffs, in July, in a season set to 2027-28, and offline.
+- `DP.scoreOld(sc)`: a score that never became final and whose week is over by eight hours or more (no refresh came through, or the copy kept offline). Such a score is "last score
+  seen" (`U.wkIs(name, final, old)`), without odds. `DP.weekPast(n)` alone is too early for it: Sunday's late games end after midnight.
+- Between a lock and the first live score, `score.json` still holds the week before. The Dashboard then names this week's opponent itself (`data-note="noscore"`).
+- A week is named with `U.wk(E.weeks[i])`, never `'Week ' + n`: in the playoffs that is "Playoffs round 1". `E.lockWeek()` is null in the week of the final; `DP.lockWeekNo()` is
+  the last week then.
+- After the trade deadline `DP.fitSay` says nothing about this season, so a card can end up without a reason; the last lines of the function see to that.
+- Playwright's moved clock replaces `performance.getEntriesByType` too, and `DP.offlineOn` saves nothing then: for an offline test make the visit first, move the clock after it.

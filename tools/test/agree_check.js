@@ -234,7 +234,7 @@ function install() {
     if ((m = s.match(/Cap space now (-?\$[\d.]+M)/))) add('team', T0 + 'cap space', m[1]);
     // the contract notes and the Offseason Planner: next season's space with the calls and without them, and how many calls
     if ((m = s.match(/20\d\d-\d\d cap space: (-?\$[\d.]+M) with (?:the site's|your)/))) add('team', T0 + 'space for the auction', m[1]);
-    one('team', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('team', T0 + 'contract calls', s, /(\d+) contract calls? next summer/);
+    one('team', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('team', T0 + 'contract calls', s, /(\d+) contract calls? (?:next|this) summer/);
     if ((m = s.match(/Roster: (\d+) of 23 Active \+ Bench/))) add('team', T0 + 'active and bench players', m[1]);
     if ((m = s.match(/Committed (\$\S+M) (\$\S+M).*? Space (-?\$\S+M) (-?\$\S+M)/))) { add('team', T0 + 'cap hit', m[1]); add('team', T0 + 'committed next season', m[2]); add('team', T0 + 'cap space', m[3]); add('team', T0 + 'space next season', m[4]); }
     if ((m = s.match(/Trade strategy .*?([<\d.]+%) title odds/))) add('team', T0 + 'title odds', m[1]);   // (contender, on the edge or out of it: each sentence has them)

@@ -30,7 +30,10 @@ const ODDS = /(?<!\d)(?:[<>]?\d+(?:\.\d+)?%)\s+(?:to make the playoffs|playoffs?
 const DEAL = (() => { const own = (t) => D.players.find((p) => p.gm === t && p.sal > 2e6), u = D.players.find((p) => p.gm && p.gm !== ME && own(p.gm)).gm; return 'trade?t=' + ME + ',' + u + '&a=p:' + own(ME).id + '>' + u + '|p:' + own(u).id + '>' + ME; })();
 const DAYS = {
   lock: [{ n: 'an hour before the lineups lock', at: L(next) - H, yes: { home: /locks .*\(in (1h 0m|59m)\)/ } },
-    { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } }],
+    { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } },
+    // the first score of the new week isn't there yet; and nothing came in at all since the day before the lock
+    { n: 'the lineups have locked, no score yet', at: L(next) + H, pages: ['home', 'team', 'live'], yes: { home: /Week \d+ final[^]*Week \d+ vs [^\n]+ is under way, its scores aren't in yet/ } },
+    { n: 'two nights without a refresh, over the lock', at: L(next) + 26 * H, opts: { build: iso(L(next) - 31 * H) }, pages: ['home', 'team', 'live', 'finder', 'finder?mode=give', 'trade'], yes: { home: /These numbers are from[^]*, last score seen[^]*is under way, its scores aren't in yet/, live: /Week \d+[^\n]* · last score seen/ }, no: { home: /Week \d+ so far|\d% to win/ } }],
   nogames: [{ n: 'a day without NHL games', at: off[0] && noon(off[0]), no: { home: /Today: [1-9]\d* of your starting/ } }],
   newyear: [{ n: 'January 1', at: noon(Y1 + '-01-01') }],
   break: [{ n: 'the break in the NHL schedule', at: brk && noon(K.addDays(brk, 1)), no: { home: /Today: [1-9]\d* of your starting/ } }],
@@ -40,7 +43,9 @@ const DAYS = {
   nextday: [{ n: 'the day after the deadline', at: dl + 12 * H, no: BUY, yes: Object.assign({ [DEAL]: new RegExp('In short[^]*Cap space ' + Y1 + '-\\d\\d') }, CLOSED), more: [DEAL] }],
   lastweek: [{ n: 'the last regular week', at: noon(K.addDays(reg[reg.length - 1].start, 2)), no: new RegExp(BUY.source + '|weeks still to come|first (clinch|elimination)'), yes: CLOSED }],
   between: [{ n: 'between the last regular week and the playoffs', at: L(po[0]) - 5 * H, no: BUY, yes: { home: /playoffs round 1 is next[^]*Final standing/, standings: /Still in[^]*Missed/, playoffs: /Seeds from the final standings/, race: /regular season is over/, live: /final/, 'cats?view=drill&cat=4': /Every team in PIM[^]*Projected \/wk/i }, more: ['cats?view=drill&cat=4'] }].concat(po.slice(1).map((w, i) => ({ n: 'the Monday between playoff rounds ' + (i + 1) + ' and ' + (i + 2), at: L(w) - 5 * H, no: BUY, yes: { home: i + 2 < po.length ? new RegExp('playoffs round ' + (i + 2) + ' is next') : /the playoff final is next/, standings: /Still in[^]*Out in round 1/, playoffs: /final score/i, live: /final/ } }))),
-  playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp((i < po.length - 1 ? 'Playoffs round ' + (i + 1) : 'Playoff final') + ' .*in progress'), playoffs: /being played[^]*start from its score so far/i, standings: /Still in[^]*Missed/, fa: /still in the playoffs|no games left this season/, power: /What counts now is the bracket/, tape: /Final standing/ }, more: ['power', 'tape'] })),
+  playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp((i < po.length - 1 ? 'Playoffs round ' + (i + 1) : 'Playoff final') + ' .*in progress'), playoffs: /being played[^]*start from its score so far/i, standings: /Still in[^]*Missed/, fa: /still in the playoffs|no games left this season/, power: /What counts now is the bracket/, tape: /Final standing/, settings: i < po.length - 1 ? new RegExp('Playoffs? (?:round ' + (i + 2) + '|final) locks') : /The trade deadline: / }, more: ['power', 'tape', 'settings', 'try-cards?view=build'],
+    // (a round is called by its name: the player card said "in week 26", and in the week of the final the Team Hub offered "the best lineup for Week 1")
+    none: /of your \d+ \w+ (?:are worth more )?in week \d|lineup for week \d/i })),
   after: [{ n: 'the day after the final', at: end + 12 * H, no: new RegExp(SET.source + '|weeks still to come'), yes: Object.assign({ standings: /Champions[^]*Missed/, fa: /The season is over, so they are ranked by next season/, playoffs: /How every team finished[^]*Champions/i, power: /season in review/, tape: /Final standing/ }, OVER), more: ['power', 'tape'] }],
   draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'offseason?tab=try', 'cap'] }],
   summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: new RegExp(SET.source + '|is under way'), yes: Object.assign({}, OVER, { team: new RegExp(OVER.team.source + '[^]*' + SOON.source, 'i'), windows: EARLY, cap: new RegExp(': -?\\$[\\d.]+M left in ' + Y1 + '-\\d\\d') }), none: /title share \d|[<>]?\d%? title share/i, more: ['windows', 'offseason?tab=try', 'cap', 'offseason?tab=auction'] }],
@@ -76,7 +81,7 @@ async function run(key, c, browser) {
     if (o.feedScore) await P.page.waitForTimeout(1500);
     const list = ALL ? (await P.page.evaluate(() => [].concat(...DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r, i, a) => !/^auction-/.test(r) && a.indexOf(r) === i))).concat([SK, GO]) : (c.pages || BASE).concat(c.more || []);
     for (const r of list) {
-      const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => { const m = document.getElementById('main'); return m.innerText + [...m.querySelectorAll('select')].map((x) => '\n' + ((x.selectedOptions[0] || {}).text || '')).join(''); }), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
+      const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => { const m = document.getElementById('main'); return m.innerText + [...m.querySelectorAll('select')].map((x) => '\n' + ((x.selectedOptions[0] || {}).text || '')).concat([...m.querySelectorAll('[data-fold]')].map((x) => '\n' + x.dataset.fold)).join(''); }), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
       if (SAVE) { const f = path.join(SAVE, (c.n + (c.tz ? ' ' + tz : '')).replace(/[^\w]+/g, '_')); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, r.replace(/[^\w]+/g, '_') + '.txt'), t); }
       if (stuck) say(where, 'still says "' + stuck + '"');
       if (/Something went wrong/.test(t)) say(where, 'the page broke');
@@ -94,7 +99,7 @@ async function run(key, c, browser) {
       }
       // the list of teams works on a page with nothing else to say too (the last weeks, nobody to play yet)
       if (r === 'pickup' && await P.page.$('#pk-team') && !await P.page.evaluate((me) => { const x = document.getElementById('pk-team'), o = [...x.options].find((k) => k.value && k.value !== me).value; x.value = o; x.dispatchEvent(new Event('change', { bubbles: true })); return location.hash.includes('team=' + o); }, ME)) say(where, 'its list of teams does nothing');
-      if (c.none && !/^(rules|alerts|tour|whatsnew|player)/.test(r) && c.none.test(t)) say(where, 'has odds before the auction: "' + t.match(c.none)[0].replace(/\s+/g, ' ').slice(0, 100) + '"');
+      if (c.none && !/^(rules|alerts|tour|whatsnew|player)/.test(r) && c.none.test(t)) say(where, 'says something that is wrong on that day: "' + t.match(c.none)[0].replace(/\s+/g, ' ').slice(0, 100) + '"');
       // the same countdowns whatever the time zone (clock times without "ET" are the reader's own, so only these are compared)
       if (c.tz) { const k = (t.match(/\(in [\ddhm ]+\)|Trade deadline (?:in \d+ days?|today)|\d+\s*(?:days?|hours?|minutes?)\s*\d*\s*(?:hours?|minutes?)?\s*until the deadline/g) || []).join(' · ').replace(/\d+m\b/g, 'm').replace(/\d+\s*minutes?/g, 'm'); texts[r] = texts[r] === undefined ? k : texts[r] === k ? k : (say(where, 'counts "' + k.slice(0, 120) + '", another time zone "' + texts[r].slice(0, 120) + '"'), texts[r]); }
     }

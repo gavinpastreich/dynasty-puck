@@ -15,6 +15,8 @@
   // the first week (0-based) with a day left in it: on the Monday before a lock that is the next one, not the one just finished (E.nowWeek);
   // the number of weeks when the season has none left
   DP.weekAhead = function () { var E = DP.E, w = Math.max(0, E.nowWeek() || 0); while (w < E.NW && DP.weekPast(w + 1)) w++; return w; };
+  // a score whose week is over without a final one: no refresh came through, or it is the copy kept offline. (Sunday's late games end after midnight: not before 8 AM)
+  DP.scoreOld = function (sc) { var w = sc && !sc.final && DP.E.weeks[sc.week - 1]; return !!w && new Date(DP.E.now() - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > w.end; };
   DP.weekPast = function (n) { var w = DP.E.weeks[n - 1]; return !!w && DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > w.end; };
   // the week to plan for: the week in progress, but on its last day (Sunday, Eastern) the next one, whose lock is hours away
   DP.planWeek = function () {
@@ -143,9 +145,9 @@
   DP.scoreLine = function (t, od) {
     var sc = DP.league.score, g = sc && sc.week && sc.teams && DP.liveNow && !DP.E.seasonOver() ? DP.E.weekGames(sc.week).filter(function (m) { return m[1] === t || m[2] === t; })[0] : null; if (!g) return '';
     var lo = g[1] === t ? g[2] : g[1], nw = DP.liveNow(t, lo); if (!nw) return '';
-    var ls = DP.scoreNow(t, lo, nw), w = DP.weekName(sc.week - 1); od = od || (nw.win === undefined ? null : nw);
-    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(w.charAt(0).toUpperCase() + w.slice(1), sc.final) + U.scEst(sc) + U.scGap(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
-      (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final ? ' · ' + U.odds(od.win) + ' to win' : '');
+    var ls = DP.scoreNow(t, lo, nw), w = DP.weekName(sc.week - 1), old = DP.scoreOld(sc); od = od || (nw.win === undefined ? null : nw);
+    return (DP.scoreFeed && DP.scoreFeed.nLive() ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(w.charAt(0).toUpperCase() + w.slice(1), sc.final, old) + U.scEst(sc) + U.scGap(sc) + ': <a href="#/live"><b class="num">' + ls[0] + '–' + ls[1] + '</b> vs ' + esc(U.teamName(lo)) + '</a>' +
+      (ls[2] ? ' · ' + ls[2] + ' tied' : '') + (od && !sc.final && !old ? ' · ' + U.odds(od.win) + ' to win' : '');
   };
   // Two that "What needs me today" on the Dashboard asks for before the later code is there (part:rest in index.html): a team over the cap,
   // and five of the fourteen that were out of the race, had no such card there at all (2026-12-24; firstpage_check.js)
@@ -423,7 +425,7 @@
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;
       items.push('<li>' + day(m) + '<span>' + txt + '</span></li>');
     });
-    if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + esc(((L.fantrax || {}).fetched || '2026-09-26').slice(0, 10)) + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
+    if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + ((L.fantrax || {}).fetched ? U.date(new Date(L.fantrax.fetched.slice(0, 10) + 'T12:00:00Z')) : 'the first refresh') + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
     return '<ul class="list-plain small act-l">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted u-mts">' + (items.length - (limit || 12)) + ' older moves in the <a href="#/feed?view=moves">League Feed</a>.</p>' : '');
   };
 
@@ -447,7 +449,7 @@
       // with a team, this week's score is the line under the title: it's what somebody who comes back every day looks for first, and on a
       // phone its card is a swipe down, under what needs doing (errand test of December 24)
       var sLine = me && !edit && on('week') ? DP.scoreLine(me) : '';
-      if (sLine && !DP.league.score.final && !/ to win$/.test(sLine)) sLine += '<span style="visibility:hidden"> · 50% to win</span>';   // the odds come a moment later: their place, or everything below moves down a line on a phone
+      if (sLine && !DP.league.score.final && !DP.scoreOld(DP.league.score) && !/ to win$/.test(sLine)) sLine += '<span style="visibility:hidden"> · 50% to win</span>';   // the odds come a moment later: their place, or everything below moves down a line on a phone
       h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub"' + (sLine ? '><span id="home-score">' + sLine + '</span>' + (next && next.po ? ' · ' + U.wk(next, 'in') + ' is next' : '') : '>' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
         (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : po && po.po ? U.wk(po, 'in') + (next ? ' is next' : ' this week') : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '')) + '</p></div>';
@@ -462,7 +464,7 @@
       if (me && !due && !U.store.get('tourSeen', false)) nudge = '<div class="callout info pl-step" id="tour-nudge"><span>New to the site or to this team? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what each page is for, then <a href="#/rules">the league rules</a> (roster slots, contract types, the cap).</span> <button type="button" class="btn sm ghost" data-tourhide>Hide</button></div>';
       if (nudge && DP.newHere && DP.newHere()) { h = top + nudge + needs; nudge = ''; }   // the first visits on this device: before anything else (it stood three screens down on a phone)
       if (!me && !due) pin += '<div class="callout info">New here? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what the site does and when to use each page.</div>';
-      var sc = DP.league.score, scGames = sc && sc.week && sc.teams ? DP.E.weekGames(sc.week) : [];
+      var sc = DP.league.score, scGames = sc && sc.week && sc.teams ? DP.E.weekGames(sc.week) : [], fin = !!sc && (sc.final || DP.scoreOld(sc));   // fin: no odds for a week whose days are over, scored to the end or not
       // categories each side leads right now (the scoreboard's own count) and the odds with the rest of the week simulated
       // the score is drawn at once (DP.liveNow); the win odds simulate the rest of each week 3,000 times a matchup (a
       // quarter of a second for the seven on a phone-speed CPU), so they are added a matchup per turn once the page is up
@@ -470,7 +472,7 @@
       var wkT = function (n) { var s = DP.weekName(n - 1); return s.charAt(0).toUpperCase() + s.slice(1); };   // "Week 14", "Playoffs round 1"
       var pickText = null, pickKey = '', oddsLater = [], yOdds = null, stakesLine = function () {};
       var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds; a finished playoff matchup: who goes on
-        var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !sc.final ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
+        var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !fin ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
         var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
         return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed (the site\'s assumption)' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
       };
@@ -496,14 +498,16 @@
           var live = '';
           if (lg && DP.liveOdds) {
             var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
-            yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + DP.oddsText(me, lo, od, true) + '</div>' + gmLine(sc, me) : ''; };
-            if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
-            live = '<div class="yw-live"><a class="yw-in" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(wkT(sc.week), sc.final) + U.scEst(sc) + U.scGap(sc) + '</div>' +
+            yOdds = function (od) { return od && !fin ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + DP.oddsText(me, lo, od, true) + '</div>' + gmLine(sc, me) : ''; };
+            if (lv && !od && !fin) oddsLater.push({ a: me, b: lo, hero: 1 });
+            live = '<div class="yw-live"><a class="yw-in" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + U.wkIs(wkT(sc.week), sc.final, fin) + U.scEst(sc) + U.scGap(sc) + '</div>' +
               '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
               '<div class="small">vs ' + esc(U.teamName(lo)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</div>' +
               '<div data-yodds>' + yOdds(od) + '</div>' +
               '</a><a class="yw-flow" href="#/live?flow=1" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></a><div class="small" data-stakes></div></div>';
           }
+          // the week that has locked and has no score yet (until the first live score, or all evening when none comes): whom it is against stood nowhere
+          var nwk = E.nowWeek(), vsNow = !E.seasonOver() && nwk >= 0 && !DP.weekPast(nwk + 1) && !(sc && sc.week > nwk) ? E.opponent(me, nwk) : null;
           // next lock + to-do list
           var chk = needs || wiL === null ? null : DP.lineupChk(me, wiL), todo = [];
           if (wiL !== null && !needs) {
@@ -546,9 +550,10 @@
           var said = wiL !== null && needs && needs.indexOf(esc(DP.lockText(wiL))) >= 0;   // the card above has said when it locks
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
+            (vsNow ? '<p class="sub" data-note="noscore">' + wkT(nwk + 1) + ' <a href="#/live">vs ' + esc(U.teamName(vsNow)) + '</a> is under way, its scores aren\'t in yet</p>' : '') +
             '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? (said ? 'Next: ' + U.wk(E.weeks[wiL], 'sh') : ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL))) + (opp ? (said ? ' ' : ' · ') + '<a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.some(function (x) { return x[2]; }) ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"' + (x[4] ? ' ' + x[4] : '') + '><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
-            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low, sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
+            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : Date.parse(E.weeks[DP.lockWeekNo() - 1].start) / 864e5 <= etDay(E.now()) ? 'This week\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low, sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
           DP.statTile('Dynasty power', '#' + s.prank, DP.powerOf(), '', DP.tileTo('power', me)) + (DP.early(0) ? DP.earlyTile(me) :
@@ -566,7 +571,7 @@
       if (scGames.length && on('board')) {
         C.board = '<div class="u-mb card"><h2>' + wkT(sc.week) + (sc.final ? (scGames.length > 1 ? ' final' : ': the result') : scGames.length > 1 ? ' around the league' : '') + ' <a class="u-right btn sm" href="' + U.hash('live', null, { w: sc.week }) + '">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g, i) {
           var lv = liveOf(g[1], g[2]), x = lv ? lv.ls : [0, 0, E.NC], mine2 = g[1] === me || g[2] === me;
-          if (lv && !lv.od && !sc.final) oddsLater.push({ a: g[1], b: g[2] });
+          if (lv && !lv.od && !fin) oddsLater.push({ a: g[1], b: g[2] });
           return '<a class="mg' + (mine2 ? ' mine' : ui.xm(i, 3)) + '" href="' + U.hash('live', null, { w: sc.week }) + '" data-mg="' + esc(g[1] + '|' + g[2]) + '">' +
             '<span class="mt' + (x[0] > x[1] ? ' lead' : '') + '">' + U.teamBadge(g[1], 'sm') + '<span class="tn">' + esc(U.teamName(g[1])) + '</span><b class="num">' + x[0] + '</b></span>' +
             '<span class="mt' + (x[1] > x[0] ? ' lead' : '') + '">' + U.teamBadge(g[2], 'sm') + '<span class="tn">' + esc(U.teamName(g[2])) + '</span><b class="num">' + x[1] + '</b></span>' +
@@ -590,7 +595,7 @@
       if (edit) oddsLater = [];
       // your week's card reads every matchup's odds (the goalie minimum, the stakes), so without the board they still come a
       // matchup per turn, not all at once
-      else if (yOdds && !on('board') && !sc.final) scGames.forEach(function (g) { var lv = liveOf(g[1], g[2]); if (lv && !lv.od) oddsLater.push({ a: g[1], b: g[2] }); });
+      else if (yOdds && !on('board') && !fin) scGames.forEach(function (g) { var lv = liveOf(g[1], g[2]); if (lv && !lv.od) oddsLater.push({ a: g[1], b: g[2] }); });
       // the win odds left out above: a matchup per turn, yours first (the same odds and cache as before, only later). The
       // card at the top goes last: its goalie-minimum line (DP.goalieWatch) reads every matchup's odds
       var mineFirst = function (x) { return x.hero ? 2 : x.a === me || x.b === me ? 0 : 1; };
@@ -606,7 +611,7 @@
       // what this week is worth: playoff odds if you win it vs lose it (season sim). It reads every matchup's win odds, so
       // it comes after them (the odds chain above calls it when done)
       var stb = !edit && U.qs('[data-stakes]', el);
-      stakesLine = function () { if (stb && DP.stakes) DP.getSim(function (sim) {
+      stakesLine = function () { if (stb && DP.stakes && (sc.final || !fin)) DP.getSim(function (sim) {
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
         if (x && ST.n === sc.week && x.sw >= 0.03 && x.over !== 'level') stb.innerHTML = x.over ? 'The ' + (x.over === 'won' ? 'win' : 'loss') + ' leaves you with <b class="' + (x.over === 'won' ? 'good' : 'bad') + '">' + DP.poPct(x.over === 'won' ? x.poW : x.poL) + '</b> playoff odds (a ' + (x.over === 'won' ? 'loss' : 'win') + ': ' + DP.poPct(x.over === 'won' ? x.poL : x.poW) + ')' : 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';

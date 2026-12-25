@@ -77,7 +77,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       ok(wide <= 0, `${day} ${vn}: no sideways scroll`, String(wide));
       ok(!/undefined|NaN|null/.test(t), `${day} ${vn}: no blanks`, t);
       if (vn === 'desk') {
-        said[day] = { card: t, asked: S.asked(), clock: await P.evaluate(() => { const c = document.querySelector('.countdown'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }) };
+        said[day] = { card: t, asked: S.asked(), clock: await P.evaluate(() => { const c = document.querySelector('.countdown'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }), games: await P.$eval('#wj-games .hint', (x) => x.textContent) };
         // the changes shown are the log's, and the totals the page's own
         const bad = await P.evaluate(() => {
           const D = DP.wjcDay(), out = []; if (!D || !D.L) return out;
@@ -120,6 +120,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
   note('dec28-failed-night', /^World Juniors: |^World Juniors today: /, 'no old news on the home page');
   has('dec29-after-missed-night', /^Dec 27 and 28 at the World Juniors\s+A night's update was missed/, 'two days in one');
   has('jan2', /^Thursday at the World Juniors\s+Day[\s‹]+Thursday, December 31[\s\S]*Quarterfinal/, 'after a day off: the last day with games, and the quarterfinals');
+  for (const [d, re, no] of [['dec27', /pairings aren't set until the group stage ends/, /night after/], ['jan2', /pairings come in the night after they are set/, /aren't set until/], ['jan6', /as NHL\.com lists them/, /aren't set until|night after/]]) if (said[d]) ok(re.test(said[d].games) && !no.test(said[d].games), `${d}: the games card on the playoff pairings`, said[d].games);
   has('jan5', /^Yesterday at the World Juniors\s+Day[\s‹]+Monday, January 4[\s\S]*Championship game/, 'the morning of the final');
   has('jan6', /^How our prospects did[\s\S]*Points/, 'after the final: by team');
   note('jan6', /^The World Juniors are over\. Your prospects: \d+ point/, 'one last line');
