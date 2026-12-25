@@ -125,8 +125,9 @@
   // room when they wouldn't fit. Once the season is over, next season's (pages-planner.js)
   DP.capTile = function (t) {
     var E = DP.E, c = E.teamCap(t)[0], ir = E.capWithIR(t), two = E.lockWeek() !== null && Math.abs(ir.low - ir.space) > 0.005, over = two && ir.low < -0.0005, tm = t === DP.state.team ? undefined : t;
+    var stay = c.ir - (ir.space - ir.low);   // (out for the season: his salary isn't in "with IR back", and the three numbers didn't add up)
     return (DP.capNextTile ? DP.capNextTile(t) : '') || DP.statTile('Cap space', '<span class="' + (c.space < -0.0005 ? 'bad' : '') + '">' + U.m(c.space) + '</span>' + (two ? ' <span class="unit">today</span> <span class="v2"><b' + (over ? ' class="bad"' : '') + '>' + U.m(ir.low) + '</b> with IR back</span>' : ''),
-      U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' : '') + DP.deadNote(t),
+      U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' + (two && stay > 0.005 ? ' (' + U.m(stay) + ' of it for the season)' : '') : '') + DP.deadNote(t),
       two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
   // this week's score of a team in one line, linked to Live: "Week 13 so far: 6–7 vs Upper Darby Rats · 2 tied · 34% to win" (od: the odds,
