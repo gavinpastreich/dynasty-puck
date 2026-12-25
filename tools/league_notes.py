@@ -2,7 +2,7 @@
 their dates (`ruleChanges`) and the league's own dates (`dates`), read for tools/build_data.py. Nothing here can stop a build: what can't
 be used is left out, what is too long is cut, and each time a note says so in words. The notes are in the build's output and on
 Commissioner Checks (DP.meta.setNotes), so whoever made the slip hears of it. Shown by assets/js/league-notes.js; the dates also go
-into the calendar feeds (write_calendars). Tests: tools/test/check_gate.js, check_newseason.js."""
+into the calendar feeds (write_calendars). Also whether a team's `badge` can be read. Tests: tools/test/check_gate.js, check_newseason.js."""
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
@@ -32,6 +32,19 @@ def moment(x):
     t = dt.datetime.fromisoformat(m[1] + "T" + m[2] + (m[3] or "").replace("Z", "+00:00"))
     t = (t if t.tzinfo else t.replace(tzinfo=ET)).astimezone(ET)
     return t.date(), t
+
+
+# a team's drawn badge (teams[].badge), as assets/js/badge.js writes and reads it: shape-pattern-color-color-letters, or a drawing's name at the
+# end. The words are that file's own (tools/test/check_badge.js compares them)
+SHAPES = ("square", "circle", "shield", "hexagon", "banner", "puck", "diamond", "crest")
+PATTERNS = ("plain", "ring", "stripe", "chevron", "checks", "half", "sash", "bars")
+DRAWINGS = ("sticks", "mask", "skate", "star", "flame", "bolt", "crown", "anchor", "peaks", "wave", "bear", "wildcat", "bull", "paws", "clover", "swords")
+
+
+def badge(x):
+    """The badge's code as it is written, or "" for anything else: that team keeps the square with its letters."""
+    m = re.fullmatch(r"([a-z]+)-([a-z]+)-[0-9a-f]{6}-[0-9a-f]{6}-(?:[a-z0-9]{1,3}|([a-z]{4,10}))", x, re.I | re.A) if isinstance(x, str) else None
+    return x if m and m[1].lower() in SHAPES and m[2].lower() in PATTERNS and (not m[3] or m[3].lower() in DRAWINGS) else ""
 
 
 HOW = 'write it like "2027-06-15", or "2027-06-15T19:00" with an Eastern time'
@@ -140,6 +153,11 @@ def read(cfg, y0):
         say(f"`dates` has {len(got)} entries; the {DATES_MAX} latest are used. Take out the old ones.")
     if got:
         out["dates"] = sorted(got, key=lambda d: (d["date"], d.get("at") or ""))[-DATES_MAX:]
+    # ---- the teams' badges
+    for t in cfg.get("teams") or []:
+        if t.get("badge") and not badge(t["badge"]):
+            say(f"`teams`, {t.get('name')}: this `badge` can't be read, so the team keeps the square with its letters: \"{cut(line(str(t['badge'])), 60)}\". "
+                "Copy the code once more from the page Team colors.")
     if notes:
         out["setNotes"] = notes
     return out
