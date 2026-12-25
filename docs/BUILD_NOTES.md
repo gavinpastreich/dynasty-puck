@@ -5737,3 +5737,13 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
 - `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
 - From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
+
+### Numbers checked against the raw files (December 25)
+- `DP.outNow(p)` (player.js) says whose next game it is: a hurt player's club plays, he doesn't. Use it wherever games ahead are shown.
+- The Trade Machine's "In short" names the money only when the team's own cap room (IR back) moves the same way; the money part of the model
+  also moves when a salary and the cap space that pays for it change hands together.
+- The World Juniors page knows a drafted player only if he is in `DP.players`; a few who are playing aren't, so its list of drafted players nobody has is
+  "of those the site rates".
+- The cap space for the summer (planner, My plan, auction setup) has HQ's expected contract calls in it until a team makes them. In the room a one-year call
+  takes out what HQ expected for the seasons after it, so 2028-29 can differ from the planner by that one contract.
+- `U.m` has no nudge for half cents on purpose: with one, a $10.85M salary read $10.9M there and $10.8M where `toFixed` is used by itself.
