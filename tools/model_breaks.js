@@ -27,7 +27,7 @@ const LIST = [
   { key: 'sogatt', on: (L) => !!(L.ros && L.ros.sogAtt), note: 'Projection update: shots are projected from all of a skater\'s shot attempts so far, not only the ones on goal' },
 ];
 // the formula changes the league hasn't seen yet. `on`: is it in this engine.js (its switch, docs/MODEL_CHANGES.md); `off`: code that takes it out.
-// With the four of the new version off, engine.js values everybody as the old site's did (on one night's data, to the cent). No '; ' inside a note:
+// With the four of the new version off, engine.js values everybody as the old site's did (on the same data, to 0.005). No '; ' inside a note:
 // the pages list them one by one
 const RULES = [
   { key: 'sho', on: /E\.SHO_COUNT = true/, off: 'DP.E.SHO_COUNT = false;', note: 'Projection update: most weeks neither team has a shutout, so that category counts as level more often and goalies are worth a little less' },
