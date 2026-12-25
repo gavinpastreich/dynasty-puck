@@ -216,7 +216,7 @@ if (WJ) {
   const onRoster = {}; Object.keys(WJ.W.rosters || {}).forEach((c) => WJ.W.rosters[c].forEach((n) => { onRoster[nm((WJ.W.aliases || {})[n] || n)] = c; }));
   // W.out: on a list, then withdrew or ruled out; listed under that country and marked out, never also named
   const outs = {}; Object.keys(WJ.W.out || {}).forEach((n) => { outs[nm((WJ.W.aliases || {})[n] || n)] = WJ.W.out[n]; });
-  ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured', 'cut'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
+  ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured', 'cut', 'unavailable'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
   ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.out === (r.named ? null : outs[nm(r.p.n)] || null) && r.nat === (r.named || (r.out && r.out.c) || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for, players out under the country they left');
   // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
   if (DP.wjcTodo) {
