@@ -577,8 +577,8 @@
   }
   // the page about to be left, for Back: its own elements, taken out of the document as they are, so nothing on it has to be
   // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
-  // its own (the scoreboard, the auction and draft rooms, the app)
-  var MOVING = /^(auction-|draft-room$|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
+  // its own (the scoreboard, the auction room, the app; the draft room once it is open: data-moving)
+  var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, document.documentElement.dataset.scheme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   // is a file this page asked for still on its way? One asked for with a player's panel open (dlg) is the panel's: on a slow phone his
   // game log was still coming when "Full page" was tapped, and Back drew the list again, every fit worked out anew
@@ -588,7 +588,7 @@
   function keepPage(dlg) {
     var h = nav.here, m = U.qs('#main'), wait = pageFiles(m, dlg); nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
-    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
+    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current) || U.qs('[data-moving]', m)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now(), tk: ui._tk });
