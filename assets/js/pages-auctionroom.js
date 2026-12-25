@@ -790,17 +790,23 @@
     var s = opts.from || hqSetup({ all: opts.all }), S0 = s.settings; delete s.lastAt;
     S0.name = 'Practice auction';
     S0.openSecs = opts.openSecs || 120; S0.extSecs = opts.extSecs || 30; S0.sleep.on = false;
-    if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = 2;   // (two each, not the slow auction's three: 28 clocks of two minutes are plenty to watch)
+    if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = opts.each || 2;   // (two each, not the slow auction's three: 28 clocks of two minutes are plenty to watch)
     s.id = 'practice-' + Date.now().toString(36);
-    var P = A.create(s, Date.now()), t0 = myTeam || s.teams[0].t;
+    // opts.ahead: it began that many seconds ago and the computer's teams have played since: a room with players up, for whoever comes to look at a layout
+    var began = Date.now() - 1000 * (opts.ahead || 0), P = A.create(s, began), t0 = myTeam || s.teams[0].t;
     if (opts.calls && A.callsOpen(P).some(function (c) { return c.t === t0; })) {
       // your calls are yours to make; the bots' are the default ones. You open it from Contract calls
       var bp = A.callsOpen(P).filter(function (c) { return c.t !== t0; }).map(function (c) { return { pid: c.id, y: c.proj }; });
       if (bp.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: bp } });
     } else {   // every call the default one, so the room doesn't open with a warning about calls nobody was asked to make
       var all = A.callsOpen(P).map(function (c) { return { pid: c.id, y: c.proj }; });
-      if (all.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
-      A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
+      if (all.length) A.apply(P, { at: began, by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
+      A.apply(P, { at: began, by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
+      var them = P.teams.map(function (x) { return x.t; }).filter(function (t) { return t !== t0; }), mem = {};
+      // (left alone they answer each other's bids first and put up a player now and then: here they are asked for players as well, so the board fills)
+      for (var at = began, put = function (t, a) { return A.apply(P, { at: at, by: { t: t }, a: a }).ok; }; at < Date.now(); at += 500) {
+        A.tick(P, at); A.botStep(P, at, them, mem, put); if (Math.random() < 0.35) A.botStep(P, at, them, {}, function (t, a) { return a.type === 'nominate' && put(t, a); });
+      }
     }
     P.seen = Date.now();
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)

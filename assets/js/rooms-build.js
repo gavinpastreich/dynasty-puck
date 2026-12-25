@@ -114,8 +114,8 @@
     // the real room in this layout (pages-auctionmine.js), on this device: with the auction there is, or else a practice one against the computer
     if ($('rb-use')) $('rb-use').onclick = function () {
       var AU = DP.AU, t = B.tree && P.leaves(B.tree).some(function (l) { return l.p !== '_'; }); if (!AU || !AU.deskKeep) return; if (!t) { say('Empty: put a piece in first'); return; }
-      AU.deskKeep('mine', { l: P.code(B.tree), n: texts(B.tree) }); AU.deskKeep('layout', 'mine'); if (!AU.conn) try { AU.practice(DP.state.team || ''); } catch (e) { U.toast('Couldn\'t start a practice auction: ' + e.message, 6000); return; }
-      U.toast((AU.conn.mode === 'practice' ? 'A practice auction against the computer, in your layout.' : 'The auction, in your layout.') + ' Room menu → "Change my layout" brings you back here', 7000); location.hash = '#/auction-room';
+      AU.deskKeep('mine', { l: P.code(B.tree), n: texts(B.tree) }); AU.deskKeep('layout', 'mine'); if (!AU.conn) try { AU.practice(DP.state.team || '', { each: 3, openSecs: 300, ahead: 270 }); } catch (e) { U.toast('Couldn\'t start a practice auction: ' + e.message, 6000); return; }
+      U.toast((AU.conn.mode === 'practice' ? 'A practice auction against the computer, a few minutes in, in your layout.' : 'The auction, in your layout.') + ' Room menu → "Change my layout" brings you back here', 7000); location.hash = '#/auction-room';
     };
     if ($('rb-mine')) { $('rb-mine').onclick = function () { DP.go('try-rooms', null, own ? { l: P.code(own), n: texts(own) || undefined } : {}); }; $('rb-keep').onclick = function () { mine = true; keep(); U.qs('.rb-link', root).remove(); say('Kept as yours'); }; }
     document.addEventListener('keydown', function f(e) { if (nr !== busy || !root || !root.isConnected) { document.removeEventListener('keydown', f); return; } if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !/^(INPUT|TEXTAREA)$/.test((e.target.tagName || ''))) { e.preventDefault(); if (e.shiftKey || /y/i.test(e.key)) B.redo(); else B.undo(); } });
