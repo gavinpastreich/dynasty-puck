@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 25, 2026. **Last updated:** Dec 25, 2026, 08:28 UTC. **Commits:** 505 on the live site and 2356 more only on
+**Period:** Sep 26 – Dec 25, 2026. **Last updated:** Dec 25, 2026, 11:52 UTC. **Commits:** 508 on the live site and 2435 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Friday, December 25
 
-*Last updated at 2:28 AM Central. Merry Christmas!*
+*Last updated at 5:52 AM Central. Merry Christmas!*
 
 **1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so before 10.
 
@@ -21,7 +21,9 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
-**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. When one extra piece can't even out a trade, the Trade Machine now tries two together. On a laptop, Live shows the other matchups beside yours. On a slow phone the first page is there after 4.7 seconds; the live site takes 8.5. Every page passes its checks in the engines of Chrome, Safari and Firefox. One auction ran for 31 hours in real time, on a 4-hour clock (this report first said 24-hour clocks; that was wrong): 48 players sold, and a second set of books never differed.
+**5. Also better since last night:** fresh readers counted again, from the raw files, what the site tells each of the 14 managers: records, cap, contracts, picks, all 1,314 player cards, 37 trades and nine whole auctions with 14 managers, two of them by the league's own rules over a week. No salary, cap or price was wrong. Two dozen other lines were and are fixed: a dropped player still showed his old contract, for one. "What moved" will say on Saturday whose value the new formulas change most, and why, so nobody has to ask. Trade ideas no longer name a player nobody would move. The search box understands "who should I start" and "who to drop". On a slow phone the first page takes 4.7 seconds, not 8.5. Every page passes its checks in the engines of Chrome, Safari and Firefox.
+
+**6. For after Saturday,** and not part of the push: a draft room for the minor league draft, tested with 295 made-up drafts, and two model changes that need your yes (good goalies come back to the pack sooner, a veteran hurt for the season isn't worthless for good).
 
 ## In one minute
 

@@ -239,10 +239,11 @@
 
   // Who tried the preview (/staging/) before it became the live site: what they chose or wrote there and never on the live site
   // (tags and notes, saved views, the look) comes along, once. Nothing the live site already keeps is touched
+  // (aur_link stays behind: the preview's menu has the auction room for everybody, so having been in it there isn't having been sent a link: DP.auctionQuiet)
   if (!DP.STAGING) try {
     if (localStorage.getItem('dp_previewIn') === null) {
       var pv = []; for (var pi = 0; pi < localStorage.length; pi++) if (localStorage.key(pi).slice(0, 4) === 'dps_') pv.push(localStorage.key(pi).slice(4));
-      pv.forEach(function (k) { if (localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
+      pv.forEach(function (k) { if (k !== 'aur_link' && localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
       if (pv.length) { localStorage.setItem('dp_previewIn', '1'); if (window.dpLook) window.dpLook(); }
     }
   } catch (e) { /* storage off or full */ }

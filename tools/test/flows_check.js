@@ -453,6 +453,7 @@ if (PART) (async () => {
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('mypage', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#mp-grid .mw').length === DP.MYPAGE_PRESETS.starter.w.length), 'my page: the starter layout');
+  ok(await page.evaluate(() => { const L = [...document.querySelectorAll('.mw-cat.W, .mw-cat.L')]; return L.every((x) => (x.matches('.W') ? /^▲.*ahead/ : /^▼.*behind/).test(x.textContent)); }), 'my page: who leads a category is said by more than a color');
   await page.click('#mp-add'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelectorAll('#mp-gal .mp-wg').length === Object.keys(DP.WIDGETS).length), 'my page: the widget gallery lists every widget');
   {

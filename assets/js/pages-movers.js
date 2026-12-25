@@ -46,11 +46,11 @@
       d[k] = b; d.says = d.says.concat(b.note.replace(/^Projection update: /, '').split('; '));
     }; };
     (V.breaks || []).forEach(add('b')); (V.rules || []).forEach(add('r'));
-    var who = function (x) { var p = E.byId[x[0]]; return '<span class="nw">' + esc(p.n) + ' ' + U.fmt(x[1], 1) + ' → ' + U.fmt(Math.abs(p.DV - x[2]) < 0.0051 ? p.DV : x[2], 1) + '</span>'; };
+    var who = function (x) { var p = E.byId[x[0]]; return '<span class="nw">' + DP.ui.plink(p) + ' ' + U.fmt(x[1], 1) + ' → ' + U.fmt(Math.abs(p.DV - x[2]) < 0.0051 ? p.DV : x[2], 1) + '</span>'; };
     return Object.keys(N).sort().reverse().map(function (d) {
       var x = N[d], L = (x.r && x.r.moved || []).filter(function (m) { return E.byId[m[0]]; }), top = L.slice(0, 4), mine = me ? L.slice(4).filter(function (m) { return E.byId[m[0]].gm === me; }) : [];
       return '<div class="small muted upd"><b>' + esc(day(d)) + ': projection update.</b> ' + (pros ? 'Prospect values' : 'Values') + ' are worked out in a new way since then, so a player can stand somewhere else than you remember without any news. The changes below leave that ' + (x.b ? 'night out.' : 'out.') +
-        (top.length ? ' Moved most, ' + (x.r.from ? esc(day(x.r.from)) + ' → ' + esc(day(d)) + ' (with that night\'s games)' : 'tonight\'s value without it and with it') + ': ' + top.map(who).join(', ') + '.' : '') +
+        (top.length ? ' Moved most, ' + (x.r.from ? esc(day(x.r.from)) + ' → ' + esc(day(d)) + ' (with that night\'s games)' : 'the old way → the new way') + ': ' + top.map(who).join(', ') + '.' : '') +
         (mine.length ? ' On your roster' + (top.some(function (m) { return E.byId[m[0]].gm === me; }) ? ' also' : '') + ': ' + mine.slice(0, 4).map(who).join(', ') + (mine.length > 4 ? ', ' + (mine.length - 4) + ' more by a point or more' : '') + '.' : '') +
         (pros && x.r ? ' <a href="' + U.hash('movers') + '">What moved</a> names the players it moved most.' : '') +
         '<details class="fine"><summary>What is new (' + x.says.length + ')</summary><ul>' + x.says.map(function (t) { return '<li>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</li>'; }).join('') + '</ul></details></div>';

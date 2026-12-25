@@ -31,7 +31,9 @@ walks through the main pages with screenshots. Main areas:
 - **Rules & Methods**: the league's rules, how the numbers are made, data and updates, how good the odds have been, aging
   curves (ten NHL seasons, goalies included).
 - **Start Here**: the league's year (what is due, when, and the page for it), and what each page is for.
-- **Auction room**: the league's own live auction (docs/AUCTION_ROOM.md).
+- **Make it yours**: 90 color schemes (four easier to tell apart for color-blind eyes) or your own colors, the player card's look, your own menu,
+  Dashboard and columns. Tap any player's name for his card.
+- **Auction room**: the league's own live auction, for the summer (docs/AUCTION_ROOM.md; to review it: docs/AUCTION_REVIEW_BRIEF.md).
 
 What changed and when is listed under **What's new** under Rules & Methods, Data & updates; how it is built is in
 `docs/BUILD_NOTES.md`, and upkeep for the commissioner in `docs/COMMISSIONER.md`.
@@ -53,7 +55,8 @@ assets/app.css, assets/js/*    UI, model engine (engine.js), charts, pages
 data/*.js                      generated data (window.DP = {...})
 raw/2026-27/                   Fantrax exports, contract sheet, H2H schedule, league trades & drafts
 tools/build_data.py            data pipeline (+ nhl_api.py cached client, research/*.json)
-tools/test/                    node engine checks + headless-browser smoke test
-docs/                          rebuild plan, feature checklist, build notes
+tools/auction-server/          the auction room's server (Node, no packages)
+tools/test/                    the checks (node tools/test/all.js runs them all)
+docs/                          the documents: docs/README.md says which is for whom
 legacy/                        the retired R/shinylive apps
 ```

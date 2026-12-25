@@ -23,10 +23,11 @@
   }
   // The page in a color of your own. Its hue and as much of it as a page can take; how light it is stays near the theme's own, so
   // that a photo, a chart and a warning look right on it. Every word and every meaning color is moved until it can be read
+  // (no lighter than 0.23 in the dark theme: from 0.29 the red had to go so far that it was nearly white)
   function page(color, S, th) {
-    var x = polar(color), d = th === 'd', C = Math.min(x[1], d ? 0.075 : 0.045), a = x[2], L = d ? Math.min(x[0], 0.29) : Math.max(x[0], 0.925), o = {};
-    o.bg = of(L, C, a); o.card = d ? of(L + 0.045, C * 1.05, a) : of(Math.min(1, L + (1 - L) * 0.8), C * 0.2, a); o.card2 = d ? of(L + 0.085, C * 1.1, a) : of(Math.min(0.975, L + (1 - L) * 0.25), C * 0.8, a);
-    o.line = d ? of(L + 0.16, C * 1.1, a) : of(L - 0.1, C * 1.4, a); o.line2 = d ? of(L + 0.105, C, a) : of(L - 0.045, C * 1.2, a);
+    var x = polar(color), d = th === 'd', C = Math.min(x[1], d ? 0.075 : 0.045), a = x[2], L = d ? Math.min(x[0], 0.23) : Math.max(x[0], 0.925), o = {};
+    o.bg = of(L, C, a); o.card = d ? of(L + 0.035, C * 1.05, a) : of(Math.min(1, L + (1 - L) * 0.8), C * 0.2, a); o.card2 = d ? of(L + 0.065, C * 1.1, a) : of(Math.min(0.975, L + (1 - L) * 0.25), C * 0.8, a);
+    o.line = d ? of(L + 0.15, C * 1.1, a) : of(L - 0.1, C * 1.4, a); o.line2 = d ? of(L + 0.09, C, a) : of(L - 0.045, C * 1.2, a);
     return P.words(P.rest(o, S, th), th, a, Math.min(4, C / 0.012));
   }
   // what is on now: { page, menu, accent } as they are chosen, and what the page shows for them ({ d, l }: the variables of each theme, or null)

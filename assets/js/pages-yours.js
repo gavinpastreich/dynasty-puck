@@ -192,9 +192,13 @@
   }
   function ownHtml() {
     var L = LK.now(), me = DP.state.team, line = function (n, ctl, note) { return '<div class="set-l"><span class="set-n">' + n + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
-    return line('Accent', LK.part('accent', L, [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green, red and yellow') + ', the categories and the teams keep their own colors.') +
-      line('Background', LK.part('page', L, [['', 'The scheme\'s']], 'Background')) +
-      line('Menu and bars', LK.part('menu', L, [['', P.PRESETS[L.scheme] && P.PRESETS[L.scheme][1] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars'), 'A color that would make words hard to read is made a little lighter or darker. A color you mixed yourself goes off again when you choose another scheme.') +
+    // what one wouldn't expect of a color of one's own: a light one on a dark page (and the other way round), an accent like a good or a bad number
+    var css = getComputedStyle(document.documentElement), col = function (v) { return css.getPropertyValue('--' + v).trim(); }, like = function (v) { return L.accent && HEX.test(col('accent')) && HEX.test(col(v)) && P.far(col('accent'), col(v)) < 10; };
+    var dark = document.documentElement.dataset.theme !== 'light', lum = HEX.test(L.page || '') ? P.polar(L.page)[0] : null, turned = lum !== null && (dark ? lum > 0.55 : lum < 0.6);
+    var alike = like('good') ? 'It looks like the color for good numbers, so your rows and buttons may read as good news.' : like('bad') ? 'It looks like the color for bad numbers, so your rows and buttons may read as bad news.' : '';
+    return line('Accent', LK.part('accent', L, [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green, red and yellow') + ', the categories and the teams keep their own colors.' + (alike ? ' <b class="yo-say">' + alike + '</b>' : '')) +
+      line('Background', LK.part('page', L, [['', 'The scheme\'s']], 'Background'), turned ? '<b class="yo-say">' + (dark ? 'The dark side is on, so this is a dark version of it. For a light page choose Light at the top.' : 'The light side is on, so this is a light version of it. For a dark page choose Dark at the top.') + '</b>' : '') +
+      line('Menu and bars', LK.part('menu', L, [['', P.PRESETS[L.scheme] && P.PRESETS[L.scheme][1] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars'), '') +
       line('Good and bad', LK.gb(L), DP.CLEAR.some(function (x) { return x[0] === L.scheme; }) ? '' : '<b class="good">+2.4</b> <b class="bad">-1.8</b> Hard to tell apart? <a href="#/yours?at=yo-clear">These four</a> change more than the two words.');
   }
   // what stays in sight: which one is on, one step back, and all the way back. On a wide screen with the site in small under it
@@ -238,7 +242,7 @@
         '<nav class="pjump" aria-label="On this page">' + [['yo-colors', 'Colors'], ['yo-clear', 'Easier to tell apart'], ['yo-own', 'Your own colors'], ['yo-more', 'Menu, pages, player card']].map(function (x) { return '<a class="chip" href="#/yours?at=' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav>' +
         '<div class="yo"><aside class="yo-now" aria-label="The colors that are on">' + nowHtml() + '</aside><div class="yo-l">' +
         '<div class="card" id="yo-colors"><h2>' + ui.icon('palette') + many() + ' color schemes</h2><div class="yo-th">' + LK.themeSeg() + '</div><div id="yo-sch">' + colorsHtml(L.scheme || '') + '</div><p class="small muted u-mb0">Left is its dark side, right its light one.</p></div>' +
-        clearHtml(L.scheme || '') + '<div class="card" id="yo-own"><h2>' + ui.icon('pen') + 'Your own colors</h2><p class="hint">They go on top of the scheme.</p><div id="yo-o">' + ownHtml() + '</div></div></div></div>' + more();
+        clearHtml(L.scheme || '') + '<div class="card" id="yo-own"><h2>' + ui.icon('pen') + 'Your own colors</h2><p class="hint">They go on top of the scheme. A color you mixed yourself goes off again when you choose another scheme. One that would make words hard to read is made lighter or darker.</p><div id="yo-o">' + ownHtml() + '</div></div></div></div>' + more();
       LK.fill(el);
       // follows a choice in place: what is on is marked, what depends on it is drawn again, and the keyboard stays where it is
       var fresh = DP.pages.yours.fresh = function () {

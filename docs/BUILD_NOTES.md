@@ -3455,7 +3455,11 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   To see this in a test, the certificate must be trusted (`--ignore-certificate-errors-spki-list`): with `ignoreHTTPSErrors` Chromium keeps no cache at all.
 - **The watchlist's "Since starred"** compares two nights of the Radar's history (both in today's formulas), not the number stored with the star: the old
   site's formulas gave other values, and a prospect starred that day read "+10.6".
-- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing.
+- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link`: the
+  preview has the auction room in its menu, so having been in it there isn't having been sent a link (`DP.auctionQuiet`).
+- **A page of the site before December 26, 2026 that was left open** asks nobody whether there is a newer version (`lookNewer()` is only in the new one): all 71 pages go on working
+  on the new site's data files until it is opened again. A reload gives the new site at once, a new tab after GitHub's ten minutes. Playwright's `route()` turns the browser's cache
+  off: to test this, block other hosts with `--host-resolver-rules` instead.
 - **Kept names stay.** What the live site wrote must stay readable: `tools/test/fixtures/kept_live_2026.json` is a device as that site
   left it. `node tools/test/switch_check.js` (40 s, in `all.js pages`) opens the site on it: first and second visit, offline, a
   slow phone, a version back, the preview's settings, and what the assembly publishes.
@@ -5801,6 +5805,8 @@ What each page says to all 14 managers was read once from start to end. What sta
 
 ### Papers and pictures of the auction room (Dec 24, 2026)
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
+- The picture under a link in a chat (`og:image` in index.html) showed the site of November, 69 pages in the menu, until December 25: `node tools/guide/build_link_card.js` takes today's screens. Another look of the site:
+  build it again under a new file name, since chats keep the old picture by its address.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
 
@@ -6069,3 +6075,12 @@ go live is their date, and the page has one block for them and one for December 
   players keeps the value of the day of the star, so it says when the projections were updated since.
 - The next formula change: one entry in `RULES`, its words without a semicolon (the page splits there). `check_why.js` tries each switch.
 - `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.
+
+## The color schemes by eye (December 25, 2026)
+- All 90 schemes looked at on four pages, dark and light. `check_schemes.js` now also measures every pair of schemes (menu, page and accent): two that nobody could tell apart fail. Fifteen got another page tint or
+  accent for it (Lagoon, Fresh ice, Frozen pond, Red line, Overtime, Zamboni, The old barn, Blackhawks, Flames, Panthers, Canadiens, Devils, Red Wings, Rangers, Lightning); keys and names stayed.
+- **A club's row in `P.PRESETS`**: change only its light accent and how much page color it has. Its menu color and its dark accent are the player card's banner too.
+- **A bar in the middle** (`.meter` without good, warn or bad) is blue, and gray wherever "good" is blue (Blue and red, Red-green, Light and dark).
+- **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
+  Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
+- **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
