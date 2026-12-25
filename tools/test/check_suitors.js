@@ -9,7 +9,17 @@ const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
 let n = 0, fails = 0; const ok = (c, m, x) => { n++; if (!c) { fails++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 300)); } };
 const L = E.tradeL(E.LENS_MODEL), txt = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const list = process.argv.slice(2).length ? process.argv.slice(2) : E.teams, y1 = E.nextOnly();
-let nPro = 0, nCon = 0, bare = 0, said = 0;
+let nPro = 0, nCon = 0, nHole = 0, nSend = 0, bare = 0, said = 0;
+// "a hole": the healthy ones better than a free agent at his position, counted from the roster, are at least a sixth fewer than the spots (2 forwards, a
+// defenseman, a goalie), on a team with a 10% chance of the playoffs or more; and the sentence is there whenever that is so and he would start
+const SPOTS = E.RULES.lineup || { F: 12, D: 6, G: 2 }, NAMES = { F: 'forward', D: 'defense', G: 'goalie' };
+function hole(t, p, T, w) {
+  const lw = E.lockWeek(), well = (q) => lw === null || !E.injuredOut(q, lw + 1), at = E.rosters[t].filter((q) => q.r && q.slot === p.slot && well(q)), k = at.filter((q) => q.WAR > 0).length, S = SPOTS[p.slot], pos = at.filter((q) => q !== p && q.WAR > p.WAR).length + 1;
+  const po = E.simSeason ? E.baseSim().find((r) => r.t === t).po : 0, want = !y1 && p.r && p.WAR > 0 && pos <= S && well(p) && (S - k) * 6 >= S && po >= 0.1, m = /would (?:be (?:their|your) No\. \d+ \w+, with|fill a hole:) (?:only (\d+) ?(\w*)|none) worth starting (?:for (\d+) spots|now)/.exec(T);
+  if (want) nHole++; ok(!!m === !!want && /worth starting/.test(T) === !!want, `${w}: a hole at his position or not (${k} of ${S}, playoffs ${(100 * po).toFixed(0)}%)`, T); if (m) ok(+(m[1] || 0) === k && (!m[1] || +m[3] === S) && (!m[2] || m[2].indexOf(NAMES[p.slot]) === 0), `${w}: ${k} worth starting for ${S} spots`, m[0]);
+}
+// the cap space I could send along with a player: what I'd have left without him, today and with my injured back
+function spare(me, p) { const R = E.rosters[me].filter((q) => q !== p), c = E.capWithIR(me, R); return Math.min(E.teamCap(me, R)[0].space, c.low); }
 for (const me of list) {
   DP.state.team = me;
   // the players a manager would look up first: the three worth most, and the three oldest regulars
@@ -28,6 +38,7 @@ for (const me of list) {
       // where he stands on their depth chart: the players at his position with more WAR
       const no = /their No\. (\d+) |\(No\. (\d+) of (\d+) /.exec(T), better = E.rosters[t].filter((q) => q.r && q.slot === p.slot && q.WAR > p.WAR && !q._out).length + 1, LU = E.RULES.lineup || { F: 12, D: 6, G: 2 };
       if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
+      hole(t, p, T, w);
       if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot|make the playoffs/.test(T)) ok(/Likely to make the playoffs/.test(T) === (!y1 && DP.strategy(t).key === 'in') && C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
       if (/most from /.test(T)) ok(x.u.later >= 0.7 * x.u.total && pro.length === 1, `${w}: helps most later`, [x.u.later, x.u.total, T]);
       if (x.tier !== 'no' && !pro.length) { bare++; if (x.u.later >= 0.7 * x.u.total && !y1) ok(false, `${w}: worth ${x.u.total.toFixed(1)} to them, and not a word why`, T); } else if (x.tier !== 'no') said++;
@@ -35,12 +46,26 @@ for (const me of list) {
       // the cap: what has to come back is what they would be over by today (the number beside the deals below), then once their injured are back
       const cap = DP.tradeCap(t, [p], []), near = (s, need) => Math.abs(+s - need) < (need < 9.995 ? 0.006 : 0.051), m = /No cap room: \$([\d.]+)M has to come back(?:, \$([\d.]+)M once their injured are back)?/.exec(T), r = /Cap room today, but \$([\d.]+)M over once their injured are back/.exec(T);
       if (m) ok(!cap.ok && near(m[1], -cap.space) && (m[2] ? near(m[2], -cap.low) : cap.space - cap.low < 0.0051), `${w}: short by ${(-cap.space).toFixed(2)}, later ${(-cap.low).toFixed(2)}`, T); else if (r) ok(!cap.ok && cap.space > -0.0005 && near(r[1], -cap.low), `${w}: over later by ${(-cap.low).toFixed(2)}`, T); else ok(cap.ok, `${w}: cap room, or it says so`, T);
+      // or the cap space goes with him: said when I'd have that much to spare, today and once my injured are back, and only then
+      if (!cap.ok) { const s = spare(me, p), need = Math.max(-cap.space, -cap.low); if (y1) ok(!/send cap space/.test(T), `${w}: no cap space to send now`); else if (Math.abs(s - need) > 0.11) { ok(/(?:, or|, unless) you send cap space( \| |$)/.test(T) === s > need, `${w}: he needs ${need.toFixed(2)}, I have ${s.toFixed(2)} to send`, T); if (s > need) nSend++; } } else ok(!/send cap space/.test(T), `${w}: it fits, no cap space to send`, T);
       const mk = /A good contract: \$([\d.]+)M, and the market would pay \$([\d.]+)M/.exec(T); if (mk) ok(Math.abs(+mk[1] - p.sal26) < 0.051 && +mk[2] > +mk[1], `${w}: a good contract`, mk[0]);
     }
   }
 }
 ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
 ok(bare < said / 10, 'a team that could use him nearly always comes with a reason', [bare, said]);
+// the hole, on made-up rosters: a team in the race left with fewer and fewer defensemen (none, one short, enough), said by the best of another team's and by a
+// lesser one; a team without a chance has none to fill; one for one of its own fills none
+if (!y1) { const lw = E.lockWeek(), po = Object.fromEntries(E.baseSim().map((r) => [r.t, r.po])), t = E.teams.slice().sort((a, b) => po[b] - po[a])[0], R0 = E.rosters[t], good = E.P.filter((p) => p.r && p.slot === 'D' && p.gm && p.gm !== t && p.WAR > 0 && !(lw !== null && E.injuredOut(p, lw + 1))).sort((a, b) => b.WAR - a.WAR), rest = R0.filter((q) => q.slot !== 'D'), best = good[0], last = good[good.length - 1], say = (p, k, out) => { E.rosters[t] = rest.concat(good.slice(1, 1 + k)); try { return DP.fitSay(t, [p], out ? [good[1]] : [], { g0: 0, total: 1 }).pro.map(txt).join(' | '); } finally { E.rosters[t] = R0; } };
+  ok(/would be their No\. 1 defenseman, with none worth starting now/.test(say(best, 0)) && /No\. 1 defenseman, with only 1 worth starting for 6 spots/.test(say(best, 1)) && /No\. 1 defenseman, with only 5 worth starting for 6 spots/.test(say(best, 5)) && /No\. 1 defenseman(?!,)/.test(say(best, 6)), 'none, one, five and six worth starting', [0, 1, 5, 6].map((k) => say(best, k)));
+  ok(/He would fill a hole: only 5 defensemen worth starting for 6 spots/.test(say(last, 5)) && /would start for them \(No\. 6 of 6 defensemen\)|would fill a hole/.test(say(last, 5)) && !/worth starting/.test(say(last, 6)), 'one who would be the sixth', [say(last, 5), say(last, 6)]);
+  ok(!/worth starting/.test(say(best, 5, 1) + say(best, 6, 1)) && /No\. 1 defenseman/.test(say(best, 5, 1)), 'one for one of their own: no hole filled, nor one the deal itself makes', [say(best, 5, 1), say(best, 6, 1)]);
+  const C0 = E.contention; E.contention = () => Object.fromEntries(Object.entries(C0()).map(([k, v]) => [k, Object.assign({}, v, { po: 0.05 })])); try { ok(!/worth starting/.test(say(best, 2)), 'a team without a chance: no hole to fill', say(best, 2)); } finally { E.contention = C0; } }
+// cap space with him: a team $5M short once he is there; the sender with $4M to spare, with $6M, and with $6M today but $1M once its injured are back
+if (!y1) { const t = E.teams.find((x) => x !== list[0]), T0 = DP.tradeCap, p = E.rosters[list[0]].filter((q) => q.r)[0]; DP.state.team = list[0];
+  const say = (space, low, who, from) => { DP.tradeCap = (x) => x === t ? { ok: false, space: who[0], low: who[1] } : { ok: true, space, low }; try { return DP.fitSay(t, [p], [], { g0: 0, total: 1 }, from === undefined ? list[0] : from).con.map(txt).find((s) => /ap room/.test(s)); } finally { DP.tradeCap = T0; } };
+  ok(say(6, 6, [-5, -5]) === 'No cap room: $5.00M has to come back, or you send cap space' && say(4, 4, [-5, -5]) === 'No cap room: $5.00M has to come back' && say(6, 1, [-5, -5]) === 'No cap room: $5.00M has to come back' && say(6, 6, [-5, -5], null) === 'No cap room: $5.00M has to come back', 'the sender has it to spare, or not', [say(6, 6, [-5, -5]), say(4, 4, [-5, -5]), say(6, 1, [-5, -5])]);
+  ok(say(9, 9, [-1, -8]) === 'No cap room: $1.00M has to come back, $8.00M once their injured are back, or you send cap space' && say(6, 6, [-1, -8]).endsWith('injured are back') && say(9, 9, [2, -8]) === 'Cap room today, but $8.00M over once their injured are back, unless you send cap space', 'counted with their injured back', [say(9, 9, [-1, -8]), say(9, 9, [2, -8])]); }
 // "theirs for years", said to a team that builds for later: signed past next season, in the minors, or rights to sign him again. From the
 // contract as it is on file (Luke Evangelista, one more season and then the auction, was "24 and theirs for years"). Every young player
 { const C0 = E.contention, t = list[0], at = () => ({ tier: 'out' }), u = { g0: 0, total: 1 }; E.contention = () => Object.fromEntries(E.teams.map((x) => [x, { tier: 'out', po: 0, k: [1, 1], at }])); let yes = 0, no = 0;
@@ -78,5 +103,5 @@ ok(bare < said / 10, 'a team that could use him nearly always comes with a reaso
   ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
 }
 // the site's own words for the deals: both sides, two reasons at most
-console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against)`);
+console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against; a hole to fill ${nHole} times, cap space to send ${nSend} times)`);
 process.exit(fails ? 1 : 0);

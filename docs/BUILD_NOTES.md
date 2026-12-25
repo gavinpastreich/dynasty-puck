@@ -5713,3 +5713,11 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - `DP.holdSay()` is HTML already (names are escaped in it): never through `U.esc` again, in a tooltip either.
 - `DP.PO_IN` (pages-trade.js): from which playoff odds a team is "in", for the Team Hub's advice and for the reasons beside a deal.
 - A player worth less than nothing has a range below zero (`DP.nearValue`): under Acquire nothing of yours has to match it, and the page says so instead of naming a range.
+
+### The trade reasons against the league's own trades (Dec 25, 2026)
+- All 29 trades on file were held against `DP.fitSay`; this season's five with the site's data of the day before (`git show <commit>:data/league.js` and `prospects.js`, `DP.nowOverride` = that day), the older ones only
+  by contracts, ages and the season-end export in `legacy/`. Two things kept coming back and were never said, so they are now, in words only (no score, order or list changed):
+  a hole ("He would fill a hole: only 4 defensemen worth starting for 6 spots": healthy players with WAR above 0 at least a sixth fewer than the spots, playoff odds of 10% or more, and the deal takes none of them away), and
+  cap space sent along ("No cap room: … or you send cap space": when the sender has that much left once its own injured are back, the Trade Machine's rule for its one-click cap space).
+- Left out on purpose: a surplus at the position given up (7 of 21 trades with NHL players, about what chance gives), more games in the playoff weeks (none of the five), two for one (one trade), and what the deal's own lines say
+  already (next season's cap saved, a contract that ends, "better from next season on" for picks).

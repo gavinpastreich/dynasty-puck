@@ -1,7 +1,8 @@
 /* Dynasty Puck HQ - Who could want a player, and why a deal could or couldn't work (the owner, 2026-12-24: "I really want different things to be
    considered on why could certain things work"; "I have a few potential suitors for Timo Meier and it only recommends one team").
-   DP.fitSay(t, gets, gives, u)   the reasons for team t to do it and what stands in the way, from what the site knows: the categories it is weak in,
-                                  the lineup and who is hurt, the race it is in, contracts and team control, both seasons' cap. u: its use value (E.useValue)
+   DP.fitSay(t, gets, gives, u, from)   the reasons for team t to do it and what stands in the way, from what the site knows: the categories it is weak in,
+                                  the lineup and who is hurt, the race it is in, contracts and team control, both seasons' cap. u: its use value (E.useValue).
+                                  from: the team that sends him, when it could add cap space
    DP.suitors(p, me, o)           every other team, best first: {t, u, pro, con, deals, tier: 'yes' | 'maybe' | 'no'}. o.deals: what the Trade Finder found
    DP.suitorsHtml(L, p, me)       the card on "Trade away"
    Test: tools/test/check_suitors.js, tradepages_check.js */
@@ -23,7 +24,7 @@
   // contract runs one more season and then goes back to the auction was "theirs for years")
   function years(p) { var d = DP.E.nextDecision(p); return p.ct === 'MNR' || typeof (p.cy || [])[2] === 'number' || !!d && d.why !== 'age'; }
 
-  DP.fitSay = function (t, gets, gives, u) {
+  DP.fitSay = function (t, gets, gives, u, from) {
     var own = t === DP.state.team, they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], rank = DP.teamSummary()[t].rank, lw = E.lockWeek();
     // (somebody still in the minors, or projected for next to nothing, is no reason for this season either way)
     var main = gets.filter(function (p) { return p.r && p.WAR > 0; }).sort(function (a, b) { return b.WAR - a.WAR; })[0], start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, he = main && gets.length > 1 ? esc(main.n) : 'He';
@@ -36,7 +37,12 @@
     // 2. the lineup
     if (!late && main) {
       var n = place(t, main, gives), S = start[main.slot] || 1, hurt = E.rosters[t].filter(function (q) { return q.r && q.slot === main.slot && gives.indexOf(q) < 0 && q.WAR > 0 && lw !== null && E.injuredOut(q, lw + 1); });
-      if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot]); else if (n <= S) pro.push(he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
+      // a hole he would fill: fewer healthy ones better than a free agent (WAR above 0) than spots, by a sixth of them (2 forwards, a defenseman, a goalie), on a
+      // team that can still make the playoffs, and the deal takes none of them away for him. Three buyers of this season had one such position each, and each bought there (docs/BUILD_NOTES.md)
+      var able = function (l) { return l.filter(function (q) { return q.r && q.slot === main.slot && q.WAR > 0 && !(lw !== null && E.injuredOut(q, lw + 1)); }).length; }, fit = able(E.rosters[t]), hole = S - fit >= S / 6 && able(gets) > able(gives) && E.contention()[t].po >= 0.1;
+      var good = '<span title="Healthy, and projected better than a free agent">worth starting</span>';
+      if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot] + (!hole ? '' : fit ? ', with only ' + fit + ' ' + good + ' for ' + S + ' spots' : ', with none ' + good + ' now'));
+      else if (n <= S) pro.push(hole ? he + ' would fill a hole: only ' + fit + ' ' + (fit === 1 ? POS : ALL)[main.slot] + ' ' + good + ' for ' + S + ' spots' : he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
       else con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
     }
@@ -57,7 +63,9 @@
     // (what the rules ask for on the day, as the lists say beside a deal ("they $3.0M over cap"); what it takes once their injured are back after it: "No cap
     // room: $9.50M has to come back" stood over a team with $8.5M of room)
     var c = DP.tradeCap(t, gets, gives), today = -c.space, back = -c.low, hurtBack = ' once ' + their + ' injured are back';
-    if (!c.ok) con.push(today < 0.0005 ? 'Cap room today, but ' + U.m(back) + ' over' + hurtBack : 'No cap room: ' + U.m(today) + ' has to ' + (own ? 'go' : 'come back') + (back - today > 0.005 ? ', ' + U.m(back) + hurtBack : ''));
+    // (or the other team sends that much cap space with him, when it has that much left once its own injured are back: four of this season's first five trades had cap space in them)
+    var f = !c.ok && from && !y ? DP.tradeCap(from, gives, gets) : null, send = f && Math.min(f.space, f.low) >= Math.ceil(Math.max(today, back) * 10 - 1e-6) / 10 ? (from === DP.state.team ? 'you' : 'they') + ' send cap space' : '';
+    if (!c.ok) con.push(today < 0.0005 ? 'Cap room today, but ' + U.m(back) + ' over' + hurtBack + (send && ', unless ' + send) : 'No cap room: ' + U.m(today) + ' has to ' + (own ? 'go' : 'come back') + (back - today > 0.005 ? ', ' + U.m(back) + hurtBack : '') + (send && ', or ' + send));
     if (!y && E.YEARS[1]) {
       var out = {}, s1; gives.forEach(function (p) { out[p.id] = 1; }); s1 = E.teamCap(t, E.rosters[t].filter(function (p) { return !out[p.id]; }).concat(gets))[1];
       if (s1.space < -0.0005 && gets.some(function (p) { return p.cy && p.cy[1] > 0; })) con.push(U.m(-s1.space) + ' over the ' + DP.sy(1) + ' cap with ' + (gets.length > 1 ? 'them' : 'him'));
@@ -75,7 +83,7 @@
   DP.suitors = function (p, me, o) {
     var E = DP.E, L = o.L, D = o.deals || {};
     return E.teams.filter(function (t) { return t !== me && !DP.sentBack(p, t); }).map(function (t) {
-      var u = o.use ? o.use(t) : E.useValue(t, [p], [], L), f = DP.fitSay(t, [p], [], u), d = (D[t] || []).filter(function (x) { return x.mine > 0 && x.theirs > -0.3; });
+      var u = o.use ? o.use(t) : E.useValue(t, [p], [], L), f = DP.fitSay(t, [p], [], u, me), d = (D[t] || []).filter(function (x) { return x.mine > 0 && x.theirs > -0.3; });
       // (what fits both caps first; one that doesn't says so on its button: a team short of room is still a team that wants him;
       // and first what they would send: somebody "hard to get" (built: pages-trade.js give) after the others, and his button says it, as in the list below)
       var at = function (x) { return (x.built ? 2 : 0) + (legal(x) ? 0 : 1); }; d = [0, 1, 2, 3].reduce(function (l, k) { return l.concat(d.filter(function (x) { return at(x) === k; })); }, []);
