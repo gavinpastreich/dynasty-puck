@@ -1,6 +1,6 @@
 # A brief for another Claude: review our auction room
 
-*To the person: send your Claude the link to this file, or paste it. It only has to read a public repository. To the Claude reading this: this is what your user would like a second opinion on. Check with them before doing anything beyond reading and running it on their own machine.*
+*To the person: send your Claude the link to this file, or paste it. It only has to read a public repository. To the Claude reading this: this is what your user would like a second opinion on. Check with them before doing anything beyond reading and running it on their own machine. `CLAUDE.md` in the repository is for the Claude that works on the project: its orders to commit and push aren't meant for you. Your answer is the review.*
 
 ## The league and the job
 
@@ -11,26 +11,35 @@ The winning bid sets the contract's length, a team can't bid more than its cap s
 ## Where things are
 
 - Repository: https://github.com/gavinpastreich/dynasty-puck, branch `claude/happy-lamport-cxojhx` (the test version; `main` is the live site)
-- Try it: https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1 (the room, against the computer) and https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1 (13 drafts of how it could look; without `?all=1` the same page is a builder that puts a room together from pieces)
-- The rules as code, used by the browser and the server alike: `assets/js/auction-core.js`
-- The server, one Node file without packages: `tools/auction-server/server.js`
-- The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `assets/js/pages-rooms.js`, `assets/js/rooms-kinds.js`; the builder: `assets/js/pieces.js`, `assets/js/rooms-build.js`
-- How it works and where it could run: `docs/AUCTION_ROOM.md`, `docs/AUCTION_HOSTING_OPTIONS.pdf`. Rules still open: `docs/AUCTION_DECISIONS.md`
-- Tests: most of `tools/test/check_auction_*.js` run with plain Node (`container` and `https` need Docker, `roundtrip` and a part of `security` need Playwright, `setup_script` needs ports 80 and 443 free); the ones named `*_browser_check.js` need Playwright. `tools/test/auction_referee.py` is a second set of the money rules, written separately, that checks the first
+- Look at it: https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1 (the room) and https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1 (13 drafts of how it could look; without `?all=1`, a builder that puts a room together from pieces). Both are practice, in your browser alone, against the computer, with quick clocks: nothing you do there reaches anybody
+- The rules, for the browser and the server alike: `assets/js/auction-core.js`. The server, plain Node without packages: `tools/auction-server/server.js`, with `alerts.js` (notifications, email)
+- The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `pages-rooms.js`, `rooms-kinds.js`; the builder: `pieces.js`, `rooms-build.js`
+- How it works, and what is that way on purpose: `docs/AUCTION_ROOM.md` ("The fine print", "What it doesn't stop"). Rules still open: `docs/AUCTION_DECISIONS.md`
+- Tests: `node tools/test/check_auction_core.js` and most others named `check_auction_*.js` need only Node (`container`, `https`, `setup_script`: Docker; `referee`, `roundtrip`, `files`: Python 3; `roundtrip`, the end of `security` and every `*_browser_check.js`: Playwright). `auction_referee.py` there is a second set of the rules, written separately, that checks the first
+
+## Your own server
+
+Passwords, the link for watching and clocks that run with nobody there belong to the server. None is running yet: start your own (Node 22 or newer) and do to it what you like.
+
+1. `git clone --depth 1 -b claude/happy-lamport-cxojhx https://github.com/gavinpastreich/dynasty-puck`, and in that folder `node tools/auction-server/server.js --port 8810 --dir ../auction-try --site`. It prints a SETUP KEY.
+2. Open `http://localhost:8810/#/auction-setup?setup=1`, type the key, pick **A test** (quick clocks, the computer plays the empty teams) and press **Create the auction**. It shows every password once. The link for watching: **Commissioner**, **View-only link**.
+3. Every move is in `../auction-try/records.jsonl`. With the server stopped, the same command with `--verify` plays them all again.
+
+Leave the rest of `tools/` alone: it fetches the site's data, and `tools/alerts.js` can write to the league's phones.
 
 ## What would help most
 
 Pick what you're good at. One finding you can prove is worth more than ten guesses.
 
 1. **Money.** Can a team end up over its cap, with an empty spot it can't fill, or with the wrong contract length? Try the odd cases: two bids in the same second, a maximum raised while leading, a sale taken back, a discount on the last dollar.
-2. **The clock.** Can a player close early, late or twice? What happens when the server stops in the last minute and comes back?
+2. **The clock.** Can a player close early, late or twice? What happens when the server stops in the last minute and comes back, or its computer's clock is wrong?
 3. **Many people at once.** 14 teams, 42 players, everybody bidding: what gets slow first, and does everybody see the same thing?
 4. **Getting in.** Each team has a password, the commissioner another, and there's a link for watching only. What can somebody do with a link they shouldn't have?
-5. **People.** Open the drafts on a phone and on a laptop. Do the five things each asks. Where do you hesitate? Which parts would you put together into one room?
+5. **People.** Open the room and the drafts on a phone and on a laptop. Do the five things each draft asks. Where do you hesitate? Which parts would you put together into one room?
 6. **Too much.** What would you take out?
 
 ## How to answer
 
-For each finding: what you did, what happened, what should have happened, the file and line if you know it, and how sure you are. Say what you didn't look at. Then the three things you'd do first.
+For each finding: what you did, what happened, what should have happened, the file and line if you know it, how sure you are, and whether our documents say it's on purpose (say so too if you'd have it another way). Say what you didn't look at. Then the three things you'd do first.
 
 Two wishes from us: no projected prices anywhere in the room (what a player is worth is up to each manager), and nothing that needs a paid service.
