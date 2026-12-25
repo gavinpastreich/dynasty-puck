@@ -8,7 +8,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 
 | # | The decision | Where it stands | When |
 |---|---|---|---|
-| **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
+| **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, 8 AM Eastern (your word of December 25, evening) | I do it. Nothing needed from you |
 | **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
 | **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Done, on staging |
