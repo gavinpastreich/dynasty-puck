@@ -411,7 +411,7 @@
       if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { var was = hasOwn ? DP.myLayout() : null; if (!save(shared)) return; reload({}); if (was) back('Saved as your page', was); else U.toast('Saved as your page'); }); return; }
       U.qs('#mp-edit', el).addEventListener('click', function () { reload(edit ? {} : { edit: '1' }); });
       U.qs('#mp-start', el).addEventListener('change', function (e) { if (!U.store.set('startPage', e.target.checked ? 'mypage' : '')) { e.target.checked = !e.target.checked; U.notKept(); return; } if (e.target.checked && !hasOwn) save(L); U.toast(e.target.checked ? 'The site will open on My Page on this device' : 'The site will open on the Dashboard'); });
-      U.qs('#mp-share', el).addEventListener('click', function () { var url = location.href.split('#')[0] + '#/mypage?l=' + DP.encodeLayout(L); U.copy(url, 'Link copied. Open it on another device (or send it to a leaguemate) to use this layout.'); });
+      U.qs('#mp-share', el).addEventListener('click', function () { var url = location.href.split('#')[0] + '#/mypage?l=' + DP.encodeLayout(L); U.copy(url, 'Link copied. Open it on another device (or send it to a leaguemate) to use this layout.' + (L.w.some(function (x) { return (x.o || {}).text; }) ? ' Your notes on it are in the link.' : '')); });
       U.qs('#mp-preset', el).addEventListener('change', function (e) {
         var k = e.target.value; if (!k) return;
         var was = L, own = hasOwn && L.w.length; L = fromPreset(k);

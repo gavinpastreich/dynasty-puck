@@ -1,5 +1,5 @@
 /* Dynasty Puck HQ - trade network: who trades with whom, from the Fantrax trade log (every trade since 2025-26).
-   A trade among three or four teams links every pair in it. Shown on Trade History and the Team Hub. */
+   A trade among three or four teams links every pair in it. Shown on My Page (Who trades with whom). */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
