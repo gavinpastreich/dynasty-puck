@@ -152,6 +152,12 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
     DP.values = V; const off2 = [], hole2 = []; let k = 0;
     V.why.j.forEach((j) => Object.keys(V.p).forEach((id) => { const q = DP.whyParts(id, j); if (!q || !q.length) return; k++; const d = DP.valueNow(id) - V.p[id].v[V.ref[j]], t = DP.whyLine(id, j); if (Math.abs(Math.round(10 * d) / 10 - DP.E.sum(q.map((x) => x.v))) > 0.151) off2.push(id); if (HOLE.test(t)) hole2.push(t); }));
     ok(k > 100 && !off2.length && !hole2.length, `data/values.js: ${k} lines, ${off2.length} don't add up, ${hole2.length} with holes ${hole2.slice(0, 2).join(' // ')}`);
+    // "more" and "fewer" games go by the two counts beside them, also where fewer games are a gain (a goalie projected under a free agent): one made up, and all of tonight's
+    const say = (q) => (q || []).filter((x) => /^(more|fewer) (games|starts) expected$/.test(x.t)).map((x) => [x.t.split(' ')[0], /^(\d+) games? this season, (\d+) before$/.exec(x.f), x.v]).filter((x) => x[1]), wrong = (x) => (x[0] === 'more') !== (+x[1][1] > +x[1][2]);
+    const bad = [], id = Object.keys(V.p).find((x) => V.p[x].v[V.ref[2]] !== null && DP.valueNow(x) !== null && DP.E.byId[x]), keep = V.p[id].y; let made2 = '';
+    V.why.j.forEach((j) => Object.keys(V.p).forEach((x) => say(DP.whyParts(x, j)).filter(wrong).forEach((y) => bad.push(x + ' ' + y[0] + ' ' + y[1][0]))));
+    V.p[id].y = V.why.j.map(() => [0, 40, 0, 0, 0, 0, 'x 57 50']); { const y = say(DP.whyParts(id, 2))[0]; made2 = y ? y[0] + ' ' + y[2] : ''; } V.p[id].y = keep;
+    ok(!bad.length && made2 === 'fewer 0.4', `fewer games are called fewer, whichever way the value goes: ${made2}; ${bad.slice(0, 3).join(', ')}`);
   }
 }
 // ---- a week that is over but not in Fantrax's table yet (no answer from December 16 to 22, 2026) counts in that night's odds
