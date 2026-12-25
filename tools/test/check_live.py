@@ -525,5 +525,114 @@ with tempfile.TemporaryDirectory() as tmp:
     got = open(log_pub).read().split() if os.path.exists(log_pub) else []
     ok(got[:3] == ["1:score", "2:score", "3:score"], f"after a failed rosters-only publish, the next one still carries score.json ({got})")
 
+# 19. The World Juniors' scores of the day (wjc.json): a program of its own, and whatever it does the scoreboard's evening is the same
+import subprocess  # noqa: E402
+
+real_wjc, real_file, real_wait, real_offline = SB.wjc_refresh, SB.WJC, SB.WJC_WAIT, SB.API.OFFLINE
+STORY = """import json, sys
+path, now = sys.argv[1:]
+t = now[11:16]
+if "03:20" <= t < "03:40": json.dump({"games": 1}, open(path, "w"))
+if t >= "03:40": json.dump({"games": 2}, open(path, "w"))"""   # (stands in for wjc_results.py --live: a score at 10:20 PM and one at 10:40)
+FAULTS = {"nothing new": "", "raises": "raise ValueError('a story in another form')", "ends the program": "import os; os._exit(9)", "hangs": "import time; time.sleep(60)",
+          "says a lot": "import sys; sys.stderr.write('x' * 300000); sys.exit(3)"}
+
+
+def night(code=None, wjc=None, pushes=None, waits=None, old=True):
+    """An evening of the live job from 10 PM Eastern on (a goal in an NHL game every 10 minutes for an hour, then nothing):
+    what was published each time, when each pass was, the log, the seconds it really took."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out, log_pub, clock, passes, lines, asked = os.path.join(tmp, "score.json"), os.path.join(tmp, "published.txt"), Clock(), [], [], []
+        if old:
+            json.dump({"week": 12, "teams": {}, "live": None}, open(out, "w"))
+        SB.WJC = os.path.join(tmp, "wjc_file.json")
+        if wjc is not None:
+            open(SB.WJC, "w").write(wjc)
+        real = (SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep)
+
+        def board(*a, **k):
+            m = int((clock.t - 1_000_000.0) // 60)
+            passes.append(clock.t - 1_000_000.0)
+            if waits:
+                return {"week": 12, "teams": {}, "live": {"date": D, "games": [game("pre", waits)]}}
+            return {"week": 12, "teams": {}, "live": {"date": D, "games": [dict(game("live"), g=min(m // 10, 6))]}}
+        SB._published, SB.scoreboard, SB.redispatch = (lambda: ({"weeks": [], "corModel": [1]}, {}, {})), board, (lambda log=print, wf=None: True)
+        SB.fx_refresh, SB.now_utc, SB.next_puck_drop = (lambda *a, **k: False), clock.now, (lambda sc, now: T0 + dt.timedelta(minutes=waits) if waits else None)
+        SB.wjc_refresh = lambda path, now, log=print: asked.append(clock.t - 1_000_000.0) or real_wjc(path, now, log=log, cmd=[sys.executable, "-c", code or "", path, now.isoformat()])
+        t, nap = time.time, time.sleep
+        t1 = t()
+        time.time, time.sleep = clock.time, lambda s: clock.sleep(s) if s >= 1 else nap(s)   # (subprocess waits for its program in small real naps)
+        try:
+            SB.session(out, f"k=$(grep -c . {log_pub} 2>/dev/null); echo \"$(cat {out} 2>/dev/null | tr -d ' ' | grep -o '.g.:[0-9]*' || echo none)/$(cat {tmp}/wjc.json 2>/dev/null)\" >> {log_pub}; {pushes or 'true'}", every=180, budget=5400, horizon=9 * 3600, log=lines.append)
+        finally:
+            SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep = real
+        return [x for x in (open(log_pub).read().split("\n") if os.path.exists(log_pub) else []) if x], passes, lines, t() - t1, asked
+
+
+ON, OFF = json.dumps({"start": "2026-12-10", "end": "2026-12-20"}), json.dumps({"start": "2026-12-26", "end": "2027-01-05"})
+SB.API.OFFLINE, SB.WJC_WAIT = False, 5
+try:
+    P0, T_0, L_0, _, _ = night("", OFF)
+    ok(len(P0) == 7 and not any("World Juniors" in x for x in L_0) and all(x.endswith("/") for x in P0), f"World Juniors: outside the tournament the evening is as it was ({P0})")
+    P, T, L, _, asked = night(STORY, ON)
+    ok(T == T_0 and [x.split("/")[0] for i, x in enumerate(P) if not i or x.split("/")[0] != P[i - 1].split("/")[0]] == [x[:-1] for x in P0], f"World Juniors: the scoreboard's passes and what it publishes stay the same ({P})")
+    first, second = [next(i for i, x in enumerate(P) if f'"games": {k}' in x) for k in (1, 2)]
+    ok(len(P) == 9 and P[first].split("/")[0] == P[first - 1].split("/")[0] and P[second].split("/")[0] == P[second - 1].split("/")[0] and '"games": 2' in P[-1], f"World Juniors: each new score is published once, by itself, on top of the live scores ({P})")
+    ok(asked == [k * 900 for k in range(len(asked))] and len(asked) == 6, f"World Juniors: one reading every 15 minutes ({asked})")
+    ok(sum("World Juniors scores -> published" in x for x in L) == 2, "World Juniors: the log says so")
+    SB.WJC_WAIT = 0.6
+    for what, code in FAULTS.items():
+        P, T, L, took, asked = night(code, ON)
+        said = [x for x in L if "World Juniors" in x]
+        ok(P == P0 and T == T_0 and len(asked) == 6, f"World Juniors, {what}: the scoreboard's evening is the same ({P}, {len(asked)})")
+        ok(len(said) == (0 if what == "nothing new" else 6) and all(len(x) < 300 and "\n" not in x for x in said), f"World Juniors, {what}: one short line in the log each time ({said[:1]})")
+        ok(took < 6 * 0.6 + 5, f"World Juniors, {what}: a reading takes no longer than it may ({took:.1f} s)")
+    ok("no answer in time" in " ".join(x for x in night(FAULTS["hangs"], ON)[2]), "World Juniors, hangs: the log says there was no answer")
+    SB.WJC_WAIT = 5
+    for what, f in (("no file", None), ("a broken file", '{"start": '), ("a file without dates", "{}"), ("a list", "[]"), ("a date that is a number", '{"start": 5, "end": 6}')):
+        P, T, L, _, _ = night(STORY, f)
+        ok(P == P0 and T == T_0 and not any("World Juniors" in x for x in L), f"World Juniors, {what} in the checkout: nothing happens ({P})")
+    # publishing fails: the live scores come first, the World Juniors' are tried again with the next reading; never without the live scores
+    P, T, L, _, _ = night(STORY, ON, pushes="[ ${k:-0} -ne 3 ]")
+    ok(T == T_0 and '"games": 2' in P[-1] and not any(x.startswith("none") for x in P), f"World Juniors: a publish that failed ({P})")
+    P, T, L, _, _ = night(STORY, ON, pushes="false")
+    ok(T == T_0 and not any(x.startswith("none") for x in P) and '"games": 2' in P[-1], f"World Juniors: nothing can be published: never without the live scores ({P[-3:]})")
+    P, T, L, _, _ = night(STORY, ON, old=False)
+    ok(T == T_0 and P[0] == P0[0] and '"games": 2' in P[-1], f"World Juniors: the first run ever, no score.json from before ({P})")
+    # the real program, an hour into the tournament's first game: it starts, finds nothing to ask for and ends well
+    SB.WJC, first = real_file, sorted(json.load(open(real_file, encoding="utf-8"))["games"], key=lambda g: g["d"] + g["t"])[0]
+    said = []
+    ok(real_wjc(os.path.join(ROOT, "no-such-folder", "wjc.json"), dt.datetime.fromisoformat(f"{first['d']}T{first['t']}:00-05:00").astimezone(dt.timezone.utc) + dt.timedelta(hours=1), log=said.append) is False and not said,
+       f"World Juniors: the program itself starts ({said})")
+    # waiting for the night's first NHL game: a look every 15 minutes instead of every half hour, during the tournament only
+    ok(night(STORY, ON, waits=300)[1][:4] == [0, 900, 1800, 2700] and night(STORY, OFF, waits=300)[1][:3] == [0, 1800, 3600], "World Juniors: while the job waits for the first puck drop")
+    SB.API.OFFLINE = True
+    ok(night(STORY, ON)[0] == P0, "World Juniors: nothing is asked offline")
+finally:
+    SB.wjc_refresh, SB.WJC, SB.WJC_WAIT, SB.API.OFFLINE = real_wjc, real_file, real_wait, real_offline
+
+# 20. What goes out: tools/live_publish.sh with each set of files (git's push goes to a folder here)
+with tempfile.TemporaryDirectory() as tmp:
+    here, there = os.path.join(tmp, "job"), os.path.join(tmp, "remote.git")
+    os.makedirs(here)
+    subprocess.run(["git", "init", "-q", "--bare", there], check=True)
+    conf = os.path.join(tmp, "gitconfig")
+    open(conf, "w").write(f'[url "file://{there}"]\n\tinsteadOf = https://x-access-token:tok{"@"}github.com/o/r.git\n')
+    env = dict(os.environ, GH_TOKEN="tok", GITHUB_REPOSITORY="o/r", GIT_CONFIG_GLOBAL=conf, GIT_CONFIG_NOSYSTEM="1")
+    for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(k, None)
+    for files in (["score.json"], ["score.json", "fx.json"], ["score.json", "fx.json", "wjc.json"], ["score.json", "wjc.json"], ["wjc.json"], []):
+        for f in ("score.json", "fx.json", "wjc.json"):
+            if os.path.exists(os.path.join(here, f)):
+                os.remove(os.path.join(here, f))
+        for f in files:
+            open(os.path.join(here, f), "w").write("{}")
+        r = subprocess.run(["bash", os.path.join(ROOT, "tools", "live_publish.sh"), "score.json"], cwd=here, env=env, capture_output=True, text=True)
+        got = subprocess.run(["git", "--git-dir", there, "ls-tree", "--name-only", "live-data"], capture_output=True, text=True, env=env).stdout.split()
+        if "score.json" in files:
+            ok(r.returncode == 0 and got == sorted(["README.md"] + files), f"publish: {files} ({got}, {r.stderr.strip()[-200:]})")
+        else:
+            ok(r.returncode != 0, f"publish: {files or 'nothing'}: refused, what is out stays")
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

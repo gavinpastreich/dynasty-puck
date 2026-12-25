@@ -16,6 +16,7 @@ Used by build_data.py (nightly). Run directly for the small live file, without a
     python tools/scoreboard.py --out score.json                 one pass
     python tools/scoreboard.py --session --out score.json --publish "bash tools/live_publish.sh score.json"
                                                     the GitHub Action "Live scoreboard": stays up for the game night
+    While the World Juniors are on the session also publishes their scores of the day (wjc.json, wjc_refresh() below).
     DP_NOW=2026-11-05T02:30:00Z python tools/scoreboard.py --out /tmp/x.json    (pretend it is another time)
 """
 import datetime as dt
@@ -229,6 +230,46 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(fx, f, separators=(",", ":"))
     return True
+
+
+# ----------------------------------------------------------------------------- wjc.json: the World Juniors' scores of the day
+WJC = os.path.join(HERE, "research", "wjc.json")
+WJC_EVERY, WJC_WAIT = 15 * 60, 8   # seconds between two readings of NHL.com's story, and how long one may take
+
+
+def wjc_on(now):
+    """Is a World Juniors tournament being played? False when its file can't be read."""
+    try:
+        with open(WJC, encoding="utf-8") as f:
+            W = json.load(f)
+        return W["start"] <= str(game_day(now)) <= W["end"]
+    except Exception:
+        return False
+
+
+def wjc_refresh(path, now, log=print, cmd=None):
+    """Has tools/research/wjc_results.py --live write the day's World Juniors scores for the site to `path`; True when they
+    changed. It runs as a program of its own with a time limit, so whatever goes wrong in it (NHL.com down or hanging, a
+    story in another form, a fault in the reader) is one line in this log and the scoreboard goes on."""
+    import subprocess
+
+    def there():
+        if not os.path.exists(path):
+            return None
+        with open(path, "rb") as f:
+            return f.read()
+    try:
+        if API.OFFLINE or not wjc_on(now):
+            return False
+        was = there()
+        r = subprocess.run(cmd or [sys.executable, os.path.join(HERE, "research", "wjc_results.py"), "--live=" + path, "--now=" + now.isoformat()],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=WJC_WAIT)
+        if r.returncode:
+            raise RuntimeError(((r.stderr or r.stdout).strip().splitlines() or ["no reason given"])[-1])
+        return there() != was
+    except Exception as e:
+        log(f"  ! World Juniors scores not read: {'no answer in time' if isinstance(e, subprocess.TimeoutExpired) else str(e)[:200]}")
+        return False
 
 
 def last_lineups(snap):
@@ -870,6 +911,8 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     live_on, over_at, refreshed = None, None, not refresh_wf
     fx_path = os.path.join(os.path.dirname(os.path.abspath(out)), "fx.json") if out else None
     fx_last = -FX_EVERY
+    wj_path = os.path.join(os.path.dirname(fx_path), "wjc.json") if out else None   # the World Juniors' scores, only while they are on
+    wj_last, wj_new, whole = -WJC_EVERY, False, bool(out) and os.path.exists(out)   # whole: is what was published last still all here?
 
     def refresh(why):
         nonlocal refreshed
@@ -907,6 +950,7 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
         if publish and (sc_new or fx_new):
             r = subprocess.run(publish, shell=True)   # (tools/live_publish.sh stops a push that hangs)
             pushes += r.returncode == 0
+            whole = r.returncode == 0
             if r.returncode != 0:
                 log("  ! publish failed (will retry on the next change)")
                 # remove what changed, so the next pass counts it as a change and publishes again (only what changed:
@@ -919,6 +963,14 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
                         pass
                 if fx_new:
                     fx_last = -FX_EVERY
+        # the World Juniors' scores of the day, once the scoreboard's own part is out. They are published by themselves only
+        # on top of what is out already (never without the scores), and a publish that failed is tried again a reading later
+        if wj_path and time.time() - wj_last >= WJC_EVERY:
+            wj_last = time.time()
+            wj_new = wjc_refresh(wj_path, now, log=log) or wj_new
+            if wj_new and publish and whole:
+                wj_new = subprocess.run(publish, shell=True).returncode != 0
+                log(f"{now:%H:%M:%S}Z World Juniors scores -> " + ("not published, tried again later" if wj_new else "published"))
         left_dl = DE.minutes_left(deadline, now) if eve else None
         if left_dl is not None and 0 < left_dl <= DE.BEFORE:
             eve = False
@@ -952,6 +1004,8 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
             redispatch(log)
             return 0
         nap = every if what == "poll" else min(wait, 1800)   # long waits in half-hour steps, re-checking the schedule
+        if what == "wait" and wjc_on(now):   # half an hour is long for a World Juniors score
+            nap = min(nap, WJC_EVERY)
         if over_at is not None and not refreshed:
             nap = min(nap, max(5, settle - (time.time() - over_at)))
         if left_dl is not None and left_dl > DE.BEFORE:   # be awake for the refresh before the trade deadline
