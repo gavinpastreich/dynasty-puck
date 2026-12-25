@@ -9,15 +9,13 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so before 10.
 
-**2. What you asked for last night, on staging** (ten minutes on your laptop):
+**2. The tutorial you asked for this morning is on staging.** Two lines at the top of the menu ("More" at the bottom of a phone):
 
-- **[The new player card](https://gavinpastreich.github.io/dynasty-puck/staging/#/players):** tap any name. The bars from F, the club colors and numbers from B, the big picture and the contract season by season from your own card, behind three tabs. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick).
-- **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours):** all 90 color schemes on one page, four of them for color-blind eyes, with a before and after. The palette at the top right opens them from any page. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look).
-- **[The auction room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** "My contracts" is now "Roster next season", a picture of every roster spot: signed, leading, won or still open. A second tab shows the seasons after it against the cap. "What if I win somebody?" is in it too, off until you tap it. Move the pieces until you like them: one setting then makes that everybody's room.
-- **"One player, big"** is a view you choose there: who closes next, the newest, or one player, with a bell that tells you what happens to him. An invitation by email to everybody on the weekly email's list is ready too, switched off until auction day.
-- **Names:** both draft sheets say the team now. The drafts on the site are the same to the last pick.
+- **[Show me around](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?show=1)** is the live one: over the real pages, with your own team, one line on what each page is for. Two or three minutes, with Next and Back.
+- **[Watch the video](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?film=1)** is the same as a film of three minutes, without sound, one for phones and one for wide screens.
+- Once somebody has seen the tour, both move down to the league guide (PDF), which is the version to print. Each has a link for the group chat.
 
-**3. Three messages, ready to copy:** [for the league, the commissioner and your friend with Claude](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday). The league's has no word about the auction.
+**3. Settled with your answers:** [the player card](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick) and [the colors](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look) stay as they are. [The three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) are ready to copy; the league's has one line about the tutorial now, and no word about the auction. **Still yours to do, any day, on a laptop:** [the auction room, built from pieces](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). "My contracts" is now "Roster next season", every roster spot in a picture. Move the pieces until you like them and send a screenshot: one setting makes that everybody's room.
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
