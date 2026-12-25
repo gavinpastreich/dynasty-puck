@@ -80,7 +80,7 @@
 :root:is([data-gb="b"], [data-scheme="rg"], [data-scheme="any"]) :is(.badge.info, .gr-B) { background: color-mix(in srgb, var(--ink2) 12%, transparent); color: var(--ink2); border-color: color-mix(in srgb, var(--ink2) 30%, transparent); }   /* blue means good then: the middle tag (Middle, Not contending, a B) is gray */
 /* the menu and the two bars in a color of their own (Settings, "Background and menu"; worked out in look.js) */
 :root[data-menu] :is(.top, nav.side, .tabbar, .ye-m) { --bg: var(--m-bg); --card: var(--m-card); --card2: var(--m-card2); --line: var(--m-line); --line2: var(--m-line2); --ink: var(--m-ink); --ink2: var(--m-ink2); --muted: var(--m-muted); --faint: var(--m-faint); --accent: var(--m-accent); --on-accent: var(--m-on-accent); --good: var(--m-good); --bad: var(--m-bad); --warn: var(--m-warn); --link: var(--m-link); --accent2: var(--m-accent2); --on-bg: color-mix(in srgb, var(--accent) 17%, transparent); --on-line: color-mix(in srgb, var(--accent) 70%, transparent); --mine: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--ink); }
-:root[data-menu] nav.side { background: var(--bg); } :root[data-menu] .top { background: var(--bg); backdrop-filter: none; }
+:root[data-menu] nav.side { background: var(--bg); } :root[data-menu] .top { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* one look for "this one is selected" (tabs, toggles, filters) and "this is your team"; solid orange is for the main button */
 :root, [data-theme] {
   --on-bg: color-mix(in srgb, var(--accent) 17%, transparent); --on-line: color-mix(in srgb, var(--accent) 70%, transparent);
@@ -116,7 +116,7 @@ small, .small { font-size: var(--fs-sm); }
 
 /* ---------- layout */
 .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 16px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2); }
+  background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: var(--fs-lg); white-space: nowrap; color: var(--ink); }
 .brand .logo { width: 28px; height: 28px; border-radius: var(--r-md); background: linear-gradient(135deg, #f0883e, #a371f7); display: grid; place-items: center; overflow: hidden; }
 .brand .logo svg { width: 28px; height: 28px; display: block; }
@@ -315,6 +315,11 @@ select, input[type=text], input[type=number], input[type=search], input[type=pas
 select:hover, input:not([type=checkbox]):not([type=radio]):hover, textarea:hover { border-color: var(--axis); }
 .card select, .card input:not([type=checkbox]):not([type=radio]), .card textarea { background-color: var(--card2); }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+/* Safari paints a dropdown its own way: gray whatever the scheme, and in a low one (the pieces of "Build your room") the words are cut. There it gets the site's own look, arrow included. (hanging-punctuation: only Safari's engine knows it) */
+@supports (hanging-punctuation: first) and (-webkit-appearance: none) {
+  select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none; padding-right: 22px !important; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%) !important; background-repeat: no-repeat !important; background-size: 5px 5px !important; background-position: right 12px center, right 7px center !important; }
+  .rb-pic .pz-h select:not([multiple]):not([size]) { padding-right: 2px !important; background-image: none !important; }   /* the picture of a room built: words only */
+}
 ::placeholder { color: var(--faint); opacity: 1; }
 /* sign-in fields (server address, PIN, setup key, email) were the browser's own grey boxes, 25 px tall on a phone */
 input[type=password], input[type=email], input[type=url], input[type=tel] { color: var(--ink); font: inherit; }
@@ -2728,6 +2733,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
  .seg.fcs-t { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 14px; } .fcs-t button { min-height: 34px; padding-inline: 4px; font-size: min(var(--fs-sm), 5.2vw); font-weight: 600; } .fcs { display: grid; margin-top: 12px; } .fcs-p { grid-area: 1 / 1; min-width: 0; visibility: hidden; } .fcs-p.on { visibility: visible; } .fcs-p > :is(.hc-h, .hc-l, .hc-4, .cp-cost, .cp-team):first-child, .fcs-p > .cp:first-child > .hc-h:first-child, .fcs-p > .cp-line + .hc-l { margin-top: 0; padding-top: 0; border-top: 0; } .fcs-p > .cp-line + .hc-l { margin-top: 10px; }
 .hc.faced .hc-2 { padding-top: 14px; row-gap: 12px; } .hc.faced .hc-b { gap: 3px; } .hc.faced .cl-bars.hc-b > div { min-height: 1.25rem; }
 .hc.faced > .qv-b { grid-template-columns: repeat(auto-fit, minmax(4.4em, 1fr)); position: sticky; bottom: 0; z-index: 1; margin: 14px calc(-1 * var(--s-4)) 4px; padding: 10px var(--s-4); background: var(--bg); border-top: 1px solid var(--line2); } @media (max-height: 520px), (max-width: 17em) { .hc.faced > .qv-b { position: static; } }
+@media (max-width: 345px) { .hc.faced .qv-b { gap: 5px; } .hc.faced .qv-b .btn { font-size: .75rem; } }   /* the smallest phones: "Full page" was cut */
 .modal:has(.trail) .hc.faced > .qv-b { bottom: 59px; } @media (max-width: 700px) { .modal:has(.trail) .hc.faced > .qv-b { bottom: calc(59px + env(safe-area-inset-bottom, 0px)); } } .hc.faced .qv-why.wait { min-height: 5.8em; }
 .cp-yrs.cp-yw ol { grid-template-columns: max-content repeat(7, minmax(0, 1fr)); gap: 0 4px; } .cp-yw .yl { text-align: left; } .cp-yw .yl .cp-key { display: flex; align-items: center; height: 1.0625rem; padding-right: 4px; font-size: var(--fs-xs); color: var(--muted); } .cp-yw .yl .cp-key i { position: static; width: 9px; margin-right: 5px; border-radius: 3px; } .cp-yw .yl .ku { background: var(--ink); } .cp-yw .yl .yb { border: 0; } .cp-yw :is(b, .yw) { display: block; height: 1.0625rem; font-size: min(var(--fs-xs), 3.3vw) !important; line-height: 1.0625rem !important; font-variant-numeric: tabular-nums; } .cp-yw .yw { color: var(--ink2); } .cp-yw li > small { white-space: nowrap; font-size: min(var(--fs-xs), 2.9vw); }
 .hc.tight { --cg: 8px; } .hc.tight .hc-2 { padding-top: 11px; row-gap: 9px; } .hc.tight .hc-2 .v dd { font-size: 1.625rem; } .hc.tight :is(h3.hc-h, .hc-l, .cp-cost, .cp-team) { margin-top: 10px; padding-top: 9px; } .hc.tight .hc-4 { row-gap: 4px; padding-top: 5px; } .hc.tight .hc-l { gap: 6px; } .hc.tight .qv-b { margin: 14px 0 6px; } .hc.tight .cp-yrs .yb { height: 72px; }
