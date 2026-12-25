@@ -200,7 +200,7 @@
     var h = n ? '<ul class="yw-todo needs-l">' + N.items.map(row).join('') + '</ul>'
       : '<p class="u-m0 needs-ok">' + (N.wait ? '' : '<span class="good">' + ui.icon('check') + '</span> ') + (N.wait ? 'Your list for the summer (contract calls, targets) hasn\'t loaded yet: it needs a better connection.' : 'Nothing needs you today.') + (N.next ? ' Next: ' + N.next + '.' : DP.E.seasonOver() ? ' The ' + esc(DP.sy(0)) + ' season is over.' : ' No lineups left to set this season.') + '</p>';
     if (N.notes.length) h += '<h3 class="small">Nothing to do now, good to know</h3><ul class="yw-todo needs-l needs-n">' + N.notes.map(row).join('') + '</ul>';
-    h += '<p class="u-mts u-mb0 small muted">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^p/, 'P') + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
+    h += '<p class="u-mts u-mb0 small muted">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^[a-z]/, function (c) { return c.toUpperCase(); }) + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
       (stale ? '<b class="warn">Your roster here is from ' + esc(U.fxText()) + ', the last time Fantrax answered: check it there first.</b> ' : '') +
       (n && url ? 'Lineup, IR and roster moves are made in <a href="' + esc(url) + '" target="_blank" rel="noopener">Fantrax ↗</a>.' : '') + '</p>';
     return h;
