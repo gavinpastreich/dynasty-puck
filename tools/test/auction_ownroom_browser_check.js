@@ -40,6 +40,7 @@ let M0 = null;
     const tv = document.querySelector('.amy-j.amy-s1 .amy-cols'); if (tv && (tv.scrollWidth > tv.clientWidth + 1 || tv.children.length !== DP.AU.v.teams.length)) out.wide.push(['every team on the TV board', tv.scrollWidth - tv.clientWidth]);
     const cutTv = (box, its) => { const b = box && box.getBoundingClientRect(); return box ? [...its].filter((e) => { const r = e.getBoundingClientRect(); return r.top < b.bottom - 1 && r.left < r.width + e.parentElement.getBoundingClientRect().left && r.height > 3 && (r.bottom > b.bottom + 1 || e.scrollHeight > e.clientHeight + 1); }).map((e) => e.textContent.slice(0, 40)) : []; };
     if (tv) [...tv.children].forEach((s) => cutTv(tv, s.children).forEach((x) => out.high.push(['TV board', x]))); const wall = document.querySelector('.amy-a.amy-s4 .adr-grid'); cutTv(wall, wall ? wall.children : []).forEach((x) => out.high.push(['TV cards', x])); if (wall && !wall.querySelector('.adr-lot')) out.empty.push('TV cards');
+    out.skew = S.filter((s) => { const t = s.querySelector('.amy-hd'); return t && !s.matches('.amy-a') && (R(t).left - R(s).left > 2 || getComputedStyle(s).fontWeight !== '400'); }).map((s) => s.dataset.p);   // (the letter h was the title's class too: the rosters stood in bold, pushed to the side)
     out.two = Object.entries([...document.querySelectorAll('[id]')].reduce((o, e) => { o[e.id] = (o[e.id] || 0) + 1; return o; }, {})).filter((x) => x[1] > 1).map((x) => x[0]);
     return out;
   };
@@ -47,7 +48,7 @@ let M0 = null;
     await M.setViewportSize({ width: w, height: h });
     for (const k in CODES) {
       await room(M, '?layout=mine&l=' + CODES[k]); const m = await M.evaluate(measure), at = k + ' at ' + w + 'x' + h; await shot(M, k + '-' + w);
-      ok(m.page.every((x) => x <= 0) && !m.off.length && !m.over.length, at + ': inside the window, nothing on top of anything', m); ok(!m.empty.length && !m.wide.length && !m.high.length && !m.spill.length, at + ': every piece has something in it, and nothing is cut off', m); ok(!m.small.length && !m.two.length, at + ': readable, and no name twice on the page', m);
+      ok(m.page.every((x) => x <= 0) && !m.off.length && !m.over.length, at + ': inside the window, nothing on top of anything', m); ok(!m.empty.length && !m.wide.length && !m.high.length && !m.spill.length, at + ': every piece has something in it, and nothing is cut off', m); ok(!m.small.length && !m.two.length && !m.skew.length, at + ': readable, no name twice on the page, the titles where they belong', m);
     }
   }
   await M.setViewportSize({ width: 1366, height: 768 });
@@ -99,6 +100,10 @@ let M0 = null;
     await N.goto(B.url + '/#/try-rooms?l=' + CODES.needs); await N.waitForSelector('#rb-use'); await N.waitForFunction(() => DP.AU && document.querySelectorAll('#rb-board .pz').length === 5); await sleep(300); await shot(N, 'builder-1366'); await N.click('#rb-use'); await N.waitForSelector('.amy-i'); await sleep(500); await shot(N, 'from-the-builder-1366');
     ok(await N.evaluate(() => DP.AU.conn.mode === 'practice' && DP.AU.me().t === 'ROO' && document.querySelector('.adr').dataset.layout === 'mine' && [...document.querySelectorAll('.amy-i')].map((s) => s.dataset.p).sort().join('') === 'aefhp'), '"Use it in the auction room": a practice auction as my team, with the pieces I put together'); ok((await N.evaluate(measure)).page.every((x) => x <= 0), 'and nothing of the builder left around it');
     await N.reload(); await N.waitForSelector('.amy-i'); ok(true, 'still so after a reload'); await N.click('.adr-menu summary'); await N.click('.adr-menu a[href="#/try-rooms"]'); await N.waitForSelector('#rb-use'); await N.waitForFunction(() => document.querySelectorAll('#rb-board .pz').length > 1); ok(true, '"Change my layout" goes back to building');
+    // (somebody who builds for more than a few seconds comes back to a practice auction that waited: its "Go on" is there in a layout without the money line too)
+    await N.click('#rb-use'); await N.waitForSelector('.amy-i'); await N.evaluate((l) => { DP.AU.deskKeep('mine', { l, n: '' }); location.hash = '#/rules'; }, 'R260b040c0'); await sleep(4400); await N.evaluate(() => { location.hash = '#/auction-room'; }); await N.waitForSelector('.amy-c'); await sleep(300);
+    ok(await N.locator('.amy-top [data-goon]').isVisible() && await N.locator('[data-goon]').count() === 1, 'back after a while in a room of two pieces: "Go on" is on the screen, once', await N.innerText('.adr')); await shot(N, 'go-on-1366'); await N.click('[data-goon]'); ok(await until(N, () => !DP.AU.v.paused && !document.querySelector('[data-goon]')), 'and it goes on');
+    await N.evaluate(() => { location.hash = '#/try-rooms'; }); await N.waitForSelector('#rb-use'); await sleep(300);
     await N.click('#rb-empty'); await N.click('#rb-use'); ok(await N.evaluate(() => /try-rooms/.test(location.hash) && /Empty/.test(document.querySelector('#rb-say').textContent)), 'an empty room isn\'t used'); await cx.close(); }
 
   ok(!B.errs.length, 'no errors in any browser', B.errs); await br.close(); B.stop(); console.log((bad ? '❌ ' + bad + ' of ' : '✅ the room in a layout of your own: ') + n + ' checks' + (bad ? ' failed' : ' passed')); process.exit(bad ? 1 : 0);
