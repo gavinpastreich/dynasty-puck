@@ -42,11 +42,13 @@ It takes effect with the next build of the data (a change on GitHub starts one).
 
 ## How to bring it in
 
-The room is kept apart from the site as a patch, `docs/wip/draft-room.patch`, made against staging commit `f46e7f2c` (December 25, 2026).
+The room is kept apart from the site as a patch, `docs/wip/after-the-switch.patch`, together with the team badges (Team colors page), so that nothing
+half tested goes live on December 26. It is made against the staging commit named in the file's first line.
 
-1. In a clean checkout of staging: `git apply --3way docs/wip/draft-room.patch`. If staging has moved on, conflicts are most likely in `assets/js/app.js` (the menu), `tools/auction-server/alerts.js` and at the end of
-   `docs/BUILD_NOTES.md`. The rule used so far: staging's newer behavior stays, the draft room's additions are kept.
-2. The data doesn't need a build first: without `draftRoom` in it the room is quiet.
+1. In a clean checkout of staging: `git apply --3way docs/wip/after-the-switch.patch`, then delete the patch. If staging has moved on, conflicts are most
+   likely in `assets/js/app.js` (the menu), `tools/auction-server/alerts.js` and at the end of `docs/BUILD_NOTES.md`. Staging's newer behavior stays, the
+   additions are kept.
+2. The data doesn't need a build first: without `draftRoom` in it the room is quiet, and no team has a badge until one is in the settings.
 3. Run the checks below, commit, and look at the menu of a device that has never opened the room: it isn't there.
 
 ## What was tested (December 25, 2026)
