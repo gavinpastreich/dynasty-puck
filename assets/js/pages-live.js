@@ -172,11 +172,13 @@
   function dateRange(a, b) { return U.date(new Date(a + 'T12:00:00Z')) + ' – ' + U.date(new Date(b + 'T12:00:00Z')); }
 
   var open = {};   // matchups whose player lines are expanded (kept across live refreshes)
+  var cats = {};   // and the matchups unfolded to their categories, as long as the page is the same one: { h: its address, on: { a matchup: open or not } }
+  function unfold(tg, on) { tg.closest('.lv-card').classList.toggle('lv-open', on); tg.setAttribute('aria-expanded', on); tg.textContent = on ? 'Categories ▴' : 'Categories ▾'; cats.on[tg.getAttribute('aria-label')] = on; }
 
   DP.pages.live = {
     title: 'Live Scoreboard',
     render: function (el, hsh) {
-      var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history();
+      var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history(); if (!ui._again || cats.h !== location.hash) cats = { h: location.hash, on: {} };
       var h = '<div class="page-head"><h1>' + ui.icon('live') + 'Live Scoreboard</h1><p class="sub">Every category of every matchup, from the locked lineups and the NHL\'s stats, updated during games; the rest of the week is simulated. Fantrax is the official score.</p></div>';
       if ((!sc || !sc.week) && !H.n) {
         h += E.nowWeek() > 0 ? '<div class="callout warn">The weekly scores aren\'t in the data right now.</div>' : '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/weekly?w=next">preview of every matchup</a>.</div>';
@@ -214,17 +216,14 @@
       if (rf) rf.addEventListener('click', function () {
         if (rf.getAttribute('aria-disabled')) return;   // (not `disabled`: the keyboard would be nowhere while it looks)
         rf.setAttribute('aria-disabled', 'true'); rf.textContent = 'Checking…';
-        feed.pull(function (changed) { if (changed) { DP.render(); U.say('The scores are new'); } else { rf.removeAttribute('aria-disabled'); rf.textContent = '↻ Refresh'; stamp(); U.toast(feed.state === 'err' ? 'The live scores can\'t be reached just now' : 'Already up to date'); } });
+        feed.pull(function (changed) { if (changed) { DP.renderSoon(); U.say('The scores are new'); } else { rf.removeAttribute('aria-disabled'); rf.textContent = '↻ Refresh'; stamp(); U.toast(feed.state === 'err' ? 'The live scores can\'t be reached just now' : 'Already up to date'); } });
       });
       el.addEventListener('click', function (e) {
         var tg = e.target.closest('[data-lvtg]');
-        if (tg) { var on = tg.closest('.lv-card').classList.toggle('lv-open'); tg.setAttribute('aria-expanded', on); tg.textContent = on ? 'Categories ▴' : 'Categories ▾'; return; }
+        if (tg) { unfold(tg, tg.getAttribute('aria-expanded') !== 'true'); return; }
         var all = e.target.closest('[data-lvall]');
         if (all) {
-          var openAll = !all.classList.contains('on-all');
-          U.qsa('.lv-card:not(.mine-card)', el).forEach(function (c) { c.classList.toggle('lv-open', openAll); var t = U.qs('[data-lvtg]', c); if (t) { t.setAttribute('aria-expanded', openAll); t.textContent = openAll ? 'Categories ▴' : 'Categories ▾'; } });
-          var fold = U.qs('.lv-fold', el); if (fold) fold.classList.toggle('lv-all', openAll);   // (all of them open: under each other, not in the column beside your own)
-          all.classList.toggle('on-all', openAll); all.textContent = openAll ? 'Fold the other matchups' : 'Open all matchups'; return;
+          everyone(!all.classList.contains('on-all')); return;
         }
         var b = e.target.closest('[data-lines]'); if (!b) return;
         var d = U.qs('#' + b.dataset.lines, el); if (!d) return;
@@ -233,7 +232,15 @@
         if (!d.hidden) U.bringUp(d, b);
       });
       // the playoffs' round of four on a laptop: the one other matchup stands open beside your own, not as a line with nothing under it
-      var two = function () { var o = U.qsa('.lv-fold > .lv-card:not(.mine-card)', el); if (o.length === 1 && U.qs('.lv-fold > .mine-card', el) && window.matchMedia && matchMedia('(min-width: 1280px)').matches) U.qs('[data-lvtg]', o[0]).click(); };
+      var others = function () { return U.qsa('.lv-card:not(.mine-card) [data-lvtg]', el); };
+      var everyone = function (on) {
+        var all = U.qs('[data-lvall]', el), fold = U.qs('.lv-fold', el); cats.all = on; others().forEach(function (t) { unfold(t, on); }); if (fold) fold.classList.toggle('lv-all', on);   // (all of them open: under each other, not in the column beside your own)
+        if (all) { all.classList.toggle('on-all', on); all.textContent = on ? 'Fold the other matchups' : 'Open all matchups'; }
+      };
+      var two = function () {
+        var was = Object.assign({}, cats.on), o = U.qsa('.lv-fold > .lv-card:not(.mine-card)', el); if (o.length === 1 && U.qs('.lv-fold > .mine-card', el) && window.matchMedia && matchMedia('(min-width: 1280px)').matches) unfold(U.qs('[data-lvtg]', o[0]), true);
+        if (cats.all) everyone(true); others().forEach(function (t) { var k = t.getAttribute('aria-label'); if (k in was) unfold(t, was[k]); });   // as they stood before newer scores came
+      };
       if (sel.cur && !done) {
         var games = DP.E.weekGames(w.n);
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });

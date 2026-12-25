@@ -6007,3 +6007,9 @@ other contract calls than the defaults, or with a lower cap.
 - The live feed drew the page again as soon as new scores came, about a second after the site was opened on a game night. Drawing a page shuts a phone's menu, so the menu snapped shut under the thumb. The feed now
   uses `DP.renderSoon()`, and that waits for an open menu (`#nav.open`) as it does for an open card or a field being typed in. Before, scores that came under an open card weren't drawn until the next change.
   Check: `shell_check.js late`. The tutorial film stops with an error if the phone's menu isn't open in the menu step (`build_video.js`), which is how this was found.
+
+### A page drawn again by itself (December 25, 2026)
+- When newer scores or rosters come, the page is drawn anew (`DP.renderSoon`). Everything opened on it fell shut each time: the matchups unfolded on the Live Scoreboard with every goal of the evening, folded parts on 20 pages, the
+  calculators of Contracts & Cap. `again()` in app.js now opens what was open (`details`, "More"), puts back the controls marked `data-keep` and holds the page's height for a second, so it doesn't jump. The
+  scoreboard keeps its own matchups (`cats` in pages-live.js) as long as the address is the same. It waits while My Page's list of widgets is open. Only for drawing by itself: a page that draws itself after a tap decides for itself.
+  Not kept: "Show more" buttons that go away when they are used, and a list somebody lengthened with them. Check: `shell_check.js late`.

@@ -519,9 +519,24 @@
     (function go() {
       if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
       var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
-      if (moved || typed || document.querySelector('.modal-bg.open, #nav.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();   // (#nav.open: a phone's menu. Drawing the page shut it under the thumb)
+      if (moved || typed || document.querySelector('.modal-bg.open, #nav.open, #mp-gal:not([hidden])') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else again();   // (#nav.open: a phone's menu, #mp-gal: My Page's list of widgets. Drawing the page shut them under the thumb)
     })();
   };
+  // ... and what the reader has opened in it is open again (with every goal of the evening the open parts of a page fell shut), and the page
+  // doesn't jump. A part that is filled in a moment later is looked for once more. Tables remember themselves (ui._again), the scoreboard its matchups;
+  // data-keep: a choice that lives in its control alone (the calculators of Contracts & Cap)
+  function openIn(root) {
+    var o = {}; U.qsa('details, .sub-more, .hm, .tcl-more, [data-keep]', root).forEach(function (x) {
+      var d = x.tagName === 'DETAILS', v = x.hasAttribute('data-keep'), t = d ? U.qs('summary', x) || x : x.previousElementSibling || x.parentNode, k = x.id || x.className + '|' + (t.textContent || '').replace(/[\d.,$%+-]+/g, '').trim().slice(0, 40), n = 0;
+      while (o[k + n]) n++; o[k + n] = { x: x, d: d, v: v, on: v ? x.value : d ? x.open : x.getAttribute('aria-expanded') === 'true' };
+    }); return o;
+  }
+  function again() {
+    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight; render();
+    var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
+    var back = function () { if (U.qs('#main') !== m) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { b.x.value = a.on; b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else b.x.click(); }); };
+    back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); [0, 60, 300, 900].forEach(function (ms) { setTimeout(back, ms); }); setTimeout(function () { m.style.minHeight = ''; }, 1000);
+  }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
