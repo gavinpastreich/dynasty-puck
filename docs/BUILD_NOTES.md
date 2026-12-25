@@ -3451,7 +3451,11 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   To see this in a test, the certificate must be trusted (`--ignore-certificate-errors-spki-list`): with `ignoreHTTPSErrors` Chromium keeps no cache at all.
 - **The watchlist's "Since starred"** compares two nights of the Radar's history (both in today's formulas), not the number stored with the star: the old
   site's formulas gave other values, and a prospect starred that day read "+10.6".
-- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing.
+- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link`: the
+  preview has the auction room in its menu, so having been in it there isn't having been sent a link (`DP.auctionQuiet`).
+- **A page of the site before December 26, 2026 that was left open** asks nobody whether there is a newer version (`lookNewer()` is only in the new one): all 71 pages go on working
+  on the new site's data files until it is opened again. A reload gives the new site at once, a new tab after GitHub's ten minutes. Playwright's `route()` turns the browser's cache
+  off: to test this, block other hosts with `--host-resolver-rules` instead.
 - **Kept names stay.** What the live site wrote must stay readable: `tools/test/fixtures/kept_live_2026.json` is a device as that site
   left it. `node tools/test/switch_check.js` (40 s, in `all.js pages`) opens the site on it: first and second visit, offline, a
   slow phone, a version back, the preview's settings, and what the assembly publishes.
