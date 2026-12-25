@@ -18,7 +18,7 @@
   }
   // the top of the hockey card: his picture in front of the second color, his name on the first
   function banner(p) {
-    var n = p.n.split(' '), k = String(p.nt || p.t || '').toLowerCase(), l = n.slice(1).join(' ') || n[0], w = Math.max.apply(null, l.split(/[ -]/).map(function (x) { return x.length; })), h = [l.length > 15 ? 'xl' : l.length > 11 ? 'l' : '', w > 11 ? 'ww' : w > 8 ? 'w' : ''].filter(Boolean).join(' ');
+    var n = p.n.split(' '), k = String(p.nt || p.t || '').toLowerCase(), l = n.slice(1).join(' ') || n[0], w = Math.max.apply(null, l.split(/[ -]/).map(function (x) { return x.length; })), h = [l.length > 15 ? 'xl' : l.length > 11 ? 'l' : '', w > 10 ? 'ww' : w > 7 ? 'w' : ''].filter(Boolean).join(' ');
     return '<div class="cl-top" style="' + club(p) + '"><div class="cl-pic">' + DP.headshot(p, 136) + '</div><p class="cl-c">' + esc((P && P.CLUB.test(k) && P.PRESETS[k] ? P.PRESETS[k][0] : p.nt || p.t) || 'No NHL club') + '</p><h2' + (h ? ' class="' + h + '"' : '') + '>' + (n.length > 1 ? '<small>' + esc(n[0]) + '</small> ' : '') + esc(l) + '</h2><p>' + esc([p.fd ? 'Forward and defenseman' : { F: 'Forward', D: 'Defenseman', G: 'Goalie' }[p.slot] || '', p.age ? 'age ' + U.fmt(U.ageNow(p), 1) : ''].filter(Boolean).join(' · ')) + '</p></div>';
   }
 
