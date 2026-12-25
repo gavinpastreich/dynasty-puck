@@ -1167,7 +1167,8 @@ def pages(P):
                     P.same(num(r[ab]["x"]), v, f"Rivalries: {NAME[a]} against {NAME[b]}, % of the categories", 0.5 + 1e-6)
     # Live Scoreboard: every player's week so far
     L = SITE.get("liveWeek") or {}
-    if L.get("to") and not L.get("est") and not L.get("live") and L["to"] <= max(DAYS, default="") and not not_logged(L["from"], L["to"]):
+    # (a final week, from Sunday's last game to the lock on Monday, is shown like the weeks before it: its players' lines come when they're asked for)
+    if L.get("to") and not L.get("est") and not L.get("live") and not L.get("final") and L["to"] <= max(DAYS, default="") and not not_logged(L["from"], L["to"]):
         nid = {p["id"]: (p["nhl"], p["pos"]) for p in SITE["players"]}
         rows = tables("live", "Skater", "GP", "Hit") + tables("live", "Goalie", "GP", "SHO")
         for r in rows:

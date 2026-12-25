@@ -755,13 +755,13 @@ if (PART) (async () => {
   await go('offseason?tab=auction&team=ROO', 1500);
   await page.waitForSelector('#ap-pool table', { timeout: 20000 });
   await page.click('#ap-pool th:has-text("Fit for")'); await page.fill('#ap-pool input[type=search]', 'a'); await page.waitForTimeout(400);
-  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#ap-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#ap-pool input[type=search]') || {}).value, first: (document.querySelector('#ap-pool tbody tr') || {}).innerText }));
+  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#ap-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#ap-pool input[type=search]') || {}).value, first: ((r) => { if (!r) return ''; r = r.cloneNode(true); r.querySelectorAll('.av').forEach((x) => x.remove()); return r.textContent; })(document.querySelector('#ap-pool tbody tr')) }));   // (without the initials that stand in for a photo: they come when its request fails, sooner or later)
   const wr1 = await wrState();
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(1200);
   await page.evaluate(() => { DP.E.version++; });   // fits not cached: the late draw must still restore the table
   await page.goBack(); await page.waitForSelector('#ap-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
   const wr2 = await wrState();
-  ok(wr1.sort === wr2.sort && /ending/.test(wr2.sort) && wr2.q === 'a' && wr1.first === wr2.first, 'auction: Back keeps the pool table\'s sort, search and rows');
+  ok(wr1.sort === wr2.sort && /ending/.test(wr2.sort) && wr2.q === 'a' && wr1.first.length > 20 && wr1.first === wr2.first, 'auction: Back keeps the pool table\'s sort, search and rows');
   // ---- Global search → player page
   await go('home', 2000);
   await page.fill('#gsearch', 'McAvoy'); await page.waitForTimeout(500);
