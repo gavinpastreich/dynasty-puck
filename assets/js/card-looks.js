@@ -52,9 +52,10 @@
     return lab(DP.sy(0) + ' so far') + four([at.GP, at.G, at.A, at['Pt-D'] || ['P', p.ytd[2] + p.ytd[3]], at['2G+A']].concat(S.filter(function (x) { return !/^(GP|G|A|Pt-D|2G\+A)$/.test(x[0]); })).filter(Boolean));
   }
   // the bars on the same grid: the category, his number, and a bar over the other two columns
-  function barRows(p) {
+  // (after: the numbers of 'tot' stand right above them, his games with those)
+  function barRows(p, after) {
     var R = DP.catRank(p); if (!R) return '';
-    return lab(DP.sy(0) + ', ' + many(p.ytd[0], 'game'), 'better than') + '<div class="cl-bars hc-b">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><b class="num">' + x.v + '</b><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><span class="num">' + (x.top ? 'all' : Math.min(99, x.q) + '%') + '</span></div>'; }).join('') + '</div><p class="hc-p small muted">Per game, among ' + R.n + ' ' + DP.slotText(p) + ' with ' + R.need + ' games or more.</p>';
+    return lab(DP.sy(0) + (after && !p.G ? '' : ', ' + many(p.ytd[0], 'game')) + (after ? ', against ' + R.n + ' ' + DP.slotText(p) : ''), 'better than') + '<div class="cl-bars hc-b">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><b class="num">' + x.v + '</b><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><span class="num">' + (x.top ? 'all' : Math.min(99, x.q) + '%') + '</span></div>'; }).join('') + '</div><p class="hc-p small muted">Per game, among ' + (after ? 'those' : R.n + ' ' + DP.slotText(p)) + ' with ' + R.need + ' games or more.</p>';
   }
   function form(p) {
     var a = p.l14, F = DP.league.form, f = DP.formOf ? DP.formOf(p) : null; if (!a || !F || !a[0]) return '';
@@ -116,7 +117,7 @@
     sheet: function (p, C, S) {
       var R = DP.catRank(p), q = {}, yrs = (p.cy || []).slice(0, 6), ix = {}; if (R) R.by.forEach(function (x) { q[x.l] = x.top ? 'all' : Math.min(99, x.q) + '%'; }); (IDX[p.slot] || []).forEach(function (x) { ix[x[0]] = x[1]; });
       return C.grab + C.head + C.own + C.inj + (S ? '<div class="tbl-wrap u-mts"><table class="cl-t"><thead><tr><th>' + DP.sy(0) + '</th><th class="num">So far</th><th class="num">Per game</th><th class="num">Better than</th></tr></thead><tbody>' + S.map(function (x) { var i = ix[x[0]], rate = i && x[0] !== 'GAA' && x[0] !== 'SV%'; return '<tr><td>' + esc(x[0]) + '</td><td class="num"><b>' + x[1] + '</b></td><td class="num">' + (rate && p.ytd[0] ? (p.ytd[i] / p.ytd[0]).toFixed(2) : '') + '</td><td class="num">' + (q[x[0]] || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : C.season) +
-        (p.gm && yrs.some(function (x) { return typeof x === 'number'; }) ? '<div class="tbl-wrap u-mts"><table class="cl-t"><thead><tr>' + yrs.map(function (x, i) { return '<th class="num">' + DP.sy(i).slice(2) + '</th>'; }).join('') + '</tr></thead><tbody><tr>' + yrs.map(function (x) { return '<td class="num">' + (typeof x === 'number' ? U.m(x) : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>' : '') + C.tiles + C.why + end(C);
+        (p.gm && yrs.some(function (x) { return typeof x === 'number'; }) ? '<div class="tbl-wrap u-mts"><table class="cl-t cl-y"><thead><tr>' + yrs.map(function (x, i) { return '<th class="num">' + DP.sy(i).slice(2) + '</th>'; }).join('') + '</tr></thead><tbody><tr>' + yrs.map(function (x) { return '<td class="num">' + (typeof x === 'number' ? U.m(x) : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>' : '') + C.tiles + C.why + end(C);
     }
   };
 })();

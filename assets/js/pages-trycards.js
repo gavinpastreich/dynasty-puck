@@ -1,25 +1,27 @@
 /* Dynasty Puck HQ - Player cards (#/try-cards): every look of a player's card side by side, for any player, to pick one and to say what
    one thinks of it; and "Build your own" (?view=build): the card on one side, its pieces (DP.CARD_PARTS, card-parts.js) on the other,
    put together like a puzzle, with buttons, the keyboard or by dragging. In no menu: the card itself and Settings lead here.
-   ?p= the player. ?card= a card somebody sent: top.rows.lines.piece-piece-piece, made safe by DP.cardOwnClean.
+   ?p= the player. ?card= a card somebody sent: top.rows.lines.piece-piece-piece (.tabs: the larger ones behind tabs), made safe by DP.cardOwnClean.
    Kept on this device: dp_cardOwn and dp_cardLook as everywhere, dp_cardSay = { look: { v: 'up' | 'down', t: note } }.
    Pictures of all of them for GitHub: tools/guide/card_pictures.js. Test: tools/test/cards_check.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, S = U.store;
-  // the designs by letter (A to E are the letters of the decisions folder of December 24, 2026): [look, letter, what for, what it gives up, new]
+  // the designs by letter (A to E are the letters of the decisions folder of December 24, 2026): [look, letter, what for, what it gives up, new].
+  // L is the owner's "F, with the best of B and my own card" (December 25): the one everybody starts with, so it stands first
   var ALL = DP.CARD_DESIGNS = [
+    ['hat', 'L', 'The card everybody starts with. Bars from F, club colors and plain numbers from B, the big picture and the contract by season from “My own card”.', 'Seeing all three at once.', 1],
     ['classic', 'A', 'The facts from top to bottom, with nothing around them.', 'A big picture, and his club\'s colors.'],
-    ['hockey', 'B', 'Who he is at a glance, then his season in full lines. The card everybody starts with.', 'How he compares with others.'],
+    ['hockey', 'B', 'Who he is at a glance, then his season in full lines.', 'How he compares with others.'],
     ['bars', 'C', 'What he\'s good at: a bar for each category.', 'A big picture.'],
     ['plain', 'D', 'Answers in sentences, for whoever doesn\'t like tables.', 'Most of the numbers.'],
     ['sheet', 'E', 'Every number: so far, per game, and against others.', 'Anything to look at besides numbers.'],
     ['mix', 'F', 'The hockey card, with how he compares.', 'His season as plain numbers.'],
-    ['card', 'G', 'The fun of a printed card: a big picture, and a back with his seasons.', 'His next games and his last two weeks.', 1],
-    ['deal', 'H', 'Is he worth his money, for how long, and what comes after.', 'His season numbers.', 1],
-    ['team', 'I', 'Would he start for you, whom he\'d replace, and where he helps.', 'His season numbers. It has to know which team is yours.', 1],
-    ['board', 'J', 'His season in big numbers, dark in both themes.', 'Reasons and comparisons.', 1],
-    ['glance', 'K', 'Whose he is, what he costs, who\'s next. Fits above your thumb.', 'Everything else, until you unfold it.', 1]
+    ['card', 'G', 'The fun of a printed card: a big picture, and a back with his seasons.', 'His next games and his last two weeks.'],
+    ['deal', 'H', 'Is he worth his money, for how long, and what comes after.', 'His season numbers.'],
+    ['team', 'I', 'Would he start for you, whom he\'d replace, and where he helps.', 'His season numbers. It has to know which team is yours.'],
+    ['board', 'J', 'His season in big numbers, dark in both themes.', 'Reasons and comparisons.'],
+    ['glance', 'K', 'Whose he is, what he costs, who\'s next. Fits above your thumb.', 'Everything else, until you unfold it.']
   ], KEYS = ALL.map(function (d) { return d[0]; });
   var nameOf = function (k) { return (DP.CARD_LOOKS.filter(function (x) { return x[0] === k; })[0] || [])[1]; }, letter = function (k) { return ALL[KEYS.indexOf(k)][1]; };
   var many = DP.cardBits.many, part = function (k) { return DP.CARD_PARTS.filter(function (x) { return x[0] === k; })[0]; };
@@ -74,7 +76,7 @@
         '<span class="lk-t"><button type="button" class="btn sm" data-v="up" aria-pressed="' + (m.v === 'up') + '" aria-label="I like ' + esc(nameOf(k)) + '">👍</button><button type="button" class="btn sm" data-v="down" aria-pressed="' + (m.v === 'down') + '" aria-label="I don\'t like ' + esc(nameOf(k)) + '">👎</button></span></div>' +
         '<input type="text" class="lk-note" maxlength="300" placeholder="A note, if you like" aria-label="Your note on ' + esc(nameOf(k)) + '" value="' + esc(m.t || '') + '"><div class="lk-c">' + frame('') + '</div></section>';
     };
-    var own = ['own', '', 'Put together from ' + DP.CARD_PARTS.length + ' pieces, in the order you like.', S.get('cardOwn', null) ? 'This is yours as it is now.' : 'It starts as the hockey card.'];
+    var own = ['own', '', 'Put together from ' + DP.CARD_PARTS.length + ' pieces, in the order you like.', S.get('cardOwn', null) ? 'This is yours as it is now.' : 'It starts as Hat trick, for you to change.'];
     el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name' + (now ? '' : ', once you use one of these (now it\'s ' + instead() + ')') + '. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('', p) + picker(p) +
       '<nav class="lk-j" aria-label="Go to a design">' + ALL.concat([own]).map(function (d) { return '<button type="button" data-to="' + d[0] + '" aria-label="' + (d[1] ? d[1] + ', ' : '') + esc(nameOf(d[0])) + '">' + (d[1] || 'Own') + '</button>'; }).join('') + '</nav>' +
       '<div class="lk-all">' + ALL.concat([own]).map(one).join('') + '</div>' +
@@ -104,10 +106,10 @@
   var tabs = function (v, p) { return '<div class="seg lk-tabs"><a data-lkv="" href="' + to('', p) + '"' + (v ? ' class="off"' : ' class="on" aria-current="page"') + '>Side by side</a><a data-lkv="build" href="' + to('build', p) + '"' + (v ? ' class="on" aria-current="page"' : ' class="off"') + '>Build your own</a></div>'; };
 
   // ------------------------------------------------------------ build your own
-  var code = function (o) { return [o.top, o.rows, o.lines ? 1 : 0, o.parts.join('-')].join('.'); };
-  function read(s) { var a = String(s || '').split('.'); return a.length === 4 ? DP.cardOwnClean({ top: a[0], rows: a[1], lines: a[2] !== '0', parts: a[3].split('-') }) : undefined; }
+  var code = function (o) { return [o.top, o.rows, o.lines ? 1 : 0, o.parts.join('-')].concat(o.faces ? 'tabs' : []).join('.'); };
+  function read(s) { var a = String(s || '').split('.'); return a.length === 4 || a.length === 5 ? DP.cardOwnClean({ top: a[0], rows: a[1], lines: a[2] !== '0', parts: a[3].split('-'), faces: a[4] === 'tabs' }) : undefined; }
   function words(o) {   // the card in words, and a link that opens it
-    return 'My player card (Dynasty Puck)\nTop: ' + DP.CARD_TOPS.filter(function (t) { return t[0] === o.top; })[0][1] + '. Rows: ' + (o.rows === 't' ? 'close together' : 'normal') + '. Lines: ' + (o.lines ? 'yes' : 'no') + '.\n' + o.parts.map(function (k, i) { return (i + 1) + '. ' + part(k)[1]; }).join('\n') + '\nSee it: ' + location.href.split('#')[0] + U.hash('try-cards', null, { card: code(o) });
+    return 'My player card (Dynasty Puck)\nTop: ' + DP.CARD_TOPS.filter(function (t) { return t[0] === o.top; })[0][1] + '. Rows: ' + (o.rows === 't' ? 'close together' : 'normal') + '. Lines: ' + (o.lines ? 'yes' : 'no') + '.' + (o.faces ? ' The larger pieces: behind tabs.' : '') + '\n' + o.parts.map(function (k, i) { return (i + 1) + '. ' + part(k)[1]; }).join('\n') + '\nSee it: ' + location.href.split('#')[0] + U.hash('try-cards', null, { card: code(o) });
   }
   function build(el, p, sent) {
     var o = sent || DP.cardOwn(), back = function (was) { if (was) S.set('cardOwn', was); else S.del('cardOwn'); DP.render(); };
@@ -117,17 +119,18 @@
         ? '<div class="callout" id="cz-sent"><b>Do you want this card?</b><p>' + o.parts.map(function (k) { return esc(part(k)[1]); }).join(', ') + '.</p><p class="lk-b"><button type="button" class="btn primary" id="cz-take">Take it as mine</button><a class="btn" data-lkv="build" href="' + to('build', p) + '">No, show me mine</a></p></div>'
         : '<div class="cz-a"><button type="button" class="btn" id="cz-use"></button><button type="button" class="btn" id="cz-see">' + ui.icon('eye') + 'See it</button><button type="button" class="btn" id="cz-copy">' + ui.icon('copy') + 'Copy it</button></div>' +
           '<div class="cz-o"><span class="lab" id="cz-st">Start from</span><div class="lk-kinds" role="group" aria-labelledby="cz-st">' + DP.CARD_STARTS.map(function (s) { return '<button type="button" class="chip" data-start="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div></div>' +
-          opt('top', DP.CARD_TOPS, 'Top') + '<div class="cz-2">' + opt('rows', [['n', 'Normal'], ['t', 'Closer']], 'Rows') + opt('lines', [['1', 'Yes'], ['0', 'No']], 'Lines between') + '</div>' +
-          '<h2 class="cz-h">On your card <span class="muted small" id="cz-n"></span></h2><p class="small muted" id="cz-hint">Drag a piece by its dots, or use its arrows. Two small pieces next to each other share a row.</p><ul class="cz" data-xy="1" aria-describedby="cz-hint"></ul>' +
+          opt('top', DP.CARD_TOPS, 'Top') + '<div class="cz-2">' + opt('rows', [['n', 'Normal'], ['t', 'Closer']], 'Rows') + opt('lines', [['1', 'Yes'], ['0', 'No']], 'Lines between') + opt('faces', [['1', 'Behind tabs'], ['0', 'One after the other']], 'Larger pieces') + '</div>' +
+          '<h2 class="cz-h">On your card <span class="muted small" id="cz-n"></span></h2><p class="small muted" id="cz-hint">Drag a piece by its dots, or use its arrows. Two small pieces next to each other share a row.<span id="cz-tabs"> With tabs the small pieces stay on top, and each of the others goes behind the tab of its subject.</span></p><ul class="cz" data-xy="1" aria-describedby="cz-hint"></ul>' +
           '<h2 class="cz-h">More pieces</h2><p class="small muted">As they look for <span id="cz-pn">' + esc(p.n) + '</span>. Tap one to put it on the card.</p><ul class="cz-t"></ul>') + '</div></div><p class="sr-only" aria-live="polite" id="cz-say"></p>';
     var box = U.qs('.cz-c .cf', el), ul = U.qs('.cz', el), tray = U.qs('.cz-t', el), tell = function (t) { U.qs('#cz-say', el).textContent = t; };
     // the card, with the piece that was moved in sight
     var show = function (k) {
       draw(box, DP.cardOwnHtml(p, o, true), p); if (sent) return;
-      var c = box.parentNode, e = k && U.qs('[data-pc="' + k + '"]', box); if (e) { if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top - c.clientHeight / 3); e.classList.add('cz-new'); }
+      var c = box.parentNode, e = k && U.qs('[data-pc="' + k + '"]', box), f = e && e.closest('.fcs-p:not(.on)'); if (f) U.qs('[data-face="' + f.dataset.fp + '"]', box).click(); if (e) { if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top - c.clientHeight / 3); e.classList.add('cz-new'); }
       var used = inUse() === 'own', b = U.qs('#cz-use', el); b.innerHTML = used ? '✓ You use it' : 'Use it'; b.classList.toggle('primary', !used); b.setAttribute('aria-pressed', String(used)); U.qs('#cz-n', el).textContent = many(o.parts.length, 'piece');
-      [['top', o.top], ['rows', o.rows], ['lines', o.lines ? '1' : '0']].forEach(function (x) { U.qsa('.cz-o [data-' + x[0] + ']', el).forEach(function (q) { var on = q.dataset[x[0]] === x[1]; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); }); });
-      U.qsa('li', ul).forEach(function (l) { var none = !U.qs('[data-pc="' + l.dataset.k + '"]', box); l.classList.toggle('none', none); U.qs('small', l).textContent = none ? 'Nothing for him' : ''; });
+      U.qs('#cz-tabs', el).hidden = !o.faces;
+      [['top', o.top], ['rows', o.rows], ['lines', o.lines ? '1' : '0'], ['faces', o.faces ? '1' : '0']].forEach(function (x) { U.qsa('.cz-o [data-' + x[0] + ']', el).forEach(function (q) { var on = q.dataset[x[0]] === x[1]; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); }); });
+      U.qsa('li', ul).forEach(function (l) { var none = !U.qs('[data-pc="' + l.dataset.k + '"]', box), F = o.faces && DP.CARD_FACE[l.dataset.k]; l.classList.toggle('none', none); U.qs('small', l).textContent = none ? 'Nothing for him' : F ? 'Tab: ' + F[1] : ''; });
     };
     if (sent) {
       show(); pickOn(el, function (q) { p = q; show(); mark(el, p); });
@@ -167,9 +170,9 @@
       var L = U.qsa('.cz-add', tray), to = L[Math.min(at, L.length - 1)]; if (to) { window.scrollBy(0, to.closest('li').getBoundingClientRect().top - y); to.focus({ preventScroll: true }); }   // (the list above grew: the next piece stands where this one was)
     });
     U.qs('.cz-p', el).addEventListener('click', function (e) {
-      var b = e.target.closest('[data-start], .cz-o [data-top], .cz-o [data-rows], .cz-o [data-lines]'); if (!b) return; var d = b.dataset;
+      var b = e.target.closest('[data-start], .cz-o [data-top], .cz-o [data-rows], .cz-o [data-lines], .cz-o [data-faces]'); if (!b) return; var d = b.dataset;
       if (d.start) { var was = S.get('cardOwn', null); o = DP.cardStart(d.start); lists(); keep(); U.undo('Your card starts from: ' + b.textContent, function () { back(was); }); return; }
-      if (d.top) o.top = d.top; else if (d.rows) o.rows = d.rows; else o.lines = d.lines === '1'; keep(); if (d.top) box.parentNode.scrollTop = 0;
+      if (d.top) o.top = d.top; else if (d.rows) o.rows = d.rows; else if (d.faces) { if (d.faces === '1') o.faces = true; else delete o.faces; } else o.lines = d.lines === '1'; keep(); if (d.top) box.parentNode.scrollTop = 0;
     });
     U.qs('#cz-use', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) return U.notKept(); use('own'); show(); });
     U.qs('#cz-see', el).addEventListener('click', function () { if (!S.set('cardOwn', o)) U.notKept(); DP.quickView(p.id, 'own'); });
