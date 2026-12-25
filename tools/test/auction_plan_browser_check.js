@@ -189,7 +189,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.waitForFunction(() => /[1-9]\d* of \d+ teams have signed in\. Not yet: /.test(document.querySelector('.aur-pre').innerText), null, { timeout: 14000 }).then(() => true, () => false), 'the checks before the start say who has signed in: "' + (/.*teams have signed in/.exec(await wText()) || [''])[0] + '"');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.fill('#aur-sat', await cm.evaluate((x) => DP.AU.dtl(x), open9)); await cm.click('#aur-sak');
   ok(await until(cm, (x) => DP.AU.v.settings.startAt === x && /Opens on its own/.test(document.querySelector('#aur-cs').innerText) && !document.querySelector('#aur-sa').offsetParent, open9), '"Set a start time", beside the Start button, sets when it opens');
-  await cm.click('[data-remind]'); await cm.waitForTimeout(200);
+  // (it only copies: the same mark as the button that sends the commissioner's reminder from the server had that one going off with it, and its "This auction
+  // has no reminders" was all the commissioner read)
+  let sentRem = 0; const onRem = (r) => { if (/\/api\/remind$/.test(r.url())) sentRem++; }; cm.on('request', onRem);
+  await cm.click('[data-remindcopy]'); await cm.waitForTimeout(400); cm.off('request', onRem);
+  const saidRem = await cm.evaluate(() => (document.querySelector('#toast') || {}).textContent || ''); ok(!sentRem && /^Copied: paste it in the group chat/.test(saidRem), '"Copy a reminder for the group" copies, says so and sends nothing: ' + saidRem);
   const rem = await cm.evaluate(() => navigator.clipboard.readText()), notIn = (/Not signed in yet: (.*)/.exec(rem) || ['', ''])[1].split(', ');
   ok(/ opens \w{3}, \w{3} \d+, .+\s\w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.click('#aur-sax'); ok(await until(cm, () => DP.AU.v.settings.startAt === 0 && /Opens when you start it/.test(document.querySelector('#aur-cs').innerText)), '... and takes it back');

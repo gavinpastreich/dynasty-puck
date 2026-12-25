@@ -435,7 +435,7 @@
       (due.length ? '\nContract calls still to make' + (A.callsEnd(s) ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') +
       (full.length ? '\nNo open roster spot yet, so no nominating or bidding until somebody goes: ' + full.map(function (x) { return x.name; }).join(', ') : '') + '\n';
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remind]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remindcopy]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
   // ---- a team whose contracts alone fill its roster (settled here, not by the league: docs/AUCTION_DECISIONS.md 24): it can't nominate
   // or bid until it has a spot. Who could go, for the team before the auction opens and for the commissioner: the contract calls it
   // can let go (free), then its other contracts, the least dead cap first
@@ -476,7 +476,7 @@
     var li = function (ok, t) { rows.push('<li><span class="' + (ok ? 'good' : 'warn') + '" aria-hidden="true">' + ui.icon(ok ? 'check' : 'alert') + '</span> ' + t + '</li>'); };
     var w = whoIn(), out = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], quiet = w && w.al ? v.teams.filter(function (x) { return w.d[x.t] && !w.al[x.t]; }) : [];
     if (w) li(!out.length || !!v.settings.test, (out.length ? (v.teams.length - out.length) + ' of ' + v.teams.length + ' teams have signed in' + (v.settings.test && out.length < v.teams.length && v.teams.length - out.length < 7 ? ': ' + names(v.teams.filter(function (x) { return w.d[x.t]; })) : '') + '.' + (v.settings.test ? ' The computer plays the others.' : ' Not yet: ' + names(out)) : 'Every team has signed in') +
-      (quiet.length ? (out.length ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remind="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
+      (quiet.length ? (out.length && v.settings.test ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remindcopy="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo&at=aur-cxl">See them</a>' : 'Every contract call is made');
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? (full.length === 1 ? 'One team has no open spot, so it' : full.length + ' teams have no open spot, so they') + ' can\'t nominate or bid until somebody goes: ' + full.map(function (x) { return '<button type="button" class="linkbtn" data-spot="' + esc(x.t) + '">' + esc(x.name) + '</button>' + (x.spotsLeft < 0 ? ' (' + -x.spotsLeft + ' over the limit)' : ''); }).join(', ') + '. Nobody has to wait for ' + (full.length === 1 ? 'it' : 'them') + '.' : 'Every team has an open spot');
