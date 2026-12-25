@@ -1,6 +1,6 @@
 # What to look at first
 
-*For Friday, December 25, 2026. About 20 minutes on your laptop, and none of it holds Saturday up. A word per number in the chat is enough. Merry Christmas!*
+*For Friday, December 25, 2026. About 20 minutes on your laptop, and none of it holds Saturday up. A word per number in the chat is enough. Merry Christmas.*
 
 **Saturday is set:** the new site goes live at about 10 AM Central, before the first World Juniors game at noon. You don't have to do anything. If you change your mind, say so before 10.
 

@@ -1,6 +1,6 @@
 # Player cards: every design, to mark up
 
-*December 24, 2026; L is from December 25. This is what opens when somebody taps a player's name. Same four players in every dark picture: a forward, a defenseman, a goalie and a prospect in the minors. The light ones show the forward and the goalie. The numbers are the site's of that day.*
+*December 24, 2026; L and the pictures are from December 25. This is what opens when somebody taps a player's name. Same four players in every dark picture: a forward, a defenseman, a goalie and a prospect in the minors. The light ones show the forward and the goalie. The numbers are the site's of that day.*
 
 **How to mark them up:** the pencil at the top right of this page, write behind "Your notes:" under any picture, then "Commit changes". A word is enough ("smaller name", "no buttons", "love it"). Or tell me in the chat, with the letter.
 
