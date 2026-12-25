@@ -255,17 +255,19 @@
     ['2026-12-23', 'Your Dashboard and Team Hub, your order', 'At the foot of the Dashboard and of each view of the Team Hub, "Arrange this page" lets you move the cards and hide the ones you never read. On the Team Hub it counts for every team\'s page. One tap brings everything back. What needs you today always stays first. The Team Hub also opens faster now, and under Settings the site can open on a view you starred.', 'home?arrange=1'],
     ['2026-12-23', 'A trade in short', 'The Trade Machine now opens its answer with one card: a line per team saying whether the deal helps and why, with value, category wins this season, projected finish and cap space side by side. And a trade partner only fits when both sides have something the other needs.', 'trade'],
     ['2026-12-23', 'Deals you\'re working on', '"Keep this deal" under a trade\'s answer puts it on a list on the Trade Machine: what it is worth to you now against the day you kept it, and what has happened since, like a player who went to another team. The to-do list on the Dashboard says when one can\'t be made any more. Only you see it.', 'trade'],
-    ['2026-12-23', 'Your auction plan on paper', '"Print this plan" on My plan: your players in order with your target and your stop, room to write who got them and for how much, your budget by position, and who else is in the pool, on one page for up to 19 players. For an auction night when the phone dies or the wifi does.', 'auction-plan'],
+    ['2026-12-23', 'Your auction plan on paper', '"Print this plan" on My plan: your players in order with your target and your stop, room to write who got them and for how much, your budget by position, and who else is in the pool, on one page for up to 19 players. For the day the phone dies or the wifi does.', 'auction-plan'],
     ['2026-12-23', 'A player\'s page, shorter on a phone', 'The cards after his games start as a heading and a line that says what is inside, like the team he is worth most to. Tap one open and it is open on every player\'s page from then on. The same goes for every closed card on the site: what you open stays open on your phone.', 'players'],
     ['2026-12-23', 'Ready for the trade deadline', 'The Deadline page opens with your own side of it: what to buy for this season\'s race, or what your veterans could bring. The Trade Machine counts Active and Bench spots and names the cheapest player to drop, and every trade in the league has its own address: tap it in the feed, on a player\'s page or on My Page and see what it is worth today.', 'deadline'],
     ['2026-12-23', 'The site knows what time of year it is', 'In the playoffs the Dashboard, the matchup and the standings go by the round and the bracket. After the season they turn to what comes next: the draft, the contracts and the auction, with your team\'s next step on top.', 'home'],
     ['2026-12-23', 'Standings with this week\'s score', 'Fantrax adds a week to the standings hours after its last game. Until then the Standings show a second column with the week\'s score added, so you know on Sunday night where you are.', 'standings'],
-    ['2026-12-23', 'Colors and pictures', 'Green and red look much the same to many color-blind people: under Settings, "Good and bad" can be blue and red, on every page and in the auction room. And the photos of players can be initials, or names only: less to load, and more room in a table on a phone.', 'settings'],
+    ['2026-12-23', 'Colors and pictures', 'Green and red look much the same to many color-blind people: under Settings, "Good and bad" can be blue and red, on every page. And the photos of players can be initials, or names only: less to load, and more room in a table on a phone.', 'settings'],
     ['2026-12-23', 'Compare in a tap or two', 'Players, Compare offers the players you looked at last and the ones you watch, then players like the first one. A last name is enough, and a list somebody sent you stays whole when you add to it.', 'compare']
   ];
+  // (the auction room's stay out while it is only there by a link: DP.auctionQuiet in util.js)
+  DP.news = function () { return DP.auctionQuiet() ? DP.NEWS.filter(function (x) { return !DP.AUC_LINK.test((x[3] || '').split(/[?\/]/)[0]) && !/auction room/i.test(x[1] + x[2]); }) : DP.NEWS; };
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
-    return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(from || 0).slice(0, max || 99).map(function (x) {
+    var N = DP.news(); return N.slice(0, typeof since === 'number' ? since : N.length).slice(from || 0).slice(0, max || 99).map(function (x) {
       return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '" aria-label="Open: ' + esc(x[1]) + '">Open →</a>' : '') + '</li>';
     }).join('');
   };
@@ -274,15 +276,15 @@
     var top = U.store.get('newsTop', null);
     if (top === '*') return '';
     if (top === null && U.store.get('newsSeen', '')) top = 'Traded cap space'; // dismissed back when a date was stored
-    if (top === null && DP.newHere && DP.newHere()) { U.store.set('newsTop', DP.NEWS[0][1]); return ''; }   // somebody new: what comes after today is news, what is here isn't
-    var i = top === null ? -1 : DP.NEWS.findIndex(function (x) { return x[1] === top; });
-    var items = DP.newsHtml(i < 0 ? DP.NEWS.length : i, 3);
+    if (top === null && DP.newHere && DP.newHere()) { U.store.set('newsTop', DP.news()[0][1]); return ''; }   // somebody new: what comes after today is news, what is here isn't
+    var i = top === null ? -1 : DP.news().findIndex(function (x) { return x[1] === top; });
+    var items = DP.newsHtml(i < 0 ? null : i, 3);
     if (!items) return '';
     return '<div class="callout" id="newscard"><div style="display:flex;gap:8px;align-items:baseline"><b>New on the site</b><span class="u-right nw"><a class="small" href="#/data">all updates</a> <button class="btn sm" data-act="news-seen">Got it</button></span></div><ul class="u-ul u-mts small">' + items + '</ul></div>';
   };
   if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-act="news-seen"]'); if (!b) return;
-    U.store.set('newsTop', DP.NEWS[0][1]);
+    U.store.set('newsTop', DP.news()[0][1]);
     var c = document.getElementById('newscard'); if (c) c.parentNode.removeChild(c);
   });
 

@@ -5786,3 +5786,7 @@ All 112 deals of "Search every team" were read for the 14 teams and held against
 - A max's `at` and a lead's `_from` (auction-core.js) are when it counts as made, not always the record's time: `madeAt()` puts a bid after every one already on that
   player, so a clock put back between two equal bids doesn't turn them round. The referee does the same (`made_at`). The records and the history keep the server's time.
 - `node tools/test/check_auction_core.js` has every pair (max, typed bid, nomination) from 5 seconds apart to 50 seconds back in time, both ways round the team order.
+
+### The auction room before the league is told (Dec 25, 2026)
+- The owner wants no word about the offseason auction in Saturday's message to the league. So the site doesn't bring it up either: `auctionRoom` in config/league.json is `"link"` (`DP.auctionQuiet()` in util.js, `DP.meta.auctionRoom`; missing counts as "link"). Then the section isn't in the menu, the search, What's new, the words or the texts, and "My plan" stands under My Team. Opening any of its pages by a link sets `dp_aur_link` on that device and starts the site once more; from then on it has the section. The preview (`DP.STAGING`) always shows it. `"menu"` gives it to everybody.
+- A new text that names the auction room outside its own pages asks `DP.auctionQuiet()` first. Test: `node tools/test/joined_check.js auction` reads 14 pages as a device nobody has sent a link to (`quiet: true` in page_kit.js; every other check has the section).

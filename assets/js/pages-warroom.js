@@ -78,7 +78,7 @@
       var box = U.qs('#au-mine', el); if (!box || !document.body.contains(box)) return false;
       var x = MP.of(me), F = window.DPA.fmtM, L = x.all.filter(function (r) { return !r.over; });
       box.innerHTML = '<h3 class="small">' + (!DP.state.team || DP.state.team === me ? 'Your targets' : 'Targets') + '</h3>' + (L.length ? '<ol class="list-plain pl-tg">' + L.map(function (r) { var p = E.byId[r.id]; return '<li>' + (p ? ui.pcell(p, { pos: 1, more: [r.t ? 'target ' + F(r.t) : '', r.s ? 'stop ' + F(r.s) : ''].filter(Boolean).join(', ') || 'no price yet' }) : esc(r.n)) + '<span class="u-right">' + MP.btn(r.id, me) + '</span></li>'; }).join('') + '</ol><p class="small"><b class="' + (x.left < 0 ? 'bad' : '') + '">' + F(x.cost) + '</b> of ' + F(Math.max(0, x.money)) + ' at your prices (the minimum bid where you typed none)' + (x.left < 0 ? ': ' + F(-x.left) + ' over' : x.more < 0 ? ': ' + (-x.more) + ' more than your open spots' : ', leaving ' + F(x.left) + ' for ' + x.more + ' more spot' + (x.more === 1 ? '' : 's')) + '. <a href="' + MP.href(me) + '">Prices, order and budgets on My plan</a></p>' :
-        '<p class="small muted">Nobody yet. ＋ Plan puts a player on your private plan, for your own target price and a price to stop at. The auction room shows it on the night.</p>');
+        '<p class="small muted">Nobody yet. ＋ Plan puts a player on your private plan, for your own target price and a price to stop at.' + (DP.auctionQuiet() ? '' : ' The auction room shows it on the night.') + '</p>');
     }
     if (MP) { mine(); MP.watch(mine); }
     function draw() {

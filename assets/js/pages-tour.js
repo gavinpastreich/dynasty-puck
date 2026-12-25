@@ -62,7 +62,7 @@
     return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(now.map(function (r) { return [r, OLD_SITE[r] || DP.PAGE_WAS[r]]; }));
   };
   // what an address opens is called: "Injuries & Lines: ice time" (the page's own name says its first button, not this one)
-  function named(l) { var h = U.parseHash(l), n = DP.pageInfo(h.route) ? DP.viewName(h.route, h.q) : ''; return h.route === 'auction-room' ? 'Auction room' : /^auction-/.test(h.route) ? 'Auction room: ' + n : n; }
+  function named(l) { var h = U.parseHash(l), n = DP.pageInfo(h.route) ? DP.viewName(h.route, h.q) : ''; return h.route === 'auction-room' ? 'Auction room' : /^auction-/.test(h.route) && !DP.auctionQuiet() ? 'Auction room: ' + n : n; }
   DP.nameAt = named;
   // an older entry under What's new has the names of its day: behind the first of each stands what it is called now. (A lone
   // "Compare" or "Alerts" is a word like any other)
@@ -87,7 +87,7 @@
     else if (Date.now() - v.at > DAYS * 864e5) seen();
   };
   // read, or shown long enough. The updates it stands for don't come up one by one afterwards
-  function seen() { U.store.set(KEY, { at: look().at || Date.now(), ok: 1 }); if (U.store.get('newsTop', null) !== '*' && DP.NEWS && DP.NEWS[0]) U.store.set('newsTop', DP.NEWS[0][1]); }
+  function seen() { U.store.set(KEY, { at: look().at || Date.now(), ok: 1 }); if (U.store.get('newsTop', null) !== '*' && DP.NEWS && DP.news()[0]) U.store.set('newsTop', DP.news()[0][1]); }
   DP.newHere = function () { return !!look().fresh; };   // the first visit on this device was to this version
   DP.newLookDue = function () { var v = look(); return !!(v.at && !v.ok); };
   DP.knewOld = function (days) { var at = look().at; return !!at && (!days || Date.now() - at < days * 864e5); };

@@ -67,6 +67,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `playoffs` | Teams, weeks, and whether division winners take seeds 1-2. |
 | `leagueDraft` | Rounds, and the years whose picks can be traded. |
 | `teams` | Each team's `color` (`#rrggbb`, dark enough for white letters) and `abbr` (1-3 letters on its badge). Leave the `code` alone: it's the team's name inside Fantrax. To let the league choose: Settings & Alerts, **Team colors** (`#/team-colors`). It has a message for the group chat, every manager picks a color and copies the answer, and at the bottom of the page the pasted answers become the lines for this file. |
+| `auctionRoom` | Who sees the auction room on the live site. `"link"`: only somebody who opens a link to it, for example the [practice auction](https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1); from then on it stands in that device's menu. `"menu"`: everybody, in the menu, the search and What's new. |
 | `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 

@@ -278,6 +278,7 @@
 
   // the keys the site answers to: "?" lists them, and G then a letter opens a page (the letter within two seconds)
   var GO = { h: 'home', t: 'team', m: 'matchup', l: 'live', p: 'players', x: 'trade', c: 'cap', s: 'standings', a: 'auction-room' }, goAt = 0;
+  if (DP.auctionQuiet()) delete GO.a;
   function keysPanel() {
     var k = function (t) { return t.split(' ').map(function (x) { return x === 'then' || x === 'or' ? ' ' + x + ' ' : '<kbd>' + x + '</kbd>'; }).join(''); }, row = function (a, b) { return '<dt>' + k(a) + '</dt><dd>' + b + '</dd>'; };
     var mac = /Mac|iP(hone|ad)/.test(navigator.platform || ''), ctl = mac ? '⌘' : 'Ctrl';

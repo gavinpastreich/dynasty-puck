@@ -69,6 +69,16 @@ async function arrow(page, name, row) {
       ok(m1 === 'room setup plan market teams results rules admin' && await hub() === '#/auction-room', '... a practice brings the rest, and the line opens the room', [m1, await hub()]);
       await K.go(P, 'home'); await P.reload(); await P.waitForSelector('#main .page-head'); const m2 = await menu(); ok(m2 === m1, '... and it is there the next time', m2);
       ok(!A.errs.length, '... without an error', A.errs); await A.ctx.close();
+      // while the league isn't told about the auction room (config/league.json "auctionRoom": "link"), a device nobody sent a link to never reads of it
+      const Q = await K.open({ team: 'ROO', first: 'home', phone, browser, quiet: true }), q = Q.page, WORDS = /auction (room|server|night)|build your room|try-rooms/i, said = [];
+      const reads = (h) => q.evaluate(([h, re]) => { document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); const t = [document.querySelector('#main').textContent, document.querySelector('#nav').innerHTML, document.querySelector('#famtabs').innerHTML].join(' '), m = new RegExp('.{0,60}(' + re + ').{0,30}', 'i').exec(t); return m ? h + ': ' + m[0] : ''; }, [h, WORDS.source]);
+      for (const r of ['home', 'tour', 'data', 'settings', 'alerts', 'offseason', 'offseason?tab=auction', 'auction-plan', 'cap', 'rules', 'rules?view=methods', 'commish', 'team', 'draft?tab=day']) { await K.go(q, r); const x = await reads(r); if (x) said.push(x); }
+      ok(!said.length, `${phone ? 'phone' : 'desk'}: before the league is told, no page and no menu says a word about the auction room`, said);
+      const found = await q.evaluate(() => { const o = DP.jumpFind ? DP.jumpFind('auction room') : null; return { nav: [].concat.apply([], DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r) => /^auction-|^try-rooms/.test(r)).join(), news: DP.news().filter((x) => /auction-(?!plan)|try-rooms/.test(x[3] || '')).length, all: DP.NEWS.length > DP.news().length, o }; });
+      ok(found.nav === 'auction-plan' && !found.news && found.all, '... nor do the search and the news; My plan stands under My Team', found);
+      await q.evaluate(() => { location.hash = '#/auction-setup?practice=1'; }); await q.waitForFunction(() => window.DP && DP._navCur === 'auction-setup' && !DP.auctionQuiet() && document.querySelector('#aur-pf'), null, { timeout: 30000 });
+      ok(await q.evaluate(() => /auction-setup/.test(document.querySelector('#nav').innerHTML) && DP.HUBS.some((h) => h[0] === 'auctionroom') && !DP.HUBS.filter((h) => h[0] === 'myteam')[0][3].some((t) => t[0] === 'My plan')), '... a link to it opens it, and from then on it has its section');
+      ok(!Q.errs.length, '... without an error', Q.errs); await Q.ctx.close();
     }
     if (!phone && 'rules & methods settings & alerts'.includes(only)) {   // links that name a view open that one, not the page's first
       const L2 = []; for (const [at, sel, to] of [['home', '#main .foot a', 'rules?view=methods'], ['tour', '.fine a', 'rules?view=methods'], ['tour', 'a.tour-item', 'alerts'], ['rules?find=streak', '', '']]) {

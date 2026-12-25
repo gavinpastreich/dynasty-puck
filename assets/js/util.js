@@ -200,6 +200,12 @@
   // The preview copy at /staging/ shares this site's storage (same address), so it keeps its own settings under
   // 'dps_' and only reads the live site's 'dp_' ones (your team, theme) as a starting point, never writing them.
   DP.STAGING = typeof location !== 'undefined' && /\/staging\//.test(location.pathname || '');
+  // The auction room before the league is told about it ("auctionRoom" in config/league.json; the owner, Dec 24, 2026: nothing about it in the
+  // message to the league). On the live site it isn't in the menu, the search, the news or the texts until one of its pages is opened by a link;
+  // from then on that device has it like any other section. "menu" in the settings gives it to everybody. The preview always shows it
+  // ("My plan", who to go after with how much, is planning for any auction: it stands under My Team until then)
+  DP.AUC_LINK = /^(auction-(?!plan$)|try-rooms$)/;
+  DP.auctionQuiet = function () { return !DP.STAGING && (DP.meta || {}).auctionRoom !== 'menu' && !DP.U.store.get('aur_link', null); };
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
     // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)

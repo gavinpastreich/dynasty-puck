@@ -13,7 +13,8 @@
   DP.WORDS = function () {
     var E = DP.E, R = E.RULES, L = R.lineup, cat = function (k) { return E.CATS.filter(function (c) { return c.k === k; })[0].name; };
     var rules = 'rules', nums = 'rules?view=methods', out = [];
-    var add = function (w, m, a, r, x) { out.push({ w: w, m: m, a: a || '', r: r || null, x: x || null }); };
+    var quiet = DP.auctionQuiet();   // (the auction room's own words only where it is in the menu)
+    var add = function (w, m, a, r, x) { if (!(quiet && DP.AUC_LINK.test(r || ''))) out.push({ w: w, m: m, a: a || '', r: r || null, x: x || null }); };
     // the league's categories
     add('Pt-D', cat('PtD') + ': goals and assists by anyone who plays defense.', 'ptd, points by defensemen, defense points', rules);
     add('2G+A', 'Goals count twice, assists once, added up. A category of its own next to goals and assists.', '2ga, goals twice', rules, /2G\+A/);
@@ -49,7 +50,7 @@
     add('Max bid', 'The most you\'d pay for a player, known only to you. The auction room bids for you, one step at a time and only as high as it takes to lead, up to your max.', 'maximum bid, private max, proxy bid', 'auction-rules', /\bmax bids?\b|\b(?:set|your|my|a) max\b|\bmax or other/i);
     add('Can bid up to', 'The most you can bid on one player right now: the money you have left, minus the minimum bid for each of your other open spots. Players you lead count as bought.', 'most you can bid', 'auction-rules', /\bcan bid up to\b/i);
     add('Nomination queue', 'Players you line up in your own order. The auction room puts them up for you when you can nominate. Only you see it.', 'queue', 'auction-rules', /\bnomination queue\b|＋ Queue/i);
-    add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit. The auction room doesn\'t show it while the auction runs.', 'hq, estimated price, projected price', 'offseason?tab=auction', /\bHQ(?:.s)? estimates?\b|\bprojected price\b/i);
+    add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit.' + (quiet ? '' : ' The auction room doesn\'t show it while the auction runs.'), 'hq, estimated price, projected price', 'offseason?tab=auction', /\bHQ(?:.s)? estimates?\b|\bprojected price\b/i);
     // values
     add('WAR', 'Wins above replacement: how many category wins he adds over a season, compared with the best player you could pick up for free. The site\'s main measure of a player.', 'wins above replacement', nums + '&at=m-3');
     add('Dynasty value', 'What a player is worth over the next seven seasons on his contract: his projected WAR year by year, with age counted, minus what he costs against the cap. Later years count less.', 'long term value', nums + '&at=m-4', /\bdynasty value\b/i);

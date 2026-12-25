@@ -118,6 +118,8 @@
   // a saved list of pages: old names become the pages they are now, each once
   function nowList(a) { var o = []; (a || []).forEach(function (r) { r = DP.routeNow(r); if (o.indexOf(r) < 0) o.push(r); }); return o; }
   DP.nowList = nowList;
+  if (DP.AUC_LINK.test(U.parseHash(location.hash).route)) U.store.set('aur_link', 1);   // (somebody sent this device a link to the auction room: DP.auctionQuiet)
+  if (DP.auctionQuiet()) HUBS = HUBS.filter(function (h) { if (h[0] === 'myteam') h[3].push(['My plan', ['auction-plan']]); return h[0] !== 'auctionroom'; });
   if (!DP.FX) {
     HUBS = HUBS.filter(function (h) { return h[0] !== 'fxapp'; });
     DP.NEWS = (DP.NEWS || []).filter(function (x) { return !/^(App:|Preview: a fantasy app)/.test(x[1]); });
@@ -774,6 +776,8 @@
     var parts = partsOf(h.route, h.q.arrange), J = joined(h.route);
     if (parts.join() === 'odds' && current === h.route && !k && !at && !mv && !ui.restore && (J && button(h.route, h.q)) === nav.btn) { oddsHere(); return; }
     if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
+    // the first page of the auction room on this device: its section comes with the site's next start (no room to remember it: the page alone)
+    if (DP.AUC_LINK.test(h.route) && DP.auctionQuiet() && U.store.set('aur_link', 1) && !DP.auctionQuiet()) { location.reload(); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -840,7 +844,7 @@
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
     if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API needs a key, and moves made after that aren\'t in here yet. NHL stats, games and projections are ' + (U.buildOld() ? 'from ' + esc(U.builtText()) + '.' : 'current (' + esc(U.builtText()) + ').') + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key).' + (U.buildOld() ? '' : ' NHL stats are current.')) + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
     if (!NO_NOTE.test(route)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
-    if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax. The <a href="#/auction-room">Auction room</a> is still here.</div>');
+    if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax.' + (DP.auctionQuiet() ? '' : ' The <a href="#/auction-room">Auction room</a> is still here.') + '</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
