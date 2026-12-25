@@ -1749,7 +1749,7 @@ The late-pick option-value floor (0.3 × 0.97^k) still applies.
   nightly's day-by-day log (`data/wjclog.js`, tools/research/wjc_log.py). Nothing before the first game starts; until the first lines are in,
   today's games. Then the newest day with lines ("Yesterday at the World Juniors"; the weekday's name after a day off or
   a failed night, with which day's lines are still missing): yours, the best six skaters and two goalies of the other
-  teams, three unowned players, the rest folded away, and today's games (by the schedule and the clock: no scores). An
+  teams, three unowned players, the rest folded away, and today's games (their scores as soon as they are known, below). An
   older day can be picked. 3.5 hours after the final starts it becomes a table by fantasy team. Copy as text and the
   picture show the whole league, not "yours first". Plus-minus is in the tooltip (the league doesn't use it).
 - The line in "What needs me today" is `DP.wjcTodo`, with `DP.wjcNews` in front once there are lines from yesterday (or
@@ -1798,6 +1798,22 @@ folded.
 - A warning on the run says when over four finished games have no score: the story moved or changed its form.
 - `tools/test/check_wjcresults.py` reads the 2026 story as it ended (all 29 games, who met whom in the playoffs included) and the 2027 one as it
   stood on December 23 (20 group games, the same as ours).
+
+### Scores the same day: wjc.json (2026-12-25)
+- The live scoreboard's job (`wjc_refresh()` in tools/scoreboard.py) starts `wjc_results.py --live=wjc.json` at most every 15 minutes while the
+  tournament is on. It asks NHL.com only when a game that began over 2 hours ago (18 at most) has no score in the last nightly or in wjc.json, or
+  when the round before the next pairings is over. The file has the form of results.json plus `start`; tools/live_publish.sh puts it next to
+  score.json on `live-data`.
+- **Nothing in it can hurt the scoreboard**: it is a program of its own, stopped after 8 seconds, started once the pass's own scores are out; every
+  failure is one line in the log. It is published by itself only on top of what is out already. live-score.yml doesn't fetch an old wjc.json: a new run
+  reads the story again on its first pass.
+- While the job waits for the first puck drop it wakes every 15 minutes instead of 30, on tournament days only (so Fantrax is read every 15 minutes
+  then too). There are NHL games on every day from December 26 to January 6 and `waitHours` is 20, so the job is up all day by itself.
+- The page (`DP.wjcLive` in pages-wjcday.js) asks for the file only on the World Juniors page and only when it can have something the nightly didn't;
+  again every five minutes while the page is open. `lay()` checks every value, then changes `DP.research.wjc` in place: newest wins, countries that
+  are there stay. How late a score is depends on NHL.com's editors, plus up to 15 minutes, plus GitHub's 5-minute cache.
+- The players' lines stay the nightly's. The card says "Today's goals and assists come in overnight" as soon as one of today's scores is in.
+- Tests: check_wjcresults.py (`live:`), check_live.py (19 and 20: evenings with every fault, the scoreboard's passes compared), `wjcday_check.js scores`.
 
 ## Draft day (staging, December 23, 2026)
 

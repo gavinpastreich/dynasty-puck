@@ -144,6 +144,74 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(len(rec["games"]) == 20 and rec["src"].startswith("https://www.nhl.com/news/") and "29 of 29" in said2 and "::warning" not in said2, f"a whole run ({said2.strip()})")
     ok(rec2 == rec and "29 of 29" in said3, "an empty story later on: the file stays")
 
+# the day's scores for the site, between two nightlies (--live, started by tools/scoreboard.py): made-up evenings on the 2026 schedule
+with tempfile.TemporaryDirectory() as tmp:
+    keep = R.folder, R.WJC, R.fetch
+    R.folder, R.WJC = lambda: os.path.join(tmp, "wjc"), os.path.join(tmp, "wjc.json")
+    json.dump(W4, open(R.WJC, "w"))
+    path, asked = os.path.join(tmp, "out.json"), []
+    file = lambda: json.load(open(path)) if os.path.exists(path) else None
+
+    def go(when, days, now_path=path):
+        """One reading: did it write, and did it ask for the story at all?"""
+        k = len(asked)
+        wrote = R.live(now_path, W4, at(when), lambda: asked.append(when) or (story(days) if isinstance(days, dict) else days()))
+        return wrote, len(asked) - k
+    day1 = lambda k: {"Dec. 26": ["Sweden 3, Slovakia 2", "Finland 6, Denmark 2", "United States 6, Germany 3", "Canada 7, Czechia 5"][:k]}
+
+    def down():
+        raise OSError("no route to NHL.com")
+    try:
+        ok(go("2025-12-26T19:30", day1(1)) == (False, 0) and file() is None, "live: no game can be over yet: the story isn't asked for")
+        ok(go("2025-12-26T20:05", {}) == (False, 1) and file() is None, "live: a game can be over, its score isn't in the story yet: no file")
+        ok(go("2025-12-26T20:20", day1(1)) == (True, 1) and file()["games"] == {"2025-12-26 SVK SWE": {"s": [2, 3]}} and file()["start"] == "2025-12-26" and file()["at"] == "2025-12-26T20:20Z", f"live: the first score ({file()})")
+        ok(go("2025-12-26T20:35", day1(1)) == (False, 0), "live: its score is in and nothing else can be over: not asked again")
+        first = file()
+        ok(go("2025-12-26T22:40", day1(1)) == (False, 1) and file() == first, "live: nothing new: the file and its time stay")
+        try:
+            go("2025-12-26T22:55", down)
+            ok(False, "live: a story that can't be read is an error of this program")
+        except OSError:
+            ok(file() == first, "live: ... and the file stays")
+        ok(go("2025-12-26T23:10", {}) == (False, 1) and file() == first, "live: an empty story takes nothing away")
+        ok(go("2025-12-27T04:00", day1(4)) == (True, 1) and len(file()["games"]) == 4, "live: the other three at once")
+        ok(go("2025-12-27T15:00", day1(4)) == (False, 0), "live: the next morning, everything known: not asked")
+        # a new run of the job has no file yet; the nightly's scores (raw/) count as known
+        os.remove(path)
+        ok(go("2025-12-27T05:00", day1(4)) == (True, 1) and len(file()["games"]) == 4, "live: a run that starts at night reads them again")
+        os.remove(path)
+        os.makedirs(os.path.join(tmp, "wjc"))
+        json.dump(R.parse(story(day1(4)), W4, END)[0], open(os.path.join(tmp, "wjc", "results.json"), "w"))
+        ok(go("2025-12-27T05:00", day1(4)) == (False, 0) and file() is None, "live: the nightly has them: nothing to do")
+        for bad in ('{"games": ', "[]", '{"start": "2025-12-26", "games": 5}', '{"start": "2024-12-26", "games": {"x": {}}, "playoffs": {}}'):
+            open(path, "w").write(bad)
+            wrote = go("2025-12-27T20:30", {**day1(4), "Dec. 27": ["Slovakia 4, Germany 1"]})
+            ok(wrote == (True, 1) and sorted(file()) == ["at", "games", "playoffs", "src", "start"] and "x" not in file()["games"] and len(file()["games"]) == 5, f"live: a broken file, or another year's, is written anew ({bad[:20]})")
+        # who meets whom: asked for once the last game of the round before can be over, until the next afternoon
+        group = {d: v for d, v in DONE.items() if d.startswith("Dec")}
+        json.dump(R.parse(story(group), W4, END)[0], open(os.path.join(tmp, "wjc", "results.json"), "w"))
+        os.remove(path)
+        last = lambda m: (max(R.start(g) for g in W4["games"]) + dt.timedelta(minutes=m)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M")
+        ok(go(last(115), group) == (False, 0) and go(last(125), group) == (False, 1) and file() is None, "live: the group stage is over: the pairings are asked for")
+        ok(go("2026-01-01T05:00", {"Jan. 2": ["Quarterfinal 1: Sweden vs. Latvia, Grand Casino Arena, 3:30 p.m. ET"]}) == (True, 1) and file()["playoffs"] == {"Quarterfinal 1": {"a": "SWE", "b": "LVA", "t": "15:30"}}, f"live: a pairing ({file()})")
+        ok(go("2026-01-02T01:00", down) == (False, 0), "live: a day later it's the nightly's")
+        for when in ("2025-12-25T23:00", "2026-01-06T10:00", "2026-03-01T03:00"):
+            ok(go(when, down) == (False, 0), f"live: outside the tournament nothing is asked ({when})")
+        ok(go("2026-01-06T04:30", DONE) == (True, 1) and file()["playoffs"]["Championship game"]["s"] == [4, 2], "live: the night of the final")
+        # as the job starts it
+        os.remove(path)
+        json.dump(story(DONE), open(os.path.join(tmp, "story.json"), "w"))
+        with redirect_stdout(io.StringIO()):
+            R.main([f"--live={path}", f"--file={tmp}/story.json", "--now=2026-01-06T04:30:00.123456+00:00"])
+        ok(len(file()["playoffs"]) == 9, "live: the command line")
+        waits = []
+        R.fetch = lambda W, timeout: waits.append(timeout) or story(DONE)
+        os.remove(path)
+        R.main([f"--live={path}", "--now=2026-01-06T04:30Z"])
+        ok(waits == [5] and file(), "live: a short time-out for the request")
+    finally:
+        R.folder, R.WJC, R.fetch = keep
+
 for x in fails:
     print("FAIL", x)
 print(f"World Juniors results: {n - len(fails)}/{n} checks passed")
