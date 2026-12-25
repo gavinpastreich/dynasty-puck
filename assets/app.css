@@ -124,6 +124,7 @@ small, .small { font-size: var(--fs-sm); }
 .top .spacer { flex: 1; }
 .search { position: relative; }
 .search input { width: 290px; max-width: 42vw; min-height: var(--ctl); padding: 6px 10px 6px 34px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); }
+@media (max-width: 900px) { .search input { width: 240px; } }   /* (a long team name in a wide font pushed the last button 6px off a 870px window; narrower still: 150px, below) */
 .search .ico { position: absolute; left: 10px; line-height: 1; font-size: var(--fs-md); top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
 .search .results { position: absolute; top: calc(100% + 4px); right: 0; width: 340px; max-width: 92vw; max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); display: none; z-index: 40; }
 .search .results.open { display: block; }
