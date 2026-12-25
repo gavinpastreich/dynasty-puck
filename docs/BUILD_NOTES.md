@@ -3419,8 +3419,9 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   defined nowhere, in every script of the site and of tools/. Run it after moving code between files.
 
 ### Releases and devices that already know the site (2026-12-23)
-- **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | back` (works in this checkout, prints the push,
-  never pushes; `LIVE_BRANCH=other` to rehearse in a copy). `back` also merges the way back into the preview branch with the new
+- **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | after | back` (works in this checkout, prints the push,
+  never pushes; `LIVE_BRANCH=other` to rehearse in a copy). `after` finds the preview's address and branch by itself in every file that isn't in its list
+  `STAYS`; a sentence that has to read differently is one `say_now` line there, and `check_golive.py` fails when its words have changed. `back` also merges the way back into the preview branch with the new
   code kept: a plain merge from `main` afterwards would delete it there.
 - **`/staging/` without anything to preview** (index.html, manifest.json and assets the same as the live site): `assemble_site.sh` writes
   one noindex page that opens the same address on the live site.
