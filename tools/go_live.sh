@@ -114,6 +114,7 @@ after)
   say_now docs/COMMISSIONER.md " They start on the day the new version goes live." ""
   say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md). What changed: [STAGING_REVIEW.md](STAGING_REVIEW.md) (pages kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side), [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf) (the eight changes to the models, [as text](MODEL_CHANGES.md) too) |"
   [ ! -f docs/README.md ] || sed -i '/^| Does the new site go live? |/d; /^| Eight changes to the models |/d' docs/README.md
+  say_now docs/2026-12-25-what-to-look-at-first.md "All of them are on staging:" "All of them are on the site:"
   F=docs/2026-12-24-new-site-and-auction/README.md
   say_now $F "**Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24." "**The new version is the live site now.** The auction room in it is for practice until the summer."
   say_now $F "**Try the new site:**" "**The site:**"
@@ -130,6 +131,8 @@ back)
   # tonight's data, the raw files and the documents stay; everything else is as it was
   git restore --source="$TAG" --staged --worktree -- . ':!data' ':!raw' ':!docs' "${keep[@]}"
   unafter docs
+  # fixes made straight on the live site that no `prepare` has brought to the preview: neither would have them afterwards, and nothing said so
+  own() { git log --reverse --no-merges --invert-grep --fixed-strings --grep="$AFTER" --format="$1" "origin/$PREVIEW..origin/$LIVE" -- . ':!data' ':!raw' "${keep[@]}"; }
   # nights built with the new projections stay in the record: the step to them and back is the model's, not the players' news
   since=$(cat raw/*/values/model_breaks.json 2>/dev/null | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | sort | head -1 || true); today=$(date -u +%F)
   if [ -n "$since" ] && [ "$since" \< "$today" ]; then
@@ -143,6 +146,7 @@ back)
   back=$(git rev-parse HEAD); on "$PREVIEW"; git merge --quiet --no-commit --no-ff -s ours "$back" >/dev/null 2>&1
   unafter .; git checkout --quiet "$back" -- data raw "${NIGHTLY[@]}"; git rm --quiet --ignore-unmatch -- 'raw/*/values/model_breaks.json'
   git commit --quiet -m "The live site went back; the new version stays here"; mine "$PREVIEW"; git switch --quiet "$LIVE"; mine "$LIVE"
+  [ -z "$(own %h)" ] || { echo "Made on the live site since: the old site won't have it, and the preview never got it (no \`prepare\` since):"; own "    %h %s"; echo "  For the new version, after the push below:"; echo "    git switch $PREVIEW && git cherry-pick $(own %h | paste -sd' ') && git push origin $PREVIEW"; }
   echo "Ready here, nothing is changed on the site yet: $now. To go back:"; echo "  git push --atomic origin $LIVE $PREVIEW" ;;
 *) sed -n 2,8p "$0"; exit 1 ;;
 esac
