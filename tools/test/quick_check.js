@@ -655,6 +655,32 @@ PARTS.oneway = async (open) => {
     b.querySelectorAll('#os-elc tbody tr').forEach((r) => { const p = E.byId[(r.querySelector('[data-pid]') || { dataset: {} }).dataset.pid]; if (p) look(p, r, E.RULES.elcSalary, 'Decisions, ELC'); });
     [a, b].forEach((x) => x.remove()); return bad.concat(!seen.a && E.rosters[t].some((p) => { const d = E.nextDecision(p); return d && d.y === 1; }) ? ['no calls read'] : []).join('; ');
   });
+  // what a page says to one team and not to the next (read team by team, December 25, 2026)
+  await each('another team\'s Team Hub talks about that team, not to its manager', async (t) => {
+    const E = DP.E, me = E.teams.find((x) => x !== t), bad = []; DP.state.team = me;
+    for (const view of ['strat', 'season', 'week']) { const d = document.createElement('div'); document.body.appendChild(d); DP.pages.team.render(d, { route: 'team', q: { view }, arg: t });
+      const box = () => d.querySelector('#t-strat'), t0 = Date.now(); while (view === 'strat' && !(box() && /Sell candidates|Buy targets|Help for this season/.test(box().textContent)) && Date.now() - t0 < 20000) await new Promise((f) => setTimeout(f, 60));
+      const tx = [...d.querySelectorAll('#tj-strat, #tj-season > .hint, #tj-cats > .hint, #t-lineup')].map(__tx).join(' '), m = /.{0,60}\b(to|for|of|than) you\b.{0,30}|.{0,40}\byour (best|lineups?|roster|active|Active|IR|window|chance|veterans|20\d\d).{0,30}/.exec(tx.replace(/IR and Minors slots.*?your choice/g, '')); if (m) bad.push(view + ': ' + m[0]);
+      if (view === 'strat' && !/Sell candidates|Buy targets|Help for this season/.test(tx)) bad.push('no strategy read'); d.remove(); }
+    return bad.join('; ');
+  });
+  await each('Decisions: with prospects who need an ELC in the second table, the empty first one doesn\'t say there is nothing to decide', (t) => {
+    const d = __as(t, 'offseason', { tab: 'dec', team: t }), one = d.querySelector('#os-dec'), two = d.querySelector('#os-elc'), n = two ? two.querySelectorAll('tbody [data-pid]').length : 0, tx = __tx(one); d.remove();
+    return !one ? 'no table' : n && /No contract decisions/.test(tx) ? n + ' graduates under "No contract decisions"' : '';
+  });
+  await each('Offseason Planner: prospects further out are as old there as on their own page', (t) => {
+    const E = DP.E, d = __as(t, 'offseason', { team: t }), L = [...d.querySelectorAll('details')].find((x) => /prospects further out/.test(x.textContent)), bad = [];
+    if (L) L.querySelectorAll('li').forEach((li) => { const p = E.byId[(li.querySelector('[data-pid]') || { dataset: {} }).dataset.pid], m = /· (\d+)y ·/.exec(__tx(li)); if (p && m && +m[1] !== Math.floor(DP.U.ageNow(p))) bad.push(p.n + ' ' + m[1]); }); d.remove(); return bad.slice(0, 4).join(', ');
+  });
+  await each('Category Insights: "They have" lists no place the text above it leaves out', (t) => {
+    const d = __as(t, 'cats', { view: 'mine' }), c = [...d.querySelectorAll('.card')].find((x) => /^Best trade partners/.test(__tx(x))), tx = __tx(c), n = +(/they are in the top (\d+)/.exec(tx) || [])[1]; d.remove(); if (!c) return '';
+    return !n ? 'no "top N"' : n !== DP.E.partnerFit(t, DP.E.teams.find((x) => x !== t)).strong ? 'top ' + n + ', not the rule\'s' : '';
+  });
+  await each('Season so far: nobody "1 straight"', (t) => { const d = document.createElement('div'); d.innerHTML = DP.seasonStrip(t); return (/(won|lost) 1 straight/.exec(__tx(d)) || [''])[0]; });
+  if (wi !== null) await each('Free Agents: the cap space beside "making room" says which moves are in it', (t) => {
+    const d = __as(t, 'pickup'), room = d.querySelector('#pk-room'), tx = __tx(room), n = room ? room.querySelectorAll('ul.list-plain > li').length : 0, m = /so (one|\d+) players? ha(?:s|ve) to go/.exec(tx), go = !m ? 0 : m[1] === 'one' ? 1 : +m[1]; d.remove(); if (!room) return '';
+    return !/Cap space now .* with .* signed/.test(tx) ? 'no cap space' : go && n > go && !(/the first (\d+ )?of these moves made/.test(tx)) ? n + ' names for ' + go + ', and not which are counted' : '';
+  });
 };
 
 PARTS.eyes = async (open) => {

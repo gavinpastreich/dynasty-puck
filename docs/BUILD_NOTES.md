@@ -5726,3 +5726,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - `DP.partSay(t, p, u)` (pages-suitors.js) is the seller's side of `DP.fitSay`: u is what the team loses with him (`E.useValue(t, [], [p], L)`), so its numbers are negative. Somebody the team is built around (`DP.core`) never gets
   "not contending" or "adds little" as a reason to go. "In their best lineup" counts healthy players by projected WAR; a player at or below a free agent has no number there.
 - When nothing under Acquire helps both teams, only the three deals that come closest are shown, those that are worse for both last; the rest are one press away. check_suitors.js works every sentence out again for all 379 players worth something.
+
+## Sentences read team by team (December 25, 2026)
+What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
+- A player's place on a depth chart ("No. 13 of forwards") goes by his whole-season WAR, the games he missed in it too. His worth from here on (`useValue().g0`) can say the opposite for someone back from an injury, so "wouldn't start" and "isn't in the best lineup" are only written when `g0` doesn't contradict them (`pages-suitors.js`).
+- `DP.strategy(t)` and the Team Hub's strategy card are read by other managers too: "you" only when `t` is the visitor's own team.
