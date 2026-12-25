@@ -5737,3 +5737,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
 - `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
 - From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
+
+### Papers and pictures of the auction room (Dec 24, 2026)
+- No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
+- In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
+- `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
