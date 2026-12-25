@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The color schemes of the Settings page (12 classic ones, 4 that are easier to tell apart, and the many worked out in the browser), by calculation: what stands in assets/app.css is what tools/schemes.js makes, the list the page
-   offers is the same one, and in each scheme, dark and light, every text color and every color with a meaning can be read on the page, on a card and
+   offers is the same one, no two look the same, and in each scheme, dark and light, every text color and every color with a meaning can be read on the page, on a card and
    on a box in a card, the words on the main button too, and the accent isn't taken for good, bad or a warning (nor for the blue "good" of Settings).
    In the four, good, bad and warning, the contracts and the charts are far apart for the eyes each is made for, by the usual model of color blindness.
    Usage: node tools/test/check_schemes.js   (a second) */
@@ -40,6 +40,13 @@ made.forEach((k) => {
     read(o, 'page'); ok(S.contrast(o.accent, o['on-accent']) >= 4.5, at + ': the words on the main button'); ['good', 'bad', 'warn'].forEach((v) => ok(S.far(o.accent, o[v]) >= 6.5, at + ': the accent ' + o.accent + ' is too close to ' + v)); ok(S.far(o.accent, BLUE[t]) >= 6.5, at + ': the accent is too close to the blue "good"');
     if (X[1]) { const m = P.menu(X[1], Object.assign({}, o, { accent: P.polar(X[1])[0] < 0.64 ? X[2] : X[3] || X[2] })); read(m, 'menu'); ok(S.contrast(m.accent, m['on-accent']) >= 4.5, at + ': the words on a button in the menu'); ok(m.bg === P.menuBg(X[1]), at + ': the small picture shows another menu'); }
   });
+});
+// No two that nobody could tell apart: the menu, the page, the accent there and in the menu, by how much of the screen each fills (3 is what one sees
+// without having them side by side). The four share their page on purpose, and High contrast is black and white
+['d', 'l'].forEach((t) => {
+  const L = Object.keys(all).map((k) => { const o = Object.assign({}, M.base[t], all[k][t]); return [all[k].name, o.bg, o.bg, o.accent, o.accent, all[k].clear || k === 'bw']; }).concat(made.map((k) => {
+    const X = P.PRESETS[k], o = P.preset(k, t), m = X[1] ? P.menu(X[1], Object.assign({}, o, { accent: P.polar(X[1])[0] < 0.64 ? X[2] : X[3] || X[2] })) : o; return [X[0], m.bg, o.bg, o.accent, m.accent]; }));
+  L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (a[5] && b[5]) return; const x = Math.max(...[1, 2.5, 0.6, 0.4].map((w, n) => w * S.far(a[n + 1], b[n + 1]))); ok(x >= 3, a[0] + ' and ' + b[0] + (t === 'd' ? ', dark' : ', light') + ', look the same (' + x.toFixed(1) + ', 3 needed)'); }));
 });
 ok(club === 32, club + ' clubs'); ok(new Set(names).size === names.length, 'two schemes have the same name');
 const COUNT = made.length + list.length + four.length;
