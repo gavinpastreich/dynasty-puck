@@ -381,7 +381,7 @@
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
       // say: what was just done, for a screen reader; the page is drawn again, and what the deal comes to is said with it
-      var go = function (o, say) { myMove(say); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
+      var go = function (o, say) { myMove(say); if (!moves.length && DP.deals) DP.deals.forget(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { U.setQuery(state({ p: '' })); } catch (e) { /* the page still works */ } }
@@ -476,7 +476,7 @@
 
   function results(box, teams, moves, L, LS) {
     var E = DP.E;
-    if (!moves.length) { box.innerHTML = '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return ''; }
+    if (!moves.length) { box.innerHTML = (DP.deals && DP.deals.again()) || '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return ''; }
     var val = E.tradeValue(moves.map(function (m) { return { asset: m.asset, from: m.from, to: m.to }; }), L);
     var valM = E.tradeValue(moves, LS.model), valL = E.tradeValue(moves, LS.league);
     var rosters = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));

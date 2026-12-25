@@ -16,7 +16,7 @@ const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', { h: 'fee
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },
   folds: ['player|Trade market'],
-  deals: [{ a: 'p:x1>SPG|c:2:SPG>ROO', t: 'ROO,SPG', o: 'ROO,SPG', d: '2026-12-01', m: 'ROO', v: 1.25 }],
+  deals: [{ a: 'p:x1>SPG|c:2:SPG>ROO', t: 'ROO,SPG', o: 'ROO,SPG', d: '2026-12-01', m: 'ROO', v: 1.25 }], tradeLast: { a: 'p:x1>SPG', t: 'ROO,SPG', o: 'ROO', d: '2026-12-01' },
   tcols: { 'players|pl-t': { o: [], h: ['WAR', 'pos'], s: [] }, 'fa|fa-t': { o: ['WAR', 'pos'], h: [], s: [] } }, tviews: { 'players|pl-t': [{ q: { view: 'proj' }, v: 'proj', c: { o: [], h: ['gp'], s: [] }, s: 'DV', d: 1, t: 'li', f: { Pos: 'D' }, id: 'abc1', n: 'Büchel & D <b>' }] },
   mycats: { CGN: ['PIM', 'Hit'] }, sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'],
   draftday_2027: { y: 2027, o: P.gms.map((t, i) => Object.assign({ r: 1, f: t, t: i === 2 ? P.gms[0] : t }, i === 2 ? { h: 1 } : {}, i === 1 ? { x: 1 } : {}, i ? {} : { p: { k: 'c:landondupont', n: 'Landon "L." DuPont', g: 'D', m: 'Michigan (NCAA)', v: 9.5 } })), on: '2027-06-20', lim: 3 }, 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa, tradeWith: P.gms[1], radarShow: 'fa' });

@@ -6103,3 +6103,6 @@ go live is their date, and the page has one block for them and one for December 
 - **A summer's draft from a CSV**: `tools/draft_file.py` reads the Draft day page's file and both of the draft room's, found by their names in the season's raw folder, its `league/` and the seasons' before. Several
   of them: the one with the most picks. A bad line used to stop the whole nightly (`int()`); now it costs that line and is a sentence in `DP.meta.draftNotes` (Commissioner Checks). Change a column in
   `A.resultsRows` (draft-core.js) or the Draft day page's CSV, and `check_draftfile.py` has to pass.
+- **A deal in the making isn't lost** when somebody looks something up and comes back by the tab "Trade": `dp_tradeLast` (deals.js, an entry like a kept deal's) is offered in the hint's place on the empty Trade
+  Machine. Not one that is kept, nor one that can't be made any more; Clear and taking the last piece out forget it. Checked in `deals_check.js`.
+- **"Set it in Fantrax"** also stands on Weekly Matchup's lineup card, when there is a change to make, as in the Team Hub's lineup check.
