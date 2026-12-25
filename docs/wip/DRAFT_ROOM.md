@@ -95,6 +95,15 @@ which it was: it counts, or it never arrived and won't any more.
 - nothing at night, if the team sets hours. What still matters then comes in the morning.
 
 A newer message about the same pick takes the place of the older one on the phone. The commissioner sees under "Teams and passwords" who is here and who would hear it with the page closed, not where.
+
+**A team that doesn't answer.** When a team has been up for 24 hours without a pick, the commissioner hears of it: "Name has been up for pick 1.05 since Thu 7:52 AM EST: pick for them, or skip".
+
+- The draft page says it to whoever is signed in as the commissioner, with buttons for both, whether or not they have alerts.
+- One message per turn goes to the commissioner's own alerts: a notification, an email or both, with quiet hours of their own. Signed in as the commissioner alone, they are behind the bell.
+  Signed in as a team too, they are behind the bell under "As the commissioner", apart from the team's.
+- The number of hours is in the setup form and in "Time per pick and rules", or never. With a time per pick it is never unless the commissioner says otherwise.
+- A new commissioner password switches the commissioner's email off, as a new team password does for a team's.
+
 The server sends email only with the mail settings the auction has (`AUCTION_SMTP`, docs/AUCTION_ROOM.md), and `--no-alerts` switches all of it off.
 
 **After an outage** the room says from when to when it was away and that nobody lost a turn. Without a clock the same team is simply still up. With a clock the draft is paused with the time
@@ -119,7 +128,8 @@ size, country, this season's line. No value, grade or projection of ours in the 
 - No time limit. With a clock: when it runs out the room says so and nothing else happens; or the team is skipped and can pick later.
 - A team picks for itself. The commissioner can enter, change or take back any pick.
 - "Pick from my queue when I'm on the clock" is there and off; each team decides for itself. The commissioner can forbid it.
-- A team may take its own pick back until the next team has picked.
+- A team may take its own pick back until the next team has picked; the last pick of the draft for 10 minutes.
+- The commissioner hears of a team that has been up for 24 hours without a pick.
 - A team that isn't there can be skipped. It makes the pick whenever it is back, without holding anybody up.
 
 ## The rules, exactly
@@ -142,6 +152,8 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 
 - No limit, or 10 seconds to 14 days per pick. When it runs out the room says so once and nothing else happens; or, if the rules say so, the pick is skipped. A pick that was skipped before isn't skipped again.
 - Another time per pick, set during the draft, starts the time of the team that is up anew.
+- The commissioner is told once per turn when a team has been up for 24 hours, or 1 hour to 14 days, or never. Pauses and the times the server was away don't count, and the same team at the same pick keeps its time.
+  When the time per pick is switched on this becomes never, when it is switched off 24 hours, unless the same change says something else.
 - A pause keeps what was left. In a pause teams can't pick, skip or take back; the commissioner can. Queues and the chat go on.
 
 **Queues**
@@ -153,6 +165,7 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 
 - The newest change first, one at a time. A team only its own pick (also one its queue made) as long as nothing came after it, if the rules allow it: not one the commissioner entered, not in a
   pause, not once the commissioner has ended the draft. The commissioner any change to the picks.
+- After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
 - A pick taken back puts the player on the list again and in the queues he was in, at his old place, and switches off "Pick from my queue" for the team that is then up, or it would take him again.
 
 **The commissioner**
@@ -191,9 +204,9 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | --- | --- |
 | `check_draft_core.js` | the rules, one by one |
 | `check_draft_random.js` | random drafts with every kind of move, legal and not, against the second set of books, for 25 seconds (`--secs`); `--seed N` plays a failure again |
-| `check_draft_days.js` | no time limit, 42 picks over about four days on the real server with a clock the test moves: teams asleep, phones away, two restarts, a restored backup, a team that never answers, every message counted |
+| `check_draft_days.js` | no time limit, 42 picks over about four days on the real server with a clock the test moves: teams asleep, phones away, two restarts, a restored backup, a team that never answers and the commissioner who hears of it, every message counted |
 | `check_draft_server.js` | 14 teams, a crash in the middle, the auction's passwords, an outage |
-| `check_draft_alerts.js` | what is sent, to stand-ins |
+| `check_draft_alerts.js` | what is sent, to stand-ins: the teams' messages and the commissioner's own |
 | `check_draft_deploy.js` | the hosting files, without a running Docker |
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
 | `draft_drill.js` | browser: 15 of them draft all 3 rounds |
@@ -214,7 +227,6 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 ## Not built yet
 
 - A rehearsal over HTTPS as the auction had, with the hosting files for two rooms on a real machine. With it goes a real message to a real phone: so far everything was sent to stand-ins only.
-- Somebody who tells the commissioner when a team hasn't answered for a day. Today the team gets one reminder per pick and nobody else hears of it.
 - Results straight into Fantrax. Somebody types them in.
 - Before the real one: an evening with the whole league as a try-out, a phone that sleeps for hours, and Safari (only Chromium was tried).
 
