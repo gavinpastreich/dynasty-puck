@@ -96,7 +96,7 @@
     return S;
   }
 
-  var root = null, S = [], at = 0, sub = null, want = '', here = true, clicked = 0, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false;
+  var root = null, S = [], at = 0, sub = null, want = '', here = true, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false;
   DP.showMe = function (k) {   // k: a step to start at
     if (root) stop(true);
     S = make(); at = Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)); sub = null; moved = false; first = document.activeElement; wide = small();
@@ -200,17 +200,13 @@
   }
   // a click on a ringed tab or a line of the menu: the tour goes there itself (the link would add a step to the browser's history)
   function onRing(e) {
-    if (!root || root.hidden || root.contains(e.target)) return; clicked = Date.now();
+    if (!root || root.hidden || root.contains(e.target)) return;
     var a = e.target.closest('a[href^="#/"]'), r = a && DP.menuKey(a.getAttribute('href').slice(2).split('?')[0]), i = r ? stepOf(r) : -1;
     if (i >= 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); go(i, r); }
   }
   function stepOf(r) { return S.map(function (s) { return !!s.L && s.L.some(function (x) { return x[0] === r; }); }).indexOf(true); }
-  // the address changed by itself. A section of the menu that opens its page: the tour goes along; anything else (Back) ends it
-  function onMove() {
-    if (!root || location.hash === '#/' + want) { here = true; return; }   // (the site draws the page first: app.js listens from the start)
-    var r = DP.menuKey(U.parseHash().route), i = stepOf(r);
-    if (Date.now() - clicked < 1200 && i >= 0) go(i, r); else stop(true);
-  }
+  // the address changed: to the page that was asked for, or away from it (Back in the browser), which ends the tour
+  function onMove() { if (!root) return; if (location.hash === '#/' + want) here = true; else stop(true); }   // (the site draws the page first: app.js listens from the start)
   function stop(quiet) {
     var s = S[at]; if (!root) return;
     clearInterval(timer); root.remove(); root = null; turn++; document.body.classList.remove('showing');

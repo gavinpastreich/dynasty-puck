@@ -131,7 +131,7 @@ async function tour() {
   await p.evaluate(() => { DP.U.store.set('team', DP.E.rosters.ROO ? 'ROO' : DP.meta.gms[0].code); DP.U.store.set('newsTop', '*'); DP.U.store.set('tourSeen', true); });   // (a team as an example, the one of the other pictures too)
   await p.goto(kit.URL0 + '#/home'); await p.reload(); await ready(); await kit.settle(p, 20000);
   // the film turns its own pages, so the box goes without its buttons and its list of steps
-  await p.addStyleTag({ content: '#showme .shm-t, #showme .shm-f, #showme .shm-x { display: none !important; } #showme .shm-b { padding: 8px 18px 20px !important; max-height: none !important; } #showme .shm-b ul { margin-bottom: 4px; }' });
+  await p.addStyleTag({ content: '#showme .shm-t, #showme .shm-f, #showme .shm-x { display: none !important; } #showme .shm-b { padding: 8px 18px 20px !important; max-height: none !important; } #showme .shm-b ul { margin-bottom: 4px; } #showme button { outline: none !important; }' });
   const shot = async (name, words, least) => {
     const stuck = await kit.settle(p, 25000); if (stuck) throw new Error(name + ': ' + stuck);
     if (/finder/.test(name)) await p.waitForSelector('#ds-out .deal', { timeout: 60000 });   // (it thinks for a while)
@@ -139,18 +139,17 @@ async function tour() {
     const t = await p.evaluate(() => { const q = document.querySelector('#toast'); if (q) q.style.display = 'none'; return document.body.innerText; }), leak = /\S+@\S+\.\w+|localhost\S*|\bauction room\b/i.exec(t); if (leak) throw new Error(name + ': the page shows "' + leak[0] + '"');
     await p.screenshot({ path: path.join(WORK, name + '.png') }); film.push({ img: name + '.png', full: 1, s: Math.max(least, 0.7 + words / 21) }); console.log('  ' + name);
   };
-  card('Find your way around', 'Every section of the league site and what it is for, in a little over two minutes. There is no sound.', 3);
+  card('Find your way around', 'Every section of the league site and what it is for, in three minutes. There is no sound.', 3);
   await p.evaluate(() => DP.showAround()); await p.waitForSelector('#showme section');
   const now = () => p.evaluate(() => DP.showStep()), len = (q) => p.evaluate((q) => (document.querySelector('#showme ' + q) || { textContent: '' }).textContent.length, q);
   for (let i = 0; i < 40; i++) {
-    const k = await now(); if (!k) break;
+    const k = await now(); if (!k || k === 'bye') break;   // (its last box would say what the last picture says)
     const L = await p.$$eval('#showme li button', (b) => b.map((x) => x.dataset.k));
     if (k !== 'hello') await shot(k, (await len('p')) + (L.length ? await len('li button.on') : 0), 3);   // (the welcome is the film's first picture)
     for (const x of L.slice(1)) { await p.$eval('#showme li button[data-k="' + x + '"]', (b) => b.click()); await p.waitForFunction((x) => DP.showStep().endsWith(':' + x), x); await shot(k + '-' + x, await len('li button.on'), 2.2); }
-    if (k === 'bye') break;
     await p.keyboard.press('ArrowRight'); await p.waitForFunction((k) => DP.showStep().split(':')[0] !== k, k.split(':')[0]);
   }
-  card('Now you', '“Show me around” in the menu does the same on your own page, at your own pace.', 3.5);
+  card('Now you', '“Show me around” in the menu does the same with your own team. Lineups, pickups and trades are still made in Fantrax.', 5);
   await browser.close();
 }
 

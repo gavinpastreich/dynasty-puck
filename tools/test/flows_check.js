@@ -643,7 +643,7 @@ if (PART) (async () => {
     await gp.close();
   }
   // favorites: star a page in the menu, it shows in Favorites at the top; the phone tab bar can be changed
-  await page.evaluate(() => { try { localStorage.removeItem('dp_favs'); localStorage.removeItem('dp_tabs'); } catch (e) {} });
+  await page.evaluate(() => { try { localStorage.removeItem('dp_favs'); localStorage.removeItem('dp_tabs'); localStorage.setItem('dp_toured', '1'); } catch (e) {} });   // (until the tour was seen, its two lines stand above everything)
   await go('home', 1500);
   await page.evaluate(() => { const b = document.querySelector('#nav [data-fav="feed"]'); b.click(); });
   await page.waitForTimeout(400);

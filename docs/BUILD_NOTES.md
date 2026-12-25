@@ -5969,7 +5969,7 @@ other contract calls than the defaults, or with a lower cap.
 - The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
   about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
 
-### "Show me around" and the video (Dec 25, 2026)
+### Show me around, and the video (Dec 25, 2026)
 - The owner asked for two lines in the menu that teach the site. `DP.MENU_MORE` in menu.js has them (`x:show`, `x:film`); app.js puts them at the very top until the tour was seen once (`toured`), afterwards they stand
   with the League guide. Links for the chat: `#/tour?show=1` and `#/tour?film=1`.
 - **The tour** is `assets/js/showme.js`, a part of its own (`part:show` in index.html), fetched on the first press. It goes over the real pages with the visitor's own team: fourteen steps, one for each section of the menu. The list

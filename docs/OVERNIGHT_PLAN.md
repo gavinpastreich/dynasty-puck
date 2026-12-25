@@ -670,6 +670,9 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 16:45** (10:45 AM Central) *The owner looked:* the player card stays, the colors are liked, the message is fine. *New, asked for this morning:* two lines at the top of the menu. "Show me around" is a live tour over the real pages with the visitor's own team
+  (14 steps, one line for each page, two or three minutes); "Watch the video" is the same as a film of three minutes, one for phones and one for wide screens. Both have a link for the chat, and the league's message and the guide name them. *A whole first refresh after the switch,
+  rehearsed* with all 22 steps of the nightly: every page checked on its result; one fault in the Trade Machine found and fixed (its short list of categories could show four losses and no gain). In progress: checks on the data of ten earlier nights, a fresh review of the version for after Saturday.
 - **Dec 25, 14:05** (8:05 AM Central) *Tomorrow's switch, played through once more* with its exact commands, a refused push and the way back: it works, every line in seconds, only the scoring takes three minutes. *All code changed since the evening of the 24th read once more*
   by somebody who hadn't written it, and tried with 11 rare states of the league on 95 pages each: nothing that hurts on Saturday, one flaw of two pixels in the auction builder. *The checks tried on the data of earlier nights:* a dozen of them turned red on certain nights
   without any fault (every Monday before the lineups lock, a refresh while games are on), which would have held up the switch or sent an email for nothing; put right. One real fault came out of it: the card about IR could name a player to drop whom the Pickup Planner sends to IR.
