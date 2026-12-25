@@ -432,7 +432,11 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     eq(E.resignOptions({ kind: 'rfa', base: 4 }).map((o) => o.base), [4, 4, 5.5, 7, 9], '... and the base never goes down');
     eq(pr({ kind: 'rfaInit', sal: 4 }), [[1, 5, 'rfa'], [2, 7, 'rfa'], [3, 8, 'rfa'], [4, 9, 'rfa'], [5, 11, 'rfa'], [6, 12, 'rfa']], 'an auction contract that is up: the sheet\'s formula (multiple x salary + add-on)');
     eq(E.extPrices(4), [5, 7, 8, 9, 11, 12], 'the same prices on the extension table');
-    eq(E.extPrices(2.33, { base: [1, 0.5], mult: [1.5, 1.75] }), [4.495, 4.578], '... on a formula given, to $1,000');
+    eq(E.extPrices(2.33, { base: [1, 0.5], mult: [1.5, 1.75] }), [4.5, 4.58], '... on a formula given, to the cent, half a cent up');
+    // whole cents, half a cent up, as the auction room asks for them: 1.75 x $2.9M + $4M read $9.07M in the planner and $9.08M in the auction
+    eq([pr({ kind: 'rfaInit', sal: 2.9 })[4][1], E.extPrices(2.9)[4], E.htdPrice(1.65), E.htdPrice(9.05)], [9.08, 9.08, 1.49, 8.15], 'prices are whole cents where they are worked out, half a cent up');
+    { const bad = [], c100 = (x) => Math.round(+(x * 100).toFixed(4)), whole = (x) => c100(x) / 100 === x; for (let c = 100; c <= 1500; c += 5) { pr({ kind: 'rfaInit', sal: c / 100 }).forEach((o, i) => { const M = E.initFormula(), w = Math.floor((M.mult[i] * 100 * c + M.base[i] * 1e4) / 100 + 0.5); if (!whole(o[1]) || c100(o[1]) !== w) bad.push([c, o[0], o[1], w]); }); const h = Math.floor(c * Math.round(100 * (1 - E.RULES.htdPct)) / 100 + 0.5); if (c100(E.htdPrice(c / 100)) !== h) bad.push(['htd', c, E.htdPrice(c / 100), h]); }
+      ok(!bad.length, '... for every salary and bid up to $15M, as counted in whole cents', bad.slice(0, 5)); }
     // the value of an option: (minimum salary + wins above 0 x dollars per win that season - price), discounted by season
     {
       const d = E.DISCOUNT, w = [9, 2, -1, 3, 4, 5, 6], v = (y, k) => Math.pow(d, k) * (1 + Math.max(0, w[y]) * E.dollarPerWAR * E.capY(y) / 100 - 2);
@@ -443,7 +447,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     const man = (o) => Object.assign({ gm: t0, ct: 'BID', slot: 'F', pos: 'F', dob: (Y - 20) + '-01-15', age: 20.7, cgp: 300, gradThr: 84, sal26: 4, yWar: [5, 5, 5, 5, 5, 5, 5] }, o, { cy: pad(o.cy || [4, 'RFA']) });
     const path = (o, plan) => { const p = man(o), c = E.costPath(p, p.yWar, plan); return [c.cost, c.status, c.dec.map((d) => [d.y, d.kind, d.pick ? d.pick.L : null])]; };
     eq(path({ cy: [4, 4, 'UFA'] }), [[4, 4, null, null, null, null, null], ['BID', 'contract', 'UFA', 'UFA', 'UFA', 'UFA', 'UFA'], []], 'a contract that ends in free agency');
-    eq(path({ ct: 'BID', cy: [4, 'RFA'] }, { dec: { 1: 2, 3: 2, 5: 6 } }), [[4, 7, 7, 11.5, 11.5, 25.125, 25.125], ['BID', 'RFA 2yr', 'RFA 2yr', 'RFA 2yr', 'RFA 2yr', 'RFA 6yr', 'RFA 6yr'], [[1, 'rfaInit', 2], [3, 'rfaInit', 2], [5, 'rfaInit', 6]]], 'an auction contract re-signed and re-signed again: the formula on the salary before it');
+    eq(path({ ct: 'BID', cy: [4, 'RFA'] }, { dec: { 1: 2, 3: 2, 5: 6 } }), [[4, 7, 7, 11.5, 11.5, 25.13, 25.13], ['BID', 'RFA 2yr', 'RFA 2yr', 'RFA 2yr', 'RFA 2yr', 'RFA 6yr', 'RFA 6yr'], [[1, 'rfaInit', 2], [3, 'rfaInit', 2], [5, 'rfaInit', 6]]], 'an auction contract re-signed and re-signed again: the formula on the salary before it');
     eq(path({ ct: 'ELC1', cy: [1.5, 'RFA'], sal26: 1.5 }, { dec: { 1: 3, 4: 2, 6: 0 } }), [[1.5, 4, 4, 4, 6, 6, null], ['ELC1', 'RFA 3yr', 'RFA 3yr', 'RFA 3yr', 'RFA 2yr', 'RFA 2yr', 'UFA'], [[1, 'elcUp', 3], [4, 'rfa', 2], [6, 'rfa', null]]], 'an ELC re-signed for 3 years at $4M, then 2 more at 1.5 x $4M');
     eq(path({ ct: 'ELC1', cy: [1.5, 1.5, 'RFA'], sal26: 1.5 }, { dec: { 2: 1 } }), [[1.5, 1.5, 1.75, null, null, null, null], ['ELC1', 'contract', 'ELC ext', 'UFA', 'UFA', 'UFA', 'UFA'], [[2, 'elcUp', 1]]], 'one more ELC year, then free agency');
     // the age line: 27 on June 30 before the season is a free agent, 27 the day after is not; an ELC that is up has no age line
