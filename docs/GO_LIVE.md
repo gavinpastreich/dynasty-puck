@@ -93,9 +93,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 ## The first night
 
-- **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the old code; the scores it writes are the same. Only the World Juniors'
-  scores of the same day wait for the first run that starts after the switch, five and a half hours later at most. Want them from the first game on? In Actions, cancel the running
-  "Live scoreboard" and start it again (**Run workflow**, branch `main`).
+- **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the code it started with; the scores it writes are the same, the World Juniors' included
+  (`main` has had that part since December 25).
 - **The next day**: the refresh ran early in the morning and again by early afternoon (Central), and the second job of each run, "Does something need a look?", is green. A yellow note on a run says what the
   data gate held back and why; the site then shows the last good files, and the next night usually puts it right.
 - Look at Trade Values → What moved and Prospects → Stock watch: moves should look like hockey news, not like everybody jumping.

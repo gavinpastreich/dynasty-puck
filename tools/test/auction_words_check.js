@@ -44,7 +44,10 @@ function recap(C, T, text, w) {
   F(C.teams, (x) => x.second, (x) => x.n, 'bid', 'Second place most often', (x, t) => t.startsWith(x.n + ', ' + x.second + ' times'));
   F(C.teams, (x) => x.nom, (x) => x.n, 'bid', 'Put up the most players', (x, t) => t.startsWith(x.n + ', ' + x.nom));
   F(C.teams.filter((x) => x.won.length > 1 && x.won.every((y) => y.b.length)), (x) => -x.bids / x.won.length, (x) => x.n, 'bid', 'Least fuss', (x, t) => t.startsWith(x.n + ', ' + x.won.length + ' players with ' + x.bids + ' bids'));
-  ['F', 'D', 'G'].forEach((k) => { const L = R.filter((x) => POS(x.p.pos) === k); if (L.length) F(L, (x) => x.pay, pl, 'pos', WORD[k], (x, t) => t.startsWith(fm(sum(L, (y) => y.pay)) + ' for ' + L.length + ' player' + (L.length > 1 ? 's ' : ' ') + Math.round(100 * sum(L, (y) => y.pay) / tot) + '% of the money. Most: ' + x.p.n + ', ' + fm(x.pay) + ' to ' + C.nm(x.by))); });
+  // (the three shares add up to 100: each rounded by itself, they said 44, 52 and 5)
+  const paid = ['F', 'D', 'G'].map((k) => sum(R.filter((x) => POS(x.p.pos) === k), (y) => y.pay) * 100), pct = paid.map((p) => Math.floor(p / tot)), by = [0, 1, 2].sort((i, j) => paid[j] % tot - paid[i] % tot || i - j); for (let i = 0; pct[0] + pct[1] + pct[2] < 100; i++) pct[by[i]]++;
+  { const said = (text.pos.match(/(\d+)% of the money/g) || []).map((x) => +x.match(/\d+/)[0]); ok(paid.filter((p) => p).length !== said.length || sum(said, (x) => x) === 100, w + 'the shares of the money add up to 100: ' + said.join(' + '), said); }
+  ['F', 'D', 'G'].forEach((k, i) => { const L = R.filter((x) => POS(x.p.pos) === k); if (L.length) F(L, (x) => x.pay, pl, 'pos', WORD[k], (x, t) => t.startsWith(fm(sum(L, (y) => y.pay)) + ' for ' + L.length + ' player' + (L.length > 1 ? 's ' : ' ') + pct[i] + '% of the money. Most: ' + x.p.n + ', ' + fm(x.pay) + ' to ' + C.nm(x.by))); });
   const f = R.filter((x) => x.second).sort((a, b) => b.b.length - a.b.length || b.bid - a.bid)[0]; has('fight', f.p.n, f.b.length + ' bids from ' + new Set(f.b.map((e) => e.t)).size + ' teams, and ' + C.nm(f.by) + ' had the last word at ');
   if (C.S.status !== 'done') ok(!text.est && !/estimate/i.test(Object.values(text).join(' ')), w + 'no estimate before it is over', text.est);
   else {
@@ -63,7 +66,7 @@ function market(C, m, w) {
   C.teams.forEach((x) => { const r = m.need.find((y) => y.includes(x.n)) || ''; ok(r.includes(x.n + ' ' + [fm(x.money), x.spots, fm(x.most), x.spots > 0 ? fm(Math.max(0, Math.round(x.money / x.spots))) : '–'].join(' ') + ' '), w + 'Market: ' + x.n + ' has ' + fm(x.money) + ', ' + x.spots + ' spots, bids up to ' + fm(x.most), r); });
 }
 (async () => {
-  const X = states(27, 5), Y = states(15, 5), browser = await K.chromium.launch(), errs = [];
+  const X = states(27, 5), Y = states(15, 5), browser = await K.chromium.launch(), errs = []; let wonAny = 0;
   const flat = () => { const s = (e) => e.innerText.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim(), o = { text: {}, items: {} }; document.querySelectorAll('.yr-card').forEach((c) => { const k = c.id.slice(4); o.text[k] = [...c.querySelectorAll('.stat, li, .yr-lead')].map(s).join(' | ') + ' '; o.items[k] = [...c.querySelectorAll('li')].map((l) => s(l.lastElementChild)); }); return o; };
   for (const [w, st] of [['corrected, in the middle: ', X.mid], ['corrected, finished: ', X.end], ['a live night, in the middle: ', Y.mid]]) {
     const C = count(st.S), me = C.teams.slice().sort((a, b) => (st.S.status === 'done' ? 0 : !!b.up.length - !!a.up.length) || b.spots - a.spots)[0].t, P = Object.assign(cp(st.S), { you: me, seen: st.at + 60000 });
@@ -73,6 +76,7 @@ function market(C, m, w) {
     await K.go(pg, 'auction-market', 15000); market(C, await pg.evaluate(() => { const s = (e) => e.innerText.replace(/\s+/g, ' ').trim(), card = (h) => [...document.querySelectorAll('#aur-mk .card')].find((c) => c.querySelector('h2') && c.querySelector('h2').textContent === h), rows = (h) => [...card(h).querySelectorAll('tbody tr')].map(s); return { tiles: [...document.querySelectorAll('#aur-mk .stat')].map(s), pos: rows('Sold by position'), need: rows('What each team still needs'), top: [...card('Highest winning bids').querySelectorAll('li')].map(s) }; }), w);
     // the history's own line on what was sold; the calls nobody made aren't "made"
     await K.go(pg, 'auction-log', 15000); const lg = await pg.innerText('#aur-res'); ok(lg.startsWith(C.sales.length + ' sold for ' + fm(sum(C.sales, (x) => x.pay)) + ' in salary') && / so far/.test(lg) === (st.S.status !== 'done'), w + 'the history: sold for how much', lg.slice(0, 90));
+    const zn = await pg.evaluate(() => new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value), lz = await pg.innerText('#aur-lt p'); ok(lz.includes('newest first, the times in ' + zn + '.'), w + 'the history says whose times they are (' + zn + '), as How it went says the league\'s', lz);
     if (st.S.calls.some((c) => c.by === 'd')) { await K.go(pg, 'auction-calls', 15000); const c = await pg.evaluate(() => [...document.querySelectorAll('[data-cteam]')].map((b) => [b.dataset.cteam, b.closest('tr').children[1].textContent])); ok(c.length === C.teams.length && c.every(([t, x]) => { const L = st.S.calls.filter((y) => y.t === t); return x === (L.length ? L.filter((y) => y.pick != null && y.by !== 'd').length + '/' + L.length : '–'); }), w + 'Contract calls: those nobody made aren\'t counted as made', c); }
     // My plan, with one the team leads, two that are up, two still in the pool: what it costs, and who counts at more than the target
     if (st.S.status !== 'done') {
@@ -81,9 +85,13 @@ function market(C, m, w) {
       let cost = 0; const over = []; L.forEach((pid) => { const l = st.S.lots.find((x) => x.pid === pid), now = !l ? 0 : l.by === me ? l.bid : A.nextBid(st.S, l); if (now > C.set.minBid) over.push(C.P[pid].n); cost += C.pay(me, pid, Math.max(C.set.minBid, now)); });
       await pg.evaluate(([t, L]) => DP.myPlan.add(t, L.map((id) => ({ id, n: DP.AU.pool[id].n }))), [me, L]); await K.go(pg, 'auction-plan', 15000); const s = (await pg.innerText('#aur-gps')).replace(/\s+/g, ' ');
       ok(s.includes('What your plan costs ' + fm(cost) + ' of '), w + 'My plan costs ' + fm(cost), s.slice(0, 420)); ok(over.length ? new RegExp(over.join('.*') + ' counts? at what leading costs now\\.').test(s) : !/leading costs now/.test(s), w + 'My plan: past the minimum bid already: ' + (over.join(', ') || 'nobody'), s.slice(-300));
+      // (who is signed now: the contracts, the calls and the players won. Those won were left out, next to a Market that counts them)
+      const has = { F: 0, D: 0, G: 0 }, won = st.S.done.filter((d) => !d.ret && !d.void && (d.to || d.by) === me); won.forEach((d) => has[POS(C.P[d.pid].pos)]++);
+      A.team(st.S, me).cap.sheet.forEach((r) => { if (r.c[0] > 0 && !st.S.calls.some((c) => c.id === r.id)) has[POS(r.pos)]++; }); st.S.calls.forEach((c) => { if ((c.to || c.t) === me && (c.pick == null ? c.proj : c.pick) > 0) has[POS(c.pos)]++; });
+      const line = 'now: ' + ['F', 'D', 'G'].map((k) => has[k] + ' ' + k).join(', '), body = (await pg.innerText('#main')).replace(/\s+/g, ' '); wonAny += won.length; ok(body.includes(line), w + 'My plan: signed ' + line + ', ' + won.length + ' of them won here', (body.match(/Signed for [^.]*/) || [''])[0]);
     } else ok(await K.go(pg, 'auction-plan', 15000).then(() => pg.isHidden('#aur-gpq')), w + 'My plan: nobody to add any more');
     await O.ctx.close();
   }
-  await browser.close(); ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3)); fs.rmSync(DIR, { recursive: true, force: true });
+  ok(wonAny, 'My plan was read for a team that had won somebody'); await browser.close(); ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3)); fs.rmSync(DIR, { recursive: true, force: true });
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'The auction in words: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - T0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

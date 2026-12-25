@@ -670,6 +670,16 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 11:20** (5:20 AM Central) *Trades, recounted:* twelve deals, 628 numbers, none wrong; a season simulation written from scratch agrees with our odds. One fault found and fixed: the odds after a trade put the new players into the week that is already
+  locked (up to about one point of playoff odds). *A whole auction with 14 signed-in managers* on the real server: 86 sales, 9,312 comparisons, nothing wrong in money, spots, years, sheets or files. Fixed: times now say their time zone, the recap's shares add up to
+  100%, and "Signed for next season" in My plan counts players just won. *World Juniors:* the job behind the live scoreboard on the live site already reads the day's scores from tomorrow's first game on, so the new page has them right after the switch. *For after
+  Saturday:* two model changes tested and written up (goalies' later seasons, veterans who lose a season), a third tried and left out. In progress: a note for Saturday that names why values stand elsewhere than on Friday, turn-based and overnight auctions with every
+  setting, a player card as a picture. Next: Latvia's final roster, the morning report, the freeze this evening.
+- **Dec 25, 10:35** (4:35 AM Central) *The auction room against the real league data,* all 14 teams: 340 contract options and 910 bid amounts counted again, no price, salary, cap line or largest bid was wrong. Three wordings were: prospects short of 84 games
+  were called graduated, kept graduates were counted twice in one of two views, and one sentence could be read two ways. *All 1,314 player cards and 25 trades* against the raw game logs: five faults, all fixed (13 dropped players still showed their old contract).
+  *The search* understands questions typed as a sentence: "help", "who should I start", "who to drop". All of it is on staging. *The draft room's mega test* is done: 295 random drafts agree with a second set of books, a draft over four made-up days sent every
+  message once, and a player who could be picked twice no longer can. The draft room stays out of Saturday's push.
+  - *In progress:* what a trade does, recounted; the commissioner's side of an auction with 14 managers signed in; Latvia's final World Juniors roster (due today, not out at 10:25).
 - **Dec 25, 10:12** (4:12 AM Central) *What the site tells each of the 14 managers,* recounted from the raw files by two readers with their own scripts: records, cap, contracts, picks, pickups, matchups and calendars are right. Ten sentences weren't
   and are fixed (a goalie "helped" with Corsi, "more starts expected" where it was fewer, "Whose number you have" named teams that win more, the best pickup was a player dropped weeks ago). *The advice, read as a hockey manager:* mostly sensible. Three things
   a manager would have laughed at are gone: a 51-goal scorer for a third-round pick, a Minors slot for Ovechkin, zeros without a reason for a goalie out for the season. Four model questions from it are being tested against past seasons for after the switch.

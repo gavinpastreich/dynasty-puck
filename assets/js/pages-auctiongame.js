@@ -118,7 +118,8 @@
   function signed(c) {
     var S = c.S, T = A.team(S, c.me), n = { F: 0, D: 0, G: 0 };
     ((T.cap || {}).sheet || []).forEach(function (r) { var k = A.sheetPos(r.pos); if (k && r.c[0] > 0 && !A.call(S, r.id)) n[k]++; });
-    (S.calls || []).forEach(function (x) { var k = A.sheetPos(x.pos); if (x.t === c.me && k && A.callNow(x).c[0] > 0) n[k]++; });
+    (S.calls || []).forEach(function (x) { var k = A.sheetPos(x.pos); if ((x.to || x.t) === c.me && k && A.callNow(x).c[0] > 0) n[k]++; });
+    A.results(S).forEach(function (r) { var k = A.sheetPos(r.pos); if (k && r.now === c.me) n[k]++; });   // (left out, "signed now" was short of every player won, next to a Market that counted them)
     return n;
   }
   // budget: what the manager typed, or none
