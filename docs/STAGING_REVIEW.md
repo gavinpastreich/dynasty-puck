@@ -1,6 +1,6 @@
 # The new site: what changed
 
-*It goes live on Saturday, December 26, mid-morning Central, before the first World Juniors game (your word of December 24, evening). You don't have to do anything for that. The pages that are gone stay listed under
+*It goes live on Saturday, December 26, at 8 AM Eastern (your word of December 25, evening). You don't have to do anything for that. The pages that are gone stay listed under
 "Where did it go?", and the model changes are a yes.*
 
 **If you want to look before Saturday**
