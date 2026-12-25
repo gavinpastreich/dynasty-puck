@@ -37,6 +37,30 @@ const BREAKS = require('./model_breaks.js');
 const WHY = require('./value_why.js');
 const r2 = (x) => Math.round(x * 100) / 100;
 
+// The formula changes with a date (BREAKS.tonight) for the pages: { date, note, moved, from }, moved = the owned players who stand a point or more
+// somewhere else because of it, the most first: [id, before, after]. On its own, a change is tonight's value without it and with it. On a night
+// that the build's projections changed too (BREAKS), nobody can take the two apart: what the site said on the night before (`from`: that night's
+// files, the formulas of then) and what it said on that night, which has the night's games in it. raw = the history as scored.
+function updates(raw, leagueSrc, prospectsSrc, today, files, rules, breaks) {
+  const n = raw.dates.length, by = (x) => Math.abs(x[2] - x[1]), list = (L) => L.filter((x) => by(x) >= 1).sort((a, b) => by(b) - by(a) || (a[0] < b[0] ? -1 : 1)).slice(0, 80);
+  return rules.map((r) => {
+    const out = { date: r.date, note: r.note, moved: [] }, i = raw.dates.indexOf(r.date), old = (a, b, pin) => score(a, b, pin, 0, ENGINE + '\n' + r.off).rows;
+    if (i >= 0 && Date.parse(raw.dates[n - 1]) - Date.parse(r.date) > 31 * 864e5) return out;   // in no window any more
+    try {
+      if (i > 0 && breaks.some((b) => b.date === r.date)) {
+        const f = files.get(raw.dates[i - 1]);
+        if (f) {
+          const was = old(f[0], f[1], true);
+          out.moved = list(Object.keys(raw.p).filter((id) => raw.p[id].o[i] && was[id] && typeof raw.p[id].v[i] === 'number').map((id) => [id, was[id][0], raw.p[id].v[i]])); out.from = raw.dates[i - 1];
+          return out;
+        }
+      }
+    } catch (e) { console.log('  the night before the projection update of ' + r.date + ' could not be had: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+    try { const was = old(leagueSrc, prospectsSrc, false); out.moved = list(Object.keys(today.rows).filter((id) => today.rows[id][2] && was[id]).map((id) => [id, was[id][0], today.rows[id][0]])); } catch (e) { console.log('!! the values without the projection update of ' + r.date + ': ' + String(e.message).split('\n')[0].slice(0, 120)); }
+    return out;
+  });
+}
+
 // Weeks that were over that night but not in Fantrax's table yet (Fantrax gave no answer from December 16 to 22, 2026) count with the
 // result the site worked out. Without it the season sim plays such a week again, and the recap told a team that had lost 3-10-2 that
 // its playoff odds had gone from 42% to 54%. (The pages say so themselves: DP.midWeekNote.) Not the last regular week: the seeds come
@@ -279,7 +303,7 @@ function nightFiles(local) {   // local: this clone only, never the network
     done() { if (tmp) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* the temp folder goes with the job */ } }
   };
 }
-function whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, given) {   // given: other night files (the check)
+function whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, given) {   // given: the night files to read, for the caller to put away
   const t0 = Date.now(), n = hist.dates.length, out = { j: [], p: {} }, worlds = {}, files = given || nightFiles();
   const W = WHY.world(leagueSrc, prospectsSrc, ENGINE, false);
   const at = (i) => {
@@ -317,7 +341,7 @@ function whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, given) {   // given: 
       const R = WHY.reasons(W, segs, shown); out.j.push(j);
       Object.keys(R).forEach((id) => { (out.p[id] = out.p[id] || [])[j - 1] = R[id]; });
     });
-  } finally { files.done(); }
+  } finally { if (!given) files.done(); }
   Object.values(out.p).forEach((a) => { for (let k = 0; k < a.length; k++) if (!a[k]) a[k] = 0; });
   console.log('  why values moved: ' + Object.keys(out.p).length + ' players, windows ' + (out.j.join(' ') || 'none') + ', ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   return out;
@@ -358,8 +382,9 @@ function main() {
   const n = hist.dates.length, lastT = new Date(hist.dates[n - 1] + 'T12:00:00Z').getTime();
   const back = (days) => { let b = 0; hist.dates.forEach((d, i) => { if (new Date(d + 'T12:00:00Z').getTime() <= lastT - days * 864e5) b = i; }); return b; };
   const ref = [n - 1].concat(WINDOWS.map(back)).concat([0]);
-  let why = { j: [], p: {} };
-  if (!stale && hist.dates[n - 1] === today.date && !broken(today, 0)) try { why = whyMoved(raw, hist, ref, leagueSrc, prospectsSrc); } catch (e) { console.log('!! no reasons for the moves: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  let why = { j: [], p: {} }, upd = []; const files = nightFiles();
+  if (!stale && hist.dates[n - 1] === today.date && !broken(today, 0)) try { why = whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, files); } catch (e) { console.log('!! no reasons for the moves: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  try { upd = updates(raw, leagueSrc, prospectsSrc, today, files, BREAKS.tonight, BREAKS); } finally { files.done(); }
   const P = {};
   // tonight's players, plus anyone a team owned on one of the comparison nights: a player dropped since and now worth
   // under 0.5 isn't scored tonight, but his old team's total that night counted him (V.teams, the chart), so the team
@@ -378,11 +403,11 @@ function main() {
     o.o.forEach((t, i) => { if (t && o.v[i] !== null) { (teams[t] = teams[t] || new Array(n).fill(0))[i] += o.v[i]; } });
   });
   Object.keys(teams).forEach((t) => { teams[t] = teams[t].map((x) => Math.round(x * 10) / 10); });
-  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, half: hist.from ? 1 : undefined, dates: hist.dates, ref: ref, windows: WINDOWS, why: { min: WHY.MIN, j: why.j }, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), p: P };
+  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, half: hist.from ? 1 : undefined, dates: hist.dates, ref: ref, windows: WINDOWS, why: { min: WHY.MIN, j: why.j }, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), rules: upd, p: P };
   const js = '/* generated by tools/value_history.js - do not edit */\nwindow.DP=window.DP||{};DP.values=' + JSON.stringify(out) + ';\n';
   const strip = (s) => s.replace(/"built":"[^"]*"/, '');
   if (!fs.existsSync(OUT) || strip(fs.readFileSync(OUT, 'utf8')) !== strip(js)) fs.writeFileSync(OUT, js);
   console.log('Market Movers: ' + Object.keys(P).length + ' players, ' + n + ' dates (' + hist.dates[0] + ' to ' + hist.dates[n - 1] + '), ' + Math.round(js.length / 1024) + ' KB');
 }
 if (require.main === module) main();
-else module.exports = { nightFiles, whyMoved, score, bookLate, ENGINE };   // tools/test/check_why.js
+else module.exports = { updates, nightFiles, whyMoved, score, bookLate, ENGINE };   // tools/test/check_why.js

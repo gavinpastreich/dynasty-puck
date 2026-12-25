@@ -72,8 +72,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
    5 to 13 minutes, as every night. Until it is done the new pages show the old night's numbers, which is fine.
 3. Open the live site on a phone that has used it before. It should show the new menu within ten minutes (GitHub keeps pages that
    long), with the same team, favorites, watchlist, My Page and plans.
-4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note that starts with "Projection update" and gives reasons
-   for moves, and the run has no red step.
+4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note, "Dec 26: projection update", with players and their value the night before and now
+   (what is new is folded under it), and gives reasons for moves, and the run has no red step.
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
    [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/#/signing), [Season Sim](https://gavinpastreich.github.io/dynasty-puck/#/season). Then
    [the preview](https://gavinpastreich.github.io/dynasty-puck/staging/): it opens the live site now, until the preview branch has something new.
@@ -144,8 +144,9 @@ every night since September again.
   Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
 - **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with the first seven, Wags8210's playoff odds go from 34% to 46%, Kalamazoo
   Kangaroo's from 90% to 84%, everybody else's by 4 points at most. Title odds move by 2.5 points at most (Wags8210 4.5% to 6.9%).
-- **A note on What moved**: on the night the new version goes live it says "Projection update" and leaves that night's step out of everybody's change. It isn't
-  hockey news. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new
+- **A note on What moved**: from the first refresh after the switch it says "projection update" with the date, whom it moved most, whom on one's own roster, and in a fold what is new (all eight changes). That
+  night's step is left out of everybody's change: it isn't hockey news. The note stands for as long as that night is among the days compared (up to 30). Prospects → Stock watch has it too, and the watchlist says
+  that the projections were updated since a player was starred. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new
   week yet), so their 7- and 30-day changes are off a little, by less than a point, until those nights are out of the window. Saturday to Monday there is next to none.
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
