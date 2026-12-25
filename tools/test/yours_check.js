@@ -19,7 +19,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), kept = (page) => page.evaluate(() => ({ look: JSON.parse(localStorage.getItem('dp_look') || '{}'), theme: JSON.parse(localStorage.getItem('dp_theme') || 'null') }));
 
   if (run('panel')) for (const phone of [false, true]) {
-    const S = await K.open({ browser, phone, first: 'home', team: 'M.M' }), page = S.page, w = phone ? 'phone: ' : 'laptop: ', key = (k) => page.keyboard.press(k);
+    const S = await K.open({ browser, phone, first: 'home', team: 'ROO' }), page = S.page, w = phone ? 'phone: ' : 'laptop: ', key = (k) => page.keyboard.press(k);
     const now = () => page.evaluate(() => { const R = document.documentElement; return [R.dataset.theme, R.dataset.scheme || '', getComputedStyle(document.body).backgroundColor].join(' '); }), pick = (k, v) => page.click('.pal-b [data-set="' + k + '"][data-v="' + v + '"]'), open = () => page.evaluate(() => { const b = document.querySelector('#modal-bg'); return b.classList.contains('open') && b.classList.contains('pal'); });
     const n0 = await now(); await page.click('#themebtn'); await page.waitForSelector('.pal-b'); await page.waitForTimeout(250); await shot(page, 'panel-' + (phone ? 390 : 1366));
     const P = await page.evaluate(() => { const m = document.querySelector('#modal-bg .modal').getBoundingClientRect(), b = document.querySelector('#themebtn').getBoundingClientRect(), T = [...document.querySelectorAll('.pal-b .sch')], bg = getComputedStyle(document.querySelector('#modal-bg')).backgroundColor; return { top: m.top - b.bottom, right: Math.abs(m.right - b.right), high: m.height / innerHeight, low: innerHeight - m.bottom, n: T.length, on: [...document.querySelectorAll('.pal-b [aria-pressed="true"]')].map((x) => (x.querySelector('.sch-n') || x).textContent).join(), clear: bg, end: document.querySelector('.pal-e a').textContent + document.querySelector('.pal-e a').getAttribute('href'), cut: T.concat([...document.querySelectorAll('.pal-b .btn, .pal-b .seg button')]).filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent), all: (() => { const e = document.querySelector('.pal-e').getBoundingClientRect(); return e.bottom <= innerHeight; })(), small: [...document.querySelectorAll('.pal-b button, .pal-b a')].filter((x) => x.getBoundingClientRect().height < 34).map((x) => x.textContent) }; });
@@ -91,7 +91,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   }
 
   if (run('page')) {
-    const S = await K.open({ browser, first: 'yours', team: 'M.M' }), page = S.page; await K.settle(page);
+    const S = await K.open({ browser, first: 'yours', team: 'ROO' }), page = S.page; await K.settle(page);
     const at = () => page.evaluate(() => scrollY), focus = () => page.evaluate(() => { const d = document.activeElement.dataset; return [d.set || d.lk || d.schg || d.own || '', d.v || ''].join('='); });
     await page.evaluate(() => document.querySelector('#yo-own').scrollIntoView()); await page.waitForTimeout(100); const y0 = await at(); await page.evaluate(() => { window.__main = document.querySelector('#main'); }); await page.click('[data-set="accent"][data-v="team"]'); ok(await at() === y0 && await focus() === 'accent=team' && await page.evaluate(() => window.__main === document.querySelector('#main')), 'a choice changes the page in place: it doesn\'t move, and the keyboard stays: ' + [y0, await at(), await focus()]);
     ok(await page.evaluate(() => document.querySelector('[data-on]').textContent) === 'Puck, with your own colors' && await page.evaluate(() => !document.querySelector('#main [data-lk="undo"]').disabled && !document.querySelector('#main [data-lk="plain"]').disabled), 'it says what is on, with Undo and Back to normal');
@@ -114,7 +114,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   }
 
   if (run('wide')) for (const [w, h] of [[390, 844], [1024, 768], [1366, 800]]) {
-    const S = await K.open({ browser, phone: w < 700, size: { width: w, height: h }, first: 'yours', team: 'M.M' }), page = S.page; await K.settle(page); let i = 0;
+    const S = await K.open({ browser, phone: w < 700, size: { width: w, height: h }, first: 'yours', team: 'ROO' }), page = S.page; await K.settle(page); let i = 0;
     for (const k of ['', 'bw', 'high', 'any', 'butter', 'cobalt', 'twilight', 'nightgame', 'pit', 'phi']) for (const th of ['dark', 'light']) {
       await page.evaluate(([k, th, x]) => { DP.U.store.set('look', Object.assign(k ? { scheme: k } : {}, x ? { text: 'xl' } : {})); DP.U.store.set('theme', th); DP.applyLook(); DP.render(); }, [k, th, i++ % 5 === 4]); await page.waitForTimeout(80);
       const f = await page.evaluate(K.tooWide), cut = await page.evaluate(() => [...document.querySelectorAll('.sch, .yo-m .btn, .yo-n .btn, .yo-use, .yo-t td, .yo-on')].filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.textContent.slice(0, 30)));
@@ -126,7 +126,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
   }
 
   if (run('place')) {
-    const S = await K.open({ browser, first: 'home', team: 'M.M' }), page = S.page;
+    const S = await K.open({ browser, first: 'home', team: 'ROO' }), page = S.page;
     ok(await page.evaluate(() => { const a = document.querySelector('#nav a[href="#/yours"]'); return a && a.textContent.trim() === 'Make it yours' && a.getClientRects().length > 0 && !document.querySelector('#nav a[href="#/team-colors"]') && document.querySelectorAll('#nav a[href="#/yours"]').length === 1; }), 'in the menu, once, on every page');
     ok(await page.evaluate(() => { const o = DP.menuClean({ hide: ['yours', 'settings', 'finder'] }); return o.hide.join(); }) === 'finder', 'it can\'t be hidden, like Settings');
     const find = async (t) => { await page.fill('#gsearch', ''); await page.type('#gsearch', t); await page.waitForTimeout(150); return page.evaluate(() => [...document.querySelectorAll('#gresults [role=option]')].slice(0, 4).map((x) => x.textContent.trim()).join(' | ')); };

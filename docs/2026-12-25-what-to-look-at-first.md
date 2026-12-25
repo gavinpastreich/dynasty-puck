@@ -6,7 +6,7 @@
 2. **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms)**, 10 minutes: move the pieces until you like it and take a screenshot. "Use it in the auction room", at the bottom, then lets you bid in it.
 3. **[Trade Finder](https://gavinpastreich.github.io/dynasty-puck/staging/#/finder?mode=give)**, 5 minutes: pick three of your players and see who could want them. Which ideas would you never send, and why?
 4. **[Player cards](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards)**, 5 minutes: thumbs up or down, or "Build your own". Does everybody start with B, or with yours?
-5. **[Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors)**, 3 minutes: pick yours. The message to send to the league is at the bottom of that page.
+5. **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours)**, 3 minutes: tap a few of the 90 color schemes, then "Easier to tell apart" for the color-blind ones. It is also behind the palette at the top right, on every page. ([Pictures of it](2026-12-25-colors-and-your-own-look))
 6. **[Managers' names in two files](2026-12-24-new-decisions#16-managers-names-in-two-league-files)**, 1 minute: swap them for team names? "16 a" or "16 b".
 7. **[List for the commissioner](2026-12-24-decisions-for-you/for-the-commissioner.md)**, 2 minutes: copy the message at the top and send it.
 
