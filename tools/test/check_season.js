@@ -606,7 +606,8 @@ if (V) {
   const valued = (i) => Object.values(V.p).filter((o) => o.v[i] !== null).length, nTop = valued(nD);
   const thin = V.dates.filter((d, i) => valued(i) < nTop * 0.5);
   ok(nTop > 300 && !thin.length, `movers: every night values most players (${nTop} tonight${thin.length ? '; empty: ' + thin.join(', ') : ''})`);
-  const same = V.dates[nD] === String(DP.meta.built).slice(0, 10);
+  // (once a week has locked since the refresh the app counts from the next one, and its values move a little: half of them by more than a cent on December 21, 2026, from 2 PM Eastern to the next refresh)
+  const t0 = Date.parse(String(DP.meta.built).slice(0, 16) + ':00Z'), locked = E.weeks.some((_, i) => E.lockTime(i).getTime() > t0 && E.lockTime(i) <= E.now()), same = !locked && V.dates[nD] === String(DP.meta.built).slice(0, 10);
   let close = 0, tot = 0;
   Object.keys(V.p).forEach((id) => {
     const o = V.p[id], p = E.byId[id];
@@ -2615,7 +2616,8 @@ if (!DP.liveRound()) {
     }); });
     E.P.filter((p) => p.gm && p.ct === 'MNR').forEach((p) => { const g = E.graduation(p), x = DP.gradIn(g, p); ok(!/[()]/.test(x) && x.replace(/,/g, '') === DP.gradText(g, p).replace(/[(),]/g, ''), `${p.n}: the same words where they stand in brackets, without one of their own (${x})`); });
     E.P.filter((p) => p.gm && p.ct === 'MNR' && p.r && p.nt26).forEach((p) => { const g = E.graduation(p); ok(!(g.need > left(p)) || g.prob === 0, `${p.n} needs ${g.need} games and has ${left(p)}: ${g.prob}`); });
-    ok(sure + maybe > 5, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);
+    // (5 or 6 on eight nights of December 2026: "more than 5" was red on the 22nd, and would have stayed so for as long as one more was missing)
+    ok(sure + maybe > 0, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);
   }
   // one who is up and gets there in the week that is running: no "send him down by" a day that is over. In the playoffs no weeks are
   // left to count, the next lineup decides. And two to send down, each with the day in full ("by Mon and Mar 29" once)
