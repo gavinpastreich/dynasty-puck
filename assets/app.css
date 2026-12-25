@@ -2919,7 +2919,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
   .modal-bg.qv.pal.qv-in .modal { animation-name: pal-in; }
 }
 @keyframes pal-in { from { transform: translateY(-8px); opacity: 0; } }
-.pal-b h2 { margin: 6px 0 10px; font-size: var(--fs-xl); } .pal-b h3 { margin: 14px 0 6px; font-size: var(--fs-sm); color: var(--ink2); } .pal-b > .seg { display: flex; clear: both; margin-bottom: 12px; } .pal-b > .seg button { flex: 1 1 auto; min-height: 36px; }
+.pal-b h2 { margin: 6px 0 10px; font-size: var(--fs-xl); } .pal-b h3 { margin: 14px 0 6px; font-size: var(--fs-sm); color: var(--ink2); } .pal-b > .seg { display: flex; flex-wrap: wrap; clear: both; margin-bottom: 12px; } .pal-b > .seg button { flex: 1 1 auto; min-height: 36px; }
 .pal-b .sch-g, .pal-b .sch-g.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .pal-b .sch { padding: 4px 4px 6px; gap: 4px; }
 .pal-b .mz { height: 58px; } .pal-b .mz > b, .pal-b .mz > i:nth-child(2)::after { display: none; } .pal-b .mz > i:last-child { width: 40%; }
 .sch-3 { display: flex; justify-content: center; gap: 5px; padding: 5px 0 1px; } .sch-3 i { width: 13px; height: 13px; border-radius: 50%; background: var(--good); } .sch-3 i:nth-child(2) { background: var(--warn); } .sch-3 i:nth-child(3) { background: var(--bad); }
@@ -2928,9 +2928,9 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 /* "Make it yours" (#/yours): the choices, and beside them on a wide screen what is on with the site in small; elsewhere the page itself is the example */
 .yo { display: grid; gap: var(--gap); align-items: start; margin-top: var(--gap); } .yo-l { display: grid; gap: var(--gap); min-width: 0; } .yo-l > .card { margin: 0; }
 .yo-now { position: sticky; top: calc(var(--top-h) + 6px); z-index: 14; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow); min-width: 0; }
-.yo-n { display: flex; align-items: center; gap: 6px; } .yo-on { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; } .yo-n .btn { flex: none; min-height: 34px; } .yo-x { display: none; }
+.yo-n { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .yo-on { flex: 1 1 4.5rem; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; } .yo-n .btn { flex: none; min-height: 34px; } .yo-x { display: none; }
 @media (min-width: 1200px) {
-  .yo { grid-template-columns: minmax(0, 1fr) 348px; } .yo-l { grid-row: 1; } .yo-now { grid-column: 2; padding: 12px; box-shadow: none; } .yo-n { flex-wrap: wrap; } .yo-on { flex-basis: 100%; font-size: var(--fs-lg); } .yo-on .small { display: block; }
+  .yo { grid-template-columns: minmax(0, 1fr) 348px; } .yo-l { grid-row: 1; } .yo-now { grid-column: 2; padding: 12px; box-shadow: none; } .yo-on { flex-basis: 100%; font-size: var(--fs-lg); } .yo-on .small { display: block; }
   .yo-x { display: block; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg); }
 }
 .ye-top { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: var(--bg); color: var(--ink2); border-bottom: 1px solid var(--line2); font-size: var(--fs-sm); } .ye-top b { color: var(--ink); } .ye-top b span { color: var(--accent); }
