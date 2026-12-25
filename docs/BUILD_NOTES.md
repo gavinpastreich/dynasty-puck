@@ -5836,3 +5836,9 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
 - Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
 - The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.
+
+### After a fresh review of those three (Dec 25, 2026)
+- `DP.applyLook()` returns false when the browser's storage refuses the worked-out colors: they show for this visit, and whoever called it says that they won't be kept.
+- The page behind the color panel is drawn again with `DP.renderSoon()` while something half typed stands on it (a chat message, a setup code), else at once.
+- Whatever leaves players out has to say so in its other sentences too: "nothing he has closes the gap", "only X would do" and "no single move frees that much" were written when nobody was left out. `check_deals.js` works the first two out for itself, `M.most` (pages-makeroom.js) is the most a set of moves can free.
+- `DP.core` is remembered per lineup lock: over a lock an open page and a fresh one disagreed about who is probably not for sale (`check_warm.js`).
