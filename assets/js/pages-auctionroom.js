@@ -2863,7 +2863,7 @@
       else if (d.cm === 'reopen') sure('Reopen the auction? Every team is told. ' + (v.last ? 'You can put a sale back up; teams can\'t put new players up until you let them.' : 'Teams can nominate and bid again.'), 'Reopen it', function () { act({ type: 'cm.reopenAuction' }, 'Reopened', b); });
       else if (d.undo) askUndo(d.undo, d.ap, b);
       else if (d.void) sure('Take ' + pn(d.ap) + ' down? He goes back to the pool, without a sale.', 'Take him down', function (w) { act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }, WHY);
-      else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true }), clockNow(d.clockl);
+      else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, function () { var L = lotOf(d.clockl); return 'Clock set' + (L && !AU.v.paused ? ': ' + pn(d.ap) + ' closes ' + clockZ(L.ends) : ''); }, b); }); }, { input: minsNow(v, d.clockl), label: 'New time left, in minutes', num: true }), clockNow(d.clockl);
       else if (d.bidfor) bidForModal(d.bidfor);
       else if (d.fixs) fixSaleModal(d.fixs);
       else if (d.unsell) sure((d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.') + shortTxt(d.unsell, d.how), d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, Object.assign({ careful: !!shortTxt(d.unsell) }, WHY));
@@ -2913,6 +2913,9 @@
   }
   function minsFor(secs) { return String(Math.max(1, Math.min(60, Math.ceil(secs / 60)))); }
   // the start, with contract calls still to make said first (they follow the league's default)
+  // the Clock box starts with the minutes he has now, when that's more: with a day a player it said 60 to a commissioner who wanted to give him longer, and
+  // "Set it" would have taken eleven hours away
+  function minsNow(v, id) { var L = lotOf(id), at = v.paused ? v.paused.at : AU.now(); return String(Math.max(+minsFor(v.settings.openSecs), L ? Math.ceil(A.awakeBetween(v.settings, at, L.ends) / 6e4) : 0)); }
   // (then: what follows once it is open)
   function startNow(b, then) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
@@ -3161,7 +3164,7 @@
         '<td class="num"><input type="text" inputmode="decimal" data-cadj="' + k + '" value="' + inM(x.cap.adj[k] || 0) + '" aria-label="' + esc(A.season(S, k)) + ' traded cap and adjustments"></td>' +
         '<td class="num"><input type="text" inputmode="decimal" data-ccom="' + k + '" value="' + inM(x.cap.com[k] || 0) + '" aria-label="' + esc(A.season(S, k)) + ' contracts on the books"></td></tr>';
     }
-    ui.modal('<h2>Cap sheet: ' + esc(x.name) + '</h2><p class="small muted">Contracts on the books include dead cap. Traded cap and adjustments add to that season\'s cap (negative takes it away). The first season\'s cap space is the team\'s budget. A change is logged.</p>' +
+    ui.modal('<h2>Cap sheet: ' + esc(x.name) + '</h2><p class="small muted">Contracts on the books include dead cap. Traded cap and adjustments add to that season\'s cap (negative takes it away). The first season\'s cap space is the team\'s budget. A change is logged.</p><p class="small"><a href="#/auction-teams?team=' + encodeURIComponent(t) + '">Contract by contract, on Teams & cap</a></p>' +
       '<form id="aur-capf" class="aur-form"><div class="tbl-wrap"><table class="t aur-tedit aur-capt"><thead><tr><th>Season</th><th class="num">Cap</th><th class="num">Traded cap & adjust&shy;ments $M</th><th class="num">On the books $M</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p><button class="btn primary" id="aur-capok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     U.qs('#aur-capf').addEventListener('submit', function (e) {
