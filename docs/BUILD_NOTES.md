@@ -6184,3 +6184,9 @@ go live is their date, and the page has one block for them and one for December 
 - **Scores the feed refuses** (`DP.scoreFeed.better`): a week the season doesn't have, a night without a list of games, a team without its totals. With the first the scoreboard said "Something went wrong", with the second the Dashboard too. A request is given up after 25 seconds.
 - The red LIVE goes when the numbers have grown too old for it (the job has stopped), and the line above the scores dates the numbers that are on the page, not newer ones waiting under an open card.
 - Left as it is: Fantrax rosters (`fx.json`) are read when the site is opened, not again in a tab left open. Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
+
+## Changes 9 and 10 looked at by a second tester (2026-12-25)
+`python tools/research/audit_later.py league|goalies|short`; results at the end of [wip/model-audit.md](wip/model-audit.md). `E.G_KEEP` holds (error x 0.79 from the end of a season, x 0.78 from New Year, better in every season). For `E.SHORT`:
+- 308 of the 544 skaters in `short_season.py` played no game in the short season. With 0 projected games `p.r` is null and `E.nhlPath` gives nothing with or without the rule, so they don't belong in its test (Kucherov 2020-21, one of the
+  two stars it leaned on, is one of them). It also scores two seasons ahead; the dynasty value counts six. With 1 to 19 games and six seasons: x 0.79 for skaters (0.60 to 1.05), and Werenski 2022-23 is nearly all of it.
+- Skaters of 28 to 33 get too much: x 1.45 of the error of nothing (1.13 to 2.99). A fade that ends at 30 (`none: 30`) came out a little closer for skaters and goalies both (x 0.98 of the rule). Not changed: the owner is asked about the rule as it is.
