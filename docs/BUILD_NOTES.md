@@ -6184,7 +6184,7 @@ go live is their date, and the page has one block for them and one for December 
 - **Left open over midnight or a lineup lock**: `newDay()` draws the pages in `DAILY` once more, within a minute or when the tab is looked at again. They said "locks in 4m" for hours. A new page that says "today" or "locks in" belongs in that list.
 - **Scores the feed refuses** (`DP.scoreFeed.better`): a week the season doesn't have, a night without a list of games, a team without its totals. With the first the scoreboard said "Something went wrong", with the second the Dashboard too. A request is given up after 25 seconds.
 - The red LIVE goes when the numbers have grown too old for it (the job has stopped), and the line above the scores dates the numbers that are on the page, not newer ones waiting under an open card.
-- Left as it is: Fantrax rosters (`fx.json`) are read when the site is opened, not again in a tab left open. Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
+- Fantrax rosters (`fx.json`) were still read only when the site was opened; a tab left open reads them again too now (see "Leftovers put right"). Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
 
 ## Changes 9 and 10 looked at by a second tester (2026-12-25)
 `python tools/research/audit_later.py league|goalies|short`; results at the end of [wip/model-audit.md](wip/model-audit.md). `E.G_KEEP` holds (error x 0.79 from the end of a season, x 0.78 from New Year, better in every season). For `E.SHORT`:
@@ -6200,3 +6200,5 @@ go live is their date, and the page has one block for them and one for December 
 - **Day-to-day, but out for weeks.** Daily Faceoff can list a player as DTD with "Week-to-week" as his return (Hampus Lindholm, December 20 to 22). The lineups count him out, and nothing said that an IR slot may be open to him. `DP.irCheck(t).irMay` has
   those players now, for slots nobody who is OUT or on IR needs, and the card and "What needs me today" say it with an "if": Fantrax goes by its own list. In the 277 stored readings of our rosters from September 26 to December 25, 45 of the 104 players
   put into an IR slot were DTD in Daily Faceoff's list that night, so it often works. A plain DTD gets no line: most of them play again within days.
+- **Rosters in a tab left open.** `live.js` reads `fx.json` again when the tab is looked at after half an hour (`live.every`), through `live.start()` like the first time, so the page is drawn by `DP.renderSoon`. A read already used, one for another week, or no answer
+  leaves the page and the "Live" chip as they were, without a message (after no answer it may ask again in two minutes). Not in the auction and draft rooms. Check: `live_fx_check.js`.

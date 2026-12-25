@@ -124,6 +124,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(late.st === 'loading' && !under[0] && under[1] && after, `newer rosters under an open card: the page has them once it is closed (${JSON.stringify([late, under, after])})`);
   await page.waitForTimeout(300);
 
+  // a tab left open: read again when it is looked at after half an hour, not before, and once; what changed is on the page where it stands. The same file
+  // again draws nothing, one that can't be used or doesn't come leaves what was read before, without a word; the auction room isn't disturbed
+  { const more = JSON.parse(JSON.stringify(moved)), him = more[tids[0]].rosterItems.shift(); more[tids[1]].rosterItems.push(him);
+    const look = async (min) => { const a = fxAsks; await page.evaluate((m) => { document.querySelector('#main .foot').id = 'same'; document.querySelector('#toast').textContent = ''; DP.live.asked = Date.now() - m * 6e4; [1, 2].forEach(() => document.dispatchEvent(new Event('visibilitychange'))); }, min); await page.waitForTimeout(400);
+      return [fxAsks - a, await page.evaluate(() => [DP.live.state, DP.live.changes.length, document.querySelector('#same') ? 'same' : 'drawn', document.querySelector('#toast').textContent].join())].join(); }, now = () => new Date(Date.now() + 60e3).toISOString();
+    fx = { at: now(), period: base.period, rosters: more, standings: null }; const a = await look(29), b1 = await look(31), there = await page.waitForFunction((id) => document.querySelector('#t-roster') && document.querySelector('#t-roster').textContent.includes(DP.E.byId['*' + id + '*'].n), him.id, { timeout: 8000 }).then(() => true, () => false);
+    ok(a === '0,ok,1,same,' && /^1,ok,2,/.test(b1) && there, `a tab left open: the rosters are read again after half an hour (${JSON.stringify([a, b1, there])})`); await page.waitForTimeout(300);
+    const c = await look(31); fx = { at: now(), period: base.period - 1, rosters: moved, standings: null }; const d = await look(31); fail = true; const e = await look(31), wait = await page.evaluate(() => Math.round((Date.now() - DP.live.asked) / 6e4)); fail = false;
+    ok([c, d, e].every((x) => x === '1,ok,2,same,') && wait === 28, `... nothing new, a file for another week, no answer: nothing moves (${JSON.stringify([c, d, e, wait])})`);
+    await page.evaluate(() => { localStorage.setItem('dp_aur_link', '1'); location.hash = '#/auction-room'; }); await page.waitForFunction(() => DP.U.parseHash().route === 'auction-room' && document.querySelector('#main .foot'), null, { timeout: 15000 }); await page.waitForTimeout(300); const f = await look(90); ok(/^0,/.test(f), `... and in the auction room nobody asks (${f})`); fx = { at: new Date().toISOString(), period: base.period, rosters: moved, standings: null }; }
+
   // ... a page opened while the season is simulated again with them (it has them already) isn't drawn a second time, the auction room least of all
   let go1; held = new Promise((res) => { go1 = res; }); await page.goto(BASE + '?v=' + (++visit) + '#/standings'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'loading', null, { timeout: 15000 });
   await page.evaluate(() => { localStorage.setItem('dp_aur_link', '1');   // (or the room opens anew the first time: app.js)
