@@ -2066,8 +2066,8 @@ if (E.actual() && !E.actual().odd) {
   ok(O(1, 0, true) === '100%' && O(0, 0, true) === '0%', 'U.odds: 100% and 0% once it is settled');
   E.nowWeek = () => 3; const mid = DP.poPct(1) + DP.poPct(0, 1); E.nowWeek = () => E.REG_WEEKS; const end = DP.poPct(1) + DP.poPct(0) + DP.poPct(.9999); E.nowWeek = now;
   ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
-  const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win)\b[^()]*\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
-  ok(!bad.length, 'no page writes playoff, title or win chances with U.pct (use DP.poPct, U.odds) ' + bad.join('; '));
+  const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share|^player|^quick|^card/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win|loss|tie|pw|pd|pNhl|gFail)\b[^()]*\)|U\.pct\((?:\w+\.)?(?:pr|pros|_pros)\.p\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
+  ok(!bad.length, 'no page writes a playoff, title, win, tie or career chance with U.pct (use DP.poPct, U.odds, DP.catPct) ' + bad.join('; '));
 }
 
 // ---- a season whose auction is still to come has no odds, projected standings or power ranking (E.auctionDue, DP.early): only

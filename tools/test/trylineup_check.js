@@ -44,8 +44,9 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
     const E = DP.E, U = DP.U, opp = E.opponent(me, wi), only = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return o; }, wk = (t, l) => E.teamWeek(E.rosters[t].concat((t === me && l || []).map((i) => E.byId[i]).filter((p) => p.gm !== t)), wi, l ? { only: only(l), injuries: true } : { injuries: true });
     const names = (t) => Object.keys(__best(t, wi).only), A = wk(me, ids || names(me)), th = vs === 'set' ? E.rosters[opp].filter((p) => p.fs === 'A').map((p) => p.id) : names(opp), B = wk(opp, th), P = E.matchupProbs(A, B), gs = E.weekGames(wi + 1), gi = gs.findIndex((g) => g[1] === me || g[2] === me), first = gs[gi][1] === me;
     const mc = first ? E.simWeek(A, B, 3000, (wi + 1) * 97 + gi) : E.simWeek(B, A, 3000, (wi + 1) * 97 + gi), e = P.reduce((s, x) => s + x.w + x.t / 2, 0);
-    return { odds: U.odds(first ? mc.win : mc.loss), exp: U.fmt(e, 1), e, cats: P.map((x) => U.pct(x.w)), n: A.lu.F.length + A.lu.D.length + A.lu.G.length };
+    return { odds: U.odds(first ? mc.win : mc.loss), exp: U.fmt(e, 1), e, cats: P.map((x) => DP.catPct(x.w)), n: A.lu.F.length + A.lu.D.length + A.lu.G.length };
   }, { ids, vs, wi, me: ME });
+  const pts = (s) => (s === '<1%' ? 0 : s === '>99%' ? 100 : parseInt(s, 10));   // (the change is counted from the two rounded chances)
   const same = (r, e) => r.odds === e.odds && r.exp === e.exp && r.cats.join() === e.cats.join();
   const sheet = () => page.evaluate(() => { const m = document.querySelector('#modal-bg.open .tl-sheet'); return m && { h: m.querySelector('h2').textContent, list: [...m.querySelectorAll('[data-o]')].map((b) => [b.dataset.o, b.dataset.i, b.querySelector('.tl-d').textContent]), why: (m.querySelector('details') || { textContent: '' }).textContent }; });
   const tap = async (sel) => { await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await page.tap(sel); };
@@ -79,7 +80,7 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   ok(ds.every((x, i) => !i || ds[i - 1] >= x) && s.list[s.list.length - 1][1] === '', 'best first, "leave his spot empty" last');
   const inn = s.list[0][1]; await pick(out, inn); await shot('swap'); r = await read(); let e = await engine(swapped(setIds, out, inn), 'best', wi);
   ok(same(r, e) && r.starts.flat().includes(inn) && !r.starts.flat().includes(out), 'the swap: ' + e.odds + ', ' + e.exp + ' categories and all 15 rows as the engine has them', [r, e]);
-  ok(new RegExp('was ' + base.odds.replace(/[<>]/g, '.')).test(r.bar) && r.bar.includes('was ' + base.exp) && r.wasCats.join() === base.cats.join() && r.move.every((x, i) => +x.replace('+', '') === parseInt(r.cats[i], 10) - parseInt(base.cats[i], 10)), 'next to it what each was before', r);
+  ok(new RegExp('was ' + base.odds.replace(/[<>]/g, '.')).test(r.bar) && r.bar.includes('was ' + base.exp) && r.wasCats.join() === base.cats.join() && r.move.every((x, i) => +x.replace('+', '') === pts(r.cats[i]) - pts(base.cats[i])), 'next to it what each was before', r);
   ok(await page.evaluate((i) => document.activeElement.dataset.tl === i, inn) && /was/.test(await page.textContent('#tl-say')), 'the focus is on him, and a screen reader hears the new numbers');
   ok(await page.evaluate(() => { const b = document.querySelector('.tl-bar').getBoundingClientRect(); return b.top >= 0 && b.bottom < innerHeight / 3; }), 'the numbers stay in view while the list is scrolled');
   // the other way round: a defenseman who sits, then whose place he takes

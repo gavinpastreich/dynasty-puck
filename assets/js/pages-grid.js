@@ -107,7 +107,7 @@
         var ab = esc(U.teamAbbr(c.o)), w = c.wait ? ' data-w="' + esc(r.t) + '|' + i + '"' : '', tip = esc('Week ' + c.n + ' vs ' + U.teamName(c.o) + (c.res ? ': ' + (c.res === 'W' ? 'won ' : c.res === 'L' ? 'lost ' : 'tied ') + c.s.W + '-' + c.s.L + '-' + c.s.T : c.p !== undefined ? ': ' + U.odds(c.p) + ' to win (projected)' : ''));
         if (c.live) return '<td class="sg LV"' + w + ' title="' + tip + ': live ' + c.live.W + '-' + c.live.L + (c.live.p !== null ? ', ' + U.odds(c.live.p) + ' to win' : '') + '"><a href="#/live"><b>' + ab + '</b><span>' + c.live.W + '-' + c.live.L + ' ●</span></a></td>';
         if (c.res) return '<td class="sg ' + c.res + '" title="' + tip + '"><a href="#/weekly?w=' + c.n + '"><b>' + ab + '</b><span>' + c.s.W + '-' + c.s.L + '</span></a></td>';
-        if (c.p !== undefined) return '<td class="sg P" style="--p:' + c.p.toFixed(2) + '" title="' + tip + '"><b>' + ab + '</b><span>' + Math.round(c.p * 100) + '%</span></td>';
+        if (c.p !== undefined) return '<td class="sg P" style="--p:' + c.p.toFixed(2) + '" title="' + tip + '"><b>' + ab + '</b><span>' + U.odds(c.p) + '</span></td>';
         return '<td class="sg"' + w + ' title="' + tip + '"><b>' + ab + '</b>' + (c.wait ? '<span>…</span>' : '') + '</td>';
       };
       // after each week only its own cells change; the whole table is drawn again once, when the last week is in

@@ -53,6 +53,8 @@
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
   // (no chance at all while the season's auction is to come: DP.early)
   DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // a category's chance (E.matchupProbs): it is exactly 0 or 1 only when that is certain (no goalie in the lineup), otherwise "<1%" and ">99%"
+  DP.catPct = function (x) { return U.odds(x, 0, x === 0 || x === 1); };
   // How far playoff ('po') or title ('champ') odds can move by chance alone between the site's own n simulated seasons and the
   // same n, on the same random draws, with a deal made: two standard errors. Shared draws leave 0.33 of the error two separate
   // runs would have in playoff odds and 0.55 in title odds (six deals, 24 seeds each; 0.41 and 0.68 at most, 2026-12-24)
