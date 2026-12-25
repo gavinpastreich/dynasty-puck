@@ -23,6 +23,7 @@ const no = (S, t, a, re, m, at) => { const b = J(S), r = go(S, t, a, at); ok(!r.
   ok(S.status === 'setup' && !S.turn && S.order.length === 12, 'a new draft waits for its start');
   ok(!('v' in S.pool['c:p0']), 'nothing but facts is kept of a player');
   no(S, 'A', { type: 'pick', i: 0, pid: 'c:p0' }, /hasn't started/, 'no pick before the start'); no(S, 'A', { type: 'cm.start' }, /commissioner/, 'a team can\'t start it');
+  ok(A.left(S).slice(0, 3).map((p) => p.id).join() === 'c:p0,c:p1,c:p2' && A.left(S).map((p) => A.slot(p, 2026)).every((x, i, L) => !i || L[i - 1] <= x), 'the list goes by the slot in the NHL draft');
   const er = (o, re, m) => { let e = ''; try { A.create(o, T0); } catch (x) { e = x.message; } ok(re.test(e), m, e); };
   let s = setup(); s.order[3].t = 'Z'; er(s, /can't be read/, 'a pick of a team that isn\'t there'); s = setup(); s.order.push({ r: 3, f: 'A', t: 'B' }); er(s, /two picks/, 'the same pick twice');
   s = setup({ players: 5 }); er(s, /fewer players/, 'too few players'); s = setup(); delete s.settings.year; er(s, /year/, 'no year'); s = setup(); s.pool[1].id = 'c:p0'; er(s, /twice/, 'a player twice'); s = setup(); s.pool[0].id = 'constructor'; er(s, /can't be read/, 'a player called constructor'); }

@@ -41,7 +41,7 @@
   var TEAM_RE = /^[A-Za-z0-9_.-]{1,20}$/, PID_RE = /^[A-Za-z0-9_.*:-]{1,70}$/;
   function badId(x) { return typeof x !== 'string' || x in Object.prototype; }
   function word(s, n) { return typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
-  // a name as letters only, accents dropped: the same player, however he is typed
+  // a name as letters only, accents dropped: the same player, however it is typed
   A.nameKey = function (n) { return String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
   var POS1 = { F: 'forward', D: 'defenseman', G: 'goalie' };
 
@@ -92,14 +92,14 @@
   };
 
   // ------------------------------------------------------------------ setting one up
-  // a player of the list: who he is and facts about him. Nothing else is kept, whatever else came along
-  var STR = { pos: 6, club: 6, team: 60, lg: 24, nat: 24, ht: 10, dob: 10 };
+  // a player of the list: who it is and facts about them. Nothing else is kept, whatever else came along
+  var STR = { pos: 6, club: 6, team: 60, lg: 24, nat: 24, ht: 10, dob: 10, css: 40 };
   function cleanPlayer(x) {
     if (!x || badId(x.id) || !PID_RE.test(x.id)) return null;
     var n = word(x.n, 60); if (!n || !POS1[x.g]) return null;
     var p = { id: x.id, n: n, g: x.g }, k;
     for (k in STR) { var s = word(x[k], STR[k]); if (s) p[k] = s; }
-    ['rk', 'css'].forEach(function (y) { if (intIn(x[y], 1, 9999)) p[y] = x[y]; });
+    if (intIn(x.rk, 1, 999)) p.rk = x.rk;
     if (intIn(x.wt, 80, 400)) p.wt = x.wt;
     if (Array.isArray(x.dr) && intIn(x.dr[0], 1990, 2100) && intIn(x.dr[1], 0, 20) && intIn(x.dr[2], 1, 500)) p.dr = x.dr.slice(0, 3);
     // this season (or the last one, said in y): [games, goals, assists, points], a goalie's [games, wins, GAA, save %]
@@ -156,13 +156,15 @@
   };
   // where every player went: { player: place }
   A.gone = function (S) { var o = {}; S.order.forEach(function (x, i) { if (x.p) o[x.p] = i; }); return o; };
-  // the public ranking first (Tankathon's before the NHL draft, the NHL draft's own order after it), then the others by when they
-  // were drafted, the latest first. No estimate of ours is in it
-  A.byRank = function (a, b) {
-    var x = a.rk || 1e6, y = b.rk || 1e6; if (x !== y) return x - y;
-    var d = a.dr || [0, 0, 9999], e = b.dr || [0, 0, 9999]; return e[0] - d[0] || d[2] - e[2] || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0);
+  // the order the players are shown in, and the computer picks by: the slot in the NHL draft. For the coming class that is Tankathon's rank,
+  // for the last draft's players the pick they were really taken with; players of the drafts before come after them, the latest
+  // first. Public numbers only: no estimate of ours is in it
+  A.slot = function (p, newest) { return p.rk ? p.rk : p.dr ? (newest - p.dr[0]) * 1000 + p.dr[2] : 1e6; };
+  A.byRank = function (L) {
+    var top = L.reduce(function (m, p) { return p.dr ? Math.max(m, p.dr[0]) : m; }, 0);
+    return L.map(function (p) { return [A.slot(p, top), p.rk ? 0 : 1, p]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || (a[2].n < b[2].n ? -1 : a[2].n > b[2].n ? 1 : 0); }).map(function (x) { return x[2]; });
   };
-  A.left = function (S) { var g = A.gone(S); return Object.keys(S.pool).filter(function (k) { return g[k] === undefined; }).map(function (k) { return S.pool[k]; }).sort(A.byRank); };
+  A.left = function (S) { var g = A.gone(S); return A.byRank(Object.keys(S.pool).filter(function (k) { return g[k] === undefined; }).map(function (k) { return S.pool[k]; })); };
   // a team's places: on: the one on the clock (-1: none), late: skipped, still to make, next: still to come, made
   A.mine = function (S, t) {
     var at = S.status === 'live' && S.turn ? S.turn.i : -1, o = { on: -1, late: [], next: [], made: [] };
@@ -237,7 +239,7 @@
     S.u.push(u); if (S.u.length > UNDO_KEEP) S.u.shift();
     return u;
   }
-  // a player who has gone leaves every queue (u.q remembers where he stood, for the way back)
+  // a player who has gone leaves every queue (u.q remembers the place, for the way back)
   function offQueues(S, pid, u) {
     Object.keys(S.nq).forEach(function (t) { var q = S.nq[t], i = q.l.indexOf(pid); if (i < 0) return; q.l.splice(i, 1); (u.q0 = u.q0 || {})[t] = i; S.mn[t] = (S.mn[t] || 0) + 1; });
   }
@@ -264,8 +266,8 @@
       return { p: p };
     }
     var n = word(a.name, 60); k = A.nameKey(n);
-    if (k.length < 3 || !POS1[a.g]) return { err: 'Type the player\'s full name and choose his position' };
-    for (var id in S.pool) if (A.nameKey(S.pool[id].n) === k) return { err: g[id] !== undefined ? S.pool[id].n + ' went at ' + A.lab(S, g[id]) + ' to ' + nameOf(S, S.order[g[id]].t) : S.pool[id].n + ' is on the list: pick him there' };
+    if (k.length < 3 || !POS1[a.g]) return { err: 'Type the player\'s full name and choose the position' };
+    for (var id in S.pool) if (A.nameKey(S.pool[id].n) === k) return { err: g[id] !== undefined ? S.pool[id].n + ' went at ' + A.lab(S, g[id]) + ' to ' + nameOf(S, S.order[g[id]].t) : S.pool[id].n + ' is on the list: pick from there' };
     if (own(S.held, k)) return { err: n + ' is on ' + nameOf(S, S.held[k]) + ' already' };
     return { p: { id: 'x:' + k.slice(0, 60), n: n, g: a.g, x: 1 }, np: 1 };
   }
