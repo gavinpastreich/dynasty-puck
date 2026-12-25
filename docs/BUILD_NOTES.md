@@ -5992,3 +5992,11 @@ can always be dropped later), so for all of them it is about 0 whoever they are:
   `E.dropKey` puts it on top of the drop cost before the steps of 0.5; less dead cap, fewer starts and less dynasty value follow as before. Mateychuk 0.2 + 1.4, Kartye 0.9 + 0.
 - Only the order: `E.dropCost` and the "dynasty value lost" on the pages are what they were. Make Room says "more if he still turns out well" from 0.5 on.
 - It is 0 for anybody whose contract ends this season, and for the old: Sergei Bobrovsky (37, $19.2M of dead cap) stays near the top, because keeping him costs twice that.
+
+## "Probably not for sale" stays at under 25 (2026-12-25)
+Asked when Matt Boldy (25, worth 17.3) stood in ideas for two veterans: should `DP.HOLD_AGE` fade (full until 24, gone by 27), or go by age and value? Not by this league's own trades (`node tools/research/hold_age.js`):
+- Players worth 3 or more and signed past the season, traded in the 29 trades on file: up to 23, 6 of 73; 24, 2 of 11; **25, 4 of 9** (LaCombe, K'Andre Miller, Cozens, Broberg); 26-27, 2 of 15; 28 and up, 6 of 47.
+- Log score of a rule against none, each player tried on the others: under 24 +0.3, under 25 -0.1, under 27 -0.9, the fade -0.3, by age and value -0.5; by the league's own prices 3.2, 1.4, 0.6, 1.4, 1.1.
+  Under about 2 it is luck, so nothing beats "under 25", and under 24 would only offer more of them.
+- The return: a signed player under 28 went for mostly players of 30 and up in 1 of 10 real trades (Laferriere, by today's values); in the ideas 3 of 15. Too few to tell apart.
+- The fade would swap 6 of the 70 first ideas (five a team) and leave Boldy's in: his team contends, where the line is 10, and 17.3 fades to 7.4. A flat line at 27 swaps 9, his three among them, against what the league does.
