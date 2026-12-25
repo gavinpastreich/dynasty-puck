@@ -154,13 +154,18 @@
     });
   }
   function short(S, k) { return k < 0 ? '–' : A.season(S, k).slice(2); }
-  BLOCKS.roster = function (box) {
-    box.innerHTML = '<div class="adr-rh"><h2 class="sr-only">Roster</h2><button type="button" class="btn sm" data-rgo="-1" aria-label="The team before">‹</button><select data-rteam="1" aria-label="Whose roster"></select><button type="button" class="btn sm" data-rgo="1" aria-label="The next team">›</button></div><div class="adr-rb"></div>';
-    var sel = U.qs('select', box), body = U.qs('.adr-rb', box);
+  // three faces of the same roster: every spot as a tile (where it starts), the list with whole names, and season by season (auction-roster.js draws
+  // the first and the last). Which one is shown stays as it was left on this device. o.view: where a layout wants it to start
+  var FACES = [['spots', 'Spots'], ['list', 'List'], ['years', 'Seasons']];
+  BLOCKS.roster = function (box, o) {
+    var face = function () { var f = desk.rosv || (o && o.view) || 'spots'; return FACES.some(function (x) { return x[0] === f; }) ? f : 'spots'; };
+    box.innerHTML = '<div class="adr-rh"><h2 class="sr-only">Roster</h2><button type="button" class="btn sm" data-rgo="-1" aria-label="The team before">‹</button><select data-rteam="1" aria-label="Whose roster"></select><button type="button" class="btn sm" data-rgo="1" aria-label="The next team">›</button></div><div class="adr-rb"><div class="adr-r0"></div><div class="nr-seg adr-rf" role="group" aria-label="How to show the roster">' + FACES.map(function (x) { return '<button type="button" data-rosv="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="adr-r1"></div><div class="adr-r3"></div></div>';
+    var sel = U.qs('select', box), body = U.qs('.adr-rb', box), head = U.qs('.adr-r0', box), list = U.qs('.adr-r1', box), pic = U.qs('.adr-r3', box), now = null;
+    var nr = DP.nextRoster.mount(pic, AU.nrOpts({ key: 'bar', slim: true, team: function () { return rosTeam(now); }, face: face }));
     var order = function (c) { return (c.me ? [c.me] : []).concat(c.v.teams.map(function (x) { return x.t; }).filter(function (t) { return t !== c.me; }).sort(function (a, b) { return h.tname(a).localeCompare(h.tname(b)); })); };
     var pick = function (t) { rosT = t; body.scrollTop = 0; AU.redraw(); };
     sel.addEventListener('change', function () { pick(sel.value); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('[data-rgo]'), c = AU.ctx(); if (!b || !c) return; var o = order(c); pick(o[(o.indexOf(rosTeam(c)) + (+b.dataset.rgo) + o.length) % o.length]); });
+    box.addEventListener('click', function (e) { var f = e.target.closest('[data-rosv]'); if (f) { keep('rosv', f.dataset.rosv); body.scrollTop = 0; AU.redraw(); return; } var b = e.target.closest('[data-rgo]'), c = AU.ctx(); if (!b || !c) return; var o = order(c); pick(o[(o.indexOf(rosTeam(c)) + (+b.dataset.rgo) + o.length) % o.length]); });
     return function (c) {
       var v = c.v, S = c.S, t = rosTeam(c), x = h.T(t), caps = A.capsOn(S) && x.cap, over = v.status === 'done';
       h.paint(sel, order(c).map(function (k) { return '<option value="' + esc(k) + '">' + esc(h.tname(k)) + (k === c.me ? ' (my team)' : '') + '</option>'; }).join('')); if (sel.value !== t) sel.value = t;
@@ -169,15 +174,18 @@
       var group = function (k, name) { var L = B.filter(function (r) { return r.sp && r.pos === k; }); return '<h3>' + name + ' <span class="faint">' + L.length + '</span></h3>' + (L.length ? '<ul>' + L.map(row).join('') + '</ul>' : ''); };
       // (in the minors at $0: on nobody's roster count. The auction's own sheet has only those with a deal coming, HQ all of them)
       var hq = ((DP.E.rosters || {})[t] || []).filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return p.n; }), mn = hq.length ? hq : B.filter(function (r) { return !r.sp; }).map(function (r) { return r.n; });
-      h.paint(body, '<div class="adr-big"><p><span>' + (caps ? 'Cap space' : 'Money left') + '</span><b' + (x.money < 0 ? ' class="bad"' : '') + '>' + fm(x.money) + '</b></p><p><span title="Open roster spots">Spots</span><b>' + free + '</b></p><p><span>' + (over ? 'Won' : 'Max bid') + '</span><b>' + (over ? B.filter(function (r) { return r.w; }).length : fm(Math.max(0, x.maxNow))) + '</b></p></div>' +
-        '<p class="small muted adr-r2">' + (nx == null ? '' : esc(A.season(S, 1)) + ': <b' + (nx < 0 ? ' class="bad"' : '') + '>' + fm(nx) + '</b> · ') + '<a href="#/auction-teams?team=' + encodeURIComponent(t) + '">Every season</a></p>' +
-        '<div class="adr-rl"><p class="adr-rk"><span>Player</span><span>Salary</span><span>Until</span></p>' +
+      h.paint(head, '<div class="adr-big"><p><span>' + (caps ? 'Cap space' : 'Money left') + '</span><b' + (x.money < 0 ? ' class="bad"' : '') + '>' + fm(x.money) + '</b></p><p><span title="Open roster spots">Spots</span><b>' + free + '</b></p><p><span>' + (over ? 'Won' : 'Max bid') + '</span><b>' + (over ? B.filter(function (r) { return r.w; }).length : fm(Math.max(0, x.maxNow))) + '</b></p></div>' +
+        '<p class="small muted adr-r2">' + (nx == null ? '' : esc(A.season(S, 1)) + ': <b' + (nx < 0 ? ' class="bad"' : '') + '>' + fm(nx) + '</b> · ') + '<a href="#/auction-teams?team=' + encodeURIComponent(t) + '">Every season</a></p>');
+      var f = face(); now = c; U.qsa('[data-rosv]', box).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.rosv === f)); }); list.hidden = f !== 'list'; pic.hidden = f === 'list'; if (f !== 'list') { nr(S); return; }
+      h.paint(list, '<div class="adr-rl"><p class="adr-rk"><span>Player</span><span>Salary</span><span>Until</span></p>' +
         (leads.length ? '<h3>High bids now <span class="faint">' + leads.length + '</span></h3><ul>' + leads.map(function (l) { return '<li class="lead"><span class="adr-rn">' + h.pl(l.pid) + '</span><span class="num">' + fm(A.payFor(S, t, l.pid, l.bid)) + '</span><span class="num adr-ry">' + short(S, A.term(S, l.bid) - 1) + '</span></li>'; }).join('') + '</ul>' : '') +
         group('F', 'Forwards') + group('D', 'Defense') + group('G', 'Goalies') +
         (free && !over ? '<h3>Open spots <span class="faint">' + free + '</span></h3><ul class="adr-free">' + new Array(free + 1).join('<li>Open spot</li>') + '</ul>' : '') +
         (mn.length ? '<details><summary>In the minors, not counted <span class="faint">' + mn.length + '</span></summary><p class="small">' + mn.map(esc).join(', ') + '</p></details>' : '') + '</div>');
     };
   };
+  // what the picture of the spots (auction-roster.js) needs of this room, wherever it stands in it
+  AU.nrOpts = function (o) { return Object.assign({ tapped: function () { return AU.tapped; }, me: function () { return AU.me().t; }, name: function (pid, t) { var p = DP.E && DP.E.byId[pid]; return p ? h.plink(p, t) : esc(t); } }, o); };
   // every team's money in one table: a tap on a team opens its roster
   BLOCKS.money = function (box) {
     return function (c) {

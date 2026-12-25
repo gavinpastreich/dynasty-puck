@@ -5781,3 +5781,10 @@ All 112 deals of "Search every team" were read for the 14 teams and held against
 - A practice auction keeps how it was started (`P.o` in `AU.practice`; null for "Try it as a manager"), so "Start a new one" can make another like it. The button stands in the money line once the roster is full or everybody is sold: Milwaukee has two open spots, and two wins were the end of the room.
 - `P.format` (pieces.js) puts the first piece of the fullest pile into a big place nobody else is at home in. `fit()` keeps the height of a piece that needs 80 pixels or less when a room is too small for all: the others give.
 - `.co-big` (a card with the big picture) centers with a fixed margin, not `auto`: the ✕ of the quick view floats, and a grid or a picture with `auto` keeps clear of it.
+
+### The roster next season, spot by spot (Dec 25, 2026)
+- `assets/js/auction-roster.js` (`DP.nextRoster.mount(box, o)`) is the one piece behind the builder's piece 16 (letter `s`), the same piece in one's own layout, "Spots" and "Seasons" in the draft room's roster bar and "Roster next season" on a phone. It counts nothing: money, spots and the most one bid can
+  be come from `A.room`, `A.capFor` and `A.seasonRoom`, contracts from `A.tradable`. "What if I win him" is a copy of the auction in which he is led by me at that price (`NR.then`), read by the same functions, so it can't disagree with the room either.
+- The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
+- Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
+- The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.
