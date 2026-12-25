@@ -5749,3 +5749,12 @@ look for everybody who never chose one**. `classic` is the card from before; the
 What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
 - A player's place on a depth chart ("No. 13 of forwards", "their No. 2 defenseman", "worth starting") goes by `E.seasonWar()`: his season with the games he missed filled by a free agent. By `p.WAR`, which counts those games against him, a No. 2 defenseman back from a long injury was eighth, and one defense "with only 5 worth starting" had seven. "Wouldn't start" is still never written beside a gain for this season (`u.g0`).
 - `DP.strategy(t)` and the Team Hub's strategy card are read by other managers too: "you" only when `t` is the visitor's own team.
+
+## Ideas no manager would send (December 25, 2026)
+All 112 deals of "Search every team" were read for the 14 teams and held against the league's 29 trades on file. What came back again and again is held back in `DP.dealPick` (pages-dealkit.js); no value, projection or price changed.
+- `d.late`: such a deal comes after the others and only while the list has fewer than `ENOUGH` (5) without it, so a list can be shorter than eight. In it: somebody on either side who is probably not for sale (`DP.core`); a first-round pick each way with
+  only prospects beside them (none of the 29 trades; still there under "Draft picks"); a team that isn't contending getting mostly players of 28 and up for its own player under 28, 3 years younger; a team in the race giving a regular for a prospect or a pick and losing 0.3 category wins or more this season (your own side may with "Build for later").
+- One piece of yours goes to one team once and is in three deals at most. With a category chosen none of this counts: the most help comes first.
+- `check_deals.js` works all of it out a second way for the 18 choices of "Looking for" and "Aim". A new rule in `rank` or `late` has to be written there too (`late`, `why`).
+- `DP.fitSay`: "Building for later" is the first reason of a team that isn't contending (a card shows two a side); a hurt player's place in the lineup is "once he is back", and nothing for one whose season is over; "comes too early" only when half of his projected value is in by the end of next season.
+- Team Hub, Buy targets: players who are probably not for sale stand at the end, two at most, and say so.
