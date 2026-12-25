@@ -576,7 +576,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.23 | The auction room as puzzle pieces: numbered pieces, formats, a sample auction, and the layout in words and as a code so a screenshot tells everything | "You give me those puzzle pieces ... where I am able to live assemble them, then I can take a screenshot" | Done, staging: `#/try-rooms`, 18 pieces, five formats, four starts, "Try it". Next: the owner's screenshot, then the real room looks like it |
 | 32.24 | A page where each manager picks the team's color, a message for the group chat, and the answers put together | "I could send out a survey for people to decide team colors if they want" | Done, staging (`#/team-colors`) |
 | 32.25 | The small trade changes: a, b and e | "14a yes. 14b sure. 14c Unsure. 14D unsure. 14e I guess so" | Done, staging. c and d stay as they are |
-| 32.26 | The layout somebody built, used in the real auction room: real players, real bids | "then we can continue with that for others after I have this initial concept together" | Built and tested: "Use it in the auction room" in the builder, or Room menu, "My own". Goes to staging with the next version |
+| 32.26 | The layout somebody built, used in the real auction room: real players, real bids | "then we can continue with that for others after I have this initial concept together" | Built and tested: "Use it in the auction room" in the builder, or Room menu, "My own". On staging since 6:31 PM Central; without an auction it opens a practice one a few minutes in, with about 36 players up. A tester played nine rooms in it: a typed amount could go to the player before (fixed), and smaller things |
 
 ## Ready for New Year's?
 
@@ -643,6 +643,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 00:48** (6:55 PM Central on the 24th) *One's own room, played for real* (32.26): a helper bid, nominated, won and was outbid in nine layouts. The worst find: in a busy room the keyboard stayed in the bid box of the player before, so an amount typed right after a click went to the wrong player. Fixed, and the same pattern looked for everywhere else (one more: "Put a player up"). Trade ideas now say how much cap space a deal is short instead of "needs cap space", show the return closest to fitting, and name a player who is out hurt.
 - **Dec 24, 23:55** (5:55 PM Central) *A layout somebody built is now the real auction room* (32.26): "Use it in the auction room" in the builder opens the auction, or a practice one, with those pieces: real players, real bids. The builder itself was
   used like somebody would who has never seen it: 14 stumbles fixed (a new piece takes the size it needs, arrow keys go where they point, a look for a TV, the note grows so the screenshot has all of it). *Read again with fresh eyes, today's trade ideas and
   player cards:* 8 bugs fixed, no number in the data changed (31 of 106 "Could send" buttons named a player who is hard to get without saying so; 142 "without him X plays" lines differed from the site's own lineup). *The trade ideas on a phone:* read through as a
