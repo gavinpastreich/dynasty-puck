@@ -6106,3 +6106,14 @@ go live is their date, and the page has one block for them and one for December 
 - **A deal in the making isn't lost** when somebody looks something up and comes back by the tab "Trade": `dp_tradeLast` (deals.js, an entry like a kept deal's) is offered in the hint's place on the empty Trade
   Machine. Not one that is kept, nor one that can't be made any more; Clear and taking the last piece out forget it. Checked in `deals_check.js`.
 - **"Set it in Fantrax"** also stands on Weekly Matchup's lineup card, when there is a change to make, as in the Team Hub's lineup check.
+
+### The new build with an answer of Fantrax that has changed (December 25, 2026)
+- The nightly trial on staging leaves Fantrax out, so what the new `sync()` does with a real change was only known from its tests. Tried by hand: the whole
+  build with an answer made from the last snapshot (one trade of two starters, a drop, a call-up; nobody asked), then the later steps of the nightly and the gate.
+  All of it went through, the changes stood in the log of moves, and no two pages disagreed (75,883 values).
+- Five checks were red on that data. Four of them asked for more than the page's own rule: the calendar check took the lineup before the lock as the one after it (a
+  trade in between makes them differ), counteroffers counted the link in "Left out: ..., who came by trade", Trade away had the old 30% band, and Balance it called
+  a deal at 10.0% fair that the page rounds the other way. One was the page: "our own trades paid about 3 times that for a pick" came from next year's picks alone.
+  It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).
+- The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
+  about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
