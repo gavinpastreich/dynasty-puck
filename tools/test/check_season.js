@@ -2123,8 +2123,11 @@ if (E.actual() && !E.actual().odd) {
 
 // ---- the standings with the week that isn't in them yet (DP.withWeek): official record + the matchup's score, and nothing once it's in
 {
-  const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0;
+  // (the scores here are made up, so it has to be a day of that week and nothing official on file for it: on the Monday before the lock the week is over, its
+  // real result is what the pages show, and three of these failed on December 21, 2026; the block after this one has that Monday)
+  const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0, now0 = DP.nowOverride, fw0 = DP.finalWeek;
   if (wk && wk <= E.REG_WEEKS && DP.liveNow) {
+    DP.finalWeek = () => null; DP.nowOverride = new Date(E.lockTime(wk - 1).getTime() + 50 * 36e5).toISOString();
     const rng = E.rng(9), tot = () => ({ PtD: Math.floor(rng() * 9), G: 1 + Math.floor(rng() * 12), A: Math.floor(rng() * 20), GA2: Math.floor(rng() * 40), PIM: Math.floor(rng() * 20), SOG: 20 + Math.floor(rng() * 80), STP: Math.floor(rng() * 9), Hit: Math.floor(rng() * 60), Blk: Math.floor(rng() * 40), Tk: Math.floor(rng() * 20), Cor: Math.floor(rng() * 90 - 40), W: 1, GA: 3 + Math.floor(rng() * 5), SA: 60, SHO: 0, GGP: Math.floor(rng() * 4), GTOI: 120 });
     const mk = (o) => Object.assign({ week: wk, asOf: 'T' + Math.floor(rng() * 1e9), teams: Object.fromEntries(E.teams.map((t) => [t, { tot: tot(), active: [] }])) }, o);
     try {
@@ -2153,7 +2156,7 @@ if (E.actual() && !E.actual().odd) {
         try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b);
           const est = (e) => { DP.league.score = mk({ week: l.n, est: e }); return /estimated lineups/.test(say(l.end + 'T23:00:00-04:00')); }; ok(est({ period: l.n - 1 }) && !est(), 'the score line says when the lineups are estimated, as the card under it does'); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
       }
-    } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
+    } finally { DP.league.score = sc0; DP.withWeek.k = 0; DP.finalWeek = fw0; DP.nowOverride = now0; }
   }
 }
 // ---- a week that is over and still on the scoreboard (the Monday before the lock): My Page, the search box's answers and the
