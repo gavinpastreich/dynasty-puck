@@ -548,7 +548,7 @@
       }
       if (page.done !== v.status) { if (v.status === 'done') { look.mid = 'board'; look.ph = 'board'; } page.done = v.status; }
       var qn = v.my ? v.my.l.length : 0, own = function (x) { return R.me.t || x[0] !== 'queue' && x[0] !== 'mine'; }, side = own([look.side]) ? look.side : 'log', midv = wide ? look.mid || 'players' : own([look.ph]) ? look.ph : 'players';   // (the commissioner without a team has neither queue nor picks)
-      put('dr-top', topHtml() + (wide && !tv ? '' : stateHtml())); put('dr-next', nextHtml());
+      put('dr-top', topHtml() + (wide && !tv ? '' : '<div class="drr-notes">' + stateHtml() + '</div>')); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
       put('dr-note', (wide ? stateHtml() : '') + DP.draftBell.note()); var hears = R.me.t && (DP.draftBell.sound() || DP.draftBell.reached(R)); put('dr-bl', !R.me.t ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="When it\'s your turn: ' + (hears ? 'you are told' : 'no sound or message yet') + '" title="When it\'s your turn">' + ui.icon('bell') + '</button>');
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
