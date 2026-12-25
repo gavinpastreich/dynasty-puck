@@ -773,6 +773,8 @@
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-goon]'); if (b && AU.v && AU.v.paused) act({ type: 'cm.resume', minSecs: 20 }, null, b); });
+  // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you, AU.P.o); } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
     var P = AU.P; if (!P) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
@@ -811,6 +813,7 @@
     P.seen = Date.now();
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
+    if (!opts.from) P.o = { all: opts.all, calls: opts.calls, each: opts.each, openSecs: opts.openSecs, extSecs: opts.extSecs, ahead: opts.ahead };   // for another one like it
     AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
@@ -1554,6 +1557,7 @@
         (over0 ? '<span><span class="faint">Won</span> <b>' + nWon + '</b></span><span><span class="faint">Open spots</span> <b>' + Math.max(0, r.spotsLeft) + '</b></span><span class="aur-nar"><span class="faint">Left</span> <b>' + fm(r.money) + '</b></span>'
           : full ? '<span class="warn"><b>Roster full:</b> you can\'t bid</span>'
           : '<span title="On a player you don\'t lead now. On one you lead, or one with your hometown discount, it can be more: his own card says so."><span class="faint">Can bid up to</span> <b>' + fm(Math.max(0, cap)) + '</b></span><span><span class="faint"><span class="aur-wide">Open spots</span><span class="aur-nar">Spots</span></span> <b>' + r.spotsLeft + '</b></span>') +
+        (c.mode === 'practice' && AU.P && AU.P.o && (over0 || full && !r.leads) && v.status !== 'setup' ? '<button type="button" class="btn sm aur-again" data-again="1">Start a new one</button>' : '') +
         (over0 ? '' : '<a href="#/auction-room?show=lead"><span class="faint">Leading</span> <b' + (r.leads ? ' class="good"' : '') + '>' + r.leads + '</b><span class="aur-wide">' + (r.leads ? ' (' + fm(r.lead) + ')' : '') + '</span></a>') +
         // (the cap space opens your cap sheet, season by season)
         '<span class="aur-wide aur-more">' + moneyBits(S, v, me.t).map(function (x, i) { var y = '<span class="faint">' + x[0] + '</span> ' + x[1]; return capsOn && !i ? '<a href="#/auction-teams?team=' + encodeURIComponent(me.t) + '" title="Your cap, season by season">' + y + '</a>' : '<span>' + y + '</span>'; }).join('') + '</span>' +
