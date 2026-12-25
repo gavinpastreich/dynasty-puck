@@ -1354,6 +1354,8 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
   const R = DP.rankingsData(E.baseSim(), null), n = E.teams.length;
   ['ptsR', 'pwR', 'poR', 'dpR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
   ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.poR) / 3, 1e-9)), 'rankings: consensus = average of standings, power, playoffs');
+  // teams level on points stand as in the standings (7 and 8 the other way round on the data of December 21, 2026; in 10 of the first 12 weeks somebody was level): all level, made up
+  if (DP._weekly) { const f = DP._weekly.standingsAfter, at = (t) => n - E.teams.indexOf(t); try { DP._weekly.standingsAfter = () => ({ by: Object.fromEntries(E.teams.map((t) => [t, { t, W: 90, L: 72, T: 18, rank: at(t) }])) }); ok(DP.rankingsData(E.baseSim(), null).every((r) => r.ptsR === at(r.t)), 'rankings: teams that are level, in the order of the standings'); } finally { DP._weekly.standingsAfter = f; } }
   ok(R.every((r, i) => !i || R[i - 1].cons <= r.cons), 'rankings: ordered by consensus');
 }
 // ---- Category Outlook: chances are probabilities and balance across the league (each pairing counted from both sides)

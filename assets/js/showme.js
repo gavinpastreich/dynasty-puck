@@ -19,7 +19,8 @@
     trades: 'From “who should I call?” to an offer you can send.',
     league: 'How the whole league is doing.',
     prospects: 'The long game: who is coming, and when.',
-    about: 'How the league and the site work.'
+    about: 'How the league and the site work.',
+    auctionroom: 'Where the summer\'s auction takes place. Practice in it any time.'   // (where the menu has it: DP.auctionQuiet)
   };
   // what every page in the menu is for, by the first address of its tab (DP.menuKey)
   var FOR = {
@@ -55,7 +56,17 @@
     yours: 'Colors, the menu, your first page, the player\'s card.',
     settings: 'How the site behaves, and a reminder before the lock.',
     rules: 'The league\'s rules, and how every number is made.',
-    commish: 'Every roster checked against the rules.'
+    commish: 'Every roster checked against the rules.',
+    'auction-room': 'Everybody who is up, the clocks, your bids.',
+    'auction-setup': 'Try it against made-up managers, or sign in.',
+    'auction-calls': 'Who you keep and for how long, before it opens.',
+    'auction-market': 'Who is still in the pool, and who has money left.',
+    'auction-board': 'The whole auction on a TV or a second screen.',
+    'auction-teams': 'Every team\'s roster, open spots and cap space.',
+    'auction-results': 'Who won whom, for how much and how long.',
+    'auction-rules': 'The auction\'s rules in plain words.',
+    'auction-admin': 'The commissioner\'s tools.',
+    'try-rooms': 'Put the room together the way you like it.'
   };
   DP.showFor = { sections: SEC, pages: FOR };
 
@@ -138,7 +149,7 @@
     var s = S[at], b = U.qs('section', root), had = b.contains(document.activeElement) && document.activeElement.dataset.k || '';
     b.className = s.L ? 'shm-b many' : 'shm-b';
     b.innerHTML = '<div class="shm-t"><label><span class="sr-only">Go to a part of the tour</span><select>' + S.map(function (x, i) { return '<option value="' + i + '"' + (i === at ? ' selected' : '') + '>' + (i + 1) + ' of ' + S.length + ': ' + esc(x.n) + '</option>'; }).join('') + '</select></label><button type="button" class="btn sm ghost" data-a="end">End tour</button></div>' +
-      '<h2 id="shm-h" tabindex="-1">' + (s.L ? ui.icon(s.k) + ' ' : '') + esc(s.h) + '</h2><p>' + s.t + '</p>' +   // (s.t is this file's own text)
+      '<h2 id="shm-h" tabindex="-1">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(s.h) + '</h2><p>' + s.t + '</p>' +   // (s.t is this file's own text)
       (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(FOR[x[0]] || '') + '</span></button></li>'; }).join('') + '</ul>' : '') +
       (s.last ? '<p class="shm-x"><button type="button" class="btn sm" data-a="film">Watch the video</button> <a class="btn sm" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">League guide (PDF)</a></p>' : '') +
       '<div class="shm-f"><button type="button" class="btn" data-a="back"' + (at ? '' : ' disabled') + '>Back</button>' + (s.team ? '<button type="button" class="btn" data-a="team">Pick your team</button>' : '') + '<button type="button" class="btn primary" data-a="' + (s.last ? 'done">Done' : 'next">' + (at ? 'Next' : 'Start')) + '</button></div>' +
