@@ -203,7 +203,7 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
     const was = str(a.rec), B = open(); B.league.standings = a.list.map((r) => { const g = w.games.filter((x) => x.a === r.t || x.b === r.t)[0], s = g.a === r.t ? g.sa : g.sb; return Object.assign({}, r, { W: r.W - s.W, L: r.L - s.L, T: r.T - s.T }); });
     ok(B.E.actual().done === a.done - 1 && VH.bookLate(B) === 1 && B.E.actual().done === a.done && str(B.E.actual().rec) === was, 'the table a week behind: the week is added as the site scored it');
     const po = (x) => { const o = {}; x.E.simSeason({ n: 300 }).forEach((r) => { o[r.t] = r.po; }); return o; }, p1 = po(upto(open())), p2 = po(B); ok(E.teams.every((t) => near(p1[t], p2[t], 1e-9)), '... and the odds are the ones with the table up to date');
-  } else ok(true, 'no finished week to take back');
+  } else ok(!due || a.done === a0.done + due, 'no finished week to take back, or the weeks added make a table that can\'t be: ' + due + ' missing, ' + (a && a.done) + ' in it');
 }
 console.log(`${n - fails}/${n} checks passed (${real.length} real and 3 made-up nights, ${lines} lines, ${((Date.now() - T0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);
