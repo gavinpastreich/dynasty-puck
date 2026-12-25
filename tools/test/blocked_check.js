@@ -6,7 +6,7 @@
 'use strict';
 const K = require('./page_kit'); let bad = 0, good = 0; const ok = (c, what, x) => { if (c) good++; else { bad++; console.log('  ✗ ' + what + (x === undefined ? '' : ': ' + JSON.stringify(x).slice(0, 300))); } };
 const DRAWING = () => {
-  HTMLCanvasElement.prototype.getContext = () => null; delete window.Notification;
+  window.HTMLCanvasElement.prototype.getContext = () => null; delete window.Notification;
   for (const k of ['clipboard', 'share', 'canShare', 'serviceWorker']) try { Object.defineProperty(Navigator.prototype, k, { value: undefined, configurable: true }); } catch (e) { /* not in this browser */ }
 };
 const STORAGE = () => { for (const k of ['localStorage', 'sessionStorage', 'indexedDB']) Object.defineProperty(window, k, { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } }); };
