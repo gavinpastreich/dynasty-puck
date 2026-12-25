@@ -5992,6 +5992,12 @@ other contract calls than the defaults, or with a lower cap.
   it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
 - **The film** is the same tour, recorded: `node tools/guide/build_video.js tour-phone` and `tour-laptop` write `assets/film/`. Every page is opened from the tour's own list, drawn figures stand in for the photos, the team is only
   an example. Record both again when the tour's words or the menu change. The service worker leaves films alone (a phone asks for them in pieces, and they would fill its storage).
+- **Low and narrow screens.** The tabs a step talks about are never under its box: `place()` measures the room below them (`--room`) and the list of pages scrolls when it is longer. On a screen at most 480 px high (a phone held
+  sideways, a browser at 200%) the box is low and wide, its list in columns. On a phone the menu step rings “More” as well and the box stands above that bar. Not solved: 568x320 and smaller sideways, where the box covers part of what is ringed.
+- `inMenu()` scrolls the side menu to the section a step talks about: with eight starred pages, or in a window 600 px high, it was below the edge and had no ring.
+- The two lines in the menu are links to Start Here (`#/tour?show=1`) only until the rest of the code is there, and for the chat. After that the press is caught in pages-tour.js: the tour and the film start on the page somebody is on, so Back
+  leads there. When the tour's file takes over 0.6 s and somebody has gone on to another page or opened a card, they get a message, not the tour.
+- After the season's last lineup lock (`E.lockWeek()` is null) eight lines are other ones (`SEC2` and `FOR2` in showme.js), because the pages say something else by then. The film has the season's lines.
 
 ### An error that isn't the page's (December 25, 2026)
 - A page that is still loading when an error happens says "Something went wrong on this page" (`stuckError`, app.js). It did so for any error in the window, a browser extension's too. Now only errors in the site's own files count.

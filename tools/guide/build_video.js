@@ -117,6 +117,8 @@ async function auction() {
 async function drawn() {
   const figure = require('./figure.js'), photos = {}; let club = {}, inNet = {}; const P = await phones(async (ctx) => {
     await ctx.route(/^https?:/, (r) => r.abort());   // only the NHL teams' logos come from outside; a drawn figure stands in for a player's photo, as in card_pictures.js
+    // ... and the live scores' files, as anybody sees them (without them the Live Scoreboard says that its feed can't be reached)
+    await ctx.route(require('../../config/league.json').live.url.replace(/[^/]+$/, '**'), (r) => { const u = r.request().url().split('?')[0]; try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: photos[u] }); } catch (e) { r.abort(); } });
     await ctx.route('https://assets.nhle.com/**', (r) => { const u = r.request().url(), m = /\/mugs\/nhl\/\d+\/([A-Z]+)\/(\d+)\.png/.exec(u); if (m) return r.fulfill({ contentType: 'image/svg+xml', body: figure(club[m[1]] || ['#5b6675', '#8b96a5'], inNet[m[2]]) }); try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: /\.svg/.test(u) ? 'image/svg+xml' : 'image/png', body: photos[u] }); } catch (e) { r.abort(); } });
   });
   P.know = async (p) => { [club, inNet] = await p.evaluate(() => { const c = {}, g = {}; DP.E.P.forEach((x) => { if (x.nhl && x.pos === 'G') g[x.nhl] = 1; }); Object.keys(window.PAINT.PRESETS).forEach((k) => { c[k.toUpperCase()] = window.PAINT.PRESETS[k].slice(1, 3); }); return [c, g]; }); };
