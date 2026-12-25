@@ -94,7 +94,8 @@ view: each part scrolls by itself.
 - **Left**: **Nominate** (who can be put up, found by name, position or last season's numbers) and **Queue & list** (your nomination queue, your maxes and your ★ players).
 - **Middle**: your own line (what you can bid, open spots, who you lead), the players up, six in a row on a laptop, the least time left always first, and a strip with **Activity**,
   **Chat** and **Sold**. A card has the price, the years, who leads, the clock and one button for the next bid. A click anywhere else on it opens the player: another amount, a max, every bid so far.
-- **Right**: **Roster** (any team's: its contracts, high bids and open spots, with its cap space and most it can bid; the arrows go to the next team) and **All teams** (everybody's money and spots in one list).
+- **Right**: **Roster** (any team's, with its cap space, open spots and most it can bid; the arrows go to the next team) and **All teams** (everybody's money and spots in one list). The roster has three faces, and the one you pick stays:
+  **Spots**, **List** (whole names, high bids, contracts, open spots) and **Seasons**. See "The roster next season" below.
 
 What's worth knowing:
 
@@ -105,6 +106,16 @@ What's worth knowing:
 - The columns fold too («, »). What you opened, folded or dragged stays that way on that device.
 - 18 players are fully in view at 1366x768, 24 at 1440x900.
 
+**The roster next season.** A picture of every spot a team has: 12 forwards, 6 defensemen, 2 goalies and the bench (the numbers are the league's settings). It is in the bar on the right (**Spots**), on a phone under **My team**, and piece 16 of "Build your room".
+
+- **What a spot shows**: the player, his salary and the last season of his deal. A plain tile is a player under contract; ✓ was won in this auction; ▲ with stripes is somebody the team leads on right now; ? with a dotted edge has a deal that isn't
+  signed yet (an ELC or RFA decision), at the ~price the room counts; an empty dashed tile is an open spot. The league counts spots, not positions, so an open spot stands where the lineup is short, and the rest of them on the bench, for anybody.
+  "1 short" means the lineup misses somebody there and no spot is left for him. Players in the minors are named under it and take no spot; IR slots only help once the season is on.
+- **Above it**: spots filled, spots open, what is committed of the cap, what is left and the most one bid can be. They are the room's own numbers, so they always agree with the line at the top.
+- **Seasons**: what is on the books in each of the next seasons against that season's cap (signed, not signed yet, dead cap, won here, leading), and what each win costs in which season.
+- **What if I win somebody?** (your own team) puts one player who is up into a spot at a price you can move up and down; the money line and the seasons follow, with what they are now beside them. Tapping another player makes it about him. Nothing is bid, nobody else sees
+  it, and **End** takes it away.
+
 **A layout of your own.** "Build your room" (`#/try-rooms`) has a button **Use it in the auction room**: the room then stands in that arrangement, with real players and real bids, on that device only. **Room menu → Layout**
 goes back to the draft room and to yours again. Same rules as everywhere:
 
@@ -113,7 +124,7 @@ goes back to the draft room and to yours again. Same rules as everywhere:
 - What a layout leaves out opens from the top bar at the side: the players up (with how many you were outbid on), nominating, rosters, chat. Notices always have a line above it.
 - A phone keeps the phone's room.
 
-(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`.)
+(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`. The roster next season is one file for every place it stands in, `assets/js/auction-roster.js`.)
 
 ## For the commissioner
 

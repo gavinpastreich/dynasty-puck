@@ -106,17 +106,8 @@
         h.paint(box, '<div class="' + (l.s ? 'amy-day' : '') + '">' + H.map(function (k) { return '<section><h3>' + esc(k) + ' <span class="faint">' + G[k].length + '</span></h3><ul class="amy-l">' + G[k].map(function (x) { return line(c, x); }).join('') + '</ul></section>'; }).join('') + '</div>');
       };
     },
-    // what the bids won and led cost, season by season, and the cap room that leaves
-    s: function (box) {
-      return function (c) {
-        var S = c.S, me = c.me; if (!me) { h.paint(box, '<p class="small muted">Sign in as your team to see your contracts.</p>'); return; }
-        var D = c.v.done.filter(function (d) { return A.holder(d) === me && !d.ret && !d.void; }).map(function (d) { return { p: d.pid, a: d.pay, n: d.term, w: 1 }; }).concat(AU.byTime(c.v.lots.filter(function (l) { return l.by === me; })).map(function (l) { return { p: l.pid, a: A.payFor(S, me, l.pid, l.bid), n: A.term(S, l.bid) }; }));
-        var T = D.reduce(function (n, d) { return Math.max(n, d.n); }, 2), K = []; for (var k = 0; k < T; k++) K.push(k);
-        var cap = A.capsOn(S) ? K.map(function (k) { return k ? A.seasonRoom(S, me, k) : h.T(me).money; }) : null, cell = function (x, cls) { return '<td class="num' + (cls || '') + '">' + x + '</td>'; };
-        h.paint(box, (D.length ? '' : '<p class="small muted">No player won, and none led on.</p>') + '<table class="amy-y"><thead><tr><th scope="col">Player</th>' + K.map(function (k) { return '<th scope="col" class="num">' + esc(A.season(S, k).slice(2)) + '</th>'; }).join('') + '</tr></thead><tbody>' + D.map(function (d) { return '<tr' + (d.w ? '' : ' class="up"') + '><th scope="row">' + nm(d.p) + (d.w ? '' : ' <span class="small muted">leading</span>') + '</th>' + K.map(function (k) { return cell(k < d.n ? fm(d.a) : ''); }).join('') + '</tr>'; }).join('') +
-          (D.length ? '<tr class="sum"><th scope="row">Together</th>' + K.map(function (k) { return cell(fm(D.reduce(function (a, d) { return a + (k < d.n ? d.a : 0); }, 0))); }).join('') + '</tr>' : '') + (cap ? '<tr class="sum"><th scope="row">Cap room left</th>' + cap.map(function (x) { return cell(x == null ? '–' : fm(x), x < 0 ? ' bad' : ''); }).join('') + '</tr>' : '') + '</tbody></table>');
-      };
-    },
+    // the roster next season, spot by spot, and season by season (auction-roster.js; the draft room has it in its roster bar)
+    s: function (box) { var d = DP.nextRoster.mount(box, AU.nrOpts({ key: 'mine', fill: true })); return function (c) { d(c.S); }; },
     // how far along it is; for the commissioner the buttons too
     t: function (box) {
       box.innerHTML = '<div class="amy-t"></div><div class="amy-cm"></div>'; if (AU.isCm()) h.adminEvents(box);
@@ -146,7 +137,7 @@
         s.innerHTML = (bare ? '' : '<h2 class="amy-hd">' + esc(name) + '</h2>') + '<div class="adr-p' + (OLD[l.p] ? ' adr-p-' + OLD[l.p] : '') + '"></div>'; bd.appendChild(s); El[l.i] = s; var b = s.lastChild;
         if (l.p === 'a') { b.className = 'adr-m-lots'; if (l.c) s.style.setProperty('--n', l.c); s.classList.toggle('across', !!l.c); }
         if (l.p === 'k') b.id = 'aur-nom'; if (l.p === 'q') b.id = 'aur-feed';
-        if (l.p === 'f' && l.s) x.each(nums(b)); else if (OLD[l.p]) { if (l.p === 'f') b.className = 'adr-strip'; put(OLD[l.p], b, l.p === 'a' && l.s > 2 ? { all: true } : undefined); } else x.each(NEW[l.p](b, l));
+        if (l.p === 'f' && l.s) x.each(nums(b)); else if (OLD[l.p]) { if (l.p === 'f') b.className = 'adr-strip'; put(OLD[l.p], b, l.p === 'a' && l.s > 2 ? { all: true } : l.p === 'h' && has('s') ? { view: 'list' } : undefined); } else x.each(NEW[l.p](b, l));
       });
       // (nobody else notices a price that changed when the players' cards aren't there)
       if (!has('a')) x.each(function (c) { if (!dr || dr.k !== 'lots') h.guard(c.S, c.v.lots.map(function (l) { return [l, 0]; })); });
@@ -184,7 +175,7 @@
   // it is about him now: in the pieces that show one player, or else in his window
   // (ready to type: once the bid box is about him, see there. In a busy room the drawing waits a moment, and the box that got the
   // keyboard right away was still the one of the player before: an amount typed there was a bid on somebody else)
-  function him(id) { if (!(has('b') || has('c') || has('d'))) { h.bidModal(id); return; } aim = h.lotOf(id) ? id : ''; choose(id); }
+  function him(id) { if (!(has('b') || has('c') || has('d'))) { h.bidModal(id); return; } AU.tapped = id; aim = h.lotOf(id) ? id : ''; choose(id); }
   function show(k) {
     var a = ASK.filter(function (y) { return y[0] === k; })[0], s = a && U.qs('.amy-i[data-p="' + a[1] + '"]', el); if (!a) return false;
     if (s) { s.classList.remove('amy-fl'); void s.offsetWidth; s.classList.add('amy-fl'); AU.redraw(); return true; }
@@ -223,7 +214,7 @@
       '.amy-b>.adr-p{container-type:size;display:grid;align-content:center;padding:3px 10px}.amy-one{text-align:center;font-size:clamp(12px,min(6.2cqh,5cqw),30px)}.amy .amy-one p{margin:0 0 .15em;line-height:1.2}.amy .amy-one .amy-s{font-size:max(12px,.8em)}.amy-one .amy-ck .aur-clk{font-size:2.1em;font-weight:700}.amy-one .amy-nm{font-size:1.6em;font-weight:700;line-height:1.05}.amy-one .amy-pr b{font-size:1.8em}.amy-one .amy-b{display:flex;gap:6px 8px;justify-content:center;flex-wrap:wrap;padding-top:.3em}.amy-one .amy-b .btn{font-size:max(13px,.85em);min-height:34px;padding-block:3px}.amy-one.tv{font-size:clamp(12px,min(8cqh,6cqw),60px)}@container (min-aspect-ratio:5/2){.amy-one{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5em;align-items:center;font-size:clamp(12px,min(10.4cqh,3cqw),30px)}.amy-one.tv{font-size:clamp(12px,min(13cqh,3.6cqw),60px)}.amy-one>*{grid-column:1}.amy-one>.amy-ck{grid-column:2;grid-row:1/3}.amy-one>.amy-pr{grid-column:2;grid-row:3}.amy-one>.amy-pr+p{grid-column:2;grid-row:4}.amy-one>.amy-b{grid-column:1/-1}}' +
       '.amy-c .aur-bidm h2{font-size:var(--fs-md);display:block;padding:0}.amy-c .aur-bidm .aur-bmp{font-size:var(--fs-xs);margin:0 0 2px}.amy-c .aur-bidm #aur-bmt p{margin:2px 0 6px}.amy-c .aur-bidm #aur-bma{min-height:36px;font-size:1.1rem;width:100%}.amy-c .aur-bmb .btn{min-height:36px;padding:3px 6px}.amy-c .aur-bidm .aur-hint{min-height:0;margin-top:5px}.amy-c .aur-bmw{margin:4px 0;font-size:var(--fs-xs)}.amy-d .aur-bmhl{max-height:none}.amy-d h3{display:none}' +
       '.amy-j>.amy-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow:auto}.amy-j>.amy-cols[style]{grid-auto-columns:max(var(--min,84px),calc((100% - var(--gap,8px) * (var(--n) - 1)) / var(--n)))}.amy-cols section{container-type:inline-size;min-width:0;border:1px solid var(--line2);border-radius:var(--r-md);padding:5px 7px;align-self:start;overflow-wrap:anywhere}.amy-cols .me{border-color:var(--accent)}.amy .amy-cols h3{margin:0 0 2px;line-height:1.2}.amy .amy-w{margin:4px 0 0;padding:3px 6px;border-radius:var(--r-sm);background:var(--card2);line-height:1.2}.amy-w>span{display:block;text-align:left}@container (max-width:102px){.amy .amy-w .amy-t{display:none}.amy .amy-cols h3{font-size:var(--fs-sm);letter-spacing:-.02em}.amy .amy-cols p{font-size:var(--fs-xs);letter-spacing:-.02em}}.amy .amy-w.up{background:none;outline:1px dashed var(--line);cursor:pointer}.amy .amy-w.up.out{outline-color:var(--bad)}.amy .amy-w.up.lead{outline-color:var(--good)}.amy-w .aur-clk{font-size:var(--fs-xs)}.amy-w .btn{width:100%;min-height:28px;margin-top:3px;padding:2px;font-size:var(--fs-sm);justify-content:center}@container (max-width:102px){.amy .amy-w{padding:3px}.amy .amy-w .btn{font-size:var(--fs-xs);letter-spacing:-.02em}}' +
-      '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-y{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}.amy-y :is(th,td){padding:3px 6px;border-bottom:1px solid var(--line2);white-space:nowrap;text-align:right}.amy-y th:first-child{text-align:left;font-weight:500;white-space:normal}.amy-y thead th{color:var(--muted);font-size:var(--fs-xs)}.amy-y .up{color:var(--ink2)}.amy-y .sum :is(th,td){font-weight:700}' +
+      '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-i.amy-s>.adr-p{container-type:size}' +
       '.amy-nums{display:flex;flex-wrap:wrap;gap:4px 22px}.amy-nums b{display:block;font-size:var(--fs-xl);line-height:1.15;text-align:left}.amy-nums small{color:var(--muted);font-size:var(--fs-xs)}.amy .amy-idea{display:grid;place-items:center;height:100%;margin:0;text-align:center;font-weight:700;color:var(--muted);overflow-wrap:anywhere}.amy .adr-p-money .adr-mt{max-width:520px}' +
       // (what the layout leaves out takes the place of the links to the other pages, which are in the menu then)
       '@media (max-width:1535px){.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-links{display:none}.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-l2{display:block}}.adr[data-layout=mine] .adr-top{flex-wrap:wrap}.adr[data-layout=mine] .adr-stt{flex:1 1 440px}.adr[data-layout=mine] .adr-tb{margin-left:auto}.adr[data-layout=mine]>.adr-cm{top:var(--amy-top,42px)}.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}.amy-dr .adr-f{flex-wrap:wrap}.amy-dr .adr-f>:is(div,#adr-q){flex:1 1 100%}';

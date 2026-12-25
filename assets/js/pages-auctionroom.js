@@ -1326,6 +1326,7 @@
   function maxStop(mx, cap, next) { return mx <= cap ? '' : cap >= next ? 'bids up to your limit, ' + fm(cap) + ' now' : cap >= AU.v.settings.minBid ? 'it can\'t go higher: your limit is ' + fm(cap) + ' now' : 'it can\'t go higher now'; }   // a max over what the team can bid: where it stops
   function bidModal(lid) {
     var me = AU.me().t; if (!lotOf(lid) || (!me && narrow())) return;
+    AU.tapped = lid; if (U.qs('.nr.iffy')) AU.redraw();   // ("What if I win him" follows the player somebody opens: auction-roster.js)
     ui.modal(bidHtml(lid)); var drawM = bidWire(U.qs('#modal-body .aur-bidm'), lid), form = U.qs('#modal-body #aur-bmf');
     if (me) U.qs('#aur-bma', form).focus();
     follow(form, drawM);
@@ -1822,13 +1823,19 @@
   // ---- this team on a phone: money, won, trades, its list and its waiting maxes. With list, only those last two (a wide screen has the
   // rest on the roster's side)
   function mineBlock(box, list) {
+    // on a phone the roster next season stands between the money and the rest: a picture of its spots (auction-roster.js), which keeps itself up to date
+    var P = null, SHUT = 'aur_nr_shut';
+    function parts() {
+      if (P && P[0].parentNode === box) return P; box.innerHTML = '<div></div><details class="aur-ros"' + (U.store.get(SHUT, 0) ? '' : ' open') + '><summary>Roster next season</summary><div></div></details><div></div>'; P = [].slice.call(box.children);
+      P[1].addEventListener('toggle', function () { U.store.set(SHUT, P[1].open ? 0 : 1); }); P.nr = DP.nextRoster.mount(P[1].lastChild, AU.nrOpts({ key: 'phone', slim: function (mine) { return mine; } })); return P;
+    }
     return function (c) {
-      var S = c.S, v = c.v, me = c.me;
-      if (!me) { paint(box, ''); box.hidden = true; return; }
+      var S = c.S, v = c.v, me = c.me, top = '';
+      if (!me) { P = null; paint(box, ''); box.hidden = true; return; }
       box.hidden = false;
       var won = v.done.filter(function (d) { return A.holder(d) === me && !d.ret && !d.void; }), maxes = v.my ? v.my.maxes : {};
       var pre = Object.keys(maxes).filter(function (pid) { return !A.openLot(S, pid) && !A.sale(S, pid); });
-      var h = list ? '' : '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + keptTxt(S, v, me) + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a>' + (AU.planLine ? ' <a class="btn" href="#/auction-plan">My plan</a>' : '') + '</p>' : '') + (won.length ? '<h3 class="aur-h3">Won</h3><div class="tbl-wrap"><table class="t aur-tt"><tbody>' + won.map(function (d) {
+      var h = list ? '' : '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + keptTxt(S, v, me) + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a>' + (AU.planLine ? ' <a class="btn" href="#/auction-plan">My plan</a>' : '') + '</p>' : ''); if (!list) { top = h; h = ''; } h += list ? '' : (won.length ? '<h3 class="aur-h3">Won</h3><div class="tbl-wrap"><table class="t aur-tt"><tbody>' + won.map(function (d) {
         return '<tr><td><b>' + esc(pn(d.pid)) + '</b>' + (d.to ? ' <span class="faint small">in a trade</span>' : '') + '</td><td class="num">' + fm(d.pay) + '</td><td class="num">' + years(d.term) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="small muted">No players won yet.</p>');
       // the trades the commissioner entered for this team: who came and who went (they were only on the cap sheet)
@@ -1863,7 +1870,7 @@
         }
       }
       if (!list && AU.conn && AU.conn.mode === 'server') h += '<p class="small muted aur-acc">Signed in as ' + esc(tname(me)) + (AU.isCm() ? ', with the commissioner tools' : '') + '. <a href="#/auction-setup">Password, other devices or sign out</a>' + (AU.isCm() ? '' : '. Running the auction? <a href="#/auction-admin">Commissioner page</a>') + '</p>';   // (that page is out of the menu once you're in)
-      paint(box, h);
+      if (list) { paint(box, h); return; } parts(); paint(P[0], top); P.nr(S); paint(P[2], h);
     };
   }
   BLOCKS.mine = function (box) { return mineBlock(box, false); };

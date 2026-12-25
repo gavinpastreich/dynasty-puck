@@ -5829,3 +5829,10 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - "As a color-blind eye sees them" is an SVG filter with paint.js's own matrices (`PAINT.EYES`): `feColorMatrix` works in linear light, as they do.
 - `DP.NO_MENU` (app.js): pages by address and search only. The team colors survey is there since the owner said "can be a future addition"; take it out of that list and give it a tab in `HUBS` to bring it back.
 - Settings has the short version of Look; its ids (`set-scheme`, `set-clear`, `set-own` and so on) stay, texts link to them. Pictures for the owner: `tools/guide/color_pictures.js`. Test: `node tools/test/yours_check.js [panel schemes page wide place]`.
+
+### The roster next season, spot by spot (Dec 25, 2026)
+- `assets/js/auction-roster.js` (`DP.nextRoster.mount(box, o)`) is the one piece behind the builder's piece 16 (letter `s`), the same piece in one's own layout, "Spots" and "Seasons" in the draft room's roster bar and "Roster next season" on a phone. It counts nothing: money, spots and the most one bid can
+  be come from `A.room`, `A.capFor` and `A.seasonRoom`, contracts from `A.tradable`. "What if I win him" is a copy of the auction in which he is led by me at that price (`NR.then`), read by the same functions, so it can't disagree with the room either.
+- The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
+- Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
+- The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.

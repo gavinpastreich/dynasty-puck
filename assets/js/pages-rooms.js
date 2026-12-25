@@ -26,27 +26,32 @@
   // what a computer team would pay (its own taste); nobody sees it
   function taste(S, t, pid) { return Math.max(100, Math.round((S.pool[pid].v || 100) * (0.7 + 0.55 * hash01('r' + t + pid)) / 10) * 10); }
   var by = function (t) { return { t: t }; }, CM = { t: null, c: 1 };
-  function make(kind, me) {
+  // real ("Build your room"): every team with its own cap space, contracts and open spots, as the auction of the summer would begin if it began
+  // today; decisions nobody has made yet stay open, so the roster piece has them to show
+  function make(kind, me, real) {
     var K = KINDS[kind], hq = DP.AU.hqSetup(), set = hq.settings, now = Date.now(), t0 = now - K.warm * 1000, rnd = dice(20261224), k;
     for (k in K.set) set[k] = K.set[k];
-    set.name = 'Practice auction'; set.extMode = 'least'; set.sleep.on = false; set.startAt = 0; set.nomSecs = 0; set.nomMode = 'tokens'; set.caps = []; set.stepTiers = []; set.step = 10; set.unit = 10;
-    // practice money, the same for every team: it's the room that is being tried, not a team's real cap
-    var teams = hq.teams.map(function (t) { return { t: t.t, name: t.name, abbr: t.abbr, color: t.color, budget: 4500, spots: 9 }; });
+    set.name = 'Practice auction'; set.extMode = 'least'; set.sleep.on = false; set.startAt = 0; set.nomSecs = 0; set.nomMode = 'tokens'; if (!real) set.caps = []; set.stepTiers = []; set.step = 10; set.unit = 10;
+    // practice money, the same for every team, in the example rooms: it's the room that is being tried, not a team's real cap
+    var teams = real ? hq.teams : hq.teams.map(function (t) { return { t: t.t, name: t.name, abbr: t.abbr, color: t.color, budget: 4500, spots: 9 }; });
     var S = A.create({ id: 'rooms-' + kind, settings: set, teams: teams, pool: hq.pool.slice(0, 190) }, t0);
     A.apply(S, { at: t0, by: CM, a: { type: 'cm.start', force: 1 } });
     A.apply(S, { at: t0 + 1000, by: CM, a: { type: 'chat', text: kind === 'slow' ? 'We\'re on. Three players up per team, 24 hours each. A new high bid leaves at least 12 hours.' : 'We\'re on. One player up per team, 90 seconds each. A new high bid leaves at least 20 seconds.' } });
+    // (a real team can have two open spots: whoever tries it has at least one, and half of them, still to fill)
+    var had = Math.max(1, Math.ceil(A.room(S, me).spotsLeft / 2)), mayI = function () { return !real || A.room(S, me).spotsLeft > had; };
     for (var t = t0 + K.step * 1000, said = 0; t <= now; t += K.step * 1000) {
       A.tick(S, t); said = tally(S, t, said);
       for (var i = 0; i < teams.length; i++) {
         var x = teams[i].t; if (rnd() > (kind === 'slow' ? 0.07 : 0.12) || A.canNominate(S, x, t)) continue;
+        if (x === me && !mayI()) continue;
         if (x === me && A.openBy(S, me) >= set.nomPerTeam - (kind === 'slow' ? 1 : 0)) continue;   // (one is left for the person trying)
         var L = Object.keys(S.pool).filter(function (p) { return A.available(S, p); }).sort(function (a, b) { return taste(S, x, b) - taste(S, x, a); }), pid = L[Math.floor(rnd() * Math.min(14, L.length))];
         if (pid) A.apply(S, { at: t, by: by(x), a: { type: 'nominate', pid: pid, amt: 100 } });
       }
-      for (var j = 0; j < 2; j++) if (S.lots.length && rnd() < 0.5) bot(S, t, S.lots[Math.floor(rnd() * S.lots.length)], teams[Math.floor(rnd() * teams.length)].t, rnd);
+      for (var j = 0; j < 2; j++) if (S.lots.length && rnd() < 0.5) { var L1 = S.lots[Math.floor(rnd() * S.lots.length)], w1 = teams[Math.floor(rnd() * teams.length)].t; if (w1 !== me || mayI()) bot(S, t, L1, w1, rnd, real && w1 === me); }
     }
     // (you looked last a while ago: what happened since is there to be told, and the chat has something new)
-    return { S: S, me: me, kind: kind, base: now, real: Date.now(), speed: K.speed, mem: 0, rnd: rnd, t0: Date.now(), said: said, looked: now - K.away * 1000, read: now - K.away * 1000 };
+    return { S: S, me: me, kind: kind, own: !!real, base: now, real: Date.now(), speed: K.speed, mem: 0, rnd: rnd, t0: Date.now(), said: said, looked: now - K.away * 1000, read: now - K.away * 1000 };
   }
   // the commissioner says in the chat how far along it is, every ten sales: what the numbers say, so there's something to read
   function tally(S, t, said) {
@@ -55,10 +60,10 @@
     A.apply(S, { at: t, by: CM, a: { type: 'chat', text: n + ' players sold so far. ' + many(open, 'spot') + ' still open in the league.' } }); return n;
   }
   // a computer team's move on one player: a max up to its taste, or the next bid
-  function bot(S, t, L, who, rnd) {
+  function bot(S, t, L, who, rnd, plain) {   // plain: only the next bid (a max goes on by itself, into the last open spot)
     if (L.by === who) return false;
     var v = taste(S, who, L.pid), nx = A.nextBid(S, L); if (v < nx || hash01(who + L.pid) < 0.4) return false;
-    var a = rnd() < 0.5 ? { type: 'max', pid: L.pid, amt: v } : { type: 'bid', lot: L.id, pid: L.pid, amt: nx };
+    var a = rnd() < 0.5 && !plain ? { type: 'max', pid: L.pid, amt: v } : { type: 'bid', lot: L.id, pid: L.pid, amt: nx };
     return A.apply(S, { at: t, by: by(who), a: a }).ok;
   }
   function now() { return X ? Math.round(X.base + (Date.now() - X.real) * X.speed) : Date.now(); }
@@ -110,7 +115,7 @@
     // one tap: the next bid. more: the box with an amount, a max and what it does to the money
     btn: function (L, small) {
       if (L.by === X.me) return '<button type="button" class="btn sm rm-lead" data-more="' + L.id + '" data-k="b' + L.id + '">' + (small ? '✓ ' + fm(L.bid) : '✓ You lead at ' + fm(L.bid)) + '</button>';
-      return c.can(L) ? '<button type="button" class="btn sm' + (X.room.calm && c.at(L) !== 'out' ? '' : ' primary') + '" data-bid="' + L.id + '" data-k="b' + L.id + '" aria-label="Bid ' + fm(c.next(L)) + ' on ' + esc(c.P(L.pid).n) + '">' + (small ? '' : 'Bid ') + fm(c.next(L)) + '</button>' : '<span class="small muted">over your money</span>';
+      return c.can(L) ? '<button type="button" class="btn sm' + (X.room.calm && c.at(L) !== 'out' ? '' : ' primary') + '" data-bid="' + L.id + '" data-k="b' + L.id + '" aria-label="Bid ' + fm(c.next(L)) + ' on ' + esc(c.P(L.pid).n) + '">' + (small ? '' : 'Bid ') + fm(c.next(L)) + '</button>' : '<span class="small muted">' + (A.room(X.S, X.me).spotsLeft < 1 ? 'roster full' : 'over your money') + '</span>';
     },
     more: function (L, t) { return '<button type="button" class="btn sm ghost" data-more="' + L.id + '" data-k="m' + L.id + '" aria-label="Bid another amount on ' + esc(c.P(L.pid).n) + '">' + (t || '…') + '</button>'; },
     put: function (t, cls) { var why = A.canNominate(X.S, X.me, now()); return '<button type="button" class="btn sm ' + (cls || '') + '" data-put="1" data-k="put"' + (why ? ' aria-disabled="true" title="' + esc(why) + '"' : '') + '>' + (t || 'Put a player up') + '</button>'; },
@@ -398,7 +403,7 @@
   // the auction behind it (the same one from room to room, for an hour), the element it is drawn in, and off it goes
   function begin(r, kind) {
     var me = DP.state && DP.state.team && E.teams.indexOf(DP.state.team) >= 0 ? DP.state.team : E.teams[0];
-    if (!X || X.kind !== kind || X.me !== me || Date.now() - X.t0 > 36e5) X = make(kind, me); else { X.st = {}; X.task = null; X.hit = null; } X.room = r; seen = -1;
+    if (!X || X.kind !== kind || X.me !== me || X.own !== !!r.real || Date.now() - X.t0 > 36e5) X = make(kind, me, r.real); else { X.st = {}; X.task = null; X.hit = null; } X.room = r; seen = -1;
   }
   function into(el) {
     box = el; box.addEventListener('click', function (e) { TAP = e.detail ? [e.clientX, e.clientY] : null; }, true); box.addEventListener('pointerdown', function () { down = Date.now(); }); box.addEventListener('click', onClick); if (X.room.on) X.room.on(box, c);
