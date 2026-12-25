@@ -3,7 +3,7 @@
      with it closed         a notification on this device or an email, sent by the draft's server (tools/auction-server/draft-alerts.js says
                             what and when). Notifications are the browser's own: assets/push-sw.js, under a scope of its own, assets/drpush/,
                             so it never meets the auction's or the offline copy's
-   DP.draftBell = { ring, box, note, load, on }. Tests: tools/test/draftroom_check.js, check_draft_alerts.js (what is sent) */
+   DP.draftBell = { ring, box, note, nope, load, sound, reached, n }. Tests: tools/test/draftroom_check.js, check_draft_alerts.js (what is sent) */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, SK = 'dr_sound', NO = 'dr_alno', SCOPE = 'assets/drpush/';
@@ -16,7 +16,7 @@
   // a browser keeps a page silent until it has been pressed once (again after a reload)
   function wake() {
     if (!Ctx) return Promise.resolve(); if (!ctx) { try { ctx = new Ctx(); } catch (e) { Ctx = null; return Promise.resolve(); } }
-    var p = ctx.state === 'running' || ctx.state === 'closed' ? null : ctx.resume(); return (p || Promise.resolve()).then(function () { DP.draftRoom.draw(); }, function () { /* not yet */ });
+    var p = ctx.state === 'running' || ctx.state === 'closed' ? null : ctx.resume(); return (p || Promise.resolve()).then(function () { setTimeout(DP.draftRoom.draw, 500); }, function () { /* not yet */ });   // (later: the line about it goes, and nothing may move under a finger)
   }
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { if (on() && !awake() && room()) wake(); }, { capture: true, passive: true }); });
   function play() {

@@ -20,6 +20,7 @@
   function now() { return Date.now() + (R && R.skew || 0); }
   function cm() { return !!(R && R.me.c); }
   function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date().toDateString()) o.weekday = 'short'; return d.toLocaleString([], o); }
+  function spanT(a, b) { return clockT(a) === clockT(b) ? 'for a moment at ' + clockT(a) : 'from ' + clockT(a) + ' to ' + clockT(b); }
   function wideNow() { return window.matchMedia('(min-width: 861px)').matches; }
 
   // ------------------------------------------------------------------ what a new draft starts from: the site's own data
@@ -214,8 +215,8 @@
   // what everybody has to know about the draft itself, under the top line: away (the server was down): since when, and that it cost nobody anything. With a clock the draft is paused, without one it just goes on
   function stateHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, T = v.turn, h = '';
-    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away from ' + clockT(v.paused.at) + ' to ' + clockT(v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why || 'The commissioner lets it go on.')) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
-    if (v.status === 'live' && v.away && !v.paused) h += '<div class="callout drr-note">' + ui.icon('clock') + '<span><b>The room was away from ' + clockT(v.away.from) + ' to ' + clockT(v.away.to) + '.</b> Nobody lost a turn' + (T ? ': ' + (T.t === me ? 'it is still yours' : esc(tn(T.t)) + ' is still up') : '') + '.</span></div>';
+    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why || 'The commissioner lets it go on.')) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
+    if (v.status === 'live' && v.away && !v.paused) h += '<div class="callout drr-note">' + ui.icon('clock') + '<span><b>The room was away ' + spanT(v.away.from, v.away.to) + '.</b> Nobody lost a turn' + (T ? ': ' + (T.t === me ? 'it is still yours' : esc(tn(T.t)) + ' is still up') : '') + '.</span></div>';
     if (R.mode === 'server' && !R.on && Date.now() - R.off > 4000) h += '<div class="callout warn drr-note">' + ui.icon('net') + '<span><b>No connection to the draft</b> since ' + clockT(R.off) + '. Trying again; what you see may be old.</span></div>';
     if (v.disk) h += '<div class="callout warn drr-note">' + ui.icon('alert') + '<span>The server can\'t save at the moment, so no pick counts. Tell the commissioner.</span></div>';
     return h;
@@ -444,12 +445,13 @@
   function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? A.sayLog(R.v, e) + '.' : ''; }
   function menuHtml() {
     var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice';
-    return '<summary class="btn sm">' + ui.icon('menu') + 'More</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') +
+    return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') +
       (cm() ? '<h3>' + (prac ? 'What the commissioner can do' : 'Commissioner') + '</h3>' + (live ? v.paused ? i('resume', 'Go on') : i('pause', 'Pause') : '') + (v.last ? i('undo', 'Take back the last change') : '') + (live && v.turn && v.order[v.turn.i].x !== 1 ? i('skip', 'Skip the team on the clock') : '') + (v.status !== 'done' ? i('trade', 'Enter a trade of picks') : '') + (v.order.some(function (x) { return x.p; }) || v.status === 'done' ? '' : i('order', 'Change the order')) + i('rules', 'Time per pick and rules') + (prac ? '' : i('teams', 'Teams and passwords') + i('refused', 'Refused moves') + i('tvlink', 'A link to watch only (TV, guests)')) + (live ? i('end', 'End the draft') : '') + (v.status === 'done' && v.order.some(function (x) { return !x.p && x.x !== 2; }) ? i('reopen', 'Open it again') : '') + '<p class="small muted">Any pick on the board can be pressed: enter it, change it, trade it.</p>' : '') +
       '<h3>' + (prac ? 'Practice' : 'This device') + '</h3>' + (prac ? i('leave', 'End this practice') : (R.me.t || cm() ? i('mypw', 'Change my password') : '') + i('out', 'Sign out')) + '<a href="#/draft?tab=day">To the Draft Center</a></div>';
   }
 
   // ------------------------------------------------------------------ the room on the screen
+  var entered = null;
   function room(el, q) {
     var tv = q.v === 'tv', wide = wideNow(), was = {};
     page = { el: el, wide: wide, tv: tv, follow: tv && R.mode === 'practice' }; document.body.classList.toggle('inroom', wide && !tv); document.body.classList.toggle('bdalone', tv);
@@ -461,6 +463,7 @@
         '<div class="adr drr" data-moving><div class="drr-bar"><div id="dr-top"></div>' + tag + '<div id="dr-view"></div>' + more + '</div><div id="dr-next"></div><div id="dr-note"></div><div class="adr-body"><div class="adr-cols"><section class="adr-mid drr-mid" aria-label="Players or board">' + find + '<div class="drr-scroll" id="dr-mid" tabindex="-1"></div></section><aside class="adr-col drr-side" aria-label="My queue, my picks, history"><div class="adr-ah" id="dr-tabs"></div><div class="adr-ps"><div class="adr-p" id="dr-side"></div></div></aside></div></div></div>' :
         '<div class="drr drr-ph" data-moving><div class="drr-stick"><div id="dr-top"></div><div id="dr-next"></div></div><div id="dr-note"></div><div class="drr-row"><div id="dr-view"></div>' + more + '</div>' + find + '<div id="dr-mid"></div></div>');
     }
+    if (!wide && !tv && entered !== R) window.scrollTo(0, 0); entered = R;   // (from the form of the way in, further down the page)
     var $ = function (id) { return U.qs('#' + id, el); }, put = function (id, h) { var x = $(id); if (x && was[id] !== h) { was[id] = h; x.innerHTML = h; return true; } return false; };
     var seg = function (act, L, cur, label) { return '<div class="seg" role="group" aria-label="' + label + '">' + L.map(function (x) { return '<button type="button" data-dr="' + act + ':' + x[0] + '" aria-pressed="' + (cur === x[0]) + '" class="' + (cur === x[0] ? 'on' : '') + '"' + (x[2] ? ' aria-label="' + x[2] + '"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
     function parts() {
@@ -469,7 +472,7 @@
       var qn = v.my ? v.my.l.length : 0, own = function (x) { return R.me.t || x[0] !== 'queue' && x[0] !== 'mine'; }, side = own([look.side]) ? look.side : 'log', midv = wide ? look.mid || 'players' : own([look.ph]) ? look.ph : 'players';   // (the commissioner without a team has neither queue nor picks)
       put('dr-top', topHtml() + (wide && !tv ? '' : stateHtml())); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
-      put('dr-note', (wide ? stateHtml() : '') + DP.draftBell.note()); var hears = R.me.t && (DP.draftBell.sound() || DP.draftBell.reached(R)); put('dr-bl', '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="When it\'s your turn: ' + (hears ? 'you are told' : 'no sound or message yet') + '" title="When it\'s your turn">' + ui.icon('bell') + '</button>');
+      put('dr-note', (wide ? stateHtml() : '') + DP.draftBell.note()); var hears = R.me.t && (DP.draftBell.sound() || DP.draftBell.reached(R)); put('dr-bl', !R.me.t ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="When it\'s your turn: ' + (hears ? 'you are told' : 'no sound or message yet') + '" title="When it\'s your turn">' + ui.icon('bell') + '</button>');
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
       put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History']].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
@@ -480,6 +483,8 @@
     }
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
     page.draw();
+    // (the menu ends above the bar at the bottom of a phone)
+    if ($('dr-menu')) $('dr-menu').addEventListener('toggle', function () { var m = U.qs('.drr-mp', this), bar = U.qs('#tabbar').getBoundingClientRect(), end = bar.height ? bar.top : window.innerHeight; if (this.open && m) m.style.maxHeight = Math.max(180, end - m.getBoundingClientRect().top - 8) + 'px'; });
     el.addEventListener('click', function (e) { var y = e.target.closest('[data-dr]'), d = $('dr-menu'); if (d && d.open && !e.target.closest('summary')) { d.open = false; if (R && R.v) put('dr-menu', menuHtml()); } if (!y || y.type === 'checkbox' || !R) return; var k = y.dataset.dr, c = k.indexOf(':'); act(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); });
     el.addEventListener('change', function (e) { if (e.target.dataset.dr === 'auto') send({ type: 'queue', op: 'on', on: e.target.checked ? 1 : 0 }); else if (e.target.id === 'dr-sort') { look.sort = e.target.value; look.desc = SORT[look.sort][1]; if (look.pos === 'G' && look.sort === 's2') look.desc = 0; page.draw(); } });
     el.addEventListener('input', function (e) { if (e.target.id === 'dr-find') { look.q = e.target.value; look.n = 40; page.draw(); } });
@@ -510,7 +515,7 @@
       api('GET', '/api/hello', undefined, u, null).then(function (j) {
         if (!el.isConnected || (quiet && !(j.ok && j.server === 'dynasty-puck-draft'))) return; door.url = u;
         h = j.ok && j.server === 'dynasty-puck-draft' ? j : { ok: false, err: j.ok && j.server === 'dynasty-puck-auction' ? 'That is the auction\'s address. The draft has one of its own' : j.ok ? 'That address answers, but it isn\'t a draft room' : j.err };
-        if (h.ok) { h.other = q.server && U.store.get(UK, u) !== u; U.qs('#dr-url', el).value = u; } sign(); U.qs('#dr-samel', el).hidden = !(h.ok && h.from); if (h.ok && !h.setup) U.qs('#dr-set', el).open = true;
+        if (h.ok) { h.other = q.server && U.store.get(UK, u) !== u; U.qs('#dr-url', el).value = u; } sign(); U.qs('#dr-samel', el).hidden = !(h.ok && h.from); if (U.qs('#dr-same', el).onchange) U.qs('#dr-same', el).onchange(); if (h.ok && !h.setup) U.qs('#dr-set', el).open = true;
       });
     }
     U.qs('#dr-look', el).addEventListener('submit', function (e) { e.preventDefault(); find(U.qs('#dr-url', el).value); });
@@ -523,7 +528,8 @@
   }
   function setupBox(box, urlNow) {
     var L = DP.draftDay.board(), d = A.defaults();
-    box.innerHTML = '<p>Start the server once (docs/wip/DRAFT_ROOM.md), put its address above, then fill this in. The draft gets ' + (L.live ? 'the order this site projects today' : 'the order that is on this device\'s Draft day tab') + ' and the players nobody has; both can be changed until the first pick.</p><form class="drr-form" id="dr-sf"><label>Setup key <input type="text" id="dr-key" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="small muted">The server prints it when it starts</span></label><label id="dr-samel" hidden>Passwords <select id="dr-same"><option value="same">The ones the teams have in the auction</option><option value="">New ones, only for this draft</option></select><span class="small muted">Taken over once, now. Whoever changes a password later changes it in that room only: the draft and the auction don\'t follow each other</span></label><label>Your commissioner password <input type="text" id="dr-cpw" autocomplete="off" minlength="8" placeholder="Leave it empty for the usual one"><span class="small muted">8 characters or more. Empty: the auction\'s if you take its passwords, else one is made</span></label>' + rulesHtml(d) + '<label class="tog"><input type="checkbox" id="dr-test">A try-out: the computer picks for teams nobody is signed in to, and it can be started over</label><button class="btn primary">Set it up</button><p class="bad small" id="dr-se" role="alert"></p></form>';
+    box.innerHTML = '<p>Start the server once (docs/wip/DRAFT_ROOM.md), put its address above, then fill this in. The draft gets ' + (L.live ? 'the order this site projects today' : 'the order that is on this device\'s Draft day tab') + ' and the players nobody has; both can be changed until the first pick.</p><form class="drr-form" id="dr-sf"><label>Setup key <input type="text" id="dr-key" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="small muted">The server prints it when it starts</span></label><label id="dr-samel" hidden>Passwords <select id="dr-same"><option value="same">The ones the teams have in the auction</option><option value="">New ones, only for this draft</option></select><span class="small muted">Taken over once, now. Whoever changes a password later changes it in that room only: the draft and the auction don\'t follow each other</span></label><label>Your commissioner password <input type="text" id="dr-cpw" autocomplete="off" minlength="8" placeholder="Leave it empty and one is made"><span class="small muted">8 characters or more</span></label>' + rulesHtml(d) + '<label class="tog"><input type="checkbox" id="dr-test">A try-out: the computer picks for teams nobody is signed in to, and it can be started over</label><button class="btn primary">Set it up</button><p class="bad small" id="dr-se" role="alert"></p></form>';
+    U.qs('#dr-same', box).onchange = function () { U.qs('#dr-cpw', box).placeholder = !U.qs('#dr-samel', box).hidden && this.value ? 'Leave it empty for the auction\'s' : 'Leave it empty and one is made'; };
     rulesLive(box); U.qs('#dr-sf', box).addEventListener('submit', function (e) {
       e.preventDefault(); var er = U.qs('#dr-se', box), u = urlNow(), key = U.qs('#dr-key', box).value.trim(), pw = U.qs('#dr-cpw', box).value.trim(), test = U.qs('#dr-test', box).checked; er.textContent = !u ? 'The address of the server goes in the box above' : !key ? 'Type the setup key' : pw && pw.length < 8 ? 'The password needs 8 characters or more' : ''; if (er.textContent) return;
       var s = setupOf(Object.assign(rulesFrom(box), { test: test, bots: test }), (test ? 'try-' : 'draft-') + DP.draftDay.year());
