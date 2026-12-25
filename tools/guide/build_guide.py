@@ -63,7 +63,7 @@ def rules(f):
         ("Salary cap", " · ".join(f"{s}: {m(c)}" for s, c in f["caps"]) + " (the last one projected). Players in IR and Minors slots don't count this season."),
         ("Prospects (MNR)", f"$0, and they can play. At {r['gradSkater']} career NHL games ({r['gradGoalie']} for goalies) a prospect graduates: he stays at $0 for that season, then needs an entry-level deal."),
         ("Entry-level (ELC)", f"{m(r['elcSalary'])} a season for 1 or 2 years. When it's up: {menu}, or one more year at {m(r['elcExt'])}, then the auction."),
-        ("Re-signing (RFA)", f"Under {r['rfaAge']} on June 30: 2 to 6 years at {prem:g} times his price, {hi:g} times for {first_hi} years or more. {r['rfaAge']} or older: the auction. Deals that began at the auction have their own table, on the site under Rules & Methods."),
+        ("Re-signing (RFA)", f"Under {r['rfaAge']} on June 30: 2 to 6 years at {prem:g} times his price, {hi:g} times for {first_hi} years or more. {r['rfaAge']} or older: the auction. A player won at the auction goes back to it when his deal ends; only deals from the {min(r['bands'])} auction can be re-signed, by a table on the site under Rules & Methods."),
         ("Auction", f"The winning bid sets the years. <br>{bands}"),
         ("Hometown discount", f"{pct(r['htdPct'])} off the winning bid for the team that had him from the trade deadline until he became a free agent. The full bid still sets the years."),
         ("Dropping a player", f"{pct(r['deadCapPct'])} of his salary stays on your cap for every season he had left. Nothing for a player signed as a free agent during the season."),
