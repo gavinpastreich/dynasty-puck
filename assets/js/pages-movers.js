@@ -43,7 +43,7 @@
   DP.ruleNote = function (r, one) {
     var top = (r.top || []).filter(function (x) { return DP.E.byId[x[0]]; });
     return '<p class="small muted">' + esc(day(r.date)) + ': ' + esc(r.note) + '. Every night on file was scored again this way, so the changes here don\'t have it in them; ' + (one || 'a value') + ' can stand somewhere else than you remember.' +
-      (top.length ? ' Moved most, tonight\'s value without it and with it: ' + top.map(function (x) { return '<span class="nw">' + esc(DP.E.byId[x[0]].n) + ' ' + U.fmt(x[1], 1) + ' → ' + U.fmt(x[2], 1) + '</span>'; }).join(', ') + '.' : '') + '</p>';
+      (top.length ? ' Moved most, tonight\'s value without it and with it: ' + top.map(function (x) { return '<span class="nw">' + esc(DP.E.byId[x[0]].n) + ' ' + U.fmt(x[1], 1) + ' → ' + U.fmt(Math.abs(DP.E.byId[x[0]].DV - x[2]) < 0.0051 ? DP.E.byId[x[0]].DV : x[2], 1) + '</span>'; }).join(', ') + '.' : '') + '</p>';
   };
   DP.valuesHalf = function () {
     var V = DP.values; return V && V.half ? '<div class="callout info small v-half">The formulas behind the values changed. The nights before ' + esc(day(V.dates[0])) + ' are being worked out again and come back with the next updates.</div>' : '';
