@@ -5693,3 +5693,10 @@ look for everybody who never chose one**. `classic` is the card from before; the
 ### Cards against pages, and one range for "about the same value" (2026-12-24)
 - `tools/test/check_cardpage.js` reads a player's card and his own page as text and compares every number on both, for every owned player and the better free agents (16,872 on the day it was written). A text that changed so that nothing is found any more fails too.
 - `DP.nearValue(v)` (pages-trade.js): from what to what a return counts as about even in the Trade Finder, within a quarter of the larger value or 1.5. The same from both sides, so a deal one manager finds under Trade away is there for the other under Acquire.
+
+### A practice room to judge a layout by (Dec 25, 2026)
+
+- `AU.practice(team, { each, openSecs, ahead })`: `ahead` seconds are played before the room opens (`A.tick` + `A.botStep` with past times, about 50 ms of work). Left to themselves the bots answer each other's bids and seldom nominate, so during that stretch a second, forgetful `botStep` lets only nominations through: about 36 players are up, nobody is sold yet, the first clock has about half a minute.
+- "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
+- Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
+- A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
