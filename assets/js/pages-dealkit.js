@@ -45,12 +45,14 @@
   DP.paid = function (p, w) {
     var E = DP.E, x = DP.cameBy(p), T = x && ((DP.league.trades || []).filter(function (t) { return t.date === x.d && t.moves.some(function (m) { return m.id === p.id && m.to === p.gm; }); })[0]); if (!T) return null;
     var L = E.tradeL(E.LENS_MODEL), val = function (m) { var q = m.kind === 'pick' ? E.pickByKey(E.pickKey(m)) : m.kind === 'cap' ? null : E.byId[m.id]; return !q ? 0 : Math.max(0, m.kind === 'pick' ? E.pickValue(q, L) : E.dvWith(q, L)); };
-    var out = T.moves.filter(function (m) { return m.from === p.gm && m.kind !== 'cap'; }), v = E.sum(out.map(val)) - E.sum(T.moves.filter(function (m) { return m.to === p.gm && m.id !== p.id; }).map(val));
+    var out = T.moves.filter(function (m) { return m.from === p.gm && m.kind !== 'cap'; }), inn = T.moves.filter(function (m) { return m.to === p.gm && m.id !== p.id; }), v = E.sum(out.map(val)) - E.sum(inn.map(val));
     if (w === undefined) w = E.dvWith(p, L);
     if (v < DP.HOLD || v < HAUL * w) return null;
     // (one who has left Fantrax's list, retired say, has only the name in the trade: he was counted as a pick)
-    var nm = out.filter(function (m) { return m.kind !== 'pick'; }).map(function (m) { return E.byId[m.id] ? E.byId[m.id].n : m.label || m.n || 'a player'; }), k = out.length - nm.length;
-    return { d: x.d, v: v, now: x.d >= E.Y0 + '-07-01', sent: nm.concat(k ? [k === 1 ? 'a pick' : (k === 2 ? 'two' : k) + ' picks'] : []) };
+    var names = function (l) { return l.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return E.byId[m.id] ? E.byId[m.id].n : m.label || m.n || 'a player'; }); }, picks = function (l) { var k = l.filter(function (m) { return m.kind === 'pick'; }).length; return k ? [k === 1 ? 'a pick' : (k === 2 ? 'two' : k) + ' picks'] : []; };
+    // the cap space that went along, and who came with him: four players of one trade each stood there as the whole return for Hagel and Broberg
+    var cap = E.sum(T.moves.filter(function (m) { return m.kind === 'cap' && m.from === p.gm; }).map(function (m) { return m.amt || 0; })), too = names(inn);
+    return { d: x.d, v: v, now: x.d >= E.Y0 + '-07-01', sent: names(out).concat(picks(out), cap > 0 ? [U.m(cap) + ' of cap space'] : []), too: (too.length > 1 ? [too.length + ' more players'] : too).concat(picks(inn)) };
   };
   DP.holdPaid = function (p) { var h = hold(p); return h && h.paid; };
   DP.core = function (p) { return !!hold(p) && DP.notes.tag(p) !== 'shop'; };
@@ -61,7 +63,7 @@
     var h = hold(p), own = p.gm === DP.state.team; if (!h) return '';
     return [h.kid ? Math.floor(U.ageNow(p)) + ' and under team control past this season' : '', h.paid ? DP.paidSay(p, h.paid, own) : ''].filter(Boolean).join('; ');
   };
-  DP.paidSay = function (p, x, own) { var l = x.sent; return (own ? 'you' : 'they') + ' sent ' + esc(l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || 'a lot') + ' for him on ' + new Date(x.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }); };
+  DP.paidSay = function (p, x, own) { var and = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; }; return (own ? 'you' : 'they') + ' sent ' + esc(and(x.sent) || 'a lot') + ' for ' + esc(and(['him'].concat(x.too || []))) + ' on ' + new Date(x.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }); };
   // the offer: at least a tenth more back by trade value, no less by the prices of the league's own trades, and a category win better off over the
   // seasons. v, l: [what goes, what comes back] (l: null when that price has nothing to say). ps: the players who go; for one who cost a haul this
   // season at least that has to come back

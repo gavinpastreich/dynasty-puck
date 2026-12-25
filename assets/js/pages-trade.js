@@ -738,9 +738,9 @@
   }
   // the player a search names: when he came, if that was by a trade days ago (or this season, and one team is left out for it), and whether his team is built around him
   function cameLine(p) {
-    var h = DP.core(p), own = p.gm === DP.state.team, came = DP.cameText(p), say = h ? DP.holdSay(p) : '', pd = h && DP.holdPaid(p); if (came) say = say.replace(/ for him on [A-Z][a-z]+ \d+$/, ' for him');   // (the date stands in the line before)
-    var t = [came, !h ? '' : own ? '<b>Probably not a thing:</b> ' + esc(p.n) + ' is ' + say.replace(/^(you|they) sent/, 'on your team since $1 sent') + '. ' + (pd ? 'What you sent is worth about <b>' + U.fmt(pd.v, 1) + '</b> today, so it would take at least that to move him.' : 'Only an offer you can\'t refuse would do: ' + DP.noRefuseText() + '.') + ' The returns here are about even, a place to start from.' :
-      '<b>Hard to get:</b> ' + say + '. Expect to pay ' + (pd ? 'about what they did, <b>' + U.fmt(pd.v, 1) + '</b> by today\'s trade values' : 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more than his trade value') + '.'].filter(Boolean).join(' ');
+    var h = DP.core(p), own = p.gm === DP.state.team, came = DP.cameText(p), say = h ? DP.holdSay(p) : '', pd = h && DP.holdPaid(p); if (came) say = say.replace(/( for him\b.*) on [A-Z][a-z]+ \d+$/, '$1');   // (the date stands in the line before)
+    var t = [came, !h ? '' : own ? '<b>Probably not a thing:</b> ' + esc(p.n) + ' is ' + say.replace(/^(you|they) sent/, 'on your team since $1 sent') + '. ' + (pd ? 'What you sent' + (pd.too.length ? ', less what came with him,' : '') + ' is worth about <b>' + U.fmt(pd.v, 1) + '</b> today, so it would take at least that to move him.' : 'Only an offer you can\'t refuse would do: ' + DP.noRefuseText() + '.') + ' The returns here are about even, a place to start from.' :
+      '<b>Hard to get:</b> ' + say + '. Expect to pay ' + (pd ? 'about what they did' + (pd.too.length ? ', less what came with him' : '') + ', <b>' + U.fmt(pd.v, 1) + '</b> by today\'s trade values' : 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more than his trade value') + '.'].filter(Boolean).join(' ');
     return t ? '<p class="small f-came">' + t + '</p>' : '';
   }
   // what counts as about the same trade value: within a quarter of the larger one, or 1.5. The same from both sides: a deal one manager finds under
