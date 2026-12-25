@@ -55,7 +55,7 @@ const G = {
     'check_golive.py',
     'check_lastgood.py', 'check_teamnames.py', 'check_sheetfeeds.js',
     'check_newseason',
-    'check_nightly.py',
+    'check_nightly.py', 'check_auction_invite.py',
     'check_facts.py',
   ],
   // (one per line: helpers add theirs at the same time)

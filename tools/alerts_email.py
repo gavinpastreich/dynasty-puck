@@ -36,9 +36,10 @@ def subject_of(msg):
         return msg.get("Subject", "")
 
 
-def read_list(imap):
-    """Replay subscribe/unsubscribe emails oldest-first. Returns (subscribers, new sign-ups since the last run)."""
-    imap.select("INBOX")
+def read_list(imap, look=False):
+    """Replay subscribe/unsubscribe emails oldest-first. Returns (subscribers, new sign-ups since the last run).
+    look: only read, so that a new sign-up is still new for the run that welcomes it."""
+    imap.select("INBOX", readonly=look)
     typ, data = imap.search(None, '(OR SUBJECT "subscribe" SUBJECT "unsubscribe")')
     ids = data[0].split() if typ == "OK" and data and data[0] else []
     subs, new = {}, []
@@ -59,13 +60,14 @@ def read_list(imap):
             subs[who] = team
             if "\\Seen" not in flags:
                 new.append(who)
-        imap.store(i, "+FLAGS", "\\Seen")
+        if not look:
+            imap.store(i, "+FLAGS", "\\Seen")
     return subs, [w for w in new if w in subs]
 
 
-def already_emailed(subject):
+def already_emailed(subject, days=6):
     """True if a message with this subject is in the mailbox's Sent folder from the last 6 days, None if that can't
-    be checked. The alerts job runs at irregular times, so this is what keeps a weekly digest from going out twice."""
+    be checked. (A test to the mailbox itself doesn't count: it isn't the message.) The alerts job runs at irregular times, so this is what keeps a weekly digest from going out twice."""
     import datetime as dt
     try:
         imap = imaplib.IMAP4_SSL("imap.gmail.com", timeout=60)
@@ -74,12 +76,18 @@ def already_emailed(subject):
             typ, _ = imap.select('"[Gmail]/Sent Mail"', readonly=True)
             if typ != "OK":
                 return None
-            since = (dt.date.today() - dt.timedelta(days=6)).strftime("%d-%b-%Y")
+            since = (dt.date.today() - dt.timedelta(days=days)).strftime("%d-%b-%Y")
             key = subject.encode("ascii", "ignore").decode().replace('"', "").strip()
             typ, data = imap.search(None, "SINCE", since, "SUBJECT", '"' + key + '"')
             if typ != "OK":
                 return None
-            return bool(data and data[0] and data[0].split())
+            for i in (data[0].split() if data and data[0] else []):
+                typ, parts = imap.fetch(i, "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+                if typ != "OK":
+                    return None
+                if not subject_of(email.message_from_bytes(parts[0][1])).startswith("[Test]"):
+                    return True
+            return False
         finally:
             try:
                 imap.logout()

@@ -44,7 +44,8 @@ const doc = { id: 'devices', settings: { name: 'Two devices', openSecs: 3600, ex
     const name = (x) => (/Player \w+/.exec(t(x)) || [''])[0], m = (x) => (/\$[\d.]+M/.exec(t(x)) || [''])[0];
     open('bids', ''); const lots = q('.aur-lot').map((c) => [c.dataset.l, m(c.querySelector('.aur-bid')), c.classList.contains('lead') ? 'lead' : c.classList.contains('out') ? 'out' : '', (/(?:Your max: |Max )(\$[\d.]+M)/.exec(t(c)) || ['', ''])[1]].join(' ')).sort(), bar = t(document.querySelector('.aur-me'));
     open('nom', 'mylist'); const queue = q('.aur-ql li').map(name); open('team', 'mylist'); const mine = document.querySelector(wide ? '#adr-list' : '#aur-mine'), want = q('.aur-want .aur-pn', mine).map(t).sort(), max = q('.aur-pl:not(.aur-want):not(.aur-ql) li', mine).map((x) => name(x) + ' ' + m(x)).sort();
-    open('team', 'roster'); const won = q(wide ? '#adr-ros li.won' : '#aur-mine table tbody tr', document).map(name).sort();
+    open('team', 'roster'); const ls = wide && document.querySelector('[data-rosv=list]'); if (ls && ls.getAttribute('aria-pressed') !== 'true') ls.click();   // (the names, not the picture of the spots)
+    const won = q(wide ? '#adr-ros li.won' : '#aur-mine table tbody tr', document).map(name).sort();
     const o = { lots, money: ['Can bid up to (\\$[\\d.]+M)', '[Ss]pots (\\d+)', 'Leading (\\d+)'].map((r) => (new RegExp(r).exec(bar) || ['', ''])[1]), want, max, queue, won, n: A.v.lots.length }; back.reverse().forEach((x) => x && x.click()); return o;
   });
   const same = async (what) => { let x, y; for (let i = 0; i < 30; i++) { [x, y] = [await shows(lap), await shows(ph)]; if (J(x) === J(y)) break; await sleep(150); } ok(J(x) === J(y), what + (J(x) === J(y) ? '' : ':\n      laptop ' + J(x) + '\n      phone  ' + J(y))); return x; };

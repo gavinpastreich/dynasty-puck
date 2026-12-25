@@ -109,6 +109,29 @@ async function hourLeft() {
   const q = onClock('quick', { openSecs: 7100, extSecs: 600 }); await q.phone('SPG'); q.act(null, { type: 'cm.start' }); await q.post('SPG', { want: { p1: true } }); q.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await q.settle(); q.seen();
   await q.go(1.9 * H); ok(!(await q.news()).length && q.lot('p1'), 'clocks under two hours: no such alert'); await q.end();
 }
+// the bell on one player ("Tell me about him"): put up, outbid, an hour left. What it says goes before the team's kinds, both ways, for him alone
+async function oneOnly() {
+  const c = onClock('bell', { openSecs: 24 * 3600, extSecs: 1800 }), H = 36e5, act = c.act, on = { up: true, out: true, hour: true }, see = (t) => c.Z.view({ t, sid: t }), list = (n) => n.join(' | '); let n;
+  for (const t of ['ROO', 'SPG', 'T7', 'T8', 'T9']) await c.phone(t);
+  // SPG turned every kind off, and has the bell on p1; T7 has every kind on, and wants only "outbid" about p1; T8 the bell for "put up" alone
+  await c.post('SPG', { kinds: { bids: false, want: false, soon: false, home: false } }); let v = await c.post('SPG', { tell: { p1: on, nobody: on, p2: 'yes', p3: true, p4: ['x'] } });
+  ok(v.ok && JSON.stringify(v.tell) === JSON.stringify({ p1: on, p4: { up: false, out: false, hour: false } }) && v.want.join() === 'p1,p4', 'the bell on a player: kept, and he is on the list (nobody outside the pool, nothing that isn\'t a choice): ' + JSON.stringify([v.tell, v.want]));
+  v = await c.post('SPG', { tell: { p4: null } }); ok(Object.keys(v.tell).join() === 'p1' && v.want.join() === 'p1', 'the bell off again takes back the star it had set: ' + v.want);
+  await c.post('T7', { want: { p1: true } }); await c.post('T7', { tell: { p1: { up: false, out: true, hour: false } } }); await c.post('T8', { tell: { p1: { up: true, out: false, hour: false, more: 1 } } }); await c.post('T9', { tell: { p2: on } });
+  ok(Object.keys(see('T8').tell.p1).join() === 'up,out,hour' && !Object.keys(see('ROO').tell).length && !/"(tell|up|hour)"/.test(JSON.stringify(c.Z.status())), 'which no other team and no commissioner gets');
+  c.restart(); ok(see('SPG').tell.p1.hour === true, '... kept over a restart');
+  act(null, { type: 'cm.start' }); act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); act('ROO', { type: 'nominate', pid: 'p2', amt: 100 }); n = (await c.news()).filter((x) => /Player [12]\b/.test(x)).sort();
+  ok(n.length === 3 && /^SPG: ★ Player 1 \(on your list\) is up/.test(n[0]) && /^T8: ★ Player 1 /.test(n[1]) && /^T9: ★ Player 2 /.test(n[2]), 'put up: told is who asked to be told about him, whatever else is off, and nobody whose bell says no: ' + list(n));
+  const L = c.lot('p1').id; act('SPG', { type: 'bid', lot: L, amt: 110 }); act('T8', { type: 'bid', lot: L, amt: 120 }); act('T7', { type: 'bid', lot: L, amt: 130 }); act('ROO', { type: 'bid', lot: L, amt: 140 }); n = (await c.news()).filter((x) => /Outbid/.test(x) && !/^ROO/.test(x)).sort();
+  ok(n.length === 2 && /^SPG: ⚠️ Outbid on Player 1/.test(n[0]) && /^T7: ⚠️ Outbid on Player 1/.test(n[1]), 'outbid: the ones whose bell says so, once each, not the one who left that out: ' + list(n));
+  act('SPG', { type: 'bid', lot: c.lot('p2').id, amt: 110 }); act('ROO', { type: 'bid', lot: c.lot('p2').id, amt: 120 }); n = await c.news(); ok(!n.some((x) => /^SPG/.test(x)), 'a bell on one player says nothing about another: that kind stays off: ' + list(n));
+  await c.go(23.2 * H); n = (await c.news()).filter((x) => /⏳.*Player 1\b/.test(x)); ok(n.length === 1 && /^SPG: ⏳ About an hour left on Player 1/.test(n[0]), 'an hour left: told once, and only who asked for it: ' + list(n));
+  // the star taken off takes the bell with it; a star set by hand stays when the bell goes
+  v = await c.post('SPG', { want: { p1: false } }); ok(!Object.keys(v.tell).length && !v.want.length, 'off the list: no bell either'); v = await c.post('T7', { tell: { p1: null } }); ok(!Object.keys(v.tell).length && v.want.join() === 'p1', 'the bell off keeps a star somebody set by hand');
+  // quiet hours hold for the bell too: one message after them, with what still matters
+  await c.post('T9', { tell: { p5: on, p6: on } }); await c.post('T9', { quiet: { on: true, from: 0, to: 1439, tz: 'America/New_York' } }); await c.settle(); c.seen(); act('ROO', { type: 'nominate', pid: 'p5', amt: 100 }); act('ROO', { type: 'nominate', pid: 'p6', amt: 100 }); n = await c.news('T9'); ok(!n.length, 'quiet hours: nothing'); await c.post('T9', { tell: { p6: null } });
+  await c.post('T9', { quiet: { on: false } }); n = await c.news('T9'); ok(n.length === 1 && /Player 5/.test(n[0]) && !/Player 6/.test(n[0]), '... and after them one message, without the one whose bell went off meanwhile: ' + list(n)); await c.end();
+}
 // quiet hours: a team's own, off until it sets them; one message when they end, with what still matters
 async function quietHours() {
   const c = onClock('quiet', { openSecs: 24 * 3600, extSecs: 4 * 3600 }), H = 36e5, act = c.act, set = { on: true, from: 23 * 60, to: 8 * 60, tz: 'America/New_York' }; let n;
@@ -177,7 +200,7 @@ async function stops() {
 }
 (async function main() {
   await PS.listen(); await MS.listen();
-  await hourLeft(); await quietHours(); await unused(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
+  await hourLeft(); await oneOnly(); await quietHours(); await unused(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
   await start();
   ok(/notifications on \(sender mailto:auction@example\.test\), email on \(from auction@example\.test\), room at https:\/\/site\.example\/dp\//.test(out), 'the start-up says alerts are on, the sender, and where the room is: ' + (out.match(/Alerts with[^\n]*/) || [''])[0]);
   for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
