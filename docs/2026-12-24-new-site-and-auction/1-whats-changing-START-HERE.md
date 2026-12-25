@@ -12,14 +12,14 @@
 Eight changes to the player values and odds come with it (your yes of December 24; the eighth is from your answer on the advanced stats), each tested first: [`MODEL_CHANGES.md`](3-model-changes.pdf) has them on two pages, and you can leave any of them out.
 **The preview shows them already**, worked out again every night (the eighth from December 25 on). A few players move a lot: Schaefer is worth 109.5 there against 101.5 on the live site, Martone 19.7 against 28.4 (December 24).
 
-The live site hasn't changed. The new one has 30 pages in the menu instead of 69, and three of them only show in their season (29 today: Mock Draft comes after our playoffs). **Every old link, favorite,
+The live site hasn't changed. The new one has 31 pages in the menu instead of 69, and some of them only show in their season (Mock Draft comes after our playoffs). **Every old link, favorite,
 phone-bar button and My Page block opens the right place.**
 
 ## What is nowhere on the site any more
 
 - **Leaderboards**: the top-10 list for each statistic. Players sorts by any column, and has short lists (most WAR, best and worst contracts, closest to graduating).
 - **NHL Standings** with the NHL teams' own stats, and **NHL Team Stacks**.
-- **Punt Planner**: which categories to give up. In our standings that gains about 0.1 category wins in a whole season; the Trade Finder has a small version.
+- **Punt Planner**: which categories to give up. In our standings that gains about 0.1 category wins in a whole season. What is left: name up to five under Category Insights, My team, and the Trade Finder and Free Agents go by it.
 - **Market Check**: the whole list next to other leagues' drafts. Each player's page has his own line.
 - **War Room**: "Mark sold". The auction room does it.
 - **Transactions**: how active each GM is.
@@ -61,7 +61,7 @@ first four lines were put away whole and come back quickly; one that became part
 
 It comes along in its own part of the menu, and nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
 players in the middle with the least time left first, any team's roster and money on the right, chat and activity below. No page of it shows what a player is projected to cost.
-"Rooms to try" opens with "Build your room": the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
+"Build your room" in the menu: the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
 ([what to send them](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md)).
 
 ## Two more that could go
