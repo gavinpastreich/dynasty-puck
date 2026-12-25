@@ -44,6 +44,8 @@ It takes effect with the next build of the data (a change on GitHub starts one).
 
 Everything for after the switch of December 26 is one version, made on staging and kept off it until then: the draft room, team badges (Team colors page), a player's card as a picture, a better list of whom to drop first,
 and two changes of the value model, 9 and 10 in [MODEL_CHANGES.md](../MODEL_CHANGES.md). It goes to **staging** the hour after the switch, not to the live site.
+With it come smaller things: your team's colors as a scheme, player names in "What needs me today" that open the card, a word when a simulation breaks off, bars and lines that can be read without their colors, the last deal
+offered again on the Trade Machine, and next year's draft read from the draft room's own file (`tools/draft_file.py`).
 As a file it is `docs/wip/after-the-switch.patch`. Its first line names the staging commit it was made on.
 
 1. **Apply.** In a clean checkout of staging, with the new `main` merged into it: `git apply --3way docs/wip/after-the-switch.patch`, then `git rm docs/wip/after-the-switch.patch`. Where staging has moved on, its newer
