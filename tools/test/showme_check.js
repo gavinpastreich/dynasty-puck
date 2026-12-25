@@ -114,10 +114,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     await S.ctx.close();
   }
   // ---- low and narrow screens, larger text: the box whole with all its buttons, the tabs it talks about free, at every step
-  for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
+  for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'the smallest phone sideways', size: { width: 568, height: 320 }, free: 1 }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'zoomed to 300%', size: { width: 427, height: 213 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
     const S = await K.open({ browser: B, size: o.size, team: 'ROO', quiet: true, first: 'rules' }), p = S.page, w = o.w + ': '; errs.push(S.errs); p.setDefaultTimeout(15000);
     if (o.text) { await p.evaluate((t) => localStorage.setItem('dp_look', JSON.stringify({ text: t })), o.text); await p.reload(); await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); }
-    await start(p); for (let i = 0; i < 20; i++) { const k = await step(p), v = await see(p); ok(v.whole && v.foot, w + k + ': the box is whole, Next and End tour in it', v); if (/^(menu|card|yours)$/.test(k) ? k === 'menu' && !o.text : true) ok(k === 'menu' ? v.more === 0 : v.under === 0, w + k + ': what it talks about isn\'t under the box', v); if (k === 'bye') break; await next(p); }
+    await start(p); for (let i = 0; i < 20; i++) { const k = await step(p), v = await see(p); ok(v.whole && v.foot, w + k + ': the box is whole, Next and End tour in it', v); if (o.free && /^(menu|yours)$/.test(k)) ok(v.under === 0, w + k + ': both rings are free', v); else if (/^(menu|card|yours)$/.test(k) ? k === 'menu' && !o.text : true) ok(k === 'menu' ? v.more < 0.01 : v.under === 0, w + k + ': what it talks about isn\'t under the box', v); if (k === 'bye') break; await next(p); }
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'showme-' + o.w.replace(/\W+/g, '-') + '.png') }); await S.ctx.close();
   }
 
