@@ -55,14 +55,16 @@ git push --atomic origin main before-new-site         # this is the button
 The second line is the only one that changes the site. `before-new-site` marks the old version, to come back to.
 
 **GitHub refuses the push?** Something new reached `main` in the meantime, usually the night's data. Nothing has changed on the site. Throw the two local
-copies away with this line, then do the last three lines of step 2 again (all three: the new data has to be scored again) and `switch`:
+copies away with this line, then do the last three lines of step 2 again (all three: the new data has to be scored again) and `switch`. (Not `git pull`, which git itself
+suggests there: it stops half way, with conflicts in five data files.)
 
 ```
 git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branch -D main claude/happy-lamport-cxojhx
 ```
 
-**It refuses only the mark** (the message names `before-new-site`, not `main`; some places may push branches and no tags)? Then nothing has changed either. `git push origin main` alone is
-the button: the way back finds the old version without the mark.
+**It refuses only the mark** (some places may push branches and no tags)? The message names both every time, because they go together: what counts is the bracket behind `main -> main`.
+`(fetch first)` or `(non-fast-forward)` is the case above. `(atomic push failure)` means that `main` itself was fine and the reason stands behind `before-new-site`. Then nothing has changed either, and
+`git push origin main` alone is the button: the way back finds the old version without the mark. Not sure which it is? Try that line: GitHub refuses it as well when something new reached `main`.
 
 ## The first hour
 
@@ -77,8 +79,8 @@ the button: the way back finds the old version without the mark.
    long), with the same team, favorites, watchlist, My Page and plans.
    Still the old one? Then it was left open: that page goes on working as the old site and doesn't change by itself. Close it (on a phone, swipe the app or the tab away) and open
    it again, or reload the page.
-4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note, "Dec 26: projection update", with players and their value the night before and now
-   (what is new is folded under it), and gives reasons for moves, and the run has no red step.
+4. After the refresh: the Dashboard's data time is new, the run has no red step, and Trade Values → What moved gives reasons for moves. Its note, "Dec 26: projection update", with players and
+   their old and new value, is there from the switch on, but only with the four changes to the formulas: "What is new (4)" folded under it becomes "What is new (8)" with the refresh.
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
    [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/#/signing), [Season Sim](https://gavinpastreich.github.io/dynasty-puck/#/season). Then
    [the preview](https://gavinpastreich.github.io/dynasty-puck/staging/): it opens the live site now, until the preview branch has something new.
@@ -149,7 +151,7 @@ every night since September again.
   Jake Oettinger (-4 each). Measured on December 24, both versions built from the same night's data.
 - **Playoff and title odds are a little less sure**, above all the fifth change to the model: on the same night's data and with the first seven, Wags8210's playoff odds go from 34% to 46%, Kalamazoo
   Kangaroo's from 90% to 84%, everybody else's by 4 points at most. Title odds move by 2.5 points at most (Wags8210 4.5% to 6.9%).
-- **A note on What moved**: from the first refresh after the switch it says "projection update" with the date, whom it moved most, whom on one's own roster, and in a fold what is new (all eight changes). That
+- **A note on What moved**: from the switch on it says "projection update" with the date, whom it moved most, whom on one's own roster, and in a fold what is new (four changes, all eight from the first refresh on). That
   night's step is left out of everybody's change: it isn't hockey news. The note stands for as long as that night is among the days compared (up to 30). Prospects → Stock watch has it too, and the watchlist says
   that the projections were updated since a player was starred. On a Wednesday to Friday the night before still has the old version's Tuesday jump in it (change six: players whose team hadn't played in the new
   week yet), so their 7- and 30-day changes are off a little, by less than a point, until those nights are out of the window. Saturday to Monday there is next to none.
@@ -170,6 +172,8 @@ second time. Once more on December 25, with that day's code and these steps word
 refresh, and going live a second time. And that day again, with that morning's last changes: each of the three pushes refused once, a document changed on both sides, commands
 given twice or too early, a phone that had used the old site (open, closed, offline, on a slow line, and back to the old version), and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. On December 25 once more with both sites as they are published, behind a
 copy of GitHub Pages with its ten minutes: the old site left open, one and two tabs, reloads after 1, 9 and 11 minutes, the minutes before the first refresh, somebody who had tried the preview, 242 addresses
-the old site gives out, back, and forward again. Not rehearsed: GitHub itself (its queue, whether it starts the
+the old site gives out, back, and forward again. And a last time that afternoon with tomorrow's
+clock and the newest code, from a full clone: a night's data before it, a second one between `switch` and the push, a GitHub that takes no tags, `after`, back from a fresh clone without the mark, and live again
+with `TAG=before-new-site-2`. Every line of these steps took 5 seconds or less, scoring the histories 2:40 to 3:25 minutes, and the refresh after going back 3:30 minutes more than usual. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.
