@@ -5632,6 +5632,13 @@ look for everybody who never chose one**, for a day (since December 25: `hat`, b
   All tabs lie in one grid cell, those not in front `visibility: hidden`: the card is as high as its highest tab and nothing moves. `DP.fillCard` fixes that height before it fills in what came late. Two other versions were built and looked at first: the centered picture of "My own card" above the same tabs
   (90 px higher: three bars in sight on a phone instead of seven), and everything on one page, in two columns on a laptop (twice a phone's height, and on a laptop the panel covered the list it was opened from).
 - `.co-str`, its top, must stay a plain block: the panel's ✕ is a float, and a flex or grid box beside a float gets narrower. The last name's size comes from its own width (`--n`, measured with a canvas) and the room beside the picture (`cqw`), so no name breaks and none is smaller than it has to be.
+- **"Save as a picture"** (`assets/js/card-picture.js`, beside "Copy for the chat" on every look): Hat trick as an image, preview and buttons by `DP.shareCard` (`spec.draw`). It asks the pieces of `DP.CARD_PARTS` for their HTML and draws what they say, so it makes
+  no number of its own: change a piece's markup and its reader there has to follow (`tools/test/card_picture_check.js` fails then). It follows dark, light and the color schemes.
+  - **No photo on it, only his initials.** assets.nhle.com sends no `Access-Control-Allow-Origin` (looked at on December 25, 2026, with curl and in Chromium): with `crossorigin` the picture doesn't load, without it the canvas can't be saved any more (`SecurityError`).
+    The ways around that, a proxy or keeping the photos ourselves, are out: they aren't ours.
+  - No jersey number either: the data has none (`pbp_cor.py` only sees them while it counts a game).
+  - `DP.canDraw()`: a browser that blocks canvases, or hands out noise instead of what was drawn, has no such button.
+  - "Copy for the chat" was compared with the card for every owned player: it left out the season of one without NHL games, and what a negative dynasty value means. Both are in it now, and the same check compares them.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 

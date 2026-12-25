@@ -56,7 +56,7 @@
     C.season = h; C.form = DP.formLine ? DP.formLine(p) : ''; C.games = DP.nextGames ? DP.nextGames(p) : '';
     C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       DP.tradeBtn(p) + '</div>';
-    C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
+    C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.picBtn ? DP.picBtn(p, 'Save as a picture') : '') + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
     C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml(p) + '</details>'; C.foot = C.notes + C.set;
     return [C, S];
   };

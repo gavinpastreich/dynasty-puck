@@ -17,11 +17,12 @@
     if (av && av.classList.contains('av')) { av.classList.add('noimg'); av.textContent = init; return; }
     d = document.createElement('div'); d.className = 'noimg'; d.style.cssText = im.style.cssText; d.textContent = init; im.replaceWith(d);
   };
+  DP.initials = function (n) { return n.split(' ').map(function (w) { return w[0]; }).join('').replace(/[^A-Za-zÀ-ž]/g, '').slice(0, 2); };
   // Settings, Player pictures: 'i' = initials everywhere (nothing is fetched), 'n' = names only in lists
   DP.headshot = function (p, size) {
     var team = p.nt || p.t, s = size || 92, small = s <= 40, pics = document.documentElement.dataset.pics;
     if (pics === 'n' && small) return '';
-    var init = esc(p.n.split(' ').map(function (w) { return w[0]; }).join('').replace(/[^A-Za-zÀ-ž]/g, '').slice(0, 2));
+    var init = esc(DP.initials(p.n));
     if (pics || !p.nhl) return small ? '<span class="av noimg" style="width:' + s + 'px;height:' + s + 'px" aria-hidden="true">' + init + '</span>' : '<div class="noimg" style="width:' + s + 'px;height:' + s + 'px">' + init + '</div>';
     var src = 'https://assets.nhle.com/mugs/nhl/' + DP.meta.seasonId + '/' + encodeURIComponent(team || 'NHL') + '/' + p.nhl + '.png';
     var fb = 'https://assets.nhle.com/mugs/nhl/default-' + (p.pos === 'G' ? 'goalie' : 'skater') + '.png';
