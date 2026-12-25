@@ -227,6 +227,23 @@
       });
     };
   }
+  // Why the page wouldn't put a piece (a player or a pick) on top of a deal for a team, by the Trade Finder's rules (pages-dealkit.js), '' when nothing is wrong
+  // with it: 'core' = probably not for sale (three in ten pieces of "Balance it" were, and nearly half of the counteroffers': "TommyG1095 adds Jacob Fowler"),
+  // 'soon' = 28 or older, or gone after this season, for a team that isn't contending, 'first' = a first-round pick for the first-round pick it sends itself
+  function notAdd(a, to, moves) {
+    var r1 = function (m) { return m.asset.kind === 'pick' && +m.asset.pk.round === 1; };
+    if (!a.orig) return DP.core && DP.core(a) ? 'core' : DP.tooSoon && DP.tooSoon(a, to) ? 'soon' : '';
+    return +a.round === 1 && moves.some(function (m) { return r1(m) && m.from === to; }) && !moves.some(function (m) { return r1(m) && m.to === to; }) && moves.every(function (m) { return m.asset.kind !== 'player' || m.asset.p.ct === 'MNR'; }) ? 'first' : '';
+  }
+  // the reason in words, for the one piece that would do when no other does
+  function notAddSay(a, no, to) {
+    return no === 'core' ? DP.holdSay(a) : no === 'first' ? 'a first-round pick each way' : (a.age && U.ageNow(a) >= 28 ? Math.floor(U.ageNow(a)) : 'gone after this season') + ', and ' + (to === DP.state.team ? 'you aren\'t' : esc(U.teamName(to)) + ' isn\'t') + ' contending';
+  }
+  // the ones that would have been named but for that. L: [{a, no}]
+  function notAdded(L, to, also) {
+    var of = function (no) { var l = L.filter(function (x) { return x.no === no; }).map(function (x) { return esc(x.a.n); }); return !l.length ? '' : l.length > 3 ? l.length + ' players' : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; }, c = of('core'), s = of('soon');
+    return !c && !s ? '' : ' <span class="faint">' + (also ? 'Also left out: ' : 'Left out: ') + [c && c + ' (probably not for sale)', s && s + ' (28 or older, or gone after this season, and ' + (to === DP.state.team ? 'you aren\'t' : esc(U.teamName(to)) + ' isn\'t') + ' contending)'].filter(Boolean).join('; ') + '.</span>';
+  }
   // Counteroffer: when one side loses for its situation, the single extra piece from the other side that turns the deal
   // into a gain for it while costing the giver the least (both sides scored on use value: roster fit x window).
   function counterFor(teams, UV) {   // who loses and who could add something; null when the deal needs no counteroffer
@@ -246,15 +263,20 @@
       // "none" (eleventh data audit: Sergachev for M.M in a Gauthier deal)
     var all = [], one = function (c) {
       var mv2 = moves.concat([{ asset: c.a, from: giver, to: loser }]), U2 = E.tradeUse(mv2, L);
-      all.push({ c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 });
+      all.push({ c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0, a: c.a.p || c.a.pk, no: notAdd(c.a.p || c.a.pk, loser, moves) });
     }, say = function () {
-    var ok = all.filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
-    var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = (nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '') + capOut(nCap);
+    // not one that costs the giver more than the deal costs the loser now ("(+4.9 / -11.0)"), and beside one that is about even for the giver at
+    // least none that isn't ("Yegor Surin (+1.5 / +0.6), or Anton Frondell (+6.4 / -7.5)")
+    var does = all.filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }), fits2 = does.filter(function (x) { return x.g >= -gap; }), ok = fits2.filter(function (x) { return !x.no; }), held = fits2.filter(function (x) { return x.no; });
+    if (ok.length && ok[0].g > -0.5) ok = ok.filter(function (x) { return x.g > -0.5; }); ok = ok.slice(0, 3);
+    // (named as left out: who would have stood among the three)
+    var out = held.filter(function (x) { return ok.length && (ok.length < 3 || x.g > ok[ok.length - 1].g) && (ok[0].g <= -0.5 || x.g > -0.5); });
+    var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = (nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '') + notAdded(out, loser, nNew.length) + capOut(nCap);
     var you = DP.state.team, L1 = loser === you ? 'you' : esc(U.teamName(loser)), G1 = giver === you ? 'you' : esc(U.teamName(giver));
-    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + G1 + ' makes this a gain for ' + L1 + '. It needs a bigger reshuffle.' + off + '</p>';
-    return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> ' + G1 + (giver === you ? ' add ' : ' adds ') + ok.map(function (x) {
-      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint nw">(' + U.sgn(x.l, 1) + ' / ' + U.sgn(x.g, 1) + ')</span>';
-    }).join(', or ') + '. In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' +
+    var one1 = function (x) { return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint nw">(' + U.sgn(x.l, 1) + ' / ' + U.sgn(x.g, 1) + ')</span>'; };
+    if (!ok.length && held.length) return '<p class="small"><b>Counteroffer:</b> only ' + one1(held[0]) + ' would make this a gain for ' + L1 + ', and that is probably not a thing: ' + notAddSay(held[0].a, held[0].no, loser) + '. In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' + off + '</p>';
+    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + G1 + ' makes this a gain for ' + L1 + (does.length ? ' without costing ' + G1 + ' more than the deal costs ' + L1 + ' now' : '') + '. It needs a bigger reshuffle.' + off + '</p>';
+    return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> ' + G1 + (giver === you ? ' add ' : ' adds ') + ok.map(one1).join(', or ') + '. In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' +
       // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
       (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + G1 + '</b>: no single extra piece leaves both teams better off.' : '') + off + '</p>';
     };
@@ -588,7 +610,7 @@
     var used = {}, nOff = 0, nCap = 0, nNew = [], fits = capRoom(moves); moves.forEach(function (m) { used[key(m)] = 1; });
     var one = E.rosters[giver].map(function (p) { return { k: 'p:' + p.id, p: p, v: E.dvWith(p, L), lab: p.n }; })
       .concat(E.picksOf(giver).map(function (pk) { return { k: 'k:' + E.pickKey(pk), pk: pk, v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
-      .filter(function (c) { if (used[c.k] || c.v <= 0.3 || newly(c.p || c.pk, getter, nNew)) return false; if (c.p && DP.notes && DP.notes.off(c.p)) { nOff++; return false; } if (!c.p || fits([c.p], giver, getter)) return true; nCap++; return false; }).map(function (c) { return { l: [c], v: c.v }; });
+      .filter(function (c) { if (used[c.k] || c.v <= 0.3 || newly(c.p || c.pk, getter, nNew)) return false; if (c.p && DP.notes && DP.notes.off(c.p)) { nOff++; return false; } if (!c.p || fits([c.p], giver, getter)) return true; nCap++; return false; }).map(function (c) { return { l: [c], v: c.v, a: c.p || c.pk, no: notAdd(c.p || c.pk, getter, moves) }; }), held = one.filter(function (x) { return x.no; }); one = one.filter(function (x) { return !x.no; });
     var fair = function (c) { return Math.abs(lean(low + c.v, top)) < 0.1; }, near = function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }, two = [];
     var ok = one.filter(fair).sort(near).slice(0, 5), best;
     if (!ok.length) {
@@ -596,6 +618,7 @@
       two.sort(near); best = one.concat(two).sort(near).find(function (c) { return c.l.length < 2 || fits(c.l.map(function (x) { return x.p; }).filter(Boolean), giver, getter); }); var seen = {};   // (the closest two that fit the cap: a pair that put the other team over it stood there)
       two = two.filter(fair).filter(function (c) { if (c.l.some(function (x) { return seen[x.k]; }) || !fits(c.l.map(function (x) { return x.p; }).filter(Boolean), giver, getter)) return false; c.l.forEach(function (x) { seen[x.k] = 1; }); return true; }).slice(0, 3);   // (three pairs without a piece in common)
     }
+    held = held.filter(fair).sort(near); var last = ok.length || two.length ? null : held[0];
     var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves);
     var a = function (c) {
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + c.l.map(function (x) { return '|' + x.k + '>' + getter; }).join(''), p: '' })) + '">' + c.l.map(function (x) { return esc(x.lab) + ' (' + U.fmt(x.v, 1) + ')'; }).join(' + ') + '</a>' + (c.l.length > 1 ? ' <span class="faint">= ' + U.fmt(c.v, 1) + '</span>' : '');
@@ -608,9 +631,10 @@
       if (E.capWithIR(giver, ros[giver], -capAmt).low >= -0.0005) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
     nNew = nNew.filter(function (p) { return E.dvWith(p, L) >= gap * 0.8; });   // (the ones worth naming: about the gap or more)
-    var off = (nOff && you ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '') + capOut(nCap), g = U.fmt(gap, 1);
+    var off = (nOff && you ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '') + (last ? '' : notAdded(held, getter, nNew.length)) + capOut(nCap), g = U.fmt(gap, 1);
     if (ok.length) return '<p class="small"><b>Balance it:</b> ' + who + ' could add ' + (ok.length > 1 ? 'one of ' : '') + ok.map(a).join(', ') + (capTxt ? ', or ' + capTxt : '') + '. The gap is ' + g + '; ' + (ok.length > 1 || capTxt ? 'each of them' : 'that') + ' makes it a fair deal.' + off + '</p>';
     if (two.length) return '<p class="small"><b>Balance it:</b> no single piece closes the gap of ' + g + '. ' + who + ' could add ' + (two.length > 1 ? 'two: ' : '') + two.map(a).join(', or ') + (capTxt ? ', or ' + capTxt : '') + '. ' + (two.length > 1 || capTxt ? 'Each of those' : 'That') + ' makes it a fair deal.' + off + '</p>';
+    if (last) return '<p class="small"><b>Balance it:</b> only ' + a(last) + ' closes the gap of ' + g + ', and that is probably not a thing: ' + notAddSay(last.a, last.no, getter) + '.' + (capTxt ? ' Or ' + capTxt + '.' : '') + off + '</p>';
     var left = best ? gap - best.v : 0;
     return '<p class="small"><b>Balance it:</b> nothing ' + (you ? 'you have' : who + ' has') + ' closes the gap of ' + g + ', alone or in twos.' + (best ? ' The closest is ' + a(best) + ', ' + U.fmt(Math.abs(left), 1) + (left > 0 ? ' short' : ' too much') + '.' : '') + (capTxt ? ' Or ' + capTxt + '.' : '') + off + '</p>';
   }
