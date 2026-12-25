@@ -85,7 +85,7 @@
     }, ms);
   }
   window.addEventListener('hashchange', function () { open = false; clearTimeout(due); });   // before the new page is drawn (app.js listens after this)
-  window.addEventListener('storage', function (e) { if (!e.key || /mycats$/.test(e.key)) { MEM = null; if (U.qs('#main .mycats')) DP.render(); } });
+  window.addEventListener('storage', function (e) { if (!e.key || /mycats$/.test(e.key)) { MEM = null; if (U.qs('#main .mycats')) DP.renderSoon(); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.mycats [data-mc], .mycats [data-mck]'); if (!b) return;
     var box = b.closest('.mycats'), me = DP.state.team, k = b.dataset.mc, was = U.store.raw('mycats'), L = C.on(me).slice();

@@ -6012,4 +6012,13 @@ other contract calls than the defaults, or with a lower cap.
 - When newer scores or rosters come, the page is drawn anew (`DP.renderSoon`). Everything opened on it fell shut each time: the matchups unfolded on the Live Scoreboard with every goal of the evening, folded parts on 20 pages, the
   calculators of Contracts & Cap. `again()` in app.js now opens what was open (`details`, "More", a table's filters and folded cards on a phone), puts back the controls marked `data-keep` and what was scrolled sideways, and holds the page's height for a second, so it doesn't jump. The
   scoreboard keeps its own matchups (`cats` in pages-live.js) as long as the address is the same. It waits while My Page's list of widgets is open. Only for drawing by itself: a page that draws itself after a tap decides for itself.
-  Not kept: "Show more" buttons that go away when they are used, and a list somebody lengthened with them. Check: `shell_check.js late`.
+  A list somebody lengthened with "Show all 7" (`data-xrows`) stays long too, since the evening of that day. Not kept: other buttons that go away when they are used. Check: `shell_check.js late`.
+
+### Not into somebody's hands (December 25, 2026, in the evening)
+- **When a page waits to be drawn again** (`hands()` in app.js): something is held down (a card being dragged), the page is still gliding, words are being marked, a list is open, a field was typed in less than two minutes
+  ago. Each only for a while. Before, a list or field that merely had the keyboard was enough, with no end: whoever had looked at last week on the Live Scoreboard got none of the evening's scores after that, under a line that said "just now".
+- **The keyboard stays where it was**, in the side menu and on controls that have neither an id nor a `data-` name (`focusMark` takes their label and the how-manieth they are: `nth`), also when they come a moment later. The page's scroll isn't touched.
+- **Left open over midnight or a lineup lock**: `newDay()` draws the pages in `DAILY` once more, within a minute or when the tab is looked at again. They said "locks in 4m" for hours. A new page that says "today" or "locks in" belongs in that list.
+- **Scores the feed refuses** (`DP.scoreFeed.better`): a week the season doesn't have, a night without a list of games, a team without its totals. With the first the scoreboard said "Something went wrong", with the second the Dashboard too. A request is given up after 25 seconds.
+- The red LIVE goes when the numbers have grown too old for it (the job has stopped), and the line above the scores dates the numbers that are on the page, not newer ones waiting under an open card.
+- Left as it is: Fantrax rosters (`fx.json`) are read when the site is opened, not again in a tab left open. Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
