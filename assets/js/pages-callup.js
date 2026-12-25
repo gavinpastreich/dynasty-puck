@@ -3,7 +3,8 @@
    and the way back (one who has graduated can't go down again: E.upForGood). And the other way round: who is up, about to graduate,
    and better sent down before he does. The verdict for the next lock is the lineup check's own (DP.lineupChk), so it can't tell
    somebody to call up a player the Team Hub leaves down.
-     DP.callUp.list(team)      { wi, chk, rows: [{ p, g, up, inn, good, use, of, next }], stuck }, without the numbers
+     DP.callUp.list(team)      { wi, chk, rows: [{ p, g, up, inn, good, use, of, next }], stuck, none }, without the numbers
+                               (none: in the minors, projected to graduate this season, and in no lineup still to come)
      DP.callUp.week(L, r)      expected categories he adds next week; DP.callUp.rest(L, r) category wins over the weeks left
      DP.callUp.verdict(L, r)   { k: 'up' | 'stay' | 'keep' | 'send' | 'late', l, cls, why }
    Test: tools/test/check_season.js, tools/test/makeroom_check.js */
@@ -14,7 +15,7 @@
 
   M.list = function (t) {
     var E = DP.E, wi = E.lockWeek(); if (wi === null) return null;
-    var chk = DP.lineupChk(t, wi), lu = chk ? chk.opt.lu : E.baseline[t][wi].lu, inn = {}, use = DP.lineupUsage(t), rows = [], stuck = [];
+    var chk = DP.lineupChk(t, wi), lu = chk ? chk.opt.lu : E.baseline[t][wi].lu, inn = {}, use = DP.lineupUsage(t), rows = [], stuck = [], none = [];
     lu.F.concat(lu.D, lu.G).forEach(function (x) { inn[x.p.id] = 1; });
     E.rosters[t].forEach(function (p) {
       if (p.ct !== 'MNR' || !p.r) return;
@@ -22,12 +23,15 @@
       if (!up && p.fs !== 'M') return;   // on IR: nothing to call up
       if (up && g.status === 'graduated') { stuck.push(p); return; }
       if (up && (g.week === null || E.seasonOver())) return;   // not projected to graduate, so nothing to decide
-      if (!up && !r.inn && !r.use) return;   // no lineup of the weeks left has him
+      // no lineup of the weeks left has him: nothing to work out, but one who is about to graduate is named (the Dashboard's line about him leads here,
+      // and the card said "the ones about to graduate" without him)
+      if (!up && !r.inn && !r.use) { if (g.status === 'projected') none.push(r); return; }
       r.good = !up ? E.upForGood(p, wi) : g.week <= wi;
       for (var w = wi + 1; w < E.REG_WEEKS && r.next === null; w++) { var b = E.baseline[t][w].lu; if (b.F.concat(b.D, b.G).some(function (x) { return x.p === p; })) r.next = w; }
       rows.push(r);
     });
-    return { t: t, wi: wi, chk: chk, rows: rows, stuck: stuck };
+    none.sort(function (a, b) { return a.g.date - b.g.date; });
+    return { t: t, wi: wi, chk: chk, rows: rows, stuck: stuck, none: none };
   };
   function swap(t, ros, fn) { var E = DP.E, was = E.rosters[t]; E.rosters[t] = ros; try { return fn(); } finally { E.rosters[t] = was; } }
   // next week's lineup check with him against the same without him. One the check leaves down is measured as the only call-up
@@ -83,6 +87,10 @@
     d.push(r.g.status === 'graduated' ? r.g.cgp + ' NHL games, graduated' : r.g.cgp + ' of ' + r.g.thr + ' NHL games', elc);
     return '<li><div class="mr-p">' + ui.pcell(r.p, { pos: 1, more: r.up ? (r.p.fs === 'A' ? 'Active now' : 'on your bench now') : 'in the minors now' }) + '</div><div class="mr-x"><span class="badge ' + r.v.cls + '">' + r.v.l + '</span><div class="small">' + r.v.why + '</div><div class="small muted">' + ui.facts(d) + '</div></div></li>';
   }
+  // "Keep down: Ville Koivunen (80 of 84 NHL games, should graduate about Jan 3). No best lineup still to come has him."
+  M.noneText = function (L) {
+    return !L.none.length ? '' : '<p class="small muted cu-none">Keep down: ' + and(L.none.map(function (r) { return ui.plink(r.p) + ' (' + r.g.cgp + ' of ' + r.g.thr + ' NHL games, should graduate about ' + U.date(r.g.date) + ')'; })) + '. No best lineup still to come has ' + (L.none.length > 1 ? 'them' : 'him') + '.</p>';
+  };
   M.html = function (t) { return '<div class="u-mb card" id="callup"><h2>Call him up or keep him down?</h2><div class="hint">' + (t === DP.state.team ? 'Your' : esc(U.teamName(t)) + '\'s') + ' minor leaguers who would start for ' + (t === DP.state.team ? 'you' : 'this team') + ' in the weeks left, and the ones about to graduate.</div><div class="cu-out"><p class="muted small">Checking each of them…</p></div></div>'; };
   M.run = function (card, t) {
     var L = M.list(t), box = card && U.qs('.cu-out', card), own = t === DP.state.team; if (!box) return;
@@ -91,7 +99,7 @@
     U.inTurns(L.rows, function (r) { r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); }, function () {
       var at = { up: 0, send: 1, late: 1, keep: 2, stay: 3 }; L.rows.sort(function (a, b) { return at[a.v.k] - at[b.v.k] || (b.rest || 0) - (a.rest || 0) || (b.wk || 0) - (a.wk || 0); });
       box.innerHTML = answer(L, own) + (own && DP.mycats && L.wi < DP.E.REG_WEEKS ? DP.mycats.line(t, { say: '"Weeks left" leaves them out; the verdict and next week count all ' + DP.E.NC + '.' }) : '') + (L.rows.length ? '<ul class="list-plain mr">' + L.rows.map(function (r, i) { return row(L, r).replace('<li>', i >= 5 ? '<li class="xrow">' : '<li>'); }).join('') + '</ul>' + ui.xmore(L.rows.length, 5, 'players') : '') +
-        (L.stuck.length ? '<p class="small muted">Up for good: ' + L.stuck.map(function (p) { return ui.plink(p); }).join(', ') + ' (graduated).</p>' : '') +
+        (L.stuck.length ? '<p class="small muted">Up for good: ' + L.stuck.map(function (p) { return ui.plink(p); }).join(', ') + ' (graduated).</p>' : '') + M.noneText(L) +
         '<details class="fine"><summary>How this is worked out</summary><p>The verdict for the next lock is the lineup check\'s on the Team Hub: a call-up has to add more than ' + DP.E.WASH + ' expected categories, and ' + DP.E.DROP_WORTH + ' for each player dropped for him and when he can\'t go back down. Next week = the best lineup with him against the best one without him: what somebody already on the Active + Bench would add in his place isn\'t counted for him. "Vs the lineup set now" is the Dashboard\'s number: the whole change, next to the starters in Fantrax today. Weeks left = the best lineups of those weeks with and without him. ' +
         'Before he graduates, the question is whether he starts in at least half of the weeks left: then he is worth a spot for good. Calling him up doesn\'t change his contract: he plays at $0 this season, and it is his NHL games that bring the ELC.</p></details>';
     }, function () { return document.body.contains(box); });
