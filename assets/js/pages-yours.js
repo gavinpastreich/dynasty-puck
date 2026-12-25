@@ -5,13 +5,14 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, S = U.store, P = window.PAINT, LK = DP.lookUi = {}, HEX = /^#[0-9a-f]{6}$/i;
-  var many = function () { return LK.groups().reduce(function (a, g) { return a + g[2].length; }, 0); };
+  var many = function () { return LK.groups().reduce(function (a, g) { return a + g[2].length; }, 0) - (DP.schemeOk('team') ? 1 : 0); };   // (the ones everybody has)
 
   // ------------------------------------------------------------ what is chosen, and choosing
   // (a scheme this version doesn't know, from an older or a newer one, is none: "On now" stood there without a name, and a tile without one in the panel)
   LK.now = function () { var L = S.get('look', {}) || {}; if (L.scheme && !(typeof L.scheme === 'string' && DP.schemeOk(L.scheme))) { L = Object.assign({}, L); delete L.scheme; } return L; };
   LK.theme = function () { var t = S.get('theme', null); return t === 'light' || t === 'auto' ? t : 'dark'; };
-  LK.groups = function () { return [['', 'Classic', DP.SCHEMES]].concat(DP.LOOKS, [['clear', 'Easier to tell apart', DP.CLEAR]]); };
+  // (your team's own, when it has a color: the second of the first group)
+  LK.groups = function () { return [['', 'Classic', DP.schemeOk('team') ? DP.SCHEMES.slice(0, 1).concat([['team', P.PRESETS.team[0]]], DP.SCHEMES.slice(1)) : DP.SCHEMES]].concat(DP.LOOKS, [['clear', 'Easier to tell apart', DP.CLEAR]]); };
   LK.count = many;
   // the group a scheme is in, of the three with the many more ('' for a classic one)
   LK.inGroup = function (k) { var g = DP.LOOKS.filter(function (x) { return x[2].some(function (y) { return y[0] === k; }); })[0]; return g ? g[0] : ''; };
@@ -29,7 +30,7 @@
   LK.set = function (k, v) {
     if (k === 'theme') { step(null, v); return false; }
     var L = Object.assign({}, LK.now()), off = false; if (v) L[k] = v; else delete L[k];
-    if (k === 'scheme') ['page', 'menu', 'accent'].forEach(function (p) { if (/^#/.test(L[p] || '') || (L[p] && LK.inGroup(v))) { delete L[p]; off = true; } });
+    if (k === 'scheme') ['page', 'menu', 'accent'].forEach(function (p) { if (/^#/.test(L[p] || '') || (L[p] && (LK.inGroup(v) || v === 'team'))) { delete L[p]; off = true; } });
     if (COLORS.indexOf(k) < 0) put(L); else step(L); return off;
   };
   LK.any = function () {   // "Surprise me": one of the others, but for the four made for a reason
@@ -44,16 +45,16 @@
   LK.themeSeg = function () { return LK.seg('theme', LK.theme(), [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as device']], 'Dark or light'); };
   // The site in small: its bar and menu, a card with a title, a row with a good and a bad number, a button. A scheme of the style
   // sheet needs only its name on it; one that is worked out (look.js) takes 2 to 3 ms, so those are filled in a few at a time
-  var pics = {};
+  var pics = {}, pk = function (k, th) { return k + '|' + th + (k === 'team' ? P.PRESETS.team : ''); };   // (another team, another picture)
   function pic(k, th) {
-    var c = k + '|' + th, M, mb, a; if (pics[c] !== undefined) return pics[c];
+    var c = pk(k, th), M, mb, a; if (pics[c] !== undefined) return pics[c];
     M = DP.lookPic(k, th); if (!M) return (pics[c] = '');
     mb = M['--m-bg']; if (mb) { a = P.PRESETS[k][P.polar(mb)[0] < 0.64 ? 2 : 3] || P.PRESETS[k][2]; M['--mb'] = mb; M['--mi'] = P.contrast('#ffffff', mb) > P.contrast('#0d1117', mb) ? '#ffffff' : '#0d1117'; M['--ma'] = P.contrast(a, mb) >= 3 ? a : M['--mi']; delete M['--m-bg']; }
     return (pics[c] = Object.keys(M).map(function (v) { return v + ':' + M[v]; }).join(';'));
   }
   var made = function (k) { return !!k && !!P.PRESETS[k] && Object.prototype.hasOwnProperty.call(P.PRESETS, k); };
   LK.mini = function (k, th) {
-    var css = made(k) ? pics[k + '|' + th] : '';
+    var css = made(k) ? pics[pk(k, th)] : '';
     return '<span class="mz" data-theme="' + th + '"' + (!made(k) ? (k ? ' data-scheme="' + k + '"' : '') : css ? ' style="' + css + '"' : ' data-k="' + k + '"') + '><i></i><i></i><b>+2</b><b>-1</b><i></i></span>';
   };
   LK.fill = function (box) {
@@ -117,8 +118,8 @@
   // (of the 90: a few from every group, as different as they come)
   var FEW = ['', 'midnight', 'pine', 'graphite', 'eggplant', 'bluesky', 'mint', 'butter', 'goallight', 'twilight', 'tor', 'pit'];
   function panelHtml() {
-    var cur = LK.now().scheme || '', few = FEW.slice(); if (few.indexOf(cur) < 0 && !DP.CLEAR.some(function (x) { return x[0] === cur; })) few[few.length - 1] = cur;
-    var L = few.map(function (k) { return [k, LK.name(k)]; });
+    var cur = LK.now().scheme || '', few = FEW.slice(); if (DP.schemeOk('team')) { few.splice(few.indexOf('tor'), 1); few.splice(1, 0, 'team'); } if (few.indexOf(cur) < 0 && !DP.CLEAR.some(function (x) { return x[0] === cur; })) few[few.length - 1] = cur;
+    var L = few.map(function (k) { return [k, k === 'team' ? 'Your team' : LK.name(k)]; });
     return '<div class="qv-grab" aria-hidden="true"></div><div class="pal-b"><h2>Colors</h2>' + LK.themeSeg() +
       LK.tiles(L, cur, 'Color schemes') + '<h3>Easier to tell apart</h3>' + LK.dots(cur) +
       '<p class="pal-e"><a class="btn primary" href="#/yours">All ' + many() + ', and more to change</a><button type="button" class="btn" data-lk="undo"' + (LK.can() ? '' : ' disabled') + '>Undo</button></p></div>';

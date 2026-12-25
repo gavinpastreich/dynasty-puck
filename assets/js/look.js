@@ -9,9 +9,18 @@
   DP.SCHEMES = [['', 'Puck'], ['bw', 'Black and white'], ['graphite', 'Graphite'], ['ice', 'Ice'], ['midnight', 'Midnight'], ['harbor', 'Harbor'], ['pine', 'Pine'], ['paper', 'Paper'], ['sunset', 'Sunset'], ['maroon', 'Maroon'], ['rose', 'Rose'], ['royal', 'Royal']];
   // easier to tell apart: in these the colors that mean something are others too (dpLook in index.html knows the same four keys)
   DP.CLEAR = [['rg', 'Red-green'], ['by', 'Blue-yellow'], ['any', 'Light and dark'], ['high', 'High contrast']];
-  var P = window.PAINT, HEX = /^#[0-9a-f]{6}$/i, polar = P.polar, of = P.of, MADE = P.PRESETS, isMade = function (k) { return !!k && Object.prototype.hasOwnProperty.call(MADE, k); };
+  var P = window.PAINT, HEX = /^#[0-9a-f]{6}$/i, polar = P.polar, of = P.of, MADE = P.PRESETS, isMade = function (k) { if (k === 'team') teamLook(); return !!k && Object.prototype.hasOwnProperty.call(MADE, k); };
   // many more, worked out here when one is picked (paint.js): in three groups, by where they start in the table
   DP.LOOKS = [['menu', 'Colored menu', []], ['ice', 'Hockey', []], ['nhl', 'NHL clubs', []]]; (function () { var g = 0; Object.keys(MADE).forEach(function (k) { g = P.CLUB.test(k) ? 2 : k === 'freshice' ? 1 : g; DP.LOOKS[g][2].push([k, MADE[k][0]]); }); DP.LOOKS[2][2].sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }); })();
+  // "Your team's colors" ('team') stands in that table while the team has a color: the badge's two, else the one in the settings (the site's plain gray is
+  // none). Until the settings have a badge for the team, what was picked on this device in the color survey comes first (pages-colors.js)
+  function teamKey() {
+    var t = DP.state && DP.state.team, b = t && U.badgeOf(t), c = t ? U.teamColor(t).toLowerCase() : ''; if (/^#[0-9a-f]{3}$/.test(c)) c = c.replace(/[0-9a-f]/g, '$&$&'); c = c.slice(0, 7);
+    var own = t && !U.badgeCode(t) && (S.get('teamcolor', {}) || {})[t]; if (own && HEX.test(own.c || '')) { c = own.c.toLowerCase(); b = own.b && window.BADGE ? window.BADGE.read(own.b) : null; }
+    return b ? (b.b === c ? [b.b, b.a] : [b.a, b.b]).join() : c === '#6e7681' ? '' : c;
+  }
+  var teamNow = '';
+  function teamLook() { var k = teamKey(); if (k === teamNow) return; teamNow = k; ['teamd', 'teaml'].forEach(function (x) { delete made[x]; }); delete MADE.team; if (k) MADE.team = P.team.apply(null, k.split(',')); }
   DP.schemeOk = function (k) { return !!k && (isMade(k) || DP.SCHEMES.concat(DP.CLEAR).some(function (s) { return s[0] === k; })); };
   DP.contrast = P.contrast;
   // a scheme's colors as the style sheet has them, in one of the two themes (or as they are worked out, once)
@@ -60,7 +69,7 @@
   DP.applyLook = function (L) {   // (L: a look to try on, while a color is being picked; nothing is kept then)
     if (L) { window.dpLook(L, DP.paint(L)); return; }
     // (worked out again only for another choice, another team or another day's data: it takes a slow phone a tenth of a second)
-    var X = S.get('look', {}) || {}, was = S.get('paint', null), k = [X.scheme, X.accent, X.page, X.menu, X.gb, X.accent === 'team' && DP.state.team ? U.teamColor(DP.state.team) : '', (DP.league && DP.league.meta || {}).built].join('|'), now;
+    var X = S.get('look', {}) || {}, was = S.get('paint', null), k = [X.scheme, X.accent, X.page, X.menu, X.gb, X.accent === 'team' && DP.state.team ? U.teamColor(DP.state.team) : '', X.scheme === 'team' ? teamKey() : '', (DP.league && DP.league.meta || {}).built].join('|'), now;
     if (!was || was.k !== k) { now = DP.paint(X); if (now) now.k = k; if (JSON.stringify(now) !== JSON.stringify(was) && !S.set('paint', now) && now) { window.dpLook(X, now); return false; } }   // (the storage is full: the scheme's name went in and its colors didn't, and the page said "On now Maple Leafs" in the site's own)
     if (window.dpLook) window.dpLook();
   };

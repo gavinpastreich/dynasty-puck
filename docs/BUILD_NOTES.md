@@ -6096,3 +6096,7 @@ go live is their date, and the page has one block for them and one for December 
   (`.nd-go`) and the names over that; a line without players is one link, as before. `DP.wjcTodo(team, true)` gives the World Juniors line with links. Checked in `quick_check.js needs`.
 - **Who won a week.** The league counts categories, a week has no official winner. The site gives it to the team that won more categories, on every page: `E.seat(g, team)` has the matchup from that team's side
   (won, won by the other, level). When both teams miss the goalie minimum the standings add a loss for GAA and SV% to both (5-6-4 and 4-7-4); the week is then "won 5-4-4", and The Weekly says that both lost those two.
+- **"Your team's colors"** (scheme `team`, no key of the 90 and not counted with them): `P.team(color, second)` in paint.js makes a row like those of `P.PRESETS` out of the team's color, `teamLook()` in look.js puts it
+  into that table while the team has a color. Where the color comes from, first one wins: the answer to the color survey on this device (until the settings have a badge for the team), the badge's two colors,
+  `teams[].color`. The color is the menu; the accent is the badge's second color, else a paler or deeper tone of the first, and white or black when all of them are too near good, bad or a warning.
+  `check_schemes.js` measures fourteen made-up teams, `yours_check.js schemes` the tap, another team, a badge, the survey and no team.

@@ -68,8 +68,11 @@
   // The menu (and the bar at the top, and a phone's at the bottom) in a color of its own, light words on a dark one and the other way
   // round. One in the middle, on which neither can be read, is made darker or lighter
   function menuBg(color) { var x = polar(color), d = x[0] < 0.64, to = d ? '#ffffff' : '#0d1117', L = x[0]; while (contrast(of(L, x[1], x[2]), to) < 8.2 && L > 0 && L < 1) L += d ? -0.01 : 0.01; return of(L, x[1], x[2]); }
+  function menuTop(color) {   // its surfaces
+    var y = polar(color), d = y[0] < 0.64, o = { bg: menuBg(color) }, L = lab(o.bg)[0], C = y[1], a = y[2]; o.card = of(L + (d ? 0.05 : -0.035), C, a); o.card2 = of(L + (d ? 0.09 : -0.065), C, a); o.line = of(L + (d ? 0.17 : -0.16), C, a); o.line2 = of(L + (d ? 0.11 : -0.1), C, a); return o;
+  }
   function menu(color, S) {
-    var y = polar(color), th = y[0] < 0.64 ? 'd' : 'l', d = th === 'd', o = { bg: menuBg(color) }, L = lab(o.bg)[0], C = y[1], a = y[2]; o.card = of(L + (d ? 0.05 : -0.035), C, a); o.card2 = of(L + (d ? 0.09 : -0.065), C, a); o.line = of(L + (d ? 0.17 : -0.16), C, a); o.line2 = of(L + (d ? 0.11 : -0.1), C, a);
+    var y = polar(color), th = y[0] < 0.64 ? 'd' : 'l', o = menuTop(color), C = y[1], a = y[2];
     words(o, th, a, Math.min(5, C / 0.012)); var M = {}; MEAN.forEach(function (v) { M[v] = S[v]; }); M.accent = far(S.accent, o.bg) < 22 ? o.ink : S.accent; return words(rest(o, M, th), th, a, Math.min(5, C / 0.012));
   }
   // ---- more looks than the style sheet holds: worked out when somebody picks one (look.js), so that the file stays small.
@@ -105,11 +108,23 @@
     }
     return best || push(h, G, t, NEED);
   }
-  // the page of one of them, as the style sheet has it for a scheme (quick: only the surfaces, the grays and the accent, for a picture of it)
+  // the page of one of them (or of a list like theirs), as the style sheet has it for a scheme (quick: only the surfaces, the grays and the accent, for a picture of it)
   function preset(k, t, quick) {
-    var X = PRESETS[k], l = t === 'l', m = polar(X[1] || '#808080'), a = X[4], c = l ? X[6] : X[5], acc = (l && X[3]) || X[2], b = polar(acc);
+    var X = PRESETS[k] || k, l = t === 'l', m = polar(X[1] || '#808080'), a = X[4], c = l ? X[6] : X[5], acc = (l && X[3]) || X[2], b = polar(acc);
     if (a === undefined) { a = (m[1] > 0.03 ? m[2] : b[2]) * 180 / Math.PI; c = m[1] < 0.03 && b[1] < 0.03 ? 0 : l ? 0.9 : 1.1; }
     var o = scheme(t, a, c, '#808080'); finish(o, t, own(acc, o, t)); words(o, t, a * Math.PI / 180, c); return quick ? o : mean(o, t, BASE[t]);
   }
-  return { polar: polar, of: of, rest: rest, menu: menu, menuBg: menuBg, PRESETS: PRESETS, CLUB: CLUB, preset: preset, rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, EYES: EYES, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
+  // "Your team's colors": a list like theirs out of a team's color, or the two of its badge. The first one is the menu; the accent is the second one when it has a
+  // hue, else the first, paler on a dark page and deeper on a light one. What could be taken for good, bad or a warning gives way: to the other one, then to white or black
+  function team(c, c2) {
+    var x = polar(c), y = c2 ? polar(c2) : [0, 0, 0], hue = x[1] >= 0.03, X = ['Your team\'s colors', c], mt = x[0] < 0.64 ? 'd' : 'l', top = menuTop(c);
+    var button = function (a) { var m = finish(Object.assign({}, top), mt, a); return far(a, top.bg) < 22 || contrast(m.accent, m['on-accent']) >= NEED; };   // (in the menu; too near its color, the menu's words' color is taken)
+    ['d', 'l'].forEach(function (t, i) {
+      var L = [t === 'd' ? '#f4f4f5' : '#18181b']; if (hue) L.unshift(of(t === 'd' ? Math.max(x[0], 0.8) : Math.min(x[0], 0.45), Math.min(x[1], 0.13), x[2])); if (y[1] >= 0.04) L.unshift(c2, of(y[0] + (t === 'd' ? 0.05 : -0.05), y[1] * 0.9, y[2]));   // (gold is near a warning; a little paler it isn't)
+      for (var n = 0; n < L.length - 1; n++) { var o = preset([X[0], c, L[n], L[n]], t); if ((t !== mt || button(L[n])) && [o.good, o.bad, o.warn, BLUE[t]].every(function (v) { return far(o.accent, v) >= 6.6; })) break; }
+      X[2 + i] = L[n];
+    });
+    return X;
+  }
+  return { team: team, polar: polar, of: of, rest: rest, menu: menu, menuBg: menuBg, PRESETS: PRESETS, CLUB: CLUB, preset: preset, rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, EYES: EYES, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
 });
