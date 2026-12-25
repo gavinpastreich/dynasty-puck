@@ -14,12 +14,12 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CARDS = {
     "site": {
         "out": "NEW_SITE_FOR_THE_CHAT.png", "shoot": "shoot.js",
-        "top": ("The league site has a new look", "Your team, favorites and plans are still there. Old links still work."),
+        "top": ("The league site has a new look", "Your team, favorites and old links are still there. 90 color schemes, too."),
         "screens": [
             ("today", "What needs you today", "Lineup, injuries and deadlines, first on the Dashboard"),
             ("live", "Your week, live", "Every category, and your chance to win"),
             ("short", "A trade in short", "Who it helps, and why, before all the detail"),
-            ("money", "Make cap space", "The cheapest ways to free the money, in order"),
+            ("juniors", "World Juniors", "Your prospects there: when they play, and how they do"),
         ],
         "foot": "gavinpastreich.github.io/dynasty-puck"},
     "auction": {

@@ -57,7 +57,7 @@ const SHOTS = [
   ['today', 'BULLIES', 'home', card('What needs me today'), { h: 397, chat: 390 }],
   ['live', 'CGN', 'live', el('#main .card'), { h: 352, chat: 390 }],
   ['short', 'BHHC', fair, el('.tr-short'), { h: 420, chat: 390 }],
-  ['money', 'CGN', 'cap?view=room', el('#cap-room'), { h: 420, chat: 390, from: el('#mr-out') }]
+  ['juniors', 'ROO', 'wjc', el('#wj-mine'), { h: 420, chat: 390 }]
 ];
 
 // rings around what to tap, with a letter when there are several: drawn over the page just before the picture
