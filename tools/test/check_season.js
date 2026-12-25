@@ -1912,6 +1912,7 @@ if (E.actual() && !E.actual().odd) {
   // the IR card's ways to make room and the Pickup Planner's drops use the same order
   E.teams.forEach((t) => {
     const X = DP.irCheck(t);
+    ok(!/<span class="small muted">\s*·/.test(DP.irCard(t)), t + ': IR card, no status that begins with a dot (nothing named as the injury)');
     ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), t + ': IR card make-room list by drop cost');
   });
   const meT = E.teams.find((t) => E.opponent(t, wiR)), pk = meT && DP.pickupData(meT, wiR, 20);
@@ -2072,6 +2073,8 @@ if (E.actual() && !E.actual().odd) {
   ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
   const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share|^player|^quick|^card/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win|loss|tie|pw|pd|pNhl|gFail)\b[^()]*\)|U\.pct\((?:\w+\.)?(?:pr|pros|_pros)\.p\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
   ok(!bad.length, 'no page writes a playoff, title, win, tie or career chance with U.pct (use DP.poPct, U.odds, DP.catPct) ' + bad.join('; '));
+  // counted in 300 mock drafts, "still there: 100%" stood for a pick months away
+  ['pages-draft.js', 'pages-yourpicks.js'].forEach((f) => ok(!/U\.pct\((?:o\.s|p|\([^;]{0,30}\/ odds\.N)\)|U\.pct\(p\.r1\) \+ ' R1/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ': who is still there at a pick is a chance (U.odds)'));
 }
 
 // ---- a season whose auction is still to come has no odds, projected standings or power ranking (E.auctionDue, DP.early): only
@@ -2579,6 +2582,7 @@ if (!DP.liveRound()) {
       else { maybe++; ok(s === `not projected to graduate this season (${pc} chance)` && !/up and down all season/.test(row) && (!/graduates, which/.test(row) || row.includes(`(${pc} chance)`)), `${r.p.n}: a chance of ${pc} is said (${s} | ${row})`); }
       ok(x.endsWith(s), `${r.p.n}: the Dashboard's words (${x})`);
     }); });
+    E.P.filter((p) => p.gm && p.ct === 'MNR').forEach((p) => { const g = E.graduation(p), x = DP.gradIn(g, p); ok(!/[()]/.test(x) && x.replace(/,/g, '') === DP.gradText(g, p).replace(/[(),]/g, ''), `${p.n}: the same words where they stand in brackets, without one of their own (${x})`); });
     E.P.filter((p) => p.gm && p.ct === 'MNR' && p.r && p.nt26).forEach((p) => { const g = E.graduation(p); ok(!(g.need > left(p)) || g.prob === 0, `${p.n} needs ${g.need} games and has ${left(p)}: ${g.prob}`); });
     ok(sure + maybe > 5, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);
   }
