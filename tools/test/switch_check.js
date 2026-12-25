@@ -135,9 +135,12 @@ const server = http.createServer((q, r) => {
     ok(await up(q, 15000), 'a version back, without a copy on the device: the page is fetched again and opens', S.log.filter((x) => /index|app\.min/.test(x))); S.now = true; S.page = NOW; errs.length = 0; await B.ctx.close(); }
 
   // ---- 6. the preview's settings
-  { const C = await device(Object.assign({}, KEPT, { dps_notes: '{"*05w9c*":{"g":"keep","t":"mine","d":"2026-12-20","n":"X"}}', dps_team: '"CGN"', dps_look: '{"text":"l"}' })), q = C.p; await visit(q, 'home');
+  { const C = await device(Object.assign({}, KEPT, { dps_notes: '{"*05w9c*":{"g":"keep","t":"mine","d":"2026-12-20","n":"X"}}', dps_team: '"CGN"', dps_look: '{"text":"l"}', dps_aur_link: '1' })), q = C.p; await visit(q, 'home');
     const x = await q.evaluate(() => [DP.U.store.get('notes'), DP.state.team, document.documentElement.dataset.text]);
     ok(x[0] && x[0]['*05w9c*'].t === 'mine' && x[1] === 'SPG' && x[2] === 'l', 'notes and look made on the preview come along, the live site\'s team stays', x);
+    // the auction room was open on the preview, where everybody has it in the menu: the live site still keeps quiet about it, until a link to it is opened there
+    const au = () => q.evaluate(() => [...document.querySelectorAll('#nav a')].filter((a) => /^#\/(auction-(?!plan)|try-rooms)/.test(a.hash)).length), a1 = await au(), quiet = await q.evaluate(() => (DP.meta || {}).auctionRoom !== 'menu');
+    if (quiet) { await q.evaluate(() => { location.hash = '#/auction-room'; }); await q.waitForTimeout(600); await up(q); const a2 = await au(); ok(a1 === 0 && a2 > 0, 'having seen the auction room on the preview doesn\'t put it in the live site\'s menu, a link opened there does', [a1, a2]); }
     await q.evaluate(() => localStorage.removeItem('dp_notes')); await visit(q, 'home'); ok(await q.evaluate(() => localStorage.getItem('dp_notes') === null), 'only once: what is deleted later stays deleted');
     await C.ctx.close(); }
   await browser.close(); server.closeAllConnections(); server.close();
