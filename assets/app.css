@@ -508,13 +508,13 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 /* ---------- team picker */
 .picker-bg { position: fixed; inset: 0; z-index: 80; background: rgba(1,4,9,.8); display: none; align-items: center; justify-content: center; padding: 16px; }
 .picker-bg.open { display: flex; }
-.picker { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 22px; width: min(680px, 100%); max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow); }
+.picker { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 22px; width: min(730px, 100%); max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow); }
 .picker .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
 .picker .teams button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); cursor: pointer; }
 @media (max-width: 600px) { .picker { padding: 18px 14px; } body:not(.fxapp) .picker .teams { grid-template-columns: 1fr 1fr; } body:not(.fxapp) .picker .teams button { padding: 9px 8px; gap: 8px; min-height: 46px; } body:not(.fxapp) .picker .teams button b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: var(--fs-md); } }
 .picker .teams button:hover { border-color: var(--tc, var(--accent)); box-shadow: 0 0 0 1px var(--tc, var(--accent)); }
 .picker .teams button .pt { min-width: 0; }
-.picker .teams button b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker .teams button b { display: block; overflow-wrap: anywhere; line-height: 1.2; }   /* (the first thing a manager reads here is the name of their team: "Milwaukee Musket…") */
 .picker .teams button .pt > span { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---------- misc components */
@@ -559,7 +559,7 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .tradecol .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line2); font-size: var(--fs-md); }
 .badge.capb { display: block; width: fit-content; max-width: 100%; padding: 0; background: none; border: 0; white-space: normal; text-align: left; }   /* who a deal puts over the cap, under its pieces */
-@media (min-width: 861px) { #f-t .pc ~ :is(.f-plus, .capb) { margin-left: 32px; } }   /* in line with the name */
+@media (min-width: 861px) { #f-t .pc ~ :is(.f-plus, .capb) { margin-left: 32px; } #f-t .f-plus ~ .f-built { display: table; margin: 2px 0 2px 32px; } }   /* in line with the name */
 @media (max-width: 600px) { .controls > label.f-who:has(> select) { flex-basis: 100%; } .deal-h > .d-with { flex: 1 1 60%; } }
 .tradecol h3.th-h { display: flex; align-items: center; gap: 6px; } .th-h > .u-right { margin-left: auto; flex: none; }
 .fair-t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
@@ -2695,7 +2695,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 /* the first block under the top needs no line */
 .hc > :is(.cl-top, .co-big, .co-slim, .co-name) + :is(h3.hc-h, .hc-l, .cp-cost), .hc > :is(.cl-top, .co-big, .co-slim, .co-name) + .cp > h3.hc-h:first-child { border-top: 0; padding-top: 0; }
 /* the other tops; rows close together; no lines */
-.co-big { margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) 0; padding: 0 var(--s-4); text-align: center; } .co-big .cl-pic { position: static; width: auto; margin: 0 calc(-1 * var(--s-4)); padding-top: 14px; color: var(--ci); background: linear-gradient(104deg, var(--cb) 0 31%, var(--ca) 31.2% 72%, var(--cb) 72.2%); } .co-big img, .co-big .cl-pic .noimg { display: block; margin: 0 auto; } .co-big .cl-pic .noimg { display: grid; width: 168px !important; height: 168px !important; font-size: 4.5rem; color: var(--ci); }
+.co-big { margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) 0; padding: 0 var(--s-4); text-align: center; } .co-big .cl-pic { position: static; width: auto; margin: 0 calc(-1 * var(--s-4)); padding-top: 14px; color: var(--ci); background: linear-gradient(104deg, var(--cb) 0 31%, var(--ca) 31.2% 72%, var(--cb) 72.2%); } .co-big img, .co-big .cl-pic .noimg { display: block; margin: 0 calc(50% - 84px); /* (auto kept clear of the floating ✕: 25px left of his name) */ } .co-big .cl-pic .noimg { display: grid; width: 168px !important; height: 168px !important; font-size: 4.5rem; color: var(--ci); }
 .co-big h2 { margin: 14px 0 0; font-size: 1.75rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; } .co-big h2 small { display: block; font-size: var(--fs-lg); font-weight: 600; letter-spacing: 0; } .co-big p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--ink2); }
 .co-slim { position: relative; margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) 0; padding: 14px 60px 12px 92px; min-height: 72px; color: var(--ci); background: linear-gradient(104deg, var(--cb) 0 62px, var(--ca) 62.6px); } .co-slim .cl-pic { left: 6px; width: 72px; } .co-slim .cl-pic .noimg { width: 52px !important; height: 72px !important; font-size: 1.125rem; } .co-slim h2 { margin: 0; color: inherit; font-size: 1.1875rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; } .co-slim p { margin: 3px 0 0; font-size: var(--fs-xs); }
 .co-name { padding: 0 52px 17px 0; background: linear-gradient(var(--ca) 0 4px, var(--cb) 4px) 0 100% / 100% 7px no-repeat; } .co-name h2 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; } .co-name p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--ink2); }
