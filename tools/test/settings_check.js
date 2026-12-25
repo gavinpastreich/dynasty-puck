@@ -197,6 +197,10 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     // in a font wider than most phones' own, the one GitHub's machines have too: what fits there fits in all of them
     const WIDE = '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }';
     const CR = !process.env.DP_BROWSER || /^(chromium|http)$/.test(process.env.DP_BROWSER), cd = CR ? await W.ctx.newCDPSession(p) : null; await p.setViewportSize({ width: 360, height: 780 });
+    // the smallest phone, the largest text: the line about your team stays on the page (17 px over the edge, 2026-12-25), and so do two teams side by side and next week's matchups
+    await p.setViewportSize({ width: 320, height: 640 }); await put(p, { look: { text: 'xl' } }); await again(p);
+    for (const [r, line] of [['standings', '#st-me'], ['playoffs', '#po-me'], ['rivals', '.tp-row'], ['weekly?w=next', '.pv-t']]) { await K.go(p, r, 9000); await p.addStyleTag({ content: WIDE }); const o = await p.evaluate((q) => [document.documentElement.scrollWidth, ((document.querySelector(q) || {}).textContent || '').slice(0, 60)], line); ok(o[0] <= 320 && o[1], r + ' at 320 px, the largest text: ' + o); }
+    await p.setViewportSize({ width: 360, height: 780 });
     for (const [big, look] of CR ? [[0, 'xl'], [32, '']] : [[0, 'xl']]) {
       await put(p, { look: { text: look } }); if (big) await cd.send('Page.setFontSizes', { fontSizes: { standard: big, fixed: 26 } }); await again(p);
       for (const r of ['settings', 'matchup']) {

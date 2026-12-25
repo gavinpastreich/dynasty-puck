@@ -160,6 +160,8 @@ PARTS.needs = async (open) => {
     ros.forEach((p) => { if (p.fs === 'A') p.fs = 'R'; }); out.none = txt(); back();
     ros.filter((p) => p.fs === 'M').slice(0, 6).forEach((p) => { p.fs = 'R'; }); out.over = txt(); back();
     const b = ros.find((p) => p.fs === 'A' && typeof p.cy[0] === 'number'); b.cy[0] += 150; out.cap = txt(); b.cy[0] -= 150;
+    // listed day-to-day but out week to week, with a slot open: worth a try, and not one of the lines that can't wait
+    const hurt = ros.map((p) => [p, p.inj]); ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; else if (p.fs !== 'M') p.inj = null; }); b.inj = ['DTD', 'knee', 'Week-to-week', '2026-12-24', 0]; E.version++; out.may = [b.n, DP.needs(t).items.filter((x) => x.k === 'irmay').map((x) => x.lvl + '|' + x.sec + '|' + DP.U.m(b.sal26) + '|' + x.html.replace(/<[^>]*>/g, '')).join()]; hurt.forEach((x) => { x[0].inj = x[1]; }); back();
     // lineups lock tonight and one goalie of the lineup isn't confirmed
     const wi = E.lockWeek(), lock = E.lockTime(wi), et = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
     const g = ros.find((p) => p.G && p.fs === 'A' && p.nt26 && p.nhl), sc = DP.league.score, live = sc && sc.live;
@@ -175,6 +177,7 @@ PARTS.needs = async (open) => {
     return out;
   });
   if (S) {
+    { const [who, l] = S.may, sal = l.split('|')[2]; ok(l === `|tj-ir|${sal}|${who} (DTD, week-to-week) is on your active roster. If Fantrax lets him into an IR slot, that frees 1 roster spot and ${sal} of cap.`, 'needs: day-to-day but out for weeks', S.may); }
     ok(/2 starting spots are empty/.test(S.empty), 'needs: empty starting spots', S.empty);
     ok(/No starters are set in Fantrax/.test(S.none), 'needs: no lineup set', S.none);
     ok(/\d over the limit of \d+/.test(S.over), 'needs: Active + Bench over the limit', S.over);

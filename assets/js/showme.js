@@ -200,9 +200,10 @@
     U.qsa('.shm-r', root).forEach(function (x, i) { var r = R[i]; x.hidden = !r; if (r) x.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px'; });
     // the box: on a phone at the bottom (above the bar where “More” is), or at the top when that is where the ring is; else beside what is ringed, or in the
     // corner. A page's tabs are never under it: the list is as long as there is room below them (--room). Low: a phone held sideways, a browser zoomed far in
-    var low = H <= 480, top = small() && s.menu && R[1], side = !R[0] ? 999 : s.card ? R[0].l - 24 : s.menu && small() ? W - R[0].r - 34 : low && s.page && R[1] ? W - R[0].r - 44 : 999;
-    root.style.setProperty('--room', s.page && R.length ? Math.max(186, H - R[R.length - 1].b - (small() ? 18 : 34)) + 'px' : '');
-    b.style.maxWidth = low || W > 700 && side >= 300 ? Math.max(290, side) + 'px' : '';
+    // (flat: so low that its buttons are all in one line, app.css)
+    var low = H <= 480, flat = H <= 300, top = small() && s.menu && R[1], side = !R[0] ? 999 : s.card ? R[0].l - 24 : s.menu && small() ? W - R[0].r - 34 : low && s.page && R[1] ? W - R[0].r - 44 : 999;
+    root.style.setProperty('--room', s.page && R.length ? Math.max(flat ? 90 : 186, H - R[R.length - 1].b - (flat ? 12 : small() ? 18 : 34)) + 'px' : '');
+    b.style.maxWidth = !flat && low || W > 700 && side >= 300 ? Math.max(290, side) + 'px' : '';
     var w = b.offsetWidth, h = b.offsetHeight, m = R[R.length - 1], x, y, hit = function (x, y) { return x < 10 || y < 10 || x + w > W - 10 || y + h > H - 10 || R.some(function (r) { return x < r.r + 8 && x + w > r.l - 8 && y < r.b + 8 && y + h > r.t - 8; }); };
     if (low ? s.page && small() : W <= 700) { x = (W - w) / 2; y = top ? top.t - h - 6 : m && !s.card && (m.t + m.b) / 2 > H * 0.6 ? 10 : H - h - (low ? 8 : 10); }
     else if (!m && !s.page) { x = (W - w) / 2; y = Math.min(H - h - 8, Math.max(20, (H - h) * 0.4)); }
@@ -210,7 +211,16 @@
       var cy = m ? Math.max(12, Math.min(H - h - 12, m.t)) : 0, L = (s.page ? [] : top ? [[R[0].r + 24, top.t - h - 12]] : [[m.r + 24, s.menu ? R[0].b + 24 : cy], [Math.min(W - w - 12, Math.max(12, m.r - w)), m.b + 14], [m.l - w - 14, cy]]).concat([[W - w - 22, H - h - 22], [22, H - h - 22]]), ok = L.filter(function (p) { return !hit(p[0], p[1]); })[0] || L[L.length - 2];
       x = ok[0]; y = ok[1];
     }
-    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(Math.max(8, y)) + 'px'; b.style.visibility = 'visible';
+    // low, and still over a ring: where it covers the least of them, narrower if that helps
+    if (low && !s.page && !s.card && R.length && hit(x, y)) {
+      var best = null, was = b.style.maxWidth, over = function (r, x, y) { return Math.max(0, Math.min(r.r, x + w) - Math.max(r.l, x)) * Math.max(0, Math.min(r.b, y + h) - Math.max(r.t, y)) / ((r.r - r.l) * (r.b - r.t)); };
+      (flat ? [was] : [was, '284px', '264px']).forEach(function (mw) {
+        b.style.maxWidth = mw; w = b.offsetWidth; h = b.offsetHeight; var X = [8, W - w - 8], Y = [8, H - h - 8]; R.forEach(function (r) { X.push(r.r + 7, r.l - w - 7); Y.push(r.b + 7, r.t - h - 7); });
+        X.forEach(function (x) { Y.forEach(function (y) { if (x < 8 || y < 8 || x + w > W - 8 || y + h > H - 8) return; var c = R.reduce(function (a, r) { return a + over(r, x, y); }, 0); if (!best || c < best.c - 0.01) best = { c: c, x: x, y: y, mw: mw }; }); });
+      });
+      b.style.maxWidth = best ? best.mw : was; if (best) { x = best.x; y = best.y; }
+    }
+    b.style.left = Math.round(Math.max(8, x)) + 'px'; b.style.top = Math.round(Math.max(8, y)) + 'px'; b.style.visibility = 'visible';
   }
   function redo() { var k = S[at].k; S = make(); go(Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)), sub); }
   function onSize() { if (small() !== wide) { wide = small(); redo(); } else place(); }

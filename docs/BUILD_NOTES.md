@@ -6184,7 +6184,7 @@ go live is their date, and the page has one block for them and one for December 
 - **Left open over midnight or a lineup lock**: `newDay()` draws the pages in `DAILY` once more, within a minute or when the tab is looked at again. They said "locks in 4m" for hours. A new page that says "today" or "locks in" belongs in that list.
 - **Scores the feed refuses** (`DP.scoreFeed.better`): a week the season doesn't have, a night without a list of games, a team without its totals. With the first the scoreboard said "Something went wrong", with the second the Dashboard too. A request is given up after 25 seconds.
 - The red LIVE goes when the numbers have grown too old for it (the job has stopped), and the line above the scores dates the numbers that are on the page, not newer ones waiting under an open card.
-- Left as it is: Fantrax rosters (`fx.json`) are read when the site is opened, not again in a tab left open. Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
+- Fantrax rosters (`fx.json`) were still read only when the site was opened; a tab left open reads them again too now (see "Leftovers put right"). Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
 
 ## Changes 9 and 10 looked at by a second tester (2026-12-25)
 `python tools/research/audit_later.py league|goalies|short`; results at the end of [wip/model-audit.md](wip/model-audit.md). `E.G_KEEP` holds (error x 0.79 from the end of a season, x 0.78 from New Year, better in every season). For `E.SHORT`:

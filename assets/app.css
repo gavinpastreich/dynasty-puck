@@ -645,7 +645,8 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .tradecol .pl > .pos, .deal-s .pos { flex: none; min-width: 26px; }   /* F, D, G, PK and $: the names after them start in one line */
 .tradecol .pl.to { flex-wrap: wrap; } .tradecol .pl.to > .pos + span { flex: 1 1 calc(100% - 135px); min-width: 0; } .tradecol .pl.to > select { order: 9; flex: 0 1 auto; margin: 0 0 2px 32px; max-width: calc(100% - 32px); min-width: 0; }   /* where a piece goes: under it */
 .tradecol .pl input.capamt { width: 62px; padding: 2px 6px; margin: 0 2px; }
-.nw { white-space: nowrap; } @media (max-width: 700px) { .nw > a:only-child:not(.teamchip, .btn, .chip) { display: inline-block; padding: 5px 0; } }   /* a link of its own among others in a line: tall enough for a thumb */
+.nw { white-space: nowrap; } @media (max-width: 360px) { .nw.fact { display: inline-block; white-space: normal; } .tp-v .nw { white-space: normal; } }   /* ui.facts: still in one piece, unless it alone is wider than the page (320 px, the largest text) */
+@media (max-width: 700px) { .nw > a:only-child:not(.teamchip, .btn, .chip) { display: inline-block; padding: 5px 0; } }   /* a link of its own among others in a line: tall enough for a thumb */
 @media (max-width: 860px) {
   .grid[style*="repeat"] { grid-template-columns: minmax(0, 1fr) !important; }
   .controls label select { max-width: 100%; }
@@ -1009,7 +1010,7 @@ table.t th { font-size: var(--fs-xs); }
   .tp-head { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; text-align: center; } .tp-name { font-size: var(--fs-lg); overflow: visible; }
   .tp-team, .tp-team.r { flex-direction: column; text-align: center; }
   .tp-vs { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0 14px; font-size: var(--fs-2xl); padding-top: 6px; } .tp-vs span { grid-column: 1 / -1; grid-row: 2; text-align: center; }
-  .tp-row { grid-template-columns: 1fr 96px 1fr; gap: 6px; font-size: var(--fs-md); }
+  .tp-row { grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr); gap: 6px; font-size: var(--fs-md); }
   .tp-row.cat { grid-template-columns: 1fr 44px 1fr; }
   .tp-row.cat .tp-bar { display: none; }
   .tp-l { font-size: var(--fs-xs); }
@@ -1049,6 +1050,10 @@ video.film { display: block; width: 100%; max-height: 72vh; margin: 0 auto; bord
 @media (max-height: 480px) { .shm-b { width: min(384px, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: 8px 14px 12px; } .shm-b h2 { margin: 4px 0 2px; } .shm-b p { margin: 0 0 8px; } .shm-f .btn { min-height: 40px; }
   .shm-b.many { display: grid; grid-template: auto auto minmax(44px, 1fr) auto / auto 1fr; column-gap: 12px; align-items: center; width: min(760px, calc(100vw - 16px)); max-height: var(--room, 100vh); } .shm-b.many > :is(.shm-t, ul, .shm-f) { grid-column: 1 / -1; } .shm-b.many > h2 { margin: 4px 0; } .shm-b.many > p { margin: 0; }
   .shm-b.many > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-self: stretch; align-content: start; min-height: 0; margin-bottom: 6px; } .shm-b li button { padding: 4px 8px; font-size: var(--fs-sm); line-height: 1.35; } .shm-b li span { display: inline; } }
+/* lower still (300% on a laptop): the list of steps and all its buttons in one line, and of a section only its pages; the list of steps has its name */
+@media (max-height: 300px) { .shm-b, .shm-b.many { display: grid; grid-template: auto / minmax(0, 1fr) auto; column-gap: 6px; padding: 6px 12px 10px; } .shm-b > *, .shm-b.many > ul { grid-column: 1 / -1; } .shm-b.many { grid-template-rows: auto minmax(36px, 1fr); }
+  .shm-b > .shm-t, .shm-b.many > .shm-t { grid-area: 1 / 1; } .shm-b > .shm-f, .shm-b.many > .shm-f { grid-area: 1 / 2; } .shm-b:has([data-a="team"]) > .shm-f { grid-area: auto / 1 / auto / -1; } .shm-t, .shm-f { gap: 6px; } .shm-t .btn, .shm-f .btn { padding-inline: 10px; } .shm-f .btn.primary { min-width: 70px; }
+  .shm-b.many > :is(h2, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .shm-b.many > ul { margin: 4px -4px 0; } }
 @media (prefers-reduced-motion: no-preference) { .shm-r { transition: left .22s, top .22s, width .22s, height .22s; } }
 @media print { #showme { display: none; } }
 .pc-trend { display: none; margin: 10px 0 2px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); }
@@ -2914,7 +2919,7 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 @media (max-width: 17em), (max-height: 480px) { .tl-bar { position: static; } .lineup .tl-row, .tl-sheet .tl-row { flex-wrap: wrap; } .tl-row .plink { white-space: normal !important; } }
 @media print { main button.tl-row { display: flex !important; } }
 /* The Weekly, a week ahead: a card a matchup, yours first */
-.pv-c h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 6px; font-size: var(--fs-lg); } .pv-t { display: flex; align-items: center; margin-bottom: 4px; } .pv-c .list-plain li { display: block; padding: 5px 0; }
+.pv-c h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 6px; font-size: var(--fs-lg); } .pv-t { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 4px; } .pv-c .list-plain li { display: block; padding: 5px 0; }
 /* Power Rankings: the table that fills in late keeps its place */
 .pw-all:not(:has(table)) { min-height: calc(var(--n, 14) * 38px + 40px); } .pw-all > p { padding: 0 var(--s-4) var(--s-3); }
 /* ===== World Juniors, day by day (pages-wjcday.js): who on the left, what he did on the right ===== */

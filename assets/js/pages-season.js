@@ -41,6 +41,8 @@
     // otherwise the least-used salaried players: sent to a Minors slot (off this season's cap, if he's eligible) or dropped
     // as far as there are IR slots open; for the rest (noSlot) a healthy or day-to-day player in one can make way: swaps, one for one
     var ill = onRoster.filter(hurt).map(function (p) { return { p: p, free: p.sal26 || 0 }; }), toIR = DP.irFit(team, ill), noSlot = ill.filter(function (o) { return toIR.indexOf(o) < 0; }).sort(function (a, b) { return b.free - a.free; });
+    // listed day-to-day, but out for weeks by the same list: Fantrax goes by its own list, so whether it takes him is an "if" (irMay), and only for a slot nobody above needs
+    var irMay = DP.irFit(team, onRoster.filter(function (p) { return p.inj && !p.inj[4] && !hurt(p) && /Week-to-week|Months|Season/.test(p.inj[2]); }).map(function (p) { return { p: p, free: p.sal26 || 0 }; })).slice(0, Math.max(0, DP.irOpen(team) - ill.length));
     var swaps = rows.filter(function (r) { return r.st === 'healthy' || r.st === 'soon'; }).slice(0, noSlot.length).map(function (r, i) { return { r: r, o: noSlot[i], after: r.after + noSlot[i].free }; });
     // an MNR player who can go back down costs nobody: the lineup check and the Pickup Planner name him first (E.roomMoves), and this
     // card went straight to a drop (the Rats: Karlsson before Barkey)
@@ -53,7 +55,7 @@
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: (p.cgp || 0) < p.gradThr ? p.sal26 : 0, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value, the dead cap a drop leaves and what he may still become (E.dropKey), then how often he starts
-    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
+    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, irMay: irMay, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
   };
   function statusText(r, asOf) {
@@ -68,9 +70,11 @@
     var s = X.swaps.filter(function (x) { return x.o === o; })[0], h = '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster, and all ' + DP.irSlots() + ' IR slots are taken.';
     return h + (s ? ' With ' + ui.plink(s.r.p) + ' (' + (s.r.st === 'soon' ? 'day-to-day' : 'not on the injury report') + ') activated, that slot is free for ' + esc(o.p.n) + ': no roster spot needed, and cap space goes to <b class="' + (s.after < -0.0005 ? 'bad' : '') + '">' + U.m(s.after) + '</b>.' : '') + '</li>';
   }
-  function hurtLines(X) { return X.toIR.map(toIRLine).join('') + X.noSlot.map(function (o) { return noSlotLine(X, o); }).join(''); }
+  function irMayLine(o) { return '<li>' + ui.plink(o.p) + ' (' + DP.injLong(o.p) + ') is on the active roster. If Fantrax lets him into an IR slot, that frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
+  DP.injLong = function (p) { return esc(p.inj[0] + ', ' + ({ Months: 'out for months', Season: 'out for the season' }[p.inj[2]] || p.inj[2].toLowerCase())); };   // "DTD, week-to-week"
+  function hurtLines(X) { return X.toIR.map(toIRLine).join('') + X.irMay.map(irMayLine).join('') + X.noSlot.map(function (o) { return noSlotLine(X, o); }).join(''); }
   DP.irCard = function (team) {
-    var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
+    var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length && !X.irMay.length) return '';
     // (closed on a phone: who looks healthy again, or could go there, is in "What needs me" on top)
     var h = '<div class="card span2" id="tj-ir" data-fold="' + (X.rows.length ? X.rows.length + ' on IR. ' : 'Nobody on IR. ') + 'Cap space now ' + esc(U.m(X.space)) + (X.rows.length ? ', ' + esc(U.m(X.all)) + ' with ' + (X.rows.length > 1 ? 'everyone' : 'that player') + ' back' : '') + '"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
@@ -82,7 +86,7 @@
     if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
     if (X.rows.length > 1) h += '<p class="small">Activating ' + (X.rows.length === 2 ? 'both' : 'all ' + X.rows.length) + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
-    if (X.toIR.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
+    if (X.toIR.length + X.irMay.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
     if (X.full && X.rows.length) {
       var starts = function (x) { return x.use === null || !x.of ? '' : x.of === 1 ? ', ' + (x.use ? 'starts' : 'doesn\'t start') + ' in the one week left' : ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup'; };
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
@@ -630,7 +634,7 @@
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
-      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + '</span> ' + esc(DP.wjcHow(x) || etTime(x)) + ' (' + who.map(function (r) { return '<span class="nw">' + nm(r) + '</span>'; }).join(', ') + ')' : '';
+      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + (x.s ? ' ' + x.s[0] + '–' + x.s[1] + ' ' : ' vs ') + (FLAG[x.b] || '') + '</span> ' + esc(x.s ? x.x || '' : DP.wjcHow(x) || etTime(x)).replace(/.$/, '$& ') + '(' + who.map(function (r) { return '<span class="nw">' + nm(r) + '</span>'; }).join(', ') + ')' : '';
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);

@@ -200,6 +200,9 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       ok(/last new one: Dec 26, 8:15\sPM\sET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
       ok(/\(OT\)/.test(t) && !/undefined|NaN|null/.test(all) && /3 points? · 1 GP/.test(all), `scores, ${vn}: the group standings count them`, all.slice(0, 900));
       ok(await P.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth) && S.wj() === 1 && !S.errs.length, `scores, ${vn}: no sideways scroll, one request, no error`, [S.wj(), S.errs]);
+      // the Dashboard's line: the score as soon as it is there, also two hours after the start, when a game without one is still "on now"
+      const line = await P.evaluate((me) => { const was = DP.nowOverride, g = DP.wjcOf().games[2], s = g.s, say = () => DP.wjcTodo(me)[2].replace(/<[^>]*>/g, '').replace(/[\u00a0 ]+/g, ' '), F = DP.WJC.flag; DP.nowOverride = new Date(+DP.wjcAt(g) + 125 * 6e4).toISOString(); const w = say(); delete g.s; const o = say(); g.s = s; DP.nowOverride = was; return [w, o, `${F[g.a]} ${s.join('–')} ${F[g.b]} (`, `${F[g.a]} vs ${F[g.b]} on now (`]; }, info.me);
+      ok(line[0].includes(line[2]) && !/on now|played/.test(line[0]) && / \d–\d \S+ OT \(/.test(line[0]) && line[1].includes(line[3]), `scores, ${vn}: the Dashboard's line has them, not "on now"`, line);
       await S.close();
       S = await wjc('dec27-evening', file('2026-12-28T01:40:00Z'), { view }); P = S.page; t = await card(P); all = await words(P);
       if (process.env.SHOTS) await P.screenshot({ path: path.join(process.env.SHOTS, 'scores-dec27-' + vn + '.png'), fullPage: true });

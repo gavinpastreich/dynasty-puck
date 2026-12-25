@@ -98,6 +98,10 @@ E.teams.forEach((t) => {
   // out week to week but listed day-to-day: to IR in the Pickup Planner and the lineup check, so not the first to drop on this card (December 20 to 22, 2026: Hampus Lindholm)
   ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; }); [L[0], L[4]].forEach((p) => { p.inj = null; }); X = DP.irCheck(t); const F = X.low[0].p, as = (inj) => { F.inj = inj; return [DP.irCheck(t).low.some((o) => o.p === F), DP.roomMoves(t, wi).find((x) => x.p === F).how].join(); };
   ok(wi === null || (as(['DTD', 'knee', 'Week-to-week', asOf, 0]) === 'false,IR' && as(['DTD', 'knee', '', asOf, 0]) === 'true,drop'), `the IR card doesn't drop somebody the Pickup Planner sends to IR (${F.n})`);
+  // ... and the card says so, as an "if": the site can't know whether Fantrax takes him. Not for somebody back in days, nor with the slots taken or spoken for (the line in "What needs me today": quick_check.js)
+  const may = (inj) => { F.inj = inj; const x = DP.irCheck(t); return [x.irMay.map((o) => o.p.n).join(), x.toIR.length, h().includes(`${F.n} (DTD, week-to-week) is on the active roster. If Fantrax lets him into an IR slot, that frees a spot and ${U.m(F.sal26)} of cap.`)].join('|'); }, wtw = ['DTD', 'knee', 'Week-to-week', asOf, 0];
+  ok(may(wtw) === F.n + '|0|true', 'day-to-day but out week to week: maybe to IR', may(wtw)); ok(may(['DTD', 'knee', 'Day-to-day', asOf, 0]) === '|0|false' && may(['OUT', 'knee', 'Week-to-week', asOf, 0]) === '|1|false', 'day-to-day: no word about IR; out: plainly to IR');
+  L.filter((p) => p !== F).slice(0, 3).forEach((p) => { p.fs = 'R'; p.inj = ['OUT', 'knee', '', asOf]; }); ok(may(wtw) === '|3|false', 'the slots go to the ones who are surely let in', may(wtw));
   was.forEach(([p, fs, inj]) => { p.fs = fs; p.inj = inj; });
 }
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();

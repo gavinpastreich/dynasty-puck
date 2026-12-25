@@ -92,6 +92,11 @@
       var free = E.sum(X.toIR.map(function (o) { return o.free; }));
       add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot in Fantrax: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
     }
+    // listed day-to-day and still out for weeks: worth a try, no more (X.irMay)
+    if (X.irMay.length && !over) {
+      var m1 = X.irMay.length === 1, mf = E.sum(X.irMay.map(function (o) { return o.free; }));
+      add(42, 'irmay', '', 'cross', names(X.irMay.map(function (o) { return o.p; }), 3, function (p) { return nm(p) + ' (' + DP.injLong(p) + ')'; }) + (m1 ? ' is' : ' are') + ' on your active roster. If Fantrax lets ' + (m1 ? 'him' : 'them') + ' into an IR slot, that frees ' + pl(X.irMay.length, 'roster spot') + (mf > 0.0005 ? ' and ' + U.m(mf) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
+    }
     X.rows.forEach(function (r) {
       if (r.st === 'out' || r.st === 'none' || over) return;
       // a day-to-day player the lineup line already says to start needs no second line
