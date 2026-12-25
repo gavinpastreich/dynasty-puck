@@ -299,6 +299,7 @@ too). Run one again after a change to what it shows, and look at it before you s
 | [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), the auction room to try alone, and the rules to decide | the league's commissioner | `python3 tools/guide/build_auction_commissioner.py` |
 | [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), how to bid | every manager, before the auction | `python3 tools/guide/build_auction_guide.py` |
 | [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
+| `assets/link-card.jpg` | anybody a link to the site is sent to: the chat shows it under the link | `node tools/guide/build_link_card.js` |
 | [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4) and [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) | an extra | `node tools/guide/build_video.js site` or `auction` |
 
 ## For whoever changes the code: a new season

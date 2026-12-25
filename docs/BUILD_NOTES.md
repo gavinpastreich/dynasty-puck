@@ -5787,6 +5787,8 @@ What each page says to all 14 managers was read once from start to end. What sta
 
 ### Papers and pictures of the auction room (Dec 24, 2026)
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
+- The picture under a link in a chat (`og:image` in index.html) showed the site of November, 69 pages in the menu, until December 25: `node tools/guide/build_link_card.js` takes today's screens. Another look of the site:
+  build it again under a new file name, since chats keep the old picture by its address.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
 
