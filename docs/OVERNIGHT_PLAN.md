@@ -655,7 +655,7 @@ Newest first: date and time (UTC), what was finished, what is in progress, what 
 
 - **Dec 25, 04:40** (10:40 PM Central on the 24th) *The owner's review.* Live on Saturday mid-morning; a card made of B, F and the own card; the auction's "My contracts" and "One player, big" better; colors easier to find; names out of the league files; three messages (32.31 to 32.36).
   - *Done:* the names (the drafts on the site are the same to the last pick, checked before and after GitHub's own refresh). The auction room stays out of the live site's menu, search, news and texts until the league is told; staging shows it as before.
-  - *Done:* the auction on real 24-hour clocks (27.4): 48 players sold in about a day, and the second set of books agrees to the cent.
+  - *Done:* the auction on real 24-hour clocks (27.4): 48 players sold in 31 hours, and the second set of books never differed.
   - *Done:* the newest pages on later dates. A score whose week is over is called "last score seen", and playoff rounds go by their name everywhere.
   - *At work:* the new card, the roster picture, the color page, counteroffers and Make room, the look of the first pages, small leftovers.
 - **Dec 25, 03:55** (9:55 PM Central on the 24th) *The review list, and what the helpers of the evening found.* [What to look at first](2026-12-25-what-to-look-at-first.md) is on GitHub with the decision pages and new card pictures (32.30). On staging, or ready for it:
