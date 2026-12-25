@@ -79,7 +79,9 @@
   };
   // shares of a length, nobody under the least they need (when it isn't enough for all: by need)
   function fit(W, M, all) {
-    var need = M.reduce(function (a, b) { return a + b; }, 0); if (need >= all) return M.map(function (m) { return all * m / need; });
+    var need = M.reduce(function (a, b) { return a + b; }, 0), one = M.reduce(function (a, b) { return a + (b > 80 ? 0 : b); }, 0), r1 = (all - one) / ((need - one) || 1);
+    // (a piece of one line keeps its line, the others give: "My money" stood there cut in half)
+    if (need >= all) return M.map(function (m) { return need > one && r1 > 0.4 ? (m > 80 ? r1 * m : m) : all * m / need; });
     var low = {}, again = true, S;
     while (again) { again = false; var s = 0, r = all; W.forEach(function (w, i) { if (low[i]) r -= M[i]; else s += w; }); S = W.map(function (w, i) { return low[i] ? M[i] : r * w / s; }); S.forEach(function (v, i) { if (!low[i] && v < M[i] - 0.01) { low[i] = 1; again = true; } }); }
     return S;
@@ -132,12 +134,14 @@
   };
 
   // Another frame for the same pieces. frame: a tree with places instead of pieces ({ to: 'main' | 'side' | 'strip', row: side by side in there }); kind(leaf) says where a
-  // piece is at home, tall(leaf) how high it likes to be. Places nobody goes to stay as empty ones
+  // piece is at home, tall(leaf) how high it likes to be. Places nobody is left for stay as empty ones
   P.format = function (t, frame, kind, tall) {
     var L = P.leaves(t).filter(function (l) { return l.p !== EMPTY; }).map(copy), Z = [], q = copy(frame), n = 0; if (!q) return null;
     P.each(q, function (z) { z.in = []; z.sum = 0; Z.push(z); });
     var put = function (l, to) { var A = Z.filter(function (z) { return z.to === to; }); if (!A.length) A = Z.filter(function (z) { return z.to === (to === 'strip' ? 'main' : 'side'); }); if (!A.length) A = Z; var z = A.sort(function (a, b) { return a.sum - b.sum; })[0]; z.in.push(l); z.sum += tall(l) * (z.row ? 0.45 : 1); };
     L.forEach(function (l) { put(l, kind(l)); });
+    // (a big place left empty while pieces stand on top of each other beside it: the first of the fullest pile goes there)
+    Z.forEach(function (z) { var y = z.in.length || z.to === 'strip' ? null : Z.filter(function (q) { return !q.row && q.to !== 'strip' && q.in.length > 1; }).sort(function (a, b) { return b.sum - a.sum; })[0]; if (y) { var l = y.in.shift(); y.sum -= tall(l); z.in.push(l); z.sum = tall(l); } });
     return P.norm((function go(x) {
       if (x.k) { x.k = x.k.map(go); return x; }
       if (!x.in.length) return { i: EMPTY + (++n), p: EMPTY, s: 0, w: x.w };
