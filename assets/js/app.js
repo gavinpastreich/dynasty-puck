@@ -520,19 +520,20 @@
     (function go() {
       if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
       var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
-      if (moved || typed || document.querySelector('.modal-bg.open, dialog[open], #nav.open, #mp-gal:not([hidden])') || hands(box, f)) setTimeout(go, 1500); else again();   // (#nav.open: a phone's menu, #mp-gal: My Page's list of widgets. Drawing the page shut them under the thumb)
+      if (moved || typed || document.querySelector('.modal-bg.open, dialog[open], #nav.open, #mp-gal:not([hidden])') || hands(box, f)) setTimeout(go, performance.now() - did.roll < 400 ? 450 : 1500); else again();   // (#nav.open: a phone's menu, #mp-gal: My Page's list of widgets. Drawing the page shut them under the thumb)
     })();
   };
   // ... nor while the page is in somebody's hands: something is held down (a card being dragged, a slider), the page is still gliding, words are being
   // marked, a list is open. Each for a while only. A field or a list that just has the keyboard is no reason once nobody has touched anything for two
   // minutes: whoever had looked at another week on the scoreboard got none of the evening's scores after that
-  var did = { at: -1e9, down: -1e9, roll: -1e9, mark: -1e9 }, saw = function (k) { return function () { did[k] = performance.now(); if (k === 'down') did.at = did[k]; }; };
+  var did = { at: -1e9, down: -1e9, roll: -1e9, mark: -1e9, words: '' }, saw = function (k) { return function () { did[k] = performance.now(); if (k === 'down') did.at = did[k]; }; };
   ['keydown', 'input', 'wheel'].forEach(function (k) { document.addEventListener(k, saw('at'), { capture: true, passive: true }); });
   document.addEventListener('pointerdown', saw('down'), true); ['pointerup', 'pointercancel'].forEach(function (k) { document.addEventListener(k, function () { did.down = -1e9; }, true); });
-  document.addEventListener('scroll', saw('roll'), { capture: true, passive: true }); document.addEventListener('selectionchange', saw('mark'));
+  document.addEventListener('scroll', saw('roll'), { capture: true, passive: true });
   function hands(box, f) {
     var s = window.getSelection && getSelection(), t = U.qs('#tip'), ago = function (k) { return performance.now() - did[k]; };   // (not the clock on the wall: that one can be set back)
-    if (ago('down') < 6e4 || ago('roll') < 400 || ago('mark') < 6e4 && s && !s.isCollapsed && box.contains(s.anchorNode) || ago('at') < 15e3 && t && t.style.display === 'block') return true;
+    var words = s && !s.isCollapsed && box.contains(s.anchorNode) ? String(s) : ''; if (words !== did.words) { did.words = words; did.mark = performance.now(); }   // (seen here, not told: Safari doesn't always say that a selection has changed)
+    if (ago('down') < 6e4 || ago('roll') < 400 || words && ago('mark') < 6e4 || ago('at') < 15e3 && t && t.style.display === 'block') return true;
     return !!f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && (OPEN && f.tagName === 'SELECT' ? f.matches(':open') || ago('at') < 5e3 : ago('at') < 12e4);
   }
   // ... and what the reader has opened in it is open again (with every goal of the evening the open parts of a page fell shut), and the page

@@ -185,7 +185,8 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     const words = (page) => page.evaluate(() => document.querySelector('#main').innerText.replace(/[\u00a0\s]+/g, ' '));
     const wjc = async (day, f, o) => {
       feed = f; const s = await open((o || {}).view || DESK, day, info.me); if ((o || {}).before) await s.page.evaluate(o.before);
-      await s.page.evaluate(() => { location.hash = '#/wjc'; }); await s.page.waitForSelector('#wj-t tbody tr', { state: 'attached' }); await s.page.waitForTimeout(500); return s;
+      await s.page.evaluate(() => { location.hash = '#/wjc'; }); await s.page.waitForSelector('#wj-t tbody tr', { state: 'attached' }); await s.page.waitForTimeout(500);
+      await s.page.waitForFunction(() => !document.querySelector('#main')._soon, null, { timeout: 6000 }).catch(() => 0); await s.page.waitForTimeout(400); return s;   // (_soon: about to be drawn again with the scores)
     };
     const plain = {}; for (const d of ['dec26-evening', 'dec27-evening']) { S = await wjc(d); plain[d] = await words(S.page); ok(S.wj() === 1 && !S.errs.length, `${d}: no connection: asked once, no error`, [S.wj(), S.errs]); await S.close(); }
     for (const [vn, view] of [['desk', DESK], ['phone', PHONE]]) {
