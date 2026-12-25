@@ -5852,3 +5852,4 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - `DP.core` is remembered per lineup lock: over a lock an open page and a fresh one disagreed about who is probably not for sale (`check_warm.js`).
 - A counteroffer of two pieces is only looked for when no single piece that may be named does it (`pairs()` in pages-trade.js, the 40 pairs that promise the giver most); each of the two has to count.
 - A copy whose week is over but whose score is from the middle of it shows no odds (`DP.oddsGone(sc, odds)` in pages-live.js): they were for games played since.
+- "In the minors, not counted" leaves out whoever is in the picture already: 45 prospects who graduated (13 of the 14 teams) stood in a spot and in that list too. Spots and money were right. `rooms_check.js build` counts all 14 teams.
