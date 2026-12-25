@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 09:27** (3:27 AM Central) *World Juniors scores come in the same day:* once a game can be over, the page has its score within about 15 minutes, with the group standings and the next pairings. It goes live with the switch. *Saturday's switch, rehearsed a
+  third time with today's code:* it works, and so does the way back; three small repairs. *Saturday's messages, followed word for word* by two people who had never seen them: everything the league's message says is true. Four of its sentences now use the words the site
+  shows, the commissioner's and the friend's say what they left open, and the friend's Claude has a brief that fits the room as it is today. Fixed on the way: a search for "color" led to the wrong page, names broke in two on the smallest phones, the color-blind picture
+  had no bad number for three teams, and with "Commissioner" picked the auction's sign-in asked for a team's password. *The auction's second set of books:* 1,450 more random auctions, two disagreements, both times the room was right. *Running:* random drafts in the
+  draft room against a second set of books. *Next:* staging once more, the night's refresh, Latvia's final roster, the freeze this evening.
 - **Dec 25, 08:50** (2:50 AM Central) *Every page of the new site looked at once more,* all 53 views on a laptop and on a phone, 12 of them in light mode too: nothing broken. Two sentences changed: the old trades' page listed former team names in its introduction, and "My plan"
   in the auction said "below" for a list that stands beside it on a laptop. *Running:* one helper follows the league's message word for word on a phone, one the commissioner's and the friend's, one rehearses Saturday's switch with today's code, one brings World Juniors scores to the
   site the same evening. *Next:* staging once more, the night's refresh, Latvia's final roster, the freeze this evening.
