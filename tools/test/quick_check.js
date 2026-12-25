@@ -253,8 +253,9 @@ PARTS.view = async (open) => {
   await page.goBack(); await page.waitForTimeout(250); s = await st(); ok(!s.open && /^#\/players/.test(s.hash) && s.y === 200, 'view: Back closes it and stays on the page', s);
   // ctrl click and middle click: the full page in a new tab, no panel here
   for (const [w, o] of [['ctrl click', { modifiers: ['Control'] }], ['middle click', { button: 'middle' }]]) {
-    const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click(L(4), o)]);
-    ok(tab && /#\/player\//.test(tab.url()) && !(await st()).open, 'view: ' + w + ' opens the full page in a new tab', tab && tab.url()); if (tab) await tab.close();
+    // (on GitHub's slow machine the new tab once took more than the five seconds it had; what is open is said when it still isn't there)
+    const T0 = Date.now(), had = page.context().pages().length, [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 25000 }).catch(() => null), page.click(L(4), o)]);
+    ok(tab && /#\/player\//.test(tab.url()) && !(await st()).open, 'view: ' + w + ' opens the full page in a new tab', tab ? tab.url() : { waited: Date.now() - T0, had, now: page.context().pages().map((x) => x.url().slice(-40)), under: await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.outerHTML.slice(0, 200); }, L(4)) }); if (tab) await tab.close();
   }
   // buttons
   const other = await page.evaluate(() => { const t = DP.state.team, p = DP.E.P.find((x) => x.gm && x.gm !== t && x.ytd && x.ct !== 'MNR'); DP.quickOpen(p.id); return { id: p.id, n: p.n }; });
