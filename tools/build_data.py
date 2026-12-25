@@ -3789,7 +3789,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "built": dt.datetime.now().isoformat(timespec="minutes"), "season": SEASON_LABEL, "seasonId": SEASON_ID,
         "cap": CAP, "capByYear": CAP_BY_YEAR, "years": YEARS, "nhlGames": NHL_GAMES,
         "capNote": CFG.get("capNote", ""), "nrosDate": NROS.get("date"), "alerts": CFG.get("alerts", {}), "auctionRoom": CFG.get("auctionRoom", "link"), "draftRoom": CFG.get("draftRoom", "link"), "live": {"url": (CFG.get("live") or {}).get("url") or ""},
-        "gms": [dict({"code": t["code"], "name": t["name"]}, **{k: t[k] for k in ("color", "abbr") if t.get(k)}) for t in CFG["teams"]],
+        "gms": [dict({"code": t["code"], "name": t["name"]}, **{k: t[k] for k in ("color", "abbr") if t.get(k)}, **({"badge": t["badge"]} if league_notes.badge(t.get("badge")) else {})) for t in CFG["teams"]],
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),

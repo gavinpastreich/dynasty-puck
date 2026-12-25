@@ -5900,3 +5900,15 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - On a phone the notes about the draft itself (no connection, paused, away) stay with the sticky top line, on a computer they have a line of their own (`stateHtml`). Nothing is drawn in the half second after a tap wakes the sound: a line that vanished there moved the page under the finger.
 - Draft day's "Take over the picks" (`fromRoom` in pages-draftday.js) marks the board `rm: 1`, so the line above it says where it came from.
 - Tests: `node tools/test/check_draft_core.js` (rules, 200 random drafts, two moves at once), `check_draft_server.js` (14 teams, a crash in the middle, the auction's passwords, an outage), `check_draft_alerts.js` (what is sent, to the stand-ins), `draftroom_check.js` (Playwright: a practice draft on a laptop and a phone, then a real server with three browsers and a TV), `draft_drill.js` (Playwright, about 3 min: 15 browsers draft all 3 rounds while two phones lose their line and the commissioner changes things).
+
+### Teams' own badges (Dec 25, 2026)
+- `assets/js/badge.js` (`window.BADGE`, also for node): 8 shapes, 8 patterns, two colors, one to three letters or one of 16 drawings, all drawn for this site: nothing close to a club's or a company's logo goes in there. One code says it all,
+  `shield-stripe-0b2a5c-f2b632-crown`, in config/league.json (`teams[].badge`), in a manager's answer and in a link (`#/team-colors/SPG?badge=...`). `BADGE.read` is strict: anything else is null and the team keeps its square.
+- `U.teamBadge` draws it (`U.badgeOf`); the share pictures paint the same paths (`BADGE.paint`). Under about 30 px (every size but `lg` and `xl`) a pattern the letters can't be read on is left out, and the second color goes around the edge.
+  The letters are paths, not a font. Patterns are cut to the shape by arithmetic, so no drawing needs an id or a clipPath.
+- A drawn badge keeps the team's letters underneath, unseen (`.tbadge.drawn > i`), so it takes the room the square took and stands on the same line. Don't take them out: the rows move.
+- A new shape, pattern or drawing also goes into the lists in `tools/league_notes.py`; `check_badge.js` compares them. A name of four letters or more is a drawing, three or fewer are letters. Never rename one that is in the settings file.
+- "Use it on my device" is `dp_mybadge` (`U.tryBadge`): that team's badge on that device until the settings have another one for the team than they had then.
+- One of the badge's two colors is always the team's color (`teams[].color`, charts and bars). `DP.sortColors` changes it in the badge when a team gets its backup color.
+- An auction shows a team's badge only while the team has the color it had when the auction was set up (`U.roomBadge`).
+- Tests: `check_badge.js` (code, drawing, contrast, nothing changed without one), `badge_check.js` (the page, and nine others with fourteen badges), `teamcolor_check.js`.

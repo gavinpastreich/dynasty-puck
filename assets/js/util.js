@@ -299,7 +299,7 @@
   // team colors and badge letters come from config/league.json (teams[].color / .abbr); a team without one gets a neutral grey
   var tstyle = null, tfor = null;
   function ts(code) {
-    if (back && back[code]) return { color: back[code].c, abbr: back[code].a, name: back[code].n };
+    if (back && back[code]) return { color: back[code].c, abbr: back[code].a, name: back[code].n, badge: back[code].b };
     if (!tstyle || tfor !== DP.meta) { tstyle = {}; tfor = DP.meta; ((DP.meta && DP.meta.gms) || []).forEach(function (g) { tstyle[g.code] = g; }); }
     return tstyle[code] || {};
   }
@@ -316,11 +316,29 @@
     var w = String(g.name || code || '?').replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/);
     return (w.length > 1 ? w.map(function (x) { return x[0]; }).join('') : w[0].slice(0, 2)).slice(0, 3).toUpperCase();
   };
+  // a team's own badge: its code in config/league.json (teams[].badge, read by badge.js), or null: then the small square below. The device of
+  // somebody who tries theirs out (pages-colors.js; 'mybadge': {t: team, b: code, was: the settings' one at that time}) shows that one until
+  // the settings have another one
+  var trying, BG = {};
+  U.tryBadge = function (v) {
+    if (v === undefined) { if (trying === undefined) { var k = U.store.get('mybadge', null); trying = k && typeof k === 'object' && typeof k.b === 'string' ? k : null; } return trying; }
+    trying = v; if (v) return U.store.set('mybadge', v); U.store.del('mybadge'); return true;
+  };
+  U.badgeCode = function (code) { var b = ts(code).badge; return typeof b === 'string' ? b : ''; };
+  U.badgeOf = function (code) {
+    var B = window.BADGE, b = U.badgeCode(code), m = !back && U.tryBadge(); if (m && m.t === code && (m.was || '') === b) b = m.b;
+    if (!b || !B) return null; if (!Object.prototype.hasOwnProperty.call(BG, b)) BG[b] = B.read(b); return BG[b];
+  };
   // the small square "logo": the team color with its letters. size: '' (22px), 'sm' (18px), 'lg' (40px)
   U.teamBadge = function (code, size) {
     if (!code) return '';
+    var own = U.badgeOf(code); if (own) return U.drawnBadge(own, size, U.teamAbbr(code));
     return '<span class="tbadge' + (size ? ' ' + size : '') + '" style="--tc:' + U.teamColor(code) + '" aria-hidden="true">' + esc(U.teamAbbr(code)) + '</span>';
   };
+  // a drawn one in the same place: its letters stay underneath, unseen, so that it takes the room and stands on the line as the square does
+  U.drawnBadge = function (b, size, under) { return '<span class="tbadge drawn' + (size ? ' ' + size : '') + '" aria-hidden="true"><i>' + esc(under || b.l || 'AA') + '</i>' + window.BADGE.svg(b, !/l/.test(size || '')) + '</span>'; };
+  // a team of an auction ({t, abbr, color}, as it stood when that was set up): its own badge only while it is the same team in the same color
+  U.roomBadge = function (x, size) { var b = x && x.t && x.color === U.teamColor(x.t) && U.badgeOf(x.t); return b ? U.drawnBadge(b, size, x.abbr) : ''; };
   U.teamLabel = function (code) {
     if (!code) return '<span class="muted">FA</span>';
     var n = U.teamName(code);

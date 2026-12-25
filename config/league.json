@@ -103,7 +103,7 @@
 
   "leagueDraft": { "rounds": 3, "pickYears": [2026, 2027, 2028, 2029], "order": "Reverse standings: worst record picks 1st, champion 14th." },
 
-  "teamsNote": "color = the team's color on the site (dots, badges, charts; any #rrggbb, keep it dark enough for white text). abbr = the 1-3 letters on its badge. Both are optional.",
+  "teamsNote": "color = the team's color on the site (dots, badges, charts; any #rrggbb, keep it dark enough for white text). abbr = the 1-3 letters on its badge. badge = the code of a badge the team designed itself, from the page Team colors (#/team-colors); without it the team has the square with its letters. All three are optional.",
   "teams": [
     { "code": "ROO", "name": "Kalamazoo Kangaroo", "color": "#ae6113", "abbr": "KK" },
     { "code": "TommyG10", "name": "TommyG1095", "color": "#167e98", "abbr": "TG" },
