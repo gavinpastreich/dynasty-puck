@@ -1001,7 +1001,7 @@
     var t = fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(ms)), d = clock(ms), hm = fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
     return d === hm ? t : d.slice(-hm.length) === hm ? d.slice(0, -hm.length) + t : fmt('ds', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(ms)) + ', ' + t;
   }
-  function ampm(t) { return esc(t).replace(/\S+\s[AP]M$/, '<span class="nw">$&</span>'); }   // a time that wraps after its day, not before its AM
+  function ampm(t) { return esc(t).replace(/\S+\s[AP]M( \S+)?$/, '<span class="nw">$&</span>'); }   // a time that wraps after its day, not before its AM
   function tzName(tz) { return String(tz || '').replace(/^.*\//, '').replace(/_/g, ' '); }
   function years(n) { return n + ' yr' + (n === 1 ? '' : 's'); }
   // a clock that counts down on its own (the 1-second ticker below updates every .aur-clk on the page)
@@ -1385,7 +1385,7 @@
   // things done most to a player who is up
   function dealHtml(S, v, L) {
     var t = A.term(S, L.bid), pay = A.payFor(S, L.by, L.pid, L.bid), id = esc(L.id), ap = '" data-ap="' + esc(L.pid) + '"';
-    return '<p>At ' + fm(L.bid) + ': <b>' + years(t) + '</b>, through ' + esc(A.thru(S, t)) + (pay !== L.bid ? ', and ' + esc(tname(L.by)) + ' pays ' + fm(pay) : '') + '. ' + (v.paused ? '' : 'Closes ' + ampm(clock(L.ends)) + ' ' + esc(zone(L.ends)) + '. ') + htdTag(AU.pool[L.pid] || {}, AU.me().t) + '</p>' +
+    return '<p>At ' + fm(L.bid) + ': <b>' + years(t) + '</b>, through ' + esc(A.thru(S, t)) + (pay !== L.bid ? ', and ' + esc(tname(L.by)) + ' pays ' + fm(pay) : '') + '. ' + (v.paused ? '' : 'Closes ' + ampm(clockZ(L.ends)) + '. ') + htdTag(AU.pool[L.pid] || {}, AU.me().t) + '</p>' +
       (AU.isCm() ? '<p class="controls aur-noprint"><button type="button" class="btn sm" data-undo="' + id + ap + (L.undo ? '' : ' disabled') + '>Undo last bid</button><button type="button" class="btn sm" data-bidfor="' + id + '"' + (v.paused ? ' disabled' : '') + '>Bid for a team</button><button type="button" class="btn sm" data-clockl="' + id + ap + '>Clock</button><button type="button" class="btn sm ghost" data-void="' + id + ap + '>Take down</button></p>' : '');
   }
   function bidsHtml(lid) {
@@ -1637,7 +1637,7 @@
     // (a TV has nobody to press Got it: there each shows for ten minutes)
     if (end) seen = Math.max(seen, end.at); if (/^#\/auction-board/.test(location.hash)) seen = Math.max(seen, AU.now() - 6e5);
     var L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
-    return L.length ? '<div class="callout info aur-ann">' + ui.icon('speaker') + ' <b>From the commissioner:</b> ' + L.map(function (e) { return esc(myTime(e.x)) + ' <span class="faint small">' + esc(clock(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
+    return L.length ? '<div class="callout info aur-ann">' + ui.icon('speaker') + ' <b>From the commissioner:</b> ' + L.map(function (e) { return esc(myTime(e.x)) + ' <span class="faint small">' + esc(clockZ(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-annok]'); if (b && AU.v) { U.store.set(annKey(AU.v), +b.dataset.annok); b.closest('.callout').remove(); emit(); } });
   function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div><nav id="aur-tabs" class="tabbar aur-tabs" aria-label="The auction">' + tabsHtml() + '</nav>'; }
@@ -1731,7 +1731,7 @@
       if (opened.length) li.push(opened.length + ' player' + (opened.length === 1 ? '' : 's') + ' put up');
       if (chats) li.push(chats + ' message' + (chats === 1 ? '' : 's') + ' in the chat');
       if (li.length && !sc.shown) sc.shown = Date.now();
-      paint(box, bn + (li.length ? '<div class="callout aur-since"><b>Since you were last here</b> <span class="faint small">(' + esc(clock(sc.at)) + ')</span><ul class="small">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="controls">' + (outbid.length ? '<button type="button" class="btn sm" data-filter="' + (narrow() ? 'mine' : 'out') + '">Show my bids</button>' : '') + '<button type="button" class="btn sm" data-act="seen">Got it</button></div></div>' : ''));
+      paint(box, bn + (li.length ? '<div class="callout aur-since"><b>Since you were last here</b> <span class="faint small">(' + esc(clockZ(sc.at)) + ')</span><ul class="small">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="controls">' + (outbid.length ? '<button type="button" class="btn sm" data-filter="' + (narrow() ? 'mine' : 'out') + '">Show my bids</button>' : '') + '<button type="button" class="btn sm" data-act="seen">Got it</button></div></div>' : ''));
     };
   };
   // alerts with the room closed: a note until this device or the team's email gets them (or "Not now")
@@ -1861,7 +1861,7 @@
       wl.sort(function (a, b) { return wr(a) - wr(b) || (pn(a) < pn(b) ? -1 : 1); });
       h += '<h3 class="aur-h3">★ My list</h3>' + (wl.length ? '<ul class="aur-pl aur-want">' + wl.map(function (pid) {
         var L = A.openLot(S, pid), d = A.sale(S, pid), st;
-        if (L) st = (L.by === me ? '<span class="good">up: ' + fm(L.bid) + ', you lead</span>' : '<span>up: ' + fm(L.bid) + ', ' + esc(tname(L.by)) + '</span>') + ' <span class="faint">· closes ' + esc(clock(L.ends)) + '</span>';
+        if (L) st = (L.by === me ? '<span class="good">up: ' + fm(L.bid) + ', you lead</span>' : '<span>up: ' + fm(L.bid) + ', ' + esc(tname(L.by)) + '</span>') + ' <span class="faint">· closes ' + esc(clockZ(L.ends)) + '</span>';
         else if (d) st = '<span class="faint">sold to ' + esc(d.by === me ? 'you' : tname(d.by)) + ', ' + fm(d.bid) + (d.to ? ', now with ' + esc(d.to === me ? 'you' : tname(d.to)) : '') + '</span>';
         else st = '<span class="muted">not put up yet' + (maxes[pid] ? ' · <span class="good">your max ' + fm(maxes[pid]) + '</span>' : '') + '</span>';
         return '<li' + (d ? ' class="faint"' : '') + '><span class="aur-pn">' + star(pid) + pl(pid) + (d ? '' : ' ' + DP.bigOne.bell(pid, pn(pid), { small: true })) + '<br><span class="small">' + st + '</span></span>' +
@@ -1902,7 +1902,7 @@
       var rows = [], i, e; for (i = AU.log.length - 1; i >= 0 && rows.length < n; i--) { e = AU.log[i]; if (!which || (which === 'chat') === (e.k === 'chat' || e.k === 'note')) rows.push(e); }
       // (the box you type in is made once and never drawn again: a new one closes an iPhone's keyboard, and drops a letter with
       // an accent half typed. The same in Nominate)
-      if (!U.qs('.aur-feedp', box)) box.innerHTML = '<h2>' + (which === 'act' ? 'Activity' : which ? 'Chat' : 'Activity & chat') + '</h2>' + (which !== 'act' && (c.me || AU.me().c) ? CHATBOX : '') + '<div class="aur-feedp"' + (which === 'chat' ? '' : ' id="aur-feedp"') + '></div>';
+      if (!U.qs('.aur-feedp', box)) box.innerHTML = '<h2>' + (which === 'act' ? 'Activity' : which ? 'Chat' : 'Activity & chat') + ' <span class="faint small aur-tz">times in ' + esc(zone()) + '</span></h2>' + (which !== 'act' && (c.me || AU.me().c) ? CHATBOX : '') + '<div class="aur-feedp"' + (which === 'chat' ? '' : ' id="aur-feedp"') + '></div>';
       // (it scrolls, so a keyboard can reach it)
       paintRows(U.qs('.aur-feedp', box), 'ol', '<ol class="aur-feed"' + (which === 'chat' ? '' : ' id="aur-feedl"') + ' tabindex="0" aria-label="' + (which === 'chat' ? 'Messages' : 'Latest activity') + ', newest first">', rows.map(function (e) { return [e.s, feedRow(e)]; }), '</ol>' + (which === 'chat' ? rows.length ? '' : '<p class="small muted">No messages yet.</p>' : '<a href="#/auction-log" class="small">Every bid</a>'));
     };
@@ -2064,7 +2064,7 @@
     var slim = window.innerWidth <= 380;   // (short words on a small phone, so "You lead" fits beside the bid: a card that grew by a line when you took the lead moved all the ones under it)
     var h = '<div class="aur-lot' + (lead ? ' lead' : out ? ' out' : '') + '" data-l="' + esc(L.id) + '">';
     h += '<div class="aur-lh"><div class="aur-pn">' + (me ? star(L.pid, p.n) : '') + pl(L.pid, p.n, true) + ' <span class="faint small aur-pline">' + pline(L.pid) + '</span></div>' +
-      '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? (L.ends > v.paused.at ? left(A.awakeBetween(set, v.paused.at, L.ends)) + ' to go' : '') : 'closes ' + ampm(clock(L.ends))) + '</div></div></div>';
+      '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? (L.ends > v.paused.at ? left(A.awakeBetween(set, v.paused.at, L.ends)) + ' to go' : '') : 'closes ' + ampm(clockZ(L.ends))) + '</div></div></div>';
     h += '<div class="aur-lb"><div><div class="aur-bid">' + fm(L.bid) + (lead ? ' <span class="badge good">✓ You lead</span>' : out ? ' <span class="badge bad">Outbid</span>' : '') + '</div><div class="small">' + (lead && mx ? maxTxt : chip(L.by)) + '</div></div>' +
       '<div class="small aur-terms">' + years(term) + ', <span class="nw">' + (slim ? 'to ' : 'through ') + esc(A.thru(S, term)) + '</span>' + (htd && htd === L.by && pay !== L.bid ? '<br>pays ' + fm(pay) : '') + '</div></div>' + plan;
     if (me && v.status === 'live' && !closed) {
