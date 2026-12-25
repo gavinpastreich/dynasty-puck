@@ -27,7 +27,7 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     if (wide) {
       await p.evaluate(() => new Promise((r) => DP.loadPart('show', r))); const T = await p.evaluate(() => {
         const F = DP.showFor, hubs = DP.HUBS.filter((h) => h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
-        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), long: Object.keys(F.pages).filter((k) => F.pages[k].length > 64), marks: Object.values(F.pages).filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
+        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms|draft-room)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), long: Object.keys(F.pages).filter((k) => F.pages[k].length > 64), marks: Object.values(F.pages).filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
       });
       ok(!T.none.length && !T.sec.length, 'every page and section of the menu has its line (FOR and SEC in showme.js)', [T.none, T.sec]); ok(!T.extra.length, 'no line for a page that isn\'t in the menu', T.extra); ok(!T.long.length && !T.marks.length, 'the lines are short sentences', [T.long, T.marks]);
     }
@@ -74,6 +74,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     for (const q of ask) { await p.click('#gsearch'); await p.fill('#gsearch', q); await p.waitForTimeout(400); const r = await p.innerText('#gresults'); ok(/^Answer/i.test(r.trim()) || /cap space in|locks? /.test(r), w + 'the search box answers “' + q + '”', r.slice(0, 200)); await p.fill('#gsearch', ''); await p.keyboard.press('Escape'); } ok(ask.length === 2, w + 'two examples', ask);
     await S.ctx.close();
   }
+
+  // ---- the draft room, where the menu has it: a line for its page
+  { const S = await K.open({ browser: B, team: 'ROO', first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000); await p.evaluate(() => localStorage.setItem('dp_dr_link', '1')); await p.reload(); await start(p);
+    const T = await p.evaluate(() => [DP.HUBS.filter((h) => h[0] === 'prospects')[0][3].flatMap((t) => t[1].map((x) => DP.menuKey(Array.isArray(x) ? x[0] : x))), DP.showFor.pages]); ok(T[0].includes('draft-room') && T[0].every((k) => T[1][k]), 'with the draft room in the menu: every page of Prospects has a line', T[0]); await S.ctx.close(); }
 
   // ---- where the menu has the auction room, the tour has it too, a line for every page of it
   { const S = await K.open({ browser: B, team: 'ROO', first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000); await start(p);

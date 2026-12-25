@@ -50,6 +50,7 @@
     records: 'This season, the records, rivalries and report cards.',
     radar: 'Every prospect ranked, who is rising, who graduates when.',
     draft: 'Next summer\'s class, your own list, and draft day.',
+    'draft-room': 'Where the minor league draft takes place, live.',
     mock: 'Practice the rookie draft with your own picks.',
     wjc: 'Your prospects at the tournament, game by game.',
     tour: 'This tour, the video, and a normal week step by step.',
