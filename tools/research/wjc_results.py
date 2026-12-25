@@ -10,15 +10,22 @@ the quarterfinals, semifinals and medal games. NHL.com keeps one story up to dat
 
     python tools/research/wjc_results.py             the nightly, before the build. Does nothing outside the tournament
     python tools/research/wjc_results.py --file=story.json [--now=2027-01-03T05:00Z] [--dry]      a saved story
+    python tools/research/wjc_results.py --live=wjc.json             the live scoreboard's job, between two nightlies (below)
 
 Stores raw/<season>/wjc/results.json: {"at", "src", "games": {"<day> CAN CZE": {"s": [7, 5], "x": "OT" or "SO"}},
 "playoffs": {"Quarterfinal 1": {"a", "b", "s", "x", "t"}}}. What was read once stays when the story can't be read, is
 rewritten or loses a line; a line that changed replaces the old one.
 
+live(path): the same day's scores for the site. The live scoreboard's job (wjc_refresh() in tools/scoreboard.py) starts it at most
+every 15 minutes. It reads the story only when a game can be over whose score isn't on file, or a pairing is due, and keeps
+what it read in `path` (as above, plus "start", the tournament's first day). The page lays it over the nightly's games
+(DP.wjcLive in assets/js/pages-wjcday.js).
+
 apply(W) puts it into the tournament's games: "s" (a's goals, b's goals) and "x" on every game that is over, "a" and "b" on
 the playoff games. tools/build_data.py (data/research.js) and wjc_log.py use it. Countries typed into wjc.json by hand win.
 Test: tools/test/check_wjcresults.py (last year's story as it ended, this year's as it stood before the first game).
 """
+import copy
 import datetime as dt
 import html
 import json
@@ -32,6 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 WJC = os.path.join(HERE, "wjc.json")
 FEED = "https://forge-dapi.d3.nhle.com/v2/content/en-us/stories/"
 STARTED = dt.timedelta(hours=1.5)   # no game is over sooner: a score before that is a slip in the story
+OVER = dt.timedelta(hours=2)        # live: from here on the story can have a game's score ...
+MISSED = dt.timedelta(hours=18)     # ... and from here on it's the nightly's to find
 TEAM = {"canada": "CAN", "united states": "USA", "usa": "USA", "u.s.": "USA", "sweden": "SWE", "finland": "FIN", "czechia": "CZE",
         "czech republic": "CZE", "slovakia": "SVK", "germany": "DEU", "switzerland": "CHE", "latvia": "LVA", "norway": "NOR",
         "denmark": "DNK", "austria": "AUT", "kazakhstan": "KAZ", "belarus": "BLR", "russia": "RUS", "slovenia": "SVN",
@@ -201,22 +210,69 @@ def apply(W, R=None):
     return W
 
 
+def fetch(W, timeout):
+    req = urllib.request.Request(FEED + slug(W), headers={"User-Agent": "Mozilla/5.0 (fantasy league site, nightly build)", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def on(W, now):
+    """Is the tournament being played? From its first day to the night after its last (4 AM Eastern)."""
+    return W["start"] <= str((now.astimezone(dt.timezone.utc) - dt.timedelta(hours=9)).date()) <= W["end"]
+
+
+def due(W, R, now):
+    """Can the story have something R doesn't: the score of a game that can be over, or who meets whom in the next round?"""
+    A = apply(copy.deepcopy(W), R)
+    new = lambda g: OVER <= now - start(g) <= MISSED
+    games, to_come = A["games"] + A["playoffs"], [g["d"] for g in A["playoffs"] if not (g.get("a") and g.get("b"))]
+    before = [g for g in games if to_come and g["d"] < min(to_come)]
+    return any(new(g) and not g.get("s") for g in games) or bool(before) and new(max(before, key=start))
+
+
+def live(path, W, now, read):
+    """Writes `path` when read() (the story) has something new; True when it did."""
+    if not on(W, now):
+        return False
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+        old = {k: old[k] for k in ("games", "playoffs")} if old["start"] == W["start"] else None
+    except (OSError, ValueError, KeyError, TypeError):
+        old = None
+    known = merge(stored(), old or {"games": {}, "playoffs": {}})
+    if not due(W, known, now):
+        return False
+    new = parse(read(), W, now)[0]
+    if merge(known, new) == known:
+        return False
+    R = merge(old, new)
+    rec = {"at": now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "start": W["start"], "src": "https://www.nhl.com/news/" + slug(W), **R}
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(rec, f, separators=(",", ":"), sort_keys=True)
+    os.replace(path + ".tmp", path)
+    return True
+
+
 def main(argv):
     opt = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     with open(WJC, encoding="utf-8") as f:
         W = json.load(f)
     now = dt.datetime.fromisoformat(opt["now"].replace("Z", "+00:00")) if opt.get("now") else dt.datetime.now(dt.timezone.utc)
     lo, hi = dt.date.fromisoformat(W["start"]), dt.date.fromisoformat(W["end"]) + dt.timedelta(days=4)
+    def read(timeout=30):
+        if opt.get("file"):
+            with open(opt["file"], encoding="utf-8") as f:
+                return json.load(f)
+        return fetch(W, timeout)
+
+    if opt.get("live"):
+        live(opt["live"], W, now, lambda: read(5))
+        return
     if not lo <= now.date() <= hi:
         print(f"World Juniors results: the tournament isn't on ({W['start']} to {W['end']}), nothing to do")
         return
-    if opt.get("file"):
-        with open(opt["file"], encoding="utf-8") as f:
-            story = json.load(f)
-    else:
-        req = urllib.request.Request(FEED + slug(W), headers={"User-Agent": "Mozilla/5.0 (fantasy league site, nightly build)", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            story = json.loads(r.read())
+    story = read()
     new, notes = parse(story, W, now)
     for x in notes:
         print("  ! World Juniors results, left out:", x)
