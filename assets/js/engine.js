@@ -2198,12 +2198,14 @@
     });
     return R;
   };
+  // every team's weeks with these rosters. A week whose lineups are locked stays as it is: whoever joins now can't play in it (the odds "after"
+  // a deal had him in the week being played; Quinn Hughes for nothing moved the other team's playoff odds by half a point too much)
   E.weeksFor = function (rosters, teams) {
-    var out = {};
+    var out = {}, from = E.openFrom();
     E.teams.forEach(function (t) {
       if (teams.indexOf(t) < 0) { out[t] = E.baseline[t]; return; }
       out[t] = [];
-      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi, E.weekOpts(wi)));
+      for (var wi = 0; wi < E.NW; wi++) out[t].push(wi < from ? E.baseline[t][wi] : E.teamWeek(rosters[t], wi, E.weekOpts(wi)));
     });
     return out;
   };

@@ -73,6 +73,13 @@
       ctx.textAlign = 'center'; ctx.fillText(U.hue('green') + ' won, ' + U.hue('red') + ' lost; dashed: the last playoff place', (L + R) / 2, y + 342); ctx.textAlign = 'left';
     }
   };
+  DP.draw = { rr: rr, badge: badge, wrap: wrap };   // (card-picture.js draws with them too)
+  // can this browser make a picture at all? Some block it, or hand out noise instead of what was drawn (Firefox with "resist fingerprinting"): no button there
+  var able = null;
+  DP.canDraw = function () {
+    if (able === null) try { var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 4; x.fillStyle = '#c81e5a'; x.fillRect(0, 0, 4, 4); var d = x.getImageData(1, 1, 1, 1).data; able = d[0] === 200 && d[1] === 30 && d[2] === 90 && /^data:image\/png/.test(c.toDataURL('image/png')); } catch (e) { able = false; }
+    return able;
+  };
   DP.drawCard = function (spec) {
     var H = { head: 66, game: 74, team: 60, text: 40 }, h = PAD + 118 + (spec.sub ? 34 : 0);
     var mctx = document.createElement('canvas').getContext('2d'); mctx.font = '400 27px ' + FONT;
@@ -122,13 +129,14 @@
     ctx.fillText(fit(ctx, spec.foot || ((DP.meta.alerts || {}).siteUrl || 'Dynasty Puck HQ'), W - 2 * PAD), PAD, h - 40);
     return cv;
   };
-  // preview in a card, then Download (and Share where the phone supports sharing files)
+  // preview in a card, then Download (and Share where the phone supports sharing files). spec.draw: a picture of its own instead of rows (card-picture.js):
+  // it is tall, so it is shown whole above the buttons
   DP.shareCard = function (spec, filename) {
     var cv;
-    try { cv = DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
+    try { cv = spec.draw ? spec.draw() : DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
     var url = cv.toDataURL('image/png'), canFiles = !!(navigator.canShare && window.File);
     var body = DP.ui.modal('<h2>' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
-      '<img src="' + url + '" alt="' + esc(spec.title) + '" style="width:100%;max-width:540px;border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
+      '<img src="' + url + '" alt="' + esc(spec.title) + '" style="' + (spec.draw ? 'max-width:100%;max-height:max(300px, calc(100vh - 270px))' : 'width:100%;max-width:540px') + ';border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
       '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">' + DP.ui.icon('download') + 'Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">' + DP.ui.icon('swap') + 'Share</button>' : '') +
       '<button type="button" class="btn" id="sh-text">' + DP.ui.icon('copy') + 'Copy as text</button></div>');
     U.qs('#sh-text', body).addEventListener('click', function () { DP.chat.copy(spec.chat || DP.chat.card(spec)); });

@@ -20,6 +20,7 @@
   var day = function (iso) { return U.date(new Date(iso + 'T12:00:00Z')).replace(/,.*/, ''); };
   var NAMES = { F: 'forwards', D: 'defensemen', G: 'goalies' };
   function clubName(p) { var k = String(p.nt || p.t || '').toLowerCase(), X = P && P.CLUB.test(k) && P.PRESETS[k]; return X ? X[0] : 'No NHL club'; }
+  DP.cardClub = clubName;
   function rank(p) { var r = DP.dvRank(p); return r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + B.one[p.slot] : 'Value ' + U.fmt(p.DV, 1); }
   function nameTwo(p, cls) { var n = p.n.split(' '), l = n.slice(1).join(' ') || n[0]; return '<h2' + (cls ? ' class="' + cls + '"' : '') + '>' + (n.length > 1 ? '<small>' + esc(n[0]) + '</small> ' : '') + esc(l) + '</h2>'; }
   function under(p) { return esc([clubName(p), p.fd ? 'Forward and defenseman' : cap(B.one[p.slot] || ''), p.age ? 'age\u00a0' + U.fmt(U.ageNow(p), 1) : ''].filter(Boolean).join(' · ')); }
@@ -93,7 +94,7 @@
   function worth(p, y) { var E = DP.E; return y === 0 && p.r ? p.mkt : num((p.yWar || [])[y]) ? E.RULES.minSalary + Math.max(0, p.yWar[y]) * E.dpwY(y) : null; }
   function cost(p) {
     if (!p.r) return '';
-    var c = (p.gm ? p.sal26 : DP.E.RULES.minSalary) || 0, w = p.mkt || 0, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.m(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here)
+    var c = (p.gm ? p.sal26 : DP.E.RULES.minSalary) || 0, w = p.mkt || 0, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.sal(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here; and below, each signed season to the cent: 13.05, not 13.1)
     return '<section class="cp cp-cost"><h3 class="cp-h">' + (none(p, d) ? 'No better than a free agent' : Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins' + (none(p, d) ? ', never under the smallest salary' : '') + '.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
   }
   // (full: a second row of numbers, what he's worth)
@@ -103,14 +104,14 @@
     var h = '<ol>' + (full ? '<li class="yl" aria-hidden="true"><span class="yb"></span><span class="cp-key"><i class="k2"></i>costs</span><span class="cp-key"><i class="ku"></i>worth</span><small>&nbsp;</small></li>' : '') + E.YEARS.map(function (s, y) {
       var c = p.yCost[y], sg = y <= n && signed(p, y), g = !sg && num(c), w = W[y]; if (g) guess = true;
       var end = y === n + 1 ? (p.ct === 'MNR' ? 'ELC' : g && /^RFA/.test(p.yStatus[y]) ? 'RFA' : g ? 'ELC up' : (p.yDec || []).some(function (d) { return d.y === y && d.opts; }) ? 'RFA' : 'UFA') : '';
-      return '<li' + (sg ? '' : ' class="' + (g ? 'g' : 'no') + '"') + '><span class="yb" aria-hidden="true">' + (num(c) ? '<i style="height:' + H(c) + '%"></i>' : '') + (num(w) && (num(c) || y === n + 1) ? '<u style="bottom:' + H(w) + '%"></u>' : '') + (end ? '<em>' + end + '</em>' : '') + '</span><b class="num">' + (num(c) ? (sg ? '' : '~') + +(c < 10 ? c.toFixed(2) : c.toFixed(1)) : '–') + '</b>' + (full ? '<span class="yw"><span class="sr-only">worth </span>' + (num(w) && (num(c) || y === n + 1) ? w.toFixed(1) : '–') + '</span>' : '') + '<small>' + s.slice(2) + '</small></li>'; }).join('') + '</ol>';
+      return '<li' + (sg ? '' : ' class="' + (g ? 'g' : 'no') + '"') + '><span class="yb" aria-hidden="true">' + (num(c) ? '<i style="height:' + H(c) + '%"></i>' : '') + (num(w) && (num(c) || y === n + 1) ? '<u style="bottom:' + H(w) + '%"></u>' : '') + (end ? '<em>' + end + '</em>' : '') + '</span><b class="num">' + (num(c) ? (sg ? '' : '~') + +(sg || c < 10 ? c.toFixed(2) : c.toFixed(1)) : '–') + '</b>' + (full ? '<span class="yw"><span class="sr-only">worth </span>' + (num(w) && (num(c) || y === n + 1) ? w.toFixed(1) : '–') + '</span>' : '') + '<small>' + s.slice(2) + '</small></li>'; }).join('') + '</ol>';
     return sec(full ? 'yrs cp-yw' : 'yrs', 'What he costs each season', '$ millions', h + (full && !guess ? '' : '<p class="cp-key">' + (full ? '' : '<span><i class="k2"></i>signed</span>') + (guess ? '<span><i class="kg"></i>~ our guess at his next deal</span>' : '') + (full ? '' : '<span><i class="ku"></i>what he\'s worth then</span>') + '</p>'));
   }
   function terms(p) {
     var E = DP.E, n = lastSigned(p), d = E.nextDecision(p), g = p.ct === 'MNR' ? E.graduation(p) : null, R = E.RULES, r = function (k, t) { return B.row(k, '<p>' + t + '</p>'); };
     if (!p.gm) return p.wv ? r('Waivers', 'Another team just dropped him.') : r('To drop him', 'Costs nothing: a free agent\'s contract leaves no dead cap.');
     var dc = E.sum(E.deadCap(p)), drop = r('To drop him', dc > 0.004 ? U.m(dc) + ' of dead cap' + (n > 0 ? ' over ' + many(n + 1, 'season') : '') : 'Costs nothing');
-    if (g) return r('Until', g.status === 'graduated' ? 'This summer: ' + (p.cgp || 0) + ' NHL games, over the line of ' + g.thr : 'He has played ' + g.thr + ' NHL games. Now: ' + (p.cgp || 0)) + r('Then', U.usd(R.elcSalary) + ' a season for one or two years, or he\'s let go') + drop;
+    if (g) return r('$0 until', g.status === 'graduated' ? 'This summer: ' + (p.cgp || 0) + ' NHL games, over the line of ' + g.thr : 'The summer after his ' + U.ord(g.thr) + ' NHL game. So far: ' + (p.cgp || 0)) + r('Then', U.usd(R.elcSalary) + ' a season for one or two years, or he\'s let go') + drop;
     return r('Runs out', 'Summer of ' + DP.yr(n + 1)) + r('Then', !d || d.why === 'age' || d.y !== n + 1 ? 'Back to the auction, for everybody' : d.kind === 'elcUp' ? 'His team can keep him 1 to 6 years, at set prices' : 'His team can keep him, at a set price') + drop;
   }
 

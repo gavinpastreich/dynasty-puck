@@ -131,6 +131,17 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(of('no').every((x) => /The closest is .*\(\d.*, \d+\.\d (short|too much)\./.test(x.txt)) && of('two').every((x) => / \+ .* = \d/.test(x.txt)), 'the closest there is, and what is missing', [of('no')[0], of('two')[0]]);
   if (process.env.SAY) ['one', 'two', 'no'].forEach((k) => of(k).slice(0, 3).forEach((x) => console.log('   ', k, x.txt)));
 
+  // ---- 2b. a player whose salary is more than he's worth: why there is no list of teams that could want him, once; and on his page no "worth most to" when
+  // he costs every team more than he adds (Bedard, December 25: a page of returns and not a word why)
+  const low = await page.evaluate(() => { const r = DP.E.rosters.CGN.slice().sort((a, b) => a.DV - b.DV); return [r[0], r[r.length - 1]].map((p) => [p.id, p.DV]); });
+  for (const [id, v] of low) {
+    await go('finder?mode=give&p=' + encodeURIComponent(id)); await page.waitForSelector('#f-t table'); const t = (await page.innerText('#f-out')).replace(/\s+/g, ' '), why = (t.match(/his salary is more than his projected play is worth/g) || []).length;
+    ok(v > 0 ? /Who could want /.test(t) && !/there is no list of teams/.test(t) : !/Who could want /.test(t) && /so there is no list of teams that could want him\. Your team/.test(t) && why === (v < -0.05 ? 1 : 0), 'Trade away, a player worth ' + v.toFixed(1) + ': ' + (v > 0 ? 'who could want him' : 'why there is no list of who could want him'), t.slice(0, 700));
+  }
+  await go('player/' + encodeURIComponent(low[0][0])); await page.waitForFunction(() => /Worth to them/.test((document.querySelector('#p-market') || {}).textContent), null, { timeout: 20000 });
+  const mk = await page.evaluate(() => { const b = document.querySelector('#p-market'); return [[...b.querySelectorAll('tbody tr')].map((r) => +r.cells[1].textContent.replace('−', '-')), b.textContent]; });
+  ok(mk[0][1] > mk[0][0] + 0.55 ? mk[0][1] < -0.05 === /costs every team more than he adds/.test(mk[1]) && mk[0][1] < -0.05 === !/Worth most to/.test(mk[1]) : true, 'his page: worth most to somebody only when somebody has a use for him', [mk[0], mk[1].slice(-300)]);
+
   // ---- 3. the trade buttons on a player: the quick view, the full card and his page say and do the same
   const P = await page.evaluate(() => { const r = (t) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[2].id; return { mine: r('CGN'), his: r('M.M'), free: DP.E.P.filter((p) => !p.gm)[0].id }; });
   for (const k of ['mine', 'his', 'free']) {
