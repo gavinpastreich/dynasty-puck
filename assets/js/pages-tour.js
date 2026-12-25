@@ -149,7 +149,7 @@
           var href = DO[x[0]] ? null : '#/' + (x[4] ? x[0] : DP.pageFront(x[0]));
           var inner = '<span class="tour-ic">' + (DP.ui.icon(x[0]) || DP.ui.em(x[1])) + '</span><span><b>' + esc(x[2]) + '</b><span class="small muted">' + esc(x[3]) + '</span></span>';
           var cls = 'tour-item';
-          return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
+          return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '" id="tour-' + x[0] + '">' + inner + '</div>';
         }).join('') + '</div></div>';
       }).join('');
       var went = DP.tourWent();   // (for good: the league asked to keep it, December 24, 2026)
@@ -158,7 +158,7 @@
           var l = DP.linkNow(x[0]);
           return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(named(l) || 'open') + '</a></span></li>';
         }).join('') + '</ul></div>';
-      h += '<p class="small muted">Something missing or wrong? Tell the commissioner. The site is rebuilt from the league\'s own data every night.</p>';
+      h += '<p class="small muted">Something missing or wrong? “Something wrong here?” at the bottom of every page writes the message for you. The site is rebuilt from the league\'s own data every night.</p>';
       el.innerHTML = h;
       U.qsa('[data-pick]', el).forEach(function (b) { b.addEventListener('click', function () { DP.openPicker(); }); });
     }

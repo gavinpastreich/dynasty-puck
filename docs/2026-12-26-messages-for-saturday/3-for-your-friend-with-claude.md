@@ -30,7 +30,7 @@ Prove what you report: the steps, what happened, what should have happened, the 
 
 ```text
 Practice auction, on your phone or laptop: https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1
-It's you against the computer, with real players and made-up money. You can't do anything wrong.
+It's you against the computer, with real players and made-up money. Play as any team. You can't do anything wrong.
 
 Try to: win a player, get outbid and win him back, find out who has the most money left, put a player up yourself, and find your roster for next season.
 

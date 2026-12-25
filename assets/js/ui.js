@@ -596,7 +596,7 @@
   // the dialog, and the page leaves the accessibility tree) and, once closed, focus goes back to what opened it (or,
   // when the page drew itself again, the same control in the new page)
   var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, say: 1, fxtoast: 1, tip: 1 };
-  var opener = null, openMark = null;
+  var opener = null, openMark = null, openAt = '';
   function setInert(on) {
     Array.prototype.forEach.call(document.body.children, function (c) {
       if (KEEP[c.id] || c.tagName === 'SCRIPT') return;
@@ -606,7 +606,7 @@
   }
   ui.modal = function (html) {
     var bg = U.qs('#modal-bg'), body = U.qs('#modal-body'), was = bg.classList.contains('open');
-    if (!was) { var a = document.activeElement; opener = a && a !== document.body && !bg.contains(a) ? a : null; openMark = opener && DP.focusMark ? DP.focusMark(document.body) : null; }
+    if (!was) { var a = document.activeElement; opener = a && a !== document.body && !bg.contains(a) ? a : null; openMark = opener && DP.focusMark ? DP.focusMark(document.body) : null; openAt = location.hash.split('?')[0]; }
     body.innerHTML = html; bg.classList.add('open');
     var hd = U.qs('h1, h2, h3', body);
     if (hd) { if (!hd.id) hd.id = 'modal-title'; bg.setAttribute('aria-labelledby', hd.id); bg.removeAttribute('aria-label'); }
@@ -670,14 +670,14 @@
       try { if (history.state && history.state.dpModal && !bg.classList.contains('open')) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
     }, 0);
     if (!was) return;
-    var op = opener, mk = openMark; opener = openMark = null;
+    var op = opener, mk = openMark, from = openAt; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)
     setTimeout(function () {
       if (bg.classList.contains('open')) return;   // another dialog opened meanwhile
       var a = document.activeElement; if (a && a !== document.body && !bg.contains(a)) return;   // focus already placed
       if (a && bg.contains(a)) a.blur();
       if (op && op.isConnected && op.getClientRects().length && !op.disabled && !op.closest('[inert]')) { try { op.focus({ preventScroll: true }); } catch (e) { op.focus(); } return; }
-      if (mk && DP.focusBack) DP.focusBack(mk, document.body);
+      if (mk && DP.focusBack && location.hash.split('?')[0] === from) DP.focusBack(mk, document.body);   // (a link in the box opened another page: a button there about the same player pulled it down to itself)
       a = document.activeElement;
       if (!a || a === document.body) { var m = U.qs('#main'); if (m) { try { m.focus({ preventScroll: true }); } catch (e) { m.focus(); } } }
     }, 60);

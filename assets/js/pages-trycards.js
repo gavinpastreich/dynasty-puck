@@ -10,7 +10,7 @@
   // the designs by letter (A to E are the letters of the decisions folder of December 24, 2026): [look, letter, what for, what it gives up, new].
   // L is the owner's "F, with the best of B and my own card" (December 25): the one everybody starts with, so it stands first
   var ALL = DP.CARD_DESIGNS = [
-    ['hat', 'L', 'The card everybody starts with. Bars from F, club colors and plain numbers from B, the big picture and the contract by season from “My own card”.', 'His season, his contract and his last two weeks at one glance.', 1],
+    ['hat', 'L', 'The card everybody starts with: a big picture in his club\'s colors, his numbers, and how he compares.', 'His season, his contract and his last two weeks at once: they are behind tabs.', 1],
     ['classic', 'A', 'The facts from top to bottom, with nothing around them.', 'A big picture, and his club\'s colors.'],
     ['hockey', 'B', 'Who he is at a glance, then his season in full lines.', 'How he compares with others.'],
     ['bars', 'C', 'What he\'s good at: a bar for each category.', 'A big picture.'],
@@ -80,7 +80,7 @@
     el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('try-cards') + '</h1><p class="sub">What opens when you tap a player\'s name' + (now ? '' : ', once you use one of these (now it\'s ' + instead() + ')') + '. Every design shows the same player, <b id="lk-n">' + esc(p.n) + '</b>: pick the one you like, or build your own. The buttons on these cards are only to look at.</p></div>' + tabs('', p) + picker(p) +
       '<nav class="lk-j" aria-label="Go to a design">' + ALL.concat([own]).map(function (d) { return '<button type="button" data-to="' + d[0] + '" aria-label="' + (d[1] ? d[1] + ', ' : '') + esc(nameOf(d[0])) + '">' + (d[1] || 'Own') + '</button>'; }).join('') + '</nav>' +
       '<div class="lk-all">' + ALL.concat([own]).map(one).join('') + '</div>' +
-      '<div class="card" id="lk-mine"><h2>' + ui.icon('note') + 'My notes</h2><p class="small muted">Your thumbs and notes stay on this device until you copy them: into the group chat, or into a file on GitHub.</p><pre class="lk-txt" id="lk-txt"></pre><button type="button" class="btn primary" id="lk-copy">' + ui.icon('copy') + 'Copy my notes</button></div>';
+      '<div class="card" id="lk-mine"><h2>' + ui.icon('note') + 'My notes</h2><p class="small muted">Your thumbs and notes stay on this device until you copy them, for the group chat say.</p><pre class="lk-txt" id="lk-txt"></pre><button type="button" class="btn primary" id="lk-copy">' + ui.icon('copy') + 'Copy my notes</button></div>';
     // those on the screen at once, the rest one after the other: a dozen cards in one go would hold up a phone for half a second
     var all = U.qs('.lk-all', el), turn = 0, oneCard = function (s) { draw(U.qs('.cf', s), DP.quickHtml(p, s.dataset.k), p); var c = U.qs('.lk-c', s); c.classList.remove('all'); var b = U.qs('.lk-more', s); if (b) b.remove(); fit(s); };
     var show = function () {

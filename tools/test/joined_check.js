@@ -82,6 +82,7 @@ async function arrow(page, name, row) {
         DP.planFor = function () { const r = was[1].apply(null, arguments); return Object.assign({}, r, { rows: [] }); }; DP.myPlan = Object.assign({}, was[2], { of: () => ({ on: [{ typed: 1 }], cost: 1, money: 9, left: 8, more: 0 }) }); const y = DP.summerStep('ROO'); if (!/plan is set/.test(y.html) || bad.test(y.html) || !/auction-plan/.test(y.href)) out.push(y.html + ' ' + y.href);
         E.seasonOver = was[0]; DP.planFor = was[1]; DP.myPlan = was[2]; return out; }, WORDS.source);
       ok(!sum.length, '... nor does the next step once the season is over', sum);
+      await K.go(q, 'auction-plan'); ok(await q.evaluate(() => !!document.querySelector('#main .foot [data-wrong]')), '... My plan has "Something wrong here?" at its bottom like every page');
       await q.evaluate(() => { location.hash = '#/auction-setup?practice=1'; }); await q.waitForFunction(() => window.DP && DP._navCur === 'auction-setup' && !DP.auctionQuiet() && document.querySelector('#aur-pf'), null, { timeout: 30000 });
       ok(await q.evaluate(() => /auction-setup/.test(document.querySelector('#nav').innerHTML) && DP.HUBS.some((h) => h[0] === 'auctionroom') && !DP.HUBS.filter((h) => h[0] === 'myteam')[0][3].some((t) => t[0] === 'My plan')), '... a link to it opens it, and from then on it has its section');
       ok(!Q.errs.length, '... without an error', Q.errs); await Q.ctx.close();
