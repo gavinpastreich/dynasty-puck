@@ -62,7 +62,7 @@ if (require.main === module) (async () => {
     const size = scr === 'phone' ? K.PHONE : K.DESK; await small(page); await page.setViewportSize(size);
     const team = R() < 0.25 ? null : await page.evaluate((u) => DP.meta.gms[Math.floor(u * DP.meta.gms.length)].code, R());
     // fresh data for this page: nothing carried over from the page before
-    await page.evaluate((t) => { if (document.querySelector('#modal-bg.open')) DP.ui.closeModal(true); localStorage.clear(); sessionStorage.clear(); DP.state.team = t; if (t) DP.U.store.set('team', t); document.documentElement.dataset.theme = 'dark'; if (location.hash !== '#/rules') location.hash = '#/rules'; }, team);
+    await page.evaluate((t) => { if (document.querySelector('#modal-bg.open')) DP.ui.closeModal(true); localStorage.clear(); sessionStorage.clear(); localStorage.setItem('dp_aur_link', '1'); DP.state.team = t; if (t) DP.U.store.set('team', t); document.documentElement.dataset.theme = 'dark'; if (location.hash !== '#/rules') location.hash = '#/rules'; }, team);
     await K.settle(page, 4000, 60); X.errs.length = 0;
     const check = async (what) => {
       const stuck = await K.settle(page, 9000, 90), out = [];

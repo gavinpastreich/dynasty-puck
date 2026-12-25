@@ -1,4 +1,4 @@
-# Milwaukee Musketeers (M.M, formerly "Gavitron"): draft picks, as reconstructed from the Fantrax trade history
+# Milwaukee Musketeers (M.M): draft picks, as reconstructed from the Fantrax trade history
 
 ## Picks the team owns (2027–2029)
 

@@ -24,7 +24,7 @@ const W = [
 ];
 (async () => {
   const S = await kit.serve({ 'data/league.js': (t) => t + '\n;Object.assign(DP.meta.rules, ' + JSON.stringify(RULES) + '); DP.meta.playoffs.divisionWinnersTopSeeds = false; DP.meta.playoffs.note = ""; DP.league.rounds = 4; if ((DP.league.fantrax || {}).roster) DP.league.fantrax.roster.maxTotalPlayers = 24;\n' });
-  const o = await kit.open({ url: S.url, team: 'ROO', first: 'rules', wait: 60000 }), page = o.page, seen = {}, hits = {}, news = {};
+  const o = await kit.open({ url: S.url, team: 'ROO', first: 'rules', wait: 60000, link: true }), page = o.page, seen = {}, hits = {}, news = {};
   const read = async (where) => {
     const T = await page.evaluate(() => {
       const out = [], box = document.querySelector('#modal-bg.open') ? document.getElementById('modal-body') : document.getElementById('main');

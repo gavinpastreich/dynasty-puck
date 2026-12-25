@@ -18,8 +18,13 @@
     var L = AU.byTime(c.v.lots), l = L.filter(function (x) { return x.id === pick; })[0]; if (l) return l;
     // (sold while you looked at him: that stays there a moment, so the next one isn't under your fingers)
     if (pick) { var d = c.v.done.filter(function (x) { return x.id === pick; })[0]; if (!at.gone) at.gone = Date.now(); if (d && Date.now() - at.gone < 5000) { clearTimeout(at.t); at.t = setTimeout(AU.redraw, 5100 - (Date.now() - at.gone)); return { id: pick, pid: d.pid, sold: d }; } pick = ''; }
-    at.gone = 0; return L[0] || null;
+    at.gone = 0; if (!has('b')) return L[0] || null;
+    // (whom the big card is set to: auction-big.js. off: a player somebody picked who isn't up)
+    var w = DP.bigOne.who(c.S, L); return w.lot || (w.pid ? { id: '-' + w.pid, pid: w.pid, off: w } : null);
   }
+  // he isn't up: what can be done about him until he is
+  function offBtns(c, pid) { return (h.cantNom(c.S, c.me, c.now) || !c.me ? '' : '<button type="button" class="btn primary" data-nom="' + esc(pid) + '">Put him up</button>') + (c.me ? '<button type="button" class="btn" data-pre="' + esc(pid) + '">Set a max for then</button>' : ''); }
+  function offTxt(w) { return w.sale ? 'Sold to ' + h.chip(w.sale.by) + ' for ' + fm(w.sale.bid) + '.' : 'He stands here, with his price and clock, the moment somebody puts him up.'; }
   function choose(id) { if (!h.lotOf(id)) return; pick = id; at.gone = 0; at.mine = id; AU.redraw(); }
   // another player stands where one stood a moment ago, and nobody asked for him: his button waits (AU.lotMoved, as with the cards)
   function moved(key, ids) { var w = was[key], n = Date.now(); was[key] = ids; if (w) ids.forEach(function (id, i) { if (w[i] !== id && id !== at.mine) { AU.lotMoved[id] = n; AU.lotHold[id] = 1500; } }); if (key === 'sel') at.mine = ''; }
@@ -42,11 +47,14 @@
     // one player, big
     b: function (box, l) {
       return function (c) {
-        var L = sel(c); if (!L) { h.paint(box, NOBODY(c)); return; }
-        if (L.sold) { h.paint(box, '<div class="amy-one"><p class="amy-s">Sold</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-pr"><b class="num">' + fm(L.sold.bid) + '</b></p><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : h.chip(L.sold.by)) + '</p></div>'); return; }
-        moved('sel', [L.id]); var s = state(c, L), tv = l.s === 1;
-        h.paint(box, '<div class="amy-one ' + s + (tv ? ' tv' : '') + '" data-l="' + esc(L.id) + '"><p class="amy-s muted">' + (pick === L.id ? 'You picked him · <button type="button" class="linkbtn" data-next="1">who closes next</button>' : 'Closes next') + '</p><p class="amy-ck">' + AU.lotClock(c, L) + '</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-s muted">' + h.pline(L.pid) + '<br>' + esc(AU.lineSeason() + ': ' + AU.lineTxt(L.pid)) + '</p>' +
-          '<p class="amy-pr"><b class="num">' + fm(L.bid) + '</b> <span class="muted">' + h.years(A.term(c.S, L.bid)) + '</span></p><p>' + (s === 'lead' ? '<b class="good">You lead</b>' : (s === 'out' ? '<b class="bad">Outbid by</b> ' : '') + h.chip(L.by)) + '</p>' + (tv ? '' : '<p class="amy-b">' + AU.lotBtn(c, L, s === 'out') + (c.me && s !== 'lead' ? '<button type="button" class="btn" data-bidm="' + esc(L.id) + '">Another amount, a max</button>' : '') + '</p>') + '</div>');
+        // (on a TV only the words: nothing to press there, until the mouse is on it)
+        var L = sel(c), tv = l.s === 1, B = DP.bigOne, m = B.get().m, mine = !!L && pick === L.id, top = '<div class="amy-sg' + (tv ? ' tv' : '') + '">' + B.seg(mine ? '' : L && L.off ? 'one' : B.who(c.S, AU.byTime(c.v.lots)).m) + '</div>', put = function (x) { h.paint(box, top + '<div class="amy-bw">' + x + '</div>'); };
+        if (!L) { put(NOBODY(c)); return; }
+        if (L.off) { moved('sel', [L.id]); put('<div class="amy-one off' + (tv ? ' tv' : '') + '"><p class="amy-ck"><b>' + (L.off.sale ? 'Sold' : 'Not up yet') + '</b></p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-s muted">' + h.pline(L.pid) + '<br>' + esc(AU.lineSeason() + ': ' + AU.lineTxt(L.pid)) + '</p><p class="amy-s">' + offTxt(L.off) + '</p>' + (tv ? '' : '<p class="amy-b">' + (L.off.sale ? '' : offBtns(c, L.pid) + (c.me ? B.bell(L.pid, h.pn(L.pid)) : '')) + '</p>') + '</div>'); return; }
+        if (L.sold) { put('<div class="amy-one"><p class="amy-s">Sold</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-pr"><b class="num">' + fm(L.sold.bid) + '</b></p><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : h.chip(L.sold.by)) + '</p></div>'); return; }
+        moved('sel', [L.id]); var s = state(c, L);
+        put('<div class="amy-one ' + s + (tv ? ' tv' : '') + '" data-l="' + esc(L.id) + '">' + (mine ? '<p class="amy-s muted">You tapped him · back to <button type="button" class="linkbtn" data-next="1">' + B.back(m) + '</button></p>' : tv ? '<p class="amy-s muted">' + B.word(m) + '</p>' : '') + '<p class="amy-ck">' + AU.lotClock(c, L) + '</p><p class="amy-nm">' + nm(L.pid) + '</p><p class="amy-s muted">' + h.pline(L.pid) + '<br>' + esc(AU.lineSeason() + ': ' + AU.lineTxt(L.pid)) + '</p>' +
+          '<p class="amy-pr"><b class="num">' + fm(L.bid) + '</b> <span class="muted">' + h.years(A.term(c.S, L.bid)) + '</span></p><p>' + (s === 'lead' ? '<b class="good">You lead</b>' : (s === 'out' ? '<b class="bad">Outbid by</b> ' : '') + h.chip(L.by)) + '</p>' + (tv ? '' : '<p class="amy-b">' + AU.lotBtn(c, L, s === 'out') + (c.me && s !== 'lead' ? '<button type="button" class="btn" data-bidm="' + esc(L.id) + '">Another amount, a max</button>' : '') + (c.me ? B.bell(L.pid, h.pn(L.pid)) : '') + '</p>') + '</div>');
         h.fade(box);
       };
     },
@@ -56,11 +64,12 @@
       box.addEventListener('focusin', function (e) { if (e.target.id === 'aur-bma' && on && h.lotOf(on)) pick = on; });
       return function (c) {
         var L = sel(c); if (!L) { on = ''; d = null; box.innerHTML = ''; h.paint(box, NOBODY(c)); return; }
+        if (L.off) { on = ''; d = null; h.paint(box, '<h2 class="amy-h2">' + esc(h.pn(L.pid)) + '</h2><p>' + offTxt(L.off) + '</p><p class="controls">' + (L.off.sale ? '' : offBtns(c, L.pid)) + '</p>'); return; }
         if (L.id !== on) { if (L.sold) { on = L.id; d = null; h.paint(box, '<h2 class="amy-h2">' + esc(h.pn(L.pid)) + '</h2><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : 'Sold to ' + h.chip(L.sold.by)) + ' for ' + fm(L.sold.bid) + '.</p>'); return; } on = L.id; d = AU.bidBox(box, on); } else if (d) d();
         if (aim) { var i = aim === on && U.qs('#aur-bma', box); aim = ''; if (i && i.offsetParent) i.focus({ preventScroll: true }); }
       };
     },
-    d: function (box) { return function (c) { var L = sel(c); h.paint(box, L ? '<p class="amy-who"><b>' + nm(L.pid) + '</b></p>' + h.bidsHtml(L.id) : NOBODY(c)); }; },
+    d: function (box) { return function (c) { var L = sel(c); h.paint(box, L ? '<p class="amy-who"><b>' + nm(L.pid) + '</b></p>' + (L.off && !L.off.sale ? '<p class="small muted">Not up yet, so no bids.</p>' : h.bidsHtml(L.off ? L.off.sale.id : L.id)) : NOBODY(c)); }; },
     // what needs me: the room's notices, then where I was outbid (a bid is one click), then where I lead
     e: function (box) {
       box.innerHTML = '<div id="aur-bar"></div><div class="amy-need"></div>'; var notes = AU.BLOCKS.notes(box.firstChild), b = box.lastChild;
@@ -107,7 +116,7 @@
       };
     },
     // the roster next season, spot by spot, and season by season (auction-roster.js; the draft room has it in its roster bar)
-    s: function (box) { var d = DP.nextRoster.mount(box, AU.nrOpts({ key: 'mine', fill: true })); return function (c) { d(c.S); }; },
+    s: function (box) { var d = DP.nextRoster.mount(box, AU.nrOpts({ key: 'mine', fill: true, slim: function (own) { return own && has('f'); } })); return function (c) { d(c.S); }; },
     // how far along it is; for the commissioner the buttons too
     t: function (box) {
       box.innerHTML = '<div class="amy-t"></div><div class="amy-cm"></div>'; if (AU.isCm()) h.adminEvents(box);
@@ -129,7 +138,7 @@
       AU = DP.AU; A = window.DPA; h = AU.h; fm = A.fmtM; el = body; dr = null; was = {}; css();
       var q = x.q || {}, own = q.layout === 'mine' && q.l ? { l: q.l, n: q.n } : x.desk.mine || {}; tree = P.read(own.l, R.PIECES, String(own.n || '').split('~'));
       if (tree) P.leaves(tree).forEach(function (l) { if (l.p === '_') tree = P.take(tree, l.i); });   // (an empty place is a place to build on, not a hole in the room)
-      if (!tree) { tree = P.read('R316k062C308f066a0w626R250p050q022C256h044g0', R.PIECES); if (own.l) U.toast('That layout can\'t be read: this is the one to start from', 4000); }
+      if (!tree) { tree = P.read('R316C250k050g057C308f066a0w626R250p050q027s0', R.PIECES); if (own.l) U.toast('That layout can\'t be read: this is the one to start from', 4000); }
       body.innerHTML = '<div class="amy">' + (has('e') ? '' : '<div class="amy-top" id="aur-bar"></div>') + '<div class="amy-bd"></div></div>';
       var bd = U.qs('.amy-bd', body), top = U.qs('.amy-top', body), El = {}, topH = 0; if (top) put('notes', top); body.firstChild.classList.toggle('amy-nostrip', has('f') || !has('e'));   // (but a practice auction that stopped while nobody was here has its "Go on" in that line, and one where your roster is full its "Start a new one")
       P.leaves(tree).forEach(function (l) {
@@ -149,7 +158,10 @@
       lay(); if (window.ResizeObserver) new ResizeObserver(function () { if (bd.isConnected) lay(); }).observe(bd); else window.addEventListener('resize', function f() { if (!bd.isConnected) window.removeEventListener('resize', f); else lay(); });
       // a click on a player is about him in the big card, the bid box and "Bids on him"; without them it opens his window, as in the draft room
       body.addEventListener('click', function (e) {
-        if (e.target.closest('[data-next]')) { pick = ''; at.gone = 0; at.mine = (AU.byTime(AU.v.lots)[0] || {}).id; AU.redraw(); return; }
+        // (who stands on the big card, chosen: he may be bid on at once, he didn't come there by himself)
+        var set = function () { pick = ''; at.gone = 0; var w = DP.bigOne.who(AU.state(), AU.byTime(AU.v.lots)); at.mine = (w.lot || {}).id || '-' + w.pid; AU.redraw(); };
+        if (e.target.closest('[data-next]')) { set(); return; }
+        var bg = e.target.closest('[data-big]'); if (bg) { e.stopPropagation(); DP.bigOne.press(bg, { S: function () { return AU.state(); }, stars: AU.want, done: set }); return; }
         var lg = e.target.closest('[data-letgo]'); if (lg) { var gid = lg.dataset.letgo, gl = h.lotOf(gid); e.stopPropagation(); if (!gid) { U.store.set('aur_gone', {}); AU.redraw(); } else { letGo(gid, true); U.undo('You let ' + (gl ? h.pn(gl.pid) : 'him') + ' go', function () { letGo(gid, false); }); } return; }
         var n = e.target.closest('[data-pick]'); if (n) { e.stopPropagation(); him(n.dataset.pick); return; }
         var b = e.target.closest('[data-bidm]'), k = e.target.closest('[data-l]'), id = b ? b.dataset.bidm : k && !e.target.closest('button, a, input, select, form, [data-tm]') ? k.dataset.l : ''; if (!id) return;
@@ -167,9 +179,11 @@
       return U.qsa('.amy-one, .amy-need li, .amy-cols .up', el).some(function (e) { if (e.dataset.l !== id) return false; var r = e.getBoundingClientRect(), w = e.closest('.adr-p').getBoundingClientRect(); return r.height > 0 && r.top >= w.top - 20 && r.bottom <= w.bottom + 20 && r.left >= w.left - 20 && r.right <= w.right + 20; });
     },
     go: function (id) { if (has('a') && !(has('b') || has('c') || has('d'))) return false; him(id); return true; },
+    // a team's name was clicked: the roster next season shows it, where that is the only roster in the room
+    team: function (t) { if (!tree || has('h') || !has('s')) return false; DP.nextRoster.show('mine', t); return show('roster'); },
     // in the top bar: what this layout leaves out
     top: function (c) {
-      if (!tree) return ''; return ASK.map(function (a) { if (has(a[1]) || (!c.me && a[0] === 'nominate')) return ''; var n = a[0] === 'chat' && !(dr && dr.k === 'chat') ? h.chatNew(c.v, '') : '', o = a[0] === 'lots' ? c.v.lots.filter(function (l) { return AU.lotOut(c, l); }).length : 0; return '<button type="button" class="btn sm" data-show="' + a[0] + '" aria-expanded="' + !!(dr && dr.k === a[0]) + '">' + a[2] + (n ? ' <b class="adr-n">' + n + '<span class="sr-only"> new</span></b>' : '') + (o ? ' <b class="bad">' + o + ' outbid</b>' : '') + '</button>'; }).join('');
+      if (!tree) return ''; return ASK.map(function (a) { if (has(a[1]) || a[0] === 'roster' && has('s') || (!c.me && a[0] === 'nominate')) return ''; var n = a[0] === 'chat' && !(dr && dr.k === 'chat') ? h.chatNew(c.v, '') : '', o = a[0] === 'lots' ? c.v.lots.filter(function (l) { return AU.lotOut(c, l); }).length : 0; return '<button type="button" class="btn sm" data-show="' + a[0] + '" aria-expanded="' + !!(dr && dr.k === a[0]) + '">' + a[2] + (n ? ' <b class="adr-n">' + n + '<span class="sr-only"> new</span></b>' : '') + (o ? ' <b class="bad">' + o + ' outbid</b>' : '') + '</button>'; }).join('');
     }
   };
   // it is about him now: in the pieces that show one player, or else in his window
@@ -178,6 +192,7 @@
   function him(id) { if (!(has('b') || has('c') || has('d'))) { h.bidModal(id); return; } AU.tapped = id; aim = h.lotOf(id) ? id : ''; choose(id); }
   function show(k) {
     var a = ASK.filter(function (y) { return y[0] === k; })[0], s = a && U.qs('.amy-i[data-p="' + a[1] + '"]', el); if (!a) return false;
+    if (!s && k === 'roster') s = U.qs('.amy-i[data-p=s]', el);
     if (s) { s.classList.remove('amy-fl'); void s.offsetWidth; s.classList.add('amy-fl'); AU.redraw(); return true; }
     if (dr) { var same = dr.k === k; shut(k !== 'roster' && same); if (same && k !== 'roster') return true; }
     var root = el.closest('.adr'), b = document.createElement('aside'), by = document.activeElement; b.className = 'adr-cm amy-dr'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', a[2]);
@@ -211,7 +226,7 @@
       '.amy-s3.amy-a :is(.adr-f,.adr-more){display:none}.amy-s3.amy-a .adr-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(8.4rem,calc((100% - 30px) / 6))}.amy-s3.amy-a.across .adr-grid{grid-auto-columns:minmax(6.7rem,calc((100% - 6px * (var(--n) - 1)) / var(--n)))}.amy-s3.amy-a .adr-scroll{overflow:auto hidden}' +
       '.amy .amy-l{list-style:none;margin:0;padding:0}.amy-l li{display:flex;align-items:center;gap:4px 8px;padding:3px 0 3px 7px;border-left:3px solid transparent;border-bottom:1px solid var(--line2);font-size:var(--fs-sm)}.amy-l li[data-l]{cursor:pointer}.amy-l .lead{border-left-color:var(--good)}.amy-l .out{border-left-color:var(--bad)}.amy-l .me{border-left-color:var(--accent)}.amy-n{flex:1;min-width:0;overflow-wrap:anywhere}.amy-c{flex:none}.amy-l li:has(.amy-m){flex-wrap:wrap}.amy-m{flex:0 0 100%;display:flex;gap:14px;margin-top:-2px}.amy-l .btn{flex:none;min-height:28px;padding:2px 8px;font-size:var(--fs-sm)}.amy-e .aur-note{position:static}.amy-need h3:first-child{margin-top:4px}' +
       // the big card grows with its place
-      '.amy-b>.adr-p{container-type:size;display:grid;align-content:center;padding:3px 10px}.amy-one{text-align:center;font-size:clamp(12px,min(6.2cqh,5cqw),30px)}.amy .amy-one p{margin:0 0 .15em;line-height:1.2}.amy .amy-one .amy-s{font-size:max(12px,.8em)}.amy-one .amy-ck .aur-clk{font-size:2.1em;font-weight:700}.amy-one .amy-nm{font-size:1.6em;font-weight:700;line-height:1.05}.amy-one .amy-pr b{font-size:1.8em}.amy-one .amy-b{display:flex;gap:6px 8px;justify-content:center;flex-wrap:wrap;padding-top:.3em}.amy-one .amy-b .btn{font-size:max(13px,.85em);min-height:34px;padding-block:3px}.amy-one.tv{font-size:clamp(12px,min(8cqh,6cqw),60px)}@container (min-aspect-ratio:5/2){.amy-one{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5em;align-items:center;font-size:clamp(12px,min(10.4cqh,3cqw),30px)}.amy-one.tv{font-size:clamp(12px,min(13cqh,3.6cqw),60px)}.amy-one>*{grid-column:1}.amy-one>.amy-ck{grid-column:2;grid-row:1/3}.amy-one>.amy-pr{grid-column:2;grid-row:3}.amy-one>.amy-pr+p{grid-column:2;grid-row:4}.amy-one>.amy-b{grid-column:1/-1}}' +
+      '.amy-b>.adr-p{display:flex;flex-direction:column;padding:5px 10px 3px}.amy-bw{flex:1;min-height:0;container-type:size;display:grid;align-content:center;align-content:safe center}.amy-sg{flex:none;text-align:center}.amy-b>.adr-p:has(.amy-sg.tv){position:relative}.amy-sg.tv{position:absolute;z-index:1;inset:4px 10px auto;opacity:0}.amy-b:hover .amy-sg.tv,.amy-sg.tv:focus-within{opacity:1;background:var(--card)}.amy-one.off .amy-ck{font-size:1.5em;color:var(--muted)}@container (max-width:280px){.amy-one .big-bt{display:none}.amy-one .amy-b>[data-bidm]:not(:first-child){order:1}.amy-one .amy-b{gap:4px 6px;padding-top:0}}@container (max-width:280px) and (max-height:230px){.amy-one .amy-ck+.amy-nm+.amy-s{display:none}}.amy-one{text-align:center;font-size:clamp(12px,min(6.2cqh,5cqw),30px)}.amy .amy-one p{margin:0 0 .15em;line-height:1.2}.amy .amy-one .amy-s{font-size:max(12px,.8em)}.amy-one .amy-ck .aur-clk{font-size:2.1em;font-weight:700}.amy-one .amy-nm{font-size:1.6em;font-weight:700;line-height:1.05}.amy-one .amy-pr b{font-size:1.8em}.amy-one .amy-b{display:flex;gap:6px 8px;justify-content:center;flex-wrap:wrap;padding-top:.3em}.amy-one .amy-b .btn{font-size:max(13px,.85em);min-height:34px;padding-block:3px}.amy-one.tv{font-size:clamp(12px,min(8cqh,6cqw),60px)}@container (min-aspect-ratio:5/2){.amy-one{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5em;align-items:center;font-size:clamp(12px,min(10.4cqh,3cqw),30px)}.amy-one.tv{font-size:clamp(12px,min(13cqh,3.6cqw),60px)}.amy-one>*{grid-column:1}.amy-one>.amy-ck{grid-column:2;grid-row:1/3}.amy-one>.amy-pr{grid-column:2;grid-row:3}.amy-one>.amy-pr+p{grid-column:2;grid-row:4}.amy-one>.amy-b{grid-column:1/-1}}' +
       '.amy-c .aur-bidm h2{font-size:var(--fs-md);display:block;padding:0}.amy-c .aur-bidm .aur-bmp{font-size:var(--fs-xs);margin:0 0 2px}.amy-c .aur-bidm #aur-bmt p{margin:2px 0 6px}.amy-c .aur-bidm #aur-bma{min-height:36px;font-size:1.1rem;width:100%}.amy-c .aur-bmb .btn{min-height:36px;padding:3px 6px}.amy-c .aur-bidm .aur-hint{min-height:0;margin-top:5px}.amy-c .aur-bmw{margin:4px 0;font-size:var(--fs-xs)}.amy-d .aur-bmhl{max-height:none}.amy-d h3{display:none}' +
       '.amy-j>.amy-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow:auto}.amy-j>.amy-cols[style]{grid-auto-columns:max(var(--min,84px),calc((100% - var(--gap,8px) * (var(--n) - 1)) / var(--n)))}.amy-cols section{container-type:inline-size;min-width:0;border:1px solid var(--line2);border-radius:var(--r-md);padding:5px 7px;align-self:start;overflow-wrap:anywhere}.amy-cols .me{border-color:var(--accent)}.amy .amy-cols h3{margin:0 0 2px;line-height:1.2}.amy .amy-w{margin:4px 0 0;padding:3px 6px;border-radius:var(--r-sm);background:var(--card2);line-height:1.2}.amy-w>span{display:block;text-align:left}@container (max-width:102px){.amy .amy-w .amy-t{display:none}.amy .amy-cols h3{font-size:var(--fs-sm);letter-spacing:-.02em}.amy .amy-cols p{font-size:var(--fs-xs);letter-spacing:-.02em}}.amy .amy-w.up{background:none;outline:1px dashed var(--line);cursor:pointer}.amy .amy-w.up.out{outline-color:var(--bad)}.amy .amy-w.up.lead{outline-color:var(--good)}.amy-w .aur-clk{font-size:var(--fs-xs)}.amy-w .btn{width:100%;min-height:28px;margin-top:3px;padding:2px;font-size:var(--fs-sm);justify-content:center}@container (max-width:102px){.amy .amy-w{padding:3px}.amy .amy-w .btn{font-size:var(--fs-xs);letter-spacing:-.02em}}' +
       '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-i.amy-s>.adr-p{container-type:size}' +

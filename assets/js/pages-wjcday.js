@@ -124,7 +124,7 @@
       if (!D.full && D.day !== D.today) s.push('Read before the late games were over.');
     }
     if (D.missing.length) s.push((D.days.length ? 'The lines from ' + dates(D.missing.slice(-2)) : 'The first lines, from ' + dates(D.missing.slice(-2)) + ',') + ' aren\'t in yet: they come with the next update.');
-    else if (!D.E && !D.all) s.push('The first lines come in overnight.');
+    else if (!D.E && !D.all) s.push('Their goals and assists come in overnight.');
     return s.join(' ');
   }
   // a game today: when, who plays, and which league prospects are named to those teams (yours by name)

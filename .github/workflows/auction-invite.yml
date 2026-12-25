@@ -1,0 +1,27 @@
+name: Auction invitation
+# One email to the weekly email's list: when the auction opens, where, and to choose there how to be told (tools/auction_invite.py).
+# Only a person starts it. What it says, and whether it may go to the list at all, is in config/league.json (alerts.auctionInvite).
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "test = only to the league's own mailbox, to read it first. list = to everybody on the list"
+        type: choice
+        options: [test, list]
+        default: test
+permissions:
+  contents: read
+concurrency:
+  group: auction-invite
+  cancel-in-progress: false
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send it
+        env:
+          DP_EMAIL_APP_PASSWORD: ${{ secrets.DP_EMAIL_APP_PASSWORD }}
+          TO: ${{ inputs.to }}
+        run: python3 tools/auction_invite.py "$TO"

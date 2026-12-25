@@ -11,9 +11,9 @@ Could you try it alone first? About 15 minutes: https://gavinpastreich.github.io
 It's practice against the computer. Nothing in it touches Fantrax or our real rosters. The PDF goes through it step by step.
 
 What would help most:
-1. Do it once as a manager and once with the commissioner's tools (pause, take back a sale, add time)
+1. Do it once as a manager and once with the commissioner's tools (pause, take back a bid, correct a sale, give a player more time)
 2. Tell me every place where you had to stop and think, even for a second
-3. Try to break it: bid too much, close the page in the middle, use your phone and your laptop at once
+3. Try to break it: bid too much, close the page in the middle, do it on your phone and on a laptop (each has its own practice auction)
 4. Would you trust it with the real auction? If not, what's missing?
 5. The last two pages of the PDF have the rule questions. Three of them only you and the league can answer
 

@@ -111,7 +111,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
   if (said.dec25) ok(/^1 day /i.test(said.dec25.clock), 'dec25: the page counts the day', said.dec25.clock);
   if (said['dec26-morning']) ok(/^Today \d+(:\d\d)? [ap]\.m\. ET /i.test(said['dec26-morning'].clock), 'the morning of the first day: today, and the hour of the first game, not "0 days"', said['dec26-morning'].clock);
   if (said['dec26-evening']) ok(!said['dec26-evening'].clock, 'no countdown once they are playing', said['dec26-evening'].clock);
-  has('dec26-evening', /^The World Juniors are on\s+The first lines come in overnight\.[\s\S]*Today's games/, 'opening night before the first update');
+  has('dec26-evening', /^The World Juniors are on\s+Their goals and assists come in overnight\.[\s\S]*Today's games/, 'opening night before the first update');
   note('dec26-evening', /^World Juniors today: /, 'today\'s games');
   has('dec26-evening-run', /^Today so far at the World Juniors/, 'an update during the evening');
   has('dec27', /^Yesterday at the World Juniors\s+Day[\s‹]+Saturday, December 26[\s\S]*Your prospects[\s\S]*Today's games/, 'the first morning');

@@ -126,7 +126,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 
   // ... a page opened while the season is simulated again with them (it has them already) isn't drawn a second time, the auction room least of all
   let go1; held = new Promise((res) => { go1 = res; }); await page.goto(BASE + '?v=' + (++visit) + '#/standings'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'loading', null, { timeout: 15000 });
-  await page.evaluate(() => { const E = DP.E, f = E.simSeason, P = DP.pages['auction-room'], d = P.render; window.aur = { n: 0, sim: 0 };   // the simulation takes a second, as on a phone; the room is opened in it
+  await page.evaluate(() => { localStorage.setItem('dp_aur_link', '1');   // (or the room opens anew the first time: app.js)
+    const E = DP.E, f = E.simSeason, P = DP.pages['auction-room'], d = P.render; window.aur = { n: 0, sim: 0 };   // the simulation takes a second, as on a phone; the room is opened in it
     P.render = function () { aur.n++; return d.apply(this, arguments); };
     E.simSeason = function (o) { const then = o && o.then; if (then) { aur.sim = 1; o.then = (r) => setTimeout(() => { then(r); setTimeout(() => { aur.sim = 2; }, 300); }, 1200); } return f.apply(this, arguments); }; });
   held = null; go1(); await page.waitForFunction(() => aur.sim === 1, null, { timeout: 15000 }); await page.evaluate(() => { location.hash = '#/auction-room'; }); await page.waitForFunction(() => aur.sim === 2, null, { timeout: 15000 });

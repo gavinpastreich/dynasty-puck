@@ -483,8 +483,14 @@
     n = Object.keys(w.want).length ? 'want' : Object.keys(w.hide).length ? 'hide' : '';
     if (n) { o[n] = {}; Object.keys(w[n]).forEach(function (p) { o[n][p] = w[n][p][0]; }); wantSend(o, function (r, x, no) { if (!no) wantFrom(r || j); }, true); return; }   // (the other of the two then, and the list last)
     if (j.wn < wantN && wantTry++ < 2) { AU.alertsLoad(); return; }   // (changed again since this answer was written)
-    wantTry = 0; wantGot = wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); if (j.hide) hideSet(j.hide); emit();
+    wantTry = 0; wantGot = wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); if (j.hide) hideSet(j.hide); if (AU.al && j.tell) AU.al.tell = j.tell; emit();
   }
+  // the bell on one player (auction-big.js): {pid: {up, out, hour}}, or {pid: null} without it. Its answer has the ★ list too, which he is on with it
+  AU.tellSend = function (o) {
+    var tok = AU.conn.token; return api('POST', '/api/alerts', { tell: o }).then(function (j) {
+      if (j && j.ok && AU.conn && AU.conn.token === tok) { AU.al = j; wantFrom(j); emit(); } return j;
+    });
+  };
   function wantLate(j) { if (j.http !== 401) U.toast((j.err || 'Couldn\'t reach the auction server') + '. Your list is kept on this device and sent when the server answers', 5000); }
   AU.wantToggle = function (pid) {
     var w = AU.want(), on = !w[pid];
@@ -1336,7 +1342,7 @@
   function bidHtml(lid) {
     var pid = lotOf(lid).pid, me = AU.me().t, big = !narrow();
     return '<div class="aur-bidm" data-l="' + esc(lid) + '"><h2>' + esc(pn(pid)) + '</h2>' + (big ? '<p class="small muted aur-bmp">' + (me ? '<span id="aur-bms"></span>' : '') + pline(pid) + '<br>' + esc(AU.lineSeason()) + ': ' + esc(AU.lineTxt(pid)) + (DP.E.byId[pid] ? ' · ' + plink(DP.E.byId[pid], 'Player card') : '') + '</p>' : '') + '<div id="aur-bmt"></div><form id="aur-bmf" class="aur-form"' + (me ? '' : ' hidden') + '><label>Your amount, in $M <input type="text" inputmode="decimal" id="aur-bma" autocomplete="off"></label>' +
-      '<div class="aur-bmb"><button class="btn primary" id="aur-bmx"></button><button type="button" class="btn" id="aur-bmn"></button></div><div class="small aur-hint" id="aur-bmh" aria-live="polite"></div><p class="small muted aur-bmw">A <b>max</b> bids for you, one step at a time, only as high as it takes to lead. Only you see it.</p><button type="button" class="btn ghost" id="aur-bmo" hidden></button></form>' + (big ? '<div id="aur-bmi" class="small"></div>' : '') + '</div>';
+      '<div class="aur-bmb"><button class="btn primary" id="aur-bmx"></button><button type="button" class="btn" id="aur-bmn"></button></div><div class="small aur-hint" id="aur-bmh" aria-live="polite"></div><p class="small muted aur-bmw">A <b>max</b> bids for you, one step at a time, only as high as it takes to lead. Only you see it.</p><button type="button" class="btn ghost" id="aur-bmo" hidden></button></form>' + (big ? '<div id="aur-bmi" class="small"></div>' : me ? '<p id="aur-bml"></p>' : '') + '</div>';
   }
   function bidWire(root, lid, stays) {
     var pid = lotOf(lid).pid, p = AU.pool[pid] || {}, me = AU.me().t, big = !narrow(), asked = '';
@@ -1345,7 +1351,7 @@
     var drawM = function () {
       var v = AU.v, S = AU.state(), L = lotOf(lid, pid); if (!v || !S) return;
       if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; if (big) paint(q('i'), stays ? '' : bidsHtml(lid)); return; }
-      if (big) paint(q('i'), dealHtml(S, v, L) + (stays ? '' : bidsHtml(lid))); if (big && me) paint(q('s'), star(pid, p.n));
+      if (big) paint(q('i'), dealHtml(S, v, L) + (stays ? '' : bidsHtml(lid))); if (me) { if (big) paint(q('s'), star(pid, p.n) + DP.bigOne.bell(pid, p.n, { small: true })); else paint(q('l'), DP.bigOne.bell(pid, p.n, { cls: 'sm' })); }
       if (!me) { paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + chip(L.by) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>'); return; }
       var lead = L.by === me, nx = A.nextBid(S, L), mx = myMax(v, L, me), no = shutTxt(v, AU.now()), amt = parseM(inp.value), typed = !!inp.value.trim(), ok = amt > 0 && !(amt % (v.settings.unit || 1)) && !no;
       paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + (lead ? '<b class="good">✓ You lead</b>' : chip(L.by)) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>' + (AU.planLine ? AU.planLine(S, L) : ''));
@@ -1853,7 +1859,7 @@
         if (L) st = (L.by === me ? '<span class="good">up: ' + fm(L.bid) + ', you lead</span>' : '<span>up: ' + fm(L.bid) + ', ' + esc(tname(L.by)) + '</span>') + ' <span class="faint">· closes ' + esc(clock(L.ends)) + '</span>';
         else if (d) st = '<span class="faint">sold to ' + esc(d.by === me ? 'you' : tname(d.by)) + ', ' + fm(d.bid) + (d.to ? ', now with ' + esc(d.to === me ? 'you' : tname(d.to)) : '') + '</span>';
         else st = '<span class="muted">not put up yet' + (maxes[pid] ? ' · <span class="good">your max ' + fm(maxes[pid]) + '</span>' : '') + '</span>';
-        return '<li' + (d ? ' class="faint"' : '') + '><span class="aur-pn">' + star(pid) + pl(pid) + '<br><span class="small">' + st + '</span></span>' +
+        return '<li' + (d ? ' class="faint"' : '') + '><span class="aur-pn">' + star(pid) + pl(pid) + (d ? '' : ' ' + DP.bigOne.bell(pid, pn(pid), { small: true })) + '<br><span class="small">' + st + '</span></span>' +
           (!L && !d && v.status !== 'done' ? '<span class="aur-pb">' + (!A.canNominate(S, me, AU.now()) ? '<button class="btn sm" data-nom="' + esc(pid) + '" aria-label="Nominate ' + esc(pn(pid)) + '">Nominate</button>' : '') + queueBtn(pid) + '</span>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="small muted">Tap ☆ by a player (in Nominate, or on his card) to follow him here' + (AU.conn && AU.conn.mode === 'server' ? ' and get told when he\'s put up' : '') + '.</p>');
       var rm = A.room(S, me);
@@ -2001,7 +2007,7 @@
     var secY = {};
     function section(k) {
       var box = U.qs('.aur', el), was = AU.sec || 'bids'; if (was === k) { window.scrollTo(0, 0); return; }
-      secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); history.replaceState(U.entry(), '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); drawTabs(); window.scrollTo(0, secY[k] || 0);
+      secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); try { history.replaceState(U.entry(), '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); } catch (e) { /* (Safari: a hundred in ten seconds) */ } drawTabs(); window.scrollTo(0, secY[k] || 0);
     }
     AU.alertsOnce(function () { if (document.contains(el)) draw(); });
     draw(); live(el, draw);
@@ -2283,6 +2289,7 @@
       return AU.al;
     });
   };
+  AU.alertsOpen = notifySetup;
   function notifySetup() {
     var srv = AU.conn && AU.conn.mode === 'server' && AU.me().t;
     // this device's sounds first (they need no server), then what the server sends with the room closed

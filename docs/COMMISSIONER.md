@@ -69,7 +69,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `leagueDraft` | Rounds, and the years whose picks can be traded. |
 | `teams` | Each team's `color` (`#rrggbb`, dark enough for white letters) and `abbr` (1-3 letters on its badge). Leave the `code` alone: it's the team's name inside Fantrax. To let the league choose, for a later day: the page **Team colors** (`#/team-colors`, or the search box; it is in no menu). It has a message for the group chat, every manager picks a color and copies the answer, and at the bottom of the page the pasted answers become the lines for this file. |
 | `auctionRoom` | Who sees the auction room on the live site. `"link"`: only somebody who opens a link to it, for example the [practice auction](https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1); from then on it stands in that device's menu. `"menu"`: everybody, in the menu, the search and What's new. |
-| `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. |
+| `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. `auctionInvite`: the one message to the weekly email's list when the auction is set up, off until you turn it on ([how](AUCTION_ROOM.md#the-weekly-emails-list)). |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 
 **A team changed its name?** Change its `name`, nothing else (Commissioner Checks says when a team has a new one in Fantrax). The league schedule and old trades on file keep the old name, and the nightly
@@ -265,6 +265,7 @@ steps already run on Node 24.
 | **Live scoreboard** | Runs all day in season; counts every 3 minutes while games are on | Scores the week in progress and, on game days, reads the rosters. It writes only to the branch `live-data`: leave that alone |
 | **Wake the live scoreboard** | On GitHub's timer | Starts the live scoreboard when none is running |
 | **Alerts** | Whenever GitHub starts it, about hourly in season | Phone reminders and the weekly email, never twice |
+| **Auction invitation** | Only when you start it | One email to the weekly email's list: when the auction opens, and where. Switched off in the settings |
 | **Trade deadline snapshot** | Looks at the date every afternoon and evening; on the deadline's day it waits for its moment | One more refresh about 40 minutes before midnight (the live scoreboard asks for it too) |
 | **Deploy to GitHub Pages** | Every push to `main`, after every refresh | Puts the site online, and the preview |
 | **Site checks**, **Auction room checks** | Every push of code, on the preview | Tests; the result is the tick on the commit |

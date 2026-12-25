@@ -205,6 +205,7 @@
       card('yo-first', '<div class="yo-br"><i></i><i></i><i></i></div><div class="yo-op">' + ui.icon(st.r) + '<b>' + esc(st.n) + '</b></div>', 'The first page', 'What the site opens on: any page, or a view you starred.', go('#/settings?at=set-first', 'Choose the first page')) +
       card('yo-tabs', LK.bar(), 'The tabs on a phone', 'The four places at the bottom of the screen, one thumb away.', go('#/settings?at=set-tabs', 'Choose the tabs')) +
       card('yo-text', '<div class="yo-aa"><b>Aa</b><b>Aa</b><b>Aa</b></div><div class="yo-ro"><i></i><i></i><i></i><i></i></div>', 'Text, rows and pictures', 'Larger letters, tighter tables, initials instead of photos, less motion.', go('#/settings?at=set-text', 'Text, rows and pictures')) + '</div>' +
+      '<p>Also for your phone: <a href="#/alerts">a reminder before lineups lock, or an email every Monday</a>, and <a href="#/tour?at=tour-install">the site on your home screen</a>, where it opens like an app.</p>' +
       '<p class="small muted">Everything here is kept on this device. <a href="#/settings?at=set-move">Take it to your phone or another computer</a> · <a href="#/settings">All settings</a></p>';
   }
   LK.bar = function () {   // the picture of a phone's tabs (without the number on My team: in the picture it landed at the top of the page)

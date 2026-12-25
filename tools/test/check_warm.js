@@ -15,7 +15,8 @@ const ROOT = path.join(__dirname, '..', '..'), SRC = path.join(ROOT, 'assets/js'
 // [functions, changes (or null: all), why they may differ]
 const MAY = [
   [/^(E\.dvRange|E\.dvRangeWith|teamRange|playerHtml)$/, ['lock', 'deadline'], 'a player\'s range takes the part of the season that is left when it is first asked for, his value when the page was opened (E.init)'],
-  [/^(ourPrices|pickPremium|E\.fitLeagueLens)$/, ['lock', 'deadline'], 'what our trades paid is worked out once, with the part of the season left at that moment']
+  [/^(ourPrices|pickPremium|E\.fitLeagueLens)$/, ['lock', 'deadline'], 'what our trades paid is worked out once, with the part of the season left at that moment'],
+  [/^(core|holdSay|pathCandidates)$/, ['lock', 'deadline'], 'whose team would hardly part with him is a line at a trade value (DP.HOLD, DP.HOLD_C), and that value is the one from when the page was opened: Kantserov stood at 10.06 with the line at 10']
 ];
 // never called: they draw into the page, load a file, or change something
 const SKIP = /^(setTeam|go|render\w*|openP\w+|quickView|shareCard|saveFile|setTabs|setFavs|jumpInit|printPage|starPanel|clearCmp|noteVisit|noteOld|unfold|twoTabs|keepPage|closePicker|offlineOn|applyOverrides|noteRecent|E\.init|E\.simSeason|E\.setSeason|(live|scoreFeed|AU|FX|chat|ask)\..*|\w*\.?(load|warm|fill|save|start|open|run|toggle|flip|draw|wire)[A-Z]?\w*)$/;
