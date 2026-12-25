@@ -526,6 +526,9 @@ if (DP.league.form) {
 
 // ---- standings race and the all-play matrix
 const race = DP.raceData(), A2 = DP.allPlayH2H();
+E.teams.forEach((t) => { // who has whose number: only teams on that side of even, the hardest (or easiest) first, and nobody left out for it
+  const N = DP.whoseNumber(t), M = A2.M[t], all = E.teams.filter((x) => x !== t), lo = all.filter((x) => M[x].pct < 0.5), hi = all.filter((x) => M[x].pct > 0.5), top = (l, d) => l.map((x) => M[x].pct).sort((a, b) => d * (a - b)).slice(0, 4).join();
+  ok(N.opp.length === all.length && N.foe.length === Math.min(4, lo.length) && N.own.length === Math.min(4, hi.length) && N.foe.map((x) => x.c.pct).join() === top(lo, 1) && N.own.map((x) => x.c.pct).join() === top(hi, -1), `${t}: ${N.foe.length} have its number, it has ${N.own.length}'s`, N.foe.concat(N.own).map((x) => x.t + ' ' + x.c.pct).join(' ')); });
 ok(race.weeks.length === fin.length && race.weeks.every((wn, i) => E.teams.map((t) => race.place[t][i]).sort((a, b) => a - b).join() === E.teams.map((_, k) => k + 1).join()), 'race: every week is a full 1..14 order');
 if (fin.length) ok(E.teams.every((t) => race.place[t][race.weeks.length - 1] === DP._weekly.standingsAfter(H, fin[fin.length - 1].n).by[t].rank), 'race: last week = the standings');
 E.teams.forEach((a) => E.teams.forEach((b) => {
