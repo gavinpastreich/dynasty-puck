@@ -242,7 +242,7 @@
         '<nav class="pjump" aria-label="On this page">' + [['yo-colors', 'Colors'], ['yo-clear', 'Easier to tell apart'], ['yo-own', 'Your own colors'], ['yo-more', 'Menu, pages, player card']].map(function (x) { return '<a class="chip" href="#/yours?at=' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav>' +
         '<div class="yo"><aside class="yo-now" aria-label="The colors that are on">' + nowHtml() + '</aside><div class="yo-l">' +
         '<div class="card" id="yo-colors"><h2>' + ui.icon('palette') + many() + ' color schemes</h2><div class="yo-th">' + LK.themeSeg() + '</div><div id="yo-sch">' + colorsHtml(L.scheme || '') + '</div><p class="small muted u-mb0">Left is its dark side, right its light one.</p></div>' +
-        clearHtml(L.scheme || '') + '<div class="card" id="yo-own"><h2>' + ui.icon('pen') + 'Your own colors</h2><p class="hint">They go on top of the scheme, and off again when you choose another one. A color that would make words hard to read is made lighter or darker.</p><div id="yo-o">' + ownHtml() + '</div></div></div></div>' + more();
+        clearHtml(L.scheme || '') + '<div class="card" id="yo-own"><h2>' + ui.icon('pen') + 'Your own colors</h2><p class="hint">They go on top of the scheme. A color you mixed yourself goes off again when you choose another scheme. One that would make words hard to read is made lighter or darker.</p><div id="yo-o">' + ownHtml() + '</div></div></div></div>' + more();
       LK.fill(el);
       // follows a choice in place: what is on is marked, what depends on it is drawn again, and the keyboard stays where it is
       var fresh = DP.pages.yours.fresh = function () {

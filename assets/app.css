@@ -715,7 +715,7 @@ details.card > summary { cursor: pointer; }
   /* the largest text: a word grows as far as its fifth of the screen has room for ("My team", and "Nominate" in the auction) */
   .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.45vw); }
   .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .tabbar a.on { color: var(--accent); background: linear-gradient(var(--accent), var(--accent)) center top / 34px 3px no-repeat; }   /* (in a colored bar the color alone doesn't show which one is open) */
+  .tabbar a.on { color: var(--accent); } .tabbar a.on::before { content: ""; position: absolute; top: 0; left: calc(50% - 17px); width: 34px; height: 3px; background: var(--accent); }   /* (in a colored bar the color alone doesn't show which one is open) */
   main { padding-bottom: 96px; }
   nav.side { height: calc(100vh - var(--top-h)); padding-bottom: 90px; }
   .toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
