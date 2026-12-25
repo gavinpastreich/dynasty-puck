@@ -40,7 +40,7 @@ async function walk(browser, wide) {
     // ---- 1  start
     await pg.goto(URL0 + LINK, { timeout: 60000 }); await pg.waitForSelector('#aur-pf', { timeout: 60000 }); await wait(1200);
     need(await pg.locator('#aur-pf').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 200; }), 'the link opens with the practice room in sight');
-    if (!wide) { fs.writeFileSync(path.join(OUT, 'qr.svg'), await st((u) => DP.qr(u), 'https://gavinpastreich.github.io/dynasty-puck/staging/'.replace(process.env.DP_LIVE ? 'staging/' : '-', '') + LINK)); }
+    if (!wide) { fs.writeFileSync(path.join(OUT, 'qr.svg'), await st((u) => DP.qr(u), 'https://gavinpastreich.github.io/dynasty-puck/staging/'.replace(process.env.DP_LIVE ? /staging\/$/ : /$^/, '') + LINK)); }
     await shot('#aur-pr0', 'start', 0, await pg.locator('#aur-pr0 label').filter({ hasText: 'Play as' }).first().evaluate((e) => e.getBoundingClientRect().top - document.querySelector('#aur-pr0').getBoundingClientRect().top - 12));   // (from "Play as" on)
     await tap('Start a practice auction'); await until(() => DP.AU.v && DP.AU.v.status === 'live' && /auction-room/.test(location.hash)); step('the practice auction is open');
     // (the rules as the real room sets them up from HQ, and the practice room's own clocks)
