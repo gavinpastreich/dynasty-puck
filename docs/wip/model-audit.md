@@ -3,6 +3,7 @@
 December 24, 2026. Every claim in [`MODEL_CHANGES.md`](../MODEL_CHANGES.md) tested again with new code (`tools/research/audit_models.py`; the small checks behind rows 4 and the last
 four were run once). Error is squared error, 100 = the old rule. In brackets: 90% range, players resampled. "Picked elsewhere" = the constants were chosen on the other seasons only.
 Past seasons have no stored Fantrax projections, so a stand-in built from the three seasons before takes their place; this season uses the real ones.
+Changes 9 and 10 came later: [their part](#changes-9-and-10-december-25) is at the end.
 
 | Claim | My number | Same direction? | How sure |
 |---|---|---|---|
@@ -29,3 +30,39 @@ Past seasons have no stored Fantrax projections, so a stand-in built from the th
 7. Row 7: add that for good players of 22 and under the new rule isn't closer than the old one (they played 87% of the next season; nine seasons, 928 cases).
 8. Injury row: "114 players, checked every day" instead of "681 new entries".
 9. The favorites row is right; a range of about 6 points either way belongs next to it.
+
+## Changes 9 and 10 (December 25)
+
+New code again (`tools/research/audit_later.py`), written before reading the first tests (`goalie_keep.js`, `short_season.py`). Error is squared error one to six seasons ahead, later seasons
+counting less, as in the dynasty value; for 9 the old rule = 100, for 10 counting nothing = 100. A season's real value is measured against that season's own replacement, 0 if below it or if
+he played no NHL game. The stand-in for the site's value today goes together with the site's own 0.94 (59 goalies), with about the same spread.
+
+**In short.** 9 holds: yes. 10 points the right way and is right for players under 28, but the proof is much thinner than the page said, and from 28 to 33 it is too kind to skaters.
+
+| Claim | My number | Same direction? | How sure |
+|---|---|---|---|
+| **9. Goalies come back to the pack:** 20% less error over 21 seasons, as much less on unseen ones | From the end of a season (1,074 looks at 202 goalies): **79** (75-83), better in 19 of 19 seasons. From New Year, as the site stands now (nine seasons, the first test had four): **78** (72-85), 9 of 9. Constants picked on the other seasons: 79 and 76. Picked on what was known by 2015, scored after: 81. All six later seasons added up: 64 | Yes: **holds** | Very |
+| *Worth 4 wins or more:* gave 3.7 three seasons later, the site said 5.8, now 4.0 | 3.9, before 6.1, now 4.1. The later seasons together: 14.0 given, 21.0 said before, 14.2 now. From New Year: 9.3, 18.1, 12.5, so if anything still a little high | Yes | Very |
+| *339 goalies* | That is everybody who played a game. The first test scored 186 of them (20 games or more), mine 202 | **No, the count** | Sure |
+| *Is it a handful of goalies?* | The ten it helps most make 42% of the gain (Holtby, Price and Quick first); without them 84. Only goalies still in the NHL: 78. Another stand-in, flatter or steeper: 79 to 80 (run once) | No, it is most of them | Very |
+| *Same pull for young and old?* | Worth 4 or more at 24 and under: 61 (54-69), gave 17.7, before 31.8, now 21.9 (29 of them). 25 to 30: 73 (64-82). 31 and up: 84 (70-96). A pull of its own for each age group, or for starters, gains 0 to 2 points from the end of a season, 1 to 4 from New Year | Yes | Quite. No clearly better constants: the best ones score 99 to 101 of the site's from the end of a season, 93 to 102 from New Year |
+| *Those just behind a replacement climb a little* | On average yes: 1.0 a season given, 0 said before, 0.9 now. But 77% of those later seasons brought nothing, and the 1.0 counts only the good ones, which a team knows afterwards. If only seasons count that looked good before they began: 0.0 next season, 0.3 to 0.6 after. At 24 and under it holds that way too: 2 to 3 wins a season from the second one on (42 looks) | Yes for the young, **on average only for the others** | Quite |
+| *22 move, 13 by more than 2;* Wallstedt, Oettinger, Ullmark, Commesso; this season stays | Exactly the same, and nobody but goalies. The auction estimates move too: Kochetkov $4.5M → $3.3M for next summer | Yes | Sure |
+| **10. A regular under 20 games keeps a future:** about 40% less error for 544 skaters, 22% less for 132 goalies | **308 of the 544 didn't play a game that season.** The site has no numbers for such a player, so the rule does nothing for him (Kucherov 2020-21 was one, and most of the first test's gain without Werenski). The first test also looked two seasons ahead, the dynasty value counts six. Skaters with 1 to 19 games, six seasons: **79** (60-105); two seasons: 60 (49-99). The first test's own code with those two things changed: 80. Goalies with 1 to 19 games (104): **78** (65-100) | Yes: **holds but smaller** for skaters, the same for goalies | Little. Without Werenski 98 (89-109); goalies without Price and Lehtonen 95 (85-122) |
+| *All of it up to 28* | Skaters under 28: 74 (53-97). Those better than a replacement the season before: 7.4 given over the later seasons, the rule says 6.5, until now 0 (11 of them, one gone a year later). Goalies 2.9 and 2.9 (26) | Yes: **holds** | Quite for the direction, little for the size |
+| *Then a smaller part, nothing from 34 on* | Skaters 28 to 33: **145** (113-299), further off than nothing at all. Better than a replacement before: 1.6 given, the rule says 4.6 (12 of them; Tarasenko and Seguin are most of it). For the next two seasons alone the rule is no worse than nothing (84); it goes on too long. Goalies 28 to 33: 75 (61-105), 1.3 given, 2.0 said. 34 and up: next to nothing given, skaters and goalies | **Not for skaters of 28 to 33** | Fairly: few cases, but the same seen after 20, 40 or 60 team games, and with the first test's code (121) |
+| *Do healthy but unwanted skaters get a future they don't deserve?* | No. In and out of the lineup: 0.8 given, the rule says 0.5 (168). One stretch of nearly every game, so most likely hurt: 2.2 and 2.3 (40). No better than a replacement the season before: 0.6 and 0.3 (207) | - | Fairly: the week-by-week reports show the pattern, not the reason |
+| *Nobody moves today; Boldy, Quinn Hughes, Makar with 12 games* | One moves by 0.02. 17.3, -8.0, 5.2; 23.9, -13.3, 8.9; 27.0, -14.1, 9.8: the same. With no game at all they stay at -8.0, -13.3 and -14.1 | Yes | Sure |
+
+**What I'd do.** 9: go live as it is. 10: nothing at all is plainly wrong for a hurt 25-year-old star, and nobody's value moves today, so it can go live. Its fade is too slow, though. All of it up to 28 and nothing from 30 on
+scores 98 (93-100) of the rule's error for skaters and 98 (95-100) for goalies; 26 and 30 score 96 (89-100) for both. Small, the same way in both groups, and a steep fade makes one birthday cost a lot: worth a test by whoever changes it next,
+not a reason to wait. The other gap is the player who misses a whole season: he still gets nothing.
+
+**What I'd change in the owner's page** (done on December 25)
+
+1. Row 9: "some 200 goalies" instead of 339, and that it was better in all 19 seasons.
+2. Row 9: the young goalies climb; an older backup climbs on average only, since three of four such seasons bring nothing. The auction estimates of goalies move with it.
+3. Row 10: 235 skaters and 104 goalies, about 20% less error for both, and nearly all of it from three players.
+4. Row 10: right for the young, too kind to skaters from 28 to 33, so Makar's 9.8 is on the high side. A player without a single game still gets nothing.
+
+Not tested: skaters before 2016-17 (no hits, blocks and takeaways on file), the price model behind the auction estimates, and whether the past's hurt and unwanted can be told apart for certain.
