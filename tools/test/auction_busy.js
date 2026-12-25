@@ -18,7 +18,8 @@ module.exports = async function busy(o) {
   const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-busy-')), url = 'http://localhost:' + o.port, r = X.rng(X.hash('busy' + (o.seed || 1)));
   const srv = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(o.port), '--dir', DIR, '--site', '--tick-ms', '200'].concat(o.server), { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { srv.kill('SIGTERM'); } catch (e) { /* gone */ } });
-  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
+  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out) && srv.exitCode === null; i++) await sleep(100);
+  if (!/SETUP KEY: /.test(out)) throw new Error('the server didn\'t start: ' + (/EADDRINUSE/.test(out) ? 'port ' + o.port + ' is taken, choose another one' : out.slice(-600)));
   const call = async (m, p, tok, b) => (await fetch(url + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: b ? JSON.stringify(b) : undefined })).json();
   const doc = X.setupNext(); Object.assign(doc.settings, { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, o.settings); if (o.doc) o.doc(doc);
   const su = await call('POST', '/api/setup', null, { key: (/SETUP KEY: (\S+)/.exec(out) || [])[1], setup: doc, commishPassword: 'commish-pass-1' }); if (!su.ok) throw new Error('setup: ' + su.err + out.slice(-400));
