@@ -57,7 +57,7 @@
     C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       DP.tradeBtn(p) + '</div>';
     C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
-    C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>'; C.foot = C.notes + C.set;
+    C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml(p) + '</details>'; C.foot = C.notes + C.set;
     return [C, S];
   };
   // k: another look than the one chosen
@@ -71,9 +71,9 @@
   var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet'], ['card', 'Trading card'], ['deal', 'Contract first'], ['team', 'For my team'], ['board', 'Scoreboard'], ['glance', 'One glance'], ['own', 'My own card']];
   if (U.store.get('cardLook', null) === '') U.store.set('cardLook', 'classic');
   DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : LOOKS[0][0]; };
-  DP.quickSettingsHtml = function () {
+  DP.quickSettingsHtml = function (p) {   // p: the player whose card it is on (none in Settings)
     var m = DP.quickMode(), lk = DP.cardLook();
-    return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><a href="#/try-cards">See them all, or build your own</a>' +
+    return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><a href="' + U.hash('try-cards', null, p ? { p: p.id } : null) + '">See them all, or build your own</a>' +
       '<label>Tapping a player\'s name opens <select data-qset="mode">' + MODES.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<label><input type="checkbox" data-qset="enter"' + (U.store.get('quickEnter', false) ? ' checked' : '') + '> The Enter key on a name always opens the full page</label></div>';
   };
