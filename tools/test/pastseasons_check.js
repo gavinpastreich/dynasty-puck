@@ -42,7 +42,7 @@ const put = (files) => Object.keys(files).forEach((f) => { if (files[f] === null
   // ------------------------------------------------------------ the summer after, on a phone
   const browser = await D.chromium.launch(), shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'past-' + name + '.png'), fullPage: true }); };
   const text = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, s), wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  const books = { 'data/seasons.js': read('data/seasons.js'), ['data/seasons/' + S0 + '.js']: read('data/seasons/' + S0 + '.js') }, past = (s) => s.replace('"season":"', '"past":' + JSON.stringify([S_1, S0]) + ',"season":"');
+  const books = { 'data/seasons.js': read('data/seasons.js'), ['data/seasons/' + S0 + '.js']: read('data/seasons/' + S0 + '.js') }, past = (s, L) => s.replace(/"past":\[[^\]]*\],?/, '').replace('"season":"', '"past":' + JSON.stringify(L || [S_1, S0]) + ',"season":"');   // (the build writes a list of its own, empty until a season is on file)
   const ch = team(B.champion).name, at2 = D.addDays(reg[0].start, 364 - 20) + 'T16:00:00Z', N = D.newSeason(at2);
   N.files['data/league.js'] = past(N.files['data/league.js']).replace('"name":' + JSON.stringify(ch), '"name":"Brand New Name"');
   const srv = await D.serve(Object.assign(N.files, books)), o = await D.open({ url: srv.url, at: at2, team: B.champion, browser }), p = o.page;
@@ -67,7 +67,7 @@ const put = (files) => Object.keys(files).forEach((f) => { if (files[f] === null
   ok(!o.errs.length, 'the summer after: no errors', o.errs); await o.ctx.close(); await srv.close();
 
   // ------------------------------------------------------------ with this season under way
-  const S = JSON.parse(JSON.stringify(L)).map((b, i) => Object.assign(b, { season: lab(i - 2) })), files = { 'data/league.js': D.read('data/league.js').replace('"season":"', '"past":' + JSON.stringify(S.map((b) => b.season)) + ',"season":"'), 'data/seasons.js': 'window.DP=window.DP||{};DP.seasons=' + JSON.stringify(S) + ';' };
+  const S = JSON.parse(JSON.stringify(L)).map((b, i) => Object.assign(b, { season: lab(i - 2) })), files = { 'data/league.js': past(D.read('data/league.js'), S.map((b) => b.season)), 'data/seasons.js': 'window.DP=window.DP||{};DP.seasons=' + JSON.stringify(S) + ';' };
   const s2 = await D.serve(files), q = await D.open({ url: s2.url, at: DP.meta.built + ':00Z', team: 'ROO', browser, phone: false }); await P.settle(q.page, 8000); await P.go(q.page, 'records', 20000);
   ok(await q.page.evaluate(() => !!document.querySelector('#rb-kind option[value="past"]')), 'during a season: "Past seasons" is one of the lists'); await q.page.selectOption('#rb-kind', 'past').catch(() => {}); await q.page.waitForSelector('#rb-evert tbody tr', { timeout: 9000 }).catch(() => {}); await shot(q.page, 'during');
   t = await text(q.page, '#rb-past'); ok(/this one included/.test(t) && /this season week \d+/.test(t) && !/Champions 2\d{3}-\d\d(?!.*Read the season)/.test(t) && t.indexOf('Champions ' + S0) < 0, 'this season\'s weeks count for the records, its champion isn\'t made up', t.slice(0, 400));
