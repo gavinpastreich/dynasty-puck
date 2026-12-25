@@ -98,7 +98,7 @@
   function why(x, w) {
     var m = x.m[w], bits = [];
     if (m && m.dr !== undefined && m.dr !== 0) bits.push('#' + m.then + ' → #' + x.rk + ' on Tankathon\'s board');
-    if (x.s && x.s.gp) bits.push(line(x.s) + ' (' + U.fmt(x.p1, 2) + ' P/GP) with ' + (x.team || '?') + ' (' + (x.lg || '?') + ')' + (x.s.nhle !== undefined ? ', NHLe ' + U.fmt(x.s.nhle, 1) : ''));
+    if (x.s && x.s.gp) bits.push(line(x.s) + ' (' + U.fmt(x.p1, 2) + ' P/GP) with ' + esc(x.team || '?') + ' (' + esc(x.lg || '?') + ')' + (x.s.nhle !== undefined ? ', NHLe ' + U.fmt(x.s.nhle, 1) : ''));
     if (x.p0 !== null && x.p1 !== null && x.s.gp >= 5) bits.push((x.p1 >= x.p0 ? 'up from ' : 'down from ') + U.fmt(x.p0, 2) + ' P/GP last season' + (lastLg(x) ? ' (' + esc(lastLg(x)) + ')' : ''));
     return bits.join('; ');
   }
