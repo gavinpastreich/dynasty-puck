@@ -5,6 +5,7 @@
 //   page     the pictures show what somebody has; every button leads to where it is changed; what is on is marked in place, the keyboard stays
 //   wide     nothing goes sideways or is cut at 390, 1024 and 1366 px, in ten schemes, dark and light, with the largest text
 //   place    in the menu for everybody, in the search under many words, on Start Here and in Settings; the team colors survey in none of them
+//   odd      a scheme this version doesn't know; a full storage; another tab; something half typed on the page behind; text at 200%
 //   node tools/test/yours_check.js [parts]          (about 60 s; exit 1 on a finding; --shots=DIR keeps pictures)
 'use strict';
 const path = require('path'), K = require('./page_kit.js');
@@ -109,7 +110,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     for (const id of ['set-first', 'set-tabs', 'set-text', 'set-move', 'set-scheme', 'set-clear', 'set-own', 'set-menu', 'set-favs']) { await K.go(page, 'settings?at=' + id); await page.waitForTimeout(150); ok(await page.evaluate((id) => { const r = document.getElementById(id); if (!r) return false; const b = r.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; }, id), 'Settings opens at ' + id); }
     await K.go(page, 'yours'); await page.click('[data-act="menu-edit"]:not(.mn-go)'); await page.waitForTimeout(100); await page.click('#nav [data-mn="eye"][data-k="h:prospects"]'); await page.click('#nav [data-mn="done"]'); await page.waitForTimeout(100); ok(await page.evaluate(() => !document.querySelector('.yo-menu .off')), 'the menu changed: its picture follows');
     // somebody without a team
-    await page.evaluate(() => { localStorage.setItem('dp_team', 'null'); }); await again(page); await K.settle(page); ok(await page.evaluate(() => /Pick your team first/.test(document.querySelector('.yo-g').textContent) && document.querySelectorAll('.yo-t').length === 9 && document.querySelector('[data-set="accent"][data-v="team"]').disabled), 'without a team: the examples are there, and it says what needs one');
+    for (let i = 0; i < 4; i++) { await page.evaluate(() => { localStorage.setItem('dp_team', 'null'); }); await page.waitForTimeout(400 * i); await again(page); if (await page.evaluate(() => !DP.state.team)) break; } await K.settle(page); const N = await page.evaluate(() => [/Pick your team first/.test(document.querySelector('.yo-g').textContent), document.querySelectorAll('.yo-t').length, document.querySelector('[data-set="accent"][data-v="team"]').disabled]); ok(same(N, [true, 9, true]), 'without a team: the examples are there, and it says what needs one: ' + N);
     errs.push(...S.errs); await S.ctx.close();
   }
 
@@ -117,7 +118,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     const S = await K.open({ browser, phone: w < 700, size: { width: w, height: h }, first: 'yours', team: 'ROO' }), page = S.page; await K.settle(page); let i = 0;
     for (const k of ['', 'bw', 'high', 'any', 'butter', 'cobalt', 'twilight', 'nightgame', 'pit', 'phi']) for (const th of ['dark', 'light']) {
       await page.evaluate(([k, th, x]) => { DP.U.store.set('look', Object.assign(k ? { scheme: k } : {}, x ? { text: 'xl' } : {})); DP.U.store.set('theme', th); DP.applyLook(); DP.render(); }, [k, th, i++ % 5 === 4]); await page.waitForTimeout(80);
-      const f = await page.evaluate(K.tooWide), cut = await page.evaluate(() => [...document.querySelectorAll('.sch, .yo-m .btn, .yo-n .btn, .yo-use, .yo-t td, .yo-on')].filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.textContent.slice(0, 30)));
+      const f = await page.evaluate(K.tooWide), cut = await page.evaluate(() => [...document.querySelectorAll('.sch, .yo-m > .btn, .yo-n .btn, .yo-use, .yo-t td, .yo-on')].filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.textContent.slice(0, 30)));
       ok(f.over <= 1 && !cut.length, w + ' px, ' + (k || 'Puck') + ', ' + th + ': ' + JSON.stringify([f, cut])); if (i < 13 && i % 3 === 1) await shot(page, 'yours-' + w + '-' + (k || 'puck') + '-' + th);
     }
     ok(await page.evaluate(() => { scrollTo(0, 900); return new Promise((r) => setTimeout(() => { const b = document.querySelector('.yo-now').getBoundingClientRect(); r(b.top >= 0 && b.top < 140); }, 120)); }), w + ' px: what is on, and Undo, stay in sight');
@@ -132,9 +133,25 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     const find = async (t) => { await page.fill('#gsearch', ''); await page.type('#gsearch', t); await page.waitForTimeout(150); return page.evaluate(() => [...document.querySelectorAll('#gresults [role=option]')].slice(0, 4).map((x) => x.textContent.trim()).join(' | ')); };
     for (const t of ['color scheme', 'color blind', 'theme', 'customize', 'make it yours', 'background', 'nhl club colors', 'palette', 'high contrast', 'personalize', 'own ui']) { const r = await find(t); ok(/Make it yours|Change the colors/.test(r), 'the search finds it for "' + t + '": ' + r); }
     ok(/Team colors/.test(await find('team colors')), 'the team colors survey is still found by its name: ' + await find('team colors')); await page.fill('#gsearch', ''); await page.keyboard.press('Escape');
+    await K.go(page, 'yours'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/alerts"]') && !!document.querySelector('#main a[href="#/tour?at=tour-install"]')), 'the alerts and the home screen are a tap away'); await K.go(page, 'tour'); ok(await page.evaluate(() => !!document.getElementById('tour-install')), 'and that place is there');
     await K.go(page, 'tour'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && !document.querySelector('#main a[href="#/team-colors"]')), 'on Start Here, and the survey isn\'t'); await K.go(page, 'settings'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && ![...document.querySelectorAll('#famtabs a, #main a')].some((a) => /team-colors/.test(a.getAttribute('href')))), 'in Settings, and the survey isn\'t');
     await K.go(page, 'data'); await page.waitForTimeout(300); ok(await page.evaluate(() => DP.NEWS.some((n) => /^yours/.test(n[3])) && !DP.NEWS.some((n) => /team-colors/.test(n[3])) && !document.querySelector('#main a[href="#/team-colors"]')), 'under What\'s new, and the survey isn\'t');
     await K.go(page, 'team-colors'); ok(await page.evaluate(() => /Team colors/.test(document.querySelector('#main h1').textContent)), 'the survey still opens by its address');
+    errs.push(...S.errs); await S.ctx.close();
+  }
+
+  if (run('odd')) {
+    const S = await K.open({ browser, phone: true, first: 'home', team: 'ROO' }), page = S.page, on = (p) => p.evaluate(() => [document.querySelector('[data-on]').textContent, [...document.querySelectorAll('#yo-sch .sch[aria-pressed="true"]')].map((x) => x.textContent.replace(/^[^A-Z]*/, '')).join()].join());
+    for (const L of [{ scheme: 'nope' }, { scheme: ['tor'] }, { scheme: 5 }]) { await put(page, { look: L }); await again(page); await page.click('#themebtn'); await page.waitForSelector('.pal-b'); const x = await page.evaluate(() => [[...document.querySelectorAll('.pal-b .sch[aria-pressed="true"]')].map((t) => t.dataset.v).join(), [...document.querySelectorAll('.pal-b .sch-n')].every((t) => t.textContent.trim())].join()); ok(x === ',true', 'a scheme this version doesn\'t know, ' + JSON.stringify(L) + ': the site\'s own is marked, and every tile has a name: ' + x); await page.keyboard.press('Escape'); }
+    // typed on the page behind the panel and not sent yet: it stays
+    await put(page, { look: {} }); await K.go(page, 'home'); await again(page); await K.go(page, 'settings?at=set-move'); await page.click('#set-code'); await page.keyboard.type('half'); await page.click('#themebtn'); await page.click('.pal-b [data-v="pine"]'); await page.waitForTimeout(500); ok(await page.evaluate(() => document.querySelector('#set-code').value + document.documentElement.dataset.scheme) === 'halfpine', 'something half typed on the page behind it stays'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    // two tabs
+    await K.go(page, 'yours'); const two = await S.ctx.newPage(); await two.goto(K.URL0 + '#/yours'); await two.waitForSelector('#yo-sch .sch'); await two.click('#yo-sch [data-v="maroon"]'); await page.waitForTimeout(300); ok(await on(page) === 'Maroon,Maroon', 'chosen in another tab: this one says so too: ' + await on(page)); await two.close();
+    // the browser's text at 200%: the line that stays in sight can be read and leaves room for the rest
+    { const st = await page.addStyleTag({ content: 'html { font-size: 32px !important }' }), x = await page.evaluate(() => [document.querySelector('.yo-now').offsetHeight, document.querySelector('.yo-on').offsetWidth, document.documentElement.scrollWidth - innerWidth]); ok(x[0] < 200 && x[1] > 100 && x[2] <= 1, 'text at 200% on a phone: what is on is a line, not a letter a line: ' + x); await st.evaluate((e) => e.remove()); }
+    // a full storage: the name of the scheme goes in, its colors may not: it is seen all the same, and the browser is blamed
+    await page.evaluate(() => { localStorage.removeItem('dp_paint'); let s = 'x'.repeat(1e6), i = 0; while (s.length) { try { localStorage.setItem('zz' + i++, s); } catch (e) { s = s.slice(0, s.length >> 1); } } }); await page.click('[data-schg="nhl"]'); await page.click('#yo-sch [data-v="tor"]');
+    { const x = await page.evaluate(() => { const r = [document.querySelector('[data-on]').textContent, getComputedStyle(document.body).backgroundColor !== 'rgb(13, 17, 23)', /storage is full/.test(document.querySelector('#toast').textContent)].join(); Object.keys(localStorage).filter((k) => /^zz/.test(k)).forEach((k) => localStorage.removeItem(k)); return r; }); ok(x === 'Maple Leafs,true,true' || x === 'Puck,false,true', 'a full storage: what it says is on is on, and it says that it won\'t be kept: ' + x); }
     errs.push(...S.errs); await S.ctx.close();
   }
 

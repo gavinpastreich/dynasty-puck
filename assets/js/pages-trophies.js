@@ -59,7 +59,7 @@
     }
     if (DP.modelCalls) {
       var MC = DP.modelCalls() || [];
-      MC.filter(function (m) { return m.res === 0 && m.pd <= 0.25; }).forEach(function (m) { add(m.dog, { k: 'heist', ic: '🦹', name: 'Heist', why: 'Week ' + m.n + ': beat ' + U.teamName(m.fav) + ' with ' + U.an(U.pct(m.pd)) + ' chance before the lock.', n: m.n }); });
+      MC.filter(function (m) { return m.res === 0 && m.pd <= 0.25; }).forEach(function (m) { add(m.dog, { k: 'heist', ic: '🦹', name: 'Heist', why: 'Week ' + m.n + ': beat ' + U.teamName(m.fav) + ' with ' + U.an(U.odds(m.pd)) + ' chance before the lock.', n: m.n }); });
     }
     return out;
   };

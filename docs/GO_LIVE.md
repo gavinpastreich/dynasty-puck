@@ -94,8 +94,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 - `CLAUDE.md`, the instructions Claude reads first, comes along in its shorter version (your yes of December 24). Nothing to do.
 - Was step 6 of the first hour done? `bash tools/go_live.sh after` answers "Nothing points at the preview any more that shouldn't."
-- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) keeps the preview's address in its links and its QR code. They open the live site as long as the preview has
-  nothing new. Made again with `python3 tools/guide/build_auction_commissioner.py` it has the live address.
+- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) has the live site's address since December 25 already (`DP_LIVE=1`), so it's right from the day of the switch.
 
 ## Going back
 
@@ -123,7 +122,7 @@ September again.
 
 ## What managers will notice
 
-- **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: 31 pages in eight parts instead of 69 (Mock Draft joins them after our playoffs). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (90 color schemes, dark, light, text size), a card in the club's colors on a tap on a name (with eleven other looks and one of one's own), notes and tags on players, "What needs me today".
 - **Player values move a little** ([eight changes to the model](MODEL_CHANGES.md): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):

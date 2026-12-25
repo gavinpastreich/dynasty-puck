@@ -10,7 +10,7 @@
   DP.pages = DP.pages || {};
   var LET = [[0.15, 'A', 4], [0.25, 'A-', 3.7], [0.4, 'B+', 3.3], [0.55, 'B', 3], [0.7, 'B-', 2.7], [0.8, 'C+', 2.3], [0.9, 'C', 2], [1.01, 'D', 1]];
   var GPA = [[3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'], [2.15, 'C+'], [1.85, 'C'], [-1, 'D']];
-  var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Value change', '📈']];   // ("Roster value B-" stood beside "Dynasty value 83, 14th in league": it is the change that is graded)
+  var KEYS = [['res', 'Results', 'trophy'], ['lin', 'Lineup calls', 'users'], ['wav', 'Waiver wire', 'useradd'], ['trd', 'Trades', 'swap'], ['val', 'Value change', 'updown']];   // ("Roster value B-" stood beside "Dynasty value 83, 14th in league": it is the change that is graded)
   DP.GRADE_KEYS = KEYS;
   var WEEK_START = 0.6, YEAR0 = (DP.yr ? DP.yr(0) : '2026') + ' offseason';
 

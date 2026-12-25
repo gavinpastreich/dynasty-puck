@@ -163,7 +163,7 @@
       var fmtV = function (c, v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : c === 10 ? U.fmt(v, 0) : U.fmt(v, 0); };
       var fmtA = function (c, v) { return c === 12 || c === 13 ? fmtV(c, v) : U.fmt(v, v < 10 ? 1 : 0); };   // "avg 0" shutouts said nothing
       // a matchup two weeks long holds about twice the games: said beside its records
-      var wk = function (n) { var d = (E.weeks[n - 1] || {}).days || 7; return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>' + (d > 10 ? ' (' + Math.round(d / 7) + ' weeks long)' : ''); };
+      var wk = function (n) { var d = (E.weeks[n - 1] || {}).days || 7; return '<a href="' + U.hash('weekly', null, { w: n }) + '">week\u00a0' + n + '</a>' + (d > 10 ? ' (' + Math.round(d / 7) + ' weeks long)' : ''); };
       if (season) {
         // a link to the badges: they come first, and the story of the season after them (it fills in for a second or two, and pushed them down)
         var bf = DP.atNow() === 'rb-badges', rv = '<div id="rb-review"></div>', bh = '<details class="' + (bf ? 'u-mb' : 'u-mt') + ' card fold" id="rb-badges"' + (bf ? ' open' : '') + '><summary><h2>Badges <span class="small muted">what every team has earned</span></h2></summary><div></div></details>';

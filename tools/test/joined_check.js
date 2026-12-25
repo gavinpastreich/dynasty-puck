@@ -76,6 +76,13 @@ async function arrow(page, name, row) {
       ok(!said.length, `${phone ? 'phone' : 'desk'}: before the league is told, no page and no menu says a word about the auction room`, said);
       const found = await q.evaluate(() => { const o = DP.jumpFind ? DP.jumpFind('auction room') : null; return { nav: [].concat.apply([], DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r) => /^auction-|^try-rooms/.test(r)).join(), news: DP.news().filter((x) => /auction-(?!plan)|try-rooms/.test(x[3] || '')).length, all: DP.NEWS.length > DP.news().length, o }; });
       ok(found.nav === 'auction-plan' && !found.news && found.all, '... nor do the search and the news; My plan stands under My Team', found);
+      // (the summer's next step sent everybody to "the auction room", and with a plan set to its sign-in)
+      await K.go(q, 'offseason'); const sum = await q.evaluate((re) => { const E = DP.E, was = [E.seasonOver, DP.planFor, DP.myPlan], bad = new RegExp(re + '|sign in', 'i'), out = []; E.seasonOver = () => true;
+        E.teams.forEach((t) => { const x = DP.summerStep(t); if (bad.test(x.html) || /auction-(?!plan)/.test(x.href)) out.push(x.html); });
+        DP.planFor = function () { const r = was[1].apply(null, arguments); return Object.assign({}, r, { rows: [] }); }; DP.myPlan = Object.assign({}, was[2], { of: () => ({ on: [{ typed: 1 }], cost: 1, money: 9, left: 8, more: 0 }) }); const y = DP.summerStep('ROO'); if (!/plan is set/.test(y.html) || bad.test(y.html) || !/auction-plan/.test(y.href)) out.push(y.html + ' ' + y.href);
+        E.seasonOver = was[0]; DP.planFor = was[1]; DP.myPlan = was[2]; return out; }, WORDS.source);
+      ok(!sum.length, '... nor does the next step once the season is over', sum);
+      await K.go(q, 'auction-plan'); ok(await q.evaluate(() => !!document.querySelector('#main .foot [data-wrong]')), '... My plan has "Something wrong here?" at its bottom like every page');
       await q.evaluate(() => { location.hash = '#/auction-setup?practice=1'; }); await q.waitForFunction(() => window.DP && DP._navCur === 'auction-setup' && !DP.auctionQuiet() && document.querySelector('#aur-pf'), null, { timeout: 30000 });
       ok(await q.evaluate(() => /auction-setup/.test(document.querySelector('#nav').innerHTML) && DP.HUBS.some((h) => h[0] === 'auctionroom') && !DP.HUBS.filter((h) => h[0] === 'myteam')[0][3].some((t) => t[0] === 'My plan')), '... a link to it opens it, and from then on it has its section');
       ok(!Q.errs.length, '... without an error', Q.errs); await Q.ctx.close();

@@ -78,7 +78,7 @@ if (!y1) { const real = E.seasonWar, off = new Set(), lw = E.lockWeek(), had = n
   E.teams.forEach((t) => top.filter((p) => p.gm !== t).forEach((p) => hole(t, p, txt(DP.fitSay(t, [p], [], E.useValue(t, [p], [], L), p.gm).pro.join(' | ')), `${t} with three defensemen, ${p.n}`))); E.seasonWar = real; ok(nHole > had, 'a hole is said where there is one'); }
 if (!y1) { const lw = E.lockWeek(), S = (E.RULES.lineup || { F: 12 }).F; let k = 0; E.teams.forEach((t) => { const F = E.rosters[t].filter((q) => q.r && q.slot === 'F' && E.seasonWar(q) > 0 && !(lw !== null && E.injuredOut(q, lw + 1))).sort((a, b) => E.seasonWar(b) - E.seasonWar(a)); if (F.length < S) return;
     const p = E.P.find((q) => q.gm && q.gm !== t && q.r && q.slot === 'F' && E.seasonWar(q) > 0 && E.seasonWar(q) < E.seasonWar(F[S - 1]) && !(lw !== null && E.injuredOut(q, lw + 1))); if (!p) return; k++; const say = (g0) => txt(DP.fitSay(t, [p], [], { g0, total: 1 }).con.join(' | '));
-    ok(/^(?:.* \| )?He wouldn't start for them: \d+ better forwards, 12 spots/.test(say(0)) && !/wouldn't start/.test(say(2.3)), `${p.n} to ${t}: no place for him, unless he helps their lineups`, [say(0), say(2.3)]); }); ok(k > 0, 'a team with twelve better forwards'); }
+    ok(/^(?:.* \| )?He wouldn't start for (?:them|you): \d+ better forwards, 12 spots/.test(say(0)) && !/wouldn't start/.test(say(2.3)), `${p.n} to ${t}: no place for him, unless he helps their lineups`, [say(0), say(2.3)]); }); ok(k > 0, 'a team with twelve better forwards'); }
 ok(bare < said / 10, 'a team that could use him nearly always comes with a reason', [bare, said]);
 // the hole, on made-up rosters: a team in the race left with fewer and fewer defensemen (none, one short, enough), said by the best of another team's and by a
 // lesser one; a team without a chance has none to fill; one for one of its own fills none
@@ -149,6 +149,12 @@ if (!y1) { const t = E.teams.find((x) => x !== list[0]), T0 = DP.tradeCap, p = E
   const x = E.dvWith(p, L); DP.league.trades = [{ date: day(30), teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id }].concat(big.map((q) => ({ from: me, to: from, kind: 'player', id: q.id }))) }].concat(T0); DP.core(p);
   ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
 }
+// beside a deal the reasons run on after "For them: " (low() in pages-dealkit.js): only a name keeps its capital ("For you: They would help
+// you most"), and the race a team is in stays out ("For them: Likely to make the playoffs (97%)")
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '../../assets/js/pages-dealkit.js'), 'utf8'), re = new RegExp(/function low\(x\) \{ return \/(.+?)\/\.test/.exec(src)[1]), skip = new RegExp(/skip = \/(.+?)\/i/.exec(src)[1], 'i'), bad = new Set(), T = E.P.filter((p) => p.gm && p.cy).filter((p, i) => i % 9 === 0); let k = 0;
+  E.teams.forEach((t) => T.forEach((p, i) => { const q = T[(i + 1) % T.length]; if (p.gm === t || q.gm === t) return; [[p], [p, q]].forEach((G) => { const u = E.useValue(t, G, [], L), f = DP.fitSay(t, G, [], u), g = DP.fitSay(t, G, [], { g0: 0, total: 1, later: 1 });
+    f.pro.concat(f.con, g.pro, g.con).filter((x) => !skip.test(x)).forEach((x) => { k++; if (/^[A-Z]/.test(x) && !re.test(x) && !E.P.some((z) => txt(x).startsWith(z.n))) bad.add(txt(x)); }); }); }));
+  ok(k > 1000 && !bad.size && ['In the title race, so', 'Likely to make the playoffs (', 'Fighting for a playoff spot ('].every((x) => skip.test(x)), `beside a deal only a name starts with a capital (${k} reasons)`, [...bad].slice(0, 4)); }
 // the day after the trade deadline: only next season counts, and a team that wants him still says why (half the cards were empty)
 if (!y1 && !process.env.DP_NOW && E.RULES.tradeDeadline) { const r = require('child_process').spawnSync(process.execPath, [__filename].concat(list.slice(0, 3)), { encoding: 'utf8', env: Object.assign({}, process.env, { DP_NOW: new Date(Date.parse(E.RULES.tradeDeadline) + 12 * 36e5).toISOString() }) });
   ok(r.status === 0, 'the day after the trade deadline', (r.stdout + r.stderr).split('\n').filter((l) => /FAIL|Error/.test(l)).slice(0, 4).join(' / ')); }

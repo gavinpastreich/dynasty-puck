@@ -14,7 +14,7 @@ It's one practice auction, shown in 13 different ways. You play your own team ag
 2. Pick two or three rooms. The picture and the line under it say who each one is for.
 3. Press **Start** in a room. There are five quick things to do: see who closes next, bid, find out who has the most money, notice that you were outbid, put a player up. It's timed, but you can't do anything wrong. If you can't find something, say so: that's the room's fault, and the most useful answer there is.
 4. Answer the three short questions.
-5. Back on the first page, press **Copy my answers** and paste them into the group chat.
+5. Back on the first page, press **Copy my answers** and send them to whoever sent you the link.
 
 ## The rooms
 

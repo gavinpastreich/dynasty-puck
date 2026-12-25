@@ -39,7 +39,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
       document.addEventListener('focusin', () => hit('focus'));
     });
     for (const r of routes.concat(subs)) {
-      const stuck = await K.go(page, r); nPages++;
+      const stuck = await K.go(page, r).catch((e) => { throw new Error(r + who + ' (after ' + nPages + ' pages): ' + e.message); }); nPages++;
       S.errs.splice(0).forEach((e) => say('error', e, r + who)); if (stuck) say('stuck', stuck, r + who);
       // heard one after the other (a screen reader's list of links), "Open, Open, Open" says nothing: each needs its own name
       // (aria-label); and headings don't skip a level
@@ -111,7 +111,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
           if (moved) { const st = await K.go(page, b.h.slice(2)); if (st) say('stuck', st, r + ' after "' + b.t + '"'); }
         }
         // choices the presses saved (My Page's layout, hidden cards, stars) don't carry over to the next page
-        await page.evaluate((t) => { Object.keys(localStorage).forEach((k) => { if (k !== 'dp_team') localStorage.removeItem(k); }); DP.U.store.set('team', t); DP.state.team = t; }, team);
+        await page.evaluate((t) => { Object.keys(localStorage).forEach((k) => { if (k !== 'dp_team' && k !== 'dp_aur_link') localStorage.removeItem(k); }); DP.U.store.set('team', t); DP.state.team = t; }, team);
       }
     }
     if (LINKS && team) {

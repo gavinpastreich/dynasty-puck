@@ -21,6 +21,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const mk = async (name, o) => {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {}));
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 }).catch(() => {});
+    await ctx.addInitScript(() => localStorage.setItem('dp_aur_link', '1'));   // (My plan on a device that never opened an auction link says nothing about a room: quiet, app.js)
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));

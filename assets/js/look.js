@@ -60,7 +60,7 @@
     if (L) { window.dpLook(L, DP.paint(L)); return; }
     // (worked out again only for another choice, another team or another day's data: it takes a slow phone a tenth of a second)
     var X = S.get('look', {}) || {}, was = S.get('paint', null), k = [X.scheme, X.accent, X.page, X.menu, X.gb, X.accent === 'team' && DP.state.team ? U.teamColor(DP.state.team) : '', (DP.league && DP.league.meta || {}).built].join('|'), now;
-    if (!was || was.k !== k) { now = DP.paint(X); if (now) now.k = k; if (JSON.stringify(now) !== JSON.stringify(was)) S.set('paint', now); }
+    if (!was || was.k !== k) { now = DP.paint(X); if (now) now.k = k; if (JSON.stringify(now) !== JSON.stringify(was) && !S.set('paint', now) && now) { window.dpLook(X, now); return false; } }   // (the storage is full: the scheme's name went in and its colors didn't, and the page said "On now Maple Leafs" in the site's own)
     if (window.dpLook) window.dpLook();
   };
   // the device changes between day and night, or another tab changed the look

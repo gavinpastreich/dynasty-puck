@@ -53,6 +53,8 @@
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
   // (no chance at all while the season's auction is to come: DP.early)
   DP.poPct = function (x, d) { return DP.early(0) ? '–' : U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
+  // a category's chance (E.matchupProbs): it is exactly 0 or 1 only when that is certain (no goalie in the lineup), otherwise "<1%" and ">99%"
+  DP.catPct = function (x) { return U.odds(x, 0, x === 0 || x === 1); };
   // How far playoff ('po') or title ('champ') odds can move by chance alone between the site's own n simulated seasons and the
   // same n, on the same random draws, with a deal made: two standard errors. Shared draws leave 0.33 of the error two separate
   // runs would have in playoff odds and 0.55 in title odds (six deals, 24 seeds each; 0.41 and 0.68 at most, 2026-12-24)
@@ -594,7 +596,7 @@
   // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not
   var asked = {};
   U.dataFile = function (src, done) {
-    var a = asked[src]; if (a) { a.w.push(done); a.s._pg = U.page; return; }   // (_pg: the page that waits for it, app.js keepPage)
+    var a = asked[src]; if (a) { a.w.push(done); if (!document.querySelector('#modal-bg.open')) a.s._pg = U.page; return; }   // (_pg: the page that waits for it, app.js keepPage; a panel that asks twice isn't the page)
     a = asked[src] = { s: document.createElement('script'), w: [done] };
     a.s.src = src; a.s.onload = a.s.onerror = function () { delete asked[src]; a.w.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
     document.head.appendChild(a.s);
@@ -625,7 +627,7 @@
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
-    history.replaceState(U.entry(), '', U.hash(cur.route, cur.arg, nq));
+    try { history.replaceState(U.entry(), '', U.hash(cur.route, cur.arg, nq)); } catch (e) { /* Safari takes a hundred in ten seconds: the page goes on, its address follows with the next one */ }
     if (DP.ui && DP.ui.tablesTo) DP.ui.tablesTo(was);
   };
 })();

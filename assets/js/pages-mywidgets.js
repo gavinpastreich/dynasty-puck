@@ -29,7 +29,7 @@
       var G = DP.meta.h2h.filter(function (m) { return m[0] > wi && (m[1] === t || m[2] === t); }).slice(0, 4);
       box.innerHTML = H.list(G.map(function (g) {
         var w = g[0] - 1, opp = g[1] === t ? g[2] : g[1], mc = DP.bestOdds(w, t);   // the Weekly Preview's number
-        return H.li('Wk ' + g[0] + ' ' + U.teamChip(opp, { link: 1 }), '<b>' + U.odds(mc.win) + '</b> to win' + (mc.tie > 0.08 ? ' · ' + U.pct(mc.tie) + ' tie' : ''));
+        return H.li('Wk ' + g[0] + ' ' + U.teamChip(opp, { link: 1 }), '<b>' + U.odds(mc.win) + '</b> to win' + (mc.tie > 0.08 ? ' · ' + U.odds(mc.tie) + ' tie' : ''));
       }), 'No regular-season matchups left.');
     } });
   reg('outlook', { name: 'Games outlook', ic: '🗓️', cat: 'week', team: 1, desc: 'Expected skater games from your optimal lineup in each of the next four weeks, against the league average.', link: function () { return '#/schedule?tab=sos'; },

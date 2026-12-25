@@ -124,7 +124,7 @@
       if (!D.full && D.day !== D.today) s.push('Read before the late games were over.');
     }
     if (D.missing.length) s.push((D.days.length ? 'The lines from ' + dates(D.missing.slice(-2)) : 'The first lines, from ' + dates(D.missing.slice(-2)) + ',') + ' aren\'t in yet: they come with the next update.');
-    else if (!D.E && !D.all) s.push('The first lines come in overnight.');
+    else if (!D.E && !D.all) s.push('Their goals and assists come in overnight.');
     return s.join(' ');
   }
   // a game today: when, who plays, and which league prospects are named to those teams (yours by name)
@@ -142,9 +142,9 @@
     var now = DP.E.now();
     return '<h3>Today\'s games</h3><ul class="list-plain wjd-g">' + D.tonight.map(function (g) {
       var S = g.a && g.b ? DP.wjcSides(g, D, me) : null, st = now - DP.wjcAt(g), who = '';
-      if (S && S.mine.length) who = '<b>Yours:</b> ' + S.mine.map(function (r) { return esc(DP.wjcShort(r)); }).join(', ') + (S.other.length ? ' · ' + S.other.length + ' more from the league' : '');
+      if (S && S.mine.length) who = '<b>Yours:</b> ' + S.mine.map(function (r) { return '<span class="nw">' + esc(DP.wjcShort(r)) + '</span>'; }).join(', ') + (S.other.length ? ' · ' + S.other.length + ' more from the league' : '');
       else if (S && S.other.length) who = pl(S.other.length, 'prospect') + ' from the league';
-      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (st < GAME - 36e5 ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
+      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (DP.wjcHow(g) === 'on now' ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' + (D.tonight.some(function (g) { return !g.a; }) ? '<p class="small muted u-mb0">The pairings aren\'t on this page yet.</p>' : '');
   }
   // yours with no line that day: his country was off, or it played and he has none
@@ -253,7 +253,7 @@
   // your prospects' last games and the league's best, from the first game to the day after the final; '' = nothing to add
   DP.wjcNews = function (me) {
     var D = me && DP.wjcLog ? DP.wjcDay() : null; if (!D) return '';   // (nothing to say without the file: the first card asks before it is there)
-    var nm = function (x) { return esc(DP.wjcShort(x.r)) + ' ' + flag(x.nat); };
+    var nm = function (x) { return '<span class="nw">' + esc(DP.wjcShort(x.r)) + ' ' + flag(x.nat) + '</span>'; };
     if (D.over) {
       var T = DP.wjcTeams(D), o = T.filter(function (y) { return y.t === me; })[0]; if (!o) return '';
       var place = T.indexOf(o) + 1;

@@ -34,8 +34,8 @@
   DP.HOLD = 3; DP.HOLD_C = 10; DP.HOLD_AGE = 25; DP.CORE_PAY = 0.1;
   var CO = {}, HAUL = 1.5;
   function hold(p) {
-    var E = DP.E, n = E.nextOnly(), T = (DP.league && DP.league.trades) || [], v; if (!p.gm || !p.age) return null;
-    if (CO.v !== E.version || CO.n !== n || CO.t !== T || CO.k !== T.length) CO = { v: E.version, n: n, t: T, k: T.length, L: E.tradeL(E.LENS_MODEL), by: {} };
+    var E = DP.E, n = E.nextOnly(), lw = E.lockWeek(), T = (DP.league && DP.league.trades) || [], v; if (!p.gm || !p.age) return null;
+    if (CO.v !== E.version || CO.n !== n || CO.w !== lw || CO.t !== T || CO.k !== T.length) CO = { v: E.version, n: n, w: lw, t: T, k: T.length, L: E.tradeL(E.LENS_MODEL), by: {} };
     if ((v = CO.by[p.id]) !== undefined) return v;
     var w = E.dvWith(p, CO.L), kid = U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && w >= (E.contention()[p.gm].at(n && E.YEARS[1] ? 1 : 0).tier === 'contender' ? DP.HOLD_C : DP.HOLD), pd = DP.paid(p, w);
     return (CO.by[p.id] = kid || (pd && pd.now) ? { kid: kid, paid: pd && pd.now ? pd : null } : null);
@@ -284,9 +284,9 @@
 
   // why it could work and what could stop it (DP.fitSay, pages-suitors.js): two reasons a side, then what stands in the way. (What the lines above say
   // already is left out: the race a team is in, and this season's cap, which every deal here fits. Next season's is said)
-  function low(x) { return /^(Helps|Adds|He|His|Building|Not|A) /.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }   // (not a name)
+  function low(x) { return /^(Helps|Adds|He|His|They|Building|Not|A) /.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }   // (not a name)
   function facts(d, me) {
-    var g = pls(d.g), r = pls(d.r), skip = /title race|playoff spot|cap room/i, L = [], one = function (t, gets, gives, u, who) {
+    var g = pls(d.g), r = pls(d.r), skip = /title race|playoff|cap room/i, L = [], one = function (t, gets, gives, u, who) {
       var f = DP.fitSay(t, gets, gives, u); if (!gets.length) return;
       [['pro', 2], ['con', 1]].forEach(function (k) { var l = f[k[0]].filter(function (x) { return !skip.test(x); }).slice(0, k[1]); if (l.length) L.push([k[0], who + l.map(low).join('; ')]); });
     };

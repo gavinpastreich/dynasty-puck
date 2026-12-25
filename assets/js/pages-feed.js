@@ -66,7 +66,7 @@
         sw.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
         var top = sw.slice(0, 6).filter(function (x) { return E.byId[x.id]; }), gap = Math.round((Date.parse(V.dates[i]) - Date.parse(V.dates[i - 1])) / 864e5);
         if (!top.length) continue;
-        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' ' + ui.delta(x.d, 1) + (p.gm ? ' ' + U.teamLabel(p.gm) : ''); }).join(', ') + '. <a href="#/movers">What moved →</a>' });
+        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' <span class="nw">' + ui.delta(x.d, 1) + (p.gm ? ' ' + U.teamLabel(p.gm) : '') + '</span>'; }).join(', ') + '. <a href="#/movers">What moved →</a>' });
       }
     }
     out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.w - a.w; });

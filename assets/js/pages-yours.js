@@ -8,7 +8,8 @@
   var many = function () { return LK.groups().reduce(function (a, g) { return a + g[2].length; }, 0); };
 
   // ------------------------------------------------------------ what is chosen, and choosing
-  LK.now = function () { return S.get('look', {}) || {}; };
+  // (a scheme this version doesn't know, from an older or a newer one, is none: "On now" stood there without a name, and a tile without one in the panel)
+  LK.now = function () { var L = S.get('look', {}) || {}; if (L.scheme && !(typeof L.scheme === 'string' && DP.schemeOk(L.scheme))) { L = Object.assign({}, L); delete L.scheme; } return L; };
   LK.theme = function () { var t = S.get('theme', null); return t === 'light' || t === 'auto' ? t : 'dark'; };
   LK.groups = function () { return [['', 'Classic', DP.SCHEMES]].concat(DP.LOOKS, [['clear', 'Easier to tell apart', DP.CLEAR]]); };
   LK.count = many;
@@ -18,7 +19,7 @@
   LK.own = function (L) { return ['page', 'menu', 'accent'].some(function (p) { return !!L[p]; }); };
   // one step back, on the page and in the panel, for this visit: the colors that were on before each choice, the newest last
   var COLORS = ['scheme', 'accent', 'page', 'menu', 'gb'], past = [];
-  function put(L, theme) { var a = L ? S.set('look', L) : true, b = theme ? S.set('theme', theme) : true; DP.applyLook(); if (a === false || b === false) U.notKept(); }
+  function put(L, theme) { var a = L ? S.set('look', L) : true, b = theme ? S.set('theme', theme) : true, c = DP.applyLook(); if (a === false || b === false || c === false) U.notKept(); }
   function step(L, theme) { var L0 = LK.now(); past = past.slice(-29).concat([[COLORS.map(function (k) { return L0[k]; }), LK.theme()]]); put(L, theme); }
   LK.can = function () { return past.length > 0; };
   LK.depth = function () { return past.length; };
@@ -100,8 +101,17 @@
   var again = 0;
   function follow() {
     if (DP.pages.yours && DP.pages.yours.fresh && DP._route === 'yours') { DP.pages.yours.fresh(); return; }
-    clearTimeout(again); var here = location.hash; again = setTimeout(function () { if (location.hash === here) DP.render(); }, 250);
+    clearTimeout(again); var here = location.hash; again = setTimeout(function () {
+      if (location.hash !== here) return;   // (something typed there and not sent yet, a chat message, is worth more than a chart's colors: that page is drawn again later)
+      if (U.qsa('textarea, input', U.qs('#main')).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); })) DP.renderSoon(); else DP.render();
+    }, 250);
   }
+
+  // chosen in another tab: the colors are here already (look.js), so what says which ones are on follows
+  window.addEventListener('storage', function (e) {
+    if (!/^dps?_(theme|look)$/.test(e.key || '')) return; var b = U.qs('#modal-bg.open.pal .pal-b');
+    if (b) { mark(b); LK.side(b); LK.fill(b); } if (DP._route === 'yours' && DP.pages.yours.fresh) DP.pages.yours.fresh();
+  });
 
   // ------------------------------------------------------------ the panel: under the button, on a phone from below
   // (of the 90: a few from every group, as different as they come)
@@ -186,7 +196,7 @@
     var F = facts(), nav = [['home', 'Home'], ['myteam', 'My Team'], ['week', 'This Week'], ['players', 'Players'], ['trades', 'Trades'], ['league', 'League']];
     return '<div class="yo-n"><p class="yo-on" aria-live="polite"><span class="muted small">On now</span> <b data-on></b></p><button type="button" class="btn sm" data-lk="undo">Undo</button><button type="button" class="btn sm" data-lk="plain">Back to normal</button></div>' +
       '<div class="yo-x" aria-hidden="true"><div class="ye-top ye-m"><b><span>Dynasty Puck</span> HQ</b>' + ui.icon('palette') + '</div><div class="ye-b"><div class="ye-nav ye-m">' + nav.map(function (x, i) { return '<span' + (i ? '' : ' class="on"') + '>' + ui.icon(x[0]) + x[1] + '</span>'; }).join('') + '</div>' +
-      '<div class="ye-c"><div class="card"><h3>' + (F ? esc(U.teamName(F.t)) : 'Your team') + '</h3><p class="small muted">An average week against the league’s</p>' + table(F) + chart(F) + pills() + '<div class="controls"><span class="btn primary sm">Set lineup</span><span class="btn sm">Compare</span></div><p class="small u-mb0"><a>A link</a> · <span class="badge warn">Careful</span></p></div></div></div></div>';
+      '<div class="ye-c"><div class="card"><p class="ye-h">' + (F ? esc(U.teamName(F.t)) : 'Your team') + '</p><p class="small muted">An average week against the league’s</p>' + table(F) + chart(F) + pills() + '<div class="controls"><span class="btn primary sm">Set lineup</span><span class="btn sm">Compare</span></div><p class="small u-mb0"><span class="ye-a">A link</span> · <span class="badge warn">Careful</span></p></div></div></div></div>';
   }
 
   // the other things to change, each as a small picture of how it is now
@@ -205,6 +215,7 @@
       card('yo-first', '<div class="yo-br"><i></i><i></i><i></i></div><div class="yo-op">' + ui.icon(st.r) + '<b>' + esc(st.n) + '</b></div>', 'The first page', 'What the site opens on: any page, or a view you starred.', go('#/settings?at=set-first', 'Choose the first page')) +
       card('yo-tabs', LK.bar(), 'The tabs on a phone', 'The four places at the bottom of the screen, one thumb away.', go('#/settings?at=set-tabs', 'Choose the tabs')) +
       card('yo-text', '<div class="yo-aa"><b>Aa</b><b>Aa</b><b>Aa</b></div><div class="yo-ro"><i></i><i></i><i></i><i></i></div>', 'Text, rows and pictures', 'Larger letters, tighter tables, initials instead of photos, less motion.', go('#/settings?at=set-text', 'Text, rows and pictures')) + '</div>' +
+      '<p>Also for your phone: <a href="#/alerts">a reminder before lineups lock, or an email every Monday</a>, and <a href="#/tour?at=tour-install">the site on your home screen</a>, where it opens like an app.</p>' +
       '<p class="small muted">Everything here is kept on this device. <a href="#/settings?at=set-move">Take it to your phone or another computer</a> · <a href="#/settings">All settings</a></p>';
   }
   LK.bar = function () {   // the picture of a phone's tabs (without the number on My team: in the picture it landed at the top of the page)

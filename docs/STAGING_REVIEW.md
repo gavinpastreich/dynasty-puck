@@ -1,18 +1,19 @@
-# The new site: what changed, and your yes
+# The new site: what changed
 
-*December 24: not live yet, on your word. The pages that are gone stay listed under "Where did it go?", and the model changes are a yes.*
+*It goes live on Saturday, December 26, mid-morning Central, before the first World Juniors game (your word of December 24, evening). You don't have to do anything for that. The pages that are gone stay listed under
+"Where did it go?", and the model changes are a yes.*
 
-**When you want it live**
+**If you want to look before Saturday**
 
 1. Open the preview on your laptop or phone: https://gavinpastreich.github.io/dynasty-puck/staging/ (or look through the pictures of old and new side by side:
    [`BEFORE_AND_AFTER.pdf`](BEFORE_AND_AFTER.pdf)).
 2. Read the first list below: what nobody will find any more.
-3. Tell Claude **"Follow docs/GO_LIVE.md. Yes, put the new site live."**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
+3. Something you want back, or not on Saturday? Tell Claude. How the switch is done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
 
 Eight changes to the player values and odds come with it (your yes of December 24; the eighth is from your answer on the advanced stats), each tested first: [`MODEL_CHANGES.md`](MODEL_CHANGES.md) has them on two pages, and you can leave any of them out.
 **The preview shows them already**, worked out again every night (the eighth from December 25 on). A few players move a lot: Schaefer is worth 109.5 there against 101.5 on the live site, Martone 19.7 against 28.4 (December 24).
 
-The live site hasn't changed. The new one has 30 pages in the menu instead of 69, and three of them only show in their season (29 today: Mock Draft comes after our playoffs). **Every old link, favorite,
+The live site hasn't changed. The new one has 31 pages in the menu instead of 69, and some of them only show in their season (Mock Draft comes after our playoffs). **Every old link, favorite,
 phone-bar button and My Page block opens the right place.**
 
 ## What is nowhere on the site any more
@@ -27,7 +28,7 @@ phone-bar button and My Page block opens the right place.**
 - **Awards**: contract, trade and pickup of the year, and the luck list.
 - **Category Insights**: which categories come together. **Schedule**: strength of schedule for the whole season.
 
-The other cards that went repeated something another page still shows. **Miss one? Name it in your yes** ("... but bring back Leaderboards"). The pages in the
+The other cards that went repeated something another page still shows. **Miss one? Name it** ("bring back Leaderboards"). The pages in the
 first four lines were put away whole and come back quickly; one that became part of another page takes longer.
 
 ## The five biggest changes
@@ -59,10 +60,15 @@ first four lines were put away whole and come back quickly; one that became part
 
 ## The auction room
 
-It comes along in its own part of the menu, and nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
+On the live site nobody sees it who hasn't been sent a link to it: it isn't in the menu, the search or any text until you say so ("show everybody the auction room"). On the preview it has its own part of the menu.
+Nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
 players in the middle with the least time left first, any team's roster and money on the right, chat and activity below. No page of it shows what a player is projected to cost.
 "Build your room" in the menu: the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
 ([what to send them](AUCTION_ROOMS_TO_TRY.md)).
+
+New since December 25, from your list: **"Roster next season"** shows each team's spots for 2027-28, the players already carried into it, the auction's wins as they come, and what one more player would do to it.
+**"One player, big"** is a view to choose (who closes next, the newest, or one player), with a bell "Tell me about him". An **invitation by email** to everybody on the weekly email's list is ready
+for the day of the auction and switched off until the commissioner sends it.
 
 ## Two more that could go
 

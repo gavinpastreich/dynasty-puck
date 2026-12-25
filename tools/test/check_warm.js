@@ -15,7 +15,8 @@ const ROOT = path.join(__dirname, '..', '..'), SRC = path.join(ROOT, 'assets/js'
 // [functions, changes (or null: all), why they may differ]
 const MAY = [
   [/^(E\.dvRange|E\.dvRangeWith|teamRange|playerHtml)$/, ['lock', 'deadline'], 'a player\'s range takes the part of the season that is left when it is first asked for, his value when the page was opened (E.init)'],
-  [/^(ourPrices|pickPremium|E\.fitLeagueLens)$/, ['lock', 'deadline'], 'what our trades paid is worked out once, with the part of the season left at that moment']
+  [/^(ourPrices|pickPremium|E\.fitLeagueLens)$/, ['lock', 'deadline'], 'what our trades paid is worked out once, with the part of the season left at that moment'],
+  [/^(core|holdSay|pathCandidates)$/, ['lock', 'deadline'], 'whose team would hardly part with him is a line at a trade value (DP.HOLD, DP.HOLD_C), and that value is the one from when the page was opened: Kantserov stood at 10.06 with the line at 10']
 ];
 // never called: they draw into the page, load a file, or change something
 const SKIP = /^(setTeam|go|render\w*|openP\w+|quickView|shareCard|saveFile|setTabs|setFavs|jumpInit|printPage|starPanel|clearCmp|noteVisit|noteOld|unfold|twoTabs|keepPage|closePicker|offlineOn|applyOverrides|noteRecent|E\.init|E\.simSeason|E\.setSeason|(live|scoreFeed|AU|FX|chat|ask)\..*|\w*\.?(load|warm|fill|save|start|open|run|toggle|flip|draw|wire)[A-Z]?\w*)$/;
@@ -143,8 +144,8 @@ function fresh(o) {
   Object.assign(DP.scoreFeed, S.feed, { at: S.feed.at && new Date(S.feed.at) });
   DP.state = DP.state || {}; DP.state.team = S.me; E.init(); W.clock(S.clock);
   DP.PLANT = () => E.teams.map((t) => +E.teamCap(t)[0].space.toFixed(3));
-  const R = ask(W, S), D = {}; let n = 0;
-  for (const k of new Set(Object.keys(R).concat(Object.keys(S.R)))) { n++; const a = R[k], b = S.R[k]; if (a === b) continue; const f = k.split('|')[0]; if (!D[f]) { let i = 0; const x = String(a), y = String(b); while (i < x.length && x[i] === y[i]) i++; const cut = (s) => s.slice(Math.max(0, i - 80), i + 140).replace(/\s+/g, ' '); D[f] = { n: 0, k, open: cut(y), fresh: cut(x) }; } D[f].n++; }
+  const R = ask(W, S), D = {}, ids = (x) => (typeof x === 'string' ? x.replace(/\bfc\d+-/g, 'fc-') : x); let n = 0;   // (ids: a card's tabs are numbered as they are drawn)
+  for (const k of new Set(Object.keys(R).concat(Object.keys(S.R)))) { n++; const a = ids(R[k]), b = ids(S.R[k]); if (a === b) continue; const f = k.split('|')[0]; if (!D[f]) { let i = 0; const x = String(a), y = String(b); while (i < x.length && x[i] === y[i]) i++; const cut = (s) => s.slice(Math.max(0, i - 80), i + 140).replace(/\s+/g, ' '); D[f] = { n: 0, k, open: cut(y), fresh: cut(x) }; } D[f].n++; }
   process.send({ n, fns: new Set(Object.keys(R).map((k) => k.split('|')[0])).size, stopped: [...new Set(Object.keys(R).filter((k) => /^stops: /.test(R[k])).map((k) => k.split('|')[0]))], D });
 }
 

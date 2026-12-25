@@ -11,7 +11,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 | **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
 | **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
-| **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Both being built |
+| **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Done, on staging |
 | **16** | Managers' names in two league files on GitHub: swap them for team names? | **Yes** | Done |
 
 ---
@@ -34,7 +34,7 @@ New since you last looked, about 15 minutes to go through:
 - **If you say no, or nothing:** the live site stays as it is, and nothing breaks. The next good day is Wednesday, December 30.
 - **If you change your mind later:** going back to the old site is one command, and I've rehearsed it.
 
-**Your answer:** yes. "we're going to put everything live on saturday mid-morning before world juniors". With it comes a short message for the league: what each part is for and how to make the site your own, without a word about the auction. One for the commissioner and one for your friend with Claude have the auction in them.
+**Your answer:** yes. "we're going to put everything live on saturday mid-morning before world juniors". **[The three messages are here](../2026-12-26-messages-for-saturday), to copy:** one for the league (what each part is for, how to make the site your own, not a word about the auction), one for the commissioner and one for your friend with Claude, both with the auction in them.
 
 You hadn't seen the color schemes yet: the link is number 1 above. They get a page of their own and a button at the top of every page, so nobody else misses them. Team colors stay out of the menu for now: "can be a future addition".
 
@@ -133,8 +133,8 @@ When the answers come back, paste them all at the bottom of the page with the 13
 
 **Your second look, that night:** a cool thing to have, but two pieces have to get better before it's a base to build on.
 
-- *"My contracts"* gets a picture of the roster you already carry into next season, spot by spot, with the open spots showing. How it would look with a player you might win can come after that.
-- *"One player, big"* becomes a choice (who closes next, or a player you pick), with a notification you can switch on for him, by email or on your phone.
+- *"My contracts"* is now **"Roster next season"**: every roster spot as a box, with the players you already carry into next season, the ones you lead or won, and the open spots. "What if I win somebody?" is in it too, off until you tap it.
+- *"One player, big"* is a choice now: who closes next, the newest, or a player you pick. The bell on him, "Tell me about him", sends you an email or a message on your phone in a real auction (the practice one sends nothing). An invitation to everybody on the weekly email's list is ready for the day of the auction, switched off until the commissioner sends it.
 
 ### Build your room, step by step
 
@@ -143,7 +143,7 @@ On a laptop, about ten minutes:
 1. The page opens with a room already in it. Change that one, take a format at the top (one big part and a side, three columns, and so on), or press "Start empty".
 2. Drag pieces from the left into the room. There are 18, each with a number: players up, bid box, rosters, everybody's money, chat... Drag their edges to make them bigger or smaller. Some have a menu for how they look, for example cards or a list.
 3. "Try it" takes the building tools away and lets you play: a sample auction runs in your room. "Keep building" brings the tools back.
-4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It opens a few minutes in, with more than 30 players up. Milwaukee has two open spots there: once you've won two players, "Start a new one" beside "Roster full" gives you another auction. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
+4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It opens a few minutes in, with more than 30 players up. The practice team has two open spots there: once you've won two players, "Start a new one" beside "Roster full" gives you another auction. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
 5. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
 6. **Send me a screenshot,** taken while you're building, not in "Try it": the line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
 

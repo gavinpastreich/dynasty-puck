@@ -33,7 +33,7 @@ not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks be
 3. Wait about 15 minutes for the checks. Then the newest commit in
    [the preview branch's list](https://github.com/gavinpastreich/dynasty-puck/commits/claude/happy-lamport-cxojhx) must have a **green tick**. A red
    cross: something failed, click it to see what. Look at that mark, not at the Actions page: the "Site checks" run there is always
-   green, also when a check failed. No mark at all: nothing but data came in, and the mark of the commit below it counts.
+   green, also when a check failed. No mark at all: nothing but data came in. Then the mark of the newest commit further down that has one counts.
 4. In [Actions](https://github.com/gavinpastreich/dynasty-puck/actions), no "Nightly data refresh" is running.
 5. `bash tools/go_live.sh check` ends with "Ready."
 6. Open the [preview](https://gavinpastreich.github.io/dynasty-puck/staging/) once on a phone.
@@ -59,9 +59,9 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 (Step 3 needs a real phone, so it's the owner's. The rest is Claude's.)
 
 1. **Actions**: "Deploy to GitHub Pages" goes green in a minute or two.
-2. Start **Nightly data refresh** by hand (its page, **Run workflow**, branch `main`) unless it is already in the list. GitHub may not start
-   it by itself after a change this big. It takes 10 to 15 minutes this once, because it works out every night since
-   September again. Until it is done the new pages show the old night's numbers, which is fine.
+2. **Nightly data refresh** should be in the list too: GitHub starts it by itself after a push of more than 1,000 commits, and this one has nearly 3,000.
+   Not there after five minutes? Start it by hand (its page, **Run workflow**, branch `main`). Both at once do no harm: the second changes nothing. It takes
+   about as long as every night. Until it is done the new pages show the old night's numbers, which is fine.
 3. Open the live site on a phone that has used it before. It should show the new menu within ten minutes (GitHub keeps pages that
    long), with the same team, favorites, watchlist, My Page and plans.
 4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note that starts with "Projection update" and gives reasons
@@ -69,6 +69,19 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
    [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/#/signing), [Season Sim](https://gavinpastreich.github.io/dynasty-puck/#/season). Then
    [the preview](https://gavinpastreich.github.io/dynasty-puck/staging/): it opens the live site now, until the preview branch has something new.
+6. When the refresh is through (it writes to `main` as well), the auction's set-up files, the documents people use and GitHub's checks are
+   told that the live site is the place now:
+
+   ```
+   git switch main && git pull
+   bash tools/go_live.sh after                        # one commit, here; it says what it changed
+   git push origin main
+   ```
+
+   It stops if anything people use still names the preview. A line "look yourself: …" means that a sentence it wanted to change reads differently by now: put
+   that one right by hand. Push refused? The same three lines again. A second time it finds nothing to do. It leaves `CLAUDE.md` alone, and what
+   tells the story of the preview (work logs, plans, answered decisions). Later that day the preview branch gets it too, before the next work
+   there: `bash tools/go_live.sh prepare` and the lines it prints. (Not in the same minutes: both pushes start all the checks, and GitHub runs 20 jobs at a time.)
 
 ## The first night
 
@@ -80,8 +93,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 ## A week later
 
 - `CLAUDE.md`, the instructions Claude reads first, comes along in its shorter version (your yes of December 24). Nothing to do.
-- The auction server's set-up files (`tools/auction-server/deploy`, `test-night.js`) still name the preview branch and its address. Both go on working. Before
-  the real auction Claude points them at `main` and the live address: "Point the auction set-up at the live site".
+- Was step 6 of the first hour done? `bash tools/go_live.sh after` answers "Nothing points at the preview any more that shouldn't."
+- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](6-auction-for-the-commissioner.pdf)) has the live site's address since December 25 already (`DP_LIVE=1`), so it's right from the day of the switch.
 
 ## Going back
 
@@ -95,10 +108,12 @@ git push --atomic origin main claude/happy-lamport-cxojhx
 ```
 
 The old site is back when "Deploy to GitHub Pages" is green, about two minutes later, and on every phone within ten. Then start
-**Nightly data refresh** once, so the numbers are the old projections again.
+**Nightly data refresh** once, so the numbers are the old projections again. That one takes a few minutes longer than usual: it works out every night since
+September again.
 
 - Push both branches, as printed. The preview branch gets a note that the live site went back. Without it, the next merge from `main`
   would delete the new version there too. If GitHub refuses the push, use the line under "The switch", then these three again.
+- `back` also undoes what `after` changed: the documents name the preview again, because that is where the new version is then.
 - On people's devices nothing is lost. What they saved on the new site only (notes, tags, saved views) waits there
   unseen. One exception: "win him back" marks in the offseason planner move to My plan on the new site, and the old planner
   doesn't show them.
@@ -107,7 +122,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 ## What managers will notice
 
-- **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: 31 pages in eight parts instead of 69 (Mock Draft joins them after our playoffs). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (90 color schemes, dark, light, text size), a card in the club's colors on a tap on a name (with eleven other looks and one of one's own), notes and tags on players, "What needs me today".
 - **Player values move a little** ([eight changes to the model](3-model-changes.pdf): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):
@@ -123,18 +138,16 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
-**For the group chat:** send the guide ([`Dynasty-Puck-HQ-Guide.pdf`](5-guide-for-the-league.pdf), by what somebody wants to do) and, if you like, the picture
-`docs/NEW_SITE_FOR_THE_CHAT.png` with these words. (`python3 tools/guide/build_news_card.py site` makes the picture again from the newest screens.)
+- **No auction room, yet**: it isn't in the menu, the search or the news of the live site until the league is told. A link to it opens it. To show it to everybody: tell Claude "show
+  everybody the auction room", or set `auctionRoom` in `config/league.json` to `"menu"`.
 
-> The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
-> Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or
-> look under Start Here. New: a list of what needs you today, the cheapest way to make cap space, who to call up from the minors, what your picks are worth, notes on players,
-> a World Juniors page with everybody's prospects, and 90 color schemes to pick from (Settings), your NHL club's too. Player values moved a bit, goalies and
-> rookies most, because the projections got better. If something looks wrong, send me a screenshot.
+**What to send:** three messages to copy, for the league, the commissioner and the friend with Claude: [docs/2026-12-26-messages-for-saturday](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/2026-12-26-messages-for-saturday/README.md).
+With the league's go the guide ([`Dynasty-Puck-HQ-Guide.pdf`](5-guide-for-the-league.pdf)) and, if you like, the picture `docs/NEW_SITE_FOR_THE_CHAT.png`
+(`python3 tools/guide/build_news_card.py site` makes it again from the newest screens).
 
 ## What was rehearsed, and what couldn't be
 
 On December 23, 2026, and again on December 24 with the shorter menu, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
-second time. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
-refresh by itself, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
+second time. Once more on December 25, with that day's code and these steps word for word, the first refreshes after it (the same day and the next morning) and `after`. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
+refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.

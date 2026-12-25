@@ -22,6 +22,8 @@ const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', '
     const S = await K.open({ browser, team: TEAM, theme, phone: w < 600, size: { width: w, height: tall || 900 } }), P = S.page; browser = S.browser;
     if (look) await P.evaluate((L) => { DP.U.store.set('look', L); DP.applyLook(); }, look);
     let pages = arg === 'all' ? await K.routes(P) : arg ? arg.split(',') : PAGES;
+    // the best prospect's report and player page too: their curves were drawn for a wide card and shrunk to 6 px letters at 1024
+    if (!arg || arg === 'all') { const id = await P.evaluate(() => encodeURIComponent(DP.players.filter((p) => p._pros && p.gm && p.ct === 'MNR').sort((a, b) => b.DV - a.DV)[0].id)); pages = pages.concat('radar?p=' + id, 'player/' + id); }
     const at = ' at ' + w + (look ? ' larger text' : theme === 'light' ? ' light' : '');
     if (w < 900 && (w < 600 ? !look || arg : theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
     if (w === 1920 && (!arg || arg === 'all' || /auction-board/.test(arg))) pages = pages.filter((h) => h !== 'auction-board').concat('practice', 'auction-board', 'sold out', 'auction-board');

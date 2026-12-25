@@ -35,7 +35,7 @@
   };
 
   var heat = function (d) {
-    return '<span class="dr-heat" aria-hidden="true">' + d.map(function (x, k) { return '<i style="--v:' + Math.min(1, x * 2.2).toFixed(2) + '" title="Pick ' + (k + 1) + ': ' + U.pct(x, 1) + '"></i>'; }).join('') + '</span>';
+    return '<span class="dr-heat" aria-hidden="true">' + d.map(function (x, k) { return '<i style="--v:' + Math.min(1, x * 2.2).toFixed(2) + '" title="Pick ' + (k + 1) + ': ' + U.odds(x, 1, DP.E.seasonOver()) + '"></i>'; }).join('') + '</span>';
   };
 
   // the first card of the Draft Picks page: every team's chance at each pick of the next draft

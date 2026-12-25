@@ -76,7 +76,7 @@
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
     else if (!p.G) why.push(p.dep && p.dep.ln ? 'in his team\'s lineup on Daily Faceoff (' + p.dep.ln + ')' : 'not in his team\'s lineup on Daily Faceoff');
-    return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + (left === 1 ? U.pct(Math.min(1, rem)) + '</b> to play in ' + esc(p.nt26) + '\'s last game' : U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left') +
+    return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + (left === 1 ? U.odds(Math.min(1, rem)) + '</b> to play in ' + esc(p.nt26) + '\'s last game' : U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left') +
       (left === 1 ? (mis ? ' (listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ')' : '') : mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
       (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules?view=methods&amp;at=m-1">How</a></p>';
@@ -190,7 +190,7 @@
       var span = Math.max(1, E._dvTop.x, rng.hi), pos = function (v) { return Math.max(0, Math.min(100, v / span * 100)).toFixed(1); };
       h += '<div class="dvr"><div class="dvr-bar"><span class="dvr-r" style="left:' + pos(rng.lo) + '%;width:' + (pos(rng.hi) - pos(rng.lo)).toFixed(1) + '%"></span><span class="dvr-m" style="left:' + pos(p.DV) + '%"></span></div>' +
         '<div class="dvr-l small"><span>Floor <b>' + U.fmt(rng.lo, 1) + '</b></span><span>Expected <b>' + U.fmt(p.DV, 1) + '</b></span><span>Ceiling <b>' + U.fmt(rng.hi, 1) + '</b></span></div>' +
-        '<div class="small muted">The 10th to 90th percentile of what the model sees; the bar ends at the league\'s best ceiling, ' + U.fmt(span, 0) + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules?view=methods&amp;at=m-57">How it works</a></div></div>';
+        '<div class="small muted">The 10th to 90th percentile of what the model sees; the bar ends at the league\'s best ceiling, ' + U.fmt(span, 0) + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.odds(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules?view=methods&amp;at=m-57">How it works</a></div></div>';
     }
     h += C.lines(yrs, [{ name: 'Projected WAR', values: p.yWar.map(function (x) { return +x.toFixed(2); }) }, { name: 'Value net of cap cost', values: p.yVal.map(function (x) { return +x.toFixed(2); }), color: 'var(--s3)' }], { height: 170, title: 'Dynasty outlook' });
     // what is signed, and what is only the model's next contract, look different (a tester took $7.35M in 2028-29 for signed money)
@@ -206,7 +206,7 @@
     if (p._pros) {
       var pr = p._pros;
       h += '<p class="note">Prospect model: ' + esc(pr.basis) + (pr.line ? ' · best recent line ' + esc(U.season(pr.line.season)) + ' ' + esc(pr.line.lg) + ' ' + pr.line.pts + ' pts in ' + pr.line.gp + ' GP (NHLe pace ' + U.fmt(pr.line.pace, 0) + ' pts/82)' : '') +
-        (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.pct(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
+        (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.odds(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
     }
     h += (apart && more ? '</div><div class="card' + (side ? '' : ' mn-all') + '"' + (!phone ? '' : ' data-fold="' + (p.G ? 'Shot quality, high-danger saves and goal support' : 'Shot quality, skating and shot speed, how Tk and Cor are projected') + '"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
 

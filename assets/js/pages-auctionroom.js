@@ -2007,7 +2007,7 @@
     var secY = {};
     function section(k) {
       var box = U.qs('.aur', el), was = AU.sec || 'bids'; if (was === k) { window.scrollTo(0, 0); return; }
-      secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); history.replaceState(U.entry(), '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); drawTabs(); window.scrollTo(0, secY[k] || 0);
+      secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); try { history.replaceState(U.entry(), '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); } catch (e) { /* (Safari: a hundred in ten seconds) */ } drawTabs(); window.scrollTo(0, secY[k] || 0);
     }
     AU.alertsOnce(function () { if (document.contains(el)) draw(); });
     draw(); live(el, draw);

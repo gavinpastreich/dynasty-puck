@@ -1,43 +1,36 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** {{UPDATED}}. **Commits:** {{N_MAIN}} on the live site and {{N_PREV}} more only on
+**Period:** Sep 26 – Dec 25, 2026. **Last updated:** {{UPDATED}}. **Commits:** {{N_MAIN}} on the live site and {{N_PREV}} more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Friday, December 25
 
-*Last updated at {{NOWC}} Central.*
+*Last updated at {{NOWC}} Central. Merry Christmas!*
 
-**1. Start with [What to look at first](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-25-what-to-look-at-first.md):** seven points in order, about 45 minutes on your laptop. Only the first has a date: **may the new site go live on Saturday, before noon Central?** Best said on Friday, or by 10:30 AM Central on
-Saturday: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* The World Juniors start at noon that day. Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
+**1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes; I've rehearsed both. Changed your mind? Say so before 10.
 
-**2. Two things to play with, both made for a screenshot:**
+**2. What you asked for last night, on staging** (ten minutes on your laptop):
 
-- **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** the auction room as 18 numbered puzzle pieces, best on a laptop. Drag them, resize them, then press **"Use it in the auction room"**: a practice auction against the computer opens in your layout. The line at the bottom says the layout in words, so one screenshot
-  tells me everything. What's missing goes into "What I'd change".
-- **[Player cards](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards):** every design as a picture, with room for your notes. [Build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) works like the room.
+- **[The new player card](https://gavinpastreich.github.io/dynasty-puck/staging/#/players):** tap any name. The bars from F, the club colors and numbers from B, the big picture and the contract season by season from your own card, behind three tabs. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick).
+- **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours):** all 90 color schemes on one page, four of them for color-blind eyes, with a before and after. The palette at the top right opens them from any page. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look).
+- **[The auction room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** "My contracts" is now "Roster next season", a picture of every roster spot: signed, leading, won or still open. A second tab shows the seasons after it against the cap. "What if I win somebody?" is in it too, off until you tap it.
+- **"One player, big"** is a view you choose there: who closes next, the newest, or one player, with a bell that tells you what happens to him. An invitation by email to everybody on the weekly email's list is ready too, switched off until auction day.
+- **Names:** both draft sheets say the team now. The drafts on the site are the same to the last pick.
 
-**3. What I made of your answers last night, all on staging:**
+**3. Three messages, ready to copy:** [for the league, the commissioner and your friend with Claude](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday). The league's has no word about the auction.
 
-- **A new player card, "Hat trick" (L),** from the best of B, F and "My own card", is the card everybody sees first: the photo in the club's colors, then three tabs (season, contract, lately).
-- **Trades:** every idea says what speaks for it and what stands in the way, for both teams. A player has all the teams that could want him, not one. Young players under control, and those somebody paid a lot for, aren't blocked, but they come last,
-  under "Probably not a thing", with the reason.
-- **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours):** the 90 color schemes, the four for color-blind eyes among them, and everything else a manager can change, on one page with pictures. Also behind the palette at the top right.
-- **One "Trade" button on a player,** the league's values folded shut, and deals that are worse for both teams hidden (14 a, b, e). c and d stay as they are.
+**4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
-**4. New on staging the day before:** 90 color looks, the draft room with six players across and no projected prices, the World Juniors page, and the eight model changes ([which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)). With 42 players up at once, a bid
-is typically on the other screens in 0.16 seconds on one network (0.38 at the slowest) and in 0.7 on a slow line (0.8), measured with 15 browsers here, not over the internet.
-
-**5. To send around, when you like:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf) for the commissioner, [the auction brief](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md) for your friend's Claude, and, once it is live,
-[the new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf) for the league. No real person has used the auction room yet, so go through it yourself first. Hosting stays aside, as you said.
+**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. "Make room" used to suggest dropping a star in 62 of 212 questions I put to it; now in none. The auction ran for 31 hours on real 24-hour clocks: 48 players sold, and a second set of books never differed.
 
 ## In one minute
 
 - **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)) replaced the two old R apps
   on Sep 26. It has 69 pages in its menu, rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard
   every 15 minutes during games. The Fantrax API key is in, so rosters, lineups, contracts and standings are current.
-- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) is the next version, on the same data. It has two
-  large pieces you haven't approved for the live site yet: the cleaned-up site (30 pages in eight sections, faster, and yours to arrange), and **the
-  auction room that replaces CouchManagers**, due for the summer 2027 auction.
+- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) is the next version, on the same data. It goes live
+  on Saturday, December 26, with your yes of December 24: the cleaned-up site (31 pages in eight sections, faster, and yours to arrange). **The
+  auction room that replaces CouchManagers**, due for the summer 2027 auction, comes along, but only a link opens it for now.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.
 - **Everything is tested before it's pushed:** more than 100 automated checks, page by page on a computer and a phone, in the engines of Chrome, Safari and
@@ -49,7 +42,7 @@ is typically on the other screens in 0.16 seconds on one network (0.38 at the sl
 
 | # | What | Why it matters | Where it's explained |
 |---|---|---|---|
-| 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | [docs/GO_LIVE.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) |
+| 1 | **Send the message to the league** (Saturday, once the new site is live). | It says in 20 lines what each part is for and how everybody can make the site their own. There is one in four lines, too. | [Three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | [docs/AUCTION_ROOM.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOM.md), "Hosting" |
 | 3 | **Three rule questions for the league.** | You answered the others on December 24. Left: what keeping an auction-won RFA costs, what a team with a full roster may do, and whether a team may drop a player while the auction runs. The commissioner's PDF asks them first. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
 | 4 | **Send the commissioner the list, when you like.** | Seven things only the commissioner can answer or change in Fantrax, with a message ready to copy. One is a $0 BID contract that should probably say MNR. | [For the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-decisions-for-you/for-the-commissioner.md) |
@@ -62,9 +55,9 @@ is typically on the other screens in 0.16 seconds on one network (0.38 at the sl
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
 
-## What to look at before you say yes
+## What to look at, if you want to go through it once more
 
-All of it is on staging and tested. Pick your team first, then go in this order; it takes about half an hour, and the auction another fifteen minutes.
+None of it is needed for Saturday. All of it is on staging and tested. Pick your team first, then go in this order; it takes about half an hour, and the auction another fifteen minutes.
 
 | # | Where | What to check |
 |---|---|---|

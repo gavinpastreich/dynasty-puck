@@ -231,13 +231,13 @@
     if (rm && rm.status === 'done') return ['The auction is over.', 'How your plan went', my];
     if (rm && rm.open && rm.left) return ['Make your ' + calls(rm.left) + ' in the auction room' + (rm.by ? ' by ' + esc(rm.by) : '') + '.' + (Object.keys(plan).some(function (id) { return !plan[id].r; }) ? ' It suggests what you picked here.' : ''), 'Contract calls', '#/auction-calls'];
     if (left && !(rm && !rm.open)) return [(left < L.length ? left + ' of your ' + count(L.length, 'contract call') + ' still to decide.' : 'Decide on your ' + calls(L.length) + '.') + ' Each choice shows the cap space it leaves.' +
-      (over ? ' You make them for real in the auction room, before it opens.' : E.tradesClosed() || !E.deadlineText() ? '' : ' It\'s a draft: trades are open until ' + E.deadlineText().replace(/,.*/, '') + '.'), left < L.length ? 'Go on' : 'Start', tab === 'plan' ? null : here(t)];
+      (over ? DP.auctionQuiet() ? ' You make them for real when the commissioner asks for them, before the auction.' : ' You make them for real in the auction room, before it opens.' : E.tradesClosed() || !E.deadlineText() ? '' : ' It\'s a draft: trades are open until ' + E.deadlineText().replace(/,.*/, '') + '.'), left < L.length ? 'Go on' : 'Start', tab === 'plan' ? null : here(t)];
     if (!n) return ['Pick who to go after with ' + fm(Math.max(0, M.space)) + ' for ' + count(Math.max(0, M.open), 'open spot') + '.', 'See who fits', tab === 'auction' ? null : here(t, 'auction')];
     var sum = count(n, 'target') + ', ' + fm(pl.cost) + ' of your ' + fm(Math.max(0, pl.money)) + ' at your price' + (n === 1 ? '' : 's');
     if (pl.left < 0 || pl.more < 0) return ['Your plan doesn\'t fit: ' + sum + (pl.more < 0 ? ', and ' + (-pl.more) + ' more than your open spots' : '') + '.', 'Fix it on My plan', my];
     var hq = pl.on.filter(function (x) { return !x.typed; }).length;
     if (hq) return ['Set your own prices: ' + (hq === n ? 'your ' + count(n, 'target') + (n === 1 ? ' has none' : ' have none') : hq + ' of your ' + n + ' targets have none') + ' yet.', 'My plan', my];
-    return ['Your plan is set: ' + sum + '. ' + (rm ? 'The auction opens ' + (esc(rm.at) || 'when the commissioner starts it') + '.' : over ? 'Sign in to the auction room when the commissioner sends your password.' : DP.auctionQuiet() ? 'It waits here for the summer.' : 'The auction room shows it next summer.'), rm || !over ? 'My plan' : 'Sign in', rm || !over ? my : '#/auction-setup'];
+    return ['Your plan is set: ' + sum + '. ' + (rm ? 'The auction opens ' + (esc(rm.at) || 'when the commissioner starts it') + '.' : DP.auctionQuiet() ? 'It waits here for the ' + (over ? 'auction.' : 'summer.') : over ? 'Sign in to the auction room when the commissioner sends your password.' : 'The auction room shows it next summer.'), rm || !over || DP.auctionQuiet() ? 'My plan' : 'Sign in', rm || !over || DP.auctionQuiet() ? my : '#/auction-setup'];
   }
   // the same step for "What needs me today" once the season is over (needs.js): { html, href, hot: the auction room waits for you }
   DP.summerStep = function (t) {
