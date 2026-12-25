@@ -6195,3 +6195,10 @@ go live is their date, and the page has one block for them and one for December 
   27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
   weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
 - `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.
+
+## The auction from three phones (2026-12-25)
+Three days of a slow auction played by touch, on a real server with the other teams bidding. What a later change should know:
+- **`Pt-D` in a skater's line is points by defensemen**, so 0 for a forward. The auction's player card printed it as "P": 0 points beside 14 goals. Points are goals plus assists there (`season()` in pages-auctionplan.js, `lastLine()` in pages-auctionroom.js).
+- **One mark, two listeners**: "Copy a reminder for the group" and the button that sends the commissioner's reminder were both `data-remind`, and `check_names.js` had that down as meant. The copy is `data-remindcopy` now.
+- An alert about one player links to `#/auction-room?lot=L12` (`tools/auction-server/alerts.js`); the room opens his card once it is up to date, at most 8 seconds later, and takes `?lot=` out of the address (`fromAlert()`).
+- `ui.modal` gives the keyboard to its ✕ 30 ms after opening, which scrolls the window back to its top. Whoever wants it to open further down moves the focus there first (`goTo()` in the Alerts window).
