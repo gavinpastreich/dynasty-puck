@@ -20,7 +20,9 @@ const cost = (p) => { const x = cameTo(p.id, p.gm); if (!x || x.d < E.Y0 + '-07-
 const kid = (p) => U.ageNow(p) < 25 && !DP.pendingUFA(p) && E.dvWith(p, E.tradeL(L)) >= (E.contention()[p.gm].at(E.nextOnly() ? 1 : 0).tier === 'contender' ? 10 : 3);
 const star = (a) => a.kind === 'player' && !!a.p.age && (kid(a.p) || cost(a.p) > 0);
 const val = (l, x) => E.sum(l.map((a) => E.assetValue(a.asset, x))), more = (g) => E.sum(g.filter((a) => star(a) && cost(a.p)).map((a) => Math.max(0, cost(a.p) - Math.max(0, E.dvWith(a.p, E.tradeL(L)))))), dear = (g, r, gain) => !g.some(star) || (val(r, L) >= Math.max(1.1 * val(g, L), val(g, L) + more(g)) - 1e-9 && val(r, LL) >= val(g, LL) - 1e-9 && gain >= 1);
-const may = (d, me) => !d.g.some((a) => fresh(a, me) || back(a, me, d.t)) && !d.r.some((a) => fresh(a, d.t) || back(a, d.t, me)) && dear(d.g, d.r, d.mine.total) && dear(d.r, d.g, d.theirs.total), rank = (d) => d.s - (d.g.some(star) ? 100 : 0);
+const may = (d, me) => !d.g.some((a) => fresh(a, me) || back(a, me, d.t)) && !d.r.some((a) => fresh(a, d.t) || back(a, d.t, me)) && dear(d.g, d.r, d.mine.total) && dear(d.r, d.g, d.theirs.total), rank = (d) => d.s - (d.g.some(star) ? 100 : 0) - (tooSoon(me1(d), d.r) || tooSoon(d.t, d.g) ? 50 : 0);
+// a team that isn't contending hears last of a deal that gets it nothing but players of 28 and up (picks worth as much with them: another deal)
+let ME = ''; const me1 = () => ME, tooSoon = (t, l) => { if (E.nextOnly() || DP.early(0) || E.contention()[t].tier !== 'out') return false; const P = l.filter((a) => a.kind === 'player'), v = (x) => E.sum(x.map((a) => a.v)); return P.length > 0 && P.every((a) => U.ageNow(a.p) >= 28) && v(P) > v(l) / 2; };
 // a team in the race for the playoffs (a contender, or in the mix at 60% or more) loses at most 1.5 category wins this season, unless it asked to build for later
 const inIt = (t) => { const c = E.contention()[t]; return c.tier === 'contender' || (c.tier === 'bubble' && c.po >= 0.6); }, stays = (d, me, aim) => E.nextOnly() || !!DP.early(0) || ((aim === 'later' || d.mine.g0 >= -1.5 || !inIt(me)) && (d.theirs.g0 >= -1.5 || !inIt(d.t)));
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
@@ -32,6 +34,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     for (const a of E.teams) for (const b of E.teams) if (a !== b) { const o = DP.dealt(a, b), us = w[[a, b].sort().join()] || 0, h = DP.dealtText(a, b).replace(/<[^>]+>/g, ''); if (o.us !== us || o.all !== (all[b] || 0) || o.of !== T.length || (T.length >= 10 && h !== (us ? `${us} trade${us > 1 ? 's' : ''} with you` : !all[b] ? 'no trade on file' : all[b] > 1 ? `${all[b]} trades, none with you` : '1 trade, not with you'))) bad.push([a, b, o, us, h]); }
     ok(!bad.length, 'how often two teams have dealt, all pairs: ' + JSON.stringify(bad.slice(0, 3))); }
   for (const me of teams) {
+    ME = me;
     const S = await new Promise((r) => DP.dealSearch(me, { then: r })), D = DP.dealPick(S, { n: 8 });
     { const D2 = await new Promise((r) => DP.dealPick(S, { n: 8 }, r)); ok(JSON.stringify(D2.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])) === JSON.stringify(D.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])), `${me}: worked out in slices, the same deals`); }
     deals += D.length;

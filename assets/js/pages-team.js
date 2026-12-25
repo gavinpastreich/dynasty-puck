@@ -153,7 +153,7 @@
         var rest = ros.filter(function (p) { return !starters[p.id]; });
         DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
         var sum = DP.starterSum(lu);
-        U.qs('#t-lineup', el).innerHTML = '<p class="small">Its ' + sum.n + ' starters: <b>' + U.fmt(sum.war, 1) + '</b> season WAR, average age ' + U.fmt(sum.age, 1) + '.</p><h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
+        U.qs('#t-lineup', el).innerHTML = '<p class="small">' + (t === DP.state.team ? 'Your ' : 'Its ') + sum.n + ' starters: <b>' + U.fmt(sum.war, 1) + '</b> season WAR, average age ' + U.fmt(sum.age, 1) + '.</p><h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
           '<h3 class="u-mt small muted">Defense (6)</h3><div class="lineup">' + lu.D.map(slot).join('') + '</div>' +
           '<h3 class="u-mt small muted">Goalies (2)</h3><div class="lineup">' + lu.G.map(slot).join('') + '</div>' +
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.odds(1 - agg.r.gFail) + ' chance of reaching ' + (E.RULES.goalieMinGP || 2) + ' goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +

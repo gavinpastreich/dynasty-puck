@@ -206,11 +206,15 @@
     var newly = function (l, to) { return l.some(function (a) { return a.kind === 'player' ? DP.notFor(a.p, to) : DP.sentBack(a.pk, to); }); };
     // ... nor does a player his team is built around, but for an offer it can't refuse. One of mine in it: after every deal without one
     var sum = function (l, k) { return DP.E.sum(l.map(function (a) { return a[k]; })); }, built = {}, core = function (l) { return l.some(function (a) { return a.kind === 'player' && (a.k in built ? built[a.k] : (built[a.k] = DP.core(a.p))); }); };
-    var yes = function (g, r, gain) { return !core(g) || DP.noRefuse([sum(g, 'v'), sum(r, 'v')], [sum(g, 'vl'), sum(r, 'vl')], gain, pls(g)); }, rank = function (d) { return d.s - (core(d.g) ? 100 : 0); };
+    var yes = function (g, r, gain) { return !core(g) || DP.noRefuse([sum(g, 'v'), sum(r, 'v')], [sum(g, 'vl'), sum(r, 'vl')], gain, pls(g)); };
     // a team in the race for the playoffs isn't sent into a deal that costs it clearly this season, whatever comes back later: "for you +0.3" stood over
     // one that took 3.8 category wins and 7 points of playoff odds. Asked for (aim: later seasons) it is there
     var C = DP.E.nextOnly() || DP.early(0) ? {} : DP.E.contention(), race = function (t) { var c = C[t]; return !!c && (c.tier === 'contender' || (c.tier === 'bubble' && c.po >= 0.6)); };
     var loses = function (u, t) { return u.g0 < -LOSES && race(t); }, meOk = aim === 'later';
+    // ... and a team that isn't contending isn't told first of a deal that gets it nothing but players of 28 and up (a goalie of 33 stood third for a team
+    // with 1% playoff odds, over "most of what he gives comes too early for you"). A pick or picks worth as much with them, and it's another deal
+    var soon = function (t, l) { var P = l.filter(function (a) { return a.kind === 'player'; }); return !!C[t] && C[t].tier === 'out' && P.length > 0 && P.every(function (a) { return a.p.age && U.ageNow(a.p) >= 28; }) && 2 * sum(P, 'v') > sum(l, 'v'); };
+    var rank = function (d) { return d.s - (core(d.g) ? 100 : 0) - (soon(S.me, d.r) || soon(d.t, d.g) ? 50 : 0); };
     var best = function () {
       var all = S.all.filter(function (d) { return d.ok && (meOk || !loses(d.mine, S.me)) && !loses(d.theirs, d.t) && !newly(d.g, d.t) && !newly(d.r, S.me) && yes(d.g, d.r, d.mine.total) && yes(d.r, d.g, d.theirs.total) && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isNow) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || rank(b) - rank(a); });
       var out = [], nT = {}, nG = {}, nR = {}, n = f.n || 8, H = DP.tradesWithPick(), bestFor = {}, worth = function (d) { return cat >= 0 ? catGain(d, cat) : d.mine.total; };
