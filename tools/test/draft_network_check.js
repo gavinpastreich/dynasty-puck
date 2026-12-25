@@ -36,6 +36,8 @@ async function server(set) {
 }
 
 // ------------------------------------------------------------------ one phone's line
+// under which key the server keeps a move in its records: made of the sign-in and the move's own id (moveKey() in server.js)
+const sha = (x) => require('crypto').createHash('sha256').update(String(x)).digest('hex'), keyOf = (q, mid) => sha(sha(String(q.headers.authorization || '').replace(/^Bearer /, '')) + ':' + mid.slice(0, 64)).slice(0, 24);
 function line(port) {
   const L = { port, url: 'http://localhost:' + port, bad: 0, streams: 'ok', silent: false, down: false, page: 0, lose: 0, never: 0, socks: new Set(), sent: {}, asked: [], hits: {} }, hit = (k) => { L.hits[k] = (L.hits[k] || 0) + 1; };
   const gate = (r) => { hit('page'); r.writeHead(502, { 'Content-Type': 'text/html' }); r.end('<!DOCTYPE html><h1>502 Bad Gateway</h1>'); };
@@ -53,7 +55,8 @@ function line(port) {
         let last = 0; a.on('data', (d) => { const w = L.bad ? rnd(0, 900) : 0; last = Math.max(last, Date.now() + w); setTimeout(() => { if (!L.silent) r.write(d); }, Math.max(0, last - Date.now())); }); a.on('end', () => r.end()); a.on('error', () => r.destroy()); if (L.bad) setTimeout(() => { hit('stream cut'); r.destroy(); }, rnd(3000, 16000)).unref(); return;
       }
       let b = await read(a); if (act && L.bad && Math.random() < 0.2) { hit('arrived twice'); const a2 = await ask(q, body); if (a2) b = await read(a2); }
-      if (q.url === '/api/moved' && b) try { L.asked.push([JSON.parse(body).mid, JSON.parse(b)]); } catch (e) { /* not an answer */ }
+      if (q.url === '/api/moved' && b) try { L.asked.push([keyOf(q, JSON.parse(body).mid), JSON.parse(b)]); } catch (e) { /* not an answer */ }
+      if (act && b) try { const y = JSON.parse(b); if (a.statusCode === 200 || a.statusCode === 409) Object.assign(L.sent[x.mid], { k: keyOf(q, x.mid), ok: y.ok }); } catch (e) { /* not an answer */ }
       if (act && L.lose > 0) { L.lose--; return q.socket.destroy(); } if (api && L.bad) { if (Math.random() < 0.1 * L.bad) { hit('answer lost'); return q.socket.destroy(); } await sleep(Math.random() < 0.15 ? rnd(1500, 5000) : rnd(0, 700)); }
       if (!b || L.silent) return; const h = Object.assign({}, a.headers); delete h['transfer-encoding']; h['content-length'] = b.length; if (act) L.sent[x.mid].ans = 1; r.writeHead(a.statusCode, h); r.end(b);
     });
@@ -117,9 +120,10 @@ const PARTS = {
       ok(!wrong.length, 'crowd: ' + who + ' was shown a board the server never had', wrong.slice(0, 2).map((y) => [y, x.saw[y], R.at[+y.split(':')[1]]])); ok(x.board === end, 'crowd: ' + who + ' ends with the server\'s board'); ok(J(x.log) === J(all.map((e) => [e.s, e.k, e.u || 0])), 'crowd: ' + who + ' has the whole history, every line once', [x.log.length, all.length]);
       x.said.forEach((y) => { const m = /^You took (.+) at (\d\.\d\d)/.exec(y); if (m) ok(all.some((e) => e.k === 'pick' && e.t === p.t && e.n === m[1] && e.l === m[2]), 'crowd: ' + who + ' was told "' + y + '", and there is no such pick'); });
     }
-    let sent = 0, twice = 0, asked = 0; for (const l of lines) { Object.keys(l.sent).forEach((m) => { sent++; if (l.sent[m].n > 1) twice++; }); l.asked.forEach(([m, j]) => { asked++; if (j.ok) ok(j.done === !!(R.mids[m] && R.mids[m][0]), 'crowd: "did it count?" was answered wrongly', [m, j, R.mids[m]]); }); }
+    let sent = 0, twice = 0, asked = 0, inRec = 0; for (const l of lines) { Object.keys(l.sent).forEach((m) => { const y = l.sent[m]; sent++; if (y.n > 1) twice++; if (y.ok !== undefined) { const has = !!(R.mids[y.k] && R.mids[y.k][0]); if (has) inRec++; ok(y.ok === has, 'crowd: a move the server said ' + (y.ok ? 'yes to is not in its records' : 'no to is in its records'), [y.a, y.ok]); } }); l.asked.forEach(([m, j]) => { asked++; if (j.ok) ok(j.done === !!(R.mids[m] && R.mids[m][0]), 'crowd: "did it count?" was answered wrongly', [m, j, R.mids[m]]); }); }
+    ok(inRec > 20, 'crowd: too few moves were found in the records again: is the key still made the same way?', inRec);
     const said = all.filter((e) => e.k === 'chat').map((e) => e.t + e.x); ok(said.length === new Set(said).size, 'crowd: no message stands there twice', said.filter((x, i) => said.indexOf(x) !== i)); ok(press >= 25 && sent > 40 && twice >= 3, 'crowd: enough happened', [press, sent, twice]);
-    const h = {}; lines.forEach((l) => Object.keys(l.hits).forEach((k) => { h[k] = (h[k] || 0) + l.hits[k]; })); console.log('     crowd: ' + views + ' boards looked at, ' + press + ' picks pressed (' + off + ' questions overtaken), ' + sent + ' moves of which ' + twice + ' sent again, ' + asked + ' asked about, ' + chats + ' messages, phones asleep ' + slept + ' times; commissioner ' + J(cmDid) + '; the lines: ' + J(h)); await shot(M[0], 'net-crowd'); for (const p of new Set(M.map((x) => x.ctx))) await p.close(); await s.stop();
+    const h = {}; lines.forEach((l) => Object.keys(l.hits).forEach((k) => { h[k] = (h[k] || 0) + l.hits[k]; })); console.log('     crowd: ' + views + ' boards looked at, ' + press + ' picks pressed (' + off + ' questions overtaken), ' + sent + ' moves of which ' + twice + ' sent again, ' + asked + ' asked about, ' + inRec + ' found in the records again, ' + chats + ' messages, phones asleep ' + slept + ' times; commissioner ' + J(cmDid) + '; the lines: ' + J(h)); await shot(M[0], 'net-crowd'); for (const p of new Set(M.map((x) => x.ctx))) await p.close(); await s.stop();
   },
   async lost() {
     const s = await server(); await s.act(null, { type: 'cm.start' }); const [a, b] = SETUP.order.map((x) => x.t), P = await phone(s, a), Q = await phone(s, b === a ? T.find((t) => t !== a) : b);
@@ -129,6 +133,7 @@ const PARTS = {
     ok(await X.is(() => /it never reached the draft, so it didn't count\. Pick again\./.test([...document.querySelectorAll('.drr-note')].map((e) => e.textContent).join()), 8000), 'lost: and that it didn\'t count, once it has asked', await X.txt('.drr-note')); await shot(X, 'net-didnt'); ok(!s.state().order[1].p, 'lost: it didn\'t'); await X.evaluate(() => document.querySelector('[data-dr="note:0"]').click()); ok(!/never reached/.test(await X.txt('#dr-top')), 'lost: OK takes the line away');
     // and one that did arrive, with no answer
     name = await open1(X, 2); X.line.lose = 9; await yes(X); ok(await X.is(() => /it did get through, and it counts\./.test(window.__said.join('\n')), 20000), 'lost: arrived, and nothing came back: the page finds out that it counts', await X.said()); X.line.lose = 0; ok(s.state().order[1].p === pid(s, name), 'lost: it does'); ok(s.state().log.filter((e) => e.k === 'pick').length === 2, 'lost: once');
+    { const R = s.truth(), as = X.line.asked.filter((x) => x[1].ok), yes1 = as.filter((x) => x[1].done), no1 = as.filter((x) => !x[1].done); ok(yes1.length && yes1.every((x) => R.mids[x[0]] && R.mids[x[0]][0]), 'lost: "it counts": the move is in the server\'s records', as); ok(no1.length && no1.every((x) => !R.mids[x[0]]), 'lost: "it didn\'t count": it isn\'t', as); }
     // a star still on its way doesn't swallow the press on Pick
     const w = s.state().turn.t, Y = w === X.t ? X : w === P.t ? P : w === Q.t ? Q : await phone(s, w); await Y.evaluate(() => { const f = window.fetch; window.fetch = (u1, o) => (/api\/act/.test(u1) && /"queue"/.test(o.body) ? new Promise((r) => setTimeout(r, 2500)).then(() => f(u1, o)) : f(u1, o)); document.querySelectorAll('#dr-mid .drr-star')[4].click(); }); await sleep(100); await Y.evaluate(() => document.querySelectorAll('#dr-mid .drr-go')[0].click()); ok(await Y.is(() => !!document.querySelector('#dr-yes'), 1000), 'lost: Pick works while a star is still being sent'); await Y.evaluate(() => DP.ui.closeModal());
     for (const p of [P, Q, X, Y]) await p.ctx.close().catch(() => {}); await s.stop();
