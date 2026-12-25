@@ -461,6 +461,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **Two clocks that run out in the same second** (both started again at one moment): one player is sold after the other, in an order the room keeps
   to, whatever their prices.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
+- **A player taken out of the pool and then sold outside the room** is in the pool again from that sale on, as he was: given back later, he can be put up, with the hometown team the pool had for him.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up. The maxes answer in the morning: first on the players the commissioner bid on
   that night, in the order each was first bid on, as they would have by day; then on the others, the clock that ends first going first. (With the setting that gives the money to the clock that ends

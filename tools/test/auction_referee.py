@@ -1053,6 +1053,7 @@ class Referee:
         self.n += 1
         self.sales.append({'id': 'L%d' % self.n, 'pid': pid, 'by': t, 'bid': amt, 'pay': self.pay(t, pid, amt), 'term': self.years(amt), 'at': now,
                            'off': False, 'tok': None})
+        self.pool[pid].pop('out', None)         # (one taken out by hand is in the pool again from here on, as he was: his call, made later, leaves him alone)
         for x in self.teams:
             self.maxes.pop((x, pid), None)
 
