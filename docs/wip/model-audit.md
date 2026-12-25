@@ -37,7 +37,8 @@ New code again (`tools/research/audit_later.py`), written before reading the fir
 counting less, as in the dynasty value; for 9 the old rule = 100, for 10 counting nothing = 100. A season's real value is measured against that season's own replacement, 0 if below it or if
 he played no NHL game. The stand-in for the site's value today goes together with the site's own 0.94 (59 goalies), with about the same spread.
 
-**In short.** 9 holds: yes. 10 points the right way and is right for players under 28, but the proof is much thinner than the page said, and from 28 to 33 it is too kind to skaters.
+**In short.** 9 holds: yes. 10 points the right way and is right for players under 28, but the proof is much thinner than the page said, and from 28 to 33 it was too kind to skaters. Because of that its fade was made shorter
+the same evening: [what was changed](#what-was-changed-in-10-because-of-this). The rows on 10 below are about the first version, all of it up to 28 and nothing from 34 on.
 
 | Claim | My number | Same direction? | How sure |
 |---|---|---|---|
@@ -54,15 +55,38 @@ he played no NHL game. The stand-in for the site's value today goes together wit
 | *Do healthy but unwanted skaters get a future they don't deserve?* | No. In and out of the lineup: 0.8 given, the rule says 0.5 (168). One stretch of nearly every game, so most likely hurt: 2.2 and 2.3 (40). No better than a replacement the season before: 0.6 and 0.3 (207) | - | Fairly: the week-by-week reports show the pattern, not the reason |
 | *Nobody moves today; Boldy, Quinn Hughes, Makar with 12 games* | One moves by 0.02. 17.3, -8.0, 5.2; 23.9, -13.3, 8.9; 27.0, -14.1, 9.8: the same. With no game at all they stay at -8.0, -13.3 and -14.1 | Yes | Sure |
 
-**What I'd do.** 9: go live as it is. 10: nothing at all is plainly wrong for a hurt 25-year-old star, and nobody's value moves today, so it can go live. Its fade is too slow, though. All of it up to 28 and nothing from 30 on
-scores 98 (93-100) of the rule's error for skaters and 98 (95-100) for goalies; 26 and 30 score 96 (89-100) for both. Small, the same way in both groups, and a steep fade makes one birthday cost a lot: worth a test by whoever changes it next,
-not a reason to wait. The other gap is the player who misses a whole season: he still gets nothing.
+### What was changed in 10 because of this
+
+All of the later seasons up to 26 on January 1, then a fifth less with every year, nothing from 31 on (`E.SHORT`, before 28 and 34). One rule for skaters and goalies: each group alone picks nearly the same ages
+(26 to 30, 26 to 31). Counting nothing = 100:
+
+| | First version | Now |
+|---|---|---|
+| Skaters, 1 to 19 games (235) | 79 (60-105) | **76** (58-99) |
+| Goalies, 1 to 19 games (104) | 78 (65-100) | **75** (63-92) |
+| Skaters 28 to 33 (86) | 145 (113-299) | 92 (79-157): 0.3 given, the rule says 0.4, before 0.8 |
+| ... better than a replacement before (12) | 1.6 given, 4.6 said | 2.9 said |
+| Skaters under 28 (125) | 74 (53-97) | 74 (54-97): 1.6 given, 0.9 said, both times |
+| Goalies 28 to 33 (57) | 75 (61-105) | 72 (60-95): 1.3 given, 1.3 said, before 2.0 |
+| Boldy, Quinn Hughes, Makar with 12 games | 5.2, 8.9, 9.8 | 5.2, 2.7, -1.5 |
+
+- **Does it hold on cases it wasn't picked on?** Against the first version = 100. Ages picked on the other seasons: skaters 96 (90-100), goalies 97 (90-101). Picked on the goalies, scored on the skaters: 96; the other way round 96.
+  Picked on one half of the seasons, scored on the other: 94 to 99, eight times out of eight. That is among fades of four years or more. With steeper ones allowed the goalies come out at 102 (92-111), and at 106 and 109 on two of
+  the halves: a cliff follows single players.
+- **The first test's own code**, with 1 to 19 games and six seasons: skaters 95 (88-99) of the first version's error, goalies 91 (79-101).
+- 26 to 30, 26 to 32 and 27 to 31 are as good within a point or so. The gain is small. What it repairs is the part that was plainly wrong.
+- **What it costs.** Skaters of 26 and 27 gave more than even their whole path (0.9 against 0.6; 44 cases), and the rule now takes a fifth of it from one who is 27.0. A good goalie of 30 can come back as well: Jonathan Quick, 30.9
+  and hurt in 2016-17, gave 9.0. With his 17 games the rule still says 4.1 (4.8 before); with 10 or fewer it would have said next to nothing.
+- **Today's league.** Nobody's value moves by it. Two owned goalies' later seasons do: Shesterkin, 31.0 on January 1, goes back to 0.0 (the first version said 1.8, 1.6, 1.3, 1.0), Montembeault by less than 0.05. Goalies of 31 to 33
+  gave 0.4 in all six seasons (19 of them).
+
+**What I'd do.** 9 and 10: go live as they are now. Nothing at all is plainly wrong for a hurt 25-year-old star. The gap that is left is the player who misses a whole season: he still gets nothing.
 
 **What I'd change in the owner's page** (done on December 25)
 
 1. Row 9: "some 200 goalies" instead of 339, and that it was better in all 19 seasons.
 2. Row 9: the young goalies climb; an older backup climbs on average only, since three of four such seasons bring nothing. The auction estimates of goalies move with it.
 3. Row 10: 235 skaters and 104 goalies, about 20% less error for both, and nearly all of it from three players.
-4. Row 10: right for the young, too kind to skaters from 28 to 33, so Makar's 9.8 is on the high side. A player without a single game still gets nothing.
+4. Row 10: right for the young, too kind to skaters from 28 to 33 (changed since, see above). A player without a single game still gets nothing.
 
 Not tested: skaters before 2016-17 (no hits, blocks and takeaways on file), the price model behind the auction estimates, and whether the past's hurt and unwanted can be told apart for certain.

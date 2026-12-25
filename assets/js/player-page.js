@@ -106,8 +106,8 @@
   DP.laterNote = function (p) {
     var E = DP.E, g = Math.round(p.projGP || 0); if (!p.r || p.projGP >= 20 || p._pros || !p.yWar || p.yWar.slice(1).some(function (w) { return w !== 0; })) return '';
     var few = ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0);
-    // a regular last season, but 34 or older: that is what such players went on to do, not a gap in the model (tools/research/short_season.py)
-    if (E.wasRegular(p)) return few + '. Regulars of ' + E.SHORT.none + ' and up who played that little were mostly gone a year later, so no later season counts: the 0.0 from ' + E.YEARS[1].slice(2) + ' on.';
+    // a regular last season, but E.SHORT.none or older: that is what such players went on to do, not a gap in the model (tools/research/audit_later.py short)
+    if (E.wasRegular(p)) return few + '. Regulars of ' + E.SHORT.none + ' and up who played that little gave next to nothing in the seasons after, so no later season counts: the 0.0 from ' + E.YEARS[1].slice(2) + ' on.';
     return few + ', and ' + (E.SHORT ? 'up to ' + E.SHORT.join : 'under 20') + ' the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
   };
   // why a good goalie's outlook falls (and a poor one's climbs) from this season to the next at an age where the curve is flat: E.G_KEEP

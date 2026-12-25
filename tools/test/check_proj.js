@@ -76,8 +76,8 @@ ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
 // a veteran projected for a handful of games (out for the season): the model gives him no later seasons at all, and his page says that
 // the zeros mean unknown (Igor Shesterkin, 5 games and on IR: 0.0 through 2032-33 with nothing beside it. 2026-12-25)
 {
-  // (since the models of 2026-12-25 only for one who was no regular last season, or, in other words, for a regular of 34 and up)
-  const says = (p) => /(under 20|up to 10) the model makes no forecast for the later seasons|mostly gone a year later, so no later season counts/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
+  // (since the models of 2026-12-25 only for one who was no regular last season, or, in other words, for a regular of E.SHORT.none and up)
+  const says = (p) => /(under 20|up to 10) the model makes no forecast for the later seasons|gave next to nothing in the seasons after, so no later season counts/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
   const v = P.filter((p) => p.G && !p._pros && p.projGP >= 40 && p.yWar[1] > 1)[0], q = Object.assign(Object.create(v), { projGP: 5 }); q.yWar = E.projectYears(q).war;
   ok(v && !says(v), `${v && v.n}: a full season projected, no such line`);
   // (and why a good goalie's next season is so much less than this one: only beside a goalie's own path)
@@ -85,7 +85,7 @@ ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
   ok(says(q) === blank(q), `${q.n} with 5 games: later seasons ${q.yWar.slice(1, 4)}, the line ${says(q) ? 'stands' : 'is missing'}`);
   const y = Object.assign(Object.create(v), { projGP: 5, age: 29, dob: null }), o = Object.assign(Object.create(v), { projGP: 5, age: 36, dob: null }); [y, o].forEach((x) => { x.yWar = E.projectYears(x).war; });
   ok(!E.wasRegular(v) || (y.yWar[1] > 0 && !says(y)), `a regular of 29 with 5 games keeps later seasons (${y.yWar.slice(1, 4)}), without the line`);
-  ok(!E.wasRegular(v) || (blank(o) && /mostly gone a year later/.test(DP.laterNote(o))), `a regular of 36 with 5 games: none (${o.yWar.slice(1, 4)}), and why: ${DP.laterNote(o)}`);
+  ok(!E.wasRegular(v) || (blank(o) && /next to nothing in the seasons after/.test(DP.laterNote(o))), `a regular of 36 with 5 games: none (${o.yWar.slice(1, 4)}), and why: ${DP.laterNote(o)}`);
   P.forEach((p) => ok((DP.laterNote(p) !== '') === (p.projGP < 20 && blank(p)), `${p.n}: the line about later seasons where they are blank, and only there`));
 }
 E.P.filter((p) => p.s25[0] > 0).slice(0, 400).forEach((p) => (p.G ? GK : SK).forEach((l, i) => ok(val(last, l, p) === p.s25[i], `${p.n} ${l}: last season's total`)));
