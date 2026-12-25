@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ok(c == 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("live", "data/league.js") == "night 3" and hub_has("mark", "assets/app.js") == "old code", f"the new site is live with the newest data, and the mark is the old one ({out[-300:]})")
         r0, was = refs(), points("live")
         c, af = go("after")
-        ok(c == 0 and refs() == r0 and "look yourself" not in af and "Ready here" in af, f"after: works, finds every sentence it words anew, pushes nothing ({af[-600:]})" + (" - words changed? tools/go_live.sh, after)" if "look yourself" in af else ""))
+        ok(c == 0 and refs() == r0 and (done or "look yourself" not in af) and "Ready here" in af, f"after: works, finds every sentence it words anew, pushes nothing ({af[-600:]})" + (" - words changed? tools/go_live.sh, after)" if "look yourself" in af else ""))
         night(3.5)   # the nightly job was faster here too
         ok(printed(af)[0] != 0, "... refused when the nightly job got there first")
         c, af = go("after")
@@ -121,6 +121,8 @@ with tempfile.TemporaryDirectory() as tmp:
         ok(hub_has("live", "docs/new.md") == "[Rooms on the site](https://gavinpastreich.github.io/dynasty-puck/#/try-rooms)" and hub_has("live", "docs/WORK_LOG.md") == STORY and hub_has("live", "CLAUDE.md") == STORY, "a link is called what it is now; the work log and CLAUDE.md stay")
         if not done:
             ok('BRANCH="${DP_BRANCH:-live}"\n' in hub_has("live", "tools/auction-server/deploy/setup-vps.sh") and "branches: [live, claude/happy-lamport-cxojhx]" in hub_has("live", ".github/workflows/site-checks.yml"), "the server's set-up takes the live branch, and a fix that goes straight to it is checked by GitHub")
+            names = lambda b: set(re.findall(r"\]\(([^)]+)\)", hub_has(b, "docs/README.md")))   # noqa: E731
+            ok(names("preview") <= names("live"), f"the list of documents still names every one of them ({names('preview') - names('live')})")
             ok("Does the new site go live?" not in hub_has("live", "docs/README.md") and "Nothing here is live yet" not in hub_has("live", "docs/2026-12-24-new-site-and-auction/README.md"), "no document asks for the yes that was given")
         r0 = refs()
         c, out = go("after")

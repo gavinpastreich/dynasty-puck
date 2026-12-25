@@ -107,7 +107,7 @@ after)
   say_now docs/2026-12-24-new-decisions/README.md "Staging is here: " "The site: "
   say_now docs/COMMISSIONER.md "Every push of code, on the preview" "Every push of code, live or on the preview"
   say_now docs/COMMISSIONER.md " They start on the day the new version goes live." ""
-  say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md) |"
+  say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md). What changed: [STAGING_REVIEW.md](STAGING_REVIEW.md) (pages kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side), [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf) (the eight changes to the models, [as text](MODEL_CHANGES.md) too) |"
   [ ! -f docs/README.md ] || sed -i '/^| Does the new site go live? |/d; /^| Eight changes to the models |/d' docs/README.md
   F=docs/2026-12-24-new-site-and-auction/README.md
   say_now $F "**Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24." "**The new version is the live site now.** The auction room in it is for practice until the summer."
