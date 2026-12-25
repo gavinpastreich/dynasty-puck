@@ -3429,6 +3429,12 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   offline copy on a slow connection) fetches the page until it has the mark, then reloads; app.js doesn't start meanwhile. An
   older page whose bundle is gone: the error listener in index.html fetches the page again, once a minute at most, and sw.js answers a
   404 for a `?v=` file from its copy. If index.html changes in a way older code can't handle, raise the number and the test for it.
+- **Old and new scripts mixed.** A browser keeps each file its own ten minutes, so right after a release an older page can have its older util.js (no
+  `DP.oldShell`) with newer scripts after it: it stayed at "Loading". bundle_site.py puts `tools/old_page.js` in front of every separate
+  script it leaves published (not util.js): on a page without `window.dpShell` it fetches the new page and opens it. Nothing on the site asks for those files.
+  To see this in a test, the certificate must be trusted (`--ignore-certificate-errors-spki-list`): with `ignoreHTTPSErrors` Chromium keeps no cache at all.
+- **The watchlist's "Since starred"** compares two nights of the Radar's history (both in today's formulas), not the number stored with the star: the old
+  site's formulas gave other values, and a prospect starred that day read "+10.6".
 - **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing.
 - **Kept names stay.** What the live site wrote must stay readable: `tools/test/fixtures/kept_live_2026.json` is a device as that site
   left it. `node tools/test/switch_check.js` (40 s, in `all.js pages`) opens the site on it: first and second visit, offline, a

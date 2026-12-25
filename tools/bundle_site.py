@@ -129,6 +129,19 @@ def style(d):
         print('%s: app.css goes out as it is, without the lines for older phones (%s: %s)' % (d, type(e).__name__, e))
 
 
+def old_page(d, files):
+    """From here on no page of this site asks for the separate scripts; one from before the bundle, still in somebody's browser, does: they lead it to the new page."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'old_page.js'), encoding='utf-8') as f:
+            first = re.sub(r'^/\*.*?\*/\s*', '', f.read(), flags=re.S)
+        for name in files:
+            f = os.path.join(d, name)
+            js = open(f, encoding='utf-8').read()
+            open(f, 'w', encoding='utf-8').write(first + js)
+    except Exception as e:   # (only a page from before the bundle would miss it, for ten minutes)
+        print('%s: the separate scripts go out without the way to the new page (%s: %s)' % (d, type(e).__name__, e))
+
+
 def main():
     d, plain = sys.argv[1], '--plain' in sys.argv[2:]
     style(d)
@@ -149,12 +162,7 @@ def main():
         return
     v = sha(code)
     say = {}
-    # from here on no page of this site asks for the separate files; one from before the bundle, still in somebody's browser, does (tools/old_page.js)
-    old = re.sub(r'^/\*.*?\*/\s*', '', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'old_page.js'), encoding='utf-8').read(), flags=re.S)
-    for f in app + sorted(apart):
-        if not f.endswith('/util.js'):   # (it has the same in it)
-            js = open(os.path.join(d, f), encoding='utf-8').read()
-            open(os.path.join(d, f), 'w', encoding='utf-8').write(old + js)
+    old_page(d, [f for f in app + sorted(apart) if not f.endswith('/util.js')])   # (util.js has the same in it)
     for k, js in made.items():
         first = ("if(window.dpApp&&window.dpApp!=='%s'){var dpOld=0;try{dpOld=sessionStorage.getItem('dp_part')!=='%s';sessionStorage.setItem('dp_part','%s')}catch(e){}"
                  "if(dpOld){window.dpAgain=1;location.reload();throw new Error('This page is from an earlier version of the site: opening the new one')}}\n") % (v, v, v)
