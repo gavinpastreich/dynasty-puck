@@ -98,7 +98,7 @@
     U.qs('.lk-j', el).addEventListener('click', function (e) { var b = e.target.closest('[data-to]'), s = b && U.qs('#lk-' + b.dataset.to, el); if (!s) return; s.scrollIntoView({ block: 'start' }); var h = U.qs('h2', s); h.tabIndex = -1; h.focus({ preventScroll: true }); });
     U.qs('#lk-copy', el).addEventListener('click', function () { U.copy(text(), 'Your notes are copied'); });
   }
-  function use(k) { var was = DP.cardLook(), mode = DP.quickMode(), other = mode !== 'panel'; if (!S.set('cardLook', k) || other && !S.set('quick', 'panel')) return U.notKept(); if (k !== was || other) U.undo('Tap a player\'s name anywhere: ' + (k === 'own' ? 'your own card' : nameOf(k)), function () { S.set('cardLook', was); if (other) S.set('quick', mode); DP.render(); }); }
+  function use(k) { var was = DP.cardLook(), mode = DP.quickMode(), other = mode !== 'panel'; if (!S.set('cardLook', k) || other && !S.set('quick', 'panel')) return U.notKept(); if (k !== was || other) U.undo('Tap a player\'s name: ' + (k === 'own' ? 'your own card' : nameOf(k)) + '. Only the Prospects pages keep their own', function () { S.set('cardLook', was); if (other) S.set('quick', mode); DP.render(); }); }
   var tabs = function (v) { return '<div class="seg lk-tabs"><a href="' + U.hash('try-cards') + '"' + (v ? ' class="off"' : ' class="on" aria-current="page"') + '>Side by side</a><a href="' + U.hash('try-cards', null, { view: 'build' }) + '"' + (v ? ' class="on" aria-current="page"' : ' class="off"') + '>Build your own</a></div>'; };
 
   // ------------------------------------------------------------ build your own
