@@ -711,7 +711,7 @@ function datesIcs() {
     alarms.forEach((a) => L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(what), 'TRIGGER:-' + a, 'END:VALARM'));
     L.push('END:VEVENT');
   };
-  if (s.callsWho !== 'cm' && (S.calls || []).length) ev('calls', s.callsBy, 15, s.name + ': contract calls close', 'Last chance to keep a player or let him go.', 'calls', ['P1D', 'PT1H']);
+  if (s.callsWho !== 'cm' && (S.calls || []).length) ev('calls', A.callsEnd(s), 15, s.name + ': contract calls close', 'Last chance to keep a player or let him go.', 'calls', ['P1D', 'PT1H']);
   ev('open', s.startAt, 60, s.name + ' opens', 'Sign in with your team\'s password.', 'room', ['P1D', 'PT1H']);
   if (!L.length) return '';
   // lines longer than 75 bytes go on on the next one, after a space (RFC 5545), never in the middle of a character

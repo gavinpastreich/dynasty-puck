@@ -171,7 +171,7 @@ refused unless the commissioner confirms it.
 On by default in the setup form. The **Contract calls** page is where they're made and where you run them:
 
 - **Teams make their own** in the room (default), or set "made by" to the commissioner and enter them all yourself.
-- **Set a deadline**, **Close them now**, or **Open them to every team** again. Teams with 🔔 Alerts on and calls left are
+- **Set a deadline**, **Close them now**, or **Open them to every team** again. The opening closes them in any case: a deadline after it doesn't count, and the page says so. Teams with 🔔 Alerts on and calls left are
   told a day before.
 - **From a shared Google Sheet**: **Paste from a sheet** reads the league sheet's "Offseason Action" rows, headings
   included (Player and Decision: Resign or Drop), or the copy this page makes. It shows what it read before entering
@@ -272,7 +272,8 @@ Commissioner page. Nothing is refused:
 - turns with no time limit (the auction waits for a team that's away);
 - one player at a time on a clock of an hour or more, with how long the whole pool would take at the least;
 - more than ten players up at once on a clock of 15 minutes or less;
-- a clock of six hours or more with no overnight pause.
+- a clock of six hours or more with no overnight pause;
+- a deadline for contract calls that is after the opening.
 
 Fewer nominations per team while the auction runs: a team that has more than the new number out on players keeps those,
 and its next nominations don't come back until it is down to the new number.
@@ -354,7 +355,7 @@ the box they reported it in. The reports aren't part of the auction's public his
   a team has room again.
   When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
   by itself: end it, or resume it for another round.
-- **How many each team can have up** can be changed while it runs (Bid rules and settings): every team gets the difference right away.
+- **How many each team can have up** can be changed while it runs (Bid rules and settings): every team gets the difference right away. With 0, only the commissioner puts players up.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server** → **Backups…**): each shows when it was made, and the ones from a test are marked (they can't be put

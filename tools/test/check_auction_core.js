@@ -28,6 +28,12 @@ const no = (r, m, re) => ok(!r.ok && (!re || re.test(r.err)), m + ' (got ' + JSO
 const lotFor = (S, pid) => A.openLot(S, pid);
 
 // ------------------------------------------------------------------ settings
+{ // a change of settings in the history's words, never the settings' own names; nominations only the commissioner makes say so
+  eq([['nomMode', 'tokens', 'turns'], ['tokenTo', 'nominator', 'winner'], ['caps', [10400], []]].map((x) => A.setChange(...x)), ['nominations when a team likes → in turns', 'a sold player\'s nomination goes to the team that put him up → the team that won him', 'caps $104.0M → none'], 'settings in words');
+  const E0 = (o) => A.callsEnd(A.cleanSettings(o, A.defaults()).set), said = (o) => A.cautions(A.cleanSettings(o, A.defaults()).set, 14, 60).filter((x) => /Contract calls are set to close after/.test(x)).length; eq([E0({}), E0({ callsBy: T0 }), E0({ callsBy: T0, startAt: T0 + H }), E0({ callsBy: T0 + H, startAt: T0 }), said({ callsBy: T0, startAt: T0 + H }), said({ callsBy: T0 + H, startAt: T0 }), said({ callsBy: T0 + H, startAt: T0, callsWho: 'cm' })], [0, T0, T0, 0, 0, 1, 0], 'calls that close after the opening close with it, and the commissioner is told');
+  const S = mk({ settings: { nomPerTeam: 0 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'no nominations: opened'); no(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'no nominations: the team is told who puts players up', /^The commissioner puts the players up/);
+  must(go(S, T0 + M, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1), 'no nominations: the commissioner does'); A.tick(S, T0 + 25 * H); ok(!S.lots.length && S.tok.A === 0 && /^The commissioner/.test(A.canNominate(S, 'A', T0 + 25 * H)), 'no nominations: his sale gives the team none');
+}
 (function () {
   const d = A.defaults();
   ok(A.cleanSettings({ minBid: 50 }, d).set.minBid === 50, 'settings: minBid applied');

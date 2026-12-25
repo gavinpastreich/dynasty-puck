@@ -28,7 +28,7 @@
   // where it stands for that team: { status, left: calls to make, open: whether it can still make them, by, at: when it opens }
   DP.roomNow = function (t) {
     var v = real(t); if (!v) return null;
-    return { status: v.status, left: (v.calls || []).filter(function (c) { return c.t === t && c.pick == null; }).length, open: !shut(v), by: v.settings.callsBy ? h.when(v.settings.callsBy) : '', at: v.settings.startAt ? h.when(v.settings.startAt) : '' };
+    return { status: v.status, left: (v.calls || []).filter(function (c) { return c.t === t && c.pick == null; }).length, open: !shut(v), by: A.callsEnd(v.settings) ? h.when(v.settings.callsBy) : '', at: v.settings.startAt ? h.when(v.settings.startAt) : '' };
   };
   // the calls picked in the Offseason Planner on this device that aren't made here yet: [{c, y}]. A suggestion only: nothing
   // is sent until the manager taps
@@ -73,7 +73,7 @@
           [box.m, box.c, box.l].forEach(function (b) { h.paint(b, ''); }); return;
         }
         h.paint(box.s, '<div class="card"><p style="margin:0"><b>' + (all.length - left.length - nobody.length) + ' of ' + all.length + (me ? ' made around the league.' : ' made.') + '</b> ' + (nobody.length ? '<b class="warn">' + plural(nobody.length, 'call') + ' nobody made:</b> ' + (v.settings.callsDef === 'pool' ? 'the player was let go' : 'the default call was used') + ' (tagged "not called" below). ' : '') +
-          (v.status !== 'setup' ? 'Calls closed when the auction opened.' : v.settings.callsWho === 'cm' ? 'The commissioner enters them.' : no ? esc(no) + '.' : 'Teams can make and change them until ' + (v.settings.callsBy ? '<b>' + esc(h.when(v.settings.callsBy)) + '</b>' : 'the auction opens') + '.' + h.calBtn(v.settings.callsBy)) +
+          (v.status !== 'setup' ? 'Calls closed when the auction opened.' : v.settings.callsWho === 'cm' ? 'The commissioner enters them.' : no ? esc(no) + '.' : 'Teams can make and change them until ' + (A.callsEnd(v.settings) ? '<b>' + esc(h.when(v.settings.callsBy)) + '</b>' : 'the auction opens') + '.' + h.calBtn(A.callsEnd(v.settings))) +
           (v.status === 'setup' && left.length ? ' One nobody makes ' + (v.settings.callsDef === 'pool' ? 'lets him go' : 'goes by the default, which each line below names') + '.' : '') + (v.asof ? ' <span class="faint">Rosters as of ' + esc(day(v.asof)) + '.</span>' : '') + '</p></div>');
         h.paint(box.m, me ? mineHtml(S, v, me, no) : '');
         h.paint(box.c, AU.isCm() ? cmHtml(v, left) : '');
@@ -149,7 +149,7 @@
     var set = v.settings, closed = set.callsBy && AU.now() >= set.callsBy, pre = v.status === 'setup';
     return '<div class="card"><h2>Commissioner</h2>' + (pre ? '<p class="small muted">Teams make their own calls here, or you collect them (a shared Google Sheet, messages) and enter them: tap a player below for one, or paste the whole sheet.</p>' : '<p class="small muted">The auction is open. A call can still be corrected below, if the player isn\'t up or sold and the team has the room.</p>') +
       '<div class="controls"><button type="button" class="btn sm" data-cx="copy">' + ui.icon('copy') + ' Copy for Google Sheets</button><button type="button" class="btn sm" data-cx="paste">' + ui.icon('inbox') + ' Paste from a sheet</button><button type="button" class="btn sm ghost" data-cx="csv">' + ui.icon('download') + ' CSV</button>' + (pre && left.length ? '<button type="button" class="btn sm ghost" data-cx="restall">The default for the ' + left.length + ' left</button>' : '') + '</div>' +
-      (pre ? '<p class="small" style="margin:10px 0 0">' + (set.callsWho === 'cm' ? 'Only you can enter calls.' : closed ? 'Closed to teams since ' + esc(h.clockZ(set.callsBy)) + '.' : 'Open to teams until ' + (set.callsBy ? esc(h.when(set.callsBy)) : 'the auction opens') + '.') + ' ' +
+      (pre ? '<p class="small" style="margin:10px 0 0">' + (set.callsWho === 'cm' ? 'Only you can enter calls.' : closed ? 'Closed to teams since ' + esc(h.clockZ(set.callsBy)) + '.' : 'Open to teams until ' + (A.callsEnd(set) ? esc(h.when(set.callsBy)) : 'the auction opens') + '.') + ' ' +
         (set.callsWho === 'cm' || closed ? '<button type="button" class="btn sm" data-cx="open">Open them to every team</button>' : '<button type="button" class="btn sm" data-cx="deadline">Set a deadline</button> <button type="button" class="btn sm ghost" data-cx="close">Close them now</button>') + '</p>' : '') + '</div>';
   }
   function teamsHtml(S, v, on) {
@@ -432,7 +432,7 @@
     var due = v.teams.filter(function (x) { return todo[x.t]; }), full = v.teams.filter(function (x) { return x.spotsLeft < 1; });
     return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.' + (v.lastAt && v.lastAt.at > Math.max(AU.now(), s.startAt) ? ' Last players ' + z(v.lastAt.at) + ': nobody new goes up after that.' : '') + '\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
       (not.length ? '\nNot signed in yet: ' + not.map(function (x) { return x.name; }).join(', ') : '') +
-      (due.length ? '\nContract calls still to make' + (s.callsBy ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') +
+      (due.length ? '\nContract calls still to make' + (A.callsEnd(s) ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') +
       (full.length ? '\nNo open roster spot yet, so no nominating or bidding until somebody goes: ' + full.map(function (x) { return x.name; }).join(', ') : '') + '\n';
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remind]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
