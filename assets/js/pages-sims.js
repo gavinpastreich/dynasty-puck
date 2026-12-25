@@ -181,11 +181,11 @@
       U.qs('#s-seeds', el).innerHTML = '<h3>Which seed each team gets</h3><p class="small muted">Out of 100 seasons. ' + ((DP.meta.playoffs || {}).divisionWinnersTopSeeds ? 'The two division winners are seeds 1 and 2, then everyone else' : 'Seeded') + ' by category win % (so this is not the same as the place in the standings). Top ' + S.po + ' make the playoffs; the rest miss, best first.</p>' + sh + '</tbody></table></div>';
     };
     var run = function () {
-      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
+      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…'; st.dataset.simrun = '#s-run';
       // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
       setTimeout(function () {
         E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, round: DP.roundOpt(), seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
-          st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
+          delete st.dataset.simrun; st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
           table(res); seeds(res);
         } });
       }, 30);

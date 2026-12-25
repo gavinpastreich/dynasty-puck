@@ -6089,3 +6089,6 @@ go live is their date, and the page has one block for them and one for December 
 ## Ten small wishes for the version after the switch (2026-12-25)
 - **Clock times** stay in one piece: `U.tie` (util.js) puts non-breaking spaces between a time, its AM or PM and its zone. `U.leagueTime`, `U.ownTime`, `U.fxText`, `U.builtText`, the World Juniors times, the auction
   room's and the draft room's clocks go through it, and a new one should too. So a check that looks for "2:00 PM ET" on a page needs `\s` in its pattern, not a space. `look_check.js` finds a time on two lines.
+- **A simulation that breaks off.** A place that waits for the season simulation is written with `DP.simWait(text, quiet)`. When a run breaks off, or gives no sign of life for `DP.partWait`, `DP.simNo()` turns
+  every such place on the page into one line with "Try again" (`quiet`: a second place on the same page, only a dash). The button forgets the run and draws the page again. A place that isn't on the page's
+  main part (the Dashboard's stakes) still gets the line at the foot of the screen. Checked in `quick_check.js once`.

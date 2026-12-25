@@ -73,7 +73,7 @@
   reg('rounds', { name: 'Odds by round', ic: '🎟️', cat: 'league', ns: [8, 14], n: 8, desc: 'Each team\'s chance to make the playoffs, the semifinal, the final and win it all.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
       if (DP.early(0)) { box.innerHTML = '<p class="small muted">' + esc(DP.earlyText(0)) + '</p>'; return; }
-      box.innerHTML = '<p class="small muted">Simulating the season…</p>';
+      box.innerHTML = DP.simWait();
       DP.getSim(function (res) {
         if (!H.alive(box)) return;
         box.innerHTML = '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num" title="Chance to reach round 2 (the last four)">Round 2</th><th class="num">Final</th><th class="num">Title</th></tr></thead><tbody>' + res.slice().sort(function (a, b) { return b.champ - a.champ || b.po - a.po; }).slice(0, o.n || 8).map(function (r) { return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num">' + DP.poPct(r.po) + '</td><td class="num">' + DP.poPct(r.r2) + '</td><td class="num">' + DP.poPct(r.fin) + '</td><td class="num"><b>' + DP.poPct(r.champ, 1) + '</b></td></tr>'; }).join('') + '</tbody></table></div>';

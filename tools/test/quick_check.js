@@ -567,7 +567,7 @@ PARTS.once = async (open) => {
   const go = async (h, s) => { await p.goto(URL + h); await p.waitForSelector(s || '#main .foot', { state: 'attached', timeout: 20000 }); await idle(); };
   await go('rules');
   // when the lineups lock: once on a Team Hub, your own (What needs me today has it) and another's (the lineup check)
-  const when = await p.evaluate(() => { const wi = DP.E.lockWeek(); return wi === null ? '' : DP.lockText(wi).replace(/^locks | \(in .*/g, ''); });
+  const when = await p.evaluate(() => { const wi = DP.E.lockWeek(); return wi === null ? '' : DP.lockText(wi).replace(/^locks | \(in .*/g, '').replace(/\s/g, ' '); });
   if (when) for (const t of ['ROO', await p.evaluate(() => DP.E.teams.find((t) => t !== 'ROO'))]) { await go('team/' + encodeURIComponent(t) + '?view=week', '#tj-lineup'); const n = (await T('#main'))[0].split(when).length - 1; ok(n === 1 || n === 0 && !/expected cats/.test((await T('#tj-lineup'))[0]), 'once: ' + t + ', when the lineups lock', n); }
   // why a lower team has the better odds: answered on Standings, asked on the race with a link to it
   await go('standings', '#st-why'); await p.waitForFunction(() => DP.sim || !document.querySelector('#st-why').hidden, null, { timeout: 15000 }).catch(() => {}); await idle(1200); const why = (await T('#st-why'))[0];
@@ -624,6 +624,24 @@ PARTS.once = async (open) => {
     const t0 = Date.now(); while (!(document.querySelector('#main .foot') && location.hash === '#/picks' && Date.now() - t0 > 300) && Date.now() - t0 < 12000) await new Promise((f) => setTimeout(f, 50));
     const r = [Date.now() - t0, document.querySelector('#main').innerText.slice(0, 80)]; E.simSeason = f; E.version++; return r;
   }); ok(half[0] < 6000 && /Something went wrong/.test(half[1]), 'once: a season simulation with an error half way: the page says so at once', half); await go('rules');
+  // Playoff odds, This week's race and the Draft Race say so in one line where the numbers would be, with a button that brings them; the same when nothing is heard of the run at all
+  for (const how of ['breaks off', 'never answers']) for (const [r, box, rows] of [['playoffs', '#po-br', '.bracket .bcol'], ['race', '#po-stakes', '#po-stakes tbody tr'], ['picks', how === 'breaks off' ? '#main' : '', '.p-race tbody tr']]) {
+    if (!box) continue; await go('rules'); await p.evaluate((how) => { const E = DP.E, f = E.simSeason; window.goodSim = f; window.wasWait = DP.partWait; if (how !== 'breaks off') DP.partWait = 1000;
+      E.simSeason = how === 'breaks off' ? function (o) { let n = 0; const r = (o || {}).round; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 900) throw new Error('broken on purpose'); return r; } })); } : function (o) { return (o || {}).then ? undefined : f.apply(this, arguments); }; E.version++; }, how);
+    await p.evaluate((r) => { location.hash = '#/' + r; }, r); await p.waitForSelector(box + ' [data-simagain]', { timeout: 12000 }).catch(() => 0); await idle(200);
+    const a = await p.evaluate((box) => ({ say: (document.querySelector(box) || {}).innerText, wait: [...document.querySelectorAll('#main [data-simw]')].length, low: Math.max(0, ...[...document.querySelectorAll('#rc-line, #rc-cheer')].map((e) => e.getBoundingClientRect().height)) }), box);
+    await p.evaluate(() => { DP.E.simSeason = window.goodSim; DP.partWait = window.wasWait; const b = document.querySelector('#main [data-simagain]'); if (b) b.click(); }); await p.waitForFunction((q) => document.querySelectorAll(q).length > 3, rows, { timeout: 15000 }).catch(() => 0);
+    const b = await p.evaluate((q) => [document.querySelectorAll(q).length, document.querySelectorAll('#main [data-simagain], #main [data-simw]').length], rows); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0);
+    ok((r === 'picks' || /^The season simulation (broke off|isn't answering)/.test(a.say || '')) && /Try again/.test(a.say || '') && !a.wait && a.low < 200 && b[0] > 3, 'once: ' + r + ' when the season simulation ' + how + ': one line says so, "Try again" brings the numbers', [a, b]);
+  }
+  // the two runs with a button of their own: the button can be pressed again
+  for (const [r, run, out] of [['deadline', '#pt-go', '#pt-prog'], ['playoffs?n=500', '#s-run', '#s-status']]) {
+    await go(r); await p.evaluate(() => { const d = document.querySelector('#po-again'); if (d) d.open = true; }); await p.waitForSelector(run, { state: 'attached' }); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0); await idle(1500);
+    const said = await p.evaluate(async ([run, out]) => { const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 5) throw new Error('broken on purpose'); return undefined; } })); };
+      document.querySelector(run).click(); await new Promise((r) => setTimeout(r, 1500)); E.simSeason = f; return [(document.querySelector(out) || {}).innerText, document.querySelector(run).disabled]; }, [run, out]);
+    ok(/broke off/.test(said[0] || '') && !said[1], 'once: ' + run + ' when its simulation breaks off: it says so and can be pressed again', said);
+  }
+  await go('rules');
   // My Page: a layout kept with the old blocks still has them, under names that say what they show
   await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
   ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));

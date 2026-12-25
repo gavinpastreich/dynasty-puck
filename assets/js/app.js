@@ -842,7 +842,7 @@
       page.render(main, h);
     } catch (e) {
       console.error(e);
-      main.innerHTML = '<div class="callout bad"><b>Something went wrong rendering this page.</b><br><span class="small">' + esc(e.message) + '</span></div>';
+      main.innerHTML = '<div class="callout bad"><b>Something went wrong rendering this page.</b><br><span class="small">' + esc(e.message) + '</span> <button type="button" class="btn sm" data-simagain>Try again</button></div>';
     }
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
@@ -943,8 +943,9 @@
   }
   // an error in a page's delayed work (a simulation, lazily loaded data) would leave its "Loading…" text up for good:
   // replace it with a message and a reload button instead
-  function stuckError(msg) {
+  function stuckError(msg, run) {
     try {
+      if (run && DP.simNo && !DP.simBusy()) DP.simNo();   // (one of a page's own simulations)
       var box = U.qs('#main .lz');
       if (!box || box.dataset.err || !/(Loading|Simulating|Projecting|Crunching|Counting|Reading)/i.test(box.textContent || '') || box.textContent.length > 200) return;
       box.dataset.err = '1';
@@ -954,7 +955,7 @@
   }
   DP.stuckError = stuckError;
   // (not an error in a data file that arrived cut off: the page that asked for it goes on, and says itself what is missing)
-  window.addEventListener('error', function (ev) { if (!/\/data\/[^?]*\.js/.test((ev && ev.filename) || '')) stuckError(ev && ev.message); });
+  window.addEventListener('error', function (ev) { if (!/\/data\/[^?]*\.js/.test((ev && ev.filename) || '')) stuckError(ev && ev.message, 1); });
   window.addEventListener('unhandledrejection', function (ev) { stuckError(ev && ev.reason && ev.reason.message); });
   DP.go = function (route, arg, q) { location.hash = U.hash(route, arg, q); };
 

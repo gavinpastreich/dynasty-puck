@@ -2472,7 +2472,7 @@ body.bdalone { overflow: hidden; } body.bdalone #aur-bds { position: fixed; inse
 .po-over { min-width: min(156px, 34vw); padding-left: 26px; white-space: normal; } .t th.po-od { white-space: normal; }
 @media (max-width: 600px) { .t td.po-m { width: 62px; min-width: 62px; white-space: normal; } .po-m .badge { white-space: normal; padding: 2px 6px; line-height: 1.25; } }
 /* room for what the simulation fills in, so nothing below jumps */
-#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } #m-alt.wait { min-height: 22px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
+#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } :is(#rc-cheer, #rc-line, .p-race):has([data-simno]) { min-height: 0 !important; } #m-alt.wait { min-height: 22px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
 /* the playoff line in the Playoff Race table */
 tr.cutline td { border-bottom: 2px solid var(--accent); }
 

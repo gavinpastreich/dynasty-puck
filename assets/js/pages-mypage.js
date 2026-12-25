@@ -84,7 +84,7 @@
   reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       if (early(box)) return;
-      box.innerHTML = '<p class="small muted">Simulating the season…</p>';
+      box.innerHTML = DP.simWait();
       DP.getSim(function (res) { DP.warmOdds(function () {
         if (!alive(box)) return;
         var S = DP.stakes ? DP.stakes(res) : null;
@@ -122,7 +122,7 @@
   reg('odds', { name: 'Playoff odds', ic: '🏆', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Playoff and title odds from the season simulation.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
       if (early(box)) return;
-      box.innerHTML = '<p class="small muted">Simulating the season…</p>';
+      box.innerHTML = DP.simWait();
       DP.getSim(function (res) {
         if (!alive(box)) return;
         box.innerHTML = list(res.slice().sort(function (a, b) { return b.po - a.po; }).slice(0, o.n || 8).map(function (r) { return li(U.teamChip(r.t, { link: 1 }), '<b>' + DP.poPct(r.po) + '</b> playoffs · ' + DP.poPct(r.champ, 1) + ' title', mine(r.t)); }));
