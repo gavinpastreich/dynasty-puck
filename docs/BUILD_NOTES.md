@@ -5911,6 +5911,20 @@ A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an em
   ended, and the loop stops with "index.lock: File exists". It hit `prepare` 8 times out of 12 with a document changed on both sides. Take the whole list first.
 - `back` keeps the preview's files, so a fix made straight on `main` after the switch and not yet brought over by `prepare` would be in neither version: it lists them.
 
+Then all checks on the real data of ten nights from December 19 to 25 (a commit's `data/` and `raw/` laid over the code, the clock ten minutes after its build). What a check has to expect there:
+- **Fantrax out of reach for days**: its table is a week behind the calendar (`E.actual().done` under the weeks that are over). Power Rankings, Weekly Results and Records count such a week themselves, the
+  standings wait for it. A note about old data stands above every page, so "the first line of the page" isn't the page's own; alerts have another text after a day.
+- **Monday from the last game to 2 PM ET**: the score is final (a card says so in capitals) and there is no chance to win. After the lock the stored values are of the week before until the next refresh.
+- **A refresh while games are on**: a goalie's start of tonight still counts as left, a season line can lack tonight's game, ice time may include it.
+- **Rosters change**: an injured starter goes to IR instead of being dropped, somebody healthy stands in an IR slot. A check that needs an ordinary team makes it up (`trylineup_check.js`).
+- **An evening in the league is already tomorrow in Greenwich**: the nightly files its values under the UTC day, so the League Feed's newest day can stand above a trade made that same evening.
+- **After the trade deadline** a deal counts from next season: next season's cap, no "win more this season", no IR question (`E.nextOnly()`, `E.tradeL`).
+- **Counts**: "more than 5 of these today" was 5 or 6 on several nights. Ask for more than none, and make up the case that has to be found.
+- **The World Juniors**: from the first morning with results the real tournament's scores are in `data/research.js`, so a check with invented scores starts from an empty one, built at its own time.
+- **Things that grow**: the data files by some 5 KB a day, the World Juniors page by a quarter with all its results, the line changes by a third in a full week. A budget (`speed_budget.json`) is
+  written from the fullest night, not from today's.
+- **Chance**: `monkey_check` takes its seed from the day, so every day's walk is a new one (`--seed=20270115` tries a day ahead). Simulated odds need enough seasons for what is asked of them: 300 were too few to see one round's effect.
+
 ### Pictures in Safari's and Firefox's engines (Dec 25, 2026)
 `tools/test/eyes.js webkit <folder>` photographs 19 places on a phone, some of them again in light, on a small phone, a tablet and a laptop, from a small web server of its own. A check says
 whether something is cut off; only a look says whether a page is right. "Site checks" makes them on every push to the preview (the two `room` jobs) and keeps them for a week as
@@ -6124,3 +6138,13 @@ go live is their date, and the page has one block for them and one for December 
   Aging Curves and the age outlook say "for age alone" beside the model's percentage. `check_proj.js` has the case.
 - **The last label under a line chart** ends with the chart where it would run out of it (`C.lines` in charts.js); the others stand under their points.
 - `draftroom_check.js`: the room looks at the clock once a second and draws when it sees a change, so a check that moves the clock has to wait a second first, or the change is never seen.
+
+### Show me around, and the video (Dec 25, 2026)
+- The owner asked for two lines in the menu that teach the site. `DP.MENU_MORE` in menu.js has them (`x:show`, `x:film`); app.js puts them at the very top until the tour was seen once (`toured`), afterwards they stand
+  with the League guide. Links for the chat: `#/tour?show=1` and `#/tour?film=1`.
+- **The tour** is `assets/js/showme.js`, a part of its own (`part:show` in index.html), fetched on the first press. It goes over the real pages with the visitor's own team: fourteen steps, one for each section of the menu. The list
+  of pages comes from the menu itself; only the sentence for each page is in the file (`FOR`, a line under 65 letters). **A new page in the menu needs its line there**: `showme_check.js` says which one is missing.
+- The page behind the box can be read but not used, except for what is ringed: a ringed tab or section takes the tour along. For the browser the whole tour is one step, so Back leads to where it was started. The player's card in
+  it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
+- **The film** is the same tour, recorded: `node tools/guide/build_video.js tour-phone` and `tour-laptop` write `assets/film/`. Every page is opened from the tour's own list, drawn figures stand in for the photos, the team is only
+  an example. Record both again when the tour's words or the menu change. The service worker leaves films alone (a phone asks for them in pieces, and they would fill its storage).

@@ -115,7 +115,7 @@
     var mv = movedOn(), hd = U.qs('.page-head', main);
     var h = '<div class="callout info" id="newlook"><b>The site has a new look. What\'s different:</b>' + fiveThings(DP.state.team, route === 'home') +
       '<p class="small u-mb0">Your team, favorites and watchlist are all still here.' + (mv.length ? ' From your favorites and tabs: ' + mv.join('; ') + '.' : '') + '</p>' +
-      '<p class="u-mts u-mb0"><button type="button" class="btn sm primary" data-act="look-seen">Got it</button> <span class="small muted">You can read this again on <a href="#/tour?at=tour-went">Start Here</a>.</span></p></div>';
+      '<p class="u-mts u-mb0"><button type="button" class="btn sm primary" data-act="look-seen">Got it</button> <button type="button" class="btn sm" data-act="showme">Show me around</button> <span class="small muted">You can read this again on <a href="#/tour?at=tour-went">Start Here</a>.</span></p></div>';
     if (hd) hd.insertAdjacentHTML('afterend', h); else main.insertAdjacentHTML('afterbegin', h);
   };
   document.addEventListener('click', function (e) {
@@ -131,13 +131,30 @@
     if (!x || !to || said.indexOf(r) >= 0) return;
     U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to + '.' : x[1] + ' is part of ' + to + ' now.' + (x[3] ? ' ' + x[3] : ''), 5000);   // (x[3]: where the other half went)
   };
+  // "Show me around": the tour over the real pages (showme.js, a file of its own), and the short film of it. Both are in the menu, on
+  // Start Here, and have a link for the chat: #/tour?show=1 and #/tour?film=1
+  DP.showAround = function (k) {
+    var late = setTimeout(function () { U.toast('One moment: the tour is on its way', 4000); }, 600);
+    DP.loadPart('show', function (ok) { clearTimeout(late); if (ok && DP.showMe) DP.showMe(k); else U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); });
+  };
+  DP.film = function () {
+    var f = 'assets/film/tour-' + (U.vw() <= 700 ? 'phone' : 'laptop'), m = DP.ui.modal('<h2>Find your way around</h2><video class="film' + (U.vw() <= 700 ? ' tall' : '') + '" controls playsinline preload="metadata" poster="' + f + '.jpg" src="' + f + '.mp4"></video><p class="small muted film-p">There is no sound: the words are in the picture. <a href="' + f + '.mp4" target="_blank" rel="noopener">Open it on its own</a>, or go through the site yourself: <button type="button" class="btn sm" data-act="showme">Show me around</button></p>'), v = U.qs('video', m);
+    v.addEventListener('error', function () { if (!v.isConnected) return; v.outerHTML = '<div class="callout warn" role="status">The video can\'t be played here right now. The tour shows the same.</div>'; });
+    v.addEventListener('ended', function () { U.store.set('toured', 1); DP.menuDraw(); });
+  };
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-act="showme"]')) return;
+    if (U.qs('#modal-bg').classList.contains('open')) { DP.ui.closeModal(); setTimeout(DP.showAround, 120); } else DP.showAround();   // (the step back that closing a dialog makes comes first)
+  });
   DP.tourSteps = STEPS;
   DP.pages.tour = {
     title: 'Start Here',
-    render: function (el) {
-      var me = DP.state.team;
+    render: function (el, at) {
+      var me = DP.state.team, q = (at && at.q) || {};
+      if (q.show || q.film) { try { history.replaceState(history.state, '', '#/tour'); } catch (e) { /* it opens all the same */ } setTimeout(q.show ? DP.showAround : DP.film, 0); }
       U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
       var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">What the site answers that Fantrax doesn\'t: the league\'s year first, then each page in the order a week goes. Everything is optional; use what helps you.</p></div>';
+      h += '<div class="tour-two"><button type="button" class="btn primary" data-act="showme">' + DP.ui.icon('pointer') + 'Show me around</button><a class="btn" href="#/tour?film=1">' + DP.ui.icon('play') + 'Watch the video</a><a class="btn ghost" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">' + DP.ui.icon('download') + 'League guide (PDF)</a><span class="small muted">A tour over the real pages, a short film of it, or something to print.</span></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. Just took it over? <a href="#/team?at=tj-new">Your team on one page</a>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
         'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules?view=methods">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p><p>Too long, or in the wrong order? <button type="button" class="btn sm" data-act="menu-edit">Change the menu</button></p></details>' : '') + '</div>';

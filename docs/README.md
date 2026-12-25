@@ -19,7 +19,7 @@
 
 | Decision | Where | By when |
 | --- | --- | --- |
-| **What to look at first** | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): seven points, about 45 minutes | December 25 |
+| **What to look at first** | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | December 25 |
 | The colors, and what each manager can change, in pictures | [2026-12-25-colors-and-your-own-look](2026-12-25-colors-and-your-own-look/README.md): two minutes, on the phone too | Any time |
 | Does the new site go live? | [STAGING_REVIEW.md](STAGING_REVIEW.md) (what was kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side) | The owner's plan: Saturday, December 26, before noon Central, after a last look at staging |
 | Eight changes to the models | [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf), one line each | With the new site: one yes covers both |

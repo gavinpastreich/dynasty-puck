@@ -1,23 +1,21 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 25, 2026. **Last updated:** Dec 25, 2026, 11:52 UTC. **Commits:** 508 on the live site and 2435 more only on
+**Period:** Sep 26 – Dec 25, 2026. **Last updated:** Dec 25, 2026, 16:56 UTC. **Commits:** 512 on the live site and 2515 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Friday, December 25
 
-*Last updated at 5:52 AM Central. Merry Christmas!*
+*Last updated at 10:56 AM Central. Merry Christmas!*
 
 **1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so before 10.
 
-**2. What you asked for last night, on staging** (ten minutes on your laptop):
+**2. The tutorial you asked for this morning is on staging.** Two lines at the top of the menu ("More" at the bottom of a phone):
 
-- **[The new player card](https://gavinpastreich.github.io/dynasty-puck/staging/#/players):** tap any name. The bars from F, the club colors and numbers from B, the big picture and the contract season by season from your own card, behind three tabs. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick).
-- **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours):** all 90 color schemes on one page, four of them for color-blind eyes, with a before and after. The palette at the top right opens them from any page. [Pictures](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look).
-- **[The auction room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** "My contracts" is now "Roster next season", a picture of every roster spot: signed, leading, won or still open. A second tab shows the seasons after it against the cap. "What if I win somebody?" is in it too, off until you tap it. Move the pieces until you like them: one setting then makes that everybody's room.
-- **"One player, big"** is a view you choose there: who closes next, the newest, or one player, with a bell that tells you what happens to him. An invitation by email to everybody on the weekly email's list is ready too, switched off until auction day.
-- **Names:** both draft sheets say the team now. The drafts on the site are the same to the last pick.
+- **[Show me around](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?show=1)** is the live one: over the real pages, with your own team, one line on what each page is for. Two or three minutes, with Next and Back.
+- **[Watch the video](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?film=1)** is the same as a film of three minutes, without sound, one for phones and one for wide screens.
+- Once somebody has seen the tour, both move down to the league guide (PDF), which is the version to print. Each has a link for the group chat.
 
-**3. Three messages, ready to copy:** [for the league, the commissioner and your friend with Claude](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday). The league's has no word about the auction.
+**3. Settled with your answers:** [the player card](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick) and [the colors](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look) stay as they are. [The three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) are ready to copy; the league's has one line about the tutorial now, and no word about the auction. **Still yours to do, any day, on a laptop:** [the auction room, built from pieces](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). "My contracts" is now "Roster next season", every roster spot in a picture. Move the pieces until you like them and send a screenshot: one setting makes that everybody's room.
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
@@ -44,7 +42,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 | # | What | Why it matters | Where it's explained |
 |---|---|---|---|
-| 1 | **Send the message to the league** (Saturday, once the new site is live). | It says in 20 lines what each part is for and how everybody can make the site their own. There is one in four lines, too. | [Three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) |
+| 1 | **Send the message to the league** (Saturday, once the new site is live). | It says in about 20 lines what each part is for and how everybody can make the site their own. There is one in four lines, too. | [Three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | [docs/AUCTION_ROOM.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOM.md), "Hosting" |
 | 3 | **Three rule questions for the league.** | You answered the others on December 24. Left: what keeping an auction-won RFA costs, what a team with a full roster may do, and whether a team may drop a player while the auction runs. The commissioner's PDF asks them first. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
 | 4 | **Send the commissioner the list, when you like.** | Seven things only the commissioner can answer or change in Fantrax, with a message ready to copy. One is a $0 BID contract that should probably say MNR. | [For the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-decisions-for-you/for-the-commissioner.md) |

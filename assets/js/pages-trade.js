@@ -509,7 +509,9 @@
       capRows.push({ t: t, b: capB, a: capA });
       var irA = E.capWithIR(t, rosters[t], capIn[t] || 0);
       SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[y0].space, ir: y0 ? { back: [] } : irA, room: irA.low - E.capWithIR(t).low, sp: DP.tradeSpots(t, adds, rems), out: rems });
-      var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }).slice(0, 4);
+      var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }), more = top.slice(4); top = top.slice(0, 4);
+      // four changes, the biggest: but never four losses without the best gain, nor the other way round (a deal that helps in Hits opened with four losses)
+      if (more.length && top.every(function (x) { return x[1] < 0 === top[0][1] < 0; })) { var other = more.filter(function (x) { return x[1] < 0 !== top[0][1] < 0; })[0]; if (other) top[3] = other; }
       h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[y0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[y0].space) + '</b> <span class="faint small">(was ' + U.m(capB[y0].space) + ')</span>' + (y0 ? '' : DP.irBackNote(irA)) + '</td>' +
         '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[y0].total) + ' <span class="faint small">(' + U.sm(capA[y0].total - capB[y0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
     });

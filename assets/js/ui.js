@@ -96,6 +96,8 @@
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
     ban: C0 + 'M6.2 6.2l11.6 11.6',
     lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
+    play: C0 + 'M10 8.2v7.6l6-3.8z',
+    pointer: 'M5 4l6 15.5 2.2-6.3L19.5 11zM14.5 14.5l4.5 4.5',
     download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
     copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
     image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01',
@@ -597,7 +599,7 @@
   // Keyboard and screen readers: the dialog is named by its first heading, the page behind it is inert (Tab stays in
   // the dialog, and the page leaves the accessibility tree) and, once closed, focus goes back to what opened it (or,
   // when the page drew itself again, the same control in the new page)
-  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, say: 1, fxtoast: 1, tip: 1 };
+  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, say: 1, fxtoast: 1, tip: 1, showme: 1 };
   var opener = null, openMark = null, openAt = '';
   function setInert(on) {
     Array.prototype.forEach.call(document.body.children, function (c) {

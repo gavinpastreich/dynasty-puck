@@ -175,6 +175,11 @@ async function build() {
         const g = await page.evaluate(() => { const X = DP.rooms.state(); return { t: document.querySelector('#toast').textContent, n: X.S.log.slice(-3).filter((x) => x.t === X.me && x.k === 'bid').length }; }); ok(/just (moved|changed)/.test(g.t) && !g.n, at + ': a tap on the player who just moved there is no bid', g);
       }
       if (watch) { ok(await page.locator('.rm [data-bid]').count() === 0, at + ': nothing to press'); continue; }
+      // (who leads on the only player in sight, as "One at a time" shows one, has nothing to press until somebody else bids: another team does then)
+      const open = () => page.evaluate(() => { const X = DP.rooms.state(), c = DP.rooms.c, A = window.DPA, S = X.S; if ([...document.querySelectorAll('.rm [data-bid], .rm [data-amt]')].some((x) => x.offsetParent)) return 0;
+        const L = c.lots()[0]; let k = 0;   // (a max of ours can answer: then once more)
+        for (; k < 60 && L && L.by === X.me; k++) { const w = c.teams().find((t) => t !== X.me && A.capFor(S, t, L.pid) >= c.next(L)); if (!w || !A.apply(S, { at: c.now(), by: { t: w }, a: { type: 'bid', lot: L.id, pid: L.pid, amt: c.next(L) } }).ok) return 2; } c.redraw(); return k ? 1 : 2; });
+      await open();
       // one tap bids: on the first player who is not yours. (Another team's max can answer at once: then it's written down, and he goes up.)
       const b = await page.evaluate(async () => { const X = DP.rooms.state(); await new Promise((r) => { const v = () => { const w = X.S.v; setTimeout(() => (w === X.S.v ? r() : v()), 1050); }; v(); setTimeout(r, 9000); }); const e = [...document.querySelectorAll('.rm [data-bid], .rm [data-amt]')].filter((x) => x.offsetParent)[0]; if (!e) return null; const id = e.dataset.bid || e.dataset.id, L = X.S.lots.find((l) => l.id === id), was = { bid: L.bid, ends: L.ends }; e.click(); const N = X.S.lots.find((l) => l.id === id), mine = X.S.log.filter((x) => x.l === id && x.t === X.me && x.k === 'bid').pop(), i = X.S.log.indexOf(mine);
         return { was, mine: mine && mine.a, fresh: i >= 0 && X.S.log.length - i < 4, by: N.by === X.me, bid: N.bid, left: Math.round((N.ends - DP.rooms.c.now()) / 1000), had: Math.round((was.ends - DP.rooms.c.now()) / 1000), least: X.S.settings.resetSecs || X.S.settings.bidSecs }; });
@@ -182,9 +187,6 @@ async function build() {
       // what it says is what happened: "You lead" only when you do
       const said = await page.evaluate(() => { const t = document.querySelector('#toast'); return t.textContent; }); ok(b && (b.by ? /^You lead on /.test(said) : /^Outbid at once on .* still leads at /.test(said)), at + ': the message after a bid is true', [said, b]);
       // a double tap is one bid, also when the players move up under the finger: the second tap goes wherever that spot is now
-      // (who leads on the only player in sight, as "One at a time" shows one, has nothing to press until somebody else bids: another team does then)
-      const open = () => page.evaluate(() => { const X = DP.rooms.state(), c = DP.rooms.c, A = window.DPA, S = X.S; if ([...document.querySelectorAll('.rm [data-bid], .rm [data-amt]')].some((x) => x.offsetParent)) return 0;
-        const L = c.lots()[0], w = L && L.by === X.me && c.teams().find((t) => t !== X.me && A.capFor(S, t, L.pid) >= c.next(L)); return w && A.apply(S, { at: c.now(), by: { t: w }, a: { type: 'bid', lot: L.id, pid: L.pid, amt: c.next(L) } }).ok ? 1 : 2; });
       await page.evaluate(() => { DP.rooms.c.set('no', {}); DP.rooms.c.redraw(); }); await open(); await page.waitForTimeout(1700);
       const mine = () => st('X.S.log.filter(function (x) { return x.t === X.me && x.k === "bid"; }).length'), first = () => page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-bid], .rm [data-amt]')].filter((x) => x.offsetParent)[0]; if (!e) return null; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
       const p2 = await first(), n2 = await mine(); if (p2) { await page.mouse.click(p2[0], p2[1]); await page.waitForTimeout(60); await page.mouse.click(p2[0], p2[1]); } const two = p2 && { n: await mine() - n2 };
@@ -201,7 +203,8 @@ async function build() {
       let box = await more(), how = null; for (let i = 0; !box && i < 3; i++) { how = [await open()]; await page.waitForTimeout(1700); if (!how[0] && k === 'chat') { how.push(await lead()); await page.waitForTimeout(150); } box = await more(); }
       if (box) {
         await page.waitForSelector('#rm-amt'); await page.fill('#rm-amt', '99'); ok(/More than you can bid/.test(await page.innerText('#rm-tell')) && await page.isDisabled('[data-say=max]'), at + ': 99 million is too much, and it says how much isn\'t');
-        await page.fill('#rm-amt', '3.2'); const mt = await page.innerText('#rm-tell'); ok(/\$3\.2M/.test(mt) && /2 years/.test(mt) && /left for/.test(mt), at + ': 3.2 is two years, and what would be left', mt); ok(/This season: \d+ GP|No NHL games this season/.test(await page.innerText('#modal-body')), at + ': his season in the bid box'); ok(await over() <= 0, at + ': the box fits'); await page.keyboard.press('Escape'); await page.waitForTimeout(80);
+        await page.fill('#rm-amt', '3.2'); let mt = await page.innerText('#rm-tell'); const low = /^At least \$([\d.]+)M/.exec(mt); if (low) { await page.fill('#rm-amt', low[1]); mt = await page.innerText('#rm-tell'); }   // (his price is past that already: then the least that is allowed)
+        ok((low ? mt.includes('$' + low[1] + 'M') && /\d years?/.test(mt) : /\$3\.2M/.test(mt) && /2 years/.test(mt)) && /left for/.test(mt), at + ': 3.2 is two years, and what would be left', mt); ok(/This season: \d+ GP|No NHL games this season/.test(await page.innerText('#modal-body')), at + ': his season in the bid box'); ok(await over() <= 0, at + ': the box fits'); await page.keyboard.press('Escape'); await page.waitForTimeout(80);
       } else ok(false, at + ': another amount', how);
       // put a player up (when one is left to put up)
       if (phone && k === 'draft') await page.click('[data-set="tab=put"]');
