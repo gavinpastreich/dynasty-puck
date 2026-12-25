@@ -44,7 +44,7 @@
   // the answers in a pasted chat: [{t, c, c2, a}], the first to answer first; a later one of the same team counts instead
   DP.readColors = function (text) {
     // line by line, a name from there to the next team's name: a chat pasted as one long line gave a team the next one's color as its second choice.
-    // The longest name first: "Gavitron II" is no answer of a team called Gavitron. A phone's curly apostrophe is an apostrophe
+    // The longest name first: "Cake Eaters II" is no answer of a team called Cake Eaters. A phone's curly apostrophe is an apostrophe
     var by = {}, L = DP.E.teams.map(function (t) { var n = U.teamName(t).replace(/[\u2018\u2019]/g, "'").toLowerCase(); by[n] = t; return n; }).sort(function (a, b) { return b.length - a.length; }), last = {}, n = 0;
     var re = new RegExp(L.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'ig');
     String(text || '').replace(/[\u2018\u2019]/g, "'").split(/[\r\n\u2028\u2029]+/).forEach(function (line) {

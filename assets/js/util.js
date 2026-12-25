@@ -278,7 +278,7 @@
   U.asTeams = function (T, fn) { var was = back; back = T || null; try { return fn(); } finally { back = was; } };
   U.teamName = function (code) { return (back && back[code] && back[code].n) || (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
   // a Fantrax move label with a team in brackets, as its code ("2027 R1 (mertin)") or as the name it had when Fantrax wrote the
-  // trade down ("2027 R3 (Gavitron)": config "oldTeamNames"), gets the team's name of today
+  // trade down (config "oldTeamNames"), gets the team's name of today
   U.fxLabel = function (s) {
     var T = (DP.E && DP.E.teamName) || {}, old = (DP.league && DP.league.aliases) || {}, own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
     return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { var k = own(T, c) ? c : own(old, c) ? old[c] : null; return k && own(T, k) ? '(' + U.teamName(k) + ')' : all; });
