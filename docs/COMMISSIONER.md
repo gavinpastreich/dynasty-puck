@@ -5,6 +5,7 @@
 | When | What to do |
 | --- | --- |
 | Before a lineup lock, if you like | Open **Commissioner Checks** (menu → Rules & help → Commissioner). **This week** lists what needs you or a manager, most urgent first, with a **Copy** button for the message. |
+| **This week** says somebody is in an IR slot, but not on the injury list | Ask his manager (**Copy** has the question). He may be back, or Daily Faceoff's list hasn't caught up: the site can't tell which. All of them are under "In an IR slot, not on the injury list" further down |
 | GitHub emails you that a run failed | [A run failed](#a-run-failed) |
 | Every page has a yellow note with an old Fantrax date | [Fantrax API key](#fantrax-api-key) |
 | A league rule or a color changes | [Changing league settings](#changing-league-settings) |
