@@ -5844,3 +5844,11 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The server keeps the bell in the same `alerts.json` (`tell: {pid: {up, out, hour}}`) and asks `goes(t, kind, it)` wherever it asked `kindsOf(t)[kind]` before. So there is one list of alerts, with the same rules for doubles, quiet hours and what is no longer true; every alert about a player carries his `pid` for it.
 - The star a bell sets goes with the bell (`s` on the entry), one somebody set by hand stays; a star taken off takes the bell along.
 - `tools/auction_invite.py` reads the weekly email's list with `read_list(imap, look=True)`: reading it the usual way marks new sign-ups as seen, and their welcome email would never go out. `already_emailed()` doesn't count a message that begins with "[Test]" any more.
+
+### What a nightly check must not take for granted (Dec 25, 2026, the switch rehearsed up to Monday's lock)
+A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an email to the owner, so it has to hold on every day of the week and on the day of a switch. Found by running the refresh with the clock on December 26, 27 and 28:
+- Take tags out with `/<(?=[a-z/!])[^>]*>/gi`: "<1% chance" is text, and `/<[^>]+>/g` eats the sentence up to the next tag.
+- On a Monday before the lock the next week's lineups are the ones to set (`DP.weekLu`), not `E.baseline`.
+- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
+- A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
+- `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
