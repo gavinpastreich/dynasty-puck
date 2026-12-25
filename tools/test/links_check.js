@@ -111,7 +111,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
           if (moved) { const st = await K.go(page, b.h.slice(2)); if (st) say('stuck', st, r + ' after "' + b.t + '"'); }
         }
         // choices the presses saved (My Page's layout, hidden cards, stars) don't carry over to the next page
-        await page.evaluate((t) => { Object.keys(localStorage).forEach((k) => { if (k !== 'dp_team' && k !== 'dp_aur_link') localStorage.removeItem(k); }); DP.U.store.set('team', t); DP.state.team = t; }, team);
+        await page.evaluate((t) => { Object.keys(localStorage).forEach((k) => { if (k !== 'dp_team' && !/^dp_(aur|dr)_link$/.test(k)) localStorage.removeItem(k); }); DP.U.store.set('team', t); DP.state.team = t; }, team);
       }
     }
     if (LINKS && team) {

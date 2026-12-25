@@ -137,7 +137,7 @@ async function league() {
   // somebody who follows on the Draft day tab takes the room's picks over, and can put back what stood there
   const got = await st(a); await a.goto(HERE + '/#/draft?tab=day'); await a.waitForSelector('#dd-take', { timeout: 20000 }); await until(async () => (await a.$$('#dd .dd-or, #dd .dd-w')).length > 0); const was = await a.evaluate(() => JSON.stringify(DP.draftDay.board().o)), day = () => a.evaluate(() => DP.draftDay.board().o.map((x) => [x.t, x.p ? x.p.n : '']));
   await a.click('#dd-take'); await until(async () => (await day()).filter((x) => x[1]).length === got.made, 5000); ok(JSON.stringify(await day()) === JSON.stringify(got.order.map((x) => [x[0], x[1]])), 'server: Draft day has the order and the picks of the room', (await day()).slice(0, 4)); ok(/From the draft room/.test(await text(a, '#dd')) && (await a.evaluate(() => DP.draftDay.board().o.filter((x) => x.p && !/^x:/.test(x.p.k)).length)) === got.made, 'server: it says where they come from, and knows the players'); await a.click('#toast button'); await a.waitForTimeout(200); ok(await a.evaluate(() => JSON.stringify(DP.draftDay.board().o)) === was, 'server: Undo puts back what stood there');
-  ok(!errs.length, 'server: no errors', errs); await browser.close(); await stop();
+  ok(!errs.length, 'server: no errors', errs); await browser.close(); await stop(); PS.close(); MS.close();   // (their ports too: page_kit.js may start the check again after this)
 }
 // the page sets a draft up with the passwords the teams have in the auction: the commissioner types the setup key and nothing else
 async function same() {
@@ -151,5 +151,5 @@ async function same() {
   } finally { au.kill('SIGKILL'); if (browser) await browser.close(); await stop('SIGKILL'); fs.rmSync(AD, { recursive: true, force: true }); fs.rmSync(D2, { recursive: true, force: true }); }
 }
 (async () => { for (const f of [() => practice(false), () => practice(true), league, same, quiet].filter((x, i) => !process.env.ONLY || process.env.ONLY.indexOf(String([1, 1, 2, 3, 4][i])) >= 0)) await f(); })().catch((e) => { fails++; console.log('FAIL the check itself:', e.stack.slice(0, 900)); }).then(async () => {
-  await stop('SIGKILL'); PS.close(); MS.close(); fs.rmSync(DIR, { recursive: true, force: true }); console.log(fails ? '❌ ' + fails + ' of ' + n + ' failed' : '✅ draft room: ' + n + ' checks passed'); process.exit(fails ? 1 : 0);
+  await stop('SIGKILL'); fs.rmSync(DIR, { recursive: true, force: true }); console.log(fails ? '❌ ' + fails + ' of ' + n + ' failed' : '✅ draft room: ' + n + ' checks passed'); process.exit(fails ? 1 : 0);
 });

@@ -54,6 +54,7 @@ The room is kept apart from the site as a patch, `docs/wip/draft-room.patch`, ma
 On that commit, with Chromium only: the rules, the server and the messages by script; the page on a phone (390 and 360 wide), on a laptop and on a TV, in light, dark and the four color schemes for people who tell colors apart less easily;
 a practice draft played to the end on a phone; and a draft as the commissioner on a real server, with the passwords, a trade of picks in the middle, a pick taken back, a skipped team that picked in round 3, a pause, the server killed
 and started again, and the results file. That file was compared with a count kept apart, straight from the league's list of picks: all 42 picks, their teams and players agree, and nobody was taken twice.
+The rehearsal with 15 browsers and 42 picks passed too (a change was on half of the other screens after 0.4 seconds and on the slowest after 1.6, all of them on one machine), and so did the auction's own checks: the server is shared.
 
 ## What is built
 
