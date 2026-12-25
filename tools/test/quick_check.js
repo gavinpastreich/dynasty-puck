@@ -253,8 +253,9 @@ PARTS.view = async (open) => {
   await page.goBack(); await page.waitForTimeout(250); s = await st(); ok(!s.open && /^#\/players/.test(s.hash) && s.y === 200, 'view: Back closes it and stays on the page', s);
   // ctrl click and middle click: the full page in a new tab, no panel here
   for (const [w, o] of [['ctrl click', { modifiers: ['Control'] }], ['middle click', { button: 'middle' }]]) {
-    const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click(L(4), o)]);
-    ok(tab && /#\/player\//.test(tab.url()) && !(await st()).open, 'view: ' + w + ' opens the full page in a new tab', tab && tab.url()); if (tab) await tab.close();
+    // (on GitHub's slow machine the new tab once took more than the five seconds it had; what is open is said when it still isn't there)
+    const T0 = Date.now(), had = page.context().pages().length, [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 25000 }).catch(() => null), page.click(L(4), o)]);
+    ok(tab && /#\/player\//.test(tab.url()) && !(await st()).open, 'view: ' + w + ' opens the full page in a new tab', tab ? tab.url() : { waited: Date.now() - T0, had, now: page.context().pages().map((x) => x.url().slice(-40)), under: await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.outerHTML.slice(0, 200); }, L(4)) }); if (tab) await tab.close();
   }
   // buttons
   const other = await page.evaluate(() => { const t = DP.state.team, p = DP.E.P.find((x) => x.gm && x.gm !== t && x.ytd && x.ct !== 'MNR'); DP.quickOpen(p.id); return { id: p.id, n: p.n }; });
@@ -484,6 +485,10 @@ PARTS.noteam = async (open) => {
   ok(/Matt Boldy/.test(L[0] || ''), 'compare: empty, it offers who you looked at last', L);
   await page.tap('[data-addc]'); await page.waitForTimeout(300); await page.fill('#c-q', 'makar'); await page.press('#c-q', 'Enter'); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === '["Matt Boldy","Cale Makar"]', 'compare: a tap adds one, a last name the next', await cmp());
+  // two players of one name (Elias Pettersson, the forward and the defenseman): typed again, the other one; the second could not be added by typing at all (Dec 25, 2026)
+  await at('compare'); await page.evaluate(() => DP.clearCmp()); await page.waitForTimeout(200);
+  { const two = await page.evaluate(() => { const by = {}; DP.E.P.forEach((p) => (by[p.n] = by[p.n] || []).push(p.id)); return Object.entries(by).filter((x) => x[1].length === 2)[0]; });
+    if (two) { for (let i = 0; i < 2; i++) { await page.fill('#c-q', two[0]); await page.press('#c-q', 'Enter'); await page.waitForTimeout(300); } const got = await page.evaluate(() => DP.cmp.slice()); ok(got.slice().sort().join() === two[1].slice().sort().join(), 'compare: a name two players have, typed twice, adds both', [two, got]); } }
   await at('compare?ids=' + [await id('Connor McDavid'), await id('Quinn Hughes')].join(',')); const like = await page.evaluate(() => { const b = document.querySelector('[data-addc]'), p = DP.E.byId[b.dataset.addc]; b.click(); return p.n; }); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
   await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
@@ -550,6 +555,9 @@ PARTS.ones = async (open) => {
   });
   const bad = [], said = {}, of = async (h) => { await p.goto(URL + h); await p.waitForSelector('#main .foot'); await p.waitForTimeout(400); const t = await p.evaluate(() => { const m = document.querySelector('#modal-bg.open #modal-body') || document.getElementById('main'); return m.textContent + '\n' + [...m.querySelectorAll('[title],[aria-label],[data-tip]')].map((x) => [x.title, x.getAttribute('aria-label'), (x.dataset.tip || '').replace(/<[^>]+>/g, ' ')].join(' | ')).join('\n'); }); said[h.split('/')[0]] = t; (t.match(/[^\n]{0,40}(?<![\d.,$/–-])\b1 (?:games|trades|prospects|players|weeks|picks|days|teams|categories)\b[^\n]{0,20}/g) || []).forEach((x) => bad.push(h + ': ' + x.trim())); };
   for (const h of ['schedule', 'trade', 'history', 'prospects?tab=pipes', 'player/' + encodeURIComponent(id)]) await of(h);
+  // ... nor in the Team Hub's ages, where one team has a single player of 28 to 30 (its words are the chart's, one after the other without a space)
+  const t1 = await p.evaluate(() => DP.E.teams.find((t) => [[22, 25], [25, 28], [28, 31], [31, 34]].some(([a, b]) => DP.E.rosters[t].filter((x) => x.age >= a && x.age < b).length === 1)));
+  if (t1) { await p.goto(URL + 'team/' + encodeURIComponent(t1) + '?view=roster'); await p.waitForSelector('#t-age text', { state: 'attached' }); const a = await p.evaluate(() => [...document.querySelectorAll('#t-age text')].map((x) => x.textContent)); ok(a.includes('1 player') && !a.includes('1 players'), 'ones: one player in an age group', a); }
   ok(!bad.length, 'ones: no "1 games" and the like', bad.slice(0, 6));
   ok(/\b1 trade\)/.test(said.history) && /the one prospect of /.test(said['prospects?tab=pipes']) && /last game/.test(said.player), 'ones: one trade, one prospect, the last game', [said.history.slice(0, 200), (said.player.match(/Availability[^\n]{0,120}/) || [''])[0], (said['prospects?tab=pipes'].match(/[^\n|]{0,30}prospects? of [^\n|]{0,20}/) || ['no label'])[0]]);
 };

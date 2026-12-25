@@ -101,6 +101,12 @@
     return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
       (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
   };
+  // under 20 projected NHL games (E.projectYears) the model has no later seasons for a player past the prospect model's age: Igor Shesterkin, 5 games and out
+  // for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
+  DP.laterNote = function (p) {
+    var E = DP.E, g = Math.round(p.projGP || 0); if (!p.r || p.projGP >= 20 || p._pros || !p.yWar || p.yWar.slice(1).some(function (w) { return w !== 0; })) return '';
+    return ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0) + ', and under 20 the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
+  };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -113,7 +119,7 @@
     h += '<div class="phead">' + DP.headshot(p) + '<div class="ph-tx"><' + (full ? 'h1' : 'h2') + '>' + esc(p.n) + ' ' + ui.pos(p) + '</' + (full ? 'h1' : 'h2') + '>' +
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
-      ui.pill(p.ct) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
+      ui.pill(ui.ct(p)) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 && p.gm ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
       DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       (DP.watch && DP.watchKey ? DP.watch.btn(DP.watchKey(p)) : '') + '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
@@ -121,7 +127,7 @@
       (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + DP.chat.btn('player', p.id, 'Copy') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
     // key numbers
-    var grad = p.ct === 'MNR' ? E.graduation(p) : null;
+    var grad = ui.ct(p) === 'MNR' ? E.graduation(p) : null;
     h += '<div class="u-mt stats">';
     h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + DP.slotText(p) + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' · the games he plays (the Dynasty outlook fills the rest)' : '') : 'no ' + DP.sy(0) + ' NHL projection', 'Projected ' + DP.sy(0) + ' category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
@@ -129,7 +135,7 @@
     var rng = E.dvRange ? E.dvRange(p) : null;
     h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + [DP.dvAfter(p), rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : DP.dvAfter(p) ? '' : 'discounted wins, 7 seasons'].filter(Boolean).join(' · '), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
     if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : (grad.status === 'stays MNR' && !E.seasonOver() && DP.gradCant(p, grad) ? 'can\'t graduate in ' : 'not projected to graduate in ') + DP.sy(0) + (grad.status === 'stays MNR' && (E.seasonOver() || !DP.gradCant(p, grad)) ? ' (' + DP.gradOdds(grad) + ' chance)' : ''), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
-    else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
+    else h += stat('Career NHL GP', p.cgps && !p.cgp ? '–' : U.fmt(p.cgp || 0), p.cgps === 'est' ? (p.cgp ? 'estimate (' + DP.sy(-1) + ' only)' : 'no NHL record on file for him') : 'regular season, NHL API', '');   // (a "0" stood here for free agents with hundreds of games and no NHL page read)
     h += '</div>';
     if (grad && p.inj && grad.week !== null && grad.week - Math.max(0, E.nowWeek()) < 8) h += '<div class="callout warn">Injury/absence flag: projected to graduate around week ' + (grad.week + 1) + ', but currently listed ' + esc(p.inj[4] ? 'as a contract holdout' : p.inj[0] + (p.inj[2] ? ' (' + p.inj[2] + ')' : '')) + '. Missed games push that back. If he hasn\'t graduated by the end of the regular season, he can stay at $0 next season too.</div>';
     if (grad && grad.status === 'graduated') h += '<div class="callout warn">Has ' + p.cgp + ' career NHL games, past the ' + grad.thr + '-game line. ' + (E.seasonOver() ? 'The season is over: his team signs him to an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ', 1 or 2 years) this summer or drops him.' : 'He stays at $0 for the rest of the season and signs an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ') in the offseason (or is dropped). If he\'s on the active roster he can\'t be moved back down to the minors.') + '</div>';
@@ -183,7 +189,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.laterNote(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };

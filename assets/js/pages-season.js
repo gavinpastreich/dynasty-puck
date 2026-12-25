@@ -46,9 +46,10 @@
     // card went straight to a drop (the Rats: Karlsson before Barkey)
     var toMin = DP.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
+    // (minors: a Minors slot only for somebody short of the graduation limit, as under Make room: it was named for Tanner Jeannot, 29, with hundreds of NHL games)
     var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
-      return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
+      return { p: p, minors: (p.cgp || 0) < p.gradThr ? p.sal26 : 0, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
     return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
@@ -77,7 +78,7 @@
       }).join('') + '</tbody></table></div>';
     var no = X.rows.filter(function (r) { return r.after < -0.0005 && r.st !== 'out'; })[0] || X.rows.filter(function (r) { return r.after < -0.0005; })[0];
     if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
-    if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
+    if (X.rows.length > 1) h += '<p class="small">Activating ' + (X.rows.length === 2 ? 'both' : 'all ' + X.rows.length) + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
     if (X.toIR.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
     if (X.full && X.rows.length) {
@@ -87,7 +88,7 @@
       var often = function (x) { return x.use * 2 > x.of; }, down = function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot' + (often(x) ? ' too, but the best lineup wants him.' : ': that frees a spot and nobody has to be dropped.') + '</li>'; };
       h += hurtLines(X) + X.toMin.filter(function (x) { return !often(x); }).map(down).join('');
       X.low.forEach(function (o) {
-        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
+        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): ' + (o.minors ? 'a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; ' : '') + 'dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
       });
       h += X.toMin.filter(often).map(down).join('') + '</ul>';
     }

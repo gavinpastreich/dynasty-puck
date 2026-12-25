@@ -46,7 +46,9 @@
   }
   // words that only join a sentence ("go to the trade machine") are left out when others remain
   var SMALL = { a: 1, the: 1, my: 1, me: 1, to: 1, go: 1, open: 1, show: 1, page: 1, of: 1, for: 1, is: 1, please: 1 };
-  function ask(q) { var f = norm(q), all = f.split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); w = w.length ? w : all; w.full = f; return w; }
+  // questions typed as a sentence, and the words the page for it answers to ("help" had "Which one player would help most?" first, "start sit" the settings)
+  var SAID = { help: 'start here', 'how do i': 'start here', 'how does this work': 'start here', 'start sit': 'try a lineup', 'sit start': 'try a lineup', 'who should i start': 'try a lineup', 'who to start': 'try a lineup', 'who do i start': 'try a lineup', 'who should i sit': 'try a lineup', 'who should i pick up': 'free agents', 'who should i add': 'free agents', 'who to pick up': 'free agents', 'who should i drop': 'make room', 'who to drop': 'make room' };
+  function ask(q) { var f = norm(q); f = SAID.hasOwnProperty(f) ? SAID[f] : f; var all = f.split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); w = w.length ? w : all; w.full = f; return w; }
   function rate(ws, it, fuzzy) {
     var t = 0, hit = false, i, s;
     for (i = 0; i < ws.length; i++) { s = word(ws[i], it.nw, it.mw, fuzzy); if (s === null) return null; if (s < 3 || s > 4 && s < 9) hit = true;   // (5 to 8 = a name, inside it or with a slip or two; its other words are 3, 4 and 9)

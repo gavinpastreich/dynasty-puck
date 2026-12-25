@@ -70,7 +70,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent
      plays nothing. With short clocks the room also keeps the screen on.
-5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Tap
+5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Before the season is over it also lists prospects on their way to their 84 games (goalies 42), marked "Prospect, 53 of 84 NHL games so far". Tap
    **Let go** or the years; change it until the calls close. Cap space and open spots follow at once, and a player let go is in the pool (you keep his hometown discount if you have it).
    Calls tried on the Offseason Planner show as suggestions and are sent only when you tap. One nobody makes goes by the default, which each player's line names. If your calls leave you over the
    cap, or without an open spot, you can't bid until you make room, and every page says so in red. **Full roster?** See "A team with a full roster" below.

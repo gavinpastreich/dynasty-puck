@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 10:12** (4:12 AM Central) *What the site tells each of the 14 managers,* recounted from the raw files by two readers with their own scripts: records, cap, contracts, picks, pickups, matchups and calendars are right. Ten sentences weren't
+  and are fixed (a goalie "helped" with Corsi, "more starts expected" where it was fewer, "Whose number you have" named teams that win more, the best pickup was a player dropped weeks ago). *The advice, read as a hockey manager:* mostly sensible. Three things
+  a manager would have laughed at are gone: a 51-goal scorer for a third-round pick, a Minors slot for Ovechkin, zeros without a reason for a goalie out for the season. Four model questions from it are being tested against past seasons for after the switch.
+  *All 53 views once more* on a phone, a tablet and a big monitor: two small things, fixed. *Safari's engine on GitHub:* the offline check failed every other time because that test browser forgets the saved copy once the last page is closed; the check holds it
+  open now. *Running:* the auction's money lines for all 14 teams, 70 single players and 25 trades, the draft room under bad networks.
 - **Dec 25, 09:27** (3:27 AM Central) *World Juniors scores come in the same day:* once a game can be over, the page has its score within about 15 minutes, with the group standings and the next pairings. It goes live with the switch. *Saturday's switch, rehearsed a
   third time with today's code:* it works, and so does the way back; three small repairs. *Saturday's messages, followed word for word* by two people who had never seen them: everything the league's message says is true. Four of its sentences now use the words the site
   shows, the commissioner's and the friend's say what they left open, and the friend's Claude has a brief that fits the room as it is today. Fixed on the way: a search for "color" led to the wrong page, names broke in two on the smallest phones, the color-blind picture

@@ -71,8 +71,19 @@ E.teams.forEach((t) => {
     ok(X.swaps.every((s) => s.r.st !== 'out' && X.noSlot.includes(s.o) && near(s.after, space - s.r.add + s.o.free)) && X.swaps.length === Math.min(X.noSlot.length, X.rows.filter((r) => /healthy|soon/.test(r.st)).length), `${t}: who makes way for whom`);
     ok(X.noSlot.every((o) => h.includes(`${o.p.n} is injured`) && h.includes('IR slots are taken')) && E.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length - DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length >= 0 && DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length <= free, `${t}: nobody is sent to an IR slot that isn't there`); }
   ok(X.low.every((o) => near(o.drop, o.p.sal26 * (E.deadCapCounts(o.p) ? 1 - E.RULES.deadCapPct : 1)) && near(o.drop + o.dead, o.p.sal26)), `${t}: drop frees salary minus dead cap`);
+  // a Minors slot is only named for somebody short of the graduation limit (Tanner Jeannot, 29: "a Minors slot (if Fantrax lets him) takes $1.00M off". 2026-12-25)
+  { const h = tx0(DP.irCard(t)); X.low.forEach((o) => { const at = h.indexOf(o.p.n + ' (' + o.p.ct + ' '), can = (o.p.cgp || 0) < o.p.gradThr; ok(near(o.minors, can ? o.p.sal26 : 0) && (at < 0 || /^[^)]*\): a Minors slot/.test(h.slice(at + o.p.n.length + 2)) === can), `${t}: ${o.p.n} (${o.p.cgp} NHL games) ${can ? 'may' : 'can\'t'} go to the minors`); }); }
   ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), `${t}: cheapest to lose first (dynasty value plus dead cap, then use)`);
 });
+{ // the sum under the IR table: "both" for two of them, "all 3" for three, nothing for one
+  const t = E.teams[0], ros = E.rosters[t], was = ros.map((p) => [p, p.fs]), L = ros.filter((p) => (p.fs === 'A' || p.fs === 'R') && p.ct !== 'MNR').slice(0, 3); ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; });
+  const said = L.map((p) => { p.fs = 'IR'; return (/Activating (.*?) leaves (.*?) of space/.exec(tx0(DP.irCard(t))) || []).slice(1); }), X = DP.irCheck(t); was.forEach((x) => { x[0].fs = x[1]; });
+  ok(!said[0].length && said[1][0] === 'both' && said[2][0] === 'all 3' && said[2][1] === U.m(X.all), 'activating both, or all 3', JSON.stringify(said));
+}
+{ // "Your path": the opponents of a round the precomputed simulation has three, one or none of
+  const [a, b, c, d] = E.teams, N = (t) => U.esc(U.teamName(t)), say = (o) => DP.pathOpps(o, 0.02);
+  ok(say({ [a]: 0.004, [b]: 0.01, [c]: 0.002, [d]: 0.001 }) === ` Likeliest opponents: ${N(b)} 50%, ${N(a)} 20%, ${N(c)} 10%` && say({ [a]: 0.01 }) === ` Likeliest opponent: ${N(a)} 50%` && / against whom\.$/.test(say({})) && !/opponent/.test(say({})), 'the likeliest opponents, one, or none', [say({ [a]: 0.01 }), say({})].join('|'));
+}
 { // a full IR, made up: four hurt or healthy players where only three slots are. One out for good, one day-to-day and one healthy in a slot, and one hurt on the bench
   const t = E.teams[0], ros = E.rosters[t], L = ros.filter((p) => (p.fs === 'A' || p.fs === 'R') && p.ct !== 'MNR' && p.r).sort((a, b) => b.sal26 - a.sal26).slice(0, 5), was = ros.map((p) => [p, p.fs, p.inj]), asOf = '2026-12-24', wi = E.lockWeek();
   ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; if (p.fs === 'A' || p.fs === 'R') p.inj = null; });
@@ -517,6 +528,9 @@ if (DP.league.form) {
 
 // ---- standings race and the all-play matrix
 const race = DP.raceData(), A2 = DP.allPlayH2H();
+E.teams.forEach((t) => { // who has whose number: only teams on that side of even, the hardest (or easiest) first, and nobody left out for it
+  const N = DP.whoseNumber(t), M = A2.M[t], all = E.teams.filter((x) => x !== t), lo = all.filter((x) => M[x].pct < 0.5), hi = all.filter((x) => M[x].pct > 0.5), top = (l, d) => l.map((x) => M[x].pct).sort((a, b) => d * (a - b)).slice(0, 4).join();
+  ok(N.opp.length === all.length && N.foe.length === Math.min(4, lo.length) && N.own.length === Math.min(4, hi.length) && N.foe.map((x) => x.c.pct).join() === top(lo, 1) && N.own.map((x) => x.c.pct).join() === top(hi, -1), `${t}: ${N.foe.length} have its number, it has ${N.own.length}'s`, N.foe.concat(N.own).map((x) => x.t + ' ' + x.c.pct).join(' ')); });
 ok(race.weeks.length === fin.length && race.weeks.every((wn, i) => E.teams.map((t) => race.place[t][i]).sort((a, b) => a - b).join() === E.teams.map((_, k) => k + 1).join()), 'race: every week is a full 1..14 order');
 if (fin.length) ok(E.teams.every((t) => race.place[t][race.weeks.length - 1] === DP._weekly.standingsAfter(H, fin[fin.length - 1].n).by[t].rank), 'race: last week = the standings');
 E.teams.forEach((a) => E.teams.forEach((b) => {
@@ -1600,6 +1614,7 @@ if (DP.comps) {
   const SG = DP.compSummary({ g: 1, c: [[1, 2016, 30, 0.91, 0.917], [2, 2016, 30, 0.91, 0.9], [3, 2016, 30, 0.91, 0.912], [4, 2016, 30, 0.91, -1]] });
   ok(SG.g && SG.known === 4 && SG.up === 1 && SG.down === 1 && SG.out === 1 && near(SG.med, 0.002, 1e-9), 'comps: goalie summary in save % points');
   const mcd = E.P.find((p) => p.n === 'Connor McDavid'); if (mcd && C.by[mcd.id]) ok(C.by[mcd.id].c.every((r) => r[3] > 1), `comps: McDavid's comps all scored over a point a game (${C.by[mcd.id].c.map((r) => C.names[r[0]]).slice(0, 3).join(', ')})`);
+  { const R = DP.compSummary({ c: [[1, 2016, 20, 0.593, 0.476], [2, 2016, 20, 0.5, 0.599], [3, 2016, 20, 0.5, 0.403]] }); ok(R.up === 1 && R.down === 1, 'comps: a season shown as -20% or +20% is counted as one (0.803 is, 0.806 is not)', JSON.stringify(R)); const Q = DP.compSummary({ g: 1, c: [[1, 2016, 30, -0.008, -0.003], [2, 2016, 30, -0.003, -0.0077]] }); ok(Q.up === 1 && Q.down === 1, 'comps: a goalie shown as +.005 or -.005 too', JSON.stringify(Q)); }
   const S = DP.compSummary({ c: [[1, 2016, 20, 0.5, 0.7, 0.8], [2, 2016, 20, 0.5, 0.3, -1], [3, 2016, 20, 0.5, -1, -1], [4, 2016, 20, 0.5, 0.52, null], [5, 2016, 20, 0.5, null, null]] });
   ok(S.known === 4 && S.up === 1 && S.down === 1 && S.out === 1 && near(S.med, 1.04, 1e-9), 'comps: the summary counts rises, falls and drop-outs');
 }
@@ -2367,11 +2382,13 @@ if (!DP.liveRound()) {
 {
   global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
   load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-prospects.js', 'assets/js/pages-callup.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
-  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6, out0 = (t) => !E.nextOnly() && !DP.early(0) && E.contention()[t].tier === 'out', built = [], sold = [], hid = []; let nDear = 0, nLast = 0, nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
+  const M = DP.makeRoom, OP = DP.ourPrices(), near = (a, b) => Math.abs(a - b) < 1e-6, out0 = (t) => !E.nextOnly() && !DP.early(0) && E.contention()[t].tier === 'out', built = [], sold = [], hid = []; let nDear = 0, nLast = 0, nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
   E.teams.forEach((t) => {
     const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
     if (E.lockWeek() !== null) { ok(near(S.find((s) => s.k === 'now').have, E.teamCap(t)[0].space), `make room, ${t}: today's space is the cap table's`); ok(!ir.back.length === !S.some((s) => s.k === 'back') && (!ir.back.length || near(S[0].have, ir.low)), `make room, ${t}: with the IR players back as in the Trade Finder`); }
     ok(near(Y1.have, DP.auctionMoney(t).space / 100), `make room, ${t}: next season's space is the Offseason Planner's`);
+    // nobody worth a first-round pick by what our own trades paid goes for a fraction of it (Cole Caufield, 25, for a third-rounder. 2026-12-25)
+    if (OP) E.rosters[t].filter((p) => p.sal26 > 0).forEach((p) => { const d = M.deal(t, p); if (!d) return; const v1 = E.dvWith(p, OP.L) * OP.k, w1 = E.sum(d.get.map((k) => E.pickValue(k, OP.L))) * OP.k; ok(v1 < DP.HOLD || w1 >= 0.65 * v1 - 1e-6, `make room, ${t}: ${p.n}, ${v1.toFixed(1)} by our trades, is not sent away for ${w1.toFixed(1)}`); });
     S.forEach((s) => {
       const steps = M.steps(t, s), where = `make room, ${t} ${s.l}`;
       steps.forEach((x) => {
@@ -2570,8 +2587,11 @@ if (!DP.liveRound()) {
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
     });
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
+    // the card says "the ones about to graduate" and the Dashboard's line about one leads here: down in the minors and in no lineup still to come, he is named too (Koivunen, 80 of 84, wasn't)
+    { const miss = before.filter((p) => p.ct === 'MNR' && p.r && p.fs === 'M' && E.graduation(p).status === 'projected' && !L.rows.some((r) => r.p === p)), s = M.noneText(L).replace(/<(?=[a-z/!])[^>]*>/gi, ''); ok(miss.length === L.none.length && miss.every((p) => s.includes(p.n)) && (miss.length ? s.endsWith(miss.length > 1 ? ' has them.' : ' has him.') : !s), `call him up, ${t}: who graduates in the minors, in no lineup (${s})`); }
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  { const x = (n) => ({ p: E.rosters[E.teams[0]][n], g: { cgp: 80, thr: 84, date: new Date('2027-01-03T17:00:00Z') } }), s = (a) => M.noneText({ none: a }).replace(/<(?=[a-z/!])[^>]*>/gi, ''); ok(s([]) === '' && / \(80 of 84 NHL games, should graduate about Jan 3\)\. .* has him\.$/.test(s([x(0)])) && /\) and .*\)\. .* has them\.$/.test(s([x(0), x(1)])), `call him up: one or two who graduate in the minors (${s([x(0)])})`); }
   // (tags are taken out as a browser sees them: "<1% chance" is text. A strip up to the next ">" ate it, and with it the sentence: red on December 27's data)
   // "won't graduate this season" stood next to 41%, and "he can go up and down all season" too. It is said for certain only of one whose club has too
   // few games left, a trade counted; for the others the chance stands beside it, one and the same on every page. More games than are left is no chance

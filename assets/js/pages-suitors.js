@@ -35,7 +35,9 @@
     var main = gets.filter(function (p) { return p.r && W(p) > 0; }).sort(function (a, b) { return W(b) - W(a); })[0], start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, he = main && gets.length > 1 ? esc(main.n) : 'He';
     // 1. the categories, this season: what he adds where the team is weak; else where he adds most
     if (!late && u.by0 && main) {
-      var by = E.CATS.map(function (c, i) { return { l: name(c), g: u.by0[i], r: rank[i] }; }).filter(function (x) { return x.g >= CAT; }).sort(function (a, b) { return b.g - a.g; }), weak = by.filter(function (x) { return x.r >= WEAK; }).slice(0, 2);
+      // (only a category one of them plays in: a goalie "helped" with Corsi, because the defenseman who left for him cost some)
+      var can = function (c) { return gets.some(function (p) { return p.r && (c.grp === 'G' ? p.slot === 'G' : c.k === 'PtD' ? p.slot === 'D' : p.slot !== 'G'); }); };
+      var by = E.CATS.map(function (c, i) { return { l: name(c), g: u.by0[i], r: rank[i], can: can(c) }; }).filter(function (x) { return x.can && x.g >= CAT; }).sort(function (a, b) { return b.g - a.g; }), weak = by.filter(function (x) { return x.r >= WEAK; }).slice(0, 2);
       if (weak.length) pro.push('Helps where ' + they + ' are weak: ' + and(weak.map(function (x) { return esc(x.l) + ' (' + U.ord(x.r) + ')'; })));
       else if (by.length) pro.push('Adds most in ' + and(by.slice(0, 2).map(function (x) { return esc(x.l) + ' (' + U.ord(x.r) + ' now)'; })));
     }

@@ -82,7 +82,9 @@
     else if (f[0] === 'o') t = 'coming off the injury list';
     else if (f[0] === 'c') t = 'a nearer return from injury';
     else {
-      t = rosterMove(p, from, up) || (f[0] === 'm' ? 'missing ' + (f[3] === f[4] ? 'all ' + f[4] + ' of his team\'s games' : f[3] + ' of his team\'s ' + f[4] + ' games') : (up ? 'more ' : 'fewer ') + g + ' expected');
+      // (by the games, not by the change in value: fewer starts are a gain for a goalie projected under a free agent, and "+0.2 from more starts expected (50 games this season, 57 before)" stood on his card)
+      var more = f[1] === '-' || +f[1] === b ? up : b > +f[1];
+      t = rosterMove(p, from, more) || (f[0] === 'm' ? 'missing ' + (f[3] === f[4] ? 'all ' + f[4] + ' of his team\'s games' : f[3] + ' of his team\'s ' + f[4] + ' games') : (more ? 'more ' : 'fewer ') + g + ' expected');
     }
     return [t, fact];
   }
@@ -270,7 +272,7 @@
         // why, for the week, the month and the season, each where he really moved; the plain change for the others
         var why = [2, 3, 4].map(function (j) { var q = DP.whyParts(id, j); return q && q.length ? DP.whyLine(id, j, 5) : ''; });
         var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { if (why[b[0] - 2]) return ''; var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
-        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">What moved</a></div>' + DP.valuesOff(id);
+        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now === null ? p.DV : now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">What moved</a></div>' + DP.valuesOff(id);
         why = why.filter(function (t, i) { return t && why.indexOf(t) === i; });
         if (why.length) parts.v += '<ul class="pct-why small">' + why.map(function (t) { var k = t.indexOf(': '); return '<li><b>' + esc(t.slice(0, k + 1)) + '</b>' + esc(t.slice(k + 1)) + '</li>'; }).join('') + '</ul>';
         show();

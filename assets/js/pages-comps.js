@@ -17,6 +17,8 @@
     document.head.appendChild(s);
   };
 
+  // the whole percent beside him is the one that counts: "0 fell 20%+" stood over a -20% (0.803 of the season before)
+  function pct(q) { return +U.chg((q - 1) * 100); }
   // next season against the comp season: skaters {known, up (+20% points per game), down (-20%), out, med (ratio)};
   // goalies (c.g) the same in save % points: up = +.005 or more, down = -.005 or more, med = the median difference
   DP.compSummary = function (c) {
@@ -26,10 +28,10 @@
       if (nx === null || nx === undefined) return;
       o.known++;
       if (nx === -1) { o.out++; return; }
-      if (o.g) { var dv = nx - base; rs.push(dv); if (dv >= 0.005) o.up++; else if (dv <= -0.005) o.down++; return; }
+      if (o.g) { var dv = +(nx - base).toFixed(3); rs.push(dv); if (dv >= 0.005) o.up++; else if (dv <= -0.005) o.down++; return; }
       if (!(base > 0)) return;
-      var q = nx / base; rs.push(q);
-      if (q >= 1.2) o.up++; else if (q <= 0.8) o.down++;
+      var q = nx / base, d = pct(q); rs.push(q);
+      if (d >= 20) o.up++; else if (d <= -20) o.down++;
     });
     rs.sort(function (a, b) { return a - b; });
     o.nmed = rs.length;   // the median is over the comps who played 20+ games the next season
@@ -49,9 +51,9 @@
   function cell(base, v, g) {
     if (v === null || v === undefined) return '<span class="faint">not yet</span>';
     if (v === -1) return '<span class="bad">under 20 GP</span>';
-    if (g) { var d = v - base; return svd(v) + ' <span class="small ' + (d >= 0.005 ? 'good' : d <= -0.005 ? 'bad' : 'muted') + '">' + svd(d) + '</span>'; }
+    if (g) { var d = +(v - base).toFixed(3); return svd(v) + ' <span class="small ' + (d >= 0.005 ? 'good' : d <= -0.005 ? 'bad' : 'muted') + '">' + svd(d) + '</span>'; }
     var q = base > 0 ? v / base : 1;
-    return U.fmt(v, 2) + ' <span class="small ' + (q >= 1.2 ? 'good' : q <= 0.8 ? 'bad' : 'muted') + '">' + chg(q) + '</span>';
+    return U.fmt(v, 2) + ' <span class="small ' + (pct(q) >= 20 ? 'good' : pct(q) <= -20 ? 'bad' : 'muted') + '">' + chg(q) + '</span>';
   }
 
   DP.compsCard = function (p, el) {

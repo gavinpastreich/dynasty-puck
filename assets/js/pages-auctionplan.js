@@ -7,6 +7,10 @@
   if (!A || !AU || !AU.h) return;
   var h = AU.h, fm = A.fmtM;
   var KINDS = { rfa: 'RFA deal up', elc: 'Entry-level deal up', grad: 'Graduated prospect' };
+  // A prospect past the games line has graduated. Before the season is over the calls also have those on their way to it (hqSetup in pages-auctionroom.js):
+  // for them the page says how far they are, not that they have graduated (22 of 65 calls on December 25, 2026)
+  function onWay(c) { var p = c.kind === 'grad' && DP.E && DP.E.byId[c.id]; return p && p.ct === 'MNR' && p.gradThr > (p.cgp || 0) ? { g: p.cgp || 0, of: p.gradThr } : null; }
+  function kindTxt(c) { var w = onWay(c); return w ? 'Prospect, ' + w.g + ' of ' + w.of + ' NHL games so far' : KINDS[c.kind]; }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function call(pid) { return ((AU.v && AU.v.calls) || []).filter(function (c) { return c.id === pid; })[0]; }
   // whether a team can still make its own calls: '' or why not
@@ -131,9 +135,9 @@
     if (I.length) o += '<div class="callout pl-step"><span><b>From your Offseason Planner on this device:</b> ' + I.map(function (x) { return esc(x.c.n) + ', ' + what(x.c, x.y).replace(/^L/, 'l'); }).join('; ') + '. Nothing is sent until you tap.</span><button type="button" class="btn sm primary" data-cx="ideas">' + (I.length === 1 ? 'Make this call' : 'Make these ' + I.length + ' calls') + '</button></div>';
     o += '<div class="aur-calls">' + L.map(function (c) {
       var ys = [0].concat(c.opts.map(function (z) { return z[0]; }));
-      return '<div class="aur-call' + (c.pick == null ? ' todo' : '') + '"><div class="aur-lh"><div class="aur-pn">' + h.pl(c.id, c.n, true) + ' <span class="faint small">' + meta(c) + '</span><br><span class="small muted">' + KINDS[c.kind] + (c.sal ? ' (makes ' + fm(c.sal) + ' now)' : '') + '<br>' + esc(AU.lineSeason()) + ': ' + esc(AU.lineTxt(c.id)) + '</span></div><div>' + badgeOf(c) + '</div></div>' +
+      return '<div class="aur-call' + (c.pick == null ? ' todo' : '') + '"><div class="aur-lh"><div class="aur-pn">' + h.pl(c.id, c.n, true) + ' <span class="faint small">' + meta(c) + '</span><br><span class="small muted">' + kindTxt(c) + (c.sal ? ' (makes ' + fm(c.sal) + ' now)' : '') + '<br>' + esc(AU.lineSeason()) + ': ' + esc(AU.lineTxt(c.id)) + '</span></div><div>' + badgeOf(c) + '</div></div>' +
         '<div class="aur-opts" role="group" aria-label="Your call on ' + esc(c.n) + '">' + ys.map(function (y) { return '<button type="button" class="btn sm' + (c.pick === y ? ' on' : idea[c.id] === y ? ' idea' : '') + '" data-call="' + esc(c.id) + '" data-y="' + y + '" aria-pressed="' + (c.pick === y) + '" aria-label="' + esc(what(c, y) + ': ' + c.n) + '"' + (no ? ' disabled' : '') + '>' + what(c, y) + '</button>'; }).join('') + '</div>' +
-        '<div class="small muted">' + (c.id in idea ? 'Your planner: <b>' + what(c, idea[c.id]) + '</b>. ' : '') + 'If you don\'t choose: ' + defTxt(v, c) + '.' + (c.kind === 'elc' ? ' One year, then he\'s a UFA.' : '') + (c.htd === me && v.settings.htdPct ? ' ' + ui.icon('home') + ' Let him go and you still have his hometown discount (' + v.settings.htdPct + '% off if you win him back).' : '') +
+        '<div class="small muted">' + (c.id in idea ? 'Your planner: <b>' + what(c, idea[c.id]) + '</b>. ' : '') + 'If you don\'t choose: ' + defTxt(v, c) + '.' + (onWay(c) ? ' Still under ' + onWay(c).of + ' when the season ends, he stays at $0 and there is no call to make.' : '') + (c.kind === 'elc' && A.callPrice(c, 1) !== undefined ? ' Kept for 1 year, he is a UFA after it, whatever his age.' : '') + (c.htd === me && v.settings.htdPct ? ' ' + ui.icon('home') + ' Let him go and you still have his hometown discount (' + v.settings.htdPct + '% off if you win him back).' : '') +
         (c.pick != null && !no ? ' <button type="button" class="linkbtn" data-call="' + esc(c.id) + '" data-y="">Take the call back</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     if (todo.length > 1 && !no) o += '<p class="controls"><button type="button" class="btn sm" data-cx="rest">Use the default for the ' + todo.length + ' left</button></p>';
@@ -159,7 +163,7 @@
     var L = v.calls.filter(function (c) { return (!f.team || c.t === f.team) && (f.show === 'all' || (f.show === 'none' ? c.by === 'd' : f.show === 'todo' ? c.pick == null : f.show === 'kept' ? c.pick != null && c.pick !== 0 : c.pick === 0)); }), cm = AU.isCm();
     if (!L.length) return '<p class="muted small">None.</p>';
     return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="no-ph">Team</th><th class="fxc-ph">Why</th><th>Call</th>' + (cm ? '<th><span class="sr-only">Actions</span></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (c) {
-      return '<tr><td>' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span><span class="ph-only small">' + h.chip(c.t) + '</span></td><td class="no-ph">' + h.chip(c.t) + '</td><td class="small fxc-ph">' + KINDS[c.kind] + '</td><td>' + badgeOf(c) + (c.pick == null ? '<br><span class="faint small">if not made: ' + defTxt(v, c) + '</span>' : '') + '</td>' + (cm ? '<td><button type="button" class="btn sm" data-centry="' + esc(c.id) + '" aria-label="Enter the call on ' + esc(c.n) + '">' + (c.pick == null ? 'Enter' : 'Change') + '</button></td>' : '') + '</tr>';
+      return '<tr><td>' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span><span class="ph-only small">' + h.chip(c.t) + '</span></td><td class="no-ph">' + h.chip(c.t) + '</td><td class="small fxc-ph">' + kindTxt(c) + '</td><td>' + badgeOf(c) + (c.pick == null ? '<br><span class="faint small">if not made: ' + defTxt(v, c) + '</span>' : '') + '</td>' + (cm ? '<td><button type="button" class="btn sm" data-centry="' + esc(c.id) + '" aria-label="Enter the call on ' + esc(c.n) + '">' + (c.pick == null ? 'Enter' : 'Change') + '</button></td>' : '') + '</tr>';
     }).join('') + '</tbody></table></div>' + (L.length > f.n ? '<p><button type="button" class="btn sm ghost" data-cx="more">Show all ' + L.length + '</button></p>' : '');
   }
   // sends the commissioner's call or calls; "anyway" is asked when a team would go over
@@ -172,7 +176,7 @@
   function entryModal(pid) {
     var c = call(pid), v = AU.v; if (!c) return;
     var ys = c.opts.map(function (z) { return z[0]; }), cur = c.pick == null ? '' : String(c.pick);
-    ui.modal('<h2>' + esc(c.n) + ': ' + esc(U.poss(h.tname(c.t))) + ' call</h2><p class="small muted">' + KINDS[c.kind] + (c.sal ? ', makes ' + fm(c.sal) + ' now' : '') + '. If nobody makes it: ' + defTxt(v, c) + '. It goes in the history as entered by the commissioner.</p><form id="aur-ce" class="aur-form"><label>Call <select id="aur-cey">' +
+    ui.modal('<h2>' + esc(c.n) + ': ' + esc(U.poss(h.tname(c.t))) + ' call</h2><p class="small muted">' + kindTxt(c) + (c.sal ? ', makes ' + fm(c.sal) + ' now' : '') + '. If nobody makes it: ' + defTxt(v, c) + '. It goes in the history as entered by the commissioner.</p><form id="aur-ce" class="aur-form"><label>Call <select id="aur-cey">' +
       (v.status === 'setup' ? '<option value="">Not made yet</option>' : '') + '<option value="0">Let go, into the pool</option>' + (c.kind === 'grad' ? '<option value="-1">Didn\'t graduate after all: stays at $0</option>' : '') + [1, 2, 3, 4, 5, 6].map(function (y) { return '<option value="' + y + '">' + (ys.indexOf(y) >= 0 ? 'Keep, ' + what(c, y) : 'Keep, ' + h.years(y) + ' (no league price: type it)') + '</option>'; }).join('') +
       '</select></label><label id="aur-cel">Salary ($M; the league\'s price unless you change it) <input type="text" inputmode="decimal" id="aur-cea"></label><p><button class="btn primary" id="aur-ceok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var sy = U.qs('#aur-cey'), ia = U.qs('#aur-cea'); sy.value = cur;
@@ -317,7 +321,7 @@
       var sig = L ? L.id + ':' + A.nextBid(S, L) + ':' + L.by : ''; if (L && was && was !== sig) moved = Date.now(); was = sig;   // (the price on the button changed: a tap on it waits a second. The cards behind this window moving doesn't matter here)
       if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
       else if (d) t = '<b>Sold</b> to ' + h.chip(d.by) + ' for ' + fm(d.bid) + ', ' + h.years(d.term) + (d.htd ? ' (pays ' + fm(d.pay) + ')' : '') + (d.to ? '. Now with ' + h.chip(d.to) + ', in a trade' : '');
-      else if (c && c.pick !== 0) t = '<b>' + KINDS[c.kind] + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' If not made: ' + defTxt(v, c) : '');
+      else if (c && c.pick !== 0) t = '<b>' + kindTxt(c) + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' If not made: ' + defTxt(v, c) : '');
       else if (p && !p.out) t = '<b>In the pool.</b>' + (p.htd ? ' ' + ui.icon('home') + ' ' + h.chip(p.htd) + ' has his hometown discount' : '');
       else t = 'Not in this auction\'s pool.';
       if (me && p && !p.out && !d && v.status !== 'done') {

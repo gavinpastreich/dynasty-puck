@@ -1,5 +1,5 @@
 // A player's card says what his own page says: every number that stands on both, for every owned player and every free agent worth
-// something, and his age on every card design. Both are read as text, as somebody would who opens the one and then the other.
+// something, and his age on every card design; and what a player who was dropped is said to be. Both are read as text, as somebody would who opens the one and then the other.
 // (From $10M on the site gives one decimal: $10.85M is $10.8M everywhere.) About 10 s.   node tools/test/check_cardpage.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..', '..');
@@ -48,8 +48,24 @@ for (const p of list) {
   const d = /Drafted (\d+) #(\d+) \(R\d+\)(?: by (\w+))?/.exec(P), e = part('draft', p); ok('draft', d ? e.includes(' in ' + d[1]) && one(/Drafted (\d+)/, e) === d[2] && (!d[3] || e.includes('by ' + d[3])) : !e, p, d && d[0], e);
   const age = one(/Age (\d+\.?\d*)/, P); if (age) DP.CARD_LOOKS.forEach((x) => { const a = one(/age (\d+\.?\d*)/i, txt(DP.quickHtml(p, x[0]))); if (a) ok('age, every design', +a === +age, p, x[0], a, age); });
 }
+// shot quality: the difference beside its two numbers is the difference of the two as they stand there ("1.2 expected, 0 (-1.1)", 48 players, December 25)
+read('data/mp.js'); for (const p of E.P) {
+  const t = txt(DP.shotLine(p)), m = p.G ? /([+-]?[\d.]+) goals saved above expected on \d+ shots \((\d+) allowed, ([\d.]+) expected/.exec(t) : /(\d+) goals? on ([\d.]+) expected \( ?([+-]?[\d.]+) ?\)/.exec(t); if (!m) continue;
+  ok('shot quality adds up', p.G ? (+m[3] - +m[2]).toFixed(1) === (+m[1]).toFixed(1) : (+m[1] - +m[2]).toFixed(1) === (+m[3]).toFixed(1), p, m[0]);
+}
+// a player his team drops: the data keeps his old deal, and the page of a free agent said "MNR, already graduated: he signs an ELC", "BID" or "2027 decision";
+// his value line ended where his team's did ("now -5.0" under a dynasty value of 0.0). December 25; here with one player of each contract, dropped on the spot
+const V = DP.values, kinds = ['BID', 'RFA1', 'ELC1', 'MNR'].map((k) => E.P.filter((p) => p.gm && p.ct === k && p.act27 && V.p[p.id])[0] || E.P.filter((p) => p.gm && p.ct === k && V.p[p.id])[0]).concat(E.P.filter((p) => p.gm && p.ct === 'MNR' && E.graduation(p).status === 'graduated')[0]).filter(Boolean);
+for (const p of kinds) {
+  const v = V.p[p.id] && V.p[p.id].v, was = p.ct; p.gm = ''; p.DV = 0; if (v) v[v.length - 1] = null;
+  const P = txt(DP.playerHtml(p, true)); ok('dropped, his page', /Free agent FA /.test(P) && !new RegExp('Free agent ' + was).test(P) && !/graduated|signs (his|an) ELC|\d{4} decision/.test(P), p, was, P.slice(0, 200));
+  DP.CARD_LOOKS.forEach((x) => { const t = txt(DP.quickHtml(p, x[0])); ok('dropped, every design', !/graduate|to graduate/.test(t) && !new RegExp('(Free agent|Contract) ' + was + ' ').test(t), p, was, x[0], t.slice(0, 200)); });
+  const l = part('line', p); if (l) ok('dropped, his value line', /now 0\.0 /.test(l) && /the last on file/.test(l), p, l);
+}
+// a free agent whose NHL games were never read: no "0" made up for him
+for (const p of E.P.filter((q) => q.cgps && !q.cgp && !q.gm)) ok('NHL games not on file', /Career NHL GP – no NHL record on file/.test(txt(DP.playerHtml(p, true))), p);
 // (each of them has to have been on both for enough players: a text that changed would otherwise pass by not being found)
-const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'beside the bars': 3000, 'above the bars': 500, 'ice time': 300, 'the season before': 25, 'whose next game': 400, 'no bargain': 20, 'age, every design': 3000 }; let n = 0, fails = 0;
+const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'beside the bars': 3000, 'above the bars': 500, 'ice time': 300, 'the season before': 25, 'whose next game': 400, 'no bargain': 20, 'age, every design': 3000, 'shot quality adds up': 500, 'dropped, his page': 4, 'dropped, every design': 40, 'dropped, his value line': 3 }; let n = 0, fails = 0;
 Object.keys(least).forEach((k) => { if ((seen[k] || 0) < least[k]) { fails++; console.log('✗ ' + k + ': read on ' + (seen[k] || 0) + ' cards only: has the text changed?'); } });
 for (const k in seen) { n += seen[k]; if (bad[k]) { fails += bad[k].length; console.log('✗ ' + k + ': ' + bad[k].length + ' of ' + seen[k] + ' differ'); bad[k].slice(0, 5).forEach((x) => console.log('    ' + x.slice(0, 300))); } }
 console.log((fails ? '❌ ' + fails + ' differences: ' : '✅ ') + n + ' numbers on the cards of ' + list.length + ' players say what their pages say'); process.exit(fails ? 1 : 0);

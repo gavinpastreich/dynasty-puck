@@ -273,7 +273,8 @@
       var winsB = E.baseWins(t), winsA = E.seasonCatWins(t, after);
       var wb = {}; wb[t] = E.baseline[t];
       var weeksA = {}; E.teams.forEach(function (u) { weeksA[u] = E.baseline[u]; }); weeksA[t] = E.weeks.map(function (_, wi) { return E.teamWeek(after, wi, E.weekOpts(wi)); });
-      var catsB = E.teamCats(), catsA = E.teamCats(weeksA);
+      // the ranks over the weeks still to come, as on the Team Hub and Category Insights (DP.catsOver). Counted from week 1 they said others: SV% 6th here, 11th there
+      var catsB = E.teamCats(null, E.openFrom()), catsA = E.teamCats(weeksA, E.openFrom());
       var stA = E.expectedStandings(weeksA), rB = E.expStandings.find(function (r) { return r.t === t; }), rA = stA.find(function (r) { return r.t === t; });
       var h2 = '<div class="grid g2"><div class="card"><h2>Your plan</h2>';
       if (stale.length) h2 += '<p class="small warn">Removed from your saved plan (the league moved on): ' + stale.map(function (p) { return ui.plink(p) + (p.gm ? ' (now on ' + esc(U.teamName(p.gm)) + ')' : ' (no longer on your roster)'); }).join(', ') + '.</p>';
@@ -286,7 +287,7 @@
         DP.statTile('Exp. cat wins', U.fmt(winsA.total, 1), ui.delta(winsA.total - winsB.total, 1).replace(/<[^>]+>/g, '') + ' vs now') +
         (DP.early(0) ? '' : DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank))) + '</div>';
       if (capA[0].space < 0) h2 += '<div class="callout bad">Over the $' + capA[0].cap + 'M cap by ' + U.m(-capA[0].space) + '.</div>';
-      h2 += '</div><div class="card"><h2>Category ranks before → after</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">Before</th><th class="num">After</th><th class="num">Δ exp. wins</th></tr></thead><tbody>' +
+      h2 += '</div><div class="card"><h2>Category ranks before → after</h2><div class="hint">The best lineups ' + DP.catsOver() + ', rank of ' + E.teams.length + '.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">Before</th><th class="num">After</th><th class="num">Δ exp. wins</th></tr></thead><tbody>' +
         E.CATS.map(function (c, i) { var b = catsB.rank[t][i], a2 = catsA.rank[t][i]; return '<tr><td><b>' + esc(c.l) + '</b></td><td class="num">' + U.ord(b) + '</td><td class="num ' + (a2 < b ? 'good' : a2 > b ? 'bad' : '') + '">' + U.ord(a2) + '</td><td class="num">' + ui.delta(winsA.byCat[i] - winsB.byCat[i], 2) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';
       box.innerHTML = h2;
     }

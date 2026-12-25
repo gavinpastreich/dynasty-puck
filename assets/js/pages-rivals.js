@@ -38,6 +38,12 @@
   };
   function trunc(x, k) { x = String(x); return x.length > k ? x.slice(0, k - 1) + '…' : x; }
 
+  // the four teams that beat me most often and the four I beat most often, on the right side of even only: Wags8210 stood under "Whose number you
+  // have" at 74-89, and the league's best team was told that four teams it beats had its number. opp: every other team, the hardest first
+  DP.whoseNumber = function (me) {
+    var M = DP.allPlayH2H().M[me], opp = DP.E.teams.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: M[t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
+    return { opp: opp, foe: opp.filter(function (x) { return x.c.pct < 0.5; }).slice(0, 4), own: opp.filter(function (x) { return x.c.pct > 0.5; }).slice(-4).reverse() };
+  };
   // all-play head to head: for each pair, every week played, each team's 15 category totals against the other's
   DP.allPlayH2H = function () {
     var X = weeksPlayed(), E = DP.E, T = E.teams, M = {};
@@ -68,10 +74,11 @@
       if (!A.weeks) h += '<div class="callout">This starts after week 1.</div>';
       else {
       if (me) {
-        var opp = T.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: A.M[me][t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
+        var N = DP.whoseNumber(me);
         var row = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right nw small muted" style="text-align:right"><a href="' + U.hash('rivals', null, { a: me, b: x.t }) + '" title="Side by side"><b class="num ' + (x.c.pct >= 0.5 ? 'good' : 'bad') + '">' + x.c.W + '-' + x.c.L + '-' + x.c.T + '</b></a><br>' + x.c.wk[0] + '-' + x.c.wk[1] + '-' + x.c.wk[2] + ' in weeks</span></li>'; };
-        h += '<div class="u-mb grid g2"><div><h3>' + U.teamBadge(me) + ' Who has your number</h3><div class="hint">Your weekly totals vs theirs, every week played: the teams you\'d lose to most.</div><ul class="list-plain">' + opp.slice(0, 4).map(row).join('') + '</ul></div>' +
-          '<div><h3>' + U.teamBadge(me) + ' Whose number you have</h3><div class="hint">The teams you\'d beat most often.</div><ul class="list-plain">' + opp.slice(-4).reverse().map(row).join('') + '</ul></div></div>';
+        var side = function (ti, l, hint, near, none) { return '<div><h3>' + U.teamBadge(me) + ' ' + ti + '</h3><div class="hint">' + (l.length ? hint : none) + '</div><ul class="list-plain">' + (l.length ? l : near).map(row).join('') + '</ul></div>'; };
+        h += '<div class="u-mb grid g2">' + side('Who has your number', N.foe, 'Your weekly totals vs theirs, every week played: the teams you\'d lose to most.', N.opp.slice(0, 3), 'Nobody: your weekly totals hold their own against every team\'s, every week played. The closest:') +
+          side('Whose number you have', N.own, 'The teams you\'d beat most often.', N.opp.slice(-3).reverse(), 'Nobody\'s so far: no team loses more categories to your totals than it wins. The closest:') + '</div>';
       }
       // the matrix
       var order = T.slice().sort(function (a, b) { var s = function (t) { return E.sum(T.filter(function (u) { return u !== t; }).map(function (u) { return A.M[t][u].pct; })); }; return s(b) - s(a); });

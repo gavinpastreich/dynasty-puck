@@ -18,7 +18,7 @@
   }
   // the top of the hockey card: his picture in front of the second color, his name on the first
   function banner(p) {
-    var n = p.n.split(' '), k = String(p.nt || p.t || '').toLowerCase(), l = n.slice(1).join(' ') || n[0], w = Math.max.apply(null, l.split(/[ -]/).map(function (x) { return x.length; })), h = [l.length > 15 ? 'xl' : l.length > 11 ? 'l' : '', w > 11 ? 'ww' : w > 8 ? 'w' : ''].filter(Boolean).join(' ');
+    var n = p.n.split(' '), k = String(p.nt || p.t || '').toLowerCase(), l = n.slice(1).join(' ') || n[0], w = Math.max.apply(null, l.split(/[ -]/).map(function (x) { return x.length; })), h = [l.length > 15 ? 'xl' : l.length > 11 ? 'l' : '', w > 10 ? 'ww' : w > 7 ? 'w' : ''].filter(Boolean).join(' ');
     return '<div class="cl-top" style="' + club(p) + '"><div class="cl-pic">' + DP.headshot(p, 136) + '</div><p class="cl-c">' + esc((P && P.CLUB.test(k) && P.PRESETS[k] ? P.PRESETS[k][0] : p.nt || p.t) || 'No NHL club') + '</p><h2' + (h ? ' class="' + h + '"' : '') + '>' + (n.length > 1 ? '<small>' + esc(n[0]) + '</small> ' : '') + esc(l) + '</h2><p>' + esc([p.fd ? 'Forward and defenseman' : { F: 'Forward', D: 'Defenseman', G: 'Goalie' }[p.slot] || '', p.age ? 'age ' + U.fmt(U.ageNow(p), 1) : ''].filter(Boolean).join(' · ')) + '</p></div>';
   }
 
@@ -38,7 +38,7 @@
   }
   function dynasty(p) { var r = DP.dvRank(p); return cell('Dynasty value', U.fmt(p.DV, 1), r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + one[p.slot] : esc(DP.dvAfter(p) || 'over 7 seasons'), 1); }
   function season(p) {
-    var g = p.ct === 'MNR' ? DP.E.graduation(p) : null;
+    var g = ui.ct(p) === 'MNR' ? DP.E.graduation(p) : null;
     return p.r ? cell('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' ' + one[p.slot], 1) : g ? cell('NHL games', p.cgp || 0, g.status === 'graduated' ? 'graduated' : 'of ' + g.thr + ' to graduate', 1) : cell('Season value (WAR)', '–', 'no NHL projection', 1);
   }
   var halves = function (h) { return h ? '<dl class="hc-2">' + h + '</dl>' : ''; }, facts = function (p) { return halves(team(p) + contract(p) + dynasty(p) + season(p)); };
@@ -110,7 +110,7 @@
     mix: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + facts(p) + (barRows(p) || numbers(p, S)) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
     bars: function (p, C, S) { return C.grab + C.head + C.own + C.inj + best(p) + (bars(p, S) || C.season) + C.tiles + C.why + end(C); },
     plain: function (p, C, S) {
-      var r = DP.dvRankText(p), g = p.ct === 'MNR' ? DP.E.graduation(p) : null, n = p.slot === 'G' ? 4 : 3;
+      var r = DP.dvRankText(p), g = ui.ct(p) === 'MNR' ? DP.E.graduation(p) : null, n = p.slot === 'G' ? 4 : 3;
       return C.grab + C.head + C.inj + '<div class="cl-qs">' + ask('How good is he?', p.r ? U.ord(p.posRank) + ' among ' + DP.slotText(p) : r || 'No NHL projection', small(p.r ? 'This season. Over seven seasons: ' + (r || 'dynasty value ' + U.fmt(p.DV, 1)) : g ? (p.cgp || 0) + ' of ' + g.thr + ' NHL games before he graduates' : 'dynasty value ' + U.fmt(p.DV, 1)) + C.why) +
         ask('What does he cost?', esc(cost(p)), p.gm ? '<div class="qv-c">' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (DP.fsTag ? ' ' + DP.fsTag(p) : '') + '</div>' : '') + ask('How is he doing?', S ? S.slice(0, n).map(function (x) { return x[1] + ' ' + esc(x[0]); }).join(', ') : '', (S ? '' : C.season) + C.form) + (C.games ? ask('When does he play?', '', C.games) : '') + '</div>' + C.btns + C.foot;
     },
