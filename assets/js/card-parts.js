@@ -59,8 +59,10 @@
     var path = L.map(function (x, i) { return (i ? 'L' : 'M') + X(x[0]).toFixed(1) + ',' + Y(x[1]).toFixed(1); }).join(''), z = L[L.length - 1], top = L.filter(function (x) { return x[1] === hi; })[0];
     var hits = L.map(function (x, i) { var a = i ? (X(L[i - 1][0]) + X(x[0])) / 2 : 0, b = i < L.length - 1 ? (X(x[0]) + X(L[i + 1][0])) / 2 : W; return '<rect class="hit" x="' + a.toFixed(1) + '" y="0" width="' + (b - a).toFixed(1) + '" height="' + H + '" data-tip="' + esc(ui.tip(U.fmt(x[1], 1), day(x[2]))) + '"/>'; }).join('');
     var chg = [2, 3, 4].map(function (j) { var v = o.v[V.ref[j]]; return num(v) && num(now) ? [j === 4 ? 'since ' + day(V.dates[V.ref[4]]) : 'in ' + DP.valueWin(j), now - v] : null; }).filter(Boolean);
-    return sec('line', 'Dynasty value', 'now ' + U.fmt(z[1], 1), '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="His dynasty value from ' + day(L[0][2]) + ' (' + U.fmt(L[0][1], 1) + ') to ' + day(z[2]) + ' (' + U.fmt(z[1], 1) + ')"><path class="ar" d="' + path + 'L' + X(z[0]).toFixed(1) + ',' + H + 'L' + X(L[0][0]).toFixed(1) + ',' + H + 'Z"/><path class="ln" d="' + path + '"/><circle cx="' + X(z[0]).toFixed(1) + '" cy="' + Y(z[1]).toFixed(1) + '" r="4.5"/>' + hits + '</svg>' +
-      '<p class="cp-ax"><span>' + day(L[0][2]) + ': ' + U.fmt(L[0][1], 1) + '</span><span>' + (top === z ? 'the highest so far' : 'highest ' + U.fmt(hi, 1) + ' on ' + day(top[2])) + '</span></p>' +
+    // (nobody's player with next to no value isn't kept any more: after a drop his line ends there, and its last night isn't his value now)
+    var ends = !num(o.v[o.v.length - 1]), last = ends && num(p.DV) ? p.DV : z[1];
+    return sec('line', 'Dynasty value', 'now ' + U.fmt(last, 1), '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="His dynasty value from ' + day(L[0][2]) + ' (' + U.fmt(L[0][1], 1) + ') to ' + day(z[2]) + ' (' + U.fmt(z[1], 1) + ')"><path class="ar" d="' + path + 'L' + X(z[0]).toFixed(1) + ',' + H + 'L' + X(L[0][0]).toFixed(1) + ',' + H + 'Z"/><path class="ln" d="' + path + '"/><circle cx="' + X(z[0]).toFixed(1) + '" cy="' + Y(z[1]).toFixed(1) + '" r="4.5"/>' + hits + '</svg>' +
+      '<p class="cp-ax"><span>' + day(L[0][2]) + ': ' + U.fmt(L[0][1], 1) + '</span><span>' + (ends ? U.fmt(z[1], 1) + ' on ' + day(z[2]) + ', the last on file' : top === z ? 'the highest so far' : 'highest ' + U.fmt(hi, 1) + ' on ' + day(top[2])) + '</span></p>' +
       (low ? '' : '<dl class="hc-3">' + chg.map(function (x) { return '<div><dd>' + (Math.abs(x[1]) < 0.05 ? '0.0' : '<span class="' + (x[1] > 0 ? 'good' : 'bad') + '">' + (x[1] > 0 ? '▲ ' : '▼ ') + U.fmt(Math.abs(x[1]), 1) + '</span>') + '</dd><dt>' + x[0] + '</dt></div>'; }).join('') + '</dl>') + DP.valuesOff(p.id));
   }
   DP.fillCard = function (root) {
@@ -317,7 +319,7 @@
     var y = p.ytd, c = S ? null : DP.clubNow(p), d = p.dr || [];
     if (S) return [many(y[0], 'game') + ' in ' + DP.sy(0), p.G ? [['Wins', y[1]], ['GAA', DP.catFmt('GAA', y[2])], ['Save %', DP.catFmt('SV%', y[3])]] : [['Goals', y[2]], ['Assists', y[3]], ['Points', y[2] + y[3]]]];
     if (c) return [many(c[3], 'game') + ' for ' + c[2] + ' (' + c[1] + ')', p.G ? [['Wins', c[4]], ['GAA', DP.catFmt('GAA', c[5])], ['Save %', DP.catFmt('SV%', c[6])]] : [['Goals', c[4]], ['Assists', c[5]], ['Points', c[6]]]];
-    return ['No games in ' + DP.sy(0) + ' yet', [p.age ? ['Age', U.fmt(U.ageNow(p), 1)] : null, d[2] ? ['Drafted', U.ord(d[2])] : null, ['NHL games', p.cgp || 0], ['Dynasty value', U.fmt(p.DV, 1)]].filter(Boolean).slice(0, 3)];
+    return ['No games in ' + DP.sy(0) + ' yet', [p.age ? ['Age', U.fmt(U.ageNow(p), 1)] : null, d[2] ? ['Drafted', U.ord(d[2])] : null, p.cgp || !p.cgps ? ['NHL games', p.cgp || 0] : null, ['Dynasty value', U.fmt(p.DV, 1)]].filter(Boolean).slice(0, 3)];
   }
   var dl = function (L, cls) { return '<dl class="' + cls + '">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; };
 
