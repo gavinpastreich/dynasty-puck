@@ -114,7 +114,14 @@ after)
   say_now docs/COMMISSIONER.md " They start on the day the new version goes live." ""
   say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md). What changed: [STAGING_REVIEW.md](STAGING_REVIEW.md) (pages kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side), [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf) (the eight changes to the models, [as text](MODEL_CHANGES.md) too) |"
   [ ! -f docs/README.md ] || sed -i '/^| Does the new site go live? |/d; /^| Eight changes to the models |/d' docs/README.md
-  say_now docs/2026-12-25-what-to-look-at-first.md "All of them are on staging:" "All of them are on the site:"
+  # the papers for the owner: what was "on staging" is on the site. Lines with the owner's own notes stay as they are
+  git ls-files 'docs/2026-12-24-*.md' 'docs/2026-12-25-*.md' docs/STAGING_REVIEW.md | while read -r f; do sed -i -E '/Your notes:/! {
+    s/It goes live on Saturday, December 26, mid-morning Central, before the first World Juniors game \(your word of December 24, evening\)\. You don.t have to do anything for that\./It went live on Saturday, December 26, 2026./
+    s/ are on staging and go live together with the new site\./ went live with the new site./; s/It.s on staging and comes with the new site\./It came with the new site./
+    s/Everybody on staging sees/Everybody sees/; s/the site on staging/the site/; s/(two|Two) things are left, both on staging:/\1 things are left to look at, both on the site now:/; s/, on staging\b/, on the site/g; s/\bon staging\b/on the site/g; s/\bOn staging\b/On the site/g }' "$f"; done
+  F=docs/2026-12-25-what-to-look-at-first.md
+  say_now $F "**Saturday is set:** the new site goes live at about 10 AM Central, before the first World Juniors game at noon. You don't have to do anything. If you want something changed or put off, say so tonight, or before 10 at the latest." "**The new site is live.**"
+  say_now $F "are ready to send once I say the site is live." "can go out."
   F=docs/2026-12-24-new-site-and-auction/README.md
   say_now $F "**Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24." "**The new version is the live site now.** The auction room in it is for practice until the summer."
   say_now $F "**Try the new site:**" "**The site:**"
