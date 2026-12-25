@@ -7,7 +7,7 @@
    Second half: DP.pieces.board, the same with the mouse, a finger and the keyboard. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, P = DP.pieces = {}, EMPTY = '_', OLD = '\u0000old', MAX = 24;
+  var DP = window.DP, U = DP.U, P = DP.pieces = {}, EMPTY = '_', OLD = '\u0000old', MAX = 35;   // (MAX pieces: what one digit of the code can count)
   var copy = function (t) { return t ? JSON.parse(JSON.stringify(t)) : null; }, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   P.copy = copy;
 
@@ -112,7 +112,7 @@
   P.read = function (s, known, texts) {
     s = String(s || ''); var p = 0, had = {}, n = 0, bad = false; texts = (texts || []).slice();
     var t = (function go(deep) {
-      var a = s.charAt(p); if (deep > 8 || bad) { bad = true; return null; }
+      var a = s.charAt(p); if (deep > MAX || bad) { bad = true; return null; }
       if (a === 'R' || a === 'C') { var c = parseInt(s.charAt(p + 1), 36), g = { d: a, k: [] }; p += 2; if (!(c >= 2 && c <= MAX)) { bad = true; return null; } for (var i = 0; i < c && !bad; i++) { var w = s.substr(p, 2); if (!/^\d\d$/.test(w)) { bad = true; return null; } p += 2; var x = go(deep + 1); if (x) { x.w = Math.max(1, +w); g.k.push(x); } } return g; }
       var m = /^([a-z_])(\d)$/.exec(s.substr(p, 2)); p += 2; if (!m || ++n > MAX) { bad = true; return null; } var wide = /^w([0-9a-z])/.exec(s.substr(p, 2)); if (wide) p += 2;
       if (m[1] === EMPTY) return { i: EMPTY + n, p: EMPTY, s: 0 }; var K = known[m[1]]; if (!K || had[m[1]] && !K.many) return null;   // (a piece that is gone, or twice: the rest still stands)
