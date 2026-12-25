@@ -11,7 +11,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 | **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
 | **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
-| **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Both being built |
+| **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Done, on staging |
 | **16** | Managers' names in two league files on GitHub: swap them for team names? | **Yes** | Done |
 
 ---
@@ -133,8 +133,8 @@ When the answers come back, paste them all at the bottom of the page with the 13
 
 **Your second look, that night:** a cool thing to have, but two pieces have to get better before it's a base to build on.
 
-- *"My contracts"* gets a picture of the roster you already carry into next season, spot by spot, with the open spots showing. How it would look with a player you might win can come after that.
-- *"One player, big"* becomes a choice (who closes next, or a player you pick), with a notification you can switch on for him, by email or on your phone.
+- *"My contracts"* is now **"Roster next season"**: every roster spot as a box, with the players you already carry into next season, the ones you lead or won, and the open spots. "What if I win somebody?" is in it too, off until you tap it.
+- *"One player, big"* is a choice now: who closes next, the newest, or a player you pick. The bell on him, "Tell me about him", sends you an email or a message on your phone. An invitation to everybody on the weekly email's list is ready for the day of the auction, switched off until the commissioner sends it.
 
 ### Build your room, step by step
 
