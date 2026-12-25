@@ -190,10 +190,10 @@
         }).join('') + '</tr>';
       };
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th><span class="sr-only">Stat</span></th>' + ps.map(function (p) { return '<th class="num cmp-h">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
-      h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
+      h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return ui.ct(p) + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
         row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + (OP ? row('Dynasty value by our trades', function (p) { return +(E.dvWith(p, OP.L) * OP.k).toFixed(1); }, 'max') : '') +
-        row('Career NHL GP', function (p) { return p.cgp || 0; }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
+        row('Career NHL GP', function (p) { return p.cgp || (p.cgps ? null : 0); }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
         row('Dynasty floor', function (p) { return +DP.E.dvRange(p).lo.toFixed(1); }, 'max') + row('Dynasty ceiling', function (p) { return +DP.E.dvRange(p).hi.toFixed(1); }, 'max') +
         (DP.iceOf && ps.some(function (p) { return DP.iceOf(p); }) ? row('Ice time a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.toi) : null; }) + row('Power play a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.pp) : null; }) + row('Ice time vs last season', function (p) { var o = DP.iceOf(p); return o && o.dS !== null ? (o.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(o.dS)) : null; }) : '');
       var skaters = ps.filter(function (p) { return !p.G; }).length, goalies = ps.length - skaters;
@@ -235,7 +235,8 @@
         // picked from the list, or Enter (Safari doesn't always say "change" for Enter): once for what is typed
         var take = function () {
           var t = inp.value.trim(); if (!t || t === did) return; did = t;
-          var p = E.P.find(function (x) { return x.n.toLowerCase() === t.toLowerCase(); }) || (DP.jumpFind(t).filter(function (x) { return x.p; })[0] || {}).p;   // a last name will do, and a slip or two
+          var same = E.P.filter(function (x) { return x.n.toLowerCase() === t.toLowerCase(); });
+          var p = same.filter(function (x) { return !inIt(x); })[0] || same[0] || (DP.jumpFind(t).filter(function (x) { return x.p; })[0] || {}).p;   // a last name will do, and a slip or two; two players of one name: the second time, the other one
           if (p) add(p.id); else U.toast('No player found for "' + t + '"');
         };
         inp.addEventListener('change', take); inp.addEventListener('input', function () { did = ''; });

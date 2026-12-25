@@ -485,6 +485,10 @@ PARTS.noteam = async (open) => {
   ok(/Matt Boldy/.test(L[0] || ''), 'compare: empty, it offers who you looked at last', L);
   await page.tap('[data-addc]'); await page.waitForTimeout(300); await page.fill('#c-q', 'makar'); await page.press('#c-q', 'Enter'); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === '["Matt Boldy","Cale Makar"]', 'compare: a tap adds one, a last name the next', await cmp());
+  // two players of one name (Elias Pettersson, the forward and the defenseman): typed again, the other one; the second could not be added by typing at all (Dec 25, 2026)
+  await at('compare'); await page.evaluate(() => DP.clearCmp()); await page.waitForTimeout(200);
+  { const two = await page.evaluate(() => { const by = {}; DP.E.P.forEach((p) => (by[p.n] = by[p.n] || []).push(p.id)); return Object.entries(by).filter((x) => x[1].length === 2)[0]; });
+    if (two) { for (let i = 0; i < 2; i++) { await page.fill('#c-q', two[0]); await page.press('#c-q', 'Enter'); await page.waitForTimeout(300); } const got = await page.evaluate(() => DP.cmp.slice()); ok(got.slice().sort().join() === two[1].slice().sort().join(), 'compare: a name two players have, typed twice, adds both', [two, got]); } }
   await at('compare?ids=' + [await id('Connor McDavid'), await id('Quinn Hughes')].join(',')); const like = await page.evaluate(() => { const b = document.querySelector('[data-addc]'), p = DP.E.byId[b.dataset.addc]; b.click(); return p.n; }); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
   await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
