@@ -134,7 +134,7 @@ When the answers come back, paste them all at the bottom of the page with the 13
 **Your second look, that night:** a cool thing to have, but two pieces have to get better before it's a base to build on.
 
 - *"My contracts"* is now **"Roster next season"**: every roster spot as a box, with the players you already carry into next season, the ones you lead or won, and the open spots. "What if I win somebody?" is in it too, off until you tap it.
-- *"One player, big"* is a choice now: who closes next, the newest, or a player you pick. The bell on him, "Tell me about him", sends you an email or a message on your phone. An invitation to everybody on the weekly email's list is ready for the day of the auction, switched off until the commissioner sends it.
+- *"One player, big"* is a choice now: who closes next, the newest, or a player you pick. The bell on him, "Tell me about him", sends you an email or a message on your phone in a real auction (the practice one sends nothing). An invitation to everybody on the weekly email's list is ready for the day of the auction, switched off until the commissioner sends it.
 
 ### Build your room, step by step
 
