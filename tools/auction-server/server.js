@@ -1100,7 +1100,8 @@ const routes = {
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
     Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l._from; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
-    X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
+    if (DRAFT) (X.u || []).forEach((u) => { delete u.q0; });   // (the way back knows in whose queue a player stood, and where)
+    X.note = DRAFT ? 'The teams\' queues are left out: they are private (the picks they made are in the history)' : 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
 };
