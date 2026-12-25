@@ -855,7 +855,8 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
   DP.meta.h2h.filter((m) => m[0] === SCW.week).forEach((m) => {
     const o = E.liveOdds(m[1], m[2], SCW, 300);
     ok(o.left && o.left.every((x) => x.sk >= 0 && x.sk <= 18 * 7 && x.g >= 0 && x.g <= 2 * 7), `live ${m[1]}-${m[2]}: games left in range`);
-    ok(near(o.left[0].g, o.restA.m.GGP) && near(o.left[1].g, o.restB.m.GGP), `live ${m[1]}-${m[2]}: goalie starts = the simulation's`);
+    // (a refresh while games are on, as the one at 0:17 AM Eastern can be: and what is left of the games its goalies are playing)
+    ok([o.restA, o.restB].every((r, i) => near(o.left[i].g, r.m.GGP + E.sum(r.on.map((x) => x.p * x.lf)))), `live ${m[1]}-${m[2]}: goalie starts = the simulation's`);
   });
 }
 
@@ -1457,9 +1458,11 @@ E.teams.slice(0, 4).forEach((t) => {
     const days = fs.readdirSync(GD).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => [f.slice(0, 10), JSON.parse(fs.readFileSync(path.join(GD, f), 'utf8')).s || {}]);
     const tot = (id, a, b) => { const t = [0, 0, 0, 0]; days.forEach(([d, s]) => { const r = s[id]; if (!r || d < a || d > b) return; t[0]++; t[1] += r[14]; t[2] += r[12]; t[3] += r[3] + r[4]; }); return t; };
     const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), last = days[days.length - 1][0], same = (v, t, k) => near(v, t[k] / t[0], 0.0151);
-    const off = R.filter(({ p, o }) => { const t = tot(p.nhl, '', '9'), s = DP.per60(p); return !(o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02))); }).map((x) => x.p.n);
+    // (a refresh while the last night's games are on has some of them in the season's numbers and not others: each player with that night or without it, and the 14 days end the day before. December 22, 2026)
+    const on = new Date(Date.parse(DP.meta.built.slice(0, 16) + ':00Z') - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) === last, till = on ? ['9', plus(last, -1)] : ['9'];
+    const off = R.filter(({ p, o }) => !till.some((e) => { const t = tot(p.nhl, '', e), s = DP.per60(p); return o.gp === t[0] && same(o.toi, t, 1) && same(o.pp, t, 2) && (t[0] < 10 ? s === null : near(s.p60, t[3] * 60 / t[1], 0.02)); })).map((x) => x.p.n);
     ok(off.length <= R.length * 0.03, `ice time: games, minutes, power play and points per 60 are the NHL's game rows, ${R.length} skaters; not so: ${off.slice(0, 6)}`);
-    const off14 = [0, 1, 2, 3, 4, 5].map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
+    const off14 = (on ? [-1] : []).concat([0, 1, 2, 3, 4, 5]).map((k) => plus(last, k)).map((end) => R.filter(({ p, o }) => { const t = tot(p.nhl, plus(end, -13), end); return !(o.gp14 === t[0] && (!t[0] || (same(o.toi14, t, 1) && same(o.pp14, t, 2)))); }).length);
     ok(Math.min(...off14) <= R.length * 0.03, 'ice time: the last 14 days are the NHL\'s game rows of 14 days; not so for: ' + off14);
   }
   const src = fs.readFileSync(path.join(ROOT, 'assets/js/pages-usage.js'), 'utf8'), big = /dcell\(x\.o\.dPp, 0\.5\)/.test(src);
