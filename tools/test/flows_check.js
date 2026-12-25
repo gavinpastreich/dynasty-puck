@@ -262,6 +262,10 @@ if (PART) (async () => {
     ok(lv0[1] === 1 && await page.evaluate(() => document.querySelector('.lv-card.mine-card .lv-body').offsetHeight > 0), 'live scoreboard: your matchup open, the others folded (' + lv0 + ')');
     const low = await page.evaluate(() => [...document.querySelectorAll('.lv-fold > .lv-card:not(.mine-card, .lv-open)')].filter((c) => { const b = c.querySelector('.lv-tg').getBoundingClientRect(), t = c.querySelector('.lv-tag').getBoundingClientRect(); return b.top > t.bottom - 4 || t.right > b.left; }).map((c) => c.querySelector('h2').textContent));
     ok(!low.length, 'live scoreboard: a folded matchup\'s button stands beside its odds, not on a row of its own ' + low.join(', '));
+    { // a game night: "On the ice now: ..." ends beside that button, not under it
+      const vp = page.viewportSize(), under = []; for (const w of [1000, 1366]) { await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(250);
+        under.push(await page.evaluate(() => { const C = [...document.querySelectorAll('.lv-fold > .lv-card:not(.mine-card, .lv-open)')], n = C.filter((c) => { const p = document.createElement('p'); p.className = 'u-mt0 u-mbs small'; p.textContent = '● On the ice now: Milwaukee Musketeers 10, Kalamazoo Kangaroo 10 players.'; c.querySelector('.lv-h').after(p); const r = document.createRange(); r.selectNodeContents(p); const b = c.querySelector('.lv-tg').getBoundingClientRect(), bad = [...r.getClientRects()].some((q) => q.right > b.left + 1 && q.bottom > b.top + 1 && q.top < b.bottom - 1); p.remove(); return bad; }).length; return C.length ? n : -1; })); }
+      await page.setViewportSize(vp); await page.waitForTimeout(250); ok(under.join() === '0,0', 'live scoreboard: who is on the ice now is told beside the button, not under it (' + under + ')'); }
     await page.click('[data-lvall]'); await page.waitForTimeout(200);
     const lv1 = await lvs();
     ok(lv1[1] === lv1[0], 'live scoreboard: "Open all matchups" opens every matchup (' + lv1 + ')');

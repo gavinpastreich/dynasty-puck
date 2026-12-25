@@ -1393,6 +1393,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
   .lv-fold > :not(.lv-card), .lv-fold > .lv-card.mine-card, .lv-fold > .lv-card.lv-open { grid-column: 1 / -1; }
   /* a folded one: its button beside the odds, not on a row of its own under them */
   .lv-fold > .lv-card:not(.mine-card, .lv-open) { position: relative; } .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-h { margin-bottom: 0; } .lv-fold > .lv-card:not(.mine-card, .lv-open) .lv-tag { min-height: 28px; margin-right: 7.25rem; } @media (pointer: coarse) { .lv-fold > .lv-card:not(.mine-card, .lv-open) .lv-tag { min-height: 34px; } }   /* (as tall as the button, so the two stand on one line) */ .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-tg { position: absolute; right: 16px; bottom: 10px; margin: 0; }
+  .lv-fold > .lv-card:not(.mine-card, .lv-open) > p { margin-right: 7.25rem; }   /* "On the ice now: ..." on a game night: its end ran under the button, up to 1360 */
 }
 @media (max-width: 700px) {
   .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
