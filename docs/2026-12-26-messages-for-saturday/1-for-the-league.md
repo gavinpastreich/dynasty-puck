@@ -4,7 +4,7 @@
 
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
-Pick your team at the top once, and every page is about your team.
+Pick your team once, when it asks or at the top right, and the site starts with your roster, your matchup and your cap.
 
 WHAT'S IN IT
 Home: what needs you today, like an empty spot, an injury or a prospect about to graduate
@@ -19,10 +19,10 @@ Rules & help: a short tour under Start Here, and our rules in one place
 
 MAKE IT YOURS (only you see it; all of it is on the page with that name, in the menu)
 Colors: tap the palette at the top right. 90 schemes, your NHL club's too, four for color-blind eyes, or mix your own
-Player cards: tap any name, then "Another look for this card" at its bottom, or build your own
+Player cards: tap a player's name in any list or table, then "Another look for this card" at its bottom, or build your own
 Menu: "Change this menu" at its bottom hides what you never open and puts your favorites first
-Dashboard and Team Hub: move the boxes around or hide them
-Alerts: a reminder on your phone before lineups lock, or an email every Monday
+Dashboard and Team Hub: "Arrange this page" at the bottom moves the cards or hides them
+Alerts: a reminder on your phone before lineups lock (with a free app), or an email every Monday. Sign up under Settings & Alerts
 Phone: add it to your home screen and it opens like an app
 
 Your team, favorites and watchlist are still there. Missing an old page? Search its old name.

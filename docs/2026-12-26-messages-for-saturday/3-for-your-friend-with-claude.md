@@ -14,12 +14,12 @@ I've been building an auction room for my fantasy hockey league: 14 teams, a sal
 A friend built an auction room for a 14-team fantasy hockey league, and wants a second opinion before real people use it next summer. Read this brief first. It says where everything is and what would help most:
 https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_REVIEW_BRIEF.md
 
-Ground rules: read the public repository and run it on my computer only. Don't change it, don't open issues or pull requests, and run nothing in tools/ except the auction server and the auction tests the brief names.
+Ground rules: read the public repository and run it on my computer only. Don't change it, don't open issues or pull requests, and run nothing in tools/ except the auction server and the auction tests the brief names. Some tests need Python or Playwright: ask me before you install anything.
 
 In this order:
 1. Money. Can a team end up over its cap, with an open spot it can't fill, or with the wrong contract length?
 2. The clock. Can a player close early, late or twice? What if the server stops in the last minute and comes back?
-3. Many people at once: 14 teams, 42 players, everybody bidding. What gets slow or wrong first?
+3. Many people at once: 14 teams, 42 players, everybody bidding. What gets slow or wrong first? The brief has the command for a room with 42 players up
 4. Getting in. What can somebody do with a link or a password they shouldn't have?
 5. Then use it like a manager would, on a phone-size and a laptop-size screen. Where do you hesitate?
 
