@@ -612,8 +612,10 @@
     if (hd) { if (!hd.id) hd.id = 'modal-title'; bg.setAttribute('aria-labelledby', hd.id); bg.removeAttribute('aria-label'); }
     else { bg.removeAttribute('aria-labelledby'); bg.setAttribute('aria-label', 'Details'); }
     document.body.style.overflow = 'hidden';
-    setInert(true);
     bg.scrollTop = 0;   // last: it makes the browser lay the page out, once for all of the above
+    // (the page behind goes to sleep right after the first picture, before the box takes the keyboard: the browser goes over every line of it
+    // for that, a third of the time a name took to open on a slow phone)
+    if (was) setInert(true); else requestAnimationFrame(function () { setTimeout(function () { if (bg.classList.contains('open')) setInert(true); }, 0); });
     if (!was && ui.onModal) ui.onModal();
     setTimeout(function () { var b = U.qs('#modal-close'); if (b && bg.classList.contains('open') && !bg.contains(document.activeElement)) b.focus(); }, 30);
     return body;
