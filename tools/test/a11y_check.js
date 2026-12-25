@@ -77,7 +77,7 @@ function look(o) {
     ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for'].forEach((a) => root.querySelectorAll('[' + a + ']').forEach((e) => { if (shown(e) && byId(e.getAttribute(a)).some((x) => !x) && !(a === 'aria-controls' && e.getAttribute('aria-expanded') === 'false')) push(a + ' points nowhere', e, e.getAttribute(a)); }));
     const ids = {}; root.querySelectorAll('[id]').forEach((e) => { if (e.closest('svg')) return; if (ids[e.id]) push('the same id twice', e, e.id); ids[e.id] = 1; });
     // headings: one h1, no level left out
-    const main = box || document.getElementById('main'), lv = (e) => +(e.getAttribute('aria-level') || e.tagName[1]), H = [...main.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter((e) => shown(e) && e.textContent.trim()), n1 = H.filter((e) => lv(e) === 1).length;
+    const main = box || document.getElementById('main'), lv = (e) => +(e.getAttribute('aria-level') || e.tagName[1]), H = [...main.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter((e) => shown(e) && !e.closest('[aria-hidden=true]') && e.textContent.trim()), n1 = H.filter((e) => lv(e) === 1).length;
     if (!box && n1 !== 1) out.push('headings: ' + n1 + ' h1 on the page');
     H.forEach((e, i) => { const a = i ? lv(H[i - 1]) : box ? lv(e) : 0, b = lv(e); if (b > a + 1) push('a heading level left out: h' + a + ' then h' + b, e); });
     // a list, table or tab bar has only what belongs in it
