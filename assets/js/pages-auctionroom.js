@@ -13,7 +13,7 @@
   var CK = 'aur_conn', PK = 'aur_practice';
   var AU = DP.AU = { conn: U.store.get(CK, null), v: null, pool: {}, pv: -1, log: [], seq: 0, off: 0, live: 'off', err: '', S: null, heard: null, notes: [] };
   var subs = [], gen = 0, beatT = null, practT = null, saveT = null;
-  AU.now = function () { return Date.now() + AU.off; };
+  AU.now = function () { return pNow() + AU.off; };
   // how long ago something was, by this device's time of day and by the page's own clock, whichever says longer: the page's
   // clock stands still while a phone sleeps, and the time of day moves when somebody sets the phone's clock
   function mono() { return window.performance && performance.now ? performance.now() : Date.now(); }
@@ -401,7 +401,7 @@
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
     if (c.mode === 'practice') {
       var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
-      var r = A.apply(P, { at: Date.now(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
+      var r = A.apply(P, { at: pNow(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
     }
@@ -736,14 +736,14 @@
   function practiceStart() {
     var P = AU.P || U.store.get(PK, null);
     if (P && P.fmt !== A.FORMAT) P = null;
-    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0;
+    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0; stood = 0;
     if (!P) { AU.v = null; emit(); return; }
     practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
     var P = AU.P, me = AU.conn.me, v = A.view(P, me.t);
-    v.now = Date.now(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
+    v.now = pNow(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
     var pv = AU.v; AU.v = v; if (AU.pv !== v.pv || !pv || pv.id !== v.id) AU.pool = A.poolFor(P); AU.pv = v.pv; AU.log = P.log; AU.seq = P.seq; AU.off = 0;
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
@@ -767,14 +767,30 @@
     if (!A.apply(P, { at: at, by: { t: null, c: 1 }, a: { type: 'cm.pause', why: 'nobody was here', auto: 1 } }).ok) return false;
     P.paused.away = 1; savePractice(); return true;
   }
-  function practiceSeen() { if (AU.P && !hidP) AU.P.seen = Date.now(); }
+  function practiceSeen() { if (AU.P && !hidP) AU.P.seen = pNow(); }
+  // "Show me around the auction room" (auction-tour.js) talks over a practice auction whose time stands still while somebody reads: no clock
+  // runs down, the computer's teams wait, and a bid counts as always (a pause locks the buttons and takes the money line away). Let go, every
+  // clock goes on from where it stood, with minSecs at least, by the pause the engine has. The page closed, reloaded or left meanwhile:
+  // "Paused while you were away" as of then, as ever
+  var stood = 0;
+  function pNow() { return stood && AU.conn && AU.conn.mode === 'practice' ? stood : Date.now(); }
+  AU.hold = function (on, minSecs) {
+    var P = AU.P, by = { t: null, c: 1 }, h0 = stood; if (!P || !AU.conn || AU.conn.mode !== 'practice') { stood = 0; return false; }
+    if (on) { if (!stood) { practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
+    stood = 0; if (!h0 || outP() || P.status !== 'live' || P.paused) return false;
+    if (A.apply(P, { at: h0, by: by, a: { type: 'cm.pause', why: 'the clocks waited for the tour', auto: 1 } }).ok) A.apply(P, { at: Date.now(), by: by, a: { type: 'cm.resume', minSecs: minSecs || 0 } });
+    practiceSeen(); savePractice(); syncPractice(); emit(); return true;
+  };
+  // ... and a team does what the tour is about to talk about: one of the computer's bids more
+  AU.put = function (t, a) { var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
+  AU.toPractice = toPractice; AU.offPractice = offPractice;
   window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
   // (another page of the site is somewhere else too: a few minutes on Players were a few minutes of auction)
   function outP() { return document.visibilityState === 'hidden' || !/^#\/auction-/.test(location.hash); }
   function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
     if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
-    if (practiceAway(4000)) { syncPractice(); emit(); }
+    if (!stood && practiceAway(4000)) { syncPractice(); emit(); }
     hidP = 0;
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
@@ -782,7 +798,7 @@
   // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o !== null) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you || AU.conn.me.t, AU.P.o || { each: 3, openSecs: 300, ahead: 270 }); if (AU.P.status === 'setup') location.hash = '#/auction-calls'; } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
-    var P = AU.P; if (!P) return;
+    var P = AU.P; if (!P || stood) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
     if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
@@ -2030,9 +2046,16 @@
     roomEvents(el, { draw: draw, filter: function (k, b) { var far = b.closest('.aur-since'); AU.filter = k; if (upf.p && far) upSet('p', ''); AU.lotSig = null; draw(); if (far) U.qs('#aur-filter', el).scrollIntoView({ block: 'start' }); } });
     if (hsh.q.nom) setTimeout(function () { var qi = U.qs('#aur-q', el); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } }, 50);
   }
+  // the tour's code comes with its first start, like the site's own tour (pages-tour.js)
+  DP.showRoom = function (k) {
+    var late = setTimeout(function () { U.toast('One moment: the tour is on its way', 4000); }, 600);
+    DP.loadPart('show', function (ok) { clearTimeout(late); if (!ok || !DP.auctionTour) U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); else if (/^#\/auction-room/.test(location.hash)) DP.auctionTour(k); });
+  };
   DP.pages['auction-room'] = {
     title: 'Auction room',
     render: function (el, hsh) {
+      // "Show me around the auction room" (auction-tour.js), by its link
+      if (hsh.q.show === '1') { delete hsh.q.show; try { history.replaceState(history.state, '', location.hash.replace(/([?&])show=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* it opens all the same */ } setTimeout(function () { DP.showRoom(); }, 0); }
       ensureStarted(); (narrow() ? phoneRoom : AU.wideRoom)(el, hsh);
       // a phone turned on its side, a window made narrow: the other room
       if (MQ.addEventListener) { var mq = function () { MQ.removeEventListener('change', mq); if (document.contains(el)) DP.render(); }; MQ.addEventListener('change', mq); }
