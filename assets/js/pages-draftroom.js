@@ -282,7 +282,7 @@
         if (prac && !M.late.length && !v.paused) acts += b('hurry', nx === undefined ? 'Finish the draft' : 'Skip to my pick', 'sm'); if (!prac) acts += myBack();
       } else if (!mine && cm()) acts = b('for:' + T.i, 'Enter this pick', 'sm');
       if (mine && v.order.some(function (y, i) { return i > T.i && !y.p && !y.x; })) acts = b('later', 'Let others go first', 'sm ghost');
-      if (mine && v.my && v.my.l.length) acts = b('pick:' + v.my.l[0], 'Pick ' + esc(brief(v.pool[v.my.l[0]].n)), 'primary') + acts;   // (the first of the queue: one press away)
+      if (mine && v.my && v.pool[v.my.l[0]]) acts = b('pick:' + v.my.l[0], 'Pick ' + esc(brief(v.pool[v.my.l[0]].n)), 'primary') + acts;   // (the first of the queue: one press away; the players come after the draft, on a slow line a while after)
     }
     return '<div class="drr-now' + (mine ? ' mine' : '') + '">' + (team ? U.teamBadge(team, 'lg') : ui.icon(v.status === 'done' ? 'trophy' : 'draft')) + '<div class="drr-what"><p class="drr-big">' + big + '</p><p class="drr-sub">' + sub + '</p></div>' + (acts ? '<div class="drr-acts">' + acts + '</div>' : '') + '</div>';
   }
