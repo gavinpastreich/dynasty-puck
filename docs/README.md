@@ -6,6 +6,7 @@
 
 | For whom | What | When |
 | --- | --- | --- |
+| The league, the commissioner, your friend with Claude | [Three messages to copy](2026-12-26-messages-for-saturday/README.md) | Saturday, December 26, once the new site is live |
 | The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, fifteen minutes to try it, the rule questions to tick | Now, once you have gone through it yourself |
 | Anyone in the league who may help run the auction | [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf): where the auction room could run, all ways in one table, what each costs and the catch, three pages | Any time |
 | The whole league | [Dynasty-Puck-HQ-Guide.pdf](../assets/Dynasty-Puck-HQ-Guide.pdf): the site, by what a manager wants to do | The day the new version is live |
