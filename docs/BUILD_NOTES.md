@@ -6195,3 +6195,10 @@ go live is their date, and the page has one block for them and one for December 
   27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
   weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
 - `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.
+
+## The auction's code read once more by somebody who hadn't written it (2026-12-25)
+- **Two servers on one folder** (`waits()` in server.js): the second one finds out within 11 seconds, by the first one's `alive`. Until then its clocks stand still, unless the process named in `alive` is known to be gone (a crash on this
+  machine). Whatever starts working by itself in the server has to ask `waits()` too. Without it a player sold in those seconds stood in the records twice, and the next start played the last move a second time.
+- **A move sent again** (`resend()` in pages-auctionroom.js) goes out only under the sign-in it was made with: the `storage` event switches an open tab to another team in the middle of it.
+- Tried, and nothing found: 36,000 odd moves by a manager straight at the rules, 900 odd requests to every address, distinctive numbers for every private thing looked for in every answer, 45,000 views with parts left out on a line that loses,
+  doubles and delays them, 597 sales each corrected six ways, overnight pauses over five changes of the clocks.
