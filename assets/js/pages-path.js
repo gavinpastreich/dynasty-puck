@@ -75,7 +75,7 @@
       var byT = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; };
       var cl = function (x) { return Math.max(0, Math.min(1, x)); };
       var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + DP.poPct(site[t].champ, 1) + ' title, ' + DP.poPct(site[t].po) + ' playoffs (the season odds every page shows). '; };
-      out.innerHTML = '<p class="small muted" id="pt-prog">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th class="num">Title odds</th><th>Owner</th><th class="num" title="This season\'s salary (a free agent\'s: what Fantrax lists for him)">Salary</th><th title="Against ' + esc(U.poss(U.teamName(t)) + ' ' + room) + ': over = salary you\'d have to send back in the deal">Cap fit</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
+      out.innerHTML = '<p class="small muted" id="pt-prog" data-simrun="#pt-go">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th class="num">Title odds</th><th>Owner</th><th class="num" title="This season\'s salary (a free agent\'s: what Fantrax lists for him)">Salary</th><th title="Against ' + esc(U.poss(U.teamName(t)) + ' ' + room) + ': over = salary you\'d have to send back in the deal">Cap fit</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
       var draw = function () {
         var s = rows.slice().sort(function (a, b) { return b.dCh - a.dCh || b.dPo - a.dPo; }), tb = U.qs('#pt-tab tbody', out); if (!tb) return;
         tb.innerHTML = s.map(function (r) {
@@ -105,7 +105,7 @@
             draw(); setTimeout(step, 20);
           }, alive);
         }
-        go.disabled = false;
+        go.disabled = false; var pr3 = U.qs('#pt-prog', out); if (pr3) delete pr3.dataset.simrun;
         out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points), measured on this page\'s own ' + n + ' simulated seasons with and without him on the same simulated luck (so small differences are noise), and added to the baseline above. Salary is this season\'s (a free agent\'s is what Fantrax lists for him, usually ' + U.m(E.RULES.minSalary) + '); cap fit is against ' + esc(U.poss(U.teamName(t)) + ' ' + room) + ', and "over" is salary that would have to go back the other way. His old team: the change in their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move. The Trade Machine runs its own 1,500 seasons on different random numbers, so the same player can read a point or two apart there; trust the difference between rows here, and the full deal there.' + (left.length ? ' Left out, probably not for sale: ' + left.slice(0, 5).map(function (p) { return esc(p.n); }).join(', ') + (left.length > 5 ? ' and ' + (left.length - 5) + ' more' : '') + '.' : '') + '</p>');
       };
       setTimeout(step, 30);

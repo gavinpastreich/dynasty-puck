@@ -41,6 +41,16 @@ made.forEach((k) => {
     if (X[1]) { const m = P.menu(X[1], Object.assign({}, o, { accent: P.polar(X[1])[0] < 0.64 ? X[2] : X[3] || X[2] })); read(m, 'menu'); ok(S.contrast(m.accent, m['on-accent']) >= 4.5, at + ': the words on a button in the menu'); ok(m.bg === P.menuBg(X[1]), at + ': the small picture shows another menu'); }
   });
 });
+// ---- "Your team's colors" (P.team): fourteen made-up teams, with the colors nobody should pick among them, alone and as a badge's two. The same is asked of them
+[['#000000'], ['#ffffff'], ['#808080'], ['#ff0000'], ['#00ff00'], ['#0000ff'], ['#ffff00'], ['#ff00ff'], ['#3fb950'], ['#ff6b63'], ['#0b2a5c', '#f2b632'], ['#000000', '#008040'], ['#ffffff', '#c8102e'], ['#7f7f00', '#7f007f']].forEach((c) => {
+  const X = P.team(...c); ok(X[1] === c[0] && X[0] === 'Your team\'s colors', c + ': the menu is in the team\'s color');
+  ['d', 'l'].forEach((t) => {
+    const o = P.preset(X, t), at = 'a team in ' + c.join(' and ') + (t === 'd' ? ', dark' : ', light'), read = (q, w) => S.TEXT.concat(S.MEAN, 'accent').forEach((v) => ['bg', 'card', 'card2'].forEach((g) => { const x = S.contrast(q[v], q[g]); ok(x >= 4.5, at + ': --' + v + ' ' + q[v] + ' on the ' + w + '\'s ' + g + ' ' + q[g] + ' is ' + x.toFixed(2)); }));
+    const m = P.menu(X[1], Object.assign({}, o, { accent: P.polar(X[1])[0] < 0.64 ? X[2] : X[3] })); read(o, 'page'); read(m, 'menu'); [o, m].forEach((q) => ok(S.contrast(q.accent, q['on-accent']) >= 4.5, at + ': the words on a button'));
+    ['good', 'bad', 'warn'].map((v) => o[v]).concat(BLUE[t]).forEach((v) => ok(S.far(o.accent, v) >= 6.5, at + ': the accent ' + o.accent + ' is too close to ' + v));
+  });
+});
+{ const X = P.team('#0b2a5c', '#f2b632'), Y = P.team('#0b2a5c', '#ffffff'); ok(Math.abs(P.polar(X[2])[2] - P.polar('#f2b632')[2]) < 0.15 && Math.abs(P.polar(Y[2])[2] - P.polar('#0b2a5c')[2]) < 0.15 && P.polar(Y[2])[1] > 0.05, 'a badge\'s second color is the accent; white isn\'t one, then it is the first color, paler: ' + [X, Y]); }
 // No two that nobody could tell apart: the menu, the page, the accent there and in the menu, by how much of the screen each fills (3 is what one sees
 // without having them side by side). The four share their page on purpose, and High contrast is black and white
 ['d', 'l'].forEach((t) => {

@@ -521,7 +521,7 @@
   // when the published data was built (the build stamps UTC), in the reader's own time zone: "Nov 12, 8:33 PM"
   U.builtText = function () {
     var d = new Date(String(DP.meta.built).slice(0, 16) + ':00Z');
-    return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : U.tie(d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   };
   // hours since the last refresh (over 30: a night was missed, or this is an old saved copy)
   U.buildLag = function () { var b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return isNaN(b) ? 0 : Math.max(0, (DP.E.now() - b) / 36e5); };
@@ -530,7 +530,7 @@
   // Since Dec 16, 2026 Fantrax's API needs a key; without one the build keeps that snapshot while everything else
   // (NHL stats, games, projections) stays current, so the two dates can drift apart
   U.fxDate = function () { var f = ((DP.league || {}).fantrax || {}).fetched, d = f ? new Date(f) : null; return d && !isNaN(d) ? d : null; };
-  U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  U.fxText = function () { var d = U.fxDate(); return d ? U.tie(d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : ''; };
   // a fantasy week by name (w = one of E.weeks): "Week 14", "Playoffs round 2", "Playoff final"; form 'in' = inside a sentence
   // ("the playoff final"), 'sh' = short ("Playoffs R2")
   U.wk = function (w, form) {
@@ -609,14 +609,16 @@
   U.leagueTime = function (d, o) {
     var own = U.store.get('zone', '') === 'own';
     o = Object.assign({ hour: 'numeric', minute: '2-digit' }, o || {}, own ? { timeZoneName: 'short' } : { timeZone: 'America/New_York' });
-    return d.toLocaleString('en-US', o) + (own ? '' : ' ET');
+    return U.tie(d.toLocaleString('en-US', o) + (own ? '' : ' ET'));
   };
+  // a clock time stays in one piece, with its AM or PM and its zone ("11:59" at the end of a line, "PM ET" on the next). Every clock time on a page goes through here
+  U.tie = function (s) { return String(s).replace(/(\d|M|m\.)[ \u202f](?=[A-Z]{2,5}\b|[ap]\.m\.|your time)/g, '$1\u00a0').replace(/your time/g, 'your\u00a0time'); };
   // the same moment on the reader's own clock, ", 11:00 AM your time", for a device on another zone while league times are in ET
   // (a manager in Denver read "2:00 PM ET" and had to work it out); '' where both are the same
   U.ownTime = function (d) {
     if (U.store.get('zone', '') === 'own') return '';
     var o = { weekday: 'short', hour: 'numeric', minute: '2-digit' }, own = d.toLocaleString('en-US', o), et = d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
-    return own === et ? '' : ', ' + (own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own) + ' your time';
+    return own === et ? '' : ', ' + U.tie((own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own) + ' your time');
   };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not

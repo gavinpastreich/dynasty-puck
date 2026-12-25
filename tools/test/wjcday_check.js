@@ -154,6 +154,10 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     ok(/^Yesterday at the World Juniors\s+Day[\s\S]*Championship game|^Yesterday at the World Juniors\s+Day/.test(t), 'the last day, chosen after the final', t);
     await P.evaluate(() => { DP.U.copy = (x) => { window.__copied = x; }; }); await P.click('#wjd-copy');
     ok(/^World Juniors, Tuesday, January 5\n[\s\S]*#\/wjc$/.test(await P.evaluate(() => window.__copied || '')), 'copy as text');
+    // a score that comes in draws the page again: the day somebody reads stays, until the page is opened anew
+    const val = () => P.$eval('#wjd-d', (e) => e.value); await P.evaluate(() => { document.activeElement.blur(); document.querySelector('#wj-day')._was = 1; DP.renderSoon(); }); await P.waitForFunction(() => { const e = document.querySelector('#wj-day'); return e && !e._was && e.querySelector('#wjd-d'); }, null, { timeout: 15000 });
+    const kept = await val(); await P.evaluate(() => { location.hash = '#/rules'; }); await P.waitForFunction(() => !document.querySelector('#wj-day')); await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wjd-d'); const anew = await val();
+    ok(kept === '2027-01-05' && anew === 'all', 'the day chosen stays when a score comes in, and is the newest again when the page is opened anew', kept + ', ' + anew);
     // every day's rows of every player add up to the table
     const off = await P.evaluate(() => { const D = DP.wjcDay('all'), sum = {}; D.days.forEach((E) => DP.wjcDay(E.d).rows.forEach((x) => { sum[x.p.nhl] = (sum[x.p.nhl] || 0) + (x.G ? 0 : x.l[3]); })); return DP.wjcTeams(D).filter((o) => o.ps.reduce((a, x) => a + (sum[x.p.nhl] || 0), 0) !== o.pts).map((o) => o.t); });
     ok(!off.length, 'the days add up to the table', off);
@@ -162,9 +166,9 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     S = await open(PHONE, 'jan2', info.me); P = S.page;
     await P.evaluate(() => { const W = DP.wjcRows().W, c = DP.wjcRows().rows.find((r) => r.p.gm === DP.state.team && r.named).named; W.playoffs[1].a = c; W.playoffs[1].b = c === 'FIN' ? 'SWE' : 'FIN'; location.hash = '#/wjc'; });
     await P.waitForSelector('.wjd-g'); t = await P.$eval('.wjd-g', (x) => x.innerText);
-    ok(/1 p\.m\. ET\s+\S+ [\w ]+ vs \S+ [\w ]+\s+Yours: /.test(t) && /Quarterfinal 2/.test(t), 'a playoff game with its countries', t);
+    ok(/1\sp\.m\.\sET\s+\S+ [\w ]+ vs \S+ [\w ]+\s+Yours: /.test(t) && /Quarterfinal 2/.test(t), 'a playoff game with its countries', t);
     const wt = await P.evaluate(() => DP.wjcTodo(DP.state.team)[2].replace(/<[^>]+>/g, ''));
-    ok(/^World Juniors today: \S+ vs \S+ 1 p\.m\. ET \(/.test(wt), '... and on the home page', wt);
+    ok(/^World Juniors today: \S+ vs \S+ 1\sp\.m\.\sET \(/.test(wt), '... and on the home page', wt);
     await S.close();
     // a team with nobody there
     if (info.none) { S = await open(DESK, 'dec27', info.none); P = S.page; await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c'); t = await card(P); ok(/None of yours has a line/.test(t), 'a team with nobody there', t); await S.close(); }
@@ -184,7 +188,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       S = await wjc('dec26-evening', file('2026-12-27T01:15:00Z'), { view }); P = S.page; let t = await card(P), all = await words(P);
       if (process.env.SHOTS) await P.screenshot({ path: path.join(process.env.SHOTS, 'scores-dec26-' + vn + '.png'), fullPage: true });
       ok(/^The World Juniors are on\s+Their goals and assists come in overnight\.[\s\S]*Today's games/.test(t) && (t.match(/\d–\d/g) || []).length === 3, `scores, first evening, ${vn}: three games with their score, the lines still to come`, t);
-      ok(/last new one: Dec 26, 8:15 PM ET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
+      ok(/last new one: Dec 26, 8:15\sPM\sET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
       ok(/\(OT\)/.test(t) && !/undefined|NaN|null/.test(all) && /3 points? · 1 GP/.test(all), `scores, ${vn}: the group standings count them`, all.slice(0, 900));
       ok(await P.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth) && S.wj() === 1 && !S.errs.length, `scores, ${vn}: no sideways scroll, one request, no error`, [S.wj(), S.errs]);
       await S.close();

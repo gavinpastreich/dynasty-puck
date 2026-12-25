@@ -32,6 +32,7 @@ with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as _f:
         raise SystemExit("config/league.json can't be read, so the site stays as it was: a comma, a quote mark or a bracket is missing or one too many"
                          + (f", at line {_e.lineno} or just above it" if getattr(_e, "lineno", 0) else "") + " (the file's History on GitHub has the last good one)")
 
+import draft_file  # noqa: E402
 import fantrax_api as FX  # noqa: E402
 import league_notes  # noqa: E402
 import nhl_api as API  # noqa: E402
@@ -2582,6 +2583,9 @@ def person_team(name):
     return PEOPLE.get(person_key(name)) or team_code(str(name or ""))
 
 
+DRAFT_NOTES = []   # what couldn't be read in the newest draft's file, for Commissioner Checks
+
+
 def load_drafts(players):
     import openpyxl
     import warnings
@@ -2603,9 +2607,9 @@ def load_drafts(players):
 
     # the yearly rookie drafts (3 rounds, straight order by last season's reverse standings), 2026 on: one file a year,
     # draft_<year>_rookie.xlsx, tabs "Rookies <year>" (Fantrax id, player) and "<year> Rookie Draft", or the CSV of the Draft
-    # Center's Draft day tab under the name it is downloaded with, dynasty-puck-draft-<year>.csv
+    # Center's Draft day tab or of the draft room, under the name it is downloaded with (tools/draft_file.py)
     for y in range(_y0, 2025, -1):
-        f_y, f_c = files.get(f"draft_{y}_rookie.xlsx"), files.get(f"dynasty-puck-draft-{y}.csv")
+        f_y, f_c = files.get(f"draft_{y}_rookie.xlsx"), draft_file.find(RAW, y)
         picks = []
         if f_y:
             wb = openpyxl.load_workbook(f_y, data_only=True)
@@ -2622,14 +2626,15 @@ def load_drafts(players):
                 picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": person_team(r[2]), "owner": person_team(r[3]),
                               "n": r[5], "id": pid_of(r[5], idmap)})
         elif f_c:
-            with open(f_c, encoding="utf-8-sig") as f:
-                for r in csv.DictReader(f):
-                    if r.get("Overall") and r.get("Player"):   # (a skipped pick has no player)
-                        picks.append({"ov": int(r["Overall"]), "rd": int(r["Round"]), "orig": team_code(r.get("From") or r["Team"]), "owner": team_code(r["Team"]),
-                                      "n": r["Player"], "id": pid_of(r["Player"], {})})
+            got, notes, used = draft_file.load(f_c, team_code, len(CFG["teams"]), PICK_ROUNDS)
+            picks = [dict(p, id=pid_of(p["n"], {})) for p in got]
+            log(f"{y} rookie draft: read from {os.path.relpath(used, ROOT)}" + (f" (of {len(f_c)} files with it)" if len(f_c) > 1 else ""))
+            DRAFT_NOTES.extend(notes)
+            for m in notes:
+                log(f"  ! {m}")
         if not picks:
             if y == _y0:
-                log(f"  ~ no {y} rookie draft on file yet (raw/<season>/league/draft_{y}_rookie.xlsx, or dynasty-puck-draft-{y}.csv from the Draft day tab)")
+                log(f"  ~ no {y} rookie draft on file yet (raw/<season>/league/draft_{y}_rookie.xlsx, or dynasty-puck-draft-{y}.csv from the Draft day tab, or draft-{y}.csv from the draft room)")
             continue
         out[str(y)] = {"name": f"{y} Rookie Draft", "rounds": 3, "picks": picks, "snake": False}
         miss = [p["n"] for p in picks if not p["id"]]
@@ -3798,6 +3803,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),
         **auction_meta(sheet),
+        **({"draftNotes": DRAFT_NOTES} if DRAFT_NOTES else {}),
         "corModel": [round(b, 4) for b in beta_cor], "corR2": COR_FIT.get("r2"),
         "sources": [
             {"name": f"Fantrax exports ({sy(-1)} official, {SEASON_LABEL} projected)", "file": f"{RAW_NAME}/*.csv"},

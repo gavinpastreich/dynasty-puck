@@ -472,7 +472,7 @@
   var etTime = function (g) {
     var t = g.t, hr = +t.slice(0, 2), mi = t.slice(3, 5), d = etDate(g);
     if (U.store.get('zone', '') === 'own') return U.leagueTime(d, d.toLocaleDateString('en-CA') === g.d ? {} : { weekday: 'short' });
-    return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET';
+    return U.tie((hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET');
   };
   DP.wjcAt = etDate; DP.wjcTime = etTime;
   var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
@@ -608,17 +608,17 @@
   }
   // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did
   // last night (DP.wjcNews, once its file is loaded) and today's games for them
-  DP.wjcTodo = function (me) {
+  DP.wjcTodo = function (me, link) {
     var D = me ? DP.wjcMine(me) : null; if (!D || !(D.W.games || []).length) return null;
     var W = D.W, E = DP.E, now = E.now(), st = etDate(W.games[0]), en = new Date(W.end + 'T23:59:00-07:00');
     if (st - now > 14 * 864e5) return null;
     var mine = D.rows.filter(function (r) { return r.p.gm === me && r.named; }), out = D.rows.filter(function (r) { return r.p.gm === me && r.out; });
     if (!mine.length && !out.length) return null;
-    var last = DP.wjcShort;   // "H. Brzustewicz": one team can own two players with the same last name
-    var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return '<span class="nw">' + esc(last(r)) + ' ' + (FLAG[r.nat] || '') + '</span>'; }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
-    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
+    var last = DP.wjcShort, nm = function (r) { return link && r.p ? ui.plink(r.p, last(r)) : esc(last(r)); };   // link: the names open the player card. last: "H. Brzustewicz": one team can own two players with the same last name
+    var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return '<span class="nw">' + nm(r) + ' ' + (FLAG[r.nat] || '') + '</span>'; }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
+    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return nm(r) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-    var news = DP.wjcNews ? DP.wjcNews(me) : '';
+    var news = DP.wjcNews ? DP.wjcNews(me, link) : '';
     if (now > en || (DP.wjcOn && (DP.wjcOn() || {}).over)) return news && now - new Date(W.end + 'T00:00:00-05:00') < 2 * 864e5 ? ['', '🌍', news, '#/wjc'] : null;
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
@@ -627,7 +627,7 @@
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
-      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + '</span> ' + esc(DP.wjcHow(x) || etTime(x)) + ' (' + who.map(function (r) { return '<span class="nw">' + esc(last(r)) + '</span>'; }).join(', ') + ')' : '';
+      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + '</span> ' + esc(DP.wjcHow(x) || etTime(x)) + ' (' + who.map(function (r) { return '<span class="nw">' + nm(r) + '</span>'; }).join(', ') + ')' : '';
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);

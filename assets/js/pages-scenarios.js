@@ -66,7 +66,7 @@
       var b = k && U.qsa('.scn-b', card).filter(function (x) { return x.dataset.k === k && x.dataset.v === v; })[0]; if (b) b.focus({ preventScroll: true });   // the button pressed is a new one now
     };
     var run = function (np) {
-      var out = U.qs('#sc-out', card), my = cur = {}; out.innerHTML = '<p class="small muted">Simulating…</p>';
+      var out = U.qs('#sc-out', card), my = cur = {}; out.innerHTML = DP.simWait('Simulating…');
       DP.runScenario(P, null, function (R) {
         out.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">Change</th><th class="num">Title</th><th class="num">Change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
           return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + DP.poPct(r.po) + '</b></td><td class="num">' + ui.delta(Math.round(r.dPo * 100) || 0, 0) + '</td><td class="num">' + DP.poPct(r.ch, 1) + '</td><td class="num">' + ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';

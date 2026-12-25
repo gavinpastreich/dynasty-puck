@@ -192,13 +192,21 @@ PARTS.needs = async (open) => {
   await page.evaluate(() => DP.U.store.set('teamView', 'season'));
   const sec = await page.evaluate(() => { const a = [...document.querySelectorAll('.needs a[data-needsec]')]; return a.length ? a[a.length - 1].dataset.needsec : null; });
   if (sec) {
-    await page.locator('.needs a[data-needsec="' + sec + '"]').last().click(); await page.waitForTimeout(2500);
+    await page.locator('.needs a[data-needsec="' + sec + '"]').last().click({ position: { x: 14, y: 14 } }); await page.waitForTimeout(2500);
     const at = await page.evaluate((s) => { const c = document.getElementById(s), r = c && c.getBoundingClientRect(); return { hash: location.hash, top: r && Math.round(r.top), h: r && Math.round(r.height), focus: !!c && c.contains(document.activeElement) }; }, sec);
     ok(/^#\/team\//.test(at.hash) && at.h > 0 && at.top > 30 && at.top < 500 && at.focus, 'needs: one tap opens the Team Hub on that card', at);
     await page.goBack(); await page.waitForTimeout(500);
     ok(await page.evaluate(() => /^#\/(home)?$|^$/.test(location.hash) && !!document.querySelector('.needs')), 'needs: Back returns to the home page');
   }
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'needs: no sideways scroll on a phone');
+  // a name in a line opens his card, on a phone and by the keyboard; beside the name the line goes where it always went
+  const said = await page.evaluate(() => { const L = [...document.querySelectorAll('.needs li')], E = DP.E, bare = []; L.forEach((li) => { li.querySelectorAll('b').forEach((b) => { if (E.P.some((p) => p.n === b.textContent) && !b.querySelector('.plink')) bare.push(b.textContent); }); });
+    return { bare, nested: document.querySelectorAll('.needs a a').length, nd: document.querySelectorAll('.needs li.nd').length, noName: [...document.querySelectorAll('.needs .nd-go')].filter((a) => !/^Go to \S/.test(a.getAttribute('aria-label') || '')).length }; });
+  ok(said.nd && !said.bare.length && !said.nested && !said.noName, 'needs: every player named in a line is a link to his card, beside the line\'s own', said);
+  for (const how of ['tap', 'key']) { const n = page.locator('.needs li.nd .plink').first(), who = (await n.innerText()).trim(); if (how === 'tap') await n.click(); else { await n.focus(); await page.keyboard.press('Enter'); }
+    const card = await page.waitForFunction((w) => { const m = document.querySelector('.modal-bg.open'); return m && m.innerText.replace(/\s+/g, ' ').indexOf(w) >= 0; }, who, { timeout: 8000 }).then(() => true, () => false); ok(card && await page.evaluate(() => /^#\/(home)?$|^$|player/.test(location.hash)), 'needs: ' + how + ' on ' + who + ' opens the player card'); await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+  const want = await page.evaluate(() => document.querySelector('.needs li.nd .nd-go').getAttribute('href')); await page.locator('.needs li.nd').first().click({ position: { x: 14, y: 14 } }); await page.waitForTimeout(1200);
+  ok(await page.evaluate((h) => location.hash.split('?')[0] === h.split('?')[0], want), 'needs: the rest of the line still opens its page', want);
 };
 
 PARTS.view = async (open) => {
@@ -538,7 +546,7 @@ PARTS.notes = async (open) => {
   await go('calendar'); await put({ dates: [] }); ok(await D() === null, 'notes: without dates the calendar is as it was'); await put({}); ok(await D() === null, 'notes: nor without the setting');
   await put({ dates: [{ date: et(200), name: 'Auction <b>opens</b>', note: 'In the auction room' }, { date: et(150), at: et(150) + 'T19:00:00-04:00', name: 'Rookie draft' }, { date: et(-1), name: 'Over' }, { date: et(2), name: 'Meeting', note: 'Bring your picks' }, { date: 'x', name: 'Odd' }, 7, { date: et(100), name: 'Calls due' }] });
   let d = await D(); await shot('dates'); const dl = await p.evaluate(() => { const x = DP.E.RULES.tradeDeadline; return x && new Date(x) > DP.E.now() ? 1 : 0; });
-  ok(d.length === 4 + dl && /Meeting in 2 days/.test(d[0].t) && d.map((x) => (/Meeting|Calls due|Rookie draft|Auction <b>opens<\/b>/.exec(x.t) || [])[0]).filter(Boolean).join() === 'Meeting,Calls due,Rookie draft,Auction <b>opens</b>' && /7:00 PM ET|8:00 PM ET/.test(d.find((x) => /Rookie/.test(x.t)).t) && !d.some((x) => /Over|Odd|undefined|Invalid/.test(x.t)), 'notes: the dates to come, in their order', d);
+  ok(d.length === 4 + dl && /Meeting in 2 days/.test(d[0].t) && d.map((x) => (/Meeting|Calls due|Rookie draft|Auction <b>opens<\/b>/.exec(x.t) || [])[0]).filter(Boolean).join() === 'Meeting,Calls due,Rookie draft,Auction <b>opens</b>' && /[78]:00\sPM\sET/.test(d.find((x) => /Rookie/.test(x.t)).t) && !d.some((x) => /Over|Odd|undefined|Invalid/.test(x.t)), 'notes: the dates to come, in their order', d);
   ok(d.filter((x) => x.on).length === 3 && await wide() <= 0, 'notes: three of them on a phone, the rest behind a button', d); await p.click('#league-dates [data-xrows]'); d = await D(); ok(d.every((x) => x.on), 'notes: the button shows them all');
   await p.evaluate(() => { DP.state.team = null; DP.render(); }); ok((await D()).length === 4 + dl, 'notes: without a team too'); await p.evaluate(() => { DP.state.team = 'ROO'; DP.render(); });
   const near = await p.evaluate(() => { const N = DP.needs('ROO'); return { n: N.notes.filter((x) => x.k === 'date').map((x) => x.html), next: N.next }; }); ok(near.n.length === 1 && /<b>Meeting<\/b> is in 2 days \(.*\): Bring your picks\./.test(near.n[0]) && !/undefined/.test(near.next), 'notes: three days before it is in What needs me today', near);
@@ -567,7 +575,7 @@ PARTS.once = async (open) => {
   const go = async (h, s) => { await p.goto(URL + h); await p.waitForSelector(s || '#main .foot', { state: 'attached', timeout: 20000 }); await idle(); };
   await go('rules');
   // when the lineups lock: once on a Team Hub, your own (What needs me today has it) and another's (the lineup check)
-  const when = await p.evaluate(() => { const wi = DP.E.lockWeek(); return wi === null ? '' : DP.lockText(wi).replace(/^locks | \(in .*/g, ''); });
+  const when = await p.evaluate(() => { const wi = DP.E.lockWeek(); return wi === null ? '' : DP.lockText(wi).replace(/^locks | \(in .*/g, '').replace(/\s/g, ' '); });
   if (when) for (const t of ['ROO', await p.evaluate(() => DP.E.teams.find((t) => t !== 'ROO'))]) { await go('team/' + encodeURIComponent(t) + '?view=week', '#tj-lineup'); const n = (await T('#main'))[0].split(when).length - 1; ok(n === 1 || n === 0 && !/expected cats/.test((await T('#tj-lineup'))[0]), 'once: ' + t + ', when the lineups lock', n); }
   // why a lower team has the better odds: answered on Standings, asked on the race with a link to it
   await go('standings', '#st-why'); await p.waitForFunction(() => DP.sim || !document.querySelector('#st-why').hidden, null, { timeout: 15000 }).catch(() => {}); await idle(1200); const why = (await T('#st-why'))[0];
@@ -624,6 +632,24 @@ PARTS.once = async (open) => {
     const t0 = Date.now(); while (!(document.querySelector('#main .foot') && location.hash === '#/picks' && Date.now() - t0 > 300) && Date.now() - t0 < 12000) await new Promise((f) => setTimeout(f, 50));
     const r = [Date.now() - t0, document.querySelector('#main').innerText.slice(0, 80)]; E.simSeason = f; E.version++; return r;
   }); ok(half[0] < 6000 && /Something went wrong/.test(half[1]), 'once: a season simulation with an error half way: the page says so at once', half); await go('rules');
+  // Playoff odds, This week's race and the Draft Race say so in one line where the numbers would be, with a button that brings them; the same when nothing is heard of the run at all
+  for (const how of ['breaks off', 'never answers']) for (const [r, box, rows] of [['playoffs', '#po-br', '.bracket .bcol'], ['race', '#po-stakes', '#po-stakes tbody tr'], ['picks', how === 'breaks off' ? '#main' : '', '.p-race tbody tr']]) {
+    if (!box) continue; await go('rules'); await p.evaluate((how) => { const E = DP.E, f = E.simSeason; window.goodSim = f; window.wasWait = DP.partWait; if (how !== 'breaks off') DP.partWait = 1000;
+      E.simSeason = how === 'breaks off' ? function (o) { let n = 0; const r = (o || {}).round; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 900) throw new Error('broken on purpose'); return r; } })); } : function (o) { return (o || {}).then ? undefined : f.apply(this, arguments); }; E.version++; }, how);
+    await p.evaluate((r) => { location.hash = '#/' + r; }, r); await p.waitForSelector(box + ' [data-simagain]', { timeout: 12000 }).catch(() => 0); await idle(200);
+    const a = await p.evaluate((box) => ({ say: (document.querySelector(box) || {}).innerText, wait: [...document.querySelectorAll('#main [data-simw]')].length, low: Math.max(0, ...[...document.querySelectorAll('#rc-line, #rc-cheer')].map((e) => e.getBoundingClientRect().height)) }), box);
+    await p.evaluate(() => { DP.E.simSeason = window.goodSim; DP.partWait = window.wasWait; const b = document.querySelector('#main [data-simagain]'); if (b) b.click(); }); await p.waitForFunction((q) => document.querySelectorAll(q).length > 3, rows, { timeout: 15000 }).catch(() => 0);
+    const b = await p.evaluate((q) => [document.querySelectorAll(q).length, document.querySelectorAll('#main [data-simagain], #main [data-simw]').length], rows); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0);
+    ok((r === 'picks' || /^The season simulation (broke off|isn't answering)/.test(a.say || '')) && /Try again/.test(a.say || '') && !a.wait && a.low < 200 && b[0] > 3, 'once: ' + r + ' when the season simulation ' + how + ': one line says so, "Try again" brings the numbers', [a, b]);
+  }
+  // the two runs with a button of their own: the button can be pressed again
+  for (const [r, run, out] of [['deadline', '#pt-go', '#pt-prog'], ['playoffs?n=500', '#s-run', '#s-status']]) {
+    await go(r); await p.evaluate(() => { const d = document.querySelector('#po-again'); if (d) d.open = true; }); await p.waitForSelector(run, { state: 'attached' }); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0); await idle(1500);
+    const said = await p.evaluate(async ([run, out]) => { const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 5) throw new Error('broken on purpose'); return undefined; } })); };
+      document.querySelector(run).click(); await new Promise((r) => setTimeout(r, 1500)); E.simSeason = f; return [(document.querySelector(out) || {}).innerText, document.querySelector(run).disabled]; }, [run, out]);
+    ok(/broke off/.test(said[0] || '') && !said[1], 'once: ' + run + ' when its simulation breaks off: it says so and can be pressed again', said);
+  }
+  await go('rules');
   // My Page: a layout kept with the old blocks still has them, under names that say what they show
   await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
   ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));

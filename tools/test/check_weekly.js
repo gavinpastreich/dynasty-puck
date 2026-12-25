@@ -81,6 +81,8 @@ weeks.forEach((w) => {
   const wk = (from, to) => ({ from, to }), gap = { d: '2026-12-22', prev: '2026-12-15T12:32:56+00:00', seen: '2026-12-22T21:13:32+00:00' };
   ok(DP.moveInWeek(gap, wk('2026-12-14', '2026-12-20')) && !DP.moveInWeek(gap, wk('2026-12-21', '2026-12-27')), 'a move from the Dec 15-22 gap belongs to week 12');
   ok(DP.U.moveDate(gap) === 'Dec 15\u201322' && DP.U.moveDate({ d: '2026-12-14' }) === 'Dec 14' && DP.U.moveDate({ d: '2027-01-02', prev: '2026-12-30T12:00:00Z', seen: '2027-01-02T12:00:00Z' }) === 'Dec 30\u2013Jan 2' && DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T10:00:00Z' }) === 'Dec 23', 'a move first seen after a gap shows the gap, any other its day');
+  // a clock time never splits over two lines: no plain space in it (the date before it may stand on the line above)
+  { const T = (s) => DP.U.tie(s).replace(/\u00a0/g, '_'); ok(T('Mon, Dec 28, 2:00 PM ET') === 'Mon, Dec 28, 2:00_PM_ET' && T('Sat 4:59 AM your time') === 'Sat 4:59_AM_your_time' && T('Dec 28, 11:00\u202fAM GMT+1') === 'Dec 28, 11:00_AM_GMT+1' && T('8:30 p.m. ET') === '8:30_p.m._ET' && T('Week 14 locks at 2:00 PM (in 3d 5h)') === 'Week 14 locks at 2:00_PM (in 3d 5h)', 'a time, its AM or PM and its zone are one piece: ' + T('Mon, Dec 28, 2:00 PM ET')); }
   ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
 // ---- the sentences of The Weekly, read by somebody who doubts them (2026-12-24)
@@ -88,7 +90,7 @@ load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-mover
 weeks.forEach((w) => {
   load(opt('data/weeks/d' + String(w.n).padStart(2, '0') + '.js').concat(opt('data/weeks/w' + String(w.n).padStart(2, '0') + '.js')));
   const D = DP.weeklyData(w.n), res = {}, U = DP.U, tn = (t) => U.teamName(t);
-  w.games.forEach((g) => { if (g.sa.W < g.sa.L && g.sb.W < g.sb.L) return; res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });   // (two teams short of the goalie minimum both lose GAA and SV%: both can have lost the week, and nothing is asked of their sentences)
+  w.games.forEach((g) => { res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });   // (more categories than the other team, also when both lost GAA and SV% to the goalie minimum: E.seat)
   // odds that went against the result say so (week 4: "Kalamazoo Kangaroo 25% -> 58%" after a lost week)
   const nx = new Date(Date.parse(w.to + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10), O = DP.oddsBetween && DP.oddsBetween(w.from, nx, true);
   if (O && DP.powerAfter) { const P = DP.powerAfter(w.n); E.teams.forEach((t) => { if (res[t] === undefined) return; const b = DP.powerBlurb(t, w.n, P, null, null, O), m = /Playoff odds /.test(b), against = m && res[t] && Math.sign(O[t].d) !== res[t]; ok(!!against === /despite the (win|loss) \(/.test(b), `week ${w.n}, power rankings: ${tn(t)}'s odds ${O[t].a} -> ${O[t].b} after a ${res[t]}: ${b.slice(0, 200)}`); }); }
@@ -136,6 +138,21 @@ if (fs.existsSync(wf)) {
     ok(who(g('no', T[0], [2, 1, 4, 60, 0, 120]), g('so', T[1], [2, 1, 4, 60, 1, 120])) === 'so' && who(g('w1', T[0], [2, 1, 4, 60, 0, 120]), g('w2', T[1], [2, 2, 4, 60, 0, 120])) === 'w2', 'goalie of the week: shutouts and wins count');
     ok(who(g('few', T[0], [2, 2, 5, 50, 0, 120]), g('lot', T[1], [2, 2, 5, 70, 0, 120])) === 'lot' && who(g('gaa', T[0], [2, 2, 3, 45, 0, 125]), g('leak', T[1], [2, 2, 5, 75, 0, 118])) === 'gaa', 'goalie of the week: save percentage and goals against count');
   }
+}
+// ---- both teams under the goalie minimum: each loses GAA and SV%, so the standings say 5-6-4 of one and 4-7-4 of the other. The week is said from the categories the
+// two sides won ("5-4-4"), one team has it on every page, and The Weekly says where the other two categories went
+{
+  const g = last.games[0], keep = [g.sa, g.sb], C = (W1, L1, T1) => ({ W: W1, L: L1, T: T1 }), U = DP.U;
+  const plain = last.games.every((x) => { const s = E.seat(x, x.a), o = E.seat(x, x.b); return E.lostByBoth(x) || JSON.stringify([s.W, s.L, s.T, o.W, o.L, o.T]) === JSON.stringify([x.sa.W, x.sa.L, x.sa.T, x.sb.W, x.sb.L, x.sb.T]); });
+  ok(plain, 'a week\'s result from a team\'s seat is the standings\' own whenever nobody missed the goalie minimum together');
+  [[C(5, 6, 4), C(4, 7, 4), '5-4-4', 1], [C(4, 7, 4), C(5, 6, 4), '4-5-4', -1], [C(5, 7, 3), C(5, 7, 3), '5-5-3', 0]].forEach(([a, b, want, r]) => {
+    g.sa = a; g.sb = b; try {
+      const D = DP.weeklyData(last.n), x = D.games.find((y) => y.g === g), chat = W.chatText(D, { moves: [], trades: [] }, []).split('\n').find((l) => l.indexOf(U.teamName(g.a)) >= 0 && l.indexOf(U.teamName(g.b)) >= 0) || '', me = DP.seasonRows(g.a).find((y) => y.n === last.n), op = DP.seasonRows(g.b).find((y) => y.n === last.n), P = DP.powerAfter(last.n), say = DP.powerBlurb(g.a, last.n, P, null, null, null);
+      const w3 = 'WTL'.charAt(1 - r), l3 = 'WTL'.charAt(1 + r); ok(x.win === (r > 0 ? g.a : r < 0 ? g.b : null) && me.res === w3 && op.res === l3 && [me.W, me.L, me.T].join('-') === want && say.indexOf((r > 0 ? 'Beat ' : r < 0 ? 'Lost to ' : 'Tied ') + U.esc(U.teamName(g.b)) + ' ' + want + '.') === 0, `both under the goalie minimum, ${a.W}-${a.L}-${a.T} and ${b.W}-${b.L}-${b.T}: ${want}, the same everywhere (${say.slice(0, 70)})`);
+      ok(!/5-6-4|4-7-4|5-7-3/.test(chat) && /5-4-4|5-5-3/.test(chat) && chat.indexOf(E.gMinLabel() + ' lost by both teams') > 0, '...and the text for the chat adds up: ' + chat);
+      const s = D.after.by[g.a], b4 = D.before.by[g.a]; ok(s.L - b4.L === a.L && s.W - b4.W === a.W, '...while the standings keep both losses');
+    } finally { g.sa = keep[0]; g.sb = keep[1]; }
+  });
 }
 const X = W.nowBits(last.n);
 // each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add

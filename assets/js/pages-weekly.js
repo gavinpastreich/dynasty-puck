@@ -11,7 +11,10 @@
   var STOLE = 0.45;   // "stole one": the winner's numbers beat less than this share of the league (50% was called a steal)
   function addDays(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
   function tn(t) { return U.teamName(t); }
-  function score(g, side) { var s = side === 'a' ? g.sa : g.sb; return s.W + '-' + s.L + '-' + s.T; }
+  function score(g, side) { var s = DP.E.seat(g, side === 'a' ? g.a : g.b); return s.W + '-' + s.L + '-' + s.T; }
+
+  // both teams under the goalie minimum: the categories nobody won, or the numbers wouldn't add up to 15
+  function bothLost(g) { return DP.E.lostByBoth(g) ? DP.E.gMinLabel() + ' lost by both teams (under ' + (DP.E.RULES.goalieMinGP || 2) + ' goalie games)' : ''; }
 
   // standings after each finished week (category W-L-T, ranked by W + T/2, then W; exact ties in Fantrax's order today)
   function standingsAfter(H, upto) {
@@ -233,7 +236,7 @@
     return H.weeks.filter(function (w) { return w.games && w.games.length; }).map(function (w) {
       var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0];
       if (!g) return null;
-      var me = g.a === t ? g.sa : g.sb, after = standingsAfter(H, w.n);
+      var me = E.seat(g, t), after = standingsAfter(H, w.n);
       return { n: w.n, from: w.from, to: w.to, opp: g.a === t ? g.b : g.a, W: me.W, L: me.L, T: me.T, res: me.W > me.L ? 'W' : me.W < me.L ? 'L' : 'T', place: after.by[t].rank, ap: strength(w, t), rec: after.by[t] };
     }).filter(Boolean);
   };
@@ -350,7 +353,7 @@
       h += '<div class="grid g2 tallr"><div class="card"><h2>Results</h2><ul class="list-plain wk-res">' + D.sorted.map(function (x) {
         var g = x.g, mine = g.a === me || g.b === me;
         return '<li' + (mine ? ' class="mine-li"' : '') + '>' + U.teamChip(x.win || g.a, { b: 1 }) + ' ' + (x.win ? 'beat' : 'tied') + ' <i class="wk-br"></i>' + U.teamChip(x.win ? x.lose : g.b, { b: 1 }) + ' <span class="num">' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) + '</span>' +
-          (x === D.blow && x.margin >= 5 ? ' <span class="badge info">blowout</span>' : '') + (x === D.close && x.margin <= 1 ? ' <span class="badge warn">nail-biter</span>' : '') + '</li>';
+          (x === D.blow && x.margin >= 5 ? ' <span class="badge info">blowout</span>' : '') + (x === D.close && x.margin <= 1 ? ' <span class="badge warn">nail-biter</span>' : '') + (bothLost(g) ? ' <span class="small muted">' + esc(bothLost(g)) + '</span>' : '') + '</li>';
       }).join('') + '</ul></div>';
       // stories
       var S = [];
@@ -466,7 +469,7 @@
   };
   function chatText(D, X, starsTxt) {
     var w = D.w, out = ['THE WEEKLY · Dynasty Puck week ' + D.n + ' (' + day(w.from) + '–' + day(w.to) + ')', ''];
-    D.sorted.forEach(function (x) { var g = x.g; out.push((x.win ? tn(x.win) + ' def. ' + tn(x.lose) + ' ' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) : tn(g.a) + ' tied ' + tn(g.b) + ' ' + score(g, 'a')) + (x === D.blow && x.margin >= 5 ? '  (blowout)' : x === D.close && x.margin <= 1 ? '  (nail-biter)' : '')); });
+    D.sorted.forEach(function (x) { var g = x.g; out.push((x.win ? tn(x.win) + ' def. ' + tn(x.lose) + ' ' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) : tn(g.a) + ' tied ' + tn(g.b) + ' ' + score(g, 'a')) + (x === D.blow && x.margin >= 5 ? '  (blowout)' : x === D.close && x.margin <= 1 ? '  (nail-biter)' : '') + (bothLost(g) ? '  (' + bothLost(g) + ')' : '')); });
     out.push('');
     out.push('Team of the week: ' + tn(D.best[0]) + ' (beat ' + U.pct(strength(w, D.best[0])) + ' of the league category by category)');
     if (D.unlucky && D.unlucky.sl >= 0.5) out.push('Hard luck: ' + tn(D.unlucky.lose) + ' lost with a week that beat ' + U.pct(D.unlucky.sl) + ' of the league');

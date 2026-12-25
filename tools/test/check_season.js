@@ -2368,7 +2368,7 @@ if (!DP.liveRound()) {
 // playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
 {
   DP.state = DP.state || { team: null };
-  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', addEventListener() {}, querySelector: node };
+  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', dataset: {}, addEventListener() {}, querySelector: node };
   const keep = [E.simSeason, global.setTimeout, DP.getSim], runs = []; let tonight = 0;
   E.simSeason = (o) => { runs.push([o.n, o.playoffTeams, +(o.noise * 100).toFixed(1)].join()); }; global.setTimeout = (f) => { f(); return 0; }; DP.getSim = () => { tonight++; };
   const go = (q) => { runs.length = 0; tonight = 0; DP.simAgain({ querySelector: node }, q); return runs.join(' ') || (tonight ? 'tonight' : ''); };

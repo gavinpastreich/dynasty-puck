@@ -42,7 +42,7 @@
   DP.gridData = function (ready) {
     var E = DP.E, key = gridKey(); if (cache.k === key) return cache.d;
     var H = E.history(), played = {}, out = {};
-    H.weeks.forEach(function (w) { (w.games || []).forEach(function (g) { played[w.n + '|' + g.a] = { o: g.b, s: g.sa }; played[w.n + '|' + g.b] = { o: g.a, s: g.sb }; }); });
+    H.weeks.forEach(function (w) { (w.games || []).forEach(function (g) { played[w.n + '|' + g.a] = { o: g.b, s: E.seat(g, g.a) }; played[w.n + '|' + g.b] = { o: g.a, s: E.seat(g, g.b) }; }); });
     var from = E.openFrom();
     E.teams.forEach(function (t) { out[t] = []; });
     DP.meta.h2h.forEach(function (m) {

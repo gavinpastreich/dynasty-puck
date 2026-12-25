@@ -158,7 +158,7 @@ function install() {
   // dates and the like that several pages mention in their text
   const readDates = (pg, s) => {
     (s.match(/deadline[^.;]{0,60}?\b(?:Jan|Feb|Mar|Apr) \d+/gi) || []).forEach((x) => add(pg, 'league | trade deadline', x.match(/(?:Jan|Feb|Mar|Apr) \d+$/i)[0], 'text'));
-    let m; const lk = /Week (\d+)[^.;()]{0,40}? locks ((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \w{3} \d+, \d+:\d+ [AP]M ET)/g; while ((m = lk.exec(s))) add(pg, 'league | week ' + m[1] + ' lock', m[2], 'text');
+    let m; const lk = /Week (\d+)[^.;()]{0,40}? locks ((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \w{3} \d+, \d+:\d+\s[AP]M\sET)/g; while ((m = lk.exec(s))) add(pg, 'league | week ' + m[1] + ' lock', m[2], 'text');
   };
   const live = (pg, a, b, sa, sb, tied) => { add(pg, 'team ' + a + ' | this week, categories won so far', sa); add(pg, 'team ' + b + ' | this week, categories won so far', sb); if (tied !== undefined) { add(pg, 'team ' + a + ' | this week, tied so far', tied); add(pg, 'team ' + b + ' | this week, tied so far', tied); } };
   const wk = (t, w, k) => 'team ' + t + ', week ' + w + ' | ' + k;

@@ -244,8 +244,9 @@ The easiest way: give Claude this list and the files. By hand:
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
-   - the summer's rookie draft, in a folder `league/` inside it: the file from Draft Center, **Draft day**, **Results** → **CSV**, as it downloads
-     (`league/dynasty-puck-draft-2027.csv`), or `league/draft_2027_rookie.xlsx`, laid out like 2026's (tab `2027 Rookie Draft`).
+   - the summer's rookie draft, under the name it downloads with, in the folder itself or in `league/` inside it: Draft Center, **Draft day**, **Results** → **CSV**
+     (`dynasty-puck-draft-2027.csv`), or the draft room's **Results** (`draft-2027.csv`: "File with position, club and trades"). `league/draft_2027_rookie.xlsx`, laid out
+     like 2026's, works too and comes first. A line that can't be read is left out, and Commissioner Checks says which one and why.
 
    Nothing is copied from last season's folder, and nothing in it is moved or deleted: older trades and drafts are read from there. Make the folder
    on your computer, open `raw/` on GitHub, **Add file** → **Upload files**, and drag the whole folder in. Nothing changes on the site until step 4.

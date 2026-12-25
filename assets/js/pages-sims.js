@@ -62,15 +62,16 @@
       var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
       if (scout) h = h.replace('<div id="m-alt"></div>', '<div id="m-alt" class="wait"></div>');
       h += '<div class="grid g2 pgrid"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
-      h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
+      // each team's name stands on its side of the bars, and the side ahead has the bold number: the two colors alone don't say whose is whose to everybody
+      h += '<div class="legend probkey"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + '</span><span><span class="k" style="background:var(--line)"></span>tie</span><span>' + esc(U.teamName(b)) + '<span class="k" style="background:var(--s2)"></span></span>' + '</div>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<div class="legend"><span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span></div>' : '');
       pr.forEach(function (x, c) {
         var cat = E.CATS[c];
         // bl: both under the goalie minimum, so both lose it (its own grey band; B's share is what B wins)
-        var bl = x.bl || 0, bw = x.l - bl;
+        var bl = x.bl || 0, bw = x.l - bl, up = DP.catPct(x.w) === DP.catPct(bw) ? 0 : x.w - bw;
         var tip = '<div class="tv">' + esc(U.teamName(a)) + ' ' + DP.catPct(x.w) + ' · tie ' + DP.catPct(x.t) + ' · ' + esc(U.teamName(b)) + ' ' + DP.catPct(bw) + (bl >= 0.005 ? ' · both lose (goalie minimum) ' + DP.catPct(bl) : '') + '</div><div class="tl">' + esc(cat.name) + ': ' + catFmt(c, ca.mu[c]) + ' vs ' + catFmt(c, cb.mu[c]) + '</div>';
         // (one sentence for a screen reader: the two shares and the two totals are told apart by where they stand)
         var say = cat.l + ': ' + U.teamName(a) + ' ' + DP.catPct(x.w) + ', ' + U.teamName(b) + ' ' + DP.catPct(bw) + ', tie ' + DP.catPct(x.t) + (bl >= 0.005 ? ', both lose ' + DP.catPct(bl) : '') + '. Projected ' + catFmt(c, ca.mu[c]) + ' to ' + catFmt(c, cb.mu[c]);
-        h += '<div class="probrow" role="img" aria-label="' + esc(say) + '" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa">' + DP.catPct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb">' + DP.catPct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
+        h += '<div class="probrow" role="img" aria-label="' + esc(say) + '" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa' + (up > 0 ? ' up' : '') + '">' + DP.catPct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb' + (up < 0 ? ' up' : '') + '">' + DP.catPct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
       });
       h += '<p class="small muted">Goalie minimum risk: ' + esc(U.teamName(a)) + ' ' + U.odds(ca.gFail) + ' · ' + esc(U.teamName(b)) + ' ' + U.odds(cb.gFail) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
@@ -180,11 +181,11 @@
       U.qs('#s-seeds', el).innerHTML = '<h3>Which seed each team gets</h3><p class="small muted">Out of 100 seasons. ' + ((DP.meta.playoffs || {}).divisionWinnersTopSeeds ? 'The two division winners are seeds 1 and 2, then everyone else' : 'Seeded') + ' by category win % (so this is not the same as the place in the standings). Top ' + S.po + ' make the playoffs; the rest miss, best first.</p>' + sh + '</tbody></table></div>';
     };
     var run = function () {
-      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
+      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…'; st.dataset.simrun = '#s-run';
       // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
       setTimeout(function () {
         E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, round: DP.roundOpt(), seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
-          st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
+          delete st.dataset.simrun; st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
           table(res); seeds(res);
         } });
       }, 30);

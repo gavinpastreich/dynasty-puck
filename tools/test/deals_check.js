@@ -15,8 +15,20 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     return { a: g(r('SPG', 4)), b: g(r('ROO', 5)), c: g(r('BHHC', 6)), d: g(r('ROO', 9)), e: g(r('nebsnave', 3)), k: E.pickKey(k), fa: g(E.P.filter((p) => !p.gm)[0]) }; });
   const A1 = 'p:' + X.a.id + '>ROO|k:' + X.k + '>ROO|p:' + X.b.id + '>SPG', u = (t, a) => 'trade?t=' + t + '&a=' + encodeURIComponent(a);
 
+  // a deal nobody kept: something looked up, back by the tab at the bottom, and the empty page offers it again. Clear forgets it, and so does taking its last piece out
+  const last = () => page.evaluate(() => { const b = document.querySelector('#tr-again'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; }), tab = async (r) => { await page.tap('#tabbar a[href="#/' + r + '"]'); await K.settle(page, 8000); await page.waitForTimeout(400); };
+  await go('trade'); ok(!await last() && /Add players, picks or cap space/.test(await page.innerText('#tr-res')), 'no deal yet: the hint');
+  await go(u('ROO,SPG', A1)); ok(!await last(), 'not while a deal is on the page'); await tab('home'); await tab('trade');
+  let l = await last(); ok(l.startsWith('Your last deal here') && l.includes('You get ' + X.a.n) && l.includes('You give ' + X.b.n) && l.endsWith('Open it again') && !/Add players, picks/.test(await page.innerText('#tr-res')) && !await wide(), 'the last deal, in the hint\'s place', l);
+  await page.tap('#tr-again a.btn'); await K.settle(page, 8000); await page.waitForTimeout(400); ok(await page.evaluate((a) => decodeURIComponent(location.hash).includes(a), A1) && (await page.$$('#tr-cols [data-rm]')).length === 3, 'one tap: its three pieces are there again');
+  await page.evaluate((x) => { DP.E.byId[x].gm = 'CGN'; }, X.a.id); await go('trade'); ok(!await last(), 'a player on another team since: not offered'); await page.evaluate((x) => { DP.E.byId[x].gm = 'SPG'; }, X.a.id); await go('home'); await go('trade'); ok(await last() === l, 'back on his team: offered');
+  await page.evaluate(() => DP.U.store.set('tradeLast', { a: 'p:<img src=x>ROO', t: 5, d: 'x' })); await go('home'); await go('trade'); ok(!await last() && !/Something went wrong/.test(await page.innerText('#main')), 'a damaged one: the hint');
+  await go(u('ROO,SPG', A1)); await page.tap('#tr-clear'); await K.settle(page, 8000); await page.waitForTimeout(300); ok(!await last(), 'Clear forgets it'); await go('home'); await go('trade'); ok(!await last(), '... for good');
+  await go(u('ROO,SPG', 'p:' + X.a.id + '>ROO')); await page.tap('#tr-cols [data-rm]'); await K.settle(page, 8000); await page.waitForTimeout(300); ok(!await last(), 'the last piece taken out: the same');
+
   await go(u('ROO,SPG', A1)); await page.tap('#tr-keep'); await K.settle(page, 8000);
   ok(await page.$eval('#tr-keep', (b) => b.getAttribute('aria-pressed') === 'true' && b.innerText.trim() === 'Kept'), 'the button says it is kept');
+  await tab('home'); await tab('trade'); ok(!await last() && /Deals you're working on/.test(await card()), 'a kept one stands in the list, not twice'); await go(u('ROO,SPG', A1));
   let s = await store(); ok(s.length === 1 && s[0].t === 'ROO,SPG' && s[0].m === 'ROO' && s[0].o === 'SPG,SPG,ROO' && typeof s[0].v === 'number', 'kept with its teams, who had what, and its worth', s);
   const top = await page.$eval('.tr-short tbody tr', (r) => r.innerText.trim().split(/\s+/).slice(-2));
   ok(!(await page.$eval('#tr-deals details', (d) => d.open)), 'under a deal being built the card is folded');

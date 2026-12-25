@@ -37,7 +37,7 @@
   function today() { var o = {}; DP.E.teams.forEach(function (t) { o[t] = U.teamColor(t).toLowerCase(); }); return o; }
   // (what is kept is read as it should be, or not at all)
   function mine(t) { var x = U.store.get(KEY, {})[t] || {}, hex = function (c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ''; }; return { c: hex(x.c), c2: hex(x.c2), a: typeof x.a === 'string' ? letters(x.a) : '', b: x.b === '' ? '' : B().read(x.b) ? x.b : null }; }
-  function keep(t, v) { var a = U.store.get(KEY, {}); a[t] = v; if (!U.store.set(KEY, a)) U.notKept(); }
+  function keep(t, v) { var a = U.store.get(KEY, {}); a[t] = v; if (!U.store.set(KEY, a)) U.notKept(); else if (DP.lookUi && DP.lookUi.now().scheme === 'team') DP.applyLook(); }   // ("Your team's colors" follows)
   function letters(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(); }
   function badge(c, a, size, code) { var b = code && B().read(code); return b ? U.drawnBadge(b, size, a) : square(c, a, size); }
   function square(c, a, size) { return '<span class="tbadge' + (size ? ' ' + size : '') + '" style="--tc:' + c + '" aria-hidden="true">' + esc(a) + '</span>'; }

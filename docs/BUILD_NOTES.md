@@ -5904,7 +5904,7 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an email to the owner, so it has to hold on every day of the week and on the day of a switch. Found by running the refresh with the clock on December 26, 27 and 28:
 - Take tags out with `/<(?=[a-z/!])[^>]*>/gi`: "<1% chance" is text, and `/<[^>]+>/g` eats the sentence up to the next tag.
 - On a Monday before the lock the next week's lineups are the ones to set (`DP.weekLu`), not `E.baseline`.
-- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
+- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). A week's result is read with `E.seat(g, t)`, never from `g.sa.L`: see "Ten small wishes" below.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
 - In a script, never let a loop that changes the index read straight from `git diff` (`git diff ... | while read f; do git checkout ...`): `git diff` may hold the index until it has
@@ -6083,4 +6083,26 @@ go live is their date, and the page has one block for them and one for December 
 - **A bar in the middle** (`.meter` without good, warn or bad) is blue, and gray wherever "good" is blue (Blue and red, Red-green, Light and dark).
 - **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
   Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
-- **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
+- **What only a color says** in the site's own scheme: nothing any more in the bars of "Category by category" (the names stand on their sides, the side ahead has the bold number) and on Aging Curves
+  (`ends: true` of `DP.C.lines` writes each line's name at its right end instead of a legend, 13 px apart at least; ice time, which often ends where Hits or Blocks do, is dotted).
+
+## Ten small wishes for the version after the switch (2026-12-25)
+- **Clock times** stay in one piece: `U.tie` (util.js) puts non-breaking spaces between a time, its AM or PM and its zone. `U.leagueTime`, `U.ownTime`, `U.fxText`, `U.builtText`, the World Juniors times, the auction
+  room's and the draft room's clocks go through it, and a new one should too. So a check that looks for "2:00 PM ET" on a page needs `\s` in its pattern, not a space. `look_check.js` finds a time on two lines.
+- **A simulation that breaks off.** A place that waits for the season simulation is written with `DP.simWait(text, quiet)`. When a run breaks off, or gives no sign of life for `DP.partWait`, `DP.simNo()` turns
+  every such place on the page into one line with "Try again" (`quiet`: a second place on the same page, only a dash). The button forgets the run and draws the page again. A place that isn't on the page's
+  main part (the Dashboard's stakes) still gets the line at the foot of the screen. Checked in `quick_check.js once`.
+- **Names in "What needs me today"** open the player card (`nm()` in needs.js, `ui.plink`). A link can't stand in a link, so a line with players in it (`li.nd`) has its own link lying over the whole row
+  (`.nd-go`) and the names over that; a line without players is one link, as before. `DP.wjcTodo(team, true)` gives the World Juniors line with links. Checked in `quick_check.js needs`.
+- **Who won a week.** The league counts categories, a week has no official winner. The site gives it to the team that won more categories, on every page: `E.seat(g, team)` has the matchup from that team's side
+  (won, won by the other, level). When both teams miss the goalie minimum the standings add a loss for GAA and SV% to both (5-6-4 and 4-7-4); the week is then "won 5-4-4", and The Weekly says that both lost those two.
+- **"Your team's colors"** (scheme `team`, no key of the 90 and not counted with them): `P.team(color, second)` in paint.js makes a row like those of `P.PRESETS` out of the team's color, `teamLook()` in look.js puts it
+  into that table while the team has a color. Where the color comes from, first one wins: the answer to the color survey on this device (until the settings have a badge for the team), the badge's two colors,
+  `teams[].color`. The color is the menu; the accent is the badge's second color, else a paler or deeper tone of the first, and white or black when all of them are too near good, bad or a warning.
+  `check_schemes.js` measures fourteen made-up teams, `yours_check.js schemes` the tap, another team, a badge, the survey and no team.
+- **A summer's draft from a CSV**: `tools/draft_file.py` reads the Draft day page's file and both of the draft room's, found by their names in the season's raw folder, its `league/` and the seasons' before. Several
+  of them: the one with the most picks. A bad line used to stop the whole nightly (`int()`); now it costs that line and is a sentence in `DP.meta.draftNotes` (Commissioner Checks). Change a column in
+  `A.resultsRows` (draft-core.js) or the Draft day page's CSV, and `check_draftfile.py` has to pass.
+- **A deal in the making isn't lost** when somebody looks something up and comes back by the tab "Trade": `dp_tradeLast` (deals.js, an entry like a kept deal's) is offered in the hint's place on the empty Trade
+  Machine. Not one that is kept, nor one that can't be made any more; Clear and taking the last piece out forget it. Checked in `deals_check.js`.
+- **"Set it in Fantrax"** also stands on Weekly Matchup's lineup card, when there is a change to make, as in the Team Hub's lineup check.

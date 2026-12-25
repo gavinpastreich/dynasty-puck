@@ -16,7 +16,7 @@ const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', { h: 'fee
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },
   folds: ['player|Trade market'],
-  deals: [{ a: 'p:x1>SPG|c:2:SPG>ROO', t: 'ROO,SPG', o: 'ROO,SPG', d: '2026-12-01', m: 'ROO', v: 1.25 }],
+  deals: [{ a: 'p:x1>SPG|c:2:SPG>ROO', t: 'ROO,SPG', o: 'ROO,SPG', d: '2026-12-01', m: 'ROO', v: 1.25 }], tradeLast: { a: 'p:x1>SPG', t: 'ROO,SPG', o: 'ROO', d: '2026-12-01' },
   tcols: { 'players|pl-t': { o: [], h: ['WAR', 'pos'], s: [] }, 'fa|fa-t': { o: ['WAR', 'pos'], h: [], s: [] } }, tviews: { 'players|pl-t': [{ q: { view: 'proj' }, v: 'proj', c: { o: [], h: ['gp'], s: [] }, s: 'DV', d: 1, t: 'li', f: { Pos: 'D' }, id: 'abc1', n: 'Büchel & D <b>' }] },
   mycats: { CGN: ['PIM', 'Hit'] }, sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'],
   draftday_2027: { y: 2027, o: P.gms.map((t, i) => Object.assign({ r: 1, f: t, t: i === 2 ? P.gms[0] : t }, i === 2 ? { h: 1 } : {}, i === 1 ? { x: 1 } : {}, i ? {} : { p: { k: 'c:landondupont', n: 'Landon "L." DuPont', g: 'D', m: 'Michigan (NCAA)', v: 9.5 } })), on: '2027-06-20', lim: 3 }, 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa, tradeWith: P.gms[1], radarShow: 'fa' });
@@ -80,7 +80,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     // league times
     await K.go(page, 'settings'); const tz = await browser.newContext({ timezoneId: 'America/Los_Angeles' }), pv = await tz.newPage(); await tz.route(/^https?:/, (r) => r.abort()); await pv.goto(K.URL0 + '#/settings'); await pv.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'));
     const lock = () => pv.evaluate(() => [DP.lockText(13), DP.E.deadlineText()].join(' | ')); const et = await lock(); await pv.click('[data-set="zone"][data-v="own"]'); const own = await lock();
-    ok(/2:00 PM ET/.test(et) && /11:59 PM ET$/.test(et) && /11:00 AM PST/.test(own) && /8:59 PM PST$/.test(own), 'locks and the deadline in Eastern time, or in the reader\'s: ' + et + ' / ' + own); await tz.close();
+    ok(/2:00\sPM\sET/.test(et) && /11:59\sPM\sET$/.test(et) && /11:00\sAM\sPST/.test(own) && /8:59\sPM\sPST$/.test(own), 'locks and the deadline in Eastern time, or in the reader\'s: ' + et + ' / ' + own); await tz.close();
     // back to normal, and undone
     const full = await kept(page); await page.click('[data-reset="you look how"]'); const z = await kept(page); delete z.setup_prev; delete z.paint;
     const after = (await look()).on; ok(['theme', 'look', 'tabs', 'favs', 'startPage', 'quick', 'liveOff'].every((k) => z[k] === undefined) && z.team === 'CGN' && after === was.on, 'back to normal takes every choice, not the team: ' + JSON.stringify(z) + ' · ' + after);

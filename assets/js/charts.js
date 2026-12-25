@@ -109,10 +109,11 @@
     return '<div class="chart">' + (series.length > 1 ? legend : '') + s + '</div>';
   };
 
-  // Line chart with crosshair tooltip. x: labels; series: [{name, values (null gaps), color, dash}]
+  // Line chart with crosshair tooltip. x: labels; series: [{name, values (null gaps), color, dash (true, or a pattern)}]. o.ends: each line's name (or its `end`)
+  // stands at its right end instead of in a legend, so nobody needs the colors to tell them apart
   C.lines = function (x, series, o) {
     o = o || {};
-    var W0 = o.width || 560, W = C.w(W0), H = o.height || 220, padL = W < 400 ? 38 : 44, padR = o.padR || 12, padB = 26, padT = 12;
+    var W0 = o.width || 560, W = C.w(W0), H = o.height || 220, padL = W < 400 ? 38 : 44, padR = o.padR || (o.ends ? 16 + 6.4 * Math.max.apply(null, series.map(function (s) { return (s.end || s.name).length; })) : 12), padB = 26, padT = 12;
     var all = []; series.forEach(function (s) { s.values.forEach(function (v) { if (v !== null && v !== undefined && !isNaN(v)) all.push(v); }); });
     if (!all.length) return '<p class="muted small">No data.</p>';
     var mn = o.min !== undefined ? o.min : Math.min.apply(null, all), mx = o.max !== undefined ? o.max : Math.max.apply(null, all);
@@ -120,7 +121,7 @@
     var ticks = niceTicks(mn, mx, 4), lo = ticks[0], hi = ticks[ticks.length - 1];
     var n = x.length, px = function (i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i / (n - 1) * (W - padL - padR)); };
     var py = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W0 + 'px" role="img" aria-label="' + esc(o.title || 'line chart') + '">';
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W0 + 'px" role="img" aria-label="' + esc((o.title || 'line chart') + (o.ends ? ': ' + series.map(function (s) { return s.name; }).join(', ') : '')) + '">';
     ticks.forEach(function (t) { s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(t) + '" y2="' + py(t) + '"/><text class="axis" x="' + (padL - 6) + '" y="' + (py(t) + 4) + '" text-anchor="end">' + esc(o.tickFmt ? o.tickFmt(t) : U.fmt(t, Math.abs(hi - lo) < 3 ? 1 : 0)) + '</text>'; });
     var every = Math.max(1, Math.ceil(n / Math.min(o.maxLabels || 8, W < 400 ? 5 : 99)));
     x.forEach(function (l, i) { if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += '<text class="axis" x="' + px(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(l) + '</text>'; });
@@ -134,12 +135,13 @@
       });
       shut(sr.values.length - 1);
       if (sr.area) s += '<path d="' + fill + '" fill="' + col + '" opacity=".1"/>';
-      s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (sr.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
+      s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (sr.dash ? ' stroke-dasharray="' + (sr.dash === true ? '5 4' : sr.dash) + '"' : '') + '/>';
       sr.values.forEach(function (v, i) {
         if (v === null || v === undefined || isNaN(v)) return;
         if (sr.dots !== false && (n <= 12 || i === n - 1)) s += '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="4" fill="' + col + '" stroke="var(--card)" stroke-width="2"/>';
       });
     });
+    if (o.ends) s += endNames(series, px, py, H - padB, W - padR);
     // crosshair columns
     x.forEach(function (l, i) {
       var tip = '<div class="tl">' + esc(l) + '</div>' + series.map(function (sr, k) {
@@ -150,9 +152,23 @@
       s += '<g class="xh" data-tip="' + esc(tip) + '"><rect class="hit" x="' + (px(i) - bw / 2) + '" y="' + padT + '" width="' + bw + '" height="' + (H - padT - padB) + '"/><line x1="' + px(i) + '" x2="' + px(i) + '" y1="' + padT + '" y2="' + (H - padB) + '" stroke="var(--axis)" stroke-width="1" opacity="0" class="xhl"/></g>';
     });
     s += '</svg>';
-    var legend = series.length > 1 ? '<div class="legend">' + series.map(function (sr, k) { return '<span><span class="k line" style="background:' + (sr.color || C.SERIES[k]) + '"></span>' + esc(sr.name) + '</span>'; }).join('') + '</div>' : '';
+    var legend = series.length > 1 && !o.ends ? '<div class="legend">' + series.map(function (sr, k) { return '<span><span class="k line" style="background:' + (sr.color || C.SERIES[k]) + '"></span>' + esc(sr.name) + '</span>'; }).join('') + '</div>' : '';
     return '<div class="chart lines">' + legend + s + '</div>';
   };
+
+  // the names at the ends of the lines, in the lines' own order, 13 px apart at least; one that had to move has a thin line to its end
+  function endNames(series, px, py, low, right) {
+    var L = series.map(function (sr, k) {
+      var i = sr.values.length - 1; while (i >= 0 && (sr.values[i] === null || sr.values[i] === undefined || isNaN(sr.values[i]))) i--;
+      return i < 0 ? null : { t: sr.end || sr.name, c: sr.color || C.SERIES[k], x: px(i), y: py(sr.values[i]), s: i ? sr.values[i] - (sr.values[i - 1] || 0) : 0 };
+    }).filter(Boolean).sort(function (a, b) { return a.y - b.y || b.s - a.s; });
+    L.forEach(function (e, i) { e.to = i ? Math.max(e.y, L[i - 1].to + 13) : e.y; });
+    for (var j = L.length - 1, max = low - 2; j >= 0; j--) { L[j].to = Math.min(L[j].to, max); max = L[j].to - 13; }
+    return L.map(function (e) {
+      return '<path d="M' + (e.x + 2).toFixed(1) + ',' + e.y.toFixed(1) + 'L' + (right + 9) + ',' + e.to.toFixed(1) + '" fill="none" stroke="' + e.c + '" stroke-width="1"/>' +
+        '<text x="' + (right + 12) + '" y="' + (e.to + 4).toFixed(1) + '" style="fill:var(--ink2);font-size:11px">' + esc(e.t) + '</text>';
+    }).join('');
+  }
 
   // sequential heat colour for a value in [0,1] (single blue hue)
   C.heat = function (t) {

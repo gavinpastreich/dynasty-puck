@@ -191,7 +191,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await until(cm, (x) => DP.AU.v.settings.startAt === x && /Opens on its own/.test(document.querySelector('#aur-cs').innerText) && !document.querySelector('#aur-sa').offsetParent, open9), '"Set a start time", beside the Start button, sets when it opens');
   await cm.click('[data-remind]'); await cm.waitForTimeout(200);
   const rem = await cm.evaluate(() => navigator.clipboard.readText()), notIn = (/Not signed in yet: (.*)/.exec(rem) || ['', ''])[1].split(', ');
-  ok(/ opens \w{3}, \w{3} \d+, .+ \w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
+  ok(/ opens \w{3}, \w{3} \d+, .+\s\w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.click('#aur-sax'); ok(await until(cm, () => DP.AU.v.settings.startAt === 0 && /Opens when you start it/.test(document.querySelector('#aur-cs').innerText)), '... and takes it back');
 
   // no limit: the warning is on the Commissioner page and in the checklist before the start, and only a warning

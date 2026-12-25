@@ -542,7 +542,8 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .probrow { display: grid; grid-template-columns: max(52px, 2.9rem) max(36px, 2.1rem) 1fr max(36px, 2.1rem) max(76px, 4.7rem); gap: 6px; align-items: center; font-size: var(--fs-sm); margin: 3px 0; }
 .probbar { display: flex; height: 16px; border-radius: var(--r-sm); overflow: hidden; gap: 2px; background: var(--card2); }
 .probbar span { display: block; height: 100%; }
-.probrow .pa { text-align: right; } .probrow .pb { text-align: left; }
+.probrow .pa { text-align: right; } .probrow .pb { text-align: left; } .probrow :is(.pa, .pb):not(.up) { color: var(--muted); } .probrow .up { font-weight: 700; }
+.probkey { justify-content: space-between; } .probkey > :last-child { margin-left: auto; text-align: right; } .probkey > :last-child .k { margin: 0 0 0 5px; }
 .drop { border: 2px dashed var(--line); border-radius: var(--r-lg); padding: 26px; text-align: center; color: var(--muted); }
 .drop.over { border-color: var(--accent); background: var(--warn-bg); }
 .toast .btn { margin: -3px -5px -3px 10px; }
@@ -761,7 +762,7 @@ svg text.ax { font-size: 11px; fill: var(--muted); }
 .list-plain.mvlist li { display: block; } .list-plain.st-no li { display: block; } .list-plain li:has(> .wkchip) { align-items: flex-start; }
 #cap-league td { vertical-align: top; }   /* the committed sums of a team on one line, whatever stands under them */
 /* The Weekly's results: the scores under each other at the end of the line; on a phone the winner above the loser */
-.wk-res li { gap: 2px 6px; flex-wrap: wrap; } .wk-res .num { order: 1; margin-left: auto; } .wk-br { display: none; } @media (max-width: 700px) { .wk-br { display: block; flex-basis: 100%; } }
+.wk-res li { gap: 2px 6px; flex-wrap: wrap; } .wk-res .num { order: 1; margin-left: auto; } .wk-br { display: none; } @media (max-width: 700px) { .wk-br { display: block; flex-basis: 100%; } } .wk-res li > .small { order: 2; flex: 1 0 100%; }
 .wk-res li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
 .list-plain.mvlist li.mine-li { background: var(--mine); }
 
@@ -855,12 +856,12 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .yw-bar { height: 6px; border-radius: 3px; background: var(--bad-bg); overflow: hidden; margin: 8px 0 3px; }
 .yw-bar span { display: block; height: 100%; background: var(--good); border-radius: 3px; }
 .yw-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.yw-todo li a { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink); font-size: var(--fs-md);
+.yw-todo li:not(.nd) > a, .yw-todo li.nd { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink); font-size: var(--fs-md);
   background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid var(--line2); }
-.yw-todo li a:hover { text-decoration: none; border-color: var(--accent); }
-.yw-todo li.good a { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
-.yw-todo li.warn a { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
-.yw-todo li.bad a { border-color: color-mix(in srgb, var(--bad) 55%, transparent); background: var(--bad-bg); }
+.yw-todo li:not(.nd) > a:hover, .yw-todo li.nd:hover { text-decoration: none; border-color: var(--accent); }
+.yw-todo li.good:not(.nd) > a, .yw-todo li.nd.good { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.yw-todo li.warn:not(.nd) > a, .yw-todo li.nd.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.yw-todo li.bad:not(.nd) > a, .yw-todo li.nd.bad { border-color: color-mix(in srgb, var(--bad) 55%, transparent); background: var(--bad-bg); }
 .yw-todo .ic { flex: none; width: 18px; text-align: center; color: var(--muted); font-size: var(--fs-lg); line-height: 1.35; } .yw-todo .warn .ic { color: var(--warn); } .yw-todo .bad .ic { color: var(--bad); }
 .yw-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0 0; }
 @media (max-width: 1100px) { .hero.yw { grid-template-columns: minmax(0, 1fr) minmax(200px, .8fr); } .yw-todo { grid-column: 1 / -1; } }
@@ -2471,7 +2472,7 @@ body.bdalone { overflow: hidden; } body.bdalone #aur-bds { position: fixed; inse
 .po-over { min-width: min(156px, 34vw); padding-left: 26px; white-space: normal; } .t th.po-od { white-space: normal; }
 @media (max-width: 600px) { .t td.po-m { width: 62px; min-width: 62px; white-space: normal; } .po-m .badge { white-space: normal; padding: 2px 6px; line-height: 1.25; } }
 /* room for what the simulation fills in, so nothing below jumps */
-#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } #m-alt.wait { min-height: 22px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
+#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } :is(#rc-cheer, #rc-line, .p-race):has([data-simno]) { min-height: 0 !important; } #m-alt.wait { min-height: 22px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
 /* the playoff line in the Playoff Race table */
 tr.cutline td { border-bottom: 2px solid var(--accent); }
 
@@ -2697,9 +2698,11 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .need1 { margin: 0 0 var(--gap); }
-.needs .yw-todo li a { background: var(--card2); min-height: 40px; padding: 9px 10px; }   /* (the icon stands at the first line, as in the team box below: in the middle of seven lines on a phone it belonged to nothing) */
-.needs .yw-todo li a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.needs .needs-n li a { background: none; color: var(--ink2); font-size: var(--fs-sm); }
+.needs .yw-todo li:not(.nd) > a, .needs .yw-todo li.nd { background: var(--card2); min-height: 40px; padding: 9px 10px; }   /* (the icon stands at the first line, as in the team box below: in the middle of seven lines on a phone it belonged to nothing) */
+.needs .yw-todo li > a > span:last-child, .needs .yw-todo li.nd > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.needs .needs-n li:not(.nd) > a, .needs .needs-n li.nd { background: none; color: var(--ink2); font-size: var(--fs-sm); }
+/* a line with players in it: the line's link lies over the row, the names (links to their cards) over that */
+.yw-todo li.nd { position: relative; } .yw-todo .nd-go { position: absolute; inset: -1px; border-radius: var(--r-md); } .yw-todo .nd .plink { position: relative; font-weight: inherit; padding: 4px 0; } .yw-todo .nd .nw .plink { padding: 0; } @media (pointer: coarse) { .yw-todo .nd .nw .plink { line-height: 24px; } }
 .needs > h3 { margin: var(--s-3) 0 6px; }
 /* player quick view: the site's dialog as a side panel, on phones a bottom sheet */
 .modal-bg.qv { justify-content: flex-end; align-items: stretch; padding: 0; overflow: hidden; background: color-mix(in srgb, var(--bg) 45%, transparent); }
@@ -2942,7 +2945,7 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
   .ly li { grid-template-columns: minmax(0, 1fr); }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
-  .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
+  .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child, .yw-todo li.nd > .ic { width: auto; }
   .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
   .controls > label:has(> select) { flex-basis: 100%; } .stat { padding-inline: 8px; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
@@ -2984,10 +2987,10 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 .mz > i:first-child { left: 24%; right: 0; top: 11px; bottom: 0; border: solid var(--line); border-width: 1px 0 0 1px; }
 .mz > i:first-child::before { content: ""; position: absolute; right: calc(100% + 5px); top: 7px; width: 11px; height: 3px; border-radius: 2px; background: var(--ma, var(--accent)); box-shadow: 0 8px 0 var(--mi, var(--muted)), 0 16px 0 var(--mi, var(--muted)), 0 24px 0 var(--mi, var(--muted)); }
 .mz > i:nth-child(2) { left: calc(24% + 6px); right: 6px; top: 17px; bottom: 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
-.mz > i:nth-child(2)::before { content: ""; position: absolute; left: 6px; top: 6px; width: 52%; height: 4px; border-radius: 2px; background: var(--ink); }
+.mz > i:nth-child(2)::before { content: ""; position: absolute; left: clamp(2px, 33% - 7.5px, 6px); top: 6px; width: 52%; height: 4px; border-radius: 2px; background: var(--ink); }
 .mz > i:nth-child(2)::after { content: ""; position: absolute; left: 6px; right: 6px; top: 27px; height: 1px; background: var(--line); }
-.mz > b { top: 28px; font-size: 9px; line-height: 14px; font-weight: 700; letter-spacing: -.02em; } .mz > b:nth-of-type(1) { left: calc(24% + 13px); color: var(--good); } .mz > b:nth-of-type(2) { right: 12px; color: var(--bad); }
-.mz > i:last-child { left: calc(24% + 13px); bottom: 12px; width: 34%; height: 9px; border-radius: 3px; background: var(--accent); }
+.mz > b { top: 28px; font-size: 9px; line-height: 14px; font-weight: 700; letter-spacing: -.02em; } .mz > b:nth-of-type(1) { left: calc(24% + clamp(9px, 30% - 8px, 13px)); color: var(--good); } .mz > b:nth-of-type(2) { right: clamp(8px, 30% - 9px, 12px); color: var(--bad); }   /* (nearer the edge in the smallest pictures, 54 px on a phone of 320: there the two touched) */
+.mz > i:last-child { left: calc(24% + clamp(9px, 30% - 8px, 13px)); bottom: 12px; width: 34%; height: 9px; border-radius: 3px; background: var(--accent); }
 /* the button: a palette with paint on it, so that it says what it is */
 .pal-d circle { stroke: none; fill: var(--s2); } .pal-d circle:nth-child(2) { fill: var(--s3); } .pal-d circle:nth-child(3) { fill: var(--s1); } #themebtn .gi { width: 1.375rem; height: 1.375rem; }
 /* the panel under the palette button; the page stays in sight, so that the new colors are seen on it */

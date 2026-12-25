@@ -972,12 +972,12 @@
   // every lot and feed row on every bid (on a phone-speed CPU that was a third of the room's work: the full-size soak,
   // tools/test/auction_soak.js)
   var FMT = {};
-  function fmt(k, o) { return FMT[k] || (FMT[k] = new Intl.DateTimeFormat([], o)); }
+  function fmt(k, o) { if (!FMT[k]) { var f = new Intl.DateTimeFormat([], o); FMT[k] = { format: function (d) { return U.tie(f.format(d)); }, formatToParts: function (d) { return f.formatToParts(d); } }; } return FMT[k]; }
   function day(ms) { return fmt('when', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms)); }
   // the reader's own time zone, in letters ("CST"). It stands wherever a time does in a sentence, and once over a list of times: "How it went" says the league's
   var ZONE = {};
   function zone(ms) { var d = new Date(ms || AU.now()), k = Math.floor(d / 36e5); if (ZONE[k] === undefined) ZONE[k] = (fmt('z', { hour: 'numeric', timeZoneName: 'short' }).formatToParts(d).filter(function (p) { return p.type === 'timeZoneName'; })[0] || { value: '' }).value; return ZONE[k]; }
-  function when(ms) { return day(ms) + ' ' + zone(ms); }
+  function when(ms) { return day(ms) + '\u00a0' + zone(ms); }
   // a time of day, with the day when it isn't today (a slow auction's lots close days out: "Fri 9:00 PM", not "9:00 PM").
   // Kept by the minute and today's date, so a repaint doesn't work the same times out again
   var CLOCK = {}, CLOCKN = 0;
@@ -990,18 +990,18 @@
     var out = !days ? t : days === 1 ? 'tomorrow ' + t : days === -1 ? 'yesterday ' + t : Math.abs(days) < 7 ? fmt('wd', { weekday: 'short' }).format(d) + ' ' + t : day(ms);
     return (CLOCK[key] = out);
   }
-  function clockZ(ms) { return clock(ms) + ' ' + zone(ms); }
+  function clockZ(ms) { return clock(ms) + '\u00a0' + zone(ms); }
   // the same inside a sentence: "at 10:00 PM", "tomorrow at 10:00 PM", "on Fri at 10:00 PM"
   function atTxt(ms) {
     var c = clock(ms), t = fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms)), day = c.slice(-t.length) === t ? c.slice(0, -t.length).trim().replace(/,$/, '') : '';
-    return (!day ? 'at ' + c : (/^(tomorrow|yesterday)$/.test(day) ? '' : 'on ') + day + ' at ' + t) + ' ' + zone(ms);
+    return (!day ? 'at ' + c : (/^(tomorrow|yesterday)$/.test(day) ? '' : 'on ') + day + ' at ' + t) + '\u00a0' + zone(ms);
   }
   // the same to the second, for the bid histories: "I bid before his clock ran out" is settled by seconds
   function clockS(ms) {
     var t = fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(ms)), d = clock(ms), hm = fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
     return d === hm ? t : d.slice(-hm.length) === hm ? d.slice(0, -hm.length) + t : fmt('ds', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(ms)) + ', ' + t;
   }
-  function ampm(t) { return esc(t).replace(/\S+\s[AP]M( \S+)?$/, '<span class="nw">$&</span>'); }   // a time that wraps after its day, not before its AM
+  function ampm(t) { return esc(t).replace(/\S+\s[AP]M(\s\S+)?$/, '<span class="nw">$&</span>'); }   // a time that wraps after its day, not before its AM
   function tzName(tz) { return String(tz || '').replace(/^.*\//, '').replace(/_/g, ' '); }
   function years(n) { return n + ' yr' + (n === 1 ? '' : 's'); }
   // a clock that counts down on its own (the 1-second ticker below updates every .aur-clk on the page)

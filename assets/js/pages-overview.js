@@ -46,17 +46,35 @@
   // a run that breaks off half way (an error in it) tells whoever waits, at once: o.fail. A page's own part says so in a line at the foot
   // of the screen; a page that was waiting to be drawn (DP.simFirst) is drawn, and says itself what is wrong
   function run(o) { try { DP.E.simSeason(o); } catch (e) { o.fail(e); throw e; } }
-  function noSim() { U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
+  function noSim() { if (!DP.simNo()) U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
+  // the line that stands where a simulation's numbers will be. When it breaks off, or nothing has been heard of it for DP.partWait, simNo() has it say so, with a button
+  // to try again (it went on saying "Simulating the season…" for good). quiet: another place on the same page that waits for the same numbers
+  DP.simWait = function (say, quiet) { return '<p class="muted small" data-simw="' + (quiet ? 'q' : '') + '">' + (say || 'Simulating the season…') + '</p>'; };
+  DP.simNo = function (late) {
+    var L = U.qsa('[data-simw]'), say = late ? 'The season simulation isn\'t answering.' : 'The season simulation broke off, so there are no odds here.';
+    L.forEach(function (e) { e.outerHTML = e.dataset.simw ? '<p class="muted small" data-simno="q">–</p>' : '<p class="small" data-simno>' + say + ' <button type="button" class="btn sm" data-simagain>Try again</button></p>'; });
+    U.qsa('[data-simrun]').forEach(function (e) { var b = U.qs(e.dataset.simrun); if (b) b.disabled = false; delete e.dataset.simrun; e.textContent = 'The simulation broke off. Press the button to try again.'; });   // (a run with a button of its own)
+    U.qsa('#po-me b, #st-me b').forEach(function (b) { if (b.textContent === '…') b.textContent = '–'; });   // (DP.oddsLine)
+    if (L.length) U.say(say); return L.length || U.qsa('[data-simno]').length;
+  };
+  DP.simBusy = function () { return !!(simWait || rdWait); };
+  // (a late answer still comes through: whoever asked draws over the line. A page in the background, or a run that still gets on, isn't late)
+  function watch(w) { setTimeout(function () { if (w.over) return; if (document.hidden || Date.now() - w.at < DP.partWait) watch(w); else DP.simNo(true); }, DP.partWait); }
+  if (document.addEventListener) document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-simagain]')) return;
+    if (simWait) simWait.over = 1; if (rdWait) rdWait.over = 1; simWait = rdWait = simTried = null; runs = {};
+    U.qsa('[data-simno]').forEach(function (x) { x.outerHTML = DP.simWait('', x.dataset.simno); }); DP.renderSoon();
+  });
   function roundSim(R, cb, no) {
     if (RD && RD.key === R.key) return cb(RD.res);
     var over = U.hold(), ask = function (res) { over(); if (res) cb(res); else no(); };   // (the page isn't finished until then)
     if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
-    var w = rdWait = { key: R.key, cbs: [ask] }, p = {};
-    U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
-      run({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
-        RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
+    var w = rdWait = { key: R.key, cbs: [ask], at: Date.now() }, p = {}, fail = function () { w.over = 1; if (rdWait === w) rdWait = null; w.cbs.splice(0).forEach(function (f) { f(null); }); }; watch(w);
+    U.inTurns(R.pairs, function (m) { try { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; } catch (e) { fail(); throw e; } }, function () {   // level goes to the higher seed
+      run({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, alive: function () { w.at = Date.now(); return true; }, then: function (res) {
+        RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; w.over = 1; if (rdWait === w) rdWait = null;
         w.cbs.forEach(function (f) { f(res); });
-      }, fail: function () { if (rdWait === w) rdWait = null; w.cbs.splice(0).forEach(function (f) { f(null); }); } });
+      }, fail: fail });
     });
   }
   // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
@@ -74,10 +92,10 @@
     var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
     var ask = { cb: cb, no: no, over: U.hold() };
     if (w && w.v === v) { w.asks.push(ask); return; }
-    w = simWait = { v: v, asks: [ask] };
-    var end = function (bad) { if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
+    w = simWait = { v: v, asks: [ask], at: Date.now() }; watch(w);
+    var end = function (bad) { w.over = 1; if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
     setTimeout(function () {
-      run({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
+      run({ n: 1500, alive: function () { w.at = Date.now(); if (E.version === v && !got()) return true; end(); return false; },
         then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); }, fail: function () { end(true); } });
     }, 20);
   };
@@ -388,7 +406,7 @@
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
     var own = team === DP.state.team, url = own && (DP.league.fantrax || {}).url;
     if (chk.opp || url) h += '<p class="u-mts controls">' + (chk.opp ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'set', team: own ? '' : team }) + '">' + ui.icon('swap') + (own ? 'Try your own changes' : 'Try other lineups') + '</a>' : '') + (url ? '<a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener">Set it in Fantrax ↗</a>' : '') + '</p>';
-    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
+    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(U.tie(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
     return h;
   };
 

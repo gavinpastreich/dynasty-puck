@@ -65,7 +65,7 @@
   function lastWeek(t) {
     // the team's last matchup, a playoff round too (in the playoffs it gave the last regular week's result)
     var E = DP.E, its = function (x) { return DP.weekResults(x).filter(function (y) { return y.a === t || y.b === t; })[0]; }, w = E.history().weeks.filter(its).slice(-1)[0], g = w && its(w); if (!g) return null;
-    var a = g.a === t, m = a ? g.sa : g.sb;
+    var a = g.a === t, m = E.seat(g, t);
     return [put('matchup', U.wk(E.weeks[w.n - 1]) + ': ' + team(t) + (m.W > m.L ? ' beat ' : m.W < m.L ? ' lost to ' : ' tied ') + team(a ? g.b : g.a) + ', ' + wlt(m), go('weekly', { w: w.n }))];
   }
   function cap(t) {
