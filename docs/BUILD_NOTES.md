@@ -1932,6 +1932,7 @@ Market Check is put away).**
 ## Future seasons: this season's missed games carry over only in part (2026-12-12)
 
 **Replaced for skaters on 2026-12-24: see "Later seasons: one missed game is one missed game".** Goalies, and what is left of this season, still go by what follows.
+**Added to on 2026-12-25: see "Under 20 games this season: the later seasons (2026-12-25)".**
 **Added to on 2026-12-12: see "Future seasons: the age curve scales part of the production".** What the last lines leave open is done there.
 
 - `E.projectYears` and `scenarioWar` (dynasty values, the low/high range, next season's WAR for the Offseason Planner,
@@ -2050,6 +2051,9 @@ Market Check is put away).**
   (too high for those in under half the games: 0.60 against 0.46 played); no weight at all for the last weeks (level on the value, 1.2% worse on the games, some 8% worse for players back from an injury).
 
 ## Goalie aging, backtested (2026-12-12)
+
+**Added to on 2026-12-25: see "Goalies come back to the pack (2026-12-25)".** The factor c_k below was fitted here and never carried into the engine.
+
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
   nhl_api.py; the bios for 2005-2021 fetched for this). Each goalie season valued with E.warOf against that season's
   replacement (goalies ranked 29-42 by value against the league average; counts scaled to 82-game seasons). Established
@@ -4380,7 +4384,7 @@ across pages; these were the problems and what changed:
   at what dropping him would cost, so an overpaid player's dynasty value is about minus his dead cap: the lowest on the
   team). `E.dropCost(p)` = dynasty value + the dead cap a drop leaves in each season, in wins at that season's price,
   discounted like the dynasty value; for those goalies it comes to about 0, so ties are common. Drops are ordered by
-  `E.dropKey`: drop cost in half-win steps, then total dead cap, then how often he starts, then dynasty value.
+  `E.dropKey`: drop cost (since 2026-12-25 with `E.dropUp`, see the end) in half-win steps, then total dead cap, then how often he starts, then dynasty value.
 - **The Trade Finder's cap check ignored injured players' return** while the Team Hub's sell list counted it, so the two
   disagreed on whether a buyer had room. Both now use the space once the IR players the projection brings back this
   season return; the badge says when a deal fits today but not then.
@@ -5958,3 +5962,63 @@ other contract calls than the defaults, or with a lower cap.
 - A player who is dropped keeps his old contract type in the data (`p.ct`, 13 players tonight), which the projections of a next deal use. A page that names a contract asks `ui.ct(p)`: "FA" for anybody without a team. His value history stops on the night he left (`null` from there on), so a "now" beside it is `p.DV`.
 - `p.cgps` with no `p.cgp`: his NHL page was never read (13 free agents, all with NHL games behind them). Show a dash, not 0.
 - MoneyPuck's `d` and `gsax` (`DP.mpRows()`) are taken from the expected goals as shown, with one decimal, so the two numbers and their difference agree on every page.
+
+## The order to drop in counts what he may still become (2026-12-25)
+mcianfrani's list had Denton Mateychuk (22, $3.8M for three seasons, $5.7M of dead cap) before Tye Kartye (no dead cap). `E.dropCost` = dynasty value + dead cap, and a bad contract's value stops at its dead cap (he
+can always be dropped later), so for all of them it is about 0 whoever they are: the chance that he turns out well was nowhere. An average over the paths is worth more than the path of the average.
+- `E.dropUp(p, y)`: his value over the floor, expected and ceiling paths of `E.dvRange` at 0.3, 0.4 and 0.3 (the usual weights for a 10th, 50th and 90th percentile) less the expected path alone, never below 0.
+  `E.dropKey` puts it on top of the drop cost before the steps of 0.5; less dead cap, fewer starts and less dynasty value follow as before. Mateychuk 0.2 + 1.4, Kartye 0.9 + 0.
+- Only the order: `E.dropCost` and the "dynasty value lost" on the pages are what they were. Make Room says "more if he still turns out well" from 0.5 on.
+- It is 0 for anybody whose contract ends this season, and for the old: Sergei Bobrovsky (37, $19.2M of dead cap) stays near the top, because keeping him costs twice that.
+
+## "Probably not for sale" stays at under 25 (2026-12-25)
+Asked when Matt Boldy (25, worth 17.3) stood in ideas for two veterans: should `DP.HOLD_AGE` fade (full until 24, gone by 27), or go by age and value? Not by this league's own trades (`node tools/research/hold_age.js`):
+- Players worth 3 or more and signed past the season, traded in the 29 trades on file: up to 23, 6 of 73; 24, 2 of 11; **25, 4 of 9** (LaCombe, K'Andre Miller, Cozens, Broberg); 26-27, 2 of 15; 28 and up, 6 of 47.
+- Log score of a rule against none, each player tried on the others: under 24 +0.3, under 25 -0.1, under 27 -0.9, the fade -0.3, by age and value -0.5; by the league's own prices 3.2, 1.4, 0.6, 1.4, 1.1.
+  Under about 2 it is luck, so nothing beats "under 25", and under 24 would only offer more of them.
+- The return: a signed player under 28 went for mostly players of 30 and up in 1 of 10 real trades (Laferriere, by today's values); in the ideas 3 of 15. Too few to tell apart.
+- The fade would swap 6 of the 70 first ideas (five a team) and leave Boldy's in: his team contends, where the line is 10, and 17.3 fades to 7.4. A flat line at 27 swaps 9, his three among them, against what the league does.
+
+- Last season's games are read from `p.s25`, not `p.h`: the published site sends the season lines after its first page (tools/bundle_site.py), and values that wait for them jump. `moredata_check.js` found that.
+
+## Goalies come back to the pack (2026-12-25)
+A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th most valuable asset of the league, above Cale Makar.
+- `node tools/research/goalie_keep.js`: 21 NHL seasons, 339 goalies; the value the site would have given at the end of a season (the build's own mix of preseason and season) against what the goalie
+  gave 1 to 6 seasons later (0 if he left the NHL). `goalie_aging.js` had fitted a factor per horizon before comparing curves, so it never saw that the level was too high.
+| Goalies with 20+ games | +1 | +2 | +3 | +4 | +6 |
+| --- | --- | --- | --- | --- | --- |
+| Worth 4+ now (268): real | 5.1 | 4.4 | 3.7 | 3.0 | 1.9 |
+| ... the age curve alone, until now | 6.7 | 6.3 | 5.8 | 5.0 | 3.6 |
+| ... with `E.G_KEEP` | 4.6 | 4.3 | 4.0 | 3.5 | 2.5 |
+| 22-25, first season of 4+ (24): real | 3.8 | 5.8 | 4.9 | 4.9 | 3.0 |
+| ... until now / with `E.G_KEEP` | 6.7 / 4.8 | 7.2 / 5.2 | 7.5 / 5.4 | 8.0 / 5.7 | 8.2 / 5.7 |
+| Under a replacement (381): real | 1.0 | 1.0 | 1.1 | 1.1 | 0.7 |
+| ... until now / with `E.G_KEEP` | 0 / 0.9 | 0 / 0.8 | 0 / 0.8 | 0 / 0.7 | 0 / 0.6 |
+- The rule: a goalie's later seasons start from 3 + 0.45 x (his WAR now - 3) (`E.G_KEEP`, in `E.ageWar`), then the age ratio as before. Squared error 11.12 -> 8.94 (x 0.80, 0.76 to 0.85 over goalies);
+  fitted before 2015 and scored after 10.73 -> 8.78, back 11.68 -> 9.71, odd and even years the same. Looked at from the middle of a season (`--mid`, game logs of four seasons, 188 looks): x 0.79 (0.70 to 0.88).
+- All goalies, not only the young ones: 26-28 and 29-31 were as far off (4+ now: real 6.1 and 5.0 next season, the curve said 7.2 and 7.0). A plain cut (x 0.7) gets 58% of the gain: it leaves the backups at nothing.
+- The spread (`E.RANGE`) stays. Around the old values 27% of the goalies worth 4+ ended under their floor and 2% over their ceiling, now 14% and 14% (72% inside; all goalies 83%, 80% wanted).
+- It agrees with money, too: the 2026 auction's goalie prices are $0.89M off the price line on average, $1.03M before (8 signings), and the league's own trades fit a little better (`E.fitLeagueLens` error 2.29 -> 2.21).
+- Not changed: this season (WAR, rankings, odds), a goalie prospect's value if he makes it (`E.gPeak` is an average already), skaters (level without a pull in `age_war.py`).
+- Effect on December 25: 22 owned goalies move, 13 by more than 2. Wallstedt 38.2 -> 23.3 (5th -> 18th), Oettinger 17.0 -> 6.1, Hellebuyck -3.3 -> -7.7, Ullmark 7.6 -> 3.3; up Commesso 3.1 -> 7.1, Murashov 2.5 -> 6.3.
+- `share: 1` leaves it out. E.PROSPECT_MODEL 14 (goalie prospects already in the NHL move): `check_radar.js` fails until the histories are scored again (tools/rescore_staging.sh).
+
+## Under 20 games this season: the later seasons (2026-12-25)
+`E.projectYears` gave a veteran projected for under 20 games 0.0 WAR in every later season (Igor Shesterkin: 5 games, out for the season). 0.0 stood for "no forecast", but every sum took it for "worthless".
+- What such players gave (`python tools/research/short_season.py`: skaters with half the games in one season and under 20 in the next, 2017-18 to 2024-25; `node tools/research/goalie_keep.js --short`):
+| Age | Skaters | Gone the season after | Real value, one and two seasons later | The normal path said | Goalies: real | The normal path said |
+| --- | --- | --- | --- | --- | --- | --- |
+| Under 26 | 125 | 41% | 0.28, 0.40 | 0.17, 0.20 | under 28 (27): 0.60, 1.14 | 1.26, 1.32 |
+| 26-29 | 157 | 61% | 0.10, 0.22 | 0.21, 0.22 | 28-30 (38): 0.82, 0.46 | 1.65, 1.65 |
+| 30-33 | 121 | 70% | 0.09, 0.06 | 0.25, 0.17 | 31-33 (21): 0.06, 0.24 | 1.08, 0.87 |
+| 34 and up | 141 | 96% | 0.02, 0.00 | 0.23, 0.13 | 34+ (46): 0.04, 0.17 | 0.93, 0.58 |
+- The rule (`E.SHORT`, `E.nhlPath`): a regular of last season (41 games, goalies 25) keeps his normal later path up to 28 (age on January 1), then evenly less of it, nothing from 34 on. Squared error, skaters: nothing
+  1.00, the whole path 0.74, the rule 0.55 (x 0.55 of nothing's, 0.41 to 1.03 over players; x 0.75 of the whole path's, 0.58 to 0.87); goalies 1.45, 1.43, 1.12. A handful of stars (Kucherov 2020-21, Werenski 2022-23)
+  make most of the difference to nothing, hence the wide range.
+- Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything. For goalies of 28 to 33 it is still a little high.
+- Left as it was: anybody who wasn't a regular last season, and one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
+- `value26` (the auction's price line) takes such a player's normal season too, as its comment always said.
+- Effect on December 25: Shesterkin's later seasons 0.0 -> 1.8, 1.6, 1.3, 1.0. No owned player's value moves: at $12.2M he stays worth less than the dead cap of dropping him (-9.2). It counts for the next one to
+  be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 8.9; Sidney Crosby (39) to nothing, as before.
+- `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 34 and up 0.0 now does mean something:
+  "of the regulars of 34 and up who played this little, 96% were gone the season after".

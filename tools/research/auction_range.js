@@ -21,7 +21,7 @@ const load = (edit) => {
 // the value the build's model prices (value26 in engine.js): this season as a normal one and the two after it
 const value = (E, p) => {
   const w = p.yWar || []; if (!w.length) return 0;
-  const w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0], D = E.DISCOUNT;
+  const w0 = p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : w[0], D = E.DISCOUNT;
   return Math.max(0, w0 || 0) + D * Math.max(0, w[1] || 0) + D * D * Math.max(0, w[2] || 0);
 };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;

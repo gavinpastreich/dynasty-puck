@@ -113,7 +113,7 @@ if (vet) {
   ok(hurtG.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'an injured goalie\'s filled season WAR is never below his season ranking WAR');
 }
 // future seasons age part of the production (E.AGE_PROD, tools/research/age_war.py): year y = (w + th) x ratio - th,
-// th = share x the replacement's season against nothing; goalies age the WAR alone
+// th = share x the replacement's season against nothing; goalies age the WAR alone, from a value pulled toward the middle (E.G_KEEP)
 {
   ok(E.repl.F.val > 8 && E.repl.D.val > 8, `replacement skaters' production against nothing is positive (F ${E.repl.F.val.toFixed(1)}, D ${E.repl.D.val.toFixed(1)})`);
   ok(E.AGE_PROD.S > 0 && E.AGE_PROD.S < 1 && E.AGE_PROD.G === 0, 'skaters age part of the production, goalies none');
@@ -124,7 +124,7 @@ if (vet) {
     for (let y = 1; y < 7; y++) {
       let ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
       if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));   // goalies decline twice as fast
-      worst = Math.max(worst, Math.abs(p.yWar[y] - ((wF + th) * ratio - th)));
+      worst = Math.max(worst, Math.abs(p.yWar[y] - (((p.G ? E.G_KEEP.to + E.G_KEEP.share * (wF - E.G_KEEP.to) : wF) + th) * ratio - th)));
       n++;
     }
   });
@@ -134,9 +134,30 @@ if (vet) {
   ok(E.ageWar(young, -1, 25, m20) > 0, 'a 20-year-old forward at -1 WAR is above replacement at 25');
   ok(E.ageWar(young, 5, 34, E.ageMult('F', 33)) < 5 * E.ageMult('F', 34) / E.ageMult('F', 33), 'a 33-year-old forward falls by more than his surplus x the curve');
   ok(near(E.ageWar(young, 3.7, 25, m25), 3.7, 1e-12), 'no change at the same point of the curve');
-  ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * (1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1)), 1e-12), 'goalies: WAR x the curve, its decline doubled');
-  ok(near(E.ageWar({ slot: 'G', G: true }, 2, 26, E.ageMult('G', 24)), 2 * E.ageMult('G', 26) / E.ageMult('G', 24), 1e-12), 'goalies: growth as the curve');
+  const g = { slot: 'G', G: true }, pull = (w) => E.G_KEEP.to + E.G_KEEP.share * (w - E.G_KEEP.to);
+  ok(near(E.ageWar(g, 4, 35, E.ageMult('G', 30)), pull(4) * (1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1)), 1e-12), 'goalies: the pulled WAR x the curve, its decline doubled');
+  ok(near(E.ageWar(g, 2, 26, E.ageMult('G', 24)), pull(2) * E.ageMult('G', 26) / E.ageMult('G', 24), 1e-12), 'goalies: growth as the curve');
+  // what 21 seasons gave (tools/research/goalie_keep.js), one and four seasons later: a 24-year-old worth 8.9 wins now (Jesper Wallstedt, fifth
+  // in the league with 11.5 a season) is a good goalie later, not the best of all of them, and a backup is worth a little, not nothing
+  const later = (w, a, k) => E.ageWar(g, w, a + k, E.ageMult('G', a));
+  ok(later(8.9, 24, 1) < 7.5 && later(8.9, 24, 4) < 8 && later(8.9, 24, 1) > 5, 'a young goalie after a big season comes back to the pack (' + later(8.9, 24, 1).toFixed(1) + ', ' + later(8.9, 24, 4).toFixed(1) + ')');
+  ok(later(7, 28, 1) < 5.5 && later(-1, 28, 1) > 0.5 && later(-1, 28, 1) < 2, 'a good goalie of 28 gives less next season than now, one just under a replacement a little');
   ok(E.ageWar({ slot: 'G', G: true }, 3, 40, E.ageMult('G', 34)) >= 0 && near(E.ageRatio('G', 30, 35), 1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1), 1e-12) && E.ageRatio('F', 30, 35) === E.ageMult('F', 35) / E.ageMult('F', 30), 'E.ageRatio: goalie decline doubled, never below 0; skaters as the curve');
+}
+// a regular of last season with under 20 games in this one (hurt since October): his later seasons are the normal path times what is left of it
+// at his age, not 0.0 for good; nobody else with under 20 games has any but a prospect's (tools/research/short_season.py)
+{
+  const S = E.SHORT, was = (p) => p.s25[0] >= (p.G ? S.was.G : S.was.S), left = (p) => Math.max(0, Math.min(1, (S.none - E.prosAge(p)) / (S.none - S.full)));
+  const few = E.P.filter((p) => p.r && p.war && p.projGP < 20 && !p._pros), old = few.filter((p) => was(p) && left(p) > 0);
+  ok(E.P.every((p) => { const l = (p.h || []).find((x) => x[0] === DP.meta.seasonId - 10001); return (l ? l[1] : 0) === (p.s25[0] || 0); }), 'last season\'s games are the same in both places the data has them (p.s25 is there from the first page on, p.h comes later)');
+  ok(few.every((p) => p.yWar[0] === 0) && few.filter((p) => !old.includes(p)).every((p) => p.yWar.every((x) => x === 0)), 'under 20 games and no regular last season, or 34 and up: nothing later');
+  ok(old.every((p) => { const m0 = E.ageMult(p.slot, p.age), g = E.laterGames(p), w = E.futureWar(p, p.G ? 0 : undefined); return [1, 2, 3, 4, 5, 6].every((y) => near(p.yWar[y], left(p) * E.ageWar(p, w, p.age + y, m0, g ? g.part : 1), 1e-9)); }), `under 20 games after a regular season: the path that is left at his age (${old.length})`);
+  // the same good player with 12 games this season instead of his own, at three ages, and as a man without a last season
+  const cut = (p, o) => { const f = 12 / p.p26[0], q = Object.assign({}, p, { p26: p.p26.map((v, i) => (p.G && (i === 2 || i === 3) ? v : v * f)), ytd: p.ytd && [12].concat(p.ytd.slice(1)) }, o); E.revalue(q); return q; };
+  const dob = (y) => (E.Y0 - y) + '-06-15', good = ['F', 'D', 'G'].map((s) => E.P.filter((p) => p.gm && p.slot === s && was(p) && p.age > 25 && !p._pros).sort((a, b) => b.WAR - a.WAR)[0]);
+  good.forEach((p) => { const y = cut(p, { dob: dob(26) }), m = cut(p, { dob: dob(31) }), o = cut(p, { dob: dob(35) }), n = cut(p, { dob: dob(26), s25: p.s25.map(() => 0) });
+    ok(y.yWar[0] === 0 && y.yWar[1] > 1 && m.yWar[1] > 0 && m.yWar[1] < y.yWar[1] && o.yWar.every((x) => x === 0) && n.yWar.every((x) => x === 0), `${p.slot} ${p.WAR.toFixed(1)} WAR, 12 games this season: ${y.yWar[1].toFixed(1)} next season at 26, ${m.yWar[1].toFixed(1)} at 31, nothing at 35 or without a season before`);
+    ok(E.dvRange(y).hi >= y.DV && E.dvRange(y).lo <= y.DV, '... and his value is inside its range'); });
 }
 // dynasty range (floor / ceiling): additive width per season ahead, one z for every season (tools/research/age_war.py)
 {
@@ -468,9 +489,16 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     eq(['BID', 'RFA1', 'ELC1', 'FA', 'MNR'].map((ct) => E.deadCap({ ct, cy: pad([10, 8, 'UFA']) }).slice(0, 3)), [[5, 4, 0], [5, 4, 0], [5, 4, 0], [0, 0, 0], [0, 0, 0]], 'dead cap: 50% of each season left on BID, RFA1 and ELC contracts only');
     E.RULES.deadCapContracts = ['FA']; eq(['BID', 'FA'].map((ct) => E.deadCap({ ct, cy: pad([10]) })[0]), [0, 5], '... or whichever contracts the league file lists'); E.RULES.deadCapContracts = ['BID', 'ELC1', 'RFA1'];
     {
-      const rem = E.remFrac(), want = 2 + E.LAMBDA * (5 / E.dpwY(0) * rem + E.DISCOUNT * 4 / E.dpwY(1)), p = { ct: 'BID', DV: 2, cy: pad([10, 8, 'UFA']) };
+      const rem = E.remFrac(), want = 2 + E.LAMBDA * (5 / E.dpwY(0) * rem + E.DISCOUNT * 4 / E.dpwY(1)), p = { ct: 'BID', DV: 2, cy: pad([10, 8, 'UFA']), yVal: [1, 1, 0, 0, 0, 0, 0] };
+      const way = (lo, hi) => { p._rng = { v: E.version, path: { lo: { yVal: lo }, hi: { yVal: hi } } }; return p; }, d = E.DISCOUNT; way(p.yVal, p.yVal);
       ok(near2(E.dropCost(p), want) && near2(E.dropCost({ ct: 'FA', DV: 2, cy: p.cy }), 2), 'the cost of a drop: his value plus the dead cap, this season\'s for the part left');
       eq(E.dropKey(p, 3), [Math.floor(want / 0.5), 900, 3, 2], '... and the order of the drops');
+      // what he may still become: 0.3 of the good path and of the bad one, 0.4 of the expected; the next season's list counts from there
+      ok(near2(E.dropUp(way([-1, -1, 0, 0, 0, 0, 0], [1, 3, 4, 0, 0, 0, 0])), 0.3 * ((2 + 0) * d - 2 * d + (0 - 2) * 1 + 4 * d * d)) && near2(E.dropUp(p, 1), 0.3 * 4 * d * d), 'the upside a drop gives away, from this season or a later one');
+      ok(E.dropUp(way([-3, -3, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0])) === 0 && E.dropUp(way([0, 0, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0])) < 1e-9, '... never below nothing, and none when he can go down as far as up');
+      const lost = { ct: 'RFA1', DV: -2.1, cy: pad([3.8, 3.8, 3.8, 'UFA']), yVal: [-0.2, -0.9, -0.8, 0, 0, 0, 0], _rng: { v: E.version, path: { lo: { yVal: [-0.2, -0.9, -0.8, 0, 0, 0, 0] }, hi: { yVal: [-0.2, 1.5, 2.6, 0, 0, 0, 0] } } } };
+      const none = Object.assign({}, lost, { _rng: { v: E.version, path: { lo: { yVal: lost.yVal }, hi: { yVal: lost.yVal } } } }), free = { ct: 'FA', DV: 0.9, cy: pad([1, 'UFA']), yVal: [0.9, 0, 0, 0, 0, 0, 0], _rng: { v: E.version, path: { lo: { yVal: [0.9] }, hi: { yVal: [0.9] } } } };
+      ok(E.cmpKeys(E.dropKey(lost, 7), E.dropKey(free, 9)) > 0 && E.cmpKeys(E.dropKey(none, 7), E.dropKey(free, 9)) < 0, 'a 22-year-old on a bad deal who may still turn out well goes after a man without dead cap (Mateychuk, Kartye); one who won\'t, before him');
     }
     // a team's cap: IR and Minors slots off this season only, dead cap and traded cap on
     {
@@ -618,7 +646,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
 {
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' (got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ')'), t0 = E.teams[0], t1 = E.teams[1], L = DP.league, M = DP.meta, R = E.REG_WEEKS;
   const kp = { ros: E.rosters[t0], bl: E.baseline, by: E.byId, io: E.injuredOut, gr: E.graduation, ga: E.games, fx: L.fantrax, mv: L.moves, pen: L.penalties, adj: L.capAdj, RU: E.RULES, now: DP.nowOverride, cap: M.capByYear };
-  const pad = (a) => a.concat(new Array(7).fill(null)).slice(0, 7), man = (id, fs, ct, cy, o) => Object.assign({ id, n: id, gm: t0, r: 1, fs, ct, cy: pad(cy), sal26: cy[0], DV: 1, yStatus: [] }, o);
+  const pad = (a) => a.concat(new Array(7).fill(null)).slice(0, 7), man = (id, fs, ct, cy, o) => Object.assign({ id, n: id, gm: t0, r: 1, fs, ct, cy: pad(cy), sal26: cy[0], DV: 1, yStatus: [], _rng: { v: E.version, path: { lo: {}, hi: {} } } }, o);   // (no upside: E.dropUp)
   try {
     E.RULES = Object.assign({}, E.RULES, { deadCapPct: 0.5, deadCapContracts: ['BID', 'ELC1', 'RFA1'], irCapExempt: true, minorsCapExempt: true, lineup: { F: 12, D: 6, G: 2, bench: 3 } });
     M.capByYear = [100, 110, 120, 120, 120, 120, 120]; L.penalties = []; L.capAdj = {}; DP.nowOverride = new Date(E.lockTime(4).getTime() + 1000).toISOString();
@@ -731,7 +759,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
   const T0 = { PtD: 1, G: 2, A: 3, GA2: 7, PIM: 4, SOG: 5, STP: 6, Hit: 8, Blk: 9, Tk: 10, Cor: -11.4, W: 2, SHO: 1, GA: 6, SA: 80, SVx: 1, GTOI: 180, GGP: 3 }, v = E.weekVec(T0); eq([v.slice(), v.ggp, E.weekVec({}).slice(11, 15), E.weekVec({}).ggp], [[1, 2, 3, 7, 4, 5, 6, 8, 9, 10, -11, 2, 2, 1 - 5 / 80, 1], 3, [0, null, null, 0], 0], 'a week\'s totals as the 15 categories');
   // the auction's price line worked out again from the contracts it was fitted on: dollars over $1M per win of value (least squares), the spread of
   // the prices around it, and how much money meets how much value next summer against last
-  { const A = E.auction, add = (x) => x.reduce((q, y) => q + y, 0), val = (p) => [p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : p.yWar[0], p.yWar[1], p.yWar[2]].reduce((q, w, k) => q + Math.pow(E.DISCOUNT, k) * Math.max(0, w || 0), 0), sold = E.P.filter((p) => p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0), v = sold.map(val), pay = sold.map((p) => p.sal26);
+  { const A = E.auction, add = (x) => x.reduce((q, y) => q + y, 0), val = (p) => [p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : p.yWar[0], p.yWar[1], p.yWar[2]].reduce((q, w, k) => q + Math.pow(E.DISCOUNT, k) * Math.max(0, w || 0), 0), sold = E.P.filter((p) => p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0), v = sold.map(val), pay = sold.map((p) => p.sal26);
     const k = v.some((x) => x > 0) ? add(v.map((x, i) => x * (pay[i] - 1))) / add(v.map((x) => x * x)) : 0.3, r = v.map((x, i) => pay[i] / (1 + k * x)).sort((a, b) => a - b), q = (f) => (r.length ? r[Math.floor(f * (r.length - 1))] : 1); ok(k > 0 && cl(A.k, k) && A.n === r.length && cl(A.spent, add(pay)) && cl(A.lo, q(0.25)) && cl(A.hi, q(0.75)) && cl(A.lo10, q(0.1)) && cl(A.hi90, q(0.9)) && (r.length < 10 || (A.lo < 1 && A.hi > 1)), 'the auction\'s price line and its spread, fitted again (' + k.toFixed(4) + ', engine ' + A.k.toFixed(4) + ')');
     const free = E.P.filter((p) => !p.gm && p.r), room = E.teams.length * E.capY(0) - add(E.P.filter((p) => p.gm && p.ct !== 'FA' && !sold.includes(p)).map((p) => p.sal26)), up = E.P.filter((p) => p.gm && p.yStatus && p.yStatus[1] === 'UFA'), next = add(up.concat(free).map((p) => E.auctionValue(p, 1))), sp = E.leagueSpace(1).total / room, sc = sp / (next / (add(v) + add(free.map(val))));
     ok(cl(A.space26, room) && A.n27 === up.length && cl(A.scale27, Math.max(0.6, Math.min(2, sc))), 'the money and the players of the next auction against the last one (' + sc.toFixed(3) + ', engine ' + A.scale27.toFixed(3) + ')');

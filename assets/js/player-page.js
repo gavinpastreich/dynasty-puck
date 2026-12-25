@@ -101,11 +101,14 @@
     return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
       (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
   };
-  // under 20 projected NHL games (E.projectYears) the model has no later seasons for a player past the prospect model's age: Igor Shesterkin, 5 games and out
-  // for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
+  // under 20 projected NHL games (E.projectYears) the model has no later seasons for a player past the prospect model's age who was no regular last season: Igor
+  // Shesterkin, 5 games and out for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
   DP.laterNote = function (p) {
     var E = DP.E, g = Math.round(p.projGP || 0); if (!p.r || p.projGP >= 20 || p._pros || !p.yWar || p.yWar.slice(1).some(function (w) { return w !== 0; })) return '';
-    return ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0) + ', and under 20 the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
+    var few = ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0);
+    // a regular last season, but 34 or older: that is what such players went on to do, not a gap in the model (tools/research/short_season.py)
+    if (E.wasRegular(p)) return few + '. Regulars of ' + E.SHORT.none + ' and up who played that little were mostly gone a year later, so no later season counts: the 0.0 from ' + E.YEARS[1].slice(2) + ' on.';
+    return few + ', and under 20 the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
   };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;

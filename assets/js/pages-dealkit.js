@@ -31,6 +31,8 @@
   // others, only for an offer their team can't refuse, with the reason beside them (DP.holdSay). (Until then the line was under 23, worth 5, no
   // contender's. A contender does pay for this season with its future, so there only the ones worth HOLD_C or more.) One of yours you marked
   // "Would trade" is like anybody else; one marked Untouchable is never offered (notes.js)
+  // (Under 25, checked against the league's own trades on 2026-12-25: a line that fades out by 27, or one by age and value, fits them no better;
+  // 25 is the age traded most, 4 of 9 worth a first. tools/research/hold_age.js)
   DP.HOLD = 3; DP.HOLD_C = 10; DP.HOLD_AGE = 25; DP.CORE_PAY = 0.1;
   var CO = {}, HAUL = 1.5;
   function hold(p) {

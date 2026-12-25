@@ -98,7 +98,8 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       const k = D[0].g[0].k; ok(DP.dealPick(S, { n: 8, keep: { [k]: 1 } }).every((d) => d.g.every((a) => a.k !== k)), `${me}: a player not on offer stays out`);
     }
     // "Anything" has whatever a narrower choice finds: its best deal is at least as good, and a list with room left has them all
-    ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { const N = DP.dealPick(S, { n: 8, want, aim }), A = aim && !want ? D : DP.dealPick(S, { n: 8, aim });
+    // (but for a deal only "Build for later" may put first: a team in the race that gives a regular for a prospect, Matt Roy and Desnoyers for Silayev. 2026-12-25)
+    ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { const own = aim && !want, N = DP.dealPick(S, { n: 8, want, aim }).filter((d) => !own || (stays(d, me, '') && late(d, '') <= late(d, aim))), A = own ? D : DP.dealPick(S, { n: 8, aim });
       ok(!N.length || (A.length && rank(A[0], aim) >= rank(N[0], aim) - 1e-9), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N.length ? rank(N[0], aim).toFixed(2) : 'none'})`); }));
     ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
     ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);

@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..', '..'), REV = process.argv[2] || '359f7c2
 const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 4e8 }).toString();
 const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
 const load = (lg, pr) => { const c = vm.createContext({ console }); c.window = c; c.self = c; vm.runInContext(lg, c); vm.runInContext(pr, c); vm.runInContext(ENGINE, c); c.DP.E.init(); return c.DP.E; };
-const v26 = (E, p) => { const w = p.yWar || []; if (!w.length) return 0; const w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0]; return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0); };
+const v26 = (E, p) => { const w = p.yWar || []; if (!w.length) return 0; const w0 = p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : w[0]; return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0); };
 const now = load(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8'));
 const old = load(git('show ' + REV + ':data/league.js'), git('show ' + REV + ':data/prospects.js')), byId = {};
 old.P.forEach((p) => { byId[p.id] = p; });

@@ -1251,6 +1251,13 @@
   // their value one, two and three seasons later where the curve said 0.99 / 0.95 / 0.89; at 35-36, 0.70 / 0.34 / 0.20
   // against 0.85 / 0.70 / 0.54. (Moving the start of the decline to 28-30 did no better held out.)
   E.G_DECLINE = 2;
+  // ... and a goalie's later seasons start closer to the middle than this one does (tools/research/goalie_keep.js, 2026-12-25): 21 NHL
+  // seasons, the value the site would have given him against what he gave 1 to 6 seasons later. Goalies worth 4 wins or more a season
+  // gave 5.1 / 4.4 / 3.7 / 3.0 one to four seasons later where the age curve alone said 6.7 / 6.3 / 5.8 / 5.0, a 22-25-year-old after his
+  // first big season like the rest; those just under a replacement gave 1.0 where it said nothing. So of what sets him apart from a goalie
+  // worth `to`, `share` is left: 20% less squared error (15 to 24%), and as much less on seasons it wasn't fitted on. (goalie_aging.js
+  // let a factor of its own take up the level, so it saw the shape of the curve only.) Skaters come out level without it (age_war.py).
+  E.G_KEEP = { to: 3, share: 0.45 };
   // the model's value ratio from one age to another (the curve, with the goalie decline doubled)
   E.ageRatio = function (slot, from, to) {
     var r = Math.min(1.8, E.ageMult(slot, to) / Math.max(0.2, E.ageMult(slot, from)));
@@ -1258,17 +1265,33 @@
   };
   E.ageWar = function (p, war, age, m0, part) {
     var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+    if (p.G) war = E.G_KEEP.to + E.G_KEEP.share * (war - E.G_KEEP.to);
     if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
   };
+  // Under 20 games this season: no later seasons but a prospect's, unless he was a regular last season (`was` games). Until 2026-12-25 a
+  // veteran hurt since October got 0.0 a season for good (Igor Shesterkin, 5 games). What such players gave one and two seasons later goes
+  // by age (tools/research/short_season.py, 544 skaters; goalie_keep.js --short, 132 goalies): up to `full` the normal path is about
+  // right, then ever less of it, and from `none` on nothing (96% of the skaters of 34 and up were gone the next season). Old seasons don't
+  // say who was hurt and who wasn't wanted, so it is one rule for both. E.SHORT = null: nothing for anybody, as before.
+  E.SHORT = { gp: 20, was: { S: 41, G: 25 }, full: 28, none: 34 };
+  // (last season's games from s25: the season lines, p.h, come after the first page: tools/bundle_site.py)
+  E.wasRegular = function (p) { var S = E.SHORT; return !!S && !!p.r && !!p.war && ((p.s25 || [])[0] || 0) >= S.was[p.G ? 'G' : 'S']; };
+  // his NHL path: now = this season's WAR, later = the later seasons' before aging, part = his own share of the games (E.laterGames),
+  // keep = the share of that path that counts from next season on; null: none (a prospect, or nobody)
+  E.nhlPath = function (p) {
+    var full = p.r && p.projGP >= 20, S = E.SHORT, keep = full ? 1 : E.wasRegular(p) ? Math.max(0, Math.min(1, (S.none - (E.prosAge(p) || 30)) / (S.none - S.full))) : 0, lg = keep ? E.laterGames(p) : null;
+    // (a goalie: his normal season, which is what the shares above were measured on)
+    return keep ? { now: full ? E.seasonWar(p) : 0, later: full ? E.futureWar(p) : E.futureWar(p, p.G ? 0 : undefined), part: lg ? lg.part : 1, keep: keep } : null;
+  };
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
+    var nhlNow = p.r && p.projGP >= 20, N = E.nhlPath(p);
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0, part) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
+      if (N) war = y ? N.keep * E.ageWar(p, N.later, age, m0, N.part) : N.now;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? pros.peak * pros.arr[y] : pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1394,7 +1417,7 @@
   function value26(p) {
     var w = p.yWar || [];
     if (!w.length) return 0;
-    var w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0];
+    var w0 = p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : w[0];
     return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
   }
   function calibrateAuction() {
@@ -1668,7 +1691,7 @@
   };
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, N = E.nhlPath(p);
     var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
@@ -1680,7 +1703,7 @@
     }
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0, part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
+      if (N) { if (y) { var mid = N.keep * E.ageWar(p, N.later, age, m0, N.part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = N.now; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? peak * pros.arr[y] : peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1693,7 +1716,7 @@
   E.dvRange = function (p) {
     if (p._rng && p._rng.v === E.version) return p._rng;
     var rem = E.remFrac(), out = { v: E.version, path: {} };
-    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status }; out[x[0]] = valueYears(p, w, cp, rem).dv; });
+    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w), v = valueYears(p, w, cp, rem); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status, yVal: v.yVal }; out[x[0]] = v.dv; });
     out.lo = Math.min(out.lo, p.DV); out.hi = Math.max(out.hi, p.DV);   // the expected value sits inside its own range
     out.pNhl = p._pros ? p._pros.p : null;
     return (p._rng = out);
@@ -1727,7 +1750,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 13;   // 13 (2026-12-18): Sweden's renamed junior leagues (U20 Nationell, U18 Region) count
+  E.PROSPECT_MODEL = 14;   // 14 (2026-12-25): goalies already playing in the NHL come back to the pack (E.G_KEEP); 13: Sweden's renamed junior leagues
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
@@ -2339,9 +2362,16 @@
     for (var y = 0; y < dc.length && y < 7; y++) lost += Math.pow(E.DISCOUNT, y) * E.LAMBDA * dc[y] / E.dpwY(y) * (y === 0 ? rem : 1);
     return (p.DV || 0) + lost;
   };
-  // the order to drop in: drop cost in steps of 0.5 (the dynasty value floors a bad contract at its dead cap, so many
-  // drops cost about nothing), then less dead cap, then the fewest starts in the weeks left, then dynasty value
-  E.dropKey = function (p, use) { return [Math.floor(E.dropCost(p) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
+  // What the drop gives away beyond that when he may still turn out well. A bad contract can always be dropped later, so its value stops at
+  // its dead cap and the line above says "costs nothing" for a 22-year-old with a slow start as for a 37-year-old: Denton Mateychuk
+  // ($5.7M of dead cap) was named before Tye Kartye (none). His value averaged over the bad, the expected and the good path (0.3, 0.4, 0.3, the
+  // usual weights for a 10th, 50th and 90th percentile: E.dvRange) less the expected path alone; from season y on, like the Make Room page
+  E.dropUp = function (p, y) {
+    var r = E.dvRange(p).path, at = function (v) { var s = 0; for (var k = y || 0; k < 7; k++) s += Math.pow(E.DISCOUNT, k) * ((v || [])[k] || 0); return s; };
+    return Math.max(0, 0.3 * (at(r.hi.yVal) + at(r.lo.yVal) - 2 * at(p.yVal)));
+  };
+  // the order to drop in: drop cost and that upside in steps of 0.5, then less dead cap, then the fewest starts in the weeks left, then dynasty value
+  E.dropKey = function (p, use) { return [Math.floor((E.dropCost(p) + E.dropUp(p)) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
   E.cmpKeys = function (a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   E.extPrices = function (sal, scale) {
     var s = scale || E.initFormula();
