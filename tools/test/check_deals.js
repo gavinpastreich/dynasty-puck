@@ -182,7 +182,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     ok(links > 100 && two > 5 && !bad.length, `Balance it: ${links} offers (${two} of two players), ${bad.length} over the cap: ${bad.slice(0, 3).join('; ')}`);
     // "Bethesda Bullies adds Ryan Leonard": half of the pieces both lines named were players nobody sells, or 30-year-olds for a team starting over
     ok(!dumb.length && nCo > 5 && nCoTwo > 5, `Balance it and counteroffers: nobody who is probably not for sale and nobody too old for a team that isn't contending, unless it says so (${nOnly} and ${nCoOnly} of ${nCo} say so; ${nCoTwo} times two pieces together): ${dumb.slice(0, 3).join('; ')}`);
-    // (8, 9 and 16 of the second kind on three nights in December 2026: more than 5 of them would be missing on about one night in fifteen)
+    // (5, 9 and 16 of the second kind on three nights in December 2026)
     ok(!untrue.length && nNone > 5 && nMore > 0, `"nothing closes the gap" (${nNone}) and "only he would" (${nMore} where others would too) are so, or say who was left out: ${untrue.length} aren't: ${untrue.slice(0, 2).join('; ')}`);
   }
   console.log(`${n - fails}/${n} checks passed (${deals} deals, ${nPk} with a draft pick; held back: ${Object.keys(nLate).map((k) => nLate[k] + ' ' + k).join(', ')})`); process.exit(fails ? 1 : 0);
