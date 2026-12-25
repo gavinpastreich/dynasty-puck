@@ -602,7 +602,7 @@ What comes once the new site is live, in this order. Nothing here holds Saturday
 | 33.6 | A badge each manager can design, with the color survey | "could send out a survey for people to decide team colors" | Being built apart |
 | 33.7 | The auction room the way the owner puts it together: the builder's code goes into one setting, and everybody starts with it | "then we can build up a base" | The setting is being built; the layout is the owner's |
 | 33.8 | Answers from the commissioner and the friend's Claude, then the test night | "a message for the commisioner"; "troubleshoot any issues that could be there before the summer" | Messages ready |
-| 33.9 | All shot attempts, for the forecast of shots on goal (32.9) | The one advanced number that clearly helped in the test | After the holidays, staging first |
+| 33.9 | The tests set for February with twice the games: a goalie's team for his wins, expected goals inside the goals forecast ([the list](wip/advanced-stats.md)) | Both looked promising, neither was clear yet. (All shot attempts, the one clear win, are in the new version already) | February |
 | 33.10 | The trade deadline, January 29: a look at the Trade Deadline page and the reminders a week before | The next date that matters to everybody | January |
 
 ## Ready for New Year's?
