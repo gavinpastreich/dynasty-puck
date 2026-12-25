@@ -172,8 +172,8 @@ second time. Once more on December 25, with that day's code and these steps word
 refresh, and going live a second time. And that day again, with that morning's last changes: each of the three pushes refused once, a document changed on both sides, commands
 given twice or too early, a phone that had used the old site (open, closed, offline, on a slow line, and back to the old version), and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. On December 25 once more with both sites as they are published, behind a
 copy of GitHub Pages with its ten minutes: the old site left open, one and two tabs, reloads after 1, 9 and 11 minutes, the minutes before the first refresh, somebody who had tried the preview, 242 addresses
-the old site gives out, back, and forward again. And a last time that afternoon with tomorrow's
-clock and the newest code, from a full clone: a night's data before it, a second one between `switch` and the push, a GitHub that takes no tags, `after`, back from a fresh clone without the mark, and live again
-with `TAG=before-new-site-2`. Every line of these steps took 5 seconds or less, scoring the histories 2:40 to 3:25 minutes, and the refresh after going back 3:30 minutes more than usual. Not rehearsed: GitHub itself (its queue, whether it starts the
+the old site gives out, back, and forward again. And a last time that afternoon with December 26 on the
+clock, from a full clone: a night's data before it, a second one between `switch` and the push, a GitHub that takes no tags, `after`, back from a fresh clone without the mark, and live again
+with `TAG=before-new-site-2`; then the straight way through once more with that afternoon's code. Every line of these steps took 5 seconds or less, scoring the histories 2:40 to 3:25 minutes, and the refresh after going back 3:30 minutes more than usual. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.
