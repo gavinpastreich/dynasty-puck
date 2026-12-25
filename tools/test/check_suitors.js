@@ -58,6 +58,16 @@ for (const me of list) {
   }
 }
 ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
+// a goalie for a skater: what the skater who left cost in a category is no help from the goalie ("helps where you are weak: Corsi differential", for Dylan
+// Garand), nor the other way round
+if (!y1) {
+  let nSwap = 0; const G = E.teams.map((t) => E.rosters[t].filter((p) => p.r && p.slot === 'G' && E.seasonWar(p) > 0).slice(0, 1)[0]).filter(Boolean), GC = /wins|average|save percentage|shutouts/i;
+  for (const me of list) { DP.state.team = me; const sk = E.rosters[me].filter((p) => p.r && p.slot === 'D').sort((a, b) => (a.r[10] || 0) - (b.r[10] || 0)).slice(0, 2);
+    for (const g of G.filter((p) => !E.rosters[me].includes(p)).slice(0, 4)) for (const d of sk) for (const [get, give, goalie] of [[g, d, true], [d, g, false]]) {
+      const t = goalie ? me : E.teams.find((x) => E.rosters[x].includes(g)), T = DP.fitSay(t, [get], [give], E.useValue(t, [get], [give], L)).pro.map(txt).find((s) => /weak: |Adds most in/.test(s)); if (!T) continue; nSwap++;
+      T.replace(/^.*?(?:weak: |most in )/, '').split(/, | and /).forEach((c) => ok(GC.test(c) === goalie, `${me}: ${get.n} for ${give.n}: ${c}`, T)); } }
+  ok(nSwap > 0 || list.length < 3, 'goalies for skaters looked at', nSwap);
+}
 // the other side, on "Acquire": would his team let him go. Every sentence against the engine's numbers, for everybody worth something
 { let k = 0, none = 0; const LU = E.RULES.lineup || { F: 12, D: 6, G: 2 }, lw = E.lockWeek(), seen = {};
   for (const p of E.P.filter((q) => q.gm && E.dvWith(q, L) > 0.5)) { const t = p.gm; DP.state.team = E.teams.find((x) => x !== t); const u = E.useValue(t, [], [p], L), x = DP.partSay(t, p, u), pro = x.pro.map(txt), con = x.con.map(txt), T = pro.concat(con).join(' | '), w = `${p.n} of ${t}`, tier = E.contention()[t].at(y1 && E.YEARS[1] ? 1 : 0).tier; k++; if (!T) none++;
