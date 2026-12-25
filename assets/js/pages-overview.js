@@ -49,7 +49,7 @@
   function noSim() { U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
   function roundSim(R, cb, no) {
     if (RD && RD.key === R.key) return cb(RD.res);
-    var over = U.hold(), ask = function (res) { over(); if (res) cb(res); else (no || noSim)(); };   // (the page isn't finished until then)
+    var over = U.hold(), ask = function (res) { over(); if (res) cb(res); else no(); };   // (the page isn't finished until then)
     if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
     var w = rdWait = { key: R.key, cbs: [ask] }, p = {};
     U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
@@ -69,9 +69,10 @@
   DP.oddsReady = function () { var E = DP.E; return !!E._bsim && E._bsim.v === E.version; };
   // (no: called instead of cb when the run breaks off)
   DP.getSim = function (cb, no) {
+    if (typeof no !== 'function') no = noSim;   // (Standings and Free Agents still passed a number of seasons here: with that, nobody was told)
     var E = DP.E, R = DP.liveRound(), v = E.version, w = simWait; if (R) return roundSim(R, cb, no);
     var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
-    var ask = { cb: cb, no: no || noSim, over: U.hold() };
+    var ask = { cb: cb, no: no, over: U.hold() };
     if (w && w.v === v) { w.asks.push(ask); return; }
     w = simWait = { v: v, asks: [ask] };
     var end = function (bad) { if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
