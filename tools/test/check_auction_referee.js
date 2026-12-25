@@ -23,7 +23,7 @@ node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--fr
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
-[1820009, 1820060, 1890050, 840030, 1300002, 1400092, 1500143, 3400155, 970003, 1010050, 5200237].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
+[1820009, 1820060, 1890050, 840030, 1300002, 1400092, 1500143, 3400155, 970003, 1010050, 5200237, 1030011].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
 // ... and every third one from its middle on, as after a backup is put back: the room's file at that moment is all the referee gets of the first half
 // (always: 1400092, a player the commissioner had added before the backup stays when HQ's rosters are brought in after it; 5200237, one whose hometown team they had taken away)
 fs.readdirSync(T).sort().forEach((f, i) => {
@@ -110,7 +110,7 @@ const download = (f, change) => {
   const X = lines(f), S = X[X.length - 1].end, to = path.join(DIR, 'download-' + path.basename(f, '.jsonl') + (change ? '-changed' : '') + '.json');
   Object.keys(S.maxes).forEach((t) => { S.maxes[t] = {}; }); delete S.nq; delete S.mn; S.log.forEach((e) => { delete e.g; }); if (change) change(S); fs.writeFileSync(to, J(S)); return to;   // (what "Download everything" leaves out)
 };
-const some = files.filter((f, i) => /mock|hand-|-(5419|840030)\./.test(f) || i % 3 === 0);   // (5419: sold, given back and then kept after all, a download doesn't say what his hometown team was; 840030: sold by hand before the call on his contract was made)
+const some = files.filter((f, i) => /mock|hand-|-(5419|840030|1030011)\./.test(f) || i % 3 === 0);   // (5419: sold, given back and then kept after all, a download doesn't say what his hometown team was; 840030: sold by hand before the call on his contract was made; 1030011: nobody could nominate for a while, which the history doesn't say)
 r = referee(...some.map((f) => folder(f))); ok(r.ok, 'the server\'s folder:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
 r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
 r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
