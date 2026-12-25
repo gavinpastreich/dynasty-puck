@@ -308,4 +308,4 @@ Texts to read again each summer, because they describe one summer or one check (
 - `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025".
 - "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as `raw/2026-27/league/` stays.
 
-`node tools/test/check_newseason.js` moves a copy to the next season, half done in seventeen ways, complete, and with too few auction sales, and checks what the build says and makes of it (under a minute).
+`node tools/test/check_newseason.js` moves a copy to the next season, half done in seventeen ways, complete, and with too few auction sales, and checks what the build says and makes of it (a minute or two).
