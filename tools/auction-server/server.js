@@ -914,6 +914,7 @@ const routes = {
   // a move that got no answer: did it count? One that never came is crossed out, so it can't arrive late and count after all
   'POST /api/moved': async (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link' });   // (it made none, and each question is kept on the disk)
     if (limited('moved:' + sess.sid, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many questions: wait a minute' });   // (each unknown one is remembered)
     const b = await body(req, 1024); if (typeof b.mid !== 'string' || b.mid.length < 8) return send(res, 400, { ok: false, err: 'No move' });
     const k = moveKey(sess, b.mid), r = moved.get(k);
