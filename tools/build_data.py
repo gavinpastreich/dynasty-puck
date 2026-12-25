@@ -3793,7 +3793,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),
-        **LEAGUE_NOTES,   # notice, ruleChanges, dates, setNotes: each only when there is one (tools/league_notes.py)
+        **LEAGUE_NOTES,   # notice, ruleChanges, dates, auctionLayout, setNotes: each only when there is one (tools/league_notes.py)
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),

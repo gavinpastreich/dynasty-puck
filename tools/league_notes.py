@@ -2,9 +2,18 @@
 their dates (`ruleChanges`) and the league's own dates (`dates`), read for tools/build_data.py. Nothing here can stop a build: what can't
 be used is left out, what is too long is cut, and each time a note says so in words. The notes are in the build's output and on
 Commissioner Checks (DP.meta.setNotes), so whoever made the slip hears of it. Shown by assets/js/league-notes.js; the dates also go
-into the calendar feeds (write_calendars). Tests: tools/test/check_gate.js, check_newseason.js."""
+into the calendar feeds (write_calendars). Tests: tools/test/check_gate.js, check_newseason.js.
+
+Also the arrangement everybody's auction room opens in (`auctionLayout`, a code from "Build your room" -> DP.meta.auctionLayout).
+
+  python3 tools/league_notes.py config/league.json                      what is read from it, as JSON
+  python3 tools/league_notes.py --into data/league.js A.json B.json     puts the auction room's arrangement into data that is already
+                                                                        built: A's, or B's where A has none (tools/assemble_site.sh)"""
 import datetime as dt
+import json
 import re
+import sys
+from urllib.parse import unquote_plus
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
@@ -37,8 +46,79 @@ def moment(x):
 HOW = 'write it like "2027-06-15", or "2027-06-15T19:00" with an Eastern time'
 
 
+def tree(s):
+    """A layout's code (assets/js/pieces.js, P.code): "R" or "C" (side by side, under each other), how many parts, then each one's share in
+    two digits and the part itself: another group, or a piece (its letter, its style, "w6" for six across). The pieces' letters;
+    ValueError when it isn't one."""
+    got = []
+
+    def part(p, deep):
+        if deep > 35 or p >= len(s):
+            raise ValueError(p)
+        if s[p] in "RC":
+            n, p = int(s[p + 1:p + 2], 36), p + 2
+            if n < 2:
+                raise ValueError(p)
+            for _ in range(n):
+                if not re.match(r"[0-9]{2}", s[p:]):
+                    raise ValueError(p)
+                p = part(p + 2, deep + 1)
+            return p
+        m = re.match(r"([a-z_])[0-9](?:w[0-9a-z])?", s[p:])
+        if not m or len(got) >= 35:
+            raise ValueError(p)
+        got.append(m[1])
+        return p + m.end()
+
+    if part(0, 0) != len(s):
+        raise ValueError(s)
+    return got
+
+
+def room(x):
+    """`auctionLayout`: the code itself (with the names of self-named pieces after a space, as the builder shows it), or a link with it, also
+    in the middle of the text "Copy it all" gives. ({l: code, n: names}, None), or (None, what is wrong with it); (None, None) when empty."""
+    if x is None or x == "":
+        return None, None
+    no = "so the auction room opens as the draft room. It wants the code under \"Build your room\", or the link \"Copy it all\" gives."
+    if not isinstance(x, str):
+        return None, f"`auctionLayout` isn't a text in quotes, {no}"
+    s = re.sub(r"^[Cc]ode:? ", "", line(x))
+    if not s:
+        return None, None
+    link = re.search(r"[?&]l=([^&\s#]*)", s)
+    if link:
+        name = re.search(r"[?&]n=([^&\s#]*)", s)
+        code, names = unquote_plus(link[1]), line(unquote_plus(name[1])) if name else ""
+    else:
+        code, _, names = s.partition(" ")
+    try:
+        if not set(tree(code)) - {"_"}:
+            return None, f"`auctionLayout` is a layout without a single piece in it, {no}"
+    except ValueError:
+        return None, f"`auctionLayout` holds no layout that can be read (\"{cut(code, 40)}\": is it all there?), {no}"
+    return dict({"l": code}, **({"n": names} if names.strip("~ ") else {})), None
+
+
+def into(data, cfgs):
+    """Writes the arrangement of the first of cfgs that has one into a built data/league.js; without any it takes out what is there."""
+    text = open(data, encoding="utf-8").read()
+    m = re.search(r"^DP\.meta=(\{.*\});?$", text, re.M)
+    if not m:
+        raise SystemExit(f"{data}: no DP.meta in it")
+    meta = json.loads(m[1])
+    was = meta.pop("auctionLayout", None)
+    got = next((r for r in (room(c.get("auctionLayout"))[0] for c in cfgs) if r), None)
+    if got:
+        meta["auctionLayout"] = got
+    if got != was:
+        with open(data, "w", encoding="utf-8") as f:
+            f.write(text[:m.start(1)] + json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + text[m.end(1):])
+    return got
+
+
 def read(cfg, y0):
-    """{notice, ruleChanges, dates, setNotes}, each only when there is something in it. y0: the year the season starts in."""
+    """{notice, ruleChanges, dates, auctionLayout, setNotes}, each only when there is something in it. y0: the year the season starts in."""
     out, notes = {}, []
     say = notes.append
 
@@ -140,6 +220,12 @@ def read(cfg, y0):
         say(f"`dates` has {len(got)} entries; the {DATES_MAX} latest are used. Take out the old ones.")
     if got:
         out["dates"] = sorted(got, key=lambda d: (d["date"], d.get("at") or ""))[-DATES_MAX:]
+    # ---- the arrangement of everybody's auction room
+    lay, wrong = room(cfg.get("auctionLayout"))
+    if lay:
+        out["auctionLayout"] = lay
+    if wrong:
+        say(wrong)
     if notes:
         out["setNotes"] = notes
     return out
@@ -165,3 +251,16 @@ def events(dates, uid, stamp, site, esc):
                 f"DESCRIPTION:{esc((d['note'] + ' ' if d.get('note') else '') + 'All the dates: ' + link)}", f"URL:{link}",
                 "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{name}", f"TRIGGER:{'-P1D' if d.get('at') else '-PT6H'}", "END:VALARM", "END:VEVENT"]
     return out
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    data = args[1] if args[:1] == ["--into"] else None
+    cfgs = [json.load(open(f, encoding="utf-8")) for f in args[2 if data else 0:]]
+    if not cfgs:
+        raise SystemExit(__doc__)
+    if data:
+        lay = into(data, cfgs)
+        print("Auction room: " + (lay["l"] if lay else "the draft room for everybody"))
+    else:
+        print(json.dumps(read(cfgs[0], int(str(cfgs[0].get("season", "2026"))[:4])), ensure_ascii=False))

@@ -318,7 +318,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 /* Safari paints a dropdown its own way: gray whatever the scheme, and in a low one (the pieces of "Build your room") the words are cut. There it gets the site's own look, arrow included. (hanging-punctuation: only Safari's engine knows it) */
 @supports (hanging-punctuation: first) and (-webkit-appearance: none) {
   select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none; padding-right: 22px !important; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%) !important; background-repeat: no-repeat !important; background-size: 5px 5px !important; background-position: right 12px center, right 7px center !important; }
-  .rb-pic .pz-h select:not([multiple]):not([size]) { padding-right: 2px !important; background-image: none !important; }   /* the picture of a room built: words only */
+  .rb-pic select:not([multiple]):not([size]) { padding-right: 2px !important; background-image: none !important; }   /* the picture of a room built: words only */
 }
 ::placeholder { color: var(--faint); opacity: 1; }
 /* sign-in fields (server address, PIN, setup key, email) were the browser's own grey boxes, 25 px tall on a phone */

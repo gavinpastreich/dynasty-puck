@@ -134,9 +134,10 @@
 
   // ------------------------------------------------------------------ the layout itself
   DP.myRoom = {
+    reads: function (x) { var t = P.read(x.l, R.PIECES, String(x.n || '').split('~')); return !!t && P.leaves(t).some(function (l) { return l.p !== '_'; }); },
     make: function (body, put, x) {
       AU = DP.AU; A = window.DPA; h = AU.h; fm = A.fmtM; el = body; dr = null; was = {}; css();
-      var q = x.q || {}, own = q.layout === 'mine' && q.l ? { l: q.l, n: q.n } : x.desk.mine || {}; tree = P.read(own.l, R.PIECES, String(own.n || '').split('~'));
+      var q = x.q || {}, own = x.own || (q.layout === 'mine' && q.l ? { l: q.l, n: q.n } : x.desk.mine || {}); tree = P.read(own.l, R.PIECES, String(own.n || '').split('~'));
       if (tree) P.leaves(tree).forEach(function (l) { if (l.p === '_') tree = P.take(tree, l.i); });   // (an empty place is a place to build on, not a hole in the room)
       if (!tree) { tree = P.read('R316C250k050g057C308f066a0w626R250p050q027s0', R.PIECES); if (own.l) U.toast('That layout can\'t be read: this is the one to start from', 4000); }
       body.innerHTML = '<div class="amy">' + (has('e') ? '' : '<div class="amy-top" id="aur-bar"></div>') + '<div class="amy-bd"></div></div>';
@@ -232,7 +233,7 @@
       '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-i.amy-s>.adr-p{container-type:size}' +
       '.amy-nums{display:flex;flex-wrap:wrap;gap:4px 22px}.amy-nums b{display:block;font-size:var(--fs-xl);line-height:1.15;text-align:left}.amy-nums small{color:var(--muted);font-size:var(--fs-xs)}.amy .amy-idea{display:grid;place-items:center;height:100%;margin:0;text-align:center;font-weight:700;color:var(--muted);overflow-wrap:anywhere}.amy .adr-p-money .adr-mt{max-width:520px}' +
       // (what the layout leaves out takes the place of the links to the other pages, which are in the menu then)
-      '@media (max-width:1535px){.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-links{display:none}.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-l2{display:block}}.adr[data-layout=mine] .adr-top{flex-wrap:wrap}.adr[data-layout=mine] .adr-stt{flex:1 1 440px}.adr[data-layout=mine] .adr-tb{margin-left:auto}.adr[data-layout=mine]>.adr-cm{top:var(--amy-top,42px)}.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}.amy-dr .adr-f{flex-wrap:wrap}.amy-dr .adr-f>:is(div,#adr-q){flex:1 1 100%}';
+      '@media (max-width:1535px){.adr:is([data-layout=mine],[data-layout=league]) .adr-top:has([data-show]+[data-show]) .adr-links{display:none}.adr:is([data-layout=mine],[data-layout=league]) .adr-top:has([data-show]+[data-show]) .adr-l2{display:block}}.adr:is([data-layout=mine],[data-layout=league]) .adr-top{flex-wrap:wrap}.adr:is([data-layout=mine],[data-layout=league]) .adr-stt{flex:1 1 440px}.adr:is([data-layout=mine],[data-layout=league]) .adr-tb{margin-left:auto}.adr:is([data-layout=mine],[data-layout=league])>.adr-cm{top:var(--amy-top,42px)}.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}.amy-dr .adr-f{flex-wrap:wrap}.amy-dr .adr-f>:is(div,#adr-q){flex:1 1 100%}';
     document.head.appendChild(s);
   }
 })();
