@@ -1,22 +1,24 @@
 // "Show me around", the tour over the real pages (assets/js/showme.js), and the film of it, on a laptop, a phone and a very small phone:
-//   node tools/test/showme_check.js        about a minute
+//   node tools/test/showme_check.js        about two minutes
 // Every page in the menu has its line and every line opens its page; at every step the box is whole on the screen, what it talks about is
 // ringed and not under the box, and the keyboard is in it. Next, Back, the list of steps, the arrow keys, Escape and Tab; a click on a ringed
 // tab or section takes the tour along, one on the dim page does nothing; Back in the browser leads to where it began. Picking a team on the
-// way, a window that gets narrow, ending it anywhere leaves nothing behind. Then the two lines in the menu, and the film.
+// way, a window that gets narrow, ending it anywhere leaves nothing behind. Then the two lines in the menu, and the film. Low screens (a phone held
+// sideways, a browser at 200%), larger text, a menu with stars in a low window, a part that comes late, and the words after the season.
 const fs = require('fs'), path = require('path'), K = require('./page_kit.js');
 let n = 0, bad = 0; const t0 = Date.now(), ok = (c, m, x) => { n++; if (!c) { bad++; console.log('✗ ' + m + (x === undefined ? '' : ' → ' + JSON.stringify(x).slice(0, 500))); } };
 const step = (p) => p.evaluate(() => (window.DP && DP.showStep ? DP.showStep() : null)), errs = [];
 const at = async (p, k) => { await p.waitForFunction((k) => DP.showStep && DP.showStep() === k, k, { timeout: 15000 }); await p.waitForFunction(() => document.querySelector('#main .foot') && document.activeElement && document.activeElement.closest('#showme section'), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(330); };
 const start = async (p) => { await p.waitForFunction(() => window.DP && DP.showAround); await p.evaluate(() => DP.showAround()); await at(p, 'hello'); };
 const next = async (p) => { const k = (await step(p)).split(':')[0]; await p.keyboard.press('ArrowRight'); await p.waitForFunction((k) => (DP.showStep() || '-').split(':')[0] !== k, k, { timeout: 15000 }); await at(p, await step(p)); };
-// what is on the screen: the box, the rings, whether one stands under the other
-const see = (p) => p.evaluate(() => {
-  const b = document.querySelector('#showme section').getBoundingClientRect(), R = [...document.querySelectorAll('.shm-r')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()), W = document.documentElement.clientWidth, H = innerHeight, f = document.querySelector('.shm-f .primary').getBoundingClientRect();
+// what is on the screen: the box, the rings, whether one stands under the other (once they stand still: a ring glides to its next place)
+const still = (p) => p.evaluate(async () => { const now = () => [...document.querySelectorAll('.shm-r, #showme section, .modal')].map((x) => Object.values(x.getBoundingClientRect().toJSON()).join()).join('|'); let a = now(), n = 0; for (let i = 0; i < 40 && n < 2; i++) { await new Promise((r) => setTimeout(r, 70)); const b = now(); n = a === b ? n + 1 : 0; a = b; } });
+const see = async (p) => { await still(p); return p.evaluate(() => {
+  const b = document.querySelector('#showme section').getBoundingClientRect(), R = [...document.querySelectorAll('.shm-r')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()), W = document.documentElement.clientWidth, H = innerHeight, f = document.querySelector('.shm-f .primary').getBoundingClientRect(), e = document.querySelector('#showme [data-a="end"]').getBoundingClientRect(), more = document.querySelector('#tabbar [data-act="menu"]'), m = more && more.getClientRects().length ? more.getBoundingClientRect() : null;
   const under = (r) => Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top)) / (r.width * r.height), ul = document.querySelector('#showme ul');
-  return { whole: b.left >= 0 && b.top >= 0 && b.right <= W + 0.5 && b.bottom <= H + 0.5, foot: f.bottom <= b.bottom && f.top >= b.top, rings: R.length, out: R.some((r) => r.left < 0 || r.top < 0 || r.right > W + 0.5 || r.bottom > H + 0.5), under: Math.max(0, ...R.map(under)), wide: document.documentElement.scrollWidth - W, hid: ul ? ul.scrollHeight - ul.clientHeight : 0,
+  return { whole: b.left >= 0 && b.top >= 0 && b.right <= W + 0.5 && b.bottom <= H + 0.5, foot: f.bottom <= b.bottom && f.top >= b.top && f.right <= b.right && e.right <= b.right && e.top >= b.top, more: m ? under(m) : 0, meet: R.length > 1 && R[0].right > R[1].left && R[0].left < R[1].right && R[0].bottom > R[1].top && R[0].top < R[1].bottom, rings: R.length, out: R.some((r) => r.left < 0 || r.top < 0 || r.right > W + 0.5 || r.bottom > H + 0.5), under: Math.max(0, ...R.map(under)), wide: document.documentElement.scrollWidth - W, hid: ul ? ul.scrollHeight - ul.clientHeight : 0,
     focus: document.activeElement && document.activeElement.id, title: document.querySelector('#shm-h').textContent, box: [b.left, b.top, b.width, b.height].map(Math.round) };
-});
+}); };
 const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !document.body.classList.contains('showing'), !document.querySelector('[inert]'), !document.querySelector('.modal-bg.open'), document.body.style.overflow === '', !document.querySelector('#nav.open')]);
 
 (async () => {
@@ -26,10 +28,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     // ---- the words: every page of the menu, and nothing else
     if (wide) {
       await p.evaluate(() => new Promise((r) => DP.loadPart('show', r))); const T = await p.evaluate(() => {
-        const F = DP.showFor, hubs = DP.HUBS.filter((h) => h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
-        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), long: Object.keys(F.pages).filter((k) => F.pages[k].length > 64), marks: Object.values(F.pages).filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
+        const F = DP.showFor, all = Object.values(F.pages).concat(Object.values(F.pages2)), hubs = DP.HUBS.filter((h) => h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
+        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), lost: Object.keys(F.pages2).filter((k) => !F.pages[k]).concat(Object.keys(F.sections2).filter((k) => !F.sections[k])), long: all.filter((x) => x.length > 64), marks: all.filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
       });
-      ok(!T.none.length && !T.sec.length, 'every page and section of the menu has its line (FOR and SEC in showme.js)', [T.none, T.sec]); ok(!T.extra.length, 'no line for a page that isn\'t in the menu', T.extra); ok(!T.long.length && !T.marks.length, 'the lines are short sentences', [T.long, T.marks]);
+      ok(!T.none.length && !T.sec.length, 'every page and section of the menu has its line (FOR and SEC in showme.js)', [T.none, T.sec]); ok(!T.extra.length && !T.lost.length, 'no line for a page that isn\'t in the menu', [T.extra, T.lost]); ok(!T.long.length && !T.marks.length, 'the lines are short sentences', [T.long, T.marks]);
     }
     // ---- all of it, from the first step to the last
     const hist = await p.evaluate(() => history.length); await start(p); const seen = []; let pages = 0;
@@ -48,6 +50,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     ok(seen.length === 14 && seen[0] === 'hello' && seen[13] === 'bye' && new Set(seen).size === 14, w + 'fourteen steps', seen); if (!/small/.test(w)) ok(pages >= 28, w + 'it named the pages of the menu', pages);
     ok(await p.evaluate(() => history.length) <= hist + 1, w + 'the whole tour is at most one step back in the browser', [hist, await p.evaluate(() => history.length)]);
     await p.click('#showme [data-a="done"]'); await p.waitForTimeout(150); ok((await clean(p)).every(Boolean) && await p.evaluate(() => document.activeElement.tagName === 'H1' && localStorage.getItem('dp_toured') === '1'), w + 'Done leaves nothing behind', [await clean(p), await p.evaluate(() => document.activeElement.tagName)]);
+
+    // ---- the menu step on a phone: “More”, which it talks about, is ringed and free. And for somebody who can't see it: the sentence belongs to the heading
+    await start(p); await next(p); if (!wide) { const v = await see(p); ok(v.rings === 2 && v.more === 0 && !v.meet, w + 'the menu step: “More” is ringed, not under the box or the other ring', v); }
+    ok(await p.evaluate(() => { const h = document.querySelector('#shm-h'), t = document.getElementById(h.getAttribute('aria-describedby') || '-'); return !!t && t.textContent.length > 20; }), w + 'the heading is read with its sentence'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 
     // ---- ending it on any step; the card closes with it
     await start(p); await p.selectOption('#showme select', { label: '11 of 14: A player\'s card' }); await at(p, 'card'); ok(await p.evaluate(() => !!document.querySelector('#modal-bg.open.qv .hc')), w + 'the list goes to any step: his card is open'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -88,6 +94,11 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     let L = await lines(); ok(L[0] === 1 && L[1] === 2 && L[2] > 2 && L[4] === 1 && L[5] === 'Learn the site', w + 'both lines stand at the top of the menu', L);
     await K.go(p, 'home'); await p.evaluate(() => document.querySelector('#picker-bg').classList.remove('open')); if (phone) { await p.click('#menubtn'); await p.waitForTimeout(300); }
     await p.click('#nav a:has-text("Show me around")'); await at(p, 'hello'); ok(await p.evaluate(() => location.hash === '#/home'), w + 'its line in the menu starts it', await p.evaluate(() => location.hash));
+    // from another page: Back leads there, not to Start Here
+    await p.keyboard.press('Escape'); await K.go(p, 'cap'); if (phone) { await p.click('#menubtn'); await p.waitForTimeout(300); } await p.click('#nav a:has-text("Show me around")'); await at(p, 'hello'); await p.goBack(); await p.waitForTimeout(400); ok(await p.evaluate(() => location.hash === '#/cap' && DP.showStep() === null) && (await clean(p)).every(Boolean), w + 'Back leads to the page its line was pressed on', await p.evaluate(() => location.hash));
+    if (phone) { await p.click('#menubtn'); await p.waitForTimeout(300); } await p.click('#nav a:has-text("Watch the video")'); await p.waitForSelector('#modal-bg.open .film-p'); ok(await p.evaluate(() => location.hash === '#/cap' && !document.querySelector('#nav.open')), w + 'the video opens over the page somebody is on', await p.evaluate(() => location.hash)); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => DP.U.store.get('tourSeen', false) === true), w + 'the Dashboard doesn\'t offer it again');
+    await K.go(p, 'home'); await start(p);
     await p.click('#showme [data-a="team"]'); await p.waitForTimeout(250); ok(await p.evaluate(() => document.querySelector('#picker-bg').classList.contains('open') && document.querySelector('#showme').hidden), w + 'the tour waits while the team is picked'); await p.click('#picker-teams button >> nth=3'); await p.waitForTimeout(600);
     ok(await p.evaluate(() => !!DP.state.team && !document.querySelector('#showme').hidden && !document.querySelector('#showme [data-a="team"]') && DP.showStep() === 'hello'), w + 'and goes on with it', await p.evaluate(() => [DP.state.team, DP.showStep(), !!document.querySelector('#showme [data-a="team"]')]));
     await p.click('#showme [data-a="end"]'); await p.waitForTimeout(150); L = await lines(); ok(L[0] > L[2] && L[1] === L[0] + 1 && L[3] === L[1] + 1 && L[4] === 1, w + 'after it both lines stand with the league guide', L);
@@ -98,6 +109,28 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     await p.click('#modal-body [data-act="showme"]'); await at(p, 'hello'); await p.waitForTimeout(700); ok(await step(p) === 'hello' && !(await p.evaluate(() => document.querySelector('.modal-bg.open'))), w + 'from the film to the tour', await step(p)); await p.keyboard.press('Escape');
     await S.ctx.close();
   }
+  // ---- low and narrow screens, larger text: the box whole with all its buttons, the tabs it talks about free, at every step
+  for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
+    const S = await K.open({ browser: B, size: o.size, team: 'ROO', quiet: true, first: 'rules' }), p = S.page, w = o.w + ': '; errs.push(S.errs); p.setDefaultTimeout(15000);
+    if (o.text) { await p.evaluate((t) => localStorage.setItem('dp_look', JSON.stringify({ text: t })), o.text); await p.reload(); await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); }
+    await start(p); for (let i = 0; i < 20; i++) { const k = await step(p), v = await see(p); ok(v.whole && v.foot, w + k + ': the box is whole, Next and End tour in it', v); if (/^(menu|card|yours)$/.test(k) ? k === 'menu' && !o.text : true) ok(k === 'menu' ? v.more === 0 : v.under === 0, w + k + ': what it talks about isn\'t under the box', v); if (k === 'bye') break; await next(p); }
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'showme-' + o.w.replace(/\W+/g, '-') + '.png') }); await S.ctx.close();
+  }
+
+  // ---- somebody's own stars above the sections, in a low window: the section it talks about is in sight and ringed. The menu's other lines keep working
+  { const S = await K.open({ browser: B, size: { width: 1280, height: 600 }, team: 'ROO', quiet: true, first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000);
+    await p.evaluate(() => { DP.U.store.set('favs', ['live', 'matchup', 'pickup', 'cap', 'trade', 'values', 'radar', 'standings']); DP.menuDraw(); }); await start(p); await next(p);
+    for (let i = 0; i < 9; i++) { const k = await step(p), v = await see(p); ok(v.rings === 2 && !v.out && v.under === 0, 'eight stars, a low window, ' + k + ': the menu\'s part is ringed', v); if (k === 'about') break; await next(p); }
+    await p.selectOption('#showme select', { label: '2 of 14: The menu' }); await at(p, 'menu'); await p.click('#nav a:has-text("Watch the video")'); await p.waitForSelector('#modal-bg.open .film-p'); ok(await step(p) === null, 'the video\'s line in the ringed menu opens the video', await step(p)); await S.ctx.close(); }
+
+  // ---- a slow connection: somebody who has gone on isn't pulled away; somebody who waited gets the tour
+  { const S = await K.open({ browser: B, team: 'ROO', quiet: true, first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000);
+    await p.evaluate(() => { const f = DP.loadPart; DP.loadPart = (k, cb) => { if (k === 'show') setTimeout(() => f(k, cb), 1200); else f(k, cb); }; DP.showAround(); }); await p.waitForTimeout(700); await K.go(p, 'cap'); await p.waitForFunction(() => /tour is ready/.test(document.querySelector('#toast').innerText)); ok(await p.evaluate(() => location.hash === '#/cap' && !document.querySelector('#showme')), 'the tour came late: the page somebody went on to stays');
+    await p.evaluate(() => DP.showAround()); await at(p, 'hello'); ok(true, ''); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+
+    // ---- after the last lineup lock some pages say something else, and so do their lines
+    await p.evaluate(() => { DP.E.lockWeek = () => null; }); await start(p); await p.selectOption('#showme select', { label: '5 of 14: This Week' }); await at(p, 'week'); const T = await p.innerText('#showme section'); ok(!/before the lineups lock|your best lineup|next week,/i.test(T) && /look back/.test(T), 'after the season: This Week says what its pages show then', T); await S.ctx.close(); }
+
   for (const f of ['tour-phone', 'tour-laptop']) { const a = path.join(K.ROOT || path.join(__dirname, '../..'), 'assets/film', f), mb = fs.existsSync(a + '.mp4') ? fs.statSync(a + '.mp4').size / 1048576 : 0; ok(mb > 0.5 && mb < 9 && fs.existsSync(a + '.jpg') && fs.statSync(a + '.jpg').size < 200e3, 'assets/film/' + f + ': the film and its first picture, not too big', mb); }
   ok(!errs.some((x) => x.length), 'no errors on the way', errs.filter((x) => x.length)); await B.close();
   console.log((bad ? '✗ ' : '✅ ') + (n - bad) + '/' + n + ' checks: Show me around (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);

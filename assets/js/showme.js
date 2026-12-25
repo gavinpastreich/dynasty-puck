@@ -68,7 +68,19 @@
     'auction-admin': 'The commissioner\'s tools.',
     'try-rooms': 'Put the room together the way you like it.'
   };
-  DP.showFor = { sections: SEC, pages: FOR };
+  // the same where the season is over (no lineup left to set) and the page says something else by then, until the next season's first week is there
+  var SEC2 = { week: 'The season\'s weeks to look back on, and who is unowned.' };
+  var FOR2 = {
+    home: 'What needs you today, how the season ended, your news.',
+    live: 'Every matchup of the season, with its score.',
+    matchup: 'Any two teams in any week, category by category.',
+    pickup: 'Who is unowned, by next season\'s projection.',
+    calendar: 'Who played which night, week by week.',
+    standings: 'How the season ended, and how far everybody got.',
+    draft: 'This summer\'s class, your own list, and draft day.'
+  };
+  DP.showFor = { sections: SEC, pages: FOR, sections2: SEC2, pages2: FOR2 };
+  function says(k, now, over) { return DP.E.lockWeek() === null && over[k] || now[k] || ''; }
 
   // a section's pages as the menu lists them: [key, name]
   function pagesOf(h) {
@@ -88,10 +100,10 @@
     S.push({ k: 'menu', n: 'The menu', r: 'home', h: 'The menu', menu: true, live: !small(),
       t: small() ? '“More” at the bottom right opens it. Everything is in these ' + num + ' sections. A section\'s pages are also the tabs across the top.'
         : 'Everything is in these ' + num + ' sections. Click one and its pages open under it; the same pages are the tabs across the top.',
-      at: function () { return small() ? [U.qs('#nav')] : [U.qs('#famtabs .tabs1'), U.qs('#nav')]; } });
+      at: function () { return small() ? [U.qs('#nav'), one('#tabbar [data-act="menu"]')] : [U.qs('#famtabs .tabs1'), U.qs('#nav')]; } });
     hubs.forEach(function (h, i) {
       var L = pagesOf(h); if (!L.length) return;
-      S.push({ k: h[0], n: h[2], r: DP.pageFront(L[0][0]), h: h[2], t: SEC[h[0]] + (i ? '' : ' ' + (small() ? 'Tap' : 'Click') + ' a line to see its page.'), L: L, live: true, page: true,
+      S.push({ k: h[0], n: h[2], r: DP.pageFront(L[0][0]), h: h[2], t: says(h[0], SEC, SEC2) + (i ? '' : ' ' + (small() ? 'Tap' : 'Click') + ' a line to see its page.'), L: L, live: true, page: true,
         at: function () { var here = U.qs('#nav .hub.here'); return [small() ? null : [here, here && here.nextElementSibling], U.qs('#famtabs .tabs1')]; } });
     });
     S.push({ k: 'card', n: 'A player\'s card', r: 'players', h: (small() ? 'Tap' : 'Click') + ' any player\'s name', card: true,
@@ -101,16 +113,16 @@
     S.push({ k: 'search', n: 'The search box', r: 'home', h: 'Ask the search box', t: 'A player, a team or a page. Or a question: ' + (o ? '“cap space ' + esc(o) + '” or ' : '') + '“when do lineups lock”.' + (small() ? '' : ' The / key brings you there from any page.'),
       at: function () { return [one('.top .search') || one('#gsearch')]; } });
     S.push({ k: 'yours', n: 'Make it yours', r: 'yours', h: 'Make it yours',
-      t: 'The palette has ' + DP.LOOKS.reduce(function (n, g) { return n + g[2].length; }, DP.SCHEMES.length + DP.CLEAR.length) + ' color schemes, ' + (DP.CLEAR.length < 10 ? ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][DP.CLEAR.length] : DP.CLEAR.length) + ' for color-blind eyes. The star next to a page\'s name puts it at the top of the menu. This page has the rest.',
+      t: 'The palette<span class="sr-only"> button at the top right</span> has ' + DP.LOOKS.reduce(function (n, g) { return n + g[2].length; }, DP.SCHEMES.length + DP.CLEAR.length) + ' color schemes, ' + (DP.CLEAR.length < 10 ? ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][DP.CLEAR.length] : DP.CLEAR.length) + ' for color-blind eyes. The star next to a page\'s name puts it at the top of the menu. This page has the rest.',
       at: function () { return [one('#main .pg-star'), U.qs('#themebtn')]; } });
     S.push({ k: 'bye', n: 'The end', r: 'home', h: 'That\'s the tour', t: 'It stays in the menu, next to the video and the league guide. Lineups, pickups and trades are still made in Fantrax: this site tells you which ones are worth it.', last: true });
     return S;
   }
 
-  var root = null, S = [], at = 0, sub = null, want = '', here = true, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false;
+  var root = null, S = [], at = 0, sub = null, want = '', here = true, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false, nav0 = 0;
   DP.showMe = function (k) {   // k: a step to start at
     if (root) stop(true);
-    S = make(); at = Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)); sub = null; moved = false; first = document.activeElement; wide = small();
+    S = make(); at = Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)); sub = null; moved = false; first = document.activeElement; wide = small(); nav0 = U.qs('#nav').scrollTop;
     root = document.createElement('div'); root.id = 'showme'; root.innerHTML = '<svg aria-hidden="true"><path class="shm-d"/><path class="shm-c"/></svg><i class="shm-r"></i><i class="shm-r"></i><section role="dialog" aria-modal="true" aria-labelledby="shm-h"></section>';
     document.body.appendChild(root); document.body.classList.add('showing');
     root.addEventListener('click', onClick); root.addEventListener('change', onPick);
@@ -118,6 +130,7 @@
     window.addEventListener('scroll', place, { passive: true }); window.addEventListener('resize', onSize); timer = setInterval(place, 120);
     go(at);
   };
+  DP.showEnd = function () { if (root) stop(true); };
   DP.showStep = function () { return root ? S[at].k + (sub ? ':' + sub : '') : null; };
 
   function card(on) {   // a player's card for the step that shows one. Without a step of its own in the browser's history: Back leaves the tour, not the card
@@ -126,6 +139,13 @@
     if (open) return;
     var me = DP.state.team, P = DP.E.P.filter(function (p) { return p.gm && (!me || p.gm === me) && !p.G && p.r && p.ct !== 'MNR'; }).sort(function (a, b) { return b.DV - a.DV; })[0], f = ui.onModal;
     ui.onModal = null; try { if (P) DP.quickView(P.id); } finally { ui.onModal = f; }
+  }
+
+  // the sections, or the one it talks about, in sight in the menu: under somebody's own stars, or in a low window, they began below its edge
+  function inMenu(s) {
+    var n = U.qs('#nav'), a = U.qs(s.menu ? '#nav .hub' : '#nav .hub.here'), e = s.menu ? U.qsa('#nav .hub').pop() : a && a.nextElementSibling; if (small() && !s.menu) return;
+    if (!a || !s.menu && !s.page) { n.scrollTop = 0; return; }
+    var t = a.offsetTop - 34, y = e ? e.offsetTop + e.offsetHeight + 14 - n.clientHeight : 0; if (small() || n.scrollTop > t) n.scrollTop = t; else if (n.scrollTop < y) n.scrollTop = Math.min(t, y);
   }
 
   // step i, with one of its pages (key) open
@@ -138,9 +158,11 @@
     var ms = 0; (function ready() {
       if (!root || my !== turn) return;
       if ((!here || !U.qs('#main .foot')) && ms < 9000) { ms += 80; setTimeout(ready, 80); return; }
-      if (s.menu && small()) { DP.menuOpen(true); var h = U.qs('#nav .hub'), n = U.qs('#nav'); if (h) n.scrollTop = h.offsetTop - 34; } else if (small()) DP.menuOpen(false);
+      if (small()) DP.menuOpen(!!s.menu);
+      inMenu(s);
       if (s.card) card(true);
-      place(); focus(); setTimeout(function () { if (root && my === turn) { place(); focus(); } }, 90);
+      place(); focus(); if (key) U.say(DP.pageName(key) + ' is open behind this box');   // (for somebody who can't see it change)
+      setTimeout(function () { if (root && my === turn) { place(); focus(); } }, 90);
     })();
   }
   function focus() { var h = root && (sub && U.qs('li .on', root) || U.qs('#shm-h', root)); if (h && !root.contains(document.activeElement) && !root.hidden) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } } }
@@ -149,8 +171,8 @@
     var s = S[at], b = U.qs('section', root), had = b.contains(document.activeElement) && document.activeElement.dataset.k || '';
     b.className = s.L ? 'shm-b many' : 'shm-b';
     b.innerHTML = '<div class="shm-t"><label><span class="sr-only">Go to a part of the tour</span><select>' + S.map(function (x, i) { return '<option value="' + i + '"' + (i === at ? ' selected' : '') + '>' + (i + 1) + ' of ' + S.length + ': ' + esc(x.n) + '</option>'; }).join('') + '</select></label><button type="button" class="btn sm ghost" data-a="end">End tour</button></div>' +
-      '<h2 id="shm-h" tabindex="-1">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(s.h) + '</h2><p>' + s.t + '</p>' +   // (s.t is this file's own text)
-      (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(FOR[x[0]] || '') + '</span></button></li>'; }).join('') + '</ul>' : '') +
+      '<h2 id="shm-h" tabindex="-1" aria-describedby="shm-t">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(s.h) + '</h2><p id="shm-t">' + s.t + '</p>' +   // (s.t is this file's own text)
+      (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(says(x[0], FOR, FOR2)) + '</span></button></li>'; }).join('') + '</ul>' : '') +
       (s.last ? '<p class="shm-x"><button type="button" class="btn sm" data-a="film">Watch the video</button> <a class="btn sm" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">League guide (PDF)</a></p>' : '') +
       '<div class="shm-f"><button type="button" class="btn" data-a="back"' + (at ? '' : ' disabled') + '>Back</button>' + (s.team ? '<button type="button" class="btn" data-a="team">Pick your team</button>' : '') + '<button type="button" class="btn primary" data-a="' + (s.last ? 'done">Done' : 'next">' + (at ? 'Next' : 'Start')) + '</button></div>' +
       '<i class="shm-p" aria-hidden="true"><i style="width:' + Math.round(100 * (at + 1) / S.length) + '%"></i></i>';
@@ -170,16 +192,21 @@
     var pick = U.qs('#picker-bg').classList.contains('open') || !!U.qs('dialog.ask'); if (root.hidden !== pick) { root.hidden = pick; if (!pick) { redo(); return; } } if (pick) return;   // (the team is being picked: the tour waits, and knows it afterwards)
     var s = S[at], W = document.documentElement.clientWidth, H = window.innerHeight, b = U.qs('section', root), R = (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), pg = s.page && rect(U.qs('#main').parentNode, W, H);
     var key = JSON.stringify([at, sub, W, H, R, pg, b.offsetHeight]); if (key === drawn) return; drawn = key;
+    if (small() && s.menu && R[1] && R[0].r > R[1].l) R[0].b = R[1].t - 6;   // (a very narrow phone: the menu reaches over “More”, and where two holes meet it would be dim again)
     var all = 'M0 0H' + W + 'V' + H + 'H0Z', q = U.qsa('path', root); U.qs('svg', root).setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     q[0].setAttribute('d', pg ? all + hole(pg) + (R[1] ? hole(R[0]) : '') : all + R.map(hole).join(''));   // (a section's page isn't dimmed at all, and its tabs are on it)
     q[1].setAttribute('d', all + (s.live ? R.map(hole).join('') : ''));
     U.qsa('.shm-r', root).forEach(function (x, i) { var r = R[i]; x.hidden = !r; if (r) x.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px'; });
-    // the box: on a phone at the bottom, or at the top when that is where the ring is; else beside what is ringed, or in the corner
+    // the box: on a phone at the bottom (above the bar where “More” is), or at the top when that is where the ring is; else beside what is ringed, or in the
+    // corner. A page's tabs are never under it: the list is as long as there is room below them (--room). Low: a phone held sideways, a browser zoomed far in
+    var low = H <= 480, top = small() && s.menu && R[1], side = !R[0] ? 999 : s.card ? R[0].l - 24 : s.menu && small() ? W - R[0].r - 34 : low && s.page && R[1] ? W - R[0].r - 44 : 999;
+    root.style.setProperty('--room', s.page && R.length ? Math.max(186, H - R[R.length - 1].b - (small() ? 18 : 34)) + 'px' : '');
+    b.style.maxWidth = low || W > 700 && side >= 300 ? Math.max(290, side) + 'px' : '';
     var w = b.offsetWidth, h = b.offsetHeight, m = R[R.length - 1], x, y, hit = function (x, y) { return x < 10 || y < 10 || x + w > W - 10 || y + h > H - 10 || R.some(function (r) { return x < r.r + 8 && x + w > r.l - 8 && y < r.b + 8 && y + h > r.t - 8; }); };
-    if (W <= 700) { x = (W - w) / 2; y = m && !s.menu && !s.card && (m.t + m.b) / 2 > H * 0.6 ? 10 : H - h - 10; }
-    else if (!m) { x = (W - w) / 2; y = Math.max(20, (H - h) * 0.4); }
+    if (low ? s.page && small() : W <= 700) { x = (W - w) / 2; y = top ? top.t - h - 6 : m && !s.card && (m.t + m.b) / 2 > H * 0.6 ? 10 : H - h - (low ? 8 : 10); }
+    else if (!m && !s.page) { x = (W - w) / 2; y = Math.min(H - h - 8, Math.max(20, (H - h) * 0.4)); }
     else {
-      var cy = Math.max(12, Math.min(H - h - 12, m.t)), L = (s.page ? [] : [[m.r + 24, s.menu ? R[0].b + 24 : cy], [Math.min(W - w - 12, Math.max(12, m.r - w)), m.b + 14], [m.l - w - 14, cy]]).concat([[W - w - 22, H - h - 22], [22, H - h - 22]]), ok = L.filter(function (p) { return !hit(p[0], p[1]); })[0] || L[L.length - 2];
+      var cy = m ? Math.max(12, Math.min(H - h - 12, m.t)) : 0, L = (s.page ? [] : top ? [[R[0].r + 24, top.t - h - 12]] : [[m.r + 24, s.menu ? R[0].b + 24 : cy], [Math.min(W - w - 12, Math.max(12, m.r - w)), m.b + 14], [m.l - w - 14, cy]]).concat([[W - w - 22, H - h - 22], [22, H - h - 22]]), ok = L.filter(function (p) { return !hit(p[0], p[1]); })[0] || L[L.length - 2];
       x = ok[0]; y = ok[1];
     }
     b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(Math.max(8, y)) + 'px'; b.style.visibility = 'visible';
@@ -195,24 +222,25 @@
     if (a === 'next') step(1); else if (a === 'back') step(-1); else if (a === 'end' || a === 'done') stop();
     else if (a === 'page') go(at, b.dataset.k);
     else if (a === 'team') { DP.openPicker(); place(); }
-    else if (a === 'film') { stop(true); DP.film(); }
+    else if (a === 'film') DP.film();
   }
   function onPick(e) { if (e.target.tagName === 'SELECT') go(+e.target.value); }
   function onKey(e) {   // before the site's own keys (/, Ctrl+K, Escape for a dialog)
-    if (!root || root.hidden) return; var t = e.target, list = t && t.tagName === 'SELECT', inside = root.contains(t);
+    if (!root || root.hidden) return; var t = e.target, inside = root.contains(t);
+    if (t.tagName === 'SELECT' && !e.ctrlKey && !e.metaKey && !/^(Escape|Tab)$/.test(e.key)) return;   // (the list of steps: its keys are the site's, where an arrow opens a list instead of picking at once: app.js)
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); stop(); }
     else if (e.key === 'Tab') {
       var F = U.qsa('select, button:not(:disabled), a[href]', U.qs('section', root)), i = F.indexOf(document.activeElement);
       if (!inside || (e.shiftKey ? i <= 0 : i === F.length - 1)) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); }
-    } else if (list || e.ctrlKey || e.metaKey || e.altKey) return;
+    } else if (e.ctrlKey || e.metaKey || e.altKey) return;
     else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !(inside && t.matches('button, a')))) { e.preventDefault(); if (!e.repeat && !S[at].last) step(1); else if (e.key === 'Enter' && !e.repeat) stop(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!e.repeat) step(-1); }
   }
   // a click on a ringed tab or a line of the menu: the tour goes there itself (the link would add a step to the browser's history)
   function onRing(e) {
     if (!root || root.hidden || root.contains(e.target)) return;
-    var a = e.target.closest('a[href^="#/"]'), r = a && DP.menuKey(a.getAttribute('href').slice(2).split('?')[0]), i = r ? stepOf(r) : -1;
+    var a = e.target.closest('a[href^="#/"]'), r = a && DP.menuKey(a.getAttribute('href').slice(2).split('?')[0]), i = r && !/^#\/tour\?/.test(a.getAttribute('href')) ? stepOf(r) : -1;   // (“Watch the video”, “Where did it go?”: they do what they say, and the tour ends)
     if (i >= 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); go(i, r); }
   }
   function stepOf(r) { return S.map(function (s) { return !!s.L && s.L.some(function (x) { return x[0] === r; }); }).indexOf(true); }
@@ -223,7 +251,7 @@
     clearInterval(timer); root.remove(); root = null; turn++; document.body.classList.remove('showing');
     window.removeEventListener('keydown', onKey, true); window.removeEventListener('hashchange', onMove); document.removeEventListener('click', onRing, true); window.removeEventListener('scroll', place); window.removeEventListener('resize', onSize);
     card(false); if (small()) DP.menuOpen(false);
-    U.store.set('toured', 1); DP.menuDraw();   // (from now on its lines stand further down in the menu)
+    U.store.set('toured', 1); U.store.set('tourSeen', true); DP.menuDraw(); U.qs('#nav').scrollTop = nav0;   // (from now on its lines stand further down in the menu)
     if (quiet) return;
     if (!s.last) U.toast('“Show me around” stays in the menu, whenever you want it', 3500);
     var f = first && first !== document.body && first.isConnected && first.getClientRects().length && !first.closest('#nav') ? first : U.qs('#main h1') || U.qs('#main'); if (f.tagName === 'H1') f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ }
