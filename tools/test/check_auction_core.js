@@ -286,6 +286,15 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     must(go(W, at + 2, null, { type: 'cm.void', lot: 'L1' }, true), 'taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 400, 300], 'taken down: only the maxes chosen stay');
     must(go(W, at + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'taken down: up again'); eq([W.lots[0].by, W.lots[0].bid, W.log.some((e) => e.l === 'L2' && e.t === 'B')], ['C', 310, false], 'taken down: C and D\'s maxes bid, nothing bids for B');
   })();
+  // ... and when the bids came in the same millisecond, or the server's clock had just been put back: the time kept for a bid is then later than its line's
+  // (December 25, a random auction of the referee's: B's plain bid stayed as a max, and somebody paid $1.73M instead of $1.5M for it). Undone and made again it is still a plain one
+  [0, -5e3].forEach((d) => {
+    const W = mk(), at = T0 + M; go(W, T0, null, { type: 'cm.start' }, true); go(W, at, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+    must(go(W, at + d, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'same moment: a plain bid'); must(go(W, at + d, 'C', { type: 'bid', lot: 'L1', amt: 250 }), 'same moment: another'); must(go(W, at + d, 'D', { type: 'max', pid: 'p1', amt: 400 }), 'same moment: a max');
+    must(go(W, at + 1, 'B', { type: 'bid', lot: 'L1', amt: 300 }), 'same moment: B again'); must(go(W, at + 2, null, { type: 'cm.undo', lot: 'L1' }, true), 'same moment: undone');
+    eq([W.lots[0].by, W.lots[0].bid, A.myMax(W, 'B', 'p1')], ['D', 260, 200], 'same moment: B\'s $2.0M is back under D\'s');
+    must(go(W, at + 3, null, { type: 'cm.void', lot: 'L1' }, true), 'same moment: taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 0, 400], 'same moment (' + d + '): only the max D chose stays');
+  });
   // a sale given back to the pool, and one reopened
   go(S, T0 + 5 * M, 'C', { type: 'nominate', pid: 'p2', amt: 150 });
   A.tick(S, T0 + 2 * H);

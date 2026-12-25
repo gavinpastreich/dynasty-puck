@@ -708,7 +708,8 @@
   A.noG = noG;
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
-  function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { var m = S.maxes[x.t][pid]; o[x.t] = m ? { a: m.a, at: m.at } : null; }); return o; }
+  function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { o[x.t] = sameMx(S.maxes[x.t][pid]); }); return o; }
+  function sameMx(m) { if (!m) return null; var o = { a: m.a, at: m.at }; if (m.b) o.b = m.b; return o; }
   var sameMax = function (x, y) { return (!x && !y) || (!!x && !!y && x.a === y.a && x.at === y.at); };
   // before group g first changes lot L: what to put back if the commissioner undoes it
   function touch(S, L, g) {
@@ -1167,7 +1168,8 @@
   function newMax(S, t, pid, amt, mx) { return Math.max(amt, isInt(mx) && mx > 0 ? mx : A.myMax(S, t, pid)); }
   function doBid(S, at, t, L, amt, mx, g, cm) {
     touch(S, L, g);
-    setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at);
+    var had = S.maxes[t][L.pid], m; setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at); m = S.maxes[t][L.pid];
+    if (m !== had && m.a === amt) m.b = L.id;   // (nothing but this bid: over with it, see cm.void)
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
     leadBy(S, L, t, at); L.bid = amt; bump(S, L, at, g);
     resolveAll(S, at, g, L);
@@ -1484,7 +1486,7 @@
         L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt; L._from = u._from;
         S.teams.forEach(function (x) {
           var cur = S.maxes[x.t][L.pid] || null, post = u.post ? u.post[x.t] : null;
-          if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
+          if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = sameMx(u.pre[x.t]); else delete S.maxes[x.t][L.pid]; }
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
@@ -1519,6 +1521,8 @@
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
         // or it would bid again the next time he's up. A plain bid is over too: only the maxes other teams chose stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
+        // (known by m.b; by its time in a room from before that: a bid in the same millisecond as another team's counts as made one later than its line here)
+        S.teams.forEach(function (x) { var m = S.maxes[x.t][L.pid]; if (m && m.b === L.id) delete S.maxes[x.t][L.pid]; });
         S.log.forEach(function (e) {
           var m = e.l === L.id && (e.k === 'bid' || e.k === 'cm') && S.maxes[e.t] && S.maxes[e.t][L.pid];
           if (m && m.a === e.a && m.at === e.at) delete S.maxes[e.t][L.pid];
