@@ -1045,7 +1045,7 @@
     return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { return new Promise(function (go) { setTimeout(go, wait || 0); }); })
       .then(function () { return caches.open('dp-v1'); }).then(function (c) {   // (the name in sw.js)
         var L = first ? [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (e) { return e.name.replace(/&try=\d+$/, ''); })) : [];
-        if (!(navigator.connection || {}).saveData) L = L.concat(part('rest'), part('more'), part('about'), part('auction'));
+        if (!(navigator.connection || {}).saveData) L = L.concat(part('rest'), part('more'), part('about'), part('show'), part('auction'));
         return Promise.all(L.filter(function (u, i) { return u.indexOf(location.origin + '/') === 0 && !/\/api\//.test(u) && L.indexOf(u) === i; }).map(function (u) {
           return c.match(u).then(function (r) { return r || fetch(u, { cache: 'force-cache' }).then(function (x) { return x.ok ? c.put(u, x) : 0; }); }).catch(function () { /* next time */ });
         }));
