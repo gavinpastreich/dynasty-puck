@@ -35,7 +35,10 @@
    auction, so not in its records or backups.
    A server that stops between a bid and its alert (a power cut, an update): alerts-out.json has how far the auction's changes were
    looked at and the alerts still on their way. The next start sends those, and finds the changes nobody was told of in the
-   records. What a push service had taken isn't sent again. */
+   records. What a push service had taken isn't sent again.
+
+   The draft room (server.js --room draft) uses all of this with its own messages: o.kit, draft-alerts.js. Without it nothing here
+   asks about a draft. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
@@ -81,7 +84,7 @@ function make(o) {
   const GAP = Math.max(200, +o.gapMs || 6e5);
   const stat = { push: 0, pushFail: 0, gone: 0, mail: 0, mailFail: 0, err: '' };
   const team = (t) => { if (!D.teams[t]) D.teams[t] = {}; return D.teams[t]; };
-  const kindsOf = (t) => Object.assign({}, DEF, (D.teams[t] || {}).kinds || {});
+  const kindsOf = (t) => Object.assign({}, K ? K.DEF : DEF, (D.teams[t] || {}).kinds || {});
   // does an alert go to a team: as the bell on that player says if it has one ("Tell me about him"), or else by the team's kinds
   const own = (x, k) => Object.prototype.hasOwnProperty.call(x || {}, k), tellOf = (t, pid) => { const y = (D.teams[t] || {}).tell; return pid && own(y, pid) ? y[pid] : null; };
   const ASKS = { want: (y) => y.up, home: (y) => y.up, max: (y) => y.up || y.out, out: (y) => y.out, soon: (y) => y.hour };
@@ -98,9 +101,13 @@ function make(o) {
     catch (e) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
   }
 
+  // another room's alerts (the draft's, draft-alerts.js): what it tells whom, and when; everything about how it gets there is here
+  const K = o.kit ? o.kit({ A: o.A, S, D, when, save, deliver }) : null, HRS = K || o.A, PAGE = K ? K.url : '#/auction-room', word = K ? o.A.say : (x) => x;
+
   // ---------------------------------------------------------------- what changed: compared with the last look
   let prev = null;
   function snap(X) {
+    if (K) return K.snap(X);
     return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, lastAt: X.lastAt ? X.lastAt.at : 0, told: X.lastAt ? X.lastAt.told : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
@@ -132,7 +139,7 @@ function make(o) {
   // paused by the server itself and not told yet: it came back after an outage, or the auction was put back from a backup. Both
   // happen before the next look for changes, which would find nothing new (D.paused: the last pause told, so a restart says it once)
   function pauseNews() {
-    const X = S(); if (!X || X.status !== 'live' || !X.paused || !X.paused.auto || D.paused === pauseKey(X)) return;
+    const X = S(); if (K || !X || X.status !== 'live' || !X.paused || !X.paused.auto || D.paused === pauseKey(X)) return;
     D.paused = pauseKey(X); save();
     X.teams.forEach((x) => deliver(x.t, 'room', pauseItem(X)));
   }
@@ -159,6 +166,7 @@ function make(o) {
     if (!prev || prev.id !== X.id || cur.v < prev.v) { prev = cur; return; }
     if (cur.v === prev.v) return;
     const ev = [], P = prev; prev = cur;
+    if (K) { K.events(P, cur, X).forEach((e) => deliver(e[0], e[1], e[2])); if (todo.length) go(); else if (Object.keys(D.teams).some(reach)) mark(); return; }
     const inLeague = (t) => !!t && X.teams.some((x) => x.t === t);
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back is said as that
     const did = {};
@@ -268,7 +276,7 @@ function make(o) {
   // from each player it puts up. The time the auction stands paused doesn't count. Worked out before every change goes out
   let fseq = 0;
   function track() {
-    const X = S(), now = Date.now(); if (!X) return;
+    const X = S(), now = Date.now(); if (!X || K) return;
     const was = JSON.stringify(D.free || null), f = D.free && D.free.id === X.id ? D.free : (D.free = { id: X.id, at: {}, nag: {}, pause: 0 });
     if (X.status !== 'live' || X.settings.nomMode !== 'tokens' || X.last) { f.at = {}; f.pause = 0; }
     else {
@@ -303,7 +311,7 @@ function make(o) {
     return { teams: to, miss };
   }
   // every minute: what the clock brings, with nobody doing anything
-  function minute() { [due, soon, quietOver, go].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
+  function minute() { (K ? [K.minute, quietOver, go] : [due, soon, quietOver, go]).forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
   if (webOn || mailOn) setInterval(minute, Math.min(6e4, Math.max(100, GAP / 4))).unref();
   function deliver(t, kind, it) {
     if (!D.teams[t] || !goes(t, kind, it)) return;
@@ -325,7 +333,7 @@ function make(o) {
 
   // ---- quiet hours, a team's own (quiet: {on, from, to, tz}, minutes after midnight in its zone): notifications wait in x.held,
   // emails in their batch (flush), and what still matters goes as one message when they end
-  const quietNow = (t) => { const q = (D.teams[t] || {}).quiet; return !!(q && q.on) && o.A.asleep({ sleep: q }, Date.now()); };
+  const quietNow = (t) => { const q = (D.teams[t] || {}).quiet; return !!(q && q.on) && HRS.asleep({ sleep: q }, Date.now()); };
   const AGAIN = { form: 'resume', ic: '▶️', t: 'The auction was put back to an earlier copy and is running again: check the players you lead and your max bids' };
   function hold(t, it) {
     if (!live(t).length) return;
@@ -345,10 +353,10 @@ function make(o) {
     if (!S()) return;
     Object.keys(D.teams).forEach((t) => {
       const x = D.teams[t]; if (!x.held || quietNow(t)) return;
-      const l = oneEach(x.held.filter((y) => goes(t, y.kind, y)).map((y) => fresh(t, y)).filter(Boolean)), from = o.A.hhmm((x.quiet || {}).from || 0);
+      const l = oneEach(x.held.filter((y) => goes(t, y.kind, y)).map((y) => fresh(t, y)).filter(Boolean)), from = HRS.hhmm((x.quiet || {}).from || 0), ORD = K ? K.ORDER : ORDER;
       delete x.held; save();
       if (l.length < 2) { if (l.length) out(t, l[0]); return; }
-      const at = (y) => (y.gone ? ORDER.length : ORDER.indexOf(y.kind));
+      const at = (y) => (y.gone ? ORD.length : ORD.indexOf(y.kind));
       l.sort((a, b) => at(a) - at(b) || a.at - b.at);
       let txt = 'Since ' + from + ', ' + l.length + ' alerts:', n = 0;
       for (const y of l) { const s = '\n' + (y.ic ? y.ic + ' ' : '') + y.t; if (txt.length + s.length > 800) break; txt += s; n++; }
@@ -371,7 +379,7 @@ function make(o) {
     const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
     if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
-    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24), n };
+    const msg = { title: ((S() && S().settings.name) || word('Auction')) + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || PAGE, tag: sha(t + '|' + it.k).slice(0, 24), n };
     return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: it.ttl || 172800 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
       stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();
@@ -391,6 +399,7 @@ function make(o) {
   // says who got him (a team's own win has its own line), a turn that has passed is dropped
   function fresh(t, it) {
     const X = S(); if (!X) return null;
+    if (K) return K.fresh(t, it, X);
     if (it.lot) {
       const L = X.lots.find((l) => l.id === it.lot), who = L || X.done.find((d) => d.id === it.lot);
       if (who && /^(want|home|soon)$/.test(it.form) && hid(t, it.lot, who.pid)) return null;
@@ -415,11 +424,11 @@ function make(o) {
   }
   const busy = new Set();
   function mailOut(to, subject, text) {
-    return Promise.race([MAIL.send(o.smtp, { from: o.mailFrom, fromName: (S() && S().settings.name) || 'Dynasty Puck auction', to, subject, text }),
+    return Promise.race([MAIL.send(o.smtp, { from: o.mailFrom, fromName: (S() && S().settings.name) || word('Dynasty Puck auction'), to, subject, text }),
       new Promise((r, j) => setTimeout(() => j(new Error('the mail server took over a minute')), 6e4).unref())])
       .then(() => { stat.mail++; return true; }, (e) => { stat.mailFail++; stat.err = scrub(e && (e.message || e)); stat.errAt = Date.now(); console.error('email:', stat.err); return false; });
   }
-  const roomLink = () => (o.siteUrl ? o.siteUrl + '#/auction-room' : 'the Auction room page');
+  const roomLink = () => (o.siteUrl ? o.siteUrl + PAGE : word('the Auction room page'));
   function flush() {
     if (!mailOn || !S()) return;
     const now = Date.now(), today = new Date().toISOString().slice(0, 10);
@@ -435,11 +444,11 @@ function make(o) {
       const pend = oneEach(q.pend.filter((y) => goes(t, y.kind, y)).map((y) => fresh(t, y)).filter(Boolean));
       const was = q.pend; q.pend = [];
       if (!pend.length) { save(); return; }
-      const name = S().settings.name || 'Auction', one = pend.length === 1, clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+      const name = S().settings.name || word('Auction'), one = pend.length === 1, clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
       const subject = clip(name + ' · ' + nm(t) + ': ' + (one ? pend[0].t : pend.length + ' alerts (' + pend[0].t + ')'), 150);
-      const text = 'The auction for ' + nm(t) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
+      const text = word('The auction for ') + nm(t) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
         (pend.length > 30 ? '\n\n…and ' + (pend.length - 30) + ' more' : '') + '\n\nThe room: ' + roomLink() +
-        '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the auction room. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
+        '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the ' + word('auction room') + '. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
       q.last = now; q.n++; q.going = was; busy.add(t); save();
       mailOut(x.mail.to, subject, text).then((okd) => {
         delete q.going; if (okd || D.teams[t] !== x || !x.q) { save(); return; }
@@ -453,12 +462,12 @@ function make(o) {
 
   // ---------------------------------------------------------------- what the room shows, and changes
   // (the commissioner's reminder is a choice only in an auction set to have it)
-  const offered = (k) => { const r = Object.assign({}, k); if (!S() || !S().settings.remind) delete r.nag; return r; };
+  const offered = (k) => { const r = Object.assign({}, k); if (K) return K.offered(r); if (!S() || !S().settings.remind) delete r.nag; return r; };
   function view(sess) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: offered(kindsOf(sess.t)), names: offered(KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), tell: Object.keys(x.tell || {}).reduce((m, p) => { const y = x.tell[p]; m[p] = { up: y.up, out: y.out, hour: y.hour }; return m; }, {}), wn: wantN(sess.t) };
+      kinds: offered(kindsOf(sess.t)), names: offered(K ? K.KINDS : KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), tell: Object.keys(x.tell || {}).reduce((m, p) => { const y = x.tell[p]; m[p] = { up: y.up, out: y.out, hour: y.hour }; return m; }, {}), wn: wantN(sess.t) };
   }
   // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
@@ -467,7 +476,7 @@ function make(o) {
   async function post(sess, b) {
     const t = sess.t, fail = (code, err) => ({ code, body: { ok: false, err } }), done = (msg) => ({ code: 200, body: Object.assign(view(sess), msg ? { msg } : {}) });
     if (b.kinds && typeof b.kinds === 'object') {
-      const k = {}; Object.keys(DEF).forEach((n) => { if (typeof b.kinds[n] === 'boolean') k[n] = b.kinds[n]; });
+      const k = {}; Object.keys(K ? K.DEF : DEF).forEach((n) => { if (typeof b.kinds[n] === 'boolean') k[n] = b.kinds[n]; });
       team(t).kinds = Object.assign(kindsOf(t), k); save();
       return done('Saved');
     }
@@ -542,7 +551,7 @@ function make(o) {
       if (!MAIL.okAddr(to)) return fail(400, 'That doesn\'t look like an email address');
       if (!askOk(t, 5)) return fail(429, 'That\'s a lot of codes: wait an hour');
       const code = String(crypto.randomInt(1e6)).padStart(6, '0');
-      const okd = await mailOut(to, (S().settings.name || 'Auction') + ': your code ' + code, 'Your code for the auction\'s email alerts (' + nm(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
+      const okd = await mailOut(to, (S().settings.name || word('Auction')) + ': your code ' + code, word('Your code for the auction\'s email alerts (') + nm(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
       if (!okd) return fail(502, 'The email didn\'t go (' + stat.err + '). Check the address, or tell the commissioner');
       x.mail = { to, ok: false, code: hm(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
       return done('Code sent to ' + mask(to));
@@ -560,7 +569,7 @@ function make(o) {
       const m = (D.teams[t] || {}).mail;
       if (!mailOn || !m || !m.ok) return fail(409, 'Email alerts aren\'t on');
       if (!askOk(t, 5)) return fail(429, 'That\'s a lot of test emails: wait an hour');
-      const okd = await mailOut(m.to, (S().settings.name || 'Auction') + ' · ' + nm(t) + ': test', '🔔 Test: the auction\'s alerts for ' + nm(t) + ' come to this address.\n\nThe room: ' + roomLink() + '\n');
+      const okd = await mailOut(m.to, (S().settings.name || word('Auction')) + ' · ' + nm(t) + ': test', word('🔔 Test: the auction\'s alerts for ') + nm(t) + ' come to this address.\n\nThe room: ' + roomLink() + '\n');
       return okd ? done('Test email sent') : fail(502, 'The email didn\'t go (' + stat.err + ')');
     }
     return fail(400, 'Nothing to change');
@@ -581,6 +590,6 @@ function make(o) {
   begin();
   // (a team's choices changed: whatever came before is over for it, or a restart could bring up something older than its alerts)
   const posted = async (sess, b) => { const r = await post(sess, b); if (r.code === 200) mark(); return r; };
-  return { scan, reset, view, post: posted, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS };
+  return { scan, reset, view, post: posted, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS: K ? K.KINDS : KINDS };
 }
 module.exports = make;

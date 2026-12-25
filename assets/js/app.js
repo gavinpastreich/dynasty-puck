@@ -392,7 +392,7 @@
   // 'rest' is the code of every page but the Dashboard, which opens without it: it comes right after the Dashboard, or first
   // with a link to another page
   var CODE = window.dpParts || {}, USES = { offseason: ['auction'], 'try-rooms': ['auction'], 'try-cards': ['more'] };   // (pages of the app itself that also use a part)
-  'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
+  'player radar draft draft-room mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
   // when the Dashboard does need it: a deal you keep, the Power Rankings of a week that ended since your last visit, and the
   // cap room of next season once this one is over. When it can't be had the Dashboard opens without those lines
@@ -402,7 +402,7 @@
   }
   // these read the season odds while they draw. When a move came in since the nightly run, those are worked out first, a slice at a time
   // (DP.simFirst), and the page waits for them as it does for its code ('odds')
-  var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
+  var ODDS = /^(trade|finder|history|picks|draft|draft-room|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
   function partsOf(route, all, noOdds) {
     return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], ownRoom(route), all ? 'more' : [])
       .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; }).concat(!noOdds && ODDS.test(route + ' ?' + (U.parseHash().q.view || '')) && DP.simDue && DP.simDue() ? 'odds' : []);
@@ -589,7 +589,7 @@
   }
   // the page about to be left, for Back: its own elements, taken out of the document as they are, so nothing on it has to be
   // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
-  // its own (the scoreboard, the auction room and the ones to try, the app)
+  // its own (the scoreboard, the auction room and the ones to try, the app; the draft room once it is open: data-moving)
   var MOVING = /^(auction-|app(-|$)|live$|try-rooms$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, document.documentElement.dataset.scheme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   // is a file this page asked for still on its way? One asked for with a player's panel open (dlg) is the panel's: on a slow phone his
@@ -600,7 +600,7 @@
   function keepPage(dlg) {
     var h = nav.here, m = U.qs('#main'), wait = pageFiles(m, dlg); nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
-    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
+    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current) || U.qs('[data-moving]', m)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now(), tk: ui._tk });

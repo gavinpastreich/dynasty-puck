@@ -5844,3 +5844,17 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The server keeps the bell in the same `alerts.json` (`tell: {pid: {up, out, hour}}`) and asks `goes(t, kind, it)` wherever it asked `kindsOf(t)[kind]` before. So there is one list of alerts, with the same rules for doubles, quiet hours and what is no longer true; every alert about a player carries his `pid` for it.
 - The star a bell sets goes with the bell (`s` on the entry), one somebody set by hand stays; a star taken off takes the bell along.
 - `tools/auction_invite.py` reads the weekly email's list with `read_list(imap, look=True)`: reading it the usual way marks new sign-ups as seen, and their welcome email would never go out. `already_emailed()` doesn't count a message that begins with "[Test]" any more.
+
+### The draft room (Dec 25, 2026)
+
+- `#/draft-room` (`pages-draftroom.js`, linked from the Draft day tab only, in no menu) runs `draft-core.js` (`window.DPD`): in the browser for practice, on `tools/auction-server/server.js --room draft` for the league. What it does and what is open: docs/wip/DRAFT_ROOM.md.
+- `draft-core.js` has the functions the server calls on `auction-core.js`, under the same names (`create`, `apply`, `tick`, `view`, `logAfter`, `leave`, ...): a new call in server.js needs both. `lots`, `done` and `maxes` in a draft's state are empty and only there for the server. `A.say` turns the server's sentences ("auction") into the draft's.
+- A server folder knows its room: one with an auction in it isn't opened with `--room draft`, nor the other way round.
+- Players are ordered by where they go in the NHL draft (`A.slot`), public numbers only: a Tankathon rank next to the same pick of the last draft. No model value is sent to the room or shown in it (the pool keeps a fixed list of facts, `check_draft_core.js`).
+- Messages: `alerts.js` sends for both rooms. `draft-alerts.js` is its `kit` for a draft (which kinds there are, what each says, what still counts after a quiet night); without a kit every line runs as the auction's always did. One key per pick, so "still your turn" replaces "your turn" on the phone.
+- The page's push subscription is registered under `assets/drpush/`, the auction's under `assets/aupush/`: one device can have both.
+- `--passwords-from <folder>` reads the hashes in an auction's `access.json` at setup (`otherKeys()` in server.js). They are copied, never followed.
+- An outage: with a clock running the server pauses (`cm.pause` with `back`), without one it only says so (`cm.away`; `S.away` until the turn changes).
+- On a phone the notes about the draft itself (no connection, paused, away) stay with the sticky top line, on a computer they have a line of their own (`stateHtml`). Nothing is drawn in the half second after a tap wakes the sound: a line that vanished there moved the page under the finger.
+- Draft day's "Take over the picks" (`fromRoom` in pages-draftday.js) marks the board `rm: 1`, so the line above it says where it came from.
+- Tests: `node tools/test/check_draft_core.js` (rules, 200 random drafts, two moves at once), `check_draft_server.js` (14 teams, a crash in the middle, the auction's passwords, an outage), `check_draft_alerts.js` (what is sent, to the stand-ins), `draftroom_check.js` (Playwright: a practice draft on a laptop and a phone, then a real server with three browsers and a TV), `draft_drill.js` (Playwright, about 3 min: 15 browsers draft all 3 rounds while two phones lose their line and the commissioner changes things).
