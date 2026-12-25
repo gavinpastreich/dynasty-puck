@@ -52,6 +52,7 @@
     css(); o = o || {}; var on = !o.dry && !!B.on(pid), say = 'Tell me about ' + n;
     return '<button type="button" class="' + (o.small ? 'aur-star big-bell' : 'btn big-bell' + (o.cls ? ' ' + o.cls : '')) + (on ? ' on' : '') + '" data-tellme="' + esc(pid) + '"' + (o.dry ? ' data-telld="1"' : '') + ' data-k="tell' + esc(pid) + '" aria-pressed="' + on + '" aria-label="' + esc(say) + '" title="' + esc(say) + '">' + ui.icon('bell') + (o.small ? '' : '<span class="big-bt">' + (on ? ' Bell on' : ' Tell me') + '</span>') + '</button>';
   };
+  B.link = function (pid, n) { return '<button type="button" class="linkbtn" data-tellme="' + esc(pid) + '">' + esc(n) + '</button>'; };   // (his name, in the list of bells under Alerts)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tellme]'); if (b) { e.preventDefault(); tell(b.dataset.tellme, !!b.dataset.telld); } });
   function name(pid) { var S = DP.AU && DP.AU.pool, p = (S && S[pid]) || (DP.E && DP.E.byId[pid]); return p ? p.n : 'him'; }
   var WHAT = [['up', 'he\'s put up for bids'], ['out', 'somebody outbids you on him'], ['hour', 'about an hour is left on him and you don\'t lead']];
