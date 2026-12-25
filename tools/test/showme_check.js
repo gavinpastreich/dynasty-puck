@@ -26,8 +26,8 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     // ---- the words: every page of the menu, and nothing else
     if (wide) {
       await p.evaluate(() => new Promise((r) => DP.loadPart('show', r))); const T = await p.evaluate(() => {
-        const F = DP.showFor, hubs = DP.HUBS.filter((h) => h[0] !== 'auctionroom' && h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
-        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), long: Object.keys(F.pages).filter((k) => F.pages[k].length > 64), marks: Object.values(F.pages).filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
+        const F = DP.showFor, hubs = DP.HUBS.filter((h) => h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
+        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), long: Object.keys(F.pages).filter((k) => F.pages[k].length > 64), marks: Object.values(F.pages).filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
       });
       ok(!T.none.length && !T.sec.length, 'every page and section of the menu has its line (FOR and SEC in showme.js)', [T.none, T.sec]); ok(!T.extra.length, 'no line for a page that isn\'t in the menu', T.extra); ok(!T.long.length && !T.marks.length, 'the lines are short sentences', [T.long, T.marks]);
     }
@@ -74,6 +74,12 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     for (const q of ask) { await p.click('#gsearch'); await p.fill('#gsearch', q); await p.waitForTimeout(400); const r = await p.innerText('#gresults'); ok(/^Answer/i.test(r.trim()) || /cap space in|locks? /.test(r), w + 'the search box answers “' + q + '”', r.slice(0, 200)); await p.fill('#gsearch', ''); await p.keyboard.press('Escape'); } ok(ask.length === 2, w + 'two examples', ask);
     await S.ctx.close();
   }
+
+  // ---- where the menu has the auction room, the tour has it too, a line for every page of it
+  { const S = await K.open({ browser: B, team: 'ROO', first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000); await start(p);
+    const T = await p.evaluate(() => [document.querySelector('#showme select').options.length, DP.HUBS.filter((h) => h[0] === 'auctionroom')[0][3].flatMap((t) => t[1].map((x) => DP.menuKey(Array.isArray(x) ? x[0] : x))).filter((k) => !DP.showFor.pages[k]), DP.HUBS.filter((h) => h[0] !== 'fxapp').length]); ok(T[0] === 15 && !T[1].length && T[2] === 9, 'with the auction room in the menu: fifteen steps, a line for each of its pages', T);
+    await p.keyboard.press('ArrowRight'); await at(p, 'menu'); ok(/these nine sections/.test(await p.innerText('#showme')), 'and it counts nine sections'); await p.selectOption('#showme select', { label: '11 of 15: Auction room' }); await at(p, 'auctionroom'); await K.settle(p, 20000); const v = await see(p); ok(v.whole && v.rings === 2 && !v.under && await p.evaluate(() => document.querySelectorAll('#showme li').length > 2 && !document.querySelector('#showme li span:empty')), 'its step', v);
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'showme-auction.png') }); await S.ctx.close(); }
 
   // ---- somebody new: the two lines at the top of the menu, the team on the way, where the lines are afterwards
   for (const phone of [false, true]) {
