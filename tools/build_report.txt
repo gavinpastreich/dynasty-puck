@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-24T17:20:10
+Dynasty Puck HQ build 2026-12-25T04:20:39
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -101,7 +101,7 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-24T17:20:12+00:00): 622 rostered; changes vs CSV: {'owner': 75, 'dropped': 25}
+Fantrax sync (2026-12-25T04:20:40+00:00): 622 rostered; changes vs CSV: {'owner': 75, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -171,7 +171,7 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
 Opponent factors: 600 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.072, 'G': 0.095, 'SF': 0.065, 'GF': 0.075, 'W': 0.17}
-Depth (Daily Faceoff, 2026-12-24): 1210 line/PP/goalie tags; injuries matched 102/102, 1 with old news
+Depth (Daily Faceoff, 2026-12-25): 1210 line/PP/goalie tags; injuries matched 102/102, 1 with old news
 Availability: 1062 players from weekly games (10 weeks, 12 stored), 175 with no NHL games yet; 1155 injured player-weeks left out (+655 day-to-day weeks for the long run); lineups from 32 depth charts
 NHL roster snapshot 2026-12-24: 797 players on NHL rosters; 222 owned players on none
 Season to date: Cor pbp
@@ -213,8 +213,6 @@ Trades: 5 new trade(s) picked up from the Fantrax nightly log
   $ cap penalty nebsnave: Jakub Dobes [1.15] (contract sheet)
   $ cap penalty nebsnave: Jared McCann [1.05] (contract sheet)
 2026 rookie draft: 42 picks; unmatched players: []
-2025 draft: a departed owner's picks credited to PuckLuck (inferred from where their picks are today)
-2025 draft: a departed owner's picks credited to CGN (inferred from where their picks are today)
 2025 initial draft: 280 picks; matched to current player file: 279
 Leagues seen in player histories (top 40): NHL:8513, AHL:3922, NCAA:928, WHL:877, OHL:862, WC:728, WJC-20:704, USHL:671, QMJHL:441, WJC-18:410, KHL:335, SHL:322, WHC-17:293, QC Int PW:260, EHT:239, MHL:226, WJC-A:223, WC-A:221, Hlinka Gretzky Cup:198, ECHL:186, OG:183, J20 Nationell:175, Liiga:174, Brick Invitational:161, NTDP:157, Champions HL:147, WJ18-A:136, WSI U15:135, J18 Elit:132, U16 Div.1:125, J20 SuperElit:122, Swe-U18:120, Swe-Jr.:115, J18 Region:115, USHS-Prep:112, VHL:112, U16 SM:109, J18 Allsvenskan:109, AMBHL:107, USHS-MN:106
 Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'WSI U15', 'J18 Elit', 'U16 Div.1', 'Swe-U18', 'USHS-Prep', 'U16 SM', 'J18 Allsvenskan', 'AMBHL', 'USHS-MN', 'USA-S15', 'Russia U16', '4 Nations', 'TV-Pucken', 'Memorial Cup', 'WJAC-19', 'WSI U12', 'Russia U17', 'USA-S17', 'J18 Nationell', 'WSI U13', 'U16 Elit', 'CSSHL U15', 'International', 'WCup', 'U-18', 'Ivan Hlinka Memorial', 'CSSHL U18', 'QMAAA', 'Russia U18', 'U16 SM-sarja', 'High-MN', 'USA-S16', 'AMHL', 'WSI U14', 'Minor-ON', 'U-17', 'GTHL U16']

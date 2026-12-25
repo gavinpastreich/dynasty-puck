@@ -34,7 +34,7 @@ New since you last looked, about 15 minutes to go through:
 - **If you say no, or nothing:** the live site stays as it is, and nothing breaks. The next good day is Wednesday, December 30.
 - **If you change your mind later:** going back to the old site is one command, and I've rehearsed it.
 
-**Your answer:** yes. "we're going to put everything live on saturday mid-morning before world juniors". With it comes a short message for the league: what each part is for and how to make the site your own, without a word about the auction. One for the commissioner and one for your friend with Claude have the auction in them.
+**Your answer:** yes. "we're going to put everything live on saturday mid-morning before world juniors". **[The three messages are here](../2026-12-26-messages-for-saturday), to copy:** one for the league (what each part is for, how to make the site your own, not a word about the auction), one for the commissioner and one for your friend with Claude, both with the auction in them.
 
 You hadn't seen the color schemes yet: the link is number 1 above. They get a page of their own and a button at the top of every page, so nobody else misses them. Team colors stay out of the menu for now: "can be a future addition".
 
