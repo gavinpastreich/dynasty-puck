@@ -17,7 +17,7 @@
   function shut(v) {
     if (v.status !== 'setup') return 'Closed when the auction opened';
     if (v.settings.callsWho === 'cm') return 'The commissioner enters them';
-    if (v.settings.callsBy && AU.now() >= v.settings.callsBy) return 'Closed ' + h.clock(v.settings.callsBy);
+    if (v.settings.callsBy && AU.now() >= v.settings.callsBy) return 'Closed ' + h.clockZ(v.settings.callsBy);
     return '';
   }
   // ------------------------------------------------------------------ the Offseason Planner and this auction
@@ -149,7 +149,7 @@
     var set = v.settings, closed = set.callsBy && AU.now() >= set.callsBy, pre = v.status === 'setup';
     return '<div class="card"><h2>Commissioner</h2>' + (pre ? '<p class="small muted">Teams make their own calls here, or you collect them (a shared Google Sheet, messages) and enter them: tap a player below for one, or paste the whole sheet.</p>' : '<p class="small muted">The auction is open. A call can still be corrected below, if the player isn\'t up or sold and the team has the room.</p>') +
       '<div class="controls"><button type="button" class="btn sm" data-cx="copy">' + ui.icon('copy') + ' Copy for Google Sheets</button><button type="button" class="btn sm" data-cx="paste">' + ui.icon('inbox') + ' Paste from a sheet</button><button type="button" class="btn sm ghost" data-cx="csv">' + ui.icon('download') + ' CSV</button>' + (pre && left.length ? '<button type="button" class="btn sm ghost" data-cx="restall">The default for the ' + left.length + ' left</button>' : '') + '</div>' +
-      (pre ? '<p class="small" style="margin:10px 0 0">' + (set.callsWho === 'cm' ? 'Only you can enter calls.' : closed ? 'Closed to teams since ' + esc(h.clock(set.callsBy)) + '.' : 'Open to teams until ' + (set.callsBy ? esc(h.when(set.callsBy)) : 'the auction opens') + '.') + ' ' +
+      (pre ? '<p class="small" style="margin:10px 0 0">' + (set.callsWho === 'cm' ? 'Only you can enter calls.' : closed ? 'Closed to teams since ' + esc(h.clockZ(set.callsBy)) + '.' : 'Open to teams until ' + (set.callsBy ? esc(h.when(set.callsBy)) : 'the auction opens') + '.') + ' ' +
         (set.callsWho === 'cm' || closed ? '<button type="button" class="btn sm" data-cx="open">Open them to every team</button>' : '<button type="button" class="btn sm" data-cx="deadline">Set a deadline</button> <button type="button" class="btn sm ghost" data-cx="close">Close them now</button>') + '</p>' : '') + '</div>';
   }
   function teamsHtml(S, v, on) {
@@ -366,7 +366,7 @@
         var v = AU.v, S = AU.state(); if (alone) { document.body.classList.toggle('bdalone', !!(v && S)); if (v) document.title = 'Board · ' + v.settings.name; } if (!v || !S) { h.paint(bd, ''); return; }
         if (v.status === 'done' && A.results(S).length) { h.paint(bd, (document.fullscreenElement === full ? h.annHtml(v) : '') + over(v, S)); return; }
         var now = AU.now(), night = v.status === 'live' && A.asleep(v.settings, now), lots = AU.order(v), cur = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn ? v.order[v.turn.i] : null;
-        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : v.last ? 'Last players: nobody new goes up' + (v.last.end ? '' : ' for now') : 'Open' + (v.lastAt ? '. Last players ' + h.atTxt(v.lastAt.at) : '');
+        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clockZ(A.wakeAt(v.settings, now)) : v.last ? 'Last players: nobody new goes up' + (v.last.end ? '' : ' for now') : 'Open' + (v.lastAt ? '. Last players ' + h.atTxt(v.lastAt.at) : '');
         var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && (v.paused || v.last) ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + (lots.length > 24 ? 25 : Math.min(lots.length, 13)) + '">';
         // one or two up, as on a live night: his picture, his season and how the bidding went, as large as the screen allows
         var big = function (L, p) {
