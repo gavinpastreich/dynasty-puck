@@ -5721,3 +5721,8 @@ look for everybody who never chose one**. `classic` is the card from before; the
   cap space sent along ("No cap room: … or you send cap space": when the sender has that much left once its own injured are back, the Trade Machine's rule for its one-click cap space).
 - Left out on purpose: a surplus at the position given up (7 of 21 trades with NHL players, about what chance gives), more games in the playoff weeks (none of the five), two for one (one trade), and what the deal's own lines say
   already (next season's cap saved, a contract that ends, "better from next season on" for picks).
+
+### "Could it work?" under Acquire (Dec 25, 2026)
+- `DP.partSay(t, p, u)` (pages-suitors.js) is the seller's side of `DP.fitSay`: u is what the team loses with him (`E.useValue(t, [], [p], L)`), so its numbers are negative. Somebody the team is built around (`DP.core`) never gets
+  "not contending" or "adds little" as a reason to go. "In their best lineup" counts healthy players by projected WAR; a player at or below a free agent has no number there.
+- When nothing under Acquire helps both teams, only the three deals that come closest are shown, those that are worse for both last; the rest are one press away. check_suitors.js works every sentence out again for all 379 players worth something.

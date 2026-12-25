@@ -53,6 +53,19 @@ for (const me of list) {
   }
 }
 ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
+// the other side, on "Acquire": would his team let him go. Every sentence against the engine's numbers, for everybody worth something
+{ let k = 0, none = 0; const LU = E.RULES.lineup || { F: 12, D: 6, G: 2 }, lw = E.lockWeek(), seen = {};
+  for (const p of E.P.filter((q) => q.gm && E.dvWith(q, L) > 0.5)) { const t = p.gm; DP.state.team = E.teams.find((x) => x !== t); const u = E.useValue(t, [], [p], L), x = DP.partSay(t, p, u), pro = x.pro.map(txt), con = x.con.map(txt), T = pro.concat(con).join(' | '), w = `${p.n} of ${t}`, tier = E.contention()[t].at(y1 && E.YEARS[1] ? 1 : 0).tier; k++; if (!T) none++;
+    ok(!/undefined|NaN|&#|&amp;| {2}/.test(T), `${w}: clean text`, T);
+    if (/title race/.test(T)) { ok(tier === 'contender', `${w}: title race`, T); seen.title = 1; } if (/playoff race/.test(T)) { ok(tier === 'bubble' && u.g0 <= -1, `${w}: playoff race`, T); seen.race = 1; } if (/Not contending/.test(T)) { ok(tier === 'out' && !DP.core(p), `${w}: not contending, and not one they build around`, T); seen.out = 1; }
+    const age = / he is (\d+)$/.exec(pro[0] || ''); if (age) ok(+age[1] === Math.floor(U.ageNow(p)) && +age[1] >= 28, `${w}: his age`, T);
+    if (/contract ends this season/.test(T)) ok(DP.pendingUFA(p), `${w}: his contract ends`, T);
+    const m = /costs more than the market would pay: \$([\d.]+)M against \$([\d.]+)M/.exec(T); if (m) { ok(+m[1] > +m[2] + 0.9 && Math.abs(+m[1] - p.sal26) < 0.051, `${w}: dearer than the market`, T); seen.dear = 1; }
+    ok(DP.core(p) === con.some((s) => s === txt(DP.holdSay(p)).replace(/^\d/, (c) => 'He is ' + c).replace(/^they /, 'They ')), `${w}: one they build around, said or not`, T);
+    const no = /his? (?:is|starts for).*?No\. (\d+)|he is their No\. (\d+)|He is their No\. (\d+)|starts for them \(No\. (\d+) of/.exec(T); if (no) { const r = +(no[1] || no[2] || no[3] || no[4]), better = E.rosters[t].filter((q) => q !== p && q.r && q.slot === p.slot && q.WAR > p.WAR && !(lw !== null && E.injuredOut(q, lw + 1))).length; ok(r === better + 1 && r <= LU[p.slot], `${w}: No. ${r}`, T); seen.no = 1; }
+    if (/best lineup/.test(T)) { const b = +/(\d+) better/.exec(T)[1]; ok(b >= LU[p.slot], `${w}: ${b} better`, T); } if (/doesn't help them this season/.test(T)) ok(!p.r || p.WAR <= 0, `${w}: no help this season`, T);
+    ok(!(/adds little|doesn't help|isn't in/.test(T) && /their No\. |starts for them/.test(T)), `${w}: not both a starter and no help`, T); }
+  ok(none < k / 5 && (y1 || Object.keys(seen).length === 5), 'most players have a reason, and every kind comes up', [none, k, seen]); console.log(k + ' players looked at from their own team\'s side, ' + none + ' without a reason'); }
 ok(bare < said / 10, 'a team that could use him nearly always comes with a reason', [bare, said]);
 // the hole, on made-up rosters: a team in the race left with fewer and fewer defensemen (none, one short, enough), said by the best of another team's and by a
 // lesser one; a team without a chance has none to fill; one for one of its own fills none

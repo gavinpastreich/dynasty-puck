@@ -5,6 +5,8 @@
                                   from: the team that sends him, when it could add cap space
    DP.suitors(p, me, o)           every other team, best first: {t, u, pro, con, deals, tier: 'yes' | 'maybe' | 'no'}. o.deals: what the Trade Finder found
    DP.suitorsHtml(L, p, me)       the card on "Trade away"
+   DP.partSay(t, p, u)            the other side of it: why t might let p go, and why not. u: what t loses with him (E.useValue(t, [], [p]))
+   DP.getHtml(p, me, o)           the card on "Acquire": would his team part with him, and what he would do for you
    Test: tools/test/check_suitors.js, tradepages_check.js */
 (function () {
   'use strict';
@@ -75,6 +77,38 @@
     return { pro: pro, con: con, cap: c };
   };
 
+  // Would his team let him go: from the same facts as above. A reason to keep him that DP.core knows (young and theirs for years, or a haul paid) comes with its words
+  DP.partSay = function (t, p, u) {
+    var E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], age = p.age ? Math.floor(U.ageNow(p)) : 0, start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, own = t === DP.state.team;
+    var they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', core = DP.core(p), came = DP.justGot(p), ends = !late && DP.pendingUFA(p), n = p.r && p.WAR > 0 ? place(t, p, []) : 0, S = start[p.slot] || 1, reg = !late && n && n <= S;   // (n 0: in the minors, or no better than a free agent)
+    // for it
+    if (C.tier === 'out' && !core) { if (ends) pro.push('Not contending, and his contract ends this season: after it he can go to anybody'); else if (age >= 28) pro.push('Not contending, and he is ' + age); }
+    else if (ends && C.tier === 'bubble') pro.push('His contract ends this season: after it he can go to anybody');
+    var s1 = !y && E.YEARS[1] ? E.teamCap(t)[1].space : 0, next = p.cy && typeof p.cy[1] === 'number' ? p.cy[1] : 0;
+    if (s1 < -0.0005 && next > 0.0005) pro.push('Over the ' + DP.sy(1) + ' cap by ' + U.m(-s1) + ' as it stands; he counts ' + U.m(next));
+    if (p.surplus < -1 && p.ct !== 'MNR') pro.push('He costs more than the market would pay: ' + U.m(p.sal26) + ' against ' + U.m(Math.max(0, p.sal26 + p.surplus), 1));
+    if (!late && C.tier === 'contender' && (n > S || !n) && u.g0 > -0.1) pro.push('In the title race, and he ' + (n ? 'isn\'t in ' + their + ' best lineup (' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots)' : 'doesn\'t help ' + them + ' this season'));
+    else if (!late && n > S) pro.push('He isn\'t in ' + their + ' best lineup: ' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots');
+    else if (!core && !reg && u.total > -DP.DEAL_MIN) pro.push('He adds little to ' + their + ' lineups');
+    // against it
+    if (core) con.push(DP.holdSay(p).replace(/^\d/, function (x) { return 'He is ' + x; }).replace(/^[yt](?=ou |hey )/, function (x) { return x.toUpperCase(); }));
+    if (came && !(core && DP.holdPaid(p))) con.push((own ? 'You' : 'They') + ' only got him on ' + new Date(came.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }));
+    if (reg && u.g0 <= -0.3 && C.tier === 'contender') con.push('In the title race, and he is ' + their + ' No. ' + n + ' ' + POS[p.slot]);
+    else if (reg && C.tier === 'bubble' && u.g0 <= -1) con.push('In the playoff race, and he ' + (n <= Math.ceil(S / 2) ? 'is ' + their + ' No. ' + n + ' ' + POS[p.slot] : 'starts for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[p.slot] + ')'));
+    else if (reg && n <= Math.ceil(S / 2)) con.push('He is ' + their + ' No. ' + n + ' ' + POS[p.slot]);
+    if (!core && p.ct === 'MNR' && u.total <= -2) con.push('He counts $0 against ' + their + ' cap on his minors contract');
+    if (!core && p.surplus > 1 && p.ct !== 'MNR' && next > 0.0005) con.push('A good contract for ' + them + ': ' + U.m(p.sal26) + ', and the market would pay ' + U.m(p.sal26 + p.surplus, 1));
+    return { pro: pro, con: con };
+  };
+
+  // the card on "Acquire": both halves of the question, side by side
+  DP.getHtml = function (p, me, o) {
+    var E = DP.E, t = p.gm, a = DP.partSay(t, p, E.useValue(t, [], [p], o.L)), u = E.useValue(me, [p], [], o.L, o.punt), b = DP.fitSay(me, [p], [], u, t);
+    var half = function (h, x, none) { return '<div class="su"><div class="su-h"><b>' + h + '</b></div>' + list(x) + (x.pro.length || x.con.length ? '' : '<p class="small muted">' + none + '</p>') + '</div>'; };
+    return '<div class="card su-c"><h2>Could it work?</h2><p class="small muted">Reasons from the site\'s projections, contracts and cap. What the manager thinks of him you have to ask.</p><div class="su-g2">' +
+      half('Would ' + U.teamChip(t, { link: 1 }) + ' let him go?', a, 'Nothing in the numbers speaks for it or against it.') + half('What he would do for you', b, 'He would add little to your lineups.') + '</div></div>';
+  };
+
   function legal(x) { return x.fit.mine.ok && x.fit.theirs.ok; }
   // how far over the cap a deal leaves a side ($M), and that in words, as the list below has it: today, or once the injured are back
   function short(c) { return c.ok ? 0 : c.space < -0.0005 ? -c.space : -c.low; }
@@ -96,12 +130,13 @@
     }).sort(function (a, b) { var k = { yes: 0, maybe: 1, no: 2 }; return k[a.tier] - k[b.tier] || b.u.total - a.u.total; });
   };
 
+  function li(x, how) { return '<li class="' + how + '">' + ui.icon(how === 'pro' ? 'tick' : 'alert') + '<span>' + x + '</span></li>'; }
+  function list(x) { return '<ul class="su-l small">' + x.pro.slice(0, 4).map(function (s) { return li(s, 'pro'); }).join('') + x.con.slice(0, 3).map(function (s) { return li(s, 'con'); }).join('') + '</ul>'; }
   DP.suitorsHtml = function (L, p, me, o) {
     var yes = L.filter(function (x) { return x.tier === 'yes'; }), may = L.filter(function (x) { return x.tier === 'maybe'; }), no = L.filter(function (x) { return x.tier === 'no'; });
-    var li = function (x, how) { return '<li class="' + how + '">' + ui.icon(how === 'pro' ? 'tick' : 'alert') + '<span>' + x + '</span></li>'; };
     var row = function (x) {
       return '<div class="su"><div class="su-h">' + U.teamChip(x.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(x.t, 1) + '<span class="su-g" title="What he is worth to them over all seasons, in category wins (use value)">' + ui.delta(x.u.total, 1) + ' <span class="muted small">for them</span></span></div>' +
-        '<ul class="su-l small">' + x.pro.slice(0, 4).map(function (s) { return li(s, 'pro'); }).join('') + x.con.slice(0, 3).map(function (s) { return li(s, 'con'); }).join('') + '</ul>' +
+        list(x) +
         (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (d.built || !legal(d) ? ' <span class="su-x">' + [d.built ? 'hard to get' : '', legal(d) ? '' : needs(d)].filter(Boolean).join(', ') + '</span>' : '') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
     };
     var first = yes.concat(may), more = first.slice(6);
