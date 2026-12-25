@@ -117,10 +117,10 @@ async function auction() {
 async function drawn() {
   const figure = require('./figure.js'), photos = {}; let club = {}, inNet = {}; const P = await phones(async (ctx) => {
     await ctx.route(/^https?:/, (r) => r.abort());   // only the NHL teams' logos come from outside; a drawn figure stands in for a player's photo, as in card_pictures.js
-    // ... and the live scores' files, as anybody sees them (without them the Live Scoreboard says that its feed can't be reached)
-    await ctx.route(require('../../config/league.json').live.url.replace(/[^/]+$/, '**'), (r) => { const u = r.request().url().split('?')[0]; try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: photos[u] }); } catch (e) { r.abort(); } });
     await ctx.route('https://assets.nhle.com/**', (r) => { const u = r.request().url(), m = /\/mugs\/nhl\/\d+\/([A-Z]+)\/(\d+)\.png/.exec(u); if (m) return r.fulfill({ contentType: 'image/svg+xml', body: figure(club[m[1]] || ['#5b6675', '#8b96a5'], inNet[m[2]]) }); try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: /\.svg/.test(u) ? 'image/svg+xml' : 'image/png', body: photos[u] }); } catch (e) { r.abort(); } });
   });
+  // the live scores' file, as anybody gets it (ask_kit.js keeps the feed out, and the Live Scoreboard would say that it can't be reached)
+  const open = P.open, live = require('../../config/league.json').live.url; P.open = async (o) => { const pg = await open(o); await pg.route((u) => u.href.split('?')[0] === live, (r) => { try { photos[live] = photos[live] || execFileSync('curl', ['-sSf', '--max-time', '20', live], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: photos[live] }); } catch (e) { r.abort(); } }); return pg; };
   P.know = async (p) => { [club, inNet] = await p.evaluate(() => { const c = {}, g = {}; DP.E.P.forEach((x) => { if (x.nhl && x.pos === 'G') g[x.nhl] = 1; }); Object.keys(window.PAINT.PRESETS).forEach((k) => { c[k.toUpperCase()] = window.PAINT.PRESETS[k].slice(1, 3); }); return [c, g]; }); };
   return P;
 }
@@ -132,12 +132,14 @@ async function tour() {
   await p.goto(kit.URL0 + '#/rules'); await ready(); await know(p);
   await p.evaluate(() => { DP.U.store.set('team', DP.E.rosters.ROO ? 'ROO' : DP.meta.gms[0].code); DP.U.store.set('newsTop', '*'); DP.U.store.set('tourSeen', true); });   // (a team as an example, the one of the other pictures too)
   await p.goto(kit.URL0 + '#/home'); await p.reload(); await ready(); await kit.settle(p, 20000);
+  await p.emulateMedia({ reducedMotion: 'reduce' });   // (nothing slides: on a busy machine a picture was taken before the menu had come in)
   // the film turns its own pages, so the box goes without its buttons and its list of steps
   await p.addStyleTag({ content: '#showme .shm-t, #showme .shm-f, #showme .shm-x { display: none !important; } #showme .shm-b { padding: 8px 18px 20px !important; max-height: none !important; } #showme .shm-b ul { margin-bottom: 4px; } #showme button { outline: none !important; }' });
   const shot = async (name, words, least) => {
     const stuck = await kit.settle(p, 25000); if (stuck) throw new Error(name + ': ' + stuck);
     if (/finder/.test(name)) await p.waitForSelector('#ds-out .deal', { timeout: 60000 });   // (it thinks for a while)
     await p.waitForFunction(() => [...document.images].every((i) => i.complete || i.getBoundingClientRect().top > innerHeight)).catch(() => {}); await p.waitForTimeout(450);
+    if (name === 'menu' && !WIDE && await p.evaluate(() => Math.round(document.querySelector('#nav').getBoundingClientRect().left)) !== 0) throw new Error('menu: it isn\'t open');
     const t = await p.evaluate(() => { const q = document.querySelector('#toast'); if (q) q.style.display = 'none'; return document.body.innerText; }), leak = /\S+@\S+\.\w+|localhost\S*|\bauction room\b/i.exec(t); if (leak) throw new Error(name + ': the page shows "' + leak[0] + '"');
     await p.screenshot({ path: path.join(WORK, name + '.png') }); film.push({ img: name + '.png', full: 1, s: Math.max(least, 0.7 + words / 21) }); console.log('  ' + name);
   };
