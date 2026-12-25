@@ -34,7 +34,7 @@ function look(o) {
   const stops = (img) => (img.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)|#[0-9a-f]{3,8}\b/gi) || []);
   // everything that can be behind an element: one color, or each end of a gradient
   const behind = (e) => {
-    if (e.closest('.cl-top .cl-pic')) return [rgba(getComputedStyle(e).getPropertyValue('--cb').trim())];   // (the letters in place of a photo stand on the card's slanted band, which no element is)
+    if (e.closest('.cl-top .cl-pic, .co-str .cl-pic')) return [rgba(getComputedStyle(e).getPropertyValue('--cb').trim())];   // (the letters in place of a photo stand on the card's slanted band, which no element is)
     const lay = []; let n = e, base = null;
     for (; n && n.nodeType === 1; n = n.parentElement) {
       const s = getComputedStyle(n); let img = null;
