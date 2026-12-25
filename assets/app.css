@@ -863,10 +863,10 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .mg { display: grid; align-content: start; gap: 3px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--card2); color: var(--ink); }
 .mg:hover { text-decoration: none; border-color: var(--accent); }
 .mg.mine { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-/* seven matchups: a row of four or two leaves one place empty, a row of three two. Yours takes them */
+/* seven matchups: a row of four or two leaves one place empty, a row of three two. Yours takes them (without a team, the last) */
 .card:has(> .mini-board) { container-type: inline-size; } .mini-board { grid-auto-flow: dense; }
-@container (min-width: 468px) { .mini-board:has(> .mg:nth-child(7):last-child) > .mine { grid-column: span 2; } }
-@container (min-width: 706px) and (max-width: 943.9px) { .mini-board:has(> .mg:nth-child(7):last-child) > .mine { grid-column: span 3; } }
+@container (min-width: 468px) { .mini-board:has(> .mg:nth-child(7):last-child) > :is(.mine, .mg:last-child:not(.mine ~ .mg)) { grid-column: span 2; } }
+@container (min-width: 706px) and (max-width: 943.9px) { .mini-board:has(> .mg:nth-child(7):last-child) > :is(.mine, .mg:last-child:not(.mine ~ .mg)) { grid-column: span 3; } }
 .mg .mt { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); color: var(--ink2); }
 .mg .mt .tn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg .mt b { font-size: var(--fs-lg); }
