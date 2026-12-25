@@ -61,7 +61,7 @@
     var a = p.l14, F = DP.league.form, f = DP.formOf ? DP.formOf(p) : null; if (!a || !F || !a[0]) return '';
     var d = function (x) { return U.date(new Date(x + 'T12:00:00Z')); }, L = p.G ? [[a[1], 'W'], [DP.catFmt('GAA', a[2]), 'GAA'], [DP.catFmt('SV%', a[3]), 'SV%'], a[4] ? [a[4], 'SHO'] : 0] : [[2, 'G'], [3, 'A'], [5, 'SOG'], [6, 'STP'], [7, 'Hit'], [8, 'Blk'], [4, 'PIM']].map(function (x) { return a[x[0]] ? [a[x[0]], x[1]] : 0; });
     var vs = !f ? '' : f.kind === 'S' && f.pct !== null ? '<b class="' + (f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(f.pct * 100, 0) + '%</b> vs projection' : f.kind === 'G' ? '<b class="' + (f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(f.gsax, 1) + '</b> goals saved vs projection' : '';
-    return row('<span title="' + esc(d(F.from) + ' to ' + d(F.to)) + '">Last 14 days</span>', '<p>' + many(a[0], 'game') + ': ' + (L.filter(Boolean).map(function (x) { return '<span class="nw">' + x[0] + ' ' + x[1] + '</span>'; }).join(', ') || 'nothing yet') + '</p>' + (vs ? '<p>' + vs + ' ' + DP.formBadge(p) + '</p>' : ''));
+    return row('<span title="' + esc(d(F.from) + ' to ' + d(F.to)) + '">Last 14 days</span>', '<p>' + many(a[0], 'game') + ': ' + (L.filter(Boolean).map(function (x, i, A) { return '<span class="nw">' + x[0] + ' ' + x[1] + (i < A.length - 1 ? ',' : '') + '</span>'; }).join(' ') || 'nothing yet') + '</p>' + (vs ? '<p>' + vs + ' ' + DP.formBadge(p) + '</p>' : ''));
   }
   function games(p) {
     var E = DP.E, sc = p.nt26 && DP.nhl.sched[p.nt26]; if (!sc || E.seasonOver()) return '';
