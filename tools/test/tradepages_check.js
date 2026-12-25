@@ -71,7 +71,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     [...document.querySelectorAll('#f-t tbody tr')].forEach((r) => { const u = new URLSearchParams(r.querySelector('a.btn').getAttribute('href').split('?')[1]), mv = u.get('a').split('|').map((m) => { const [k, to] = m.split('>'), p = k[0] === 'p' ? E.byId[k.slice(2)] : null, pk = p ? null : E.pickByKey(k.slice(2)); return { asset: p ? { kind: 'player', p } : { kind: 'pick', pk }, from: p ? p.gm : pk.owner, to }; });
       const me = DP.state.team, th = mv[0].to, U2 = E.tradeUse(mv, L), got = mv.filter((m) => m.to === me), v = got.reduce((s, m) => s + E.assetValue(m.asset, L), 0), vx = E.assetValue(mv[0].asset, L), plus = !!r.querySelector('.f-plus'), who = got.map((m) => (m.asset.p ? m.asset.p.id : 'pick')).filter((x) => x !== 'pick')[0];
       if (plus) mix++; if (Math.abs(num(r.cells[at('For you')].textContent) - U2[me].total) > 0.051 || Math.abs(num(r.cells[at('For them')].textContent) - U2[th].total) > 0.051) bad.push([r.cells[0].innerText, U2[me].total, U2[th].total]);
-      if (Math.abs(v - vx) > (plus ? 0.15 * vx : Math.max(1.5, 0.3 * Math.abs(vx))) + 1e-6 || plus !== (got.length === 2 && !!who) || got.some((m) => m.from !== th) || (who && seen[who])) bad.push(['uneven, someone else\'s, or twice', r.cells[0].innerText, v, vx]); if (who) seen[who] = 1; });
+      if (Math.abs(v - vx) > (plus ? 0.15 * vx : Math.max(1.5, 0.25 * Math.max(v, vx))) + 1e-6 || plus !== (got.length === 2 && !!who) || got.some((m) => m.from !== th) || (who && seen[who])) bad.push(['uneven, someone else\'s, or twice', r.cells[0].innerText, v, vx]); if (who) seen[who] = 1; });
     return { n: document.querySelectorAll('#f-t tbody tr').length, mix, bad }; });
   ok(GV.n > 5 && GV.mix > 0 && !GV.bad.length, 'Trade away: a player with a pick is on the list, and every row is worth what the Trade Machine says of it', GV);
 
@@ -97,7 +97,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   { await go('values'); await page.waitForTimeout(300); const r = await page.evaluate(() => { const E = DP.E, T = document.querySelector('#v-t table'), H = [...T.querySelectorAll('thead th')].map((x) => x.innerText.replace(/[▲▼]/g, '').trim()), c = H.indexOf('Value'), d = H.indexOf('Our trades paid'), F = E.fitLeagueLens(), LL = E.tradeL(F), lm = E.tradeL(E.LENS_MODEL);
       const q = E.P.filter((p) => p.gm && E.dvWith(p, lm) >= 3).map((p) => E.dvWith(p, LL) / E.dvWith(p, lm)).sort((a, b) => a - b), k = 1 / q[Math.floor(q.length / 2)], num = (x) => +x.innerText.replace('−', '-'), bad = []; let n = 0, pk = 0, more = 0;
       [...T.querySelectorAll('tbody tr')].forEach((x) => { const a = x.querySelector('a.plink'), p = a && E.byId[a.dataset.pid]; if (!p) { pk++; return; } n++; const v = num(x.cells[c]), o = num(x.cells[d]); if (Math.abs(v - E.dvWith(p, lm)) > 0.051 || (lm.now && Math.abs(v - p.DV) > 0.051) || Math.abs(o - E.dvWith(p, LL) * k) > 0.051) bad.push([p.n, v, p.DV, o, E.dvWith(p, LL) * k]); if (o > v) more++; });
-      return { H, n, pk, more, bad: bad.slice(0, 4), x: DP.pickPremium().x, own: E.pickValue(DP.league.picks.find((y) => y.year > E.Y0), LL) / E.pickValue(DP.league.picks.find((y) => y.year > E.Y0), lm) * k, sub: document.querySelector('.page-head .sub').textContent }; });
+      return { H, n, pk, more, bad: bad.slice(0, 4), x: DP.pickPremium().x, own: ((q) => q[q.length >> 1])(DP.league.picks.filter((y) => y.year > E.Y0 && E.pickValue(y, lm) > 0.2).map((y) => E.pickValue(y, LL) / E.pickValue(y, lm)).sort((a, b) => a - b)) * k, sub: document.querySelector('.page-head .sub').textContent }; });
     ok(r.n > 20 && !r.bad.length && r.more > r.n / 5 && r.more < 4 * r.n / 5, 'Trade Values: his dynasty value, and what our trades paid on the same scale', r);
     ok(Math.abs(r.x - r.own) < 1e-6 && (r.x <= 1.25 || r.sub.indexOf('a draft pick counts ' + r.x.toFixed(1) + ' times') > 0) && !(await page.$('#v-lens')), '... with the same premium for a pick as Draft Picks', [r.x, r.own, r.sub]);
     await go('values?lens=league'); ok(await page.evaluate(() => /Our trades paid/.test((document.querySelector('#v-t th.sorted') || {}).innerText)), '... an old link to the league\'s prices opens sorted by them'); }
@@ -117,11 +117,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     E.teams.forEach((t, i) => { const u = E.teams[(i + 3) % E.teams.length], X = top(t), Y = top(u);
       [[X[0]], [X[1]], [X[4]], [X[0], Y[9]], [X[2], Y[5]], [X[3], Y[3]]].forEach((ps) => {
         const mv = ps.map((p) => ({ asset: { kind: 'player', p }, from: p.gm, to: p.gm === t ? u : t })), v = E.tradeValue(mv, L), ia = (v[u] || {}).in || 0, ib = (v[t] || {}).in || 0; if (ia < 0 || ib < 0) return;
-        const fair = (m) => { const w = E.tradeValue(m, L), a = (w[u] || {}).in || 0, b = (w[t] || {}).in || 0; return Math.abs(a - b) / (a + b) < 0.1001; };
+        const fair = (m, by) => { const w = E.tradeValue(m, L), a = (w[u] || {}).in || 0, b = (w[t] || {}).in || 0; return Math.abs(a - b) / (a + b) < (by || 0.1001); };
         box.innerHTML = DP._balancer([u, t], mv, L, ia, ib); const txt = box.innerText || box.textContent;
         if (!txt) { out.push({ k: fair(mv) ? 'none' : 'bad', txt: 'nothing said' }); return; }
-        const links = [...box.querySelectorAll('a[href*="a="]')].map((a) => new URLSearchParams(a.getAttribute('href').split('?')[1]).get('a')), good = links.map((a) => fair(DP.tradeCode.decode(a)));
-        const no = /nothing .* closes the gap of/.test(txt);
+        const links = [...box.querySelectorAll('a[href*="a="]')].map((a) => new URLSearchParams(a.getAttribute('href').split('?')[1]).get('a')), no = /nothing .* closes the gap of/.test(txt), good = links.map((a) => fair(DP.tradeCode.decode(a), no ? 0.0999 : 0));   // (one that just misses it is "the closest")
         out.push({ k: no ? 'no' : /no single piece/.test(txt) ? 'two' : 'one', ok: no ? !good[0] : good.length > 0 && good.every(Boolean), txt });
       }); });
     return out;

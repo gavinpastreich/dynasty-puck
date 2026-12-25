@@ -5957,3 +5957,12 @@ other contract calls than the defaults, or with a lower cap.
 - **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
   Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
 - **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
+
+### The new build with an answer of Fantrax that has changed (December 25, 2026)
+- The nightly trial on staging leaves Fantrax out, so what the new `sync()` does with a real change was only known from its tests. Tried by hand: the whole
+  build with an answer made from the last snapshot (one trade of two starters, a drop, a call-up; nobody asked), then the later steps of the nightly and the gate.
+  All of it went through, the changes stood in the log of moves, and no two pages disagreed (75,883 values).
+- Five checks were red on that data. Four of them asked for more than the page's own rule: the calendar check took the lineup before the lock as the one after it (a
+  trade in between makes them differ), counteroffers counted the link in "Left out: ..., who came by trade", Trade away had the old 30% band, and Balance it called
+  a deal at 10.0% fair that the page rounds the other way. One was the page: "our own trades paid about 3 times that for a pick" came from next year's picks alone.
+  It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).

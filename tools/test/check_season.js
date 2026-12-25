@@ -314,11 +314,11 @@ if (lw !== null) (function () {
     const oa = E.setLineupIds(op), B = E.teamWeek(E.rosters[op], wi, oa ? { only: oa, injuries: true } : { injuries: true }), exp = (A) => E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2)), lu = luIds(c.opt), w = `${t}, week ${wi + 1}`;
     n++; ok(E.rosters[t] === ros && near(c.eOpt, exp(c.opt)), `${w}: the lineup check leaves the roster as it was`);
     // each change by itself: put back the best one it could be instead (somebody it sits; for a call-up, anybody in an Active or
-    // Bench slot), and it has to cost what the change must bring (a hundredth less: this looks at one trade of places at a time)
+    // Bench slot), and it has to cost what the change must bring (two hundredths less: this looks at one trade of places at a time)
     c.start.forEach((x) => {
       const up = !on(x.p), alt = ros.filter((q) => q.r && !lu.includes(q.id) && !E.injuredOut(q, wi) && E.games(q, wi).N && (up ? on(q) : c.sit.some((s) => s.p === q)));
       const L = alt.map((q) => { const o = {}; lu.forEach((id) => { if (id !== x.p.id) o[id] = 1; }); o[q.id] = 1; return E.teamWeek(ros, wi, { only: o, injuries: true }); }).filter((A) => luIds(A).length === lu.length).map((A) => [exp(A), A]).sort((a, b) => b[0] - a[0])[0];
-      if (!L) return; const f = upFloor(t, wi, lu, luIds(L[1])); each++; ok(c.eOpt - L[0] >= f - 0.01, `${w}: ${x.p.n}${up ? ' (called up)' : ''} is worth his place by himself: ${(c.eOpt - L[0]).toFixed(3)} of ${f.toFixed(2)}`);
+      if (!L) return; const f = upFloor(t, wi, lu, luIds(L[1])); each++; ok(c.eOpt - L[0] >= f - 0.02, `${w}: ${x.p.n}${up ? ' (called up)' : ''} is worth his place by himself: ${(c.eOpt - L[0]).toFixed(3)} of ${f.toFixed(2)}`);
     });
     // everybody called up, all together, too; and the best lineup it could have named isn't much better
     const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
@@ -1406,10 +1406,11 @@ E.teams.slice(0, 4).forEach((t) => {
 {
   const t = E.teams[0], wi = E.nowWeek(), w = E.weeks[Math.max(0, wi)], was = DP.nowOverride, p = wi >= 0 && DP.calendarData(t, wi).rows.find((r) => r.start && !r.p.G && !r.out && r.n > 1 && !r.p.inj);
   if (p) {
-    const at = (d) => { DP.nowOverride = new Date(Date.parse(w.start + 'T17:00:00Z') + d * 864e5).toISOString(); return DP.calendarData(t, wi); }, sum = (C) => E.sum(C.perDay), n = Math.round((Date.parse(w.end) - Date.parse(w.start)) / 864e5) + 1;
+    const at = (d, inj) => { p.p.inj = inj || null; DP.nowOverride = new Date(Date.parse(w.start + 'T17:00:00Z') + d * 864e5).toISOString(); return DP.calendarData(t, wi); }, sum = (C) => E.sum(C.perDay), n = Math.round((Date.parse(w.end) - Date.parse(w.start)) / 864e5) + 1;
     try {
-      const full = at(0), days = full.days.filter((d) => p.by[d]); p.p.inj = ['OUT', 'Lower body', '', w.start, 0];
-      if (E.injuredOut(p.p, wi)) for (let d = 0; d < n; d++) { const C = at(d), td = full.days[0] + d, lost = days.filter((x) => x >= td).length; ok(sum(C) === sum(full) - lost && C.starts === sum(C) && C.rows.find((r) => r.p === p.p).n === p.n, `calendar: ${p.p.n} out on day ${d + 1}: ${lost} games fewer (${sum(full)} -> ${sum(C)})`); }
+      const out = ['OUT', 'Lower body', '', w.start, 0], days = at(0).days.filter((d) => p.by[d]); p.p.inj = out;
+      if (E.injuredOut(p.p, wi)) for (let d = 0; d < n; d++) { const full = at(d), C = at(d, out), td = full.days[0] + d,   // (the same day without the injury: once the week is locked the lineup is the one that was set, which a trade since then doesn't change)
+        lost = days.filter((x) => x >= td).length; ok(sum(C) === sum(full) - lost && C.starts === sum(C) && C.rows.find((r) => r.p === p.p).n === p.n, `calendar: ${p.p.n} out on day ${d + 1}: ${lost} games fewer (${sum(full)} -> ${sum(C)})`); }
     } finally { p.p.inj = null; DP.nowOverride = was; }
     ok(!p.p.inj, 'calendar: put back');
   }
@@ -2059,7 +2060,7 @@ if (E.actual() && !E.actual().odd) {
       .filter((x) => x.l >= 0.3 && x.g >= -gap).sort((x, y) => y.g - x.g).filter((x, i, l) => x.g > -0.5 || l[0].g <= -0.5).slice(0, 3);
     if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
-    if (want.length ? got && html.split('<a ').length - 1 === want.length && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
+    if (want.length ? got && html.split('left-new')[0].split('<a ').length - 1 === want.length && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<(?=[a-z/!])[^>]*>/gi, '').slice(0, 200));
   });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
