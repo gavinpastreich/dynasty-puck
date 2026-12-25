@@ -6148,3 +6148,9 @@ go live is their date, and the page has one block for them and one for December 
   it opens without a step of its own. While the team is being picked, the tour is hidden and then goes on with it.
 - **The film** is the same tour, recorded: `node tools/guide/build_video.js tour-phone` and `tour-laptop` write `assets/film/`. Every page is opened from the tour's own list, drawn figures stand in for the photos, the team is only
   an example. Record both again when the tour's words or the menu change. The service worker leaves films alone (a phone asks for them in pieces, and they would fill its storage).
+
+### A press while the room is drawn anew (December 25, 2026)
+- A press takes a tenth of a second or more. When another team bid on the same player in that moment, his card was drawn anew, the button under the finger was a new one, and the browser counted no click: "I pressed and nothing happened".
+  `paint()` in pages-auctionroom.js now lets the one region under the finger wait until the press is over (at most 1.5 seconds) and draws it right after; every other region goes on. The clicked button acts as always, and the server
+  still refuses a bid that is no longer high enough.
+- Found by a room check that failed once on GitHub's slow machine. `auction_onetap_browser_check.js` holds a button down while somebody else bids (fails without it).

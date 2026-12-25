@@ -1111,12 +1111,17 @@
     };
   }
   var CLK_TXT = /(<span class="aur-clk[^"]*"[^>]*>)[^<]*/g;
+  // A press takes a tenth of a second or more, and a button that is drawn anew in it loses the click. So the region under the finger (or the
+  // mouse) waits until the press is over; everything else goes on, and what came in meanwhile is drawn right after it
+  var press = null, held = false;
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button, a, summary, label, [data-l], [data-tm]'); press = b ? { el: b, t: Date.now() } : null; }, true);
+  document.addEventListener('click', function () { press = null; }, true);   // (what the click itself changes is drawn as ever)
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { setTimeout(function () { press = null; if (held) { held = false; emit(); } }, 60); }, true); });   // (a finger's click comes a moment after it)
   function paint(box, html, put1) {   // put1: puts it in, where that is less than the whole of it (paintRows)
     if (!box) return;
     var pk = html.indexOf('aur-clk') >= 0 ? html.replace(CLK_TXT, '$1') : html;
-    if (box._pk === pk && box._pf === box.firstChild && box._pn === box.childNodes.length) {
-      return;
-    }
+    if (box._pk === pk && box._pf === box.firstChild && box._pn === box.childNodes.length) return;
+    if (press && Date.now() - press.t < 1500 && press.el.isConnected && box.contains(press.el)) { held = true; return false; }
     var keep = {}, put = scrolledIn(box), a = document.activeElement, r = a && a !== document.body && box.contains(a) ? a.getBoundingClientRect() : null, off = r && (r.top < 0 || r.bottom > window.innerHeight), at = [];
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
     var folds = U.qsa('details', box).map(function (d, i) { return box._pd && d.open !== box._pd[i] ? d.open : null; });   // what the reader opened or closed
@@ -1142,7 +1147,7 @@
     // (two rows with one key: drawn whole)
     now.one = !rows.some(function (x) { return seen[x[0]] || !(seen[x[0]] = 1); });
     var same = !!L && was.one && now.one && box.contains(L) && box._pf === box.firstChild && box._pn === box.childNodes.length && was.pre === now.pre && was.post === now.post && L.children.length === was.rows.length;
-    paint(box, all(), same && function () {
+    if (paint(box, all(), same && function () {
       var old = {}, use = {}, t = document.createElement(L.tagName); was.rows.forEach(function (r, i) { old[r[0]] = { h: r[1], el: L.children[i] }; });
       var made = rows.filter(function (x, i) { var o = old[x[0]]; return !o || o.h !== now.rows[i][1]; });
       t.innerHTML = made.map(function (x) { return x[1]; }).join(''); if (t.children.length !== made.length) { box.innerHTML = all(); return; }
@@ -1156,7 +1161,7 @@
         if (at && at !== e && at.nextElementSibling === e) { var down = at; at = e; L.removeChild(down); }
         if (at === e) at = e.nextElementSibling; else L.insertBefore(e, at);
       });
-    });
+    }) === false) return;
     now.list = U.qs(sel, box); box._pr = now;
   }
   // what a bid would mean for your team, under the box as you type: years, what you'd pay, the cap space it leaves this
