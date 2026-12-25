@@ -653,6 +653,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 06:50** (1 AM Central) *The second full round on GitHub, read to the end.* Seven of twelve marks were green on the version of 06:08. The other five came down to eight findings, all worked on since: a faint label
+  in "Roster next season", three things only Safari does (a line of the player card past its edge, a picture that came out blank in the check, a team's long name that made a narrow roster scroll sideways) and four checks that asked for too
+  much. *From the last review of the evening's pieces:* nothing that should stop Saturday. In "Roster next season" 45 prospects who graduated stood in a spot and were listed among the ones in the minors too; spots and money were right, the
+  list is fixed. *From the leftovers:* when no single extra piece turns a trade, the Trade Machine tries two together; an old copy of the site no longer shows odds for a week that is over. *Next:* staging gets all of this after one more
+  round, then the night's refresh, Latvia's final World Juniors roster, and the morning report.
 - **Dec 25, 06:15** (just after midnight Central) *The first full round on GitHub, in three engines.* Ten of twelve marks were red, nearly all from the checks: they opened the auction on a device that hasn't been told about
   it, and the page rightly loads once more there. Real finds: in Safari's engine the last number of "Last 14 days" stuck out of the card, and an address changed a hundred times in ten seconds stopped a page. Both fixed.
   "One player, big", the bells and the invitation are on staging. A reviewer who hadn't seen the evening's pieces before found eleven small things (the palette with a full storage, "only he would do" when four others would too, "Make room" missing a set of
