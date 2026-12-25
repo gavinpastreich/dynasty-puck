@@ -366,6 +366,7 @@
     if (!w || w.po || !sc.teams || !act || sc.week !== act.done + 1) return '';   // (a round that is over: its results are in the odds)
     var play = 'these odds play the whole week from last night\'s projection, not the score so far.';
     var race = ' This week\'s race' + (/^(standings|race|playoffs)$/.test(U.parseHash().route) ? '' : ' (Standings)') + ' also shows each team\'s odds with ';
+    if (DP.scoreOld && DP.scoreOld(sc)) return 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from the last refresh\'s projection.';
     return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection.' + race + 'its result.'
       : 'Week ' + sc.week + ' is in progress: ' + play + race + 'the live score.';
   };

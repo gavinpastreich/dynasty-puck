@@ -505,7 +505,8 @@
     return form === 'in' ? 'playoffs round ' + w.po : form === 'sh' ? 'Playoffs R' + w.po : 'Playoffs round ' + w.po;
   };
   // a week's name with where its score stands: "Week 13 so far", "Week 13 final", "The playoff final is over" (it read "The playoff final final")
-  U.wkIs = function (name, fin) { return name + (!fin ? ' so far' : /final$/.test(name) ? ' is over' : ' final'); };
+  // old: its days are over and no newer score came in (no refresh, or the copy kept offline): "so far" was wrong there
+  U.wkIs = function (name, fin, old) { return name + (!fin ? old ? ', last score seen' : ' so far' : /final$/.test(name) ? ' is over' : ' final'); };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
