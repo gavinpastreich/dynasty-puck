@@ -5700,3 +5700,11 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
 - Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
 - A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
+
+### The trade reasons against the league's own trades (Dec 25, 2026)
+- All 29 trades on file were held against `DP.fitSay`; this season's five with the site's data of the day before (`git show <commit>:data/league.js` and `prospects.js`, `DP.nowOverride` = that day), the older ones only
+  by contracts, ages and the season-end export in `legacy/`. Two things kept coming back and were never said, so they are now, in words only (no score, order or list changed):
+  a hole ("He would fill a hole: only 4 defensemen worth starting for 6 spots": healthy players with WAR above 0 at least a sixth fewer than the spots, playoff odds of 10% or more, and the deal takes none of them away), and
+  cap space sent along ("No cap room: … or you send cap space": when the sender has that much left once its own injured are back, the Trade Machine's rule for its one-click cap space).
+- Left out on purpose: a surplus at the position given up (7 of 21 trades with NHL players, about what chance gives), more games in the playoff weeks (none of the five), two for one (one trade), and what the deal's own lines say
+  already (next season's cap saved, a contract that ends, "better from next season on" for picks).
