@@ -5681,6 +5681,7 @@ look for everybody who never chose one**. `classic` is the card from before; the
   drawn with the room's own blocks (`OLD`); the pieces the room had nothing for are functions in `NEW`. Bids only go through the room's buttons and its form: `AU.bidBox(box, lot)` is the bid window's form that stays open.
 - It comes with the site part `rooms`, so `partsOf()` in app.js asks for that part when the auction room is opened in this layout (`ownRoom`).
 - `AU.lotMoved` / `AU.lotHold` hold a tap where another player has just come to stand; every list in the file that can shift uses them (`moved()`).
+- `AU.redraw()` can wait when drawing is slow (a busy room), so nothing may give the keyboard to a piece right after it: `him(id)` leaves the player in `aim` and the bid box takes the keyboard once it is about him; `land()` does the same for a drawer.
 - "Use it in the auction room" in the builder (`#rb-use`, computers only) keeps the layout with `AU.deskKeep('mine', …)` and opens the room; a device that knows no auction gets a practice one (`AU.practice`).
 - The TV looks (`amy-s4` of Players up, `amy-s1` of the League board) show whole cards only, in CSS: rows with `auto-fill` share the height and the rest is 0 high; in a team's column what doesn't fit wraps into a line beside it, out of sight.
 - Test: `tools/test/auction_ownroom_browser_check.js`.
