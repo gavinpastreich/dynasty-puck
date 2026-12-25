@@ -165,8 +165,8 @@
     // on a wide page the longer notes go under a short Dynasty outlook (no contract decision in it): this card ran
     // twice as long as the one beside it
     var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = side || !!(full && Y && U.vw() <= 700);   // (on a phone they are a closed card of their own, once he has NHL games this season: without any there is a line at most)
-    if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
-    if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
+    if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"' + (apart ? ' data-as="table"' : '') + '></div>';
+    if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"' + (apart ? ' data-as="table"' : '') + '></div>';
     if (!apart) { h += more; more = ''; }
     h += availLine(p);
     if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
@@ -175,7 +175,7 @@
     var ageo = p.age ? '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>' : ''; if (apart) more += ageo; else h += ageo;
     h += DP.nextGames ? DP.nextGames(p) : '';
     h += '<div class="pc-trend" data-trend="' + esc(p.id) + '"></div>';
-    var tkc = !p.tkc ? '' : '<p class="note">Preseason Tk/Cor projection (Fantrax doesn\'t project them): per-GP rates ' + U.fmt(p.tkc[0], 2) + ' Tk and ' + U.fmt(p.tkc[1], 1) + ' Cor, blended from his ' + DP.yr(-3) + '-' + DP.yr(0).slice(2) + ' NHL games (' + U.fmt(p.tkc[4], 0) + ' weighted games for Tk' + (p.tkc[5] != null ? ', ' + U.fmt(p.tkc[5], 0) + ' for Cor, which leans on last season: it follows his team and linemates' : '') + ') with a role prior of ' + U.fmt(p.tkc[2], 2) + ' / ' + U.fmt(p.tkc[3], 1) + '. This season\'s games then move it like every other category (the rest-of-season column).</p>';
+    var tkc = !p.tkc ? '' : '<p class="note"><b>Takeaways and Corsi before the season:</b> ' + U.fmt(p.tkc[0], 2) + ' and ' + U.fmt(p.tkc[1], 1) + ' a game. Fantrax doesn\'t project them, so these come from his ' + DP.yr(-3) + '-' + DP.yr(0).slice(2) + ' NHL games and from players in his role (' + U.fmt(p.tkc[2], 2) + ' and ' + U.fmt(p.tkc[3], 1) + '). This season\'s games move them like every other category.</p>';
     if (apart) more += tkc; else h += tkc;
     if (full && Y && DP.advBox) { var adv = DP.advBox(p, apart && !side); if (apart) more += adv; else h += adv; }
     h += '</div>';

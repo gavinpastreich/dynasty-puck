@@ -1604,6 +1604,11 @@ body:has(.fxtabbar) fieldset { min-width: 0; }
 /* Shot Quality (MoneyPuck) line on player pages and cards */
 .pc-shots { margin-top: 6px; }
 .pc-shots:empty { display: none; }
+/* "More numbers" on a player's page: what, the number, where that puts him */
+.mn-h { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; margin: 10px 0 2px; } .pc-shots:first-of-type > .mn-h { margin-top: 0; }
+.t.mn td { padding: 4px 6px; } .t.mn td:first-child { padding-left: 0; } .t.mn td.num { white-space: nowrap; }
+.t.mn .mn-p { width: 27%; } @media (max-width: 700px) { .t.mn .mn-p { width: 84px; } } .t.mn .pbar { gap: 6px; } .t.mn .pbar .meter { min-width: 34px; } .t.mn .pbar > span { width: 32px; text-align: right; }
+.mn-f { margin: 4px 0 0; }
 .pc-adv { margin-top: 10px; } .pc-adv p { margin: 4px 0; }
 .mp-credit { white-space: nowrap; color: var(--muted); }
 .mp-src { margin: -4px 0 10px; }
