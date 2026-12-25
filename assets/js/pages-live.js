@@ -148,10 +148,9 @@
     var route = U.parseHash().route || 'home';
     if (route !== 'live' && route !== 'home' && route !== 'playoffs' && route !== 'race' && route !== 'app' && route !== 'app-match' && route !== 'rivals' && route !== 'team' && !(route === 'mypage' && !U.parseHash().q.edit)) return;   // My Page's matchup, Rivalries and the Team Hub's playoff tile show the live odds (they sat on the morning's score); the app's own scoring reads tonight's lines too; the Playoff Picture's "chance to win" uses the live odds (third HQ usability test)
     feed.pull(function (changed) {
-      var r2 = U.parseHash().route || 'home', busy = document.querySelector('.modal-bg.open') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-      if (r2 !== route) return;
+      if ((U.parseHash().route || 'home') !== route) return;
       if (route === 'team') { if (changed && U.page && U.page._live) U.page._live(); }   // (only its live line: the week picked in the lineup card stays)
-      else if (changed && !busy) DP.render(); else if (route === 'live') stamp();
+      else if (changed) DP.renderSoon(); else if (route === 'live') stamp();   // (soon: not under an open card or menu, nor while something is typed. It wasn't drawn at all then, until the next change)
     });
   };
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {

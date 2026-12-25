@@ -6002,3 +6002,8 @@ other contract calls than the defaults, or with a lower cap.
 ### An error that isn't the page's (December 25, 2026)
 - A page that is still loading when an error happens says "Something went wrong on this page" (`stuckError`, app.js). It did so for any error in the window, a browser extension's too. Now only errors in the site's own files count.
   Opened from a folder (`file://`), a browser hides whose an error is: there every one without a file name counts, and the checks that open the site that way rely on it.
+
+### New scores under an open menu (December 25, 2026)
+- The live feed drew the page again as soon as new scores came, about a second after the site was opened on a game night. Drawing a page shuts a phone's menu, so the menu snapped shut under the thumb. The feed now
+  uses `DP.renderSoon()`, and that waits for an open menu (`#nav.open`) as it does for an open card or a field being typed in. Before, scores that came under an open card weren't drawn until the next change.
+  Check: `shell_check.js late`. The tutorial film stops with an error if the phone's menu isn't open in the menu step (`build_video.js`), which is how this was found.

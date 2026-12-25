@@ -4,7 +4,7 @@
 // Built like the published site (tools/bundle_site.py, not minified) and served from this machine.
 // open    a page left open while the site was refreshed says so when somebody comes back to it, once, and "Show them" brings the new
 //         numbers and the place they were at; nothing newer, no connection: not a word
-// late    newer rosters that come while a card is open or something is typed are drawn right after; the Dashboard opened without its
+// late    newer rosters or scores that come while a card or a phone's menu is open or something is typed are drawn right after; the Dashboard opened without its
 //         later code has it after Back; the first page of a visit (My Page, say) comes back as it was left
 // kept    every name the pages keep on a device, in six wrong shapes: the site opens, and so do the pages that read it
 // small   a click on a button's icon is a click on the button; names are found without their accents; a CSV that Excel can read;
@@ -63,6 +63,11 @@ const server = http.createServer((q, r) => {
     ok(await p.evaluate(() => (document.querySelector('#mine-t') || {}).value) === 'half a sentence', 'late: nor over something typed and left standing'); await p.context().close();
     p = await device(); await p.goto(AT + '#/players'); await up(p, '#pl-t tbody tr'); await p.waitForTimeout(400); await p.evaluate(() => { window.__asked = []; window.__ask = () => new Promise(() => 0); DP.openPlayer(DP.E.P[0].id); }); await p.waitForTimeout(400); await p.evaluate(() => { DP.ui.ask('Clear it?', 'Clear it').then((v) => window.__asked.push(v)); }); await p.waitForTimeout(200); await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !document.querySelector('dialog.ask') && !document.querySelector('#modal-bg.open') && JSON.stringify(window.__asked) === '[null]' && /players/.test(location.hash)), 'late: Back with a question open over a card closes both, and the answer is no', await p.evaluate(() => [!!document.querySelector('dialog.ask'), window.__asked, location.hash])); await p.context().close();
+    // newer live scores while a phone's menu is open: it stays open, and the page has them once it is closed (it snapped shut, a second after the site was opened on a game night)
+    p = await device(); await p.setViewportSize({ width: 390, height: 700 }); await p.goto(AT + '#/live'); await up(p, '#menubtn'); await p.waitForTimeout(1500); await p.click('#menubtn'); await p.waitForTimeout(400);
+    const at = await p.evaluate(() => { const sc = JSON.parse(JSON.stringify(DP.league.score)); sc.asOf = new Date().toISOString(); window.fetch = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(sc) }); document.querySelector('#main h1').textContent = 'OLD'; DP.scoreFeed.tick(); return sc.asOf; }); await p.waitForTimeout(900);
+    const menu = await p.evaluate((at) => [document.querySelector('#nav').classList.contains('open'), DP.league.score.asOf === at, document.querySelector('#main h1').textContent], at); await p.keyboard.press('Escape'); const fresh = await p.waitForFunction(() => /Scoreboard/.test(document.querySelector('#main h1').textContent), null, { timeout: 4000 }).then(() => 1, () => 0);
+    ok(menu[0] && menu[1] && menu[2] === 'OLD' && fresh, 'late: newer scores leave a phone\'s menu open, and are drawn once it is closed', [menu, fresh]); await p.context().close();
     // the Dashboard without the code that comes later, and Back to it once it is there
     S.rest = false; p = await device({ dp_visitAt: String(Date.now() - 9 * 864e5) }); await p.goto(AT); await up(p); await p.waitForFunction(() => window.dpParts && DP.E && !DP.partDue('rest'), null, { timeout: 9000 }).catch(() => 0);
     const mark = () => p.evaluate(() => { const m = document.querySelector('#main'); const was = !!m.__first; m.__first = 1; return was; }); await mark();

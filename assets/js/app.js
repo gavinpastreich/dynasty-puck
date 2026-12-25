@@ -499,7 +499,7 @@
     var t = setTimeout(function () { if (on() && (!T || getComputedStyle(T).display === 'none')) U.toast(SAY, DP.partWait); }, 400);
     DP.simFirst(function () {
       clearTimeout(t); box.removeEventListener('focusin', field); box.removeEventListener('input', field); if (!on()) return; waits = null; if (T && T.textContent === SAY) T.style.display = 'none';
-      if (text || document.querySelector('.modal-bg.open')) { box._soon = 0; DP.renderSoon(); } else render();
+      if (text || document.querySelector('.modal-bg.open, #nav.open')) { box._soon = 0; DP.renderSoon(); } else render();
     });
   }
   // the Dashboard was opened without the later code, which says more: once it has come it is drawn again where it stands
@@ -513,13 +513,13 @@
   }
   document.addEventListener('input', function (e) { if (e.isTrusted && !/^(checkbox|radio|range)$/.test(e.target.type)) e.target._typed = 1; }, true);
   // this page says something that has changed (its rosters, code that came late): drawn again where it stands, once no dialog is
-  // open and nothing is being typed. Left before that, it isn't kept for Back as it is
+  // or menu is open and nothing is being typed. Left before that, it isn't kept for Back as it is
   DP.renderSoon = function () {
     var box = U.qs('#main'), here = location.hash; if (box._soon) return; box._old = box._soon = 1;
     (function go() {
       if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
       var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
-      if (moved || typed || document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
+      if (moved || typed || document.querySelector('.modal-bg.open, #nav.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();   // (#nav.open: a phone's menu. Drawing the page shut it under the thumb)
     })();
   };
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
