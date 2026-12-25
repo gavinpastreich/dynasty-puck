@@ -134,9 +134,9 @@ const server = http.createServer((q, r) => {
 
   if (run('kept')) {
     const src = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^(?!fx-|auction|pages-auction).*\.js$/.test(f)).map((f) => fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')).join('\n'), names = {};
-    (src.match(/(?:store|S)\.get\('[\w:]+'/g) || []).forEach((x) => { const k = /'(.*)'/.exec(x)[1]; names[/_$/.test(k) ? k + 'ROO' : k] = 1; }); ['dash', 'dash_team', 'mypage', 'setup_prev', 'overrides_v1', 'mockq_M.M', 'went', 'visitAt'].forEach((k) => { names[k] = 1; }); delete names.team; delete names.sign_ROO; delete names.overrides_v1;   // (a plan of signings and an uploaded file, half there: their own pages' business)
-    const L = Object.keys(names), shapes = ['null', '5', '{}', '[null,1,{"a":null}]', '{"a":null,"o":5,"h":"x","w":[null,5,{"k":"note","o":5}],"v":1}', '[["a",null],{"h":5,"n":{}}]'];
-    const pages = ['home', 'mypage?edit=1', 'settings', 'players', 'compare', 'trade', 'finder', 'offseason?tab=try', 'cap?view=calls', 'mock', 'draft?tab=day', 'radar', 'records', 'team/ROO', 'team?view=strat', 'feed', 'alerts', 'tour', 'matchup?view=try', 'playoffs'];
+    (src.match(/(?:store|S)\.get\('[\w:]+'/g) || []).forEach((x) => { const k = /'(.*)'/.exec(x)[1]; names[/_$/.test(k) ? k + 'ROO' : k] = 1; }); ['dash', 'dash_team', 'mypage', 'setup_prev', 'overrides_v1', 'mockq_M.M', 'went', 'visitAt'].forEach((k) => { names[k] = 1; }); delete names.team;
+    const L = Object.keys(names), shapes = ['null', '5', '{}', '[null,1,{"a":null}]', '{"a":null,"o":5,"h":"x","w":[null,5,{"k":"note","o":5}],"v":1}', '[["a",null],{"h":5,"n":{}}]', '{"adds":[null,5,{"id":"a"},{"id":{},"sal":"x","kind":"fa"}],"drops":[null,5],"players":{"a":null},"h2h":[1,null],"what":5}'];
+    const pages = ['home', 'mypage?edit=1', 'settings', 'players', 'compare', 'trade', 'finder', 'offseason?tab=try', 'cap?view=calls', 'mock', 'draft?tab=day', 'data', 'radar', 'records', 'team/ROO', 'team?view=strat', 'feed', 'alerts', 'tour', 'matchup?view=try', 'playoffs'];
     const JUNK = K.JUNK, wrong = []; let seen = 0;
     for (const s of shapes) {
       const p = await device(Object.assign({}, ...L.map((k) => ({ ['dp_' + k]: s })), { dp_team: '"ROO"' })); let at = 'the first page'; p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|net::ERR/.test(m.text())) wrong.push([s, at, m.text().slice(0, 160)]); });

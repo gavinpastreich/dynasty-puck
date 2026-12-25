@@ -108,11 +108,30 @@
 
   // ------------------------------------------------------------ Data & updates
   var OV_KEY = 'overrides_v1';
+  // the uploaded files as they are kept, and only what is whole: something odd in there (edited by hand, left by an older version) counts as not
+  // there. A team nobody has, or half a schedule, stopped the site
+  function kept() {
+    var obj = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); }, num = function (x) { return typeof x === 'number' && isFinite(x); }, v = U.store.get(OV_KEY, null), out = { players: {}, what: [], when: '' }, gms = {};
+    if (!obj(v)) return out;
+    (DP.meta.gms || []).forEach(function (g) { gms[g.code] = 1; });
+    DP.players.forEach(function (p) {
+      var o = obj(v.players) && v.players[p.id], q = {}, arr = function (k) { if (Array.isArray(o[k]) && p[k] && o[k].length === p[k].length && o[k].every(num)) q[k] = o[k]; };
+      if (!obj(o)) return;
+      if (o.gm === null || gms[o.gm] === 1) q.gm = o.gm;
+      if (o.wv === 0 || o.wv === 1) q.wv = o.wv;
+      if (typeof o.ct === 'string' && /^[A-Z0-9]{2,5}$/.test(o.ct)) q.ct = o.ct;
+      if (num(o.sal) && o.sal >= 0) q.sal = o.sal;
+      arr('s25'); arr('p26'); if (Object.keys(q).length) out.players[p.id] = q;
+    });
+    if (Array.isArray(v.h2h) && v.h2h.length >= 50 && v.h2h.every(function (g) { return Array.isArray(g) && num(g[0]) && gms[g[1]] === 1 && gms[g[2]] === 1; })) out.h2h = v.h2h;
+    out.what = (Array.isArray(v.what) ? v.what : []).filter(function (x) { return typeof x === 'string'; }); if (typeof v.when === 'string') out.when = v.when;
+    return out;
+  }
   DP.applyOverrides = function () {
-    var ov = U.store.get(OV_KEY, null), E = DP.E;
-    if (!ov) return false;
+    var ov = kept(), E = DP.E;
+    if (!ov.h2h && !Object.keys(ov.players).length) return false;
     var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
-    Object.keys(ov.players || {}).forEach(function (id) {
+    Object.keys(ov.players).forEach(function (id) {
       var o = ov.players[id], p = byId[id];
       if (!p) return;
       if (o.gm !== undefined) p.gm = o.gm || null;
@@ -333,7 +352,7 @@
       function ingest(rows, kind) {
         if (!rows.length || !rows[0].ID) throw new Error('not a Fantrax player export (no ID column)');
         var goalie = rows[0].W !== undefined && rows[0]['Pt-D'] === undefined;
-        var ov2 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
+        var ov2 = kept();
         var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
         var n = 0, rosterChanges = 0;
         rows.forEach(function (r) {
@@ -370,7 +389,7 @@
         });
         var log2 = U.qs('#sch-log', el);
         if (games.length < 50) { log2.innerHTML = '<span class="bad">Only ' + games.length + ' matchups recognized. Check the format.</span>'; return; }
-        var ov3 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
+        var ov3 = kept();
         ov3.h2h = games; ov3.what = U.uniq(ov3.what.concat(['H2H schedule'])); ov3.when = new Date().toLocaleString();
         U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null;
         log2.innerHTML = '<span class="good">✓ ' + games.length + ' matchups applied.</span>';

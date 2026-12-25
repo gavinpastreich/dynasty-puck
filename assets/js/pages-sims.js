@@ -223,7 +223,8 @@
   };
   DP.signingView = function (el, t) {
     var E = DP.E, h = '<p class="small muted">Try signings and drops now, and see what they do to your cap, your roster and your rank in every category. Free agents and your own MNR and ELC players are in separate lists, and every signing takes the salary you type.</p>';
-    var st = U.store.get('sign_' + t, { adds: [], drops: [] });
+    var st = U.store.get('sign_' + t, { adds: [], drops: [] }), sure = function (L, f) { return Array.isArray(L) ? L.filter(f) : []; };
+    st = { adds: sure(st.adds, function (a) { return a && typeof a.id === 'string' && isFinite(a.sal) && typeof a.sal === 'number' && /^(fa|own)$/.test(a.kind); }), drops: sure(st.drops, function (d) { return typeof d === 'string'; }) };   // (half a plan, left by an older version: what is whole of it)
     var ros = E.rosters[t];
     // the ones with NHL games to come, best first; the others (no NHL team, WAR 0.0) stood between them, a few hundred: by name only
     var free = E.P.filter(function (p) { return !p.gm; }).sort(U.by(function (p) { return p.WAR; }, true)), fas = free.filter(function (p) { return p.r && p.projGP > 0; });
