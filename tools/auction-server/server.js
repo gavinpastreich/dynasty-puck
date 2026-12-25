@@ -35,7 +35,9 @@
    repository, so the room is at http://host:port/#/auction-room).
 
    --room draft makes it the server of the draft room instead (docs/wip/DRAFT_ROOM.md): the rules of draft-core.js, its own
-   folder (draft-data) and port (8811), no alerts; everything else is the same. A folder holds one of the two, never both.
+   folder (draft-data) and port (8811), its own alerts (draft-alerts.js); everything else is the same.
+   --passwords-from <folder of an auction, or of last year's draft>: the draft's setup can then let every team sign in with the password it
+   has there. They are read once, at that setup, as the hashes they are kept as; nothing is ever written there. A folder holds one of the two, never both.
 
    Alerts with the room closed (alerts.js; kept in alerts.json): Web Push to the managers' phones and computers needs a
    sender address for the push services (--vapid-subject mailto:you@example.com or https://..., AUCTION_VAPID_SUBJECT;
@@ -52,7 +54,7 @@ const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv
 const flag = (k) => argv.indexOf(k) >= 0;
 // --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
 // room in another folder, and nobody would see why (2026-12-24)
-const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --port --proxy-hops --push-hosts --restore --room --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
+const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --passwords-from --port --proxy-hops --push-hosts --restore --room --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
 if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim() + '\n\nAll of them (more in docs/AUCTION_ROOM.md, "Hosting"): ' + TAKES.map((x) => x + ' <value>').concat(ALONE).sort().join(', ')); process.exit(0); }
 argv.forEach((x, i) => {
   const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
@@ -185,6 +187,15 @@ function counts(r) {
   return r.at <= to;
 }
 function sortMoves() { moved.forEach((r) => { if (r.l) { r.ok = counts(r); r.err = r.ok ? undefined : TAKEN; } }); }
+// (the draft room) the passwords of another room on this machine, as hashes: {teams: {t: {salt, hash, at}}, commish}, or null
+const PW_FROM = DRAFT ? arg('--passwords-from', process.env.AUCTION_PASSWORDS_FROM || '') : '';
+const hashed = (x) => !!(x && typeof x.salt === 'string' && x.salt && /^[0-9a-f]{64}$/.test(x.hash));
+function otherKeys() {
+  if (!PW_FROM) return null; const d = path.resolve(PW_FROM), x = [path.join(d, 'access.json'), path.join(d, 'backups', 'access-copy.json')].map((f) => readJson(f, null)).find(okAcc);
+  const o = { teams: {}, commish: x && hashed(x.commish) ? x.commish : null }; if (x) Object.keys(x.teams).forEach((t) => { if (hashed(x.teams[t])) o.teams[t] = { salt: x.teams[t].salt, hash: x.teams[t].hash, at: x.teams[t].at || 0 }; });
+  return Object.keys(o.teams).length ? o : null;
+}
+if (PW_FROM && !otherKeys()) console.error('--passwords-from: no team has a password in ' + path.resolve(PW_FROM) + ', so a setup makes new ones');
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
@@ -404,6 +415,9 @@ function pauseAt() {
     if (A.tick(S, h.from)) record({ at: h.from, tick: 1 });
     const r = { at: h.from, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: h.jump ? 0 : at } };
     if (A.apply(S, r).ok) { record(r); console.log('Paused: ' + why); }
+    else if (DRAFT && !h.jump) {   // no clock ran, so nothing stands still: the room says since when it was away
+      const n = { at, by: { c: 1 }, a: { type: 'cm.away', from: h.from, auto: 1 } }; if (A.apply(S, n).ok) { record(n); console.log('Away for ' + how + ' with no clock running: nobody lost a turn'); }
+    }
   }
 }
 let seenAt = 0, seenUp = 0;   // the last look at the clock: what it said, and how long the machine had been up
@@ -432,13 +446,13 @@ const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || 
 // the auction as it was at version v (look at it with `look`), played again from the records: what a stop kept from being told. Nothing when they
 // don't lead to the auction as it is
 const past = (v, look) => {
-  const R = readJson(F_BASE, null), key = (X) => JSON.stringify([X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
+  const R = readJson(F_BASE, null), key = (X) => JSON.stringify(DRAFT ? [X.v, X.status, X.order, X.turn] : [X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
   if (!good(R) || R.id !== S.id || R.created !== S.created || (R.rid || 0) !== (S.rid || 0) || R.v > v) return null;
   for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
   return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
 };
-const AL = DRAFT ? { free: () => ({}), wantN: () => 0, nagN: () => 0, track() {}, scan() {}, reset() {}, newAuction() {}, forget: () => false, status: () => ({}), view: () => ({ ok: true, web: false, mail: false }), post: () => ({ ok: false, err: 'The draft room has no alerts yet' }), remind: () => ({ code: 409, err: 'The draft room has no reminders yet' }) } : require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
-  subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
+const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+  subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL, kit: DRAFT ? require('./draft-alerts.js') : null,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
 const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT)); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
@@ -472,7 +486,7 @@ const asked = new Map();   // sid -> when
 const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
 const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
 const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Excel reads a file without the mark as Windows text: "TerÃ¤vÃ¤inen")
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (DRAFT && acc.same) v.same = 1; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
 const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : ''].join();
 // the same view for a page that said which big parts it has (have, A.leave in auction-core.js): those are left out and named in
@@ -744,7 +758,7 @@ function keysNote(text) {
 }
 
 const routes = {
-  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: DRAFT ? 'dynasty-puck-draft' : 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '' }),
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: DRAFT ? 'dynasty-puck-draft' : 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '', same: DRAFT && S && acc.same ? 1 : undefined, from: PW_FROM && otherKeys() ? 1 : undefined }),
   'GET /api/dates.ics': (req, res) => {
     const x = datesIcs(); if (!x) return send(res, 404, { ok: false, err: 'No date is set' });
     res.setHeader('Content-Disposition', 'inline; filename="auction.ics"'); send(res, 200, x, 'text/calendar; charset=utf-8');
@@ -763,21 +777,25 @@ const routes = {
     let N;
     try { N = A.create(b.setup, nowMs()); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     if (S) backup('before-start-over');
+    // (the draft room, asked for it: the passwords the teams have in the auction. A team without one there gets a new one)
+    const old = DRAFT && b.signIn === 'same' ? otherKeys() : null, kept = old ? N.teams.filter((x) => Object.prototype.hasOwnProperty.call(old.teams, x.t)).map((x) => x.t) : [];
+    if (DRAFT && b.signIn === 'same' && !kept.length) return send(res, 409, { ok: false, err: 'No team of this draft has a password in the auction\'s folder: make new ones' });
     const pws = {}, teams = {};
-    N.teams.forEach((x) => { pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
-    const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
+    N.teams.forEach((x) => { if (kept.includes(x.t)) { teams[x.t] = old.teams[x.t]; return; } pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
+    const cSame = !!(old && old.commish && !b.commishPassword);
+    const cpw = cSame ? '' : typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
     switchTo(N, '');
     Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; ended(k, 'the auction was set up again from the start', x.w ? 'Ask the commissioner for the new view-only link' : x.c ? 'Sign in again with the new commissioner password' : NEWPW); });
     acc.room = rand(9);   // this setup's public name: a page tells by it that a test night at a new address is the one it was in
-    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
+    acc.teams = teams; acc.commish = cSame ? old.commish : setPw(cpw); if (kept.length) acc.same = 1; else delete acc.same; acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
     if (N.settings.test) { try { writeAtomic(F_SETUP, JSON.stringify(b.setup)); } catch (e) { console.error('setup.json not saved (' + (e.code || e.message) + ')'); } } else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
     try { if (fs.existsSync(F_REP)) fs.renameSync(F_REP, F('reports-' + stamp() + '.jsonl')); countReps([]); } catch (e) { console.error('old reports not put aside:', e.message); }   // problems reported in the one before
     saveAcc(); try { backup('setup'); } catch (e) { console.error('backup:', e.message); } AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
-    const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true }, test: !!S.settings.test, room: acc.room };
+    const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw || undefined, kept: old ? kept : undefined, token, me: { t: null, c: true }, test: !!S.settings.test, room: acc.room };
     lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
     send(res, 200, resp);
   },
@@ -1031,6 +1049,13 @@ const routes = {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     let l = []; try { l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); } catch (e) { /* none yet */ }
     const out = [];
+    if (DRAFT) {   // (the draft's: picks, skips and what the commissioner tried. A queue is its team's own business)
+      for (let i = l.length - 1; i >= 0 && out.length < 200; i--) {
+        let x; try { x = JSON.parse(l[i]); } catch (e) { continue; } const a = x.a || {}, t = x.by && x.by.t; if (x.at < S.created || !/^(pick|skip|undo|cm\.\w+)$/.test(a.type)) continue;
+        out.push({ at: x.at, t: t && !/^cm\./.test(a.type) ? t : null, type: a.type, i: Number.isInteger(a.i) ? a.i : undefined, name: String(a.pid ? (S.pool[a.pid] || {}).n || '' : a.name || '').slice(0, 60) || undefined, err: String(x.err || '').slice(0, 300) });
+      }
+      return send(res, 200, { ok: true, refused: out });
+    }
     for (let i = l.length - 1; i >= 0 && out.length < 200; i--) {
       let x; try { x = JSON.parse(l[i]); } catch (e) { continue; }
       // (the commissioner's bids and nominations for a team are in it too, marked: a.team is whose they were)
@@ -1137,8 +1162,7 @@ server.listen(PORT, HOST, () => {
   else if (S) console.log('Auction "' + S.settings.name + '": ' + S.status + (S.paused ? ' (paused)' : '') + ', version ' + S.v + ', ' + (S._rn || 0) + ' records');
   if (acc.setupKey && S) console.log('\n  NEW SETUP KEY (for starting over): ' + acc.setupKey + '\n');
   const al = AL.status();
-  if (DRAFT) console.log('Alerts with the room closed: the draft room has none yet');
-  else if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
+  if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
   else console.log('Alerts with the room closed: notifications ' + (al.web ? 'on (sender ' + VAPID_SUBJECT + ')' : 'off (no --vapid-subject, https --site-url or https --origin)') + ', email ' + (al.mail ? 'on (from ' + MAIL_FROM + ')' : 'off (no AUCTION_SMTP)') + (SITE_URL ? ', room at ' + SITE_URL : ''));
 });
 function stop() { try { if (S) saveState(); if (!taking) heartbeat('stopped'); } catch (e) { /* best effort */ } process.exit(0); }

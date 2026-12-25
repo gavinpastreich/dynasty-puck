@@ -30,7 +30,7 @@ const G = {
     ['check_warm', [], 3],
     'check_weekly',
     'check_proj',
-    'check_draft', 'check_draft_core', 'check_draft_server',
+    'check_draft', 'check_draft_core', 'check_draft_server', 'check_draft_alerts',
     'check_radar',
     'check_deals',
     'check_suitors',

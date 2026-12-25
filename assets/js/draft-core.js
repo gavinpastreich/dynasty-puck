@@ -51,6 +51,7 @@
       year: 0,             // the draft's year: comes with the setup
       clock: 0,            // seconds per pick; 0 = no limit, as the league has always done it
       onTime: 'say',       // when they run out: 'say' (the room only says so) or 'skip' (the next team is up, this one picks later)
+      still: 3600,         // with the room closed: a second message to a team still on the clock after so many seconds; 0 = none
       ahead: true,         // may a team let its queue pick for it while it's away
       takeBack: true,      // may a team take its own pick back until something else happens
       test: false,         // a try-out, which can be started over
@@ -68,6 +69,7 @@
       if (k === 'name') { x = word(x, 80); if (!x) return 'Give the draft a name'; }
       else if (k === 'year') { if (!intIn(x, 2000, 2100)) return 'The year isn\'t right'; }
       else if (k === 'clock') { if (x !== 0 && !intIn(x, 10, SECS_MAX)) return 'The time per pick is none, or 10 seconds to 14 days'; }
+      else if (k === 'still') { if (x !== 0 && !intIn(x, 60, SECS_MAX)) return 'The second message comes after a minute to 14 days, or never'; }
       else if (k === 'onTime') { if (x !== 'say' && x !== 'skip') return 'When the time runs out: say so, or skip'; }
       else if (k === 'botSecs') { if (!intIn(x, 1, 600)) return 'The computer waits 1 to 600 seconds'; }
       else if (BOOL[k]) x = !!x;
@@ -86,6 +88,7 @@
   var SETS = {
     name: function (x) { return 'the draft is called ' + x; }, year: function (x) { return 'the draft of ' + x; },
     clock: function (x) { return 'time per pick: ' + A.secsTxt(x); }, onTime: function (x) { return 'when the time runs out: ' + (x === 'skip' ? 'the team is skipped and can pick later' : 'the room says so, nothing else'); },
+    still: function (x) { return x ? 'a second message to a team still on the clock after ' + A.secsTxt(x) : 'no second message to a team on the clock'; },
     ahead: function (x) { return x ? 'a queue may pick by itself' : 'no picks by a queue: every team makes its own'; }, takeBack: function (x) { return x ? 'a team can take its pick back until the next one' : 'only the commissioner takes a pick back'; },
     bots: function (x) { return x ? 'the computer picks for teams nobody is signed in to' : 'the computer picks for nobody'; }, botSecs: function (x) { return 'the computer takes about ' + A.secsTxt(x); }, test: function () { return ''; }
   };
@@ -186,6 +189,8 @@
   };
   A.noG = function (e) { return e; };
   // a page's own copy of the history: what was taken back is marked in it
+  // a stretch of time in words, for the history
+  function lasted(ms) { var m = Math.max(1, Math.round(ms / 6e4)); return m < 90 ? m + (m === 1 ? ' minute' : ' minutes') : m < 2880 ? 'about ' + Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
   A.markUndone = function (log, e) { if (!e.us) return; log.forEach(function (x) { if (e.us.indexOf(x.s) >= 0) x.u = 1; }); };
   // one line of it, as a sentence
   A.sayLog = function (S, e) {
@@ -204,7 +209,8 @@
       case 'order': return 'The order was changed' + cm;
       case 'set': return 'Changed: ' + e.x + cm;
       case 'pool': return 'The list of players was brought up to date' + cm;
-      case 'pause': return 'Paused' + (e.x ? ': ' + e.x : cm);
+      case 'pause': return e.back ? 'Paused: the room was away for ' + lasted(e.back - e.at) + '. Nobody lost a turn, the clock stood still' : 'Paused' + (e.x ? ': ' + e.x : cm);
+      case 'away': return 'The room was away for ' + lasted(e.at - e.from) + '. Nobody lost a turn';
       case 'resume': return 'The draft goes on';
       case 'end': return 'The draft is over';
       case 'reopen': return 'The draft was opened again' + cm;
@@ -224,9 +230,9 @@
   function turnOn(S, at) {
     if (S.status !== 'live') { S.turn = null; return; }
     var i = A.clockAt(S.order), T = S.turn;
-    if (i < 0) { S.turn = null; S.status = 'done'; S.paused = null; S.endedAt = at; logE(S, at, { k: 'end' }); return; }
+    if (i < 0) { S.turn = null; S.status = 'done'; S.paused = null; delete S.away; S.endedAt = at; logE(S, at, { k: 'end' }); return; }
     if (T && T.i === i && T.t === S.order[i].t) return;
-    S.turn = { i: i, t: S.order[i].t, at: at }; clockOn(S, at);
+    S.turn = { i: i, t: S.order[i].t, at: at }; delete S.away; clockOn(S, at);
   }
 
   // ------------------------------------------------------------------ changes to the board, each with its way back
@@ -388,9 +394,13 @@
         if (S.status !== 'live') return 'The draft isn\'t running'; if (S.paused) return 'The draft is paused already';
         // (the server was away for a while: that costs nobody anything when no clock runs)
         if (a.auto && a.back !== undefined && !(S.turn && S.turn.ends)) return 'No clock is running';
-        w = word(a.why, 300); if (a.auto) w = A.say(w); S.paused = { at: at, why: w, auto: a.auto ? 1 : 0 };
+        w = word(a.why, 300); if (a.auto) w = A.say(w); S.paused = { at: at, why: w, auto: a.auto ? 1 : 0 }; if (a.auto && isInt(a.back) && a.back > at) S.paused.back = a.back;
         if (S.turn && S.turn.ends) { S.turn.left = Math.max(0, S.turn.ends - at); delete S.turn.ends; }
-        e = { k: 'pause' }; if (w) e.x = w; if (!a.auto) e.cm = 1; logE(S, at, e); return '';
+        e = { k: 'pause' }; if (S.paused.back) e.back = a.back; if (w) e.x = w; if (!a.auto) e.cm = 1; logE(S, at, e); return '';
+      // the server was away with no clock running: nothing to pause, and everybody is told since when, until the next pick
+      case 'cm.away':
+        if (!a.auto || !isInt(a.from) || a.from >= at) return 'The room says that itself'; if (S.status !== 'live' || S.paused) return 'Nobody waited for a pick';
+        S.away = { from: a.from, to: at }; logE(S, at, { k: 'away', from: a.from }); return '';
       case 'cm.resume':
         if (!S.paused) return 'The draft isn\'t paused';
         S.paused = null; if (S.turn && S.turn.left !== undefined) { S.turn.ends = at + Math.max(S.turn.left, intIn(a.minSecs, 0, 3600) ? a.minSecs * 1000 : 0); delete S.turn.left; }
@@ -398,7 +408,7 @@
         logE(S, at, { k: 'resume' }); return '';
       case 'cm.end':
         if (S.status !== 'live') return 'The draft isn\'t running';
-        S.status = 'done'; S.paused = null; S.turn = null; S.endedAt = at; logE(S, at, { k: 'end', cm: 1 }); return '';
+        S.status = 'done'; S.paused = null; S.turn = null; delete S.away; S.endedAt = at; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopen':
         if (S.status !== 'done') return 'The draft isn\'t over'; if (A.clockAt(S.order) < 0) return 'Every pick is made: take one back to go on';
         S.status = 'live'; delete S.endedAt; logE(S, at, { k: 'reopen', cm: 1 }); turnOn(S, at); return '';
@@ -410,10 +420,10 @@
   function queue(S, at, t, a) {
     var q = S.nq[t] || { l: [], on: 0 }, g = A.gone(S), L = q.l, i, ok = function (k) { return !badId(k) && own(S.pool, k) && g[k] === undefined; };
     if (a.op === 'add') {
-      if (!ok(a.pid)) return 'He isn\'t on the list any more'; if (L.indexOf(a.pid) >= 0) return 'He is in your queue already';
+      if (!ok(a.pid)) return 'That player isn\'t on the list any more'; if (L.indexOf(a.pid) >= 0) return S.pool[a.pid].n + ' is in your queue already';
       if (L.length >= QUEUE_MAX) return 'A queue holds ' + QUEUE_MAX + ' players'; L.push(a.pid);
-    } else if (a.op === 'del') { i = L.indexOf(a.pid); if (i < 0) return 'He isn\'t in your queue'; L.splice(i, 1); }
-    else if (a.op === 'move') { i = L.indexOf(a.pid); if (i < 0) return 'He isn\'t in your queue'; if (!intIn(a.to, 0, L.length - 1)) return 'There is no such place'; L.splice(i, 1); L.splice(a.to, 0, a.pid); }
+    } else if (a.op === 'del') { i = L.indexOf(a.pid); if (i < 0) return 'That player isn\'t in your queue'; L.splice(i, 1); }
+    else if (a.op === 'move') { i = L.indexOf(a.pid); if (i < 0) return 'That player isn\'t in your queue'; if (!intIn(a.to, 0, L.length - 1)) return 'There is no such place'; L.splice(i, 1); L.splice(a.to, 0, a.pid); }
     else if (a.op === 'on') { if (a.on && !S.settings.ahead) return 'In this draft every team makes its own picks'; q.on = a.on ? 1 : 0; if (q.on) q.at = at; else delete q.at; }
     else if (a.op === 'set') {   // a whole list, only into an empty queue (what this device had starred before)
       if (L.length) return 'Your queue isn\'t empty'; if (!Array.isArray(a.list)) return 'No list'; var seen = {};
@@ -467,7 +477,7 @@
   A.poolFor = function (S) { return S.pool; };
   A.view = function (S, t) {
     var u = S.u[S.u.length - 1], v = { fmt: S.fmt, room: S.room, id: S.id, v: S.v, seq: S.seq, pv: S.pv, status: S.status, settings: S.settings, teams: S.teams, order: S.order, turn: S.turn, paused: S.paused, created: S.created, asof: S.asof, my: null };
-    if (S.endedAt) v.endedAt = S.endedAt;
+    if (S.endedAt) v.endedAt = S.endedAt; if (S.away) v.away = S.away;
     if (u) v.last = { s: u.s, k: u.k, t: u.t, i: u.i, cm: u.cm };   // the newest change, the one that can be taken back
     if (t && teamOf(S, t)) { var q = S.nq[t] || { l: [], on: 0 }; v.my = { t: t, n: S.mn[t] || 0, l: q.l.slice(), on: q.on ? 1 : 0 }; }
     return v;
@@ -499,6 +509,8 @@
       var p = S.pool[x.p] || {}; return [A.lab(S, i), i + 1, x.r, nameOf(S, x.t), x.t !== x.f ? nameOf(S, x.f) : '', x.n || '', x.g || '', p.club || p.team || '', A.state1(S, i)];
     }));
   };
+  // the picks that are made, as somebody types them in on Fantrax: round, pick in the round, team, player
+  A.typeRows = function (S) { var n = {}, L = [['Round', 'Pick', 'Team', 'Player']]; S.order.forEach(function (x) { n[x.r] = (n[x.r] || 0) + 1; if (x.p) L.push([x.r, n[x.r], nameOf(S, x.t), x.n]); }); return L; };
   A.resultsCsv = function (S) { return A.toCsv(A.resultsRows(S)); };
   A.historyCsv = function (S) { return A.toCsv([['Time (UTC)', 'What happened', 'Taken back']].concat(S.log.map(function (e) { return [new Date(e.at).toISOString().slice(0, 19).replace('T', ' '), A.sayLog(S, e), e.u ? 'yes' : '']; }))); };
 
