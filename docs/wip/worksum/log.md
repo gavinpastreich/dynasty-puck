@@ -400,7 +400,7 @@ Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.m
   - "Roster next season" in the auction room, spot by spot and season by season;
   - team names in place of managers' names in the two draft sheets;
   - three messages to send on Saturday.
-- **A real-time test of the auction:** 31 hours with the league's own 24-hour clocks. 48 players were sold, and a second set of books kept beside it never differed.
+- **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
 - **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
 
 ## How each change was checked

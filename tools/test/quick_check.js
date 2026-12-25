@@ -750,7 +750,8 @@ PARTS.eyes = async (open) => {
     await ctx.route(/^https?:/, (r) => r.abort());   // the build's own data only: no live rosters, no pictures
     const page = await ctx.newPage(); keepsStorage(page, () => { throw new Error('LOST'); });
     page.on('pageerror', (e) => { if (e.message !== 'broken on purpose') errs.push(e.message); });
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|^Error: broken on purpose/.test(m.text())) errs.push(m.text()); });
+    // (Firefox says only "Error" for an error written there: its message is asked for, to tell the planted one from a real one)
+    page.on('console', async (m) => { if (m.type() !== 'error' || /Failed to load resource|net::ERR|^Error: broken on purpose/.test(m.text())) return; const t = /^(Error|JSHandle@error)$/.test(m.text()) ? await m.args()[0].evaluate((e) => String(e && e.message)).catch(() => 'Error') : m.text(); if (t !== 'broken on purpose') errs.push(t); });
     return page;
   };
   for (const k of Object.keys(PARTS)) {
