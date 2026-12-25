@@ -406,6 +406,7 @@
   var FLAG = { CAN: '🇨🇦', USA: '🇺🇸', SWE: '🇸🇪', FIN: '🇫🇮', CZE: '🇨🇿', SVK: '🇸🇰', DEU: '🇩🇪', CHE: '🇨🇭', LVA: '🇱🇻', NOR: '🇳🇴', RUS: '🇷🇺' };
   // a country's list is the tournament roster (W.final) or a camp / preliminary list that can still be cut (fourth HQ usability test)
   DP.wjcFinal = function (W, c) { return (W.final || []).indexOf(c) >= 0; };
+  function onList(W) { var R = Object.keys(W.rosters || {}); return 'on a roster' + (R.length && R.every(function (c) { return DP.wjcFinal(W, c); }) ? '' : ' or camp list'); }
   DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 && n[0].indexOf('.') < 0 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
   DP.wjcOf = function () { var W = (DP.research || {}).wjc; return !W || W.end < DP.yr(0) + '-07' ? null : W; };   // (last season's tournament, until the new one's file is in: none)
   // the lists, read once: {cut: born from this day on, teams: country -> group, row: a player's line of DP.wjcRows}
@@ -582,7 +583,7 @@
       var t = DP.wjcLine(r.p), n = next(r.named);
       return '<li><span class="wj-f" title="' + esc(NATION[r.named] || r.named) + '">' + (FLAG[r.named] || esc(r.named)) + '</span><span class="wj-p"><b>' + wjcLink(r) + '</b> <span class="small faint">' + esc((r.p.pos || '') + (r.p.t ? ' · ' + r.p.t : '')) + '</span>' + (n ? '<br><span class="small muted">' + n + '</span>' : '') + '</span>' +
         '<span class="u-right small">' + (t ? '<span class="num nw">' + esc(wjcText(t)) + '</span>' : DP.wjcFinal(W, r.named) ? '<span class="badge good">on the roster</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') + '</span></li>';
-    }).join('') + '</ul>' : '<p class="small">None of yours is on a roster or camp list.</p>') +
+    }).join('') + '</ul>' : '<p class="small">None of yours is ' + onList(W) + '.</p>') +
       (order.length ? '<p class="small muted u-mts">Young enough to play, but not there: ' + order.map(function (k) { return by[k].map(wjcLink).join(', ') + ' (' + esc(k) + ')'; }).join('; ') + '.</p>' : '') + '</div>';
   }
   function gamesCard(W, rows, me) {
@@ -605,7 +606,7 @@
     var after = order.filter(function (d) { return d0 && d > d0; }), before = order.filter(function (d) { return (!d0 || d < d0) && !(said && d === today); });
     // (the group stage is over and a pairing still isn't here: "aren't set until the group stage ends" stood there to the final)
     var gn = W.gamesNote || '', go = toPlay(W); if (!go.some(function (g) { return !g.g; })) gn = gn.replace(/ The top four in each group reach the quarterfinals; the pairings aren't set until the group stage ends\./, '') + (go.length ? ' The playoff pairings come in the night after they are set.' : '');
-    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster (or on the camp list, until a roster is final). ' + (all.some(function (g) { return !g.a; }) ? esc(U.store.get('zone', '') === 'own' ? gn.replace('Start times are Eastern (ET), as NHL.com lists them', 'Start times in your time zone, from NHL.com\'s list') : gn) : U.store.get('zone', '') === 'own' ? 'Start times in your time zone.' : 'Start times are Eastern (ET).') + '</div>' + (d0 ? day(d0) : '') +
+    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster' + (/camp/.test(onList(W)) ? ' (or on the camp list, until a roster is final). ' : '. ') + (all.some(function (g) { return !g.a; }) ? esc(U.store.get('zone', '') === 'own' ? gn.replace('Start times are Eastern (ET), as NHL.com lists them', 'Start times in your time zone, from NHL.com\'s list') : gn) : U.store.get('zone', '') === 'own' ? 'Start times in your time zone.' : 'Start times are Eastern (ET).') + '</div>' + (d0 ? day(d0) : '') +
       fold(after, 'The other days (' + after.length + '), playoffs included') + fold(before, d0 ? 'Days already played (' + before.length + ')' : 'All the games') + '</div>';
   }
   // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did
@@ -624,7 +625,7 @@
     if (now > en || (DP.wjcOn && (DP.wjcOn() || {}).over)) return news && now - new Date(W.end + 'T00:00:00-05:00') < 2 * 864e5 ? ['', '🌍', news, '#/wjc'] : null;
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
-      return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects on a roster or camp list (' + names(mine, 4) + ')' : 'none of your prospects on a roster or camp list') + outTxt, '#/wjc'];
+      return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects ' + onList(W) + ' (' + names(mine, 4) + ')' : 'none of your prospects ' + onList(W)) + outTxt, '#/wjc'];
     }
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {

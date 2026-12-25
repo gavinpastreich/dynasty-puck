@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-25T12:17+00:00",
+"fetched": "2026-12-25T17:16+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -6145,6 +6145,16 @@
 ],
 "n8486065": [
 {
+"d": "2026-12-25",
+"k": [
+"honor"
+],
+"s": "Canucks Army (VAN)",
+"t": "What to expect from Canucks’ Caleb Malhotra for Canada at 2027 World Junior Championships",
+"u": "https://canucksarmy.com/news/what-expect-vancouver-canucks-caleb-malhotra-canada-2027-world-junior-championships",
+"w": 2
+},
+{
 "d": "2026-12-24",
 "k": [],
 "s": "Canucks Army (VAN)",
@@ -6233,16 +6243,6 @@
 "t": "These Flyers prospects could be headed to the World Juniors",
 "u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
 "w": 1
-},
-{
-"d": "2026-11-29",
-"k": [
-"hot"
-],
-"s": "The Hockey News",
-"t": "Canucks Prospect Caleb Malhotra Continues To Shutout Outside Noise And Improve His Game",
-"u": "https://thehockeynews.com/news/latest-news/canucks-prospect-caleb-malhotra-continues-to-shutout-outside-noise-and-improve-his-game",
-"w": 2
 }
 ],
 "n8486067": [
@@ -6359,6 +6359,14 @@
 ],
 "n8486074": [
 {
+"d": "2026-12-25",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "What to expect from Canucks’ Caleb Malhotra for Canada at 2027 World Junior Championships",
+"u": "https://canucksarmy.com/news/what-expect-vancouver-canucks-caleb-malhotra-canada-2027-world-junior-championships",
+"w": 1
+},
+{
 "d": "2026-12-24",
 "k": [
 "honor"
@@ -6450,17 +6458,19 @@
 "t": "Canucks notebook: Novotný makes Czechia’s WJC roster, an AHL call-up, and players’ top songs of 2026",
 "u": "https://canucksarmy.com/news/vancouver-canucks-notebook-adam-novotny-czechias-world-juniors-roster-ahl-call-up-players-spotify-wrapped-top-songs",
 "w": 2
-},
-{
-"d": "2026-12-01",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "B.C. boy Canucks passed over twice in the draft is dominating WHL",
-"u": "https://dailyhive.com/offside/prospect-passed-over-by-canucks-dominating-whl",
-"w": 1
 }
 ],
 "n8486083": [
+{
+"d": "2026-12-25",
+"k": [
+"honor"
+],
+"s": "The Hockey Writers",
+"t": "Blackhawks’ Alalauri Replaces Golden Knights’ Piiparinen on Finland’s WJC Roster",
+"u": "https://thehockeywriters.com/blackhawks-samu-alalauri-joins-finlands-world-juniors-roster/",
+"w": 2
+},
 {
 "d": "2026-12-24",
 "k": [],
@@ -7041,7 +7051,7 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
@@ -7160,7 +7170,7 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7181,7 +7191,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -7228,7 +7238,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 13,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -7242,7 +7252,7 @@
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
-"n": 3,
+"n": 1,
 "name": "RotoWire NHL player news",
 "note": "0 new matches",
 "ok": true,
