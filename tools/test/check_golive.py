@@ -164,6 +164,23 @@ with tempfile.TemporaryDirectory() as tmp:
             ok("staging" not in hub_has("preview", "docs/new.md"), "(work goes on: the preview has the live branch's commits)")
             c, bk = go("back", TAG="mark2")
             ok(c == 0 and printed(bk)[0] == 0 and points("preview") == was and hub_has("preview", "assets/app.js") == "new code" and hub_has("live", "assets/app.js") == "old code", f"back once more: also the preview's own files name the preview again ({bk[-300:]})")
+            # a GitHub (or a proxy before it) that takes branches and no tags: the whole push is refused, main alone goes through, and back finds the old version by itself
+            hook = os.path.join(hub, "hooks", "pre-receive")
+            with open(hook, "w", encoding="utf-8") as h:
+                h.write("#!/bin/sh\nwhile read a b r; do case $r in refs/tags/*) echo no tags here; exit 1;; esac; done\n")
+            os.chmod(hook, 0o755)
+            night(7)
+            c, out = go("prepare")
+            printed(out)
+            score()
+            c, sw = go("switch", TAG="mark3")
+            r0 = refs()
+            ok(c == 0 and printed(sw)[0] != 0 and refs() == r0, "no tags allowed: the push with the mark is refused whole")
+            ok(sh("git push origin live", me)[0] == 0 and hub_has("live", "assets/app.js") == "new code", "... the live branch alone goes through")
+            night(8)
+            sh("git tag -d mark3", me)
+            c, bk = go("back", TAG="mark3")
+            ok(c == 0 and printed(bk)[0] == 0 and hub_has("live", "assets/app.js") == "old code" and hub_has("live", "data/league.js") == "night 8" and hub_has("preview", "assets/app.js") == "new code", f"... and the way back works without a mark ({bk[-300:]})")
 
 # git diff keeps the index to itself until it has ended: a loop that reads from it and changes the index stopped with "index.lock: File exists", two times
 # out of three, in the prepare of December 25's rehearsal (a small repository like the ones above is too quick to show it)

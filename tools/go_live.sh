@@ -126,7 +126,11 @@ after)
   git commit --quiet -m "$AFTER"; mine "$LIVE"
   echo "Ready here: $(git log --oneline -1), $(git diff --name-only HEAD^ HEAD | wc -l) files. For everybody:"; echo "  git push origin $LIVE" ;;
 back)
-  clean; sync; git fetch --quiet origin "+refs/tags/$TAG:refs/tags/$TAG" || die "no tag $TAG on GitHub"
+  clean; sync
+  # no tag on GitHub (some places may only push branches: docs/GO_LIVE.md): the old version is what the live branch was before the switch's own commit
+  if ! git fetch --quiet origin "+refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null; then
+    c=$(git log -1 --first-parent --merges --format=%H --grep='^The new site goes live$' "origin/$LIVE"); [ -n "$c" ] || die "no tag $TAG on GitHub, and no switch in the live branch's history"
+    git tag -f "$TAG" "$c^1" >/dev/null; fi
   on "$LIVE"; keep=(); for f in "${NIGHTLY[@]}"; do keep+=(":!$f"); done
   # tonight's data, the raw files and the documents stay; everything else is as it was
   git restore --source="$TAG" --staged --worktree -- . ':!data' ':!raw' ':!docs' "${keep[@]}"

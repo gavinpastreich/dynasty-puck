@@ -61,6 +61,9 @@ copies away with this line, then do the last three lines of step 2 again (all th
 git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branch -D main claude/happy-lamport-cxojhx
 ```
 
+**It refuses only the mark** (the message names `before-new-site`, not `main`; some places may push branches and no tags)? Then nothing has changed either. `git push origin main` alone is
+the button: the way back finds the old version without the mark.
+
 ## The first hour
 
 (Step 3 needs a real phone, so it's the owner's. The rest is Claude's.)
