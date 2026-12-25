@@ -535,6 +535,8 @@
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
   A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t && !l.noTok; }).length; };   // nominations out: a lot that gives none back isn't one
   var LASTNO = 'No new players: the commissioner called the last ones';
+  // no nominations at all: the commissioner puts everybody up
+  A.noNoms = function (set) { return set.nomMode === 'tokens' && !set.nomPerTeam && set.tokenTo !== 'winner'; };
   // can this team put a player up now? '' or the reason in words
   A.canNominate = function (S, t, at) {
     var set = S.settings;
@@ -550,7 +552,7 @@
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';
     if (!canOpen(S, t)) return 'Not enough budget left to open a bid at the minimum';
     if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + poss(nameOf(S, cur)) + ' turn to nominate' : 'Nobody is on the clock to nominate'; }
-    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
+    else if ((S.tok[t] || 0) < 1) return A.noNoms(set) ? 'The commissioner puts the players up in this auction' : 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
   };
   function nameOf(S, t) { var x = teamOf(S, t); return x ? x.name : t; }
@@ -708,7 +710,8 @@
   A.noG = noG;
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
-  function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { var m = S.maxes[x.t][pid]; o[x.t] = m ? { a: m.a, at: m.at } : null; }); return o; }
+  function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { o[x.t] = sameMx(S.maxes[x.t][pid]); }); return o; }
+  function sameMx(m) { if (!m) return null; var o = { a: m.a, at: m.at }; if (m.b) o.b = m.b; return o; }
   var sameMax = function (x, y) { return (!x && !y) || (!!x && !!y && x.a === y.a && x.at === y.at); };
   // before group g first changes lot L: what to put back if the commissioner undoes it
   function touch(S, L, g) {
@@ -1087,6 +1090,7 @@
     }
     if (set.openSecs <= 900 && (most > 10 || (turns && !most && set.nomSecs && set.nomSecs * 6 < set.openSecs))) o.push('Many players can be up at once' + (most ? ' (' + most + ')' : '') + ' on a clock of ' + secsTxt(set.openSecs) + ': hard to follow. For a live evening, let only a few be up at once.');
     if (set.openSecs >= 1200 && set.extSecs && set.extSecs < 60) o.push('A new player is up for ' + secsTxt(set.openSecs) + ', but a new high bid leaves only ' + secsTxt(set.extSecs) + ': check that both are in the right unit (seconds, minutes or hours).');
+    if (set.callsWho === 'teams' && set.callsBy && !A.callsEnd(set)) o.push('Contract calls are set to close after the auction opens. The opening closes them: set an earlier time, or leave it empty.');
     if (set.openSecs >= 6 * 3600 && !(set.sleep && set.sleep.on)) o.push('There is no overnight pause, so players can be sold in the middle of the night.');
     return o;
   };
@@ -1106,12 +1110,16 @@
     if (k === 'callsDef') return { proj: 'the default one stands', pool: 'he is let go' }[x] || String(x);
     if (k === 'futureCap') return { off: 'not checked', warn: 'warned', block: 'refused' }[x] || String(x);
     if ((k === 'caps' || k === 'stepTiers' || k === 'bands') && !Array.isArray(x)) return String(x);
-    if (k === 'caps') return x.map(A.fmtM).join(', ');
+    if (k === 'caps') return x.map(A.fmtM).join(', ') || 'none';
+    if (k === 'nomMode') return { tokens: 'when a team likes', turns: 'in turns' }[x] || String(x);
+    if (k === 'tokenTo') return { nominator: 'the team that put him up', winner: 'the team that won him' }[x] || String(x);
     if (k === 'stepTiers') return x.length ? x.map(function (r) { return A.fmtM(r[1]) + ' from ' + A.fmtM(r[0]); }).join(', ') : 'none';
     if (k === 'bands') return x.map(function (b) { return b[2] + 'y ' + A.fmtM(b[0]) + (b[1] == null ? '+' : '–' + A.fmtM(b[1])); }).join(', ');
     if (typeof x === 'boolean') return x ? 'on' : 'off';
     return String(x);
   }
+  // when the teams' contract calls close, when that is a time of its own: the opening ends them all the same, so a later one is none (0)
+  A.callsEnd = function (set) { return set.callsBy && !(set.startAt && set.callsBy >= set.startAt) ? set.callsBy : 0; };
   A.setName = function (k) { return SET_NAME[k] || k; };
   // a number outside what a setting takes, in the units people type: "A new lot's clock: from 10 seconds to 30 days"
   function badSetting(k, lo, hi) {
@@ -1167,7 +1175,8 @@
   function newMax(S, t, pid, amt, mx) { return Math.max(amt, isInt(mx) && mx > 0 ? mx : A.myMax(S, t, pid)); }
   function doBid(S, at, t, L, amt, mx, g, cm) {
     touch(S, L, g);
-    setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at);
+    var had = S.maxes[t][L.pid], m; setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at); m = S.maxes[t][L.pid];
+    if (m !== had && m.a === amt) m.b = L.id;   // (nothing but this bid: over with it, see cm.void)
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
     leadBy(S, L, t, at); L.bid = amt; bump(S, L, at, g);
     resolveAll(S, at, g, L);
@@ -1484,7 +1493,7 @@
         L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt; L._from = u._from;
         S.teams.forEach(function (x) {
           var cur = S.maxes[x.t][L.pid] || null, post = u.post ? u.post[x.t] : null;
-          if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
+          if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = sameMx(u.pre[x.t]); else delete S.maxes[x.t][L.pid]; }
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
@@ -1519,6 +1528,8 @@
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
         // or it would bid again the next time he's up. A plain bid is over too: only the maxes other teams chose stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
+        // (known by m.b; by its time in a room from before that: a bid in the same millisecond as another team's counts as made one later than its line here)
+        S.teams.forEach(function (x) { var m = S.maxes[x.t][L.pid]; if (m && m.b === L.id) delete S.maxes[x.t][L.pid]; });
         S.log.forEach(function (e) {
           var m = e.l === L.id && (e.k === 'bid' || e.k === 'cm') && S.maxes[e.t] && S.maxes[e.t][L.pid];
           if (m && m.a === e.a && m.at === e.at) delete S.maxes[e.t][L.pid];

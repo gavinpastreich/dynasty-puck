@@ -167,11 +167,7 @@
     var E = DP.E, R = V.R, rows = V.rows.filter(function (r) { return inScope(r, scope, me); });
     var h = '<div class="controls"><div class="seg" role="group" aria-label="Window">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x[0] === w ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + scopeSelect(scope, me) +
       (R ? '<span class="small muted">Change since ' + esc(day(R.dates[R.ref[REF[w]]])) + '</span>' : '') + '</div>';
-    // projection updates in the data build inside this window: their one-night step is booked to the model (as on Market Movers)
-    if (R) (R.breaks || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) {
-      h += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. Prospect values moved that night because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
-    });
-    if (R && DP.ruleNote) (R.rules || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) { h += DP.ruleNote(b, 'a prospect\'s value'); });
+    if (R && DP.updateNotes) h += DP.updateNotes(R, R.dates[R.ref[REF[w]]], R.dates[R.dates.length - 1], true);   // (pages-movers.js, as on What moved)
     var moved = rows.filter(function (r) { return r.d[w]; });
     var mv = function (r, i) {
       var d = r.d[w];

@@ -42,6 +42,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const caut = () => cm.$$eval('#aur-sf .aur-caut p', (x) => x.map((y) => y.textContent).join(' ')), kind = (x) => cm.selectOption('#aur-sf [name=nomMode]', x), c0 = await caut();
   await kind('turns'); const c1 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '1'); const c2 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '0'); await kind('tokens');
   ok(c0 === '' && /no time limit/.test(c1) && /One player at a time with a clock of 24 h/.test(c2) && (await caut()) === '', 'setup: warns about turns with no limit and one player at a time on a day-long clock');
+  // what another choice switches off is put away: the caps without cap space, the discount's floor without a discount, the calls' time and the calls
+  const seen = () => cm.evaluate(() => [['cap0'], ['futureCap'], ['minSalary'], ['callsBy'], ['callsDef']].map(([n]) => +!!document.querySelector('#aur-sf [name=' + n + ']').offsetParent).join('') + (document.querySelector('#aur-sf .aur-capn').offsetParent ? ' budget' : ''));
+  const s0 = await seen(); await cm.uncheck('#aur-sf [name=capsOn]'); await cm.fill('#aur-sf [name=htdPct]', '0'); await cm.selectOption('#aur-sf [name=callsWho]', 'cm'); const s1 = await seen(); await cm.uncheck('#aur-scalls'); const s2 = await seen();
+  await cm.check('#aur-scalls'); await cm.selectOption('#aur-sf [name=callsWho]', 'teams'); await cm.fill('#aur-sf [name=htdPct]', '10'); await cm.check('#aur-sf [name=capsOn]'); ok([s0, s1, s2, await seen()].join(' | ') === '11111 budget | 00001 | 00000 | 11111 budget', 'setup: boxes another choice switches off are put away, and come back: ' + [s0, s1, s2].join(' | '));
   await cm.fill('#aur-sf [name=unit]', '0.1');
   await cm.fill('#aur-sf [name=maxBid]', '30');
   await cm.click('#aur-sf [data-rows=tiers]');
@@ -286,6 +290,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
       ok(off[0] <= 0 && !off[1].length, `text at 200%, ${who}, ${rt}: all of it on the screen (${off[0]} ${off[1].slice(0, 4).join(', ')})`);
     }
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } });
+    // the setup form's teams at the usual size: a name with its two boxes under it, nothing to swipe for and no number cut off
+    if (who === 'commissioner') { const tb = await pg.evaluate(async () => { await new Promise((r) => setTimeout(r, 200)); const w = document.querySelector('#aur-steams .tbl-wrap'), W = w.getBoundingClientRect(); return [w.scrollWidth <= w.clientWidth, [...w.querySelectorAll('tbody tr')].filter((r) => { const n = r.cells[0].getBoundingClientRect(), I = [...r.querySelectorAll('input')], b = I.map((i) => i.getBoundingClientRect()); return I.length === 2 && b.every((x) => x.top >= n.bottom && x.right <= W.right + 1 && x.width >= 60) && Math.abs(b[0].top - b[1].top) < 2 && I.every((i) => i.scrollWidth <= i.clientWidth) && [...r.cells].slice(1).every((c) => c.dataset.l); }).length]; }); ok(tb[0] && tb[1] === 14, 'phone setup: every team\'s budget and open spots stand under its name, on the screen: ' + tb); }
   }
   await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);
   await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });

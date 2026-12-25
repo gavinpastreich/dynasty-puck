@@ -6045,12 +6045,22 @@ They looked valued far too high (real value 3-5% of the model's), so a fade for 
 - Little at stake: the six such skaters projected on December 25 are worth 0.4 at most.
 
 ## A change of the formulas is named on What moved (2026-12-25)
-`tools/value_history.js` scores every night again when engine.js changes, so such a change is in nobody's move, and nothing said why Wallstedt suddenly stood at 23.3. `tools/model_breaks.js` now has a second list, `RULES`:
-a note with a date (the live site's first nightly with it, in `model_breaks.json` like the others) and no shift. `rulesNow()` scores tonight once more without it (`off`, code put behind engine.js) and names the four owned players it
-moves most, by a point or more. In `V.rules` and `R.rules`; the words are `DP.ruleNote`. The watchlist's table of NHL players keeps the value of the day of the star, so it says when the projections were updated since.
-- A new formula change goes there: a key, `on` (a pattern in engine.js that is there only with it), `off`, and the words. The four of December 26 in engine.js (3, 4, 5, 7) have none: that night's note names the build's changes only.
-- `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.
+Changes 9 and 10 (`gkeep`, `short`) are in `RULES` of `tools/model_breaks.js` beside the four of December 26. How that works: "A projection update names its players" below. They have keys of their own, so the night they
+go live is their date, and the page has one block for them and one for December 26. That is why Wallstedt suddenly stands at 23.3, and the page says so.
 
 - `E.weeksFor(rosters, teams)` (odds after a trade, Title Path) keeps `E.baseline`'s weeks up to `E.openFrom()`: a locked week can't be changed by a move. An independent recount of twelve deals (category wins, use
   value, cap, IR) and a season simulation written from scratch agreed with the Trade Machine to the shown digit, the odds within the noise of 1,500 seasons.
 - **Browsers that hold something back** (`node tools/test/blocked_check.js [drawing|storage]`): some block the canvas, notifications, the clipboard or all storage. `getContext('2d')` can be null: ask before using it. Every page, the search, a card and an auction are opened that way.
+
+## A projection update names its players (2026-12-25)
+`tools/value_history.js` scores every night again when engine.js changes, so a change of the formulas is in nobody's move on What moved, and until now nothing said why a value stood somewhere else than the day before.
+- `tools/model_breaks.js` has a second list, `RULES`: the formula changes (3, 4, 5, 7, 9 and 10 of [MODEL_CHANGES.md](MODEL_CHANGES.md)), each with a pattern that finds it in engine.js (`on`), code that takes it out (`off`) and
+  its sentence. No step is shifted. The first nightly on the live site that has one is its date, kept in `model_breaks.json` beside the others.
+- With the four `off`, the new engine gives all 1,314 players the old site's value (same data, `git show origin/main:assets/js/engine.js` against ours, December 25). The one exception is Alex Laferriere, by 0.005:
+  the next price is $7.33M now, rounded as on the league's sheet, and was $7.325M. Change 5 moves no value, only odds.
+- `updates()` in value_history.js names the owned players a point or more off, up to 80 (`V.rules[].moved`). On a night the build's projections changed too, the two can't be told apart, so it is what the site said the night before
+  (that night's files from git with the old formulas, `from`) and what it says that night. Without git, or for a formula change alone: tonight's value without it and with it.
+- `DP.updateNotes` (pages-movers.js) writes one block a night for both lists: four names, up to four more of one's own roster, the sentences folded. The Prospect Radar has the block without names. The watchlist's table of NHL
+  players keeps the value of the day of the star, so it says when the projections were updated since.
+- The next formula change: one entry in `RULES`, its words without a semicolon (the page splits there). `check_why.js` tries each switch.
+- `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.

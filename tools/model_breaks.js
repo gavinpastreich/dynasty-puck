@@ -13,7 +13,7 @@
 
    A change of the formulas (engine.js) needs no shift: every night on file is scored again with it, so it is in nobody's
    change. But a value can stand somewhere else than the day before, and somebody remembers the old one. So such a change
-   (RULES) gets a note as well, with the players it moves most: tonight's value without it and with it. */
+   (RULES) gets a note as well, with the players it moves most (tools/value_history.js updates()). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const LIST = [
   { date: '2026-12-12', note: 'Projection update: availability from recent weeks and tonight\'s lineup; takeaways, shots, blocks and goalie save % on this season\'s level; every category\'s rest-of-season rate pulled toward the average by how much it regressed in testing; Corsi from mostly last season' },
@@ -26,8 +26,14 @@ const LIST = [
   // ROS_SOG_ATT in tools/build_data.py
   { key: 'sogatt', on: (L) => !!(L.ros && L.ros.sogAtt), note: 'Projection update: shots are projected from all of a skater\'s shot attempts so far, not only the ones on goal' },
 ];
-// formula changes since the new version went live. `on`: is it in this engine.js (its switch, docs/MODEL_CHANGES.md); `off`: code that takes it out
+// the formula changes the league hasn't seen yet. `on`: is it in this engine.js (its switch, docs/MODEL_CHANGES.md); `off`: code that takes it out.
+// With all of them off, engine.js values everybody as the old site's did (on the same data, to 0.005). No '; ' inside a note:
+// the pages list them one by one. The first four came with the new version (December 26), the last two after it: each gets the date of its own first night
 const RULES = [
+  { key: 'sho', on: /E\.SHO_COUNT = true/, off: 'DP.E.SHO_COUNT = false;', note: 'Projection update: most weeks neither team has a shutout, so that category counts as level more often and goalies are worth a little less' },
+  { key: 'free', on: /E\.FREE_GRAD = true/, off: 'DP.E.FREE_GRAD = false;', note: 'Projection update: a prospect nobody would keep is worth zero, not less, since his team can let him go when he graduates' },
+  { key: 'noise', on: /E\.SEASON_NOISE = 0\.06/, off: 'DP.E.SEASON_NOISE = 0.035;', note: 'Projection update: the playoff odds leave more room for trades, pickups and long injuries, so they are a little less sure (this one moves no player\'s value)' },
+  { key: 'next', on: /E\.nextShare = function \([^)]*\) \{\s*(?!return null;)\S/, off: 'DP.E.nextShare = function () { return null; };', note: 'Projection update: how often a skater plays in the seasons to come goes mostly by his whole season so far, not by his last few weeks, so one missed game hardly moves them' },
   { key: 'gkeep', on: /E\.G_KEEP = \{[^}]*share: 0?\.\d/, off: 'DP.E.G_KEEP.share = 1;', note: 'Projection update: a goalie\'s later seasons start closer to the average starter, since the best and the worst both come back to the pack' },
   { key: 'short', on: /E\.SHORT = \{/, off: 'DP.E.SHORT = null;', note: 'Projection update: a regular of last season who plays under 20 games in this one keeps later seasons, fewer the older he is' },
 ];

@@ -28,6 +28,12 @@ const no = (r, m, re) => ok(!r.ok && (!re || re.test(r.err)), m + ' (got ' + JSO
 const lotFor = (S, pid) => A.openLot(S, pid);
 
 // ------------------------------------------------------------------ settings
+{ // a change of settings in the history's words, never the settings' own names; nominations only the commissioner makes say so
+  eq([['nomMode', 'tokens', 'turns'], ['tokenTo', 'nominator', 'winner'], ['caps', [10400], []]].map((x) => A.setChange(...x)), ['nominations when a team likes → in turns', 'a sold player\'s nomination goes to the team that put him up → the team that won him', 'caps $104.0M → none'], 'settings in words');
+  const E0 = (o) => A.callsEnd(A.cleanSettings(o, A.defaults()).set), said = (o) => A.cautions(A.cleanSettings(o, A.defaults()).set, 14, 60).filter((x) => /Contract calls are set to close after/.test(x)).length; eq([E0({}), E0({ callsBy: T0 }), E0({ callsBy: T0, startAt: T0 + H }), E0({ callsBy: T0 + H, startAt: T0 }), said({ callsBy: T0, startAt: T0 + H }), said({ callsBy: T0 + H, startAt: T0 }), said({ callsBy: T0 + H, startAt: T0, callsWho: 'cm' })], [0, T0, T0, 0, 0, 1, 0], 'calls that close after the opening close with it, and the commissioner is told');
+  const S = mk({ settings: { nomPerTeam: 0 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'no nominations: opened'); no(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'no nominations: the team is told who puts players up', /^The commissioner puts the players up/);
+  must(go(S, T0 + M, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1), 'no nominations: the commissioner does'); A.tick(S, T0 + 25 * H); ok(!S.lots.length && S.tok.A === 0 && /^The commissioner/.test(A.canNominate(S, 'A', T0 + 25 * H)), 'no nominations: his sale gives the team none');
+}
 (function () {
   const d = A.defaults();
   ok(A.cleanSettings({ minBid: 50 }, d).set.minBid === 50, 'settings: minBid applied');
@@ -286,6 +292,15 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     must(go(W, at + 2, null, { type: 'cm.void', lot: 'L1' }, true), 'taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 400, 300], 'taken down: only the maxes chosen stay');
     must(go(W, at + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'taken down: up again'); eq([W.lots[0].by, W.lots[0].bid, W.log.some((e) => e.l === 'L2' && e.t === 'B')], ['C', 310, false], 'taken down: C and D\'s maxes bid, nothing bids for B');
   })();
+  // ... and when the bids came in the same millisecond, or the server's clock had just been put back: the time kept for a bid is then later than its line's
+  // (December 25, a random auction of the referee's: B's plain bid stayed as a max, and somebody paid $1.73M instead of $1.5M for it). Undone and made again it is still a plain one
+  [0, -5e3].forEach((d) => {
+    const W = mk(), at = T0 + M; go(W, T0, null, { type: 'cm.start' }, true); go(W, at, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+    must(go(W, at + d, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'same moment: a plain bid'); must(go(W, at + d, 'C', { type: 'bid', lot: 'L1', amt: 250 }), 'same moment: another'); must(go(W, at + d, 'D', { type: 'max', pid: 'p1', amt: 400 }), 'same moment: a max');
+    must(go(W, at + 1, 'B', { type: 'bid', lot: 'L1', amt: 300 }), 'same moment: B again'); must(go(W, at + 2, null, { type: 'cm.undo', lot: 'L1' }, true), 'same moment: undone');
+    eq([W.lots[0].by, W.lots[0].bid, A.myMax(W, 'B', 'p1')], ['D', 260, 200], 'same moment: B\'s $2.0M is back under D\'s');
+    must(go(W, at + 3, null, { type: 'cm.void', lot: 'L1' }, true), 'same moment: taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 0, 400], 'same moment (' + d + '): only the max D chose stays');
+  });
   // a sale given back to the pool, and one reopened
   go(S, T0 + 5 * M, 'C', { type: 'nominate', pid: 'p2', amt: 150 });
   A.tick(S, T0 + 2 * H);
