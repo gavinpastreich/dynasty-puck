@@ -1270,13 +1270,29 @@
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
   };
+  // Under 20 games this season: no later seasons but a prospect's, unless he was a regular last season (`was` games). Until 2026-12-25 a
+  // veteran hurt since October got 0.0 a season for good (Igor Shesterkin, 5 games). What such players gave one and two seasons later goes
+  // by age (tools/research/short_season.py, 544 skaters; goalie_keep.js --short, 132 goalies): up to `full` the normal path is about
+  // right, then ever less of it, and from `none` on nothing (96% of the skaters of 34 and up were gone the next season). Old seasons don't
+  // say who was hurt and who wasn't wanted, so it is one rule for both. E.SHORT = null: nothing for anybody, as before.
+  E.SHORT = { gp: 20, was: { S: 41, G: 25 }, full: 28, none: 34 };
+  E.wasRegular = function (p) {
+    var S = E.SHORT, last = DP.meta.seasonId - 10001; return !!S && !!p.r && !!p.war && (p.h || []).some(function (x) { return x[0] === last && x[1] >= S.was[p.G ? 'G' : 'S']; });
+  };
+  // his NHL path: now = this season's WAR, later = the later seasons' before aging, part = his own share of the games (E.laterGames),
+  // keep = the share of that path that counts from next season on; null: none (a prospect, or nobody)
+  E.nhlPath = function (p) {
+    var full = p.r && p.projGP >= 20, S = E.SHORT, keep = full ? 1 : E.wasRegular(p) ? Math.max(0, Math.min(1, (S.none - (E.prosAge(p) || 30)) / (S.none - S.full))) : 0, lg = keep ? E.laterGames(p) : null;
+    // (a goalie: his normal season, which is what the shares above were measured on)
+    return keep ? { now: full ? E.seasonWar(p) : 0, later: full ? E.futureWar(p) : E.futureWar(p, p.G ? 0 : undefined), part: lg ? lg.part : 1, keep: keep } : null;
+  };
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
+    var nhlNow = p.r && p.projGP >= 20, N = E.nhlPath(p);
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0, part) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
+      if (N) war = y ? N.keep * E.ageWar(p, N.later, age, m0, N.part) : N.now;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? pros.peak * pros.arr[y] : pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1402,7 +1418,7 @@
   function value26(p) {
     var w = p.yWar || [];
     if (!w.length) return 0;
-    var w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0];
+    var w0 = p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : w[0];
     return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
   }
   function calibrateAuction() {
@@ -1676,7 +1692,7 @@
   };
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, N = E.nhlPath(p);
     var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
@@ -1688,7 +1704,7 @@
     }
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0, part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
+      if (N) { if (y) { var mid = N.keep * E.ageWar(p, N.later, age, m0, N.part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = N.now; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? peak * pros.arr[y] : peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);

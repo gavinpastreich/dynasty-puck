@@ -144,6 +144,20 @@ if (vet) {
   ok(later(7, 28, 1) < 5.5 && later(-1, 28, 1) > 0.5 && later(-1, 28, 1) < 2, 'a good goalie of 28 gives less next season than now, one just under a replacement a little');
   ok(E.ageWar({ slot: 'G', G: true }, 3, 40, E.ageMult('G', 34)) >= 0 && near(E.ageRatio('G', 30, 35), 1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1), 1e-12) && E.ageRatio('F', 30, 35) === E.ageMult('F', 35) / E.ageMult('F', 30), 'E.ageRatio: goalie decline doubled, never below 0; skaters as the curve');
 }
+// a regular of last season with under 20 games in this one (hurt since October): his later seasons are the normal path times what is left of it
+// at his age, not 0.0 for good; nobody else with under 20 games has any but a prospect's (tools/research/short_season.py)
+{
+  const S = E.SHORT, was = (p) => (p.h || []).some((x) => x[0] === DP.meta.seasonId - 10001 && x[1] >= (p.G ? S.was.G : S.was.S)), left = (p) => Math.max(0, Math.min(1, (S.none - E.prosAge(p)) / (S.none - S.full)));
+  const few = E.P.filter((p) => p.r && p.war && p.projGP < 20 && !p._pros), old = few.filter((p) => was(p) && left(p) > 0);
+  ok(few.every((p) => p.yWar[0] === 0) && few.filter((p) => !old.includes(p)).every((p) => p.yWar.every((x) => x === 0)), 'under 20 games and no regular last season, or 34 and up: nothing later');
+  ok(old.every((p) => { const m0 = E.ageMult(p.slot, p.age), g = E.laterGames(p), w = E.futureWar(p, p.G ? 0 : undefined); return [1, 2, 3, 4, 5, 6].every((y) => near(p.yWar[y], left(p) * E.ageWar(p, w, p.age + y, m0, g ? g.part : 1), 1e-9)); }), `under 20 games after a regular season: the path that is left at his age (${old.length})`);
+  // the same good player with 12 games this season instead of his own, at three ages, and as a man without a last season
+  const cut = (p, o) => { const f = 12 / p.p26[0], q = Object.assign({}, p, { p26: p.p26.map((v, i) => (p.G && (i === 2 || i === 3) ? v : v * f)), ytd: p.ytd && [12].concat(p.ytd.slice(1)) }, o); E.revalue(q); return q; };
+  const dob = (y) => (E.Y0 - y) + '-06-15', good = ['F', 'D', 'G'].map((s) => E.P.filter((p) => p.gm && p.slot === s && was(p) && p.age > 25 && !p._pros).sort((a, b) => b.WAR - a.WAR)[0]);
+  good.forEach((p) => { const y = cut(p, { dob: dob(26) }), m = cut(p, { dob: dob(31) }), o = cut(p, { dob: dob(35) }), n = cut(p, { dob: dob(26), h: [] });
+    ok(y.yWar[0] === 0 && y.yWar[1] > 1 && m.yWar[1] > 0 && m.yWar[1] < y.yWar[1] && o.yWar.every((x) => x === 0) && n.yWar.every((x) => x === 0), `${p.slot} ${p.WAR.toFixed(1)} WAR, 12 games this season: ${y.yWar[1].toFixed(1)} next season at 26, ${m.yWar[1].toFixed(1)} at 31, nothing at 35 or without a season before`);
+    ok(E.dvRange(y).hi >= y.DV && E.dvRange(y).lo <= y.DV, '... and his value is inside its range'); });
+}
 // dynasty range (floor / ceiling): additive width per season ahead, one z for every season (tools/research/age_war.py)
 {
   const sd = E.rangeSd, R = E.RANGE;
@@ -737,7 +751,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
   const T0 = { PtD: 1, G: 2, A: 3, GA2: 7, PIM: 4, SOG: 5, STP: 6, Hit: 8, Blk: 9, Tk: 10, Cor: -11.4, W: 2, SHO: 1, GA: 6, SA: 80, SVx: 1, GTOI: 180, GGP: 3 }, v = E.weekVec(T0); eq([v.slice(), v.ggp, E.weekVec({}).slice(11, 15), E.weekVec({}).ggp], [[1, 2, 3, 7, 4, 5, 6, 8, 9, 10, -11, 2, 2, 1 - 5 / 80, 1], 3, [0, null, null, 0], 0], 'a week\'s totals as the 15 categories');
   // the auction's price line worked out again from the contracts it was fitted on: dollars over $1M per win of value (least squares), the spread of
   // the prices around it, and how much money meets how much value next summer against last
-  { const A = E.auction, add = (x) => x.reduce((q, y) => q + y, 0), val = (p) => [p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : p.yWar[0], p.yWar[1], p.yWar[2]].reduce((q, w, k) => q + Math.pow(E.DISCOUNT, k) * Math.max(0, w || 0), 0), sold = E.P.filter((p) => p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0), v = sold.map(val), pay = sold.map((p) => p.sal26);
+  { const A = E.auction, add = (x) => x.reduce((q, y) => q + y, 0), val = (p) => [p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : p.yWar[0], p.yWar[1], p.yWar[2]].reduce((q, w, k) => q + Math.pow(E.DISCOUNT, k) * Math.max(0, w || 0), 0), sold = E.P.filter((p) => p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0), v = sold.map(val), pay = sold.map((p) => p.sal26);
     const k = v.some((x) => x > 0) ? add(v.map((x, i) => x * (pay[i] - 1))) / add(v.map((x) => x * x)) : 0.3, r = v.map((x, i) => pay[i] / (1 + k * x)).sort((a, b) => a - b), q = (f) => (r.length ? r[Math.floor(f * (r.length - 1))] : 1); ok(k > 0 && cl(A.k, k) && A.n === r.length && cl(A.spent, add(pay)) && cl(A.lo, q(0.25)) && cl(A.hi, q(0.75)) && cl(A.lo10, q(0.1)) && cl(A.hi90, q(0.9)) && (r.length < 10 || (A.lo < 1 && A.hi > 1)), 'the auction\'s price line and its spread, fitted again (' + k.toFixed(4) + ', engine ' + A.k.toFixed(4) + ')');
     const free = E.P.filter((p) => !p.gm && p.r), room = E.teams.length * E.capY(0) - add(E.P.filter((p) => p.gm && p.ct !== 'FA' && !sold.includes(p)).map((p) => p.sal26)), up = E.P.filter((p) => p.gm && p.yStatus && p.yStatus[1] === 'UFA'), next = add(up.concat(free).map((p) => E.auctionValue(p, 1))), sp = E.leagueSpace(1).total / room, sc = sp / (next / (add(v) + add(free.map(val))));
     ok(cl(A.space26, room) && A.n27 === up.length && cl(A.scale27, Math.max(0.6, Math.min(2, sc))), 'the money and the players of the next auction against the last one (' + sc.toFixed(3) + ', engine ' + A.scale27.toFixed(3) + ')');
