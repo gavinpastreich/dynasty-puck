@@ -5836,3 +5836,13 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
 - Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
 - The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.
+
+### Ten small leftovers (Dec 25, 2026)
+- Chances: `U.odds` (win), `DP.poPct` (playoffs, title, seed, draft place), `DP.catPct` (a category: exactly 0 or 1 is certain there, a team without a goalie). `U.pct` is for shares and records only. `check_season.js` reads the pages for it.
+- Live from 1280 px: one's own matchup left, the others and the goalie minimum watch right of it (`two()` in pages-live.js). "Open all matchups" (`.lv-all`) stacks them as before.
+- A chart in a card of half the width is drawn at `C.half()`, not at a fixed 560: the drawing shrinks with its card, and its letters with it (6.5 px at 1024).
+- `DP.oddsGone(sc, o)`: the score is older than the last day of its week, and that week is over by the clock. The odds of that day are left out then, the score stays with its date.
+- `DP.getSim(cb, no)`: `no` is called when a season simulation breaks off (`opts.fail` of `E.simSeason`), so a page never waits for a result that isn't coming.
+- The counteroffer looks for one piece first, and only when none does it for two (`pairs()` in pages-trade.js), by the same rules about who may be named.
+- Make room doesn't offer "salary for salary" (a dear player out, a cheaper one back). On December 25 only two of the 14 teams were short in any of the three seasons, both once their injured players are back, and both had cheap ways out already: too few cases to tell whether its ideas would be good ones. The Trade Finder does it.
+- Two words that belong together (an initial and its name, a number and its unit, a pick's year and round) stand in a `.nw`. On a phone a link alone in a `.nw` grows to a thumb's height; in running text use a no-break space inside the link instead.
