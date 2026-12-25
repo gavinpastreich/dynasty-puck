@@ -157,7 +157,7 @@ function install() {
     const k = 'player ' + id + ' | '; let m;
     if (pg !== 'movers' && (m = s.match(/(?:^|[^+\d.] )(-?\d+\.\d)(?: ?†)? WAR/))) add(pg, k + 'WAR', m[1]);   // the movers' WAR is a change
     if ((m = s.match(/(?:dynasty value|\bDV) (-?\d+\.\d)/))) add(pg, k + 'dynasty value', m[1]);
-    if (pg !== 'history' && ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/)) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) {   // (the history's moves carry the contract of that day)
+    if (pg !== 'history' && !/ dropped /.test(s) && ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/)) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) {   // (the history's moves carry the contract of that day, and so does the Dashboard's league activity: "dropped Tyson Hinds (BID $1.00M)", a free agent since)
       const c = /^\$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; add(pg, k + 'contract', c[0], 'text'); add(pg, k + 'salary', c[1]); }
     if ((m = s.match(/(\d+)\/(?:84|42) GP/))) add(pg, k + 'career GP', m[1]);
   }); };
@@ -350,8 +350,9 @@ function install() {
     if (new Set(F.map((f) => f.d)).size > 1) (SAME.test(k) ? bad : soft).push([k, F]);
   });
   // on how many pages each of these is read: fewer means a page dropped it or was rebuilt so that its reader here is blind
-  // (update the reader, or the number when a page no longer shows it). In season only: some facts need weeks to play
-  const MUST = { record: 8, place: 5, 'playoff odds': 8, 'title odds': 7, 'cap space': 8, 'cap hit': 4, 'space next season': 2, 'space for the auction': 2, 'space next season, signed today': 2, 'contract calls': 2, 'team dynasty value': 3, 'win chance, both best lineups': 5, 'expected cats, both best lineups': 4, 'best lineup, expected cats': 5, opponent: 4, 'dynasty value': 12, WAR: 11, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 20, 'career GP': 6, 'projected GP': 6, value: 2, slot: 2, 'G record': 2, 'G rank so far': 2, 'G rank, rest of season': 2, 'report card': 3 };
+  // (update the reader, or the number when a page no longer shows it). In season only: some facts need weeks to play. (The Dashboard has a contract
+  // only while somebody was just added: not counted)
+  const MUST = { record: 8, place: 5, 'playoff odds': 8, 'title odds': 7, 'cap space': 8, 'cap hit': 4, 'space next season': 2, 'space for the auction': 2, 'space next season, signed today': 2, 'contract calls': 2, 'team dynasty value': 3, 'win chance, both best lineups': 5, 'expected cats, both best lineups': 4, 'best lineup, expected cats': 5, opponent: 4, 'dynasty value': 12, WAR: 11, contract: 8, salary: 10, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 20, 'career GP': 6, 'projected GP': 6, value: 2, slot: 2, 'G record': 2, 'G rank so far': 2, 'G rank, rest of season': 2, 'report card': 3 };
   if (L.lock) { const on = {}; Object.keys(FACTS).forEach((k) => { const f = k.replace(/^.*\| /, '').replace(OWN, ''); if (MUST[f]) FACTS[k].forEach((x) => { (on[f] = on[f] || new Set()).add(x.page); }); }); Object.keys(MUST).forEach((f) => { const n = on[f] ? on[f].size : 0; if (n < MUST[f]) stuck.push('"' + f + '" was read on ' + n + ' pages, not ' + MUST[f] + ': ' + [...(on[f] || [])].join(', ')); }); }
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
   const group = (list, max) => { const by = {}; list.forEach(([k, F]) => { const f = k.replace(/^.*\| /, ''); (by[f] = by[f] || []).push([k, F]); }); Object.keys(by).forEach((f) => { console.log('  ' + f + ': ' + by[f].length); by[f].slice(0, max).forEach(([k, F]) => console.log('     ' + nice(k) + ': ' + show(F))); }); };
