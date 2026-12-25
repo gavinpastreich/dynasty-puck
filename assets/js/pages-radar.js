@@ -171,6 +171,7 @@
     if (R) (R.breaks || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) {
       h += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. Prospect values moved that night because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
     });
+    if (R && DP.ruleNote) (R.rules || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) { h += DP.ruleNote(b, 'a prospect\'s value'); });
     var moved = rows.filter(function (r) { return r.d[w]; });
     var mv = function (r, i) {
       var d = r.d[w];

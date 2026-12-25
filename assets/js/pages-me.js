@@ -48,8 +48,13 @@
     var W = DP.watch.all(), V = DP.radarView(), keys = Object.keys(W);
     if (!keys.length) { body.innerHTML = '<div class="callout">No one on your watchlist yet. Tap any player\'s name and press <b>☆ Watch</b>, or use the ☆ in the Rankings table. The list is kept on this device.</div>'; return; }
     var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
+    // the number kept with a star is that day's: a projection update since then is in the change too (tools/model_breaks.js)
+    var updated = function (L) {
+      var R = V.R || {}, D = (R.breaks || []).concat(R.rules || []).map(function (b) { return b.date; }).filter(function (d) { return L.some(function (r) { return r.w.d < d && typeof r.w.dv === 'number'; }); }).sort(), d = D[D.length - 1];
+      return d ? ' The projections were updated on ' + esc(U.date(new Date(d + 'T12:00:00Z'))) + ': for anybody starred before that, part of the change is the new way of counting (Trade Values, What moved).' : '';
+    };
     var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
-    body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
+    body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.' + updated(nhl) + '</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
       (rows.length ? '<div id="wl-t"></div><p class="small muted">Prospect value and rank now, and how far he has moved since the night you starred him, both nights by today\'s formulas. Kept on this device only.</p>' : '');
     if (nhl.length) ui.table(U.qs('#wl-n', body), {
       rows: nhl, sort: 'dv', csv: 'my-player-watchlist.csv',
