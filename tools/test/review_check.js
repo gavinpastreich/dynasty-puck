@@ -83,15 +83,18 @@ function fromFiles() {
   const rise = F.DP.players.filter((p) => p.gm && ch(p.id, 0) !== null).sort((a, b) => ch(b.id, 0) - ch(a.id, 0))[0]; t = await text(page, 'players'); ok(t.indexOf(`${rise.n} ${nm(rise.gm)}. Dynasty value ${V.p[rise.id].v[0].toFixed(1)} on`) > 0, 'the riser of the year, from the value history', [rise.n, t.slice(-200)]);
 
   // every team's card
-  const bad = [];
+  const bad = []; let nBp = 0, nGone = 0;
   for (const c of Object.keys(F.name)) {
     await page.selectOption('#yr-sel', c); x = await tiles(page, 'team'); t = await text(page, 'team');
     const mu = [0, 0, 0]; F.games.filter((g) => g.a === c || g.b === c).forEach((g) => { mu[g.win === c ? 0 : g.win ? 1 : 2]++; });
     const top = /skater of the year so far (.+?) (\d+) goals? and (\d+) assists? in (\d+) games?/i.exec(t), mine = top && Object.keys(F.by[c]).some((id) => F.p[id] && F.p[id].n === top[1] && F.by[c][id][0] === +top[4] && F.by[c][id][1] === +top[2] && F.by[c][id][2] === +top[3]);
     if (x['Category record'] !== wlt(F.rec[c]) || x.Matchups !== wlt(mu) || (x.Pickups || x.Pickup) !== String(cnt[c] || 0) || !mine || (await page.$eval('#yr-sel', (e) => e.selectedOptions[0].text)).indexOf(nm(c)) < 0 || P.JUNK.test(t)) bad.push([c, x, mu, wlt(F.rec[c]), cnt[c], top && top[0]]);
+    // the best pickup may be gone since (Landeskog, dropped after a week): then it says so, and never of one who is still there
+    const bp = /best pickup (.+?) added \w{3} \d/i.exec(t); if (bp) { nBp++; const q = F.DP.players.find((p) => p.n === bp[1] && p.gm === c); if (!q === !/(Dropped again|Traded away) \w{3} \d|Not on the team any more/.test(t)) bad.push([c, 'the best pickup', bp[1], q ? 'still there' : 'gone', t.slice(-260)]); if (!q) nGone++; }
     if (await page.evaluate((c) => location.hash !== '#/records?view=review&team=' + encodeURIComponent(c) || document.querySelectorAll('#yr-team .yr-path svg circle:not(.hit)').length, c) !== F.done) bad.push([c, 'the address or the chart']);
   }
   ok(!bad.length, 'every team\'s year: record, matchups, pickups and top skater from the files', bad);
+  ok(nBp > 3, `the best pickup of ${nBp} teams, ${nGone} of them gone since`);
   ok(await page.evaluate(() => document.querySelector('#yr-team h2').innerText.indexOf('One team') === 0), 'another team\'s card doesn\'t say "Your year"');
   await page.selectOption('#yr-sel', 'ROO'); ok(await page.evaluate(() => document.querySelector('#yr-team h2').innerText.indexOf('Your year') === 0), 'my own team\'s card does');
 

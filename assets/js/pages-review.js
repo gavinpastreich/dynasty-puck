@@ -155,6 +155,8 @@
   }
   function game(w, t) { var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; return g ? { me: g.a === t ? g.sa : g.sb, opp: g.a === t ? g.b : g.a } : null; }
   // value gained since the pickup plus 0.6 for each week in the lineup: the order of the Moves view of the League Feed
+  // ... and when the team let him go ("Best pickup: Gabriel Landeskog" to a manager who had dropped him in the same month)
+  function left(a) { var g = DP.pickupGone(a); return g ? ' ' + g.charAt(0).toUpperCase() + g.slice(1) + '.' : ''; }
   function pickup(y, t) {
     return DP.goodPickups(y.X.adds.filter(function (a) { return !t || a.m.to === t; }))[0] || null;
   }
@@ -174,7 +176,7 @@
   }
   CARD.moves = function (y) {
     var rows = [], a = pickup(y), side = function (s) { var ps = s.ps.slice().sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); }), o = []; ps.slice(0, 3).forEach(function (x, i) { if (i) o.push(', '); o.push({ p: x.p }); }); if (ps.length > 3) o.push(' and ' + (ps.length - 3) + ' more'); return o; };
-    if (a) rows.push({ kind: 'item', t: a.m.to, top: 'The best pickup', text: [{ p: a.p }, ', ', { t: a.m.to }], sub: 'Added ' + U.moveDate(a.m) + '.' + (a.st.wk ? ' In the lineup for ' + n1(a.st.wk, 'week') + (a.st.line ? ': ' + line(a.p, a.st.line) : '') + '.' : '') + (a.d !== null ? ' Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '') });
+    if (a) rows.push({ kind: 'item', t: a.m.to, top: 'The best pickup', text: [{ p: a.p }, ', ', { t: a.m.to }], sub: 'Added ' + U.moveDate(a.m) + '.' + (a.st.wk ? ' In the lineup for ' + n1(a.st.wk, 'week') + (a.st.line ? ': ' + line(a.p, a.st.line) : '') + '.' : '') + (a.d !== null ? ' Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '') + left(a) });
     var T = y.trades.map(function (t) { return tradeMove(y, t); }).filter(Boolean).sort(function (p, q) { return q.gap - p.gap; })[0];
     if (T && T.gap >= 0.5) {
       var on = T.sides.filter(function (s) { return s.k; });
@@ -253,7 +255,7 @@
     who(MV.sk[0], 'Skater of the year' + y.soFar); who(MV.gk[0], 'Goalie of the year' + y.soFar);
     var up = (E.rosters[t] || []).map(function (p) { return { p: p, x: then(y, p.id) }; }).filter(function (o) { return o.x && o.x.d >= 0.5; }).sort(function (a, b) { return b.x.d - a.x.d; })[0];
     if (up) rows.push({ kind: 'item', top: 'Biggest riser on the roster', text: [{ p: up.p }], sub: 'Dynasty value ' + U.fmt(up.x.a, 1) + ' on ' + day(y.V.dates[0]) + ', ' + U.fmt(up.x.b, 1) + ' now.' });
-    var a = pickup(y, t); if (a) rows.push({ kind: 'item', top: 'Best pickup', text: [{ p: a.p }], sub: 'Added ' + U.moveDate(a.m) + (a.st.wk ? ', in the lineup for ' + n1(a.st.wk, 'week') : '') + (a.d !== null ? '. Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '.') });
+    var a = pickup(y, t); if (a) rows.push({ kind: 'item', top: 'Best pickup', text: [{ p: a.p }], sub: 'Added ' + U.moveDate(a.m) + (a.st.wk ? ', in the lineup for ' + n1(a.st.wk, 'week') : '') + (a.d !== null ? '. Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '.') + left(a) });
     return { id: 'team', t: t, title: tn(t), sub: y.span, rows: rows, accent: U.teamColor(t), note: 'Of the league beaten: the share of the other teams each week\'s 15 category totals would have beaten. Skater and goalie: the most category impact in this team\'s locked lineups, as in the MVP race. Best pickup: the dynasty value gained since the add plus 0.6 for each week in the lineup. Dynasty values are model estimates; the first night on file is ' + (y.V ? day(y.V.dates[0]) : 'in September') + '.', links: [['team/' + encodeURIComponent(t), 'Team Hub'], ['grades', 'Report cards'], ['records?view=review&at=rb-badges', 'Badges']] };
   }
 
