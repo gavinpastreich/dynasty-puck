@@ -5717,7 +5717,7 @@ look for everybody who never chose one**. `classic` is the card from before; the
 ### The trade reasons against the league's own trades (Dec 25, 2026)
 - All 29 trades on file were held against `DP.fitSay`; this season's five with the site's data of the day before (`git show <commit>:data/league.js` and `prospects.js`, `DP.nowOverride` = that day), the older ones only
   by contracts, ages and the season-end export in `legacy/`. Two things kept coming back and were never said, so they are now, in words only (no score, order or list changed):
-  a hole ("He would fill a hole: only 4 defensemen worth starting for 6 spots": healthy players with WAR above 0 at least a sixth fewer than the spots, playoff odds of 10% or more, and the deal takes none of them away), and
+  a hole ("He would fill a hole: only 4 defensemen worth starting for 6 spots": healthy players worth more than a free agent when they play (`E.seasonWar()` above 0) at least a sixth fewer than the spots, playoff odds of 10% or more, and the deal takes none of them away), and
   cap space sent along ("No cap room: … or you send cap space": when the sender has that much left once its own injured are back, the Trade Machine's rule for its one-click cap space).
 - Left out on purpose: a surplus at the position given up (7 of 21 trades with NHL players, about what chance gives), more games in the playoff weeks (none of the five), two for one (one trade), and what the deal's own lines say
   already (next season's cap saved, a contract that ends, "better from next season on" for picks).
@@ -5740,5 +5740,5 @@ look for everybody who never chose one**. `classic` is the card from before; the
 
 ## Sentences read team by team (December 25, 2026)
 What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
-- A player's place on a depth chart ("No. 13 of forwards") goes by his whole-season WAR, the games he missed in it too. His worth from here on (`useValue().g0`) can say the opposite for someone back from an injury, so "wouldn't start" and "isn't in the best lineup" are only written when `g0` doesn't contradict them (`pages-suitors.js`).
+- A player's place on a depth chart ("No. 13 of forwards", "their No. 2 defenseman", "worth starting") goes by `E.seasonWar()`: his season with the games he missed filled by a free agent. By `p.WAR`, which counts those games against him, a No. 2 defenseman back from a long injury was eighth, and one defense "with only 5 worth starting" had seven. "Wouldn't start" is still never written beside a gain for this season (`u.g0`).
 - `DP.strategy(t)` and the Team Hub's strategy card are read by other managers too: "you" only when `t` is the visitor's own team.

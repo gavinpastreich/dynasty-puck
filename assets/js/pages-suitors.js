@@ -17,9 +17,12 @@
   function and(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l.join(''); }
 
   // where he would stand among a team's healthy players at his position this season: 1 = its best
+  // where he stands on a depth chart goes by his value when he plays: the games he already missed don't count against him (with p.WAR, a No. 2
+  // defenseman back from a long injury was the eighth)
+  function W(p) { return DP.E.seasonWar(p); }
   function place(t, p, gives) {
     var E = DP.E, lw = E.lockWeek(), out = {}; gives.forEach(function (x) { out[x.id] = 1; });
-    return 1 + E.rosters[t].filter(function (q) { return q !== p && q.r && q.slot === p.slot && !out[q.id] && q.WAR > p.WAR && !(lw !== null && E.injuredOut(q, lw + 1)); }).length;
+    return 1 + E.rosters[t].filter(function (q) { return q !== p && q.r && q.slot === p.slot && !out[q.id] && W(q) > W(p) && !(lw !== null && E.injuredOut(q, lw + 1)); }).length;
   }
 
   // his team's past next season as well: a minors contract, signed that far, or its to sign again when the contract ends (a 24-year-old whose
@@ -29,7 +32,7 @@
   DP.fitSay = function (t, gets, gives, u, from) {
     var own = t === DP.state.team, they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], rank = DP.teamSummary()[t].rank, lw = E.lockWeek();
     // (somebody still in the minors, or projected for next to nothing, is no reason for this season either way)
-    var main = gets.filter(function (p) { return p.r && p.WAR > 0; }).sort(function (a, b) { return b.WAR - a.WAR; })[0], start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, he = main && gets.length > 1 ? esc(main.n) : 'He';
+    var main = gets.filter(function (p) { return p.r && W(p) > 0; }).sort(function (a, b) { return W(b) - W(a); })[0], start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, he = main && gets.length > 1 ? esc(main.n) : 'He';
     // 1. the categories, this season: what he adds where the team is weak; else where he adds most
     if (!late && u.by0 && main) {
       var by = E.CATS.map(function (c, i) { return { l: name(c), g: u.by0[i], r: rank[i] }; }).filter(function (x) { return x.g >= CAT; }).sort(function (a, b) { return b.g - a.g; }), weak = by.filter(function (x) { return x.r >= WEAK; }).slice(0, 2);
@@ -38,15 +41,14 @@
     }
     // 2. the lineup
     if (!late && main) {
-      var n = place(t, main, gives), S = start[main.slot] || 1, hurt = E.rosters[t].filter(function (q) { return q.r && q.slot === main.slot && gives.indexOf(q) < 0 && q.WAR > 0 && lw !== null && E.injuredOut(q, lw + 1); });
-      // a hole he would fill: fewer healthy ones better than a free agent (WAR above 0) than spots, by a sixth of them (2 forwards, a defenseman, a goalie), on a
+      var n = place(t, main, gives), S = start[main.slot] || 1, hurt = E.rosters[t].filter(function (q) { return q.r && q.slot === main.slot && gives.indexOf(q) < 0 && W(q) > 0 && lw !== null && E.injuredOut(q, lw + 1); });
+      // a hole he would fill: fewer healthy ones better than a free agent (W above 0) than spots, by a sixth of them (2 forwards, a defenseman, a goalie), on a
       // team that can still make the playoffs, and the deal takes none of them away for him. Three buyers of this season had one such position each, and each bought there (docs/BUILD_NOTES.md)
-      var able = function (l) { return l.filter(function (q) { return q.r && q.slot === main.slot && q.WAR > 0 && !(lw !== null && E.injuredOut(q, lw + 1)); }).length; }, fit = able(E.rosters[t]), hole = S - fit >= S / 6 && able(gets) > able(gives) && E.contention()[t].po >= 0.1;
+      var able = function (l) { return l.filter(function (q) { return q.r && q.slot === main.slot && W(q) > 0 && !(lw !== null && E.injuredOut(q, lw + 1)); }).length; }, fit = able(E.rosters[t]), hole = S - fit >= S / 6 && able(gets) > able(gives) && E.contention()[t].po >= 0.1;
       var good = '<span title="Healthy, and projected better than a free agent">worth starting</span>';
       if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot] + (!hole ? '' : fit ? ', with only ' + fit + ' ' + good + ' for ' + S + ' spots' : ', with none ' + good + ' now'));
       else if (n <= S) pro.push(hole ? he + ' would fill a hole: only ' + fit + ' ' + (fit === 1 ? POS : ALL)[main.slot] + ' ' + good + ' for ' + S + ' spots' : he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
-      // (place goes by the whole season, the games he missed in it too: Barkov, 13th of Book Hockey HC's forwards, was worth +2.3 category wins to its lineups
-      // from here on, and "he wouldn't start for you" stood under that)
+      // (never beside a gain for this season: "he wouldn't start for you" stood under Barkov's +2.3 category wins to Book Hockey HC's lineups)
       else if (gets.length > 1 || u.g0 < 0.3) con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
     }
@@ -82,7 +84,7 @@
   // Would his team let him go: from the same facts as above. A reason to keep him that DP.core knows (young and theirs for years, or a haul paid) comes with its words
   DP.partSay = function (t, p, u) {
     var E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], age = p.age ? Math.floor(U.ageNow(p)) : 0, start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, own = t === DP.state.team;
-    var their = own ? 'your' : 'their', them = own ? 'you' : 'them', core = DP.core(p), came = DP.justGot(p), ends = !late && DP.pendingUFA(p), n = p.r && p.WAR > 0 ? place(t, p, []) : 0, S = start[p.slot] || 1, reg = !late && n && n <= S;   // (n 0: in the minors, or no better than a free agent)
+    var their = own ? 'your' : 'their', them = own ? 'you' : 'them', core = DP.core(p), came = DP.justGot(p), ends = !late && DP.pendingUFA(p), n = p.r && W(p) > 0 ? place(t, p, []) : 0, S = start[p.slot] || 1, reg = !late && n && n <= S;   // (n 0: in the minors, or no better than a free agent)
     // for it
     if (C.tier === 'out' && !core) { if (ends) pro.push('Not contending, and his contract ends this season: after it he can go to anybody'); else if (age >= 28) pro.push('Not contending, and he is ' + age); }
     else if (ends && C.tier === 'bubble') pro.push('His contract ends this season: after it he can go to anybody');
