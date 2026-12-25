@@ -1179,9 +1179,10 @@ if (DP.values && DP.values.calls) {
   ok(R.filter((r) => r.po > 0.9).every((r) => Math.abs(sumO(r.opp[0]) - r.po) < 0.02), 'season sim: a sure playoff team\'s round-1 opponents add up to its odds');
   ok(R.every((r) => [0, 1, 2].every((k) => !r.opp[k] || !(r.t in r.opp[k]))), 'season sim: no team meets itself');
   // a playoff round being played is decided by its live odds (opts.round): a team sure to go through does, one that is beaten doesn't
+  // (3,000 seasons each: with 300 the title odds of the team that went through came out lower than before by chance, on one night in forty late in January)
   {
-    const T = R.slice().sort((a, b) => b.po - a.po)[2].t, w = E.REG_WEEKS, run = (v) => { const p = {}; E.teams.forEach((x) => { if (x !== T) { p[T + '|' + x] = v; p[x + '|' + T] = 1 - v; } }); return E.simSeason({ n: 300, stakes: false, round: { wi: w, p } }); };
-    const of = (rs, t) => rs.find((r) => r.t === t), A = run(1), Z = run(0), B = E.simSeason({ n: 300, stakes: false });
+    const T = R.slice().sort((a, b) => b.po - a.po)[2].t, w = E.REG_WEEKS, run = (v) => { const p = {}; E.teams.forEach((x) => { if (x !== T) { p[T + '|' + x] = v; p[x + '|' + T] = 1 - v; } }); return E.simSeason({ n: 3000, stakes: false, round: { wi: w, p } }); };
+    const of = (rs, t) => rs.find((r) => r.t === t), A = run(1), Z = run(0), B = E.simSeason({ n: 3000, stakes: false });
     ok(near(of(A, T).r2, of(A, T).po, 1e-9) && of(A, T).champ >= of(B, T).champ, 'round being played: a team that has won it goes through', of(A, T));
     ok(of(Z, T).r2 === 0 && of(Z, T).champ === 0 && near(of(Z, T).po, of(B, T).po, 0.08), 'round being played: a team that has lost it is out, its place in the playoffs stands');
     ok([A, Z].every((x) => near(E.sum(x.map((r) => r.champ)), 1, 1e-9) && near(E.sum(x.map((r) => r.r2)), 4, 1e-9)), 'round being played: still four teams through and one champion a season');
