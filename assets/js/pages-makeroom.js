@@ -8,7 +8,9 @@
      DP.makeRoom.seasons(t)          the seasons it can be asked for, with the space the team has in each
      DP.makeRoom.steps(t, s)         every single move that frees something in that season
      DP.makeRoom.deal(t, p)          the team to trade him to and the pick to ask for, or null
-     DP.makeRoom.pick(steps, short)  { one: single moves that are enough, best first, two: pairs, many: a set when no two are }
+     DP.makeRoom.pick(steps, short)  { one: single moves that are enough, best first, two: pairs, many: a set when no two are, or when a few small moves cost much less }
+     DP.makeRoom.dear(x)             a move no manager would make: somebody good let go for nothing, or sold far below what he is worth to the team
+     DP.makeRoom.best(steps, trades, short)  pick() without those; dear: the players it left out, when nothing else is enough
    Test: tools/test/check_season.js, tools/test/makeroom_check.js */
 (function () {
   'use strict';
@@ -71,6 +73,17 @@
     return Math.max(0, -(P.length ? DP.mycats.kept(g.byCat, P) : g.total));
   };
 
+  // Cale Makar was the first name to drop, Matthew Schaefer the one not to sign ("74.1 dynasty value lost"): the cheapest way there is, and one nobody
+  // takes. So: whoever is worth a first-round pick or more to his team from that season on (DP.HOLD; its dead cap counted) isn't let go, nor one it is built
+  // around (DP.core) who is worth anything; and a trade that costs the team as much is only named when nothing else is enough
+  M.dear = function (x) { return x.how === 'trade' ? -x.d.mine >= DP.HOLD : (x.how === 'drop' || x.how === 'call') && (x.v >= DP.HOLD || (x.v >= 1 && DP.core(x.p))); };
+  M.best = function (steps, trades, short) {
+    var not = function (x) { return !M.dear(x); }, some = function (R) { return R.one.length || R.two.length || R.many; }, S = steps.filter(not), R = M.pick(S.concat(trades.filter(not)), short);
+    if (!some(R)) R = M.pick(S.concat(trades), short);
+    if (!some(R)) R.dear = steps.filter(M.dear);
+    return R;
+  };
+
   // The trade for one player, as "Sell candidates" and the Trade Finder see it: the team with the cap room he gains most value
   // with (E.valueGap), and one or two of its picks worth about what he is on the market and still leaving it better off. mine, theirs: use
   // value over all seasons (E.useValue), the picks included. null: nobody with the room would use him, or trades are closed
@@ -82,7 +95,7 @@
     L = E.tradeL(E.LENS_MODEL); y1 = E.nextOnly() ? 1 : 0; c1 = num(p.cy[1]);
     // (nobody his team probably won't sell: DP.core, as on the Team Hub's sell list)
     if (p.yVal && p.r && !DP.core(p)) E.teams.forEach(function (u) {
-      if (u === t || DP.sentBack(p, u)) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
+      if (u === t || DP.sentBack(p, u) || DP.tooSoon(p, u)) return; var q = E.valueGap(p, u, L); if (best && q <= best.q) return;
       if (DP.tradeCap(u, [p], []).ok && (y1 || E.teamCap(u)[1].space >= c1 - EPS)) best = { u: u, q: q };
     });
     if (best && (g = E.useValue(best.u, [p], [], L).total) >= DP.DEAL_MIN) {
@@ -109,17 +122,21 @@
   }
   function order(a, b) { return DP.E.cmpKeys(a.key, b.key); }
   function set(X) { return { parts: X, free: DP.E.sum(X.map(function (x) { return x.free; })), key: key(X) }; }
+  var FEW = 2;   // (key[0] is in steps of 0.5)
   function twice(a, b) { return !!a.d && !!b.d && a.d.to === b.d.to; }   // two trades with one team: it was asked for the room (and the picks) of one
   M.pick = function (steps, short) {
     var enough = function (x) { return x.free >= short - EPS; }, one = steps.filter(enough).map(function (x) { return set([x]); }).sort(order), low = steps.filter(function (x) { return !enough(x); }), two = [], many = null;
     low.forEach(function (a, i) { low.slice(i + 1).forEach(function (b) { if (a.p !== b.p && !twice(a, b) && a.free + b.free >= short - EPS) two.push(set([a, b])); }); });
     two.sort(order);
     if (one.length) two = two.filter(function (x) { return x.key[0] < one[0].key[0]; });
-    if (!one.length && !two.length) {
-      // the cheapest per dollar until it is enough, then without the ones it can do without
+    var top = two[0] || one[0];
+    if (!top || top.key[0] >= 2 * FEW) {
+      // the cheapest per dollar until it is enough, then without the ones it can do without. (Next to a move or two that are enough only when these few cost much
+      // less: "trade Adam Fox for two first-round picks" was the way to $6M, and four players at the end of the roster free it as well)
       var got = [], have = {}, sum = 0;
       low.slice().sort(function (a, b) { return (cost(a) + 0.05) / a.free - (cost(b) + 0.05) / b.free; }).forEach(function (x) { if (sum < short - EPS && !have[x.p.id] && !got.some(function (g) { return twice(g, x); })) { have[x.p.id] = 1; got.push(x); sum += x.free; } });
       if (sum >= short - EPS) { got.slice().sort(function (a, b) { return cost(b) - cost(a) || a.free - b.free; }).forEach(function (x) { if (sum - x.free >= short - EPS) { got.splice(got.indexOf(x), 1); sum -= x.free; } }); many = set(got); }
+      if (many && top && (got.length > 5 || many.key[0] > top.key[0] - 2 * FEW)) many = null;
     }
     return { one: one, two: two, many: many };
   };
@@ -134,6 +151,12 @@
   // who else could go to IR, when the season is counted with the IR players back (nobody: nothing, not "are injured ... frees $0.00M")
   M.toIR = function (ir) {
     return !ir.length ? '' : '<p class="small muted">' + ir.map(function (o) { return ui.plink(o.p); }).join(', ') + (ir.length === 1 ? ' is' : ' are') + ' injured and could go to an IR slot: that frees ' + U.m(DP.E.sum(ir.map(function (o) { return o.free; }))) + ', but only until ' + (ir.length === 1 ? 'the return' : 'they are back') + '. <button type="button" class="btn sm" data-mrnow="1">Count today only</button></p>';
+  };
+  // this season: a set of moves that leaves fewer players than starting places has only freed part of it ("7 moves together" freed $7.3M and left 15 for 20
+  // places, and whoever fills one costs a million again)
+  M.gaps = function (t, parts, back) {
+    var E = DP.E, L = E.RULES.lineup, need = L.F + L.D + L.G, on = function (p) { return p.fs === 'A' || p.fs === 'R' || (back || []).indexOf(p) >= 0; }, all = E.rosters[t].filter(on).length, n = all - parts.filter(function (x) { return on(x.p); }).length;
+    return !all || n >= need ? '' : '<p class="small muted">That leaves ' + n + ' on Active + Bench for ' + need + ' starting places. A prospect called up costs nothing; anybody picked up costs ' + U.m(E.RULES.minSalary) + ' or more of it again.</p>';
   };
   // from when a drop is counted: for a later season, in the summer before it
   M.when = function (y, over) {
@@ -195,13 +218,14 @@
     }, alive);
 
     function show(done) {
-      var R = M.pick(steps.concat(trades), short), h = have, best = R.one.length && !(R.two.length) ? R.one[0] : R.two[0] || R.many, L = byPlayer(R.one), li = function (g) { return '<li>' + person(g.p, y) + g.L.map(function (x) { return line(x, own); }).join('') + '</li>'; };
-      var sets = function (S) { return S.map(function (z) { var lu = z.parts.some(function (x) { return x.lu !== null; }) && z.parts.length > 1 ? M.lineup(t, z.parts.filter(function (x) { return x.how !== 'IR'; }).map(function (x) { return x.p; })) : null; return '<li><p class="mr-t"><b>Frees ' + U.m(z.free) + '</b>' + (lu === null ? '' : ' <span class="muted small">together: ' + wins(lu) + '</span>') + '</p>' + z.parts.map(function (x) { return person(x.p, y) + line(x, own); }).join('') + '</li>'; }).join(''); };
-      if (!best) h += '<div class="callout">' + (steps.length ? 'Every contract ' + (own ? 'you have' : 'this team has') + ' together frees less than that.' : 'There is no salary to move in ' + DP.sy(y) + '.') + '</div>';
+      var R = M.best(steps, trades, short), h = have, best = R.one.length && !(R.two.length) ? R.one[0] : R.two[0] || R.many, L = byPlayer(R.one), li = function (g) { return '<li>' + person(g.p, y) + g.L.map(function (x) { return line(x, own); }).join('') + '</li>'; };
+      var sets = function (S) { return S.map(function (z) { var lu = z.parts.some(function (x) { return x.lu !== null; }) && z.parts.length > 1 ? M.lineup(t, z.parts.filter(function (x) { return x.how !== 'IR'; }).map(function (x) { return x.p; })) : null; return '<li><p class="mr-t"><b>Frees ' + U.m(z.free) + '</b>' + (lu === null ? '' : ' <span class="muted small">together: ' + wins(lu) + '</span>') + '</p>' + z.parts.map(function (x) { return person(x.p, y) + line(x, own); }).join('') + (y || DP.early(0) ? '' : M.gaps(t, z.parts, back)) + '</li>'; }).join(''); };
+      if (!best && R.dear.length) { if (done || !cand.length) h += tooDear(R.dear); }
+      else if (!best) h += '<div class="callout">' + (steps.length ? 'Every contract ' + (own ? 'you have' : 'this team has') + ' together frees less than that.' : 'There is no salary to move in ' + DP.sy(y) + '.') + '</div>';
       else {
-        if (R.many) h += '<h3>' + R.many.parts.length + ' moves together</h3><ul class="list-plain mr">' + sets([R.many]) + '</ul>';
-        if (R.two.length) h += '<h3>' + (R.one.length ? 'Cheapest: two moves together' : 'Two moves together') + '</h3>' + (R.one.length ? '' : '<p class="small muted">No single move frees that much.</p>') + '<ul class="list-plain mr">' + sets(R.two.slice(0, R.one.length ? 1 : 3)) + '</ul>';
-        if (L.length) h += '<h3>' + (R.two.length ? 'With one move' : 'The cheapest way') + '</h3><ul class="list-plain mr">' + li(L[0]) + '</ul>' + (L.length > 1 ? '<h3>' + (R.two.length ? 'Next' : 'Other ways with one move') + '</h3><ul class="list-plain mr">' + L.slice(1, 5).map(li).join('') + '</ul>' : '');
+        if (R.many) h += '<h3>' + (R.one.length || R.two.length ? 'Cheapest: ' : '') + R.many.parts.length + ' moves together</h3><ul class="list-plain mr">' + sets([R.many]) + '</ul>';
+        if (R.two.length) h += '<h3>' + (R.one.length && !R.many ? 'Cheapest: two moves together' : 'Two moves together') + '</h3>' + (R.one.length ? '' : '<p class="small muted">No single move frees that much.</p>') + '<ul class="list-plain mr">' + sets(R.two.slice(0, R.one.length ? 1 : 3)) + '</ul>';
+        if (L.length) h += '<h3>' + (R.two.length || R.many ? 'With one move' : 'The cheapest way') + '</h3><ul class="list-plain mr">' + li(L[0]) + '</ul>' + (L.length > 1 ? '<h3>' + (R.two.length ? 'Next' : 'Other ways with one move') + '</h3><ul class="list-plain mr">' + L.slice(1, 5).map(li).join('') + '</ul>' : '');
       }
       if (!done && cand.length) h += '<p class="muted small">Searching for trades…</p>';
       if (done && y === 0 && open) h += capTrade(short);
@@ -214,7 +238,18 @@
       if (fresh.length) h += '<p>' + DP.leftNew(fresh, 0, 'Left out of the trades: ') + '</p>';
       if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
       box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
-        'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. Whether that team says yes is up to it.</p></details>';
+        'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. A team that isn\'t contending isn\'t named for a player of 28 or older or one whose contract ends this season. A player who costs ' + DP.HOLD + ' or more to let go (about a first-round pick) isn\'t listed as a drop, and a trade that costs as much only when nothing else is enough. Whether that team says yes is up to it.</p></details>';
+    }
+    // nothing is enough but letting somebody go whom nobody lets go: that is said, with who they are and where to find a trade for them
+    function tooDear(D) {
+      var on = {}, sum = 0, sal = function (x) { return num(x.p.cy[y]) || x.free; }, gap; steps.concat(trades).forEach(function (x) { if (!M.dear(x)) on[x.p.id] = Math.max(on[x.p.id] || 0, x.free); });
+      Object.keys(on).forEach(function (k) { sum += on[k]; }); gap = short - sum;
+      // (who earns enough, the one worth least first; nobody does: the highest salaries. "Gabe Perreault ($1.50M)" stood there for a gap of $16.3M.
+      // Without the ones who are probably not for sale, if the others earn enough)
+      var sale = D.filter(function (x) { return !DP.core(x.p); }); if (sale.length && E.sum(sale.map(sal)) >= gap) D = sale;
+      var alone = D.filter(function (x) { return sal(x) >= gap; }).sort(function (p, q) { return p.v - q.v; }), all = alone.length ? alone : D.slice().sort(function (p, q) { return sal(q) - sal(p); });
+      return '<div class="callout"><b>Not without trading somebody good.</b> ' + (sum > EPS ? 'Everybody else ' + (own ? 'you' : 'this team') + ' could let go frees ' + U.m(sum) + ' together, ' + U.m(gap) + ' too little. ' : '') + 'To drop one of the others, or not to sign him, costs what a first-round pick is worth or more, so none of them is listed. ' + (alone.length ? 'A trade for players who earn less does it: ' : 'It takes trades of more than one of them for players who earn less, the highest salaries here first: ') +
+        all.slice(0, 3).map(function (x) { return '<a class="nw" href="' + U.hash('finder', null, { mode: own ? 'give' : 'get', p: x.p.id }) + '">' + esc(x.p.n) + ' (' + U.m(sal(x)) + ') →</a>'; }).join(', ') + (alone.length > 3 ? (alone.length === 4 ? ', or one other' : ', or one of ' + (alone.length - 3) + ' more') : '') + '.</div>';
     }
     // this league trades cap space itself: who has it to spare, and what that much is worth to this team for the rest of the season
     function capTrade(amt) {

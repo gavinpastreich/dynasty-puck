@@ -367,6 +367,13 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // ---- 11. what counts as about the same value is the same from both sides: a deal one manager finds is there for the other one, too
   await go('trade?view=finder'); const NR = await page.evaluate(() => { const V = DP.E.P.filter((p) => p.gm).map((p) => DP.E.dvWith(p)), R = V.map(DP.nearValue); let off = 0, both = 0; V.forEach((v, i) => V.forEach((w, j) => { const a = w >= R[i][0] - 1e-9 && w <= R[i][1] + 1e-9, b = v >= R[j][0] - 1e-9 && v <= R[j][1] + 1e-9; if (a) both++; if (a !== b) off++; })); return { off, share: both / V.length / V.length }; });
   ok(!NR.off && NR.share > 0.05 && NR.share < 0.9, 'Trade Finder: about the same value, from both sides', NR);
+
+  // ---- 12. Trade Deadline: nobody his team sent a haul for this season is a seller's chip, however long ago that was (every trade on file a month older; last,
+  // because it changes the league's trades in this browser)
+  await page.evaluate(() => { DP.league.trades = DP.league.trades.map((t) => Object.assign({}, t, { date: new Date(Math.max(Date.parse(t.date) - 30 * 864e5, Math.min(Date.parse(t.date), Date.parse(DP.E.Y0 + '-07-02')))).toISOString().slice(0, 10) })); });
+  await go('deadline'); const CH = await page.evaluate(() => { const E = DP.E, C = E.contention(), would = [], got = [...document.querySelectorAll('#dl-teams td.cw-l a.plink, #dl-teams td.cw-l .plink')].map((a) => a.textContent.trim());
+    E.teams.filter((t) => C[t].tier === 'out').forEach((t) => E.rosters[t].filter((p) => p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA')).sort((a, b) => b.WAR - a.WAR).slice(0, 2).filter(DP.core).forEach((p) => would.push(p.n))); return { got, would, core: got.filter((n) => E.P.some((p) => p.gm && p.n === n && DP.core(p))) }; });
+  ok(CH.got.length > 3 && !CH.core.length, 'Trade Deadline: no chip who is probably not for sale (' + (CH.would.join(', ') || 'nobody') + ' would have been)', CH);
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });

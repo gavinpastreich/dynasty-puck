@@ -2024,10 +2024,12 @@ if (E.actual() && !E.actual().odd) {
         return [giver, loser].every((t) => { const y = E.nextOnly() ? 1 : 0, at = (r) => { if (!y) return E.capWithIR(t, r[t]); const s = E.teamCap(t, r[t])[1].space; return { space: s, low: s }; }, was = at(r0), now = at(r1); return now.space >= Math.min(0, was.space) - 0.001 && now.low >= Math.min(0, was.low) - 0.001; }); });
     if (cands.length > 36) big++;
     const want = cands.map((c) => { const U2 = E.tradeUse(moves.concat([{ asset: c.a, from: giver, to: loser }]), LM); return { c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; })
-      .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);
+      // (none that costs the giver more than the deal costs the loser now, and none that costs the giver half a win next to one that doesn't. Who isn't offered for
+      // being no player to add at all: check_deals.js, which has the rules for that)
+      .filter((x) => x.l >= 0.3 && x.g >= -gap).sort((x, y) => y.g - x.g).filter((x, i, l) => x.g > -0.5 || l[0].g <= -0.5).slice(0, 3);
     if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
-    if (want.length ? got && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
+    if (want.length ? got && html.split('<a ').length - 1 === want.length && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
   });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
@@ -2349,7 +2351,7 @@ if (!DP.liveRound()) {
 {
   global.addEventListener = global.addEventListener || (() => {}); global.navigator = global.navigator || {};
   load(['assets/js/needs.js', 'assets/js/pages-cap.js', 'assets/js/pages-planner.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-prospects.js', 'assets/js/pages-callup.js'].filter((f) => f !== 'assets/js/needs.js' || !DP.weekName));
-  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6; let nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
+  const M = DP.makeRoom, near = (a, b) => Math.abs(a - b) < 1e-6, out0 = (t) => !E.nextOnly() && !DP.early(0) && E.contention()[t].tier === 'out', built = [], sold = [], hid = []; let nDear = 0, nLast = 0, nDrop = 0, nDeal = 0, nIR = 0, nPair = 0, nCall = 0, nMany = 0;
   E.teams.forEach((t) => {
     const S = M.seasons(t), ir = E.capWithIR(t), Y1 = S.find((s) => s.y === 1);
     if (E.lockWeek() !== null) { ok(near(S.find((s) => s.k === 'now').have, E.teamCap(t)[0].space), `make room, ${t}: today's space is the cap table's`); ok(!ir.back.length === !S.some((s) => s.k === 'back') && (!ir.back.length || near(S[0].have, ir.low)), `make room, ${t}: with the IR players back as in the Trade Finder`); }
@@ -2372,6 +2374,7 @@ if (!DP.liveRound()) {
       steps.filter((x) => x.how === 'drop').slice(0, 2).forEach((x) => {
         const d = M.deal(t, x.p); if (!d) return; nDeal++; x.d0 = d;
         ok(d.to !== t && DP.tradeCap(d.to, [x.p], []).ok && d.theirs >= DP.DEAL_MIN - 1e-9 && !(U.ageNow(x.p) < 23), `${where}: ${d.to} has the room for ${x.p.n} and gains from him`);
+        if (out0(d.to) && (U.ageNow(x.p) >= 28 || DP.pendingUFA(x.p))) sold.push(where + ' ' + x.p.n + ' to ' + d.to);
         ok(d.get.every((k) => k.owner === d.to), `${where}: ${d.to} owns the picks named`);
         // the team he just came from is no team to trade him to: with a trade on file from there, another one is named, or none
         const T0 = DP.league.trades; DP.league.trades = [{ date: U.today(), teams: [d.to, t], moves: [{ from: d.to, to: t, kind: 'player', id: x.p.id }] }].concat(T0); const d2 = M.deal(t, x.p); DP.league.trades = T0; ok((!d2 || d2.to !== d.to) && !DP.justGot(x.p) === !(DP.cameBy(x.p) && Date.parse(U.today()) - Date.parse(DP.cameBy(x.p).d) < 21 * 864e5), `${where}: ${x.p.n} does not go back where he came from`);
@@ -2385,9 +2388,26 @@ if (!DP.liveRound()) {
         const most = {}; steps.forEach((x) => { most[x.p.id] = Math.max(most[x.p.id] || 0, x.free); });
         if (!all.length) ok(E.sum(Object.values(most)) < short + 0.2, `${where}: nothing named for ${short} only when it can't be done`);
         nPair += R.two.length ? 1 : 0; nMany += R.many ? 1 : 0;
+        // what the page lists: nobody a team would never let go. Cale Makar was the first name to drop, Matthew Schaefer the one not to sign
+        const T = steps.filter((x) => x.d0).map((x) => ({ p: x.p, free: x.salary, how: 'trade', d: x.d0, dead: [], v: 0, lu: x.lu, use: x.use })), B = M.best(steps, T, short), P = [].concat(...B.one.concat(B.two, B.many ? [B.many] : []).map((z) => z.parts)), good = (x) => x.how === 'trade' ? -x.d.mine >= 3 : (x.how === 'drop' || x.how === 'call') && (x.v >= 3 || (x.v >= 1 && DP.core(x.p)));
+        if (all.some((z) => z.parts.some(good))) nDear++; P.filter((x) => x.how !== 'trade' && good(x)).forEach((x) => built.push(where + ' for ' + short + ': ' + x.how + ' ' + x.p.n));
+        // (a trade that costs as much: only when nothing cheaper is enough; and with nothing at all, the ones not listed are handed on for the sentence)
+        const cheap = M.pick(steps.concat(T).filter((x) => !good(x)), short), any = (Z) => Z.one.length + Z.two.length + (Z.many ? 1 : 0) > 0; if (P.some(good)) { nLast++; if (any(cheap)) built.push(where + ' for ' + short + ': a dear trade beside a cheaper way'); }
+        if (!P.length && all.length && !(B.dear && B.dear.length && B.dear.every(good))) hid.push(where + ' for ' + short);
       });
     });
   });
+  ok(!built.length && !hid.length && nDear > 0, `make room: nobody worth a first-round pick or more is dropped or left unsigned (${nDear} questions the old order answered with one; ${built.concat(hid).slice(0, 3).join('; ')})`);
+  ok(!sold.length, `make room: no trade of a player of 28 and up, or one whose contract ends this season, to a team that isn't contending (${sold.slice(0, 3).join('; ')})`);
+  { // a few small moves beside the one or two that are enough, when they cost at least 2 less: "trade Adam Fox for two firsts" was the way to $6M
+    const P5 = E.P.filter((p) => p.gm).slice(0, 5), st = (i, free, v) => ({ p: P5[i], how: 'drop', free, dead: [], v, lu: 0, use: 0 }), R = M.pick([st(0, 9, 4), st(1, 2, 0.1), st(2, 2, 0.1), st(3, 2, 0.1)], 6), R2 = M.pick([st(0, 9, 2), st(1, 2, 0.1), st(2, 2, 0.1), st(3, 2, 0.3)], 6);
+    ok(R.many && R.many.parts.length === 3 && R.one.length === 1 && !R2.many, 'make room: three small moves are named next to a dear one, not next to one that costs about as much');
+    // a trade that costs a first-round pick's worth: only when nothing cheaper is enough
+    const c = st(0, 6, 1), dear = { p: P5[1], how: 'trade', free: 6, dead: [], v: 0, lu: 0, use: 0, d: { to: 'x', mine: -4 } }, B1 = M.best([c], [dear], 5), B2 = M.best([c], [dear], 10), hows = (R) => R.one.concat(R.two).map((z) => z.parts.map((x) => x.how).join('+')).join();
+    ok(hows(B1) === 'drop' && /^(drop\+trade|trade\+drop)$/.test(hows(B2)), 'make room: a dear trade only when nothing else is enough', [hows(B1), hows(B2)]);
+    // moves that leave fewer than the starting places say so
+    const t = E.teams[0], on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), need = E.RULES.lineup.F + E.RULES.lineup.D + E.RULES.lineup.G, cut = on.slice(0, Math.max(1, on.length - need + 2)).map((p) => ({ p }));
+    ok(M.gaps(t, cut, null).includes(`That leaves ${on.length - cut.length} on Active + Bench for ${need} starting places`) && M.gaps(t, [], null) === (on.length >= need ? '' : M.gaps(t, [], null)), 'make room: fewer players than starting places is said', M.gaps(t, cut, null)); }
   // (how many there are is the night's doing, and this runs every night: the first build with the new projections had 9 trades, not more than 10)
   { // an injured player's own starts don't count against his IR slot, and that slot comes before a Minors slot Fantrax may refuse (BULLIES: Castagna to the minors before Kane to IR)
     const P3 = E.P.filter((p) => p.gm).slice(0, 3), st = (p, how, use) => ({ p, how, free: 1, dead: [], v: 0, lu: how === 'IR' ? null : 0, use });
@@ -2396,6 +2416,10 @@ if (!DP.liveRound()) {
   ok([nDrop, nDeal, nPair, nMany, nCall].every((n) => n > 0), `make room: every kind of move was seen (drops, trades, pairs, sets, contracts to come: ${[nDrop, nDeal, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
   ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
+  // Trade Deadline, "Which one player would help most?": nobody who is probably not for sale (Schaefer stood near the top for all 14 teams), the best of them handed on
+  // for the line that names them; and of those whose salary fits, a team that isn't contending first
+  E.teams.forEach((t) => { const left = [], C = DP.pathCandidates(t, 12, 24, 8, left), own = C.slice(12, 36), cheap = C.slice(36), all = E.P.filter((p) => p.gm && p.gm !== t && p.r && p.WAR > 0 && !(p.inj && /OUT|IR/i.test(p.inj[0]) && /season/i.test(p.inj[1] || ''))), low = Math.min(...own.map((p) => p.WAR)), sell = cheap.map((p) => +(out0(p.gm)));
+    ok(C.every((p) => !p.gm || !DP.core(p)) && own.length === 24 && left.every(DP.core) && all.every((p) => p.WAR <= low + 1e-9 || own.includes(p) || left.includes(p)) && sell.every((x, i) => !i || x <= sell[i - 1]), `which one player, ${t}: the best 24 who might be for sale`, [left.slice(0, 4).map((p) => p.n), sell.join('')]); });
   const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
 }
 

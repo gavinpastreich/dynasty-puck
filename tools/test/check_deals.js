@@ -30,12 +30,15 @@ const tooSoon = (t, l, g) => { if (noOdds() || E.contention()[t].tier !== 'out')
 const inLine = (a) => !!a.p && !!a.p.r && E.seasonWar(a.p) > 0, sellsNow = (t, u, l, g) => !noOdds() && inIt(t) && u.g0 <= -0.3 && inLine(best1(g)) && !inLine(best1(l));
 // - a first-round pick each way with nobody but prospects on minors contracts beside them (when picks are asked for they are there)
 const R1s = (l) => l.filter((a) => a.pk && String(a.pk.round) === '1').length, swap1 = (d) => R1s(d.g) > 0 && R1s(d.r) > 0 && !d.g.concat(d.r).some((a) => a.p && a.p.ct !== 'MNR');
-let ME = '', WANT = ''; const why = (d, aim) => [tooSoon(ME, d.r, d.g) || tooSoon(d.t, d.g, d.r) ? 'mostly players of 28 and up for a team that isn\'t contending' : '', (aim !== 'later' && sellsNow(ME, d.mine, d.r, d.g)) || sellsNow(d.t, d.theirs, d.g, d.r) ? 'a team in the race sells' : '', WANT !== 'pick' && swap1(d) ? 'a first for a first' : ''].filter(Boolean);
+//   (help in one category asked for: only the other team's reasons count)
+let ME = '', WANT = ''; const inCat = () => WANT.indexOf('cat:') === 0, why = (d, aim) => [(!inCat() && tooSoon(ME, d.r, d.g)) || tooSoon(d.t, d.g, d.r) ? 'mostly players of 28 and up for a team that isn\'t contending' : '', (aim !== 'later' && !inCat() && sellsNow(ME, d.mine, d.r, d.g)) || sellsNow(d.t, d.theirs, d.g, d.r) ? 'a team in the race sells' : '', WANT !== 'pick' && !inCat() && swap1(d) ? 'a first for a first' : ''].filter(Boolean);
+// to build for later: a deal brings something of what was asked for that is there after this season, and not mostly players of 28 and up to a team that isn't contending
+const lasts = (d, me, wanted) => d.r.some((a) => (!wanted || wanted(a)) && (!!a.pk || !DP.pendingUFA(a.p))) && !tooSoon(me, d.r, d.g);
 // a team in the race for the playoffs (a contender, or in the mix at 60% or more) loses at most 1.5 category wins this season, unless it asked to build for later
 const inIt = (t) => { const c = E.contention()[t]; return c.tier === 'contender' || (c.tier === 'bubble' && c.po >= 0.6); }, stays = (d, me, aim) => E.nextOnly() || !!DP.early(0) || ((aim === 'later' || d.mine.g0 >= -1.5 || !inIt(me)) && (d.theirs.g0 >= -1.5 || !inIt(d.t)));
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
 (async () => {
-  let deals = 0, nCat = 0, nPk = 0; const nLate = {};
+  let deals = 0, nCat = 0, nCatLate = 0, nPk = 0; const nLate = {};
   const H = DP.tradesWithPick(); { let n1 = 0; for (const t of DP.league.trades) for (const m of t.moves) if (m.kind === 'pick') { n1++; break; } ok(H.n === n1 && H.of === DP.league.trades.length && H.usual === (H.of >= 10 && 2 * n1 > H.of), `trades with a draft pick in them: ${H.n} of ${H.of}`); }
   // how often two teams have dealt: every pair, counted by the pairs in each trade's moves
   { const w = {}, all = {}, bad = [], T = DP.league.trades; for (const t of T) { const ps = new Set(), ts = new Set(); for (const m of t.moves) { ps.add([m.from, m.to].sort().join()); ts.add(m.from).add(m.to); } ps.forEach((p) => { w[p] = (w[p] || 0) + 1; }); ts.forEach((x) => { all[x] = (all[x] || 0) + 1; }); }
@@ -73,17 +76,18 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(!H.usual || fine >= D.length / 2 || !room.length, `${me}: half of the deals have a draft pick in them (${D.filter(pk).length} of ${D.length}, ${room.length} more there: ${room.slice(0, 2).map(txt).join('; ')})`); ok(!D.length || (D[0] === ok1[0] && D.every((d, i) => !i || rank(d) <= rank(D[i - 1]) + 1e-9)), `${me}: the best deal first, then in order`); ok1.forEach((d) => why(d, '').concat(d.r.some(star) ? 'one of theirs who is probably not for sale' : []).forEach((w) => { nLate[w] = (nLate[w] || 0) + 1; })); }
     // what an experienced manager wouldn't send: such deals only fill a list up to five; a piece of mine goes to one team once and is in three deals at most, unless that would leave fewer than five.
     // And no list is short for it: five deals or more, or not one is left that the older limits (a target once, a team and my best piece twice) would let in
-    { const top = (l) => best1(l).k, bad = [], short = [], same = [], order = [];
+    { const top = (l) => best1(l).k, bad = [], short = [], same = [], order = [], gone = [];
       ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { WANT = want; const N = !want && !aim ? D : DP.dealPick(S, { n: 8, want, aim }), nm = `${want || 'any'}/${aim || 'any'}`, cnt = (f) => { const o = {}; N.forEach((d) => [].concat(f(d)).forEach((k) => { o[k] = (o[k] || 0) + 1; })); return o; }, cT = cnt((d) => d.t), cG = cnt((d) => top(d.g)), cR = cnt((d) => top(d.r));
         if (N.length > 5) { N.filter((d) => late(d, aim)).forEach((d) => bad.push(nm + ' ' + txt(d) + ': ' + (why(d, aim).join() || 'probably not for sale'))); const x = Object.values(cnt((d) => d.t + ' ' + top(d.g))), y = Object.values(cnt((d) => d.g.map((a) => a.k))); if (Math.max(...x) > 1 || Math.max(...y) > 3) same.push(nm + ' ' + N.map(txt).join('; ')); }
-        const fits = (d) => (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (!want || d.r.some((a) => want === 'pick' ? !!a.pk : !!a.p && (want === 'young' ? a.p.age !== null && a.p.age <= 23 : (a.p.slot === want || (a.p.fd && want !== 'G')) && (aim !== 'now' || E.useValue(me, [a.p], [], S.L).g0 >= 0.2))));
+        const asked = (a) => !want || (want === 'pick' ? !!a.pk : !!a.p && (want === 'young' ? a.p.age !== null && a.p.age <= 23 : a.p.slot === want || (!!a.p.fd && want !== 'G'))); if (aim === 'later') N.filter((d) => !lasts(d, me, asked)).forEach((d) => gone.push(nm + ' ' + txt(d)));
+        const fits = (d) => (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || (d.mine.later >= 0.3 && lasts(d, me, asked))) && (!want || d.r.some((a) => want === 'pick' ? !!a.pk : !!a.p && (want === 'young' ? a.p.age !== null && a.p.age <= 23 : (a.p.slot === want || (a.p.fd && want !== 'G')) && (aim !== 'now' || E.useValue(me, [a.p], [], S.L).g0 >= 0.2))));
         const F = S.all.filter((d) => d.ok && may(d, me) && stays(d, me, aim) && fits(d)), first = Math.max(...F.map((d) => rank(d, aim))); if (N.length !== 0 && (rank(N[0], aim) < first - 1e-9 || N.some((d, i) => i && rank(d, aim) > rank(N[i - 1], aim) + 1e-9))) order.push(nm);
         if (N.length < 5) { const more = F.filter((d) => (cT[d.t] || 0) < 2 && (cG[top(d.g)] || 0) < 2 && !cR[top(d.r)]); more.filter((d) => !S.all.some((x) => x !== d && x.ok && top(x.r) === top(d.r) && x.mine.total - d.mine.total >= 0.5)).slice(0, 1).forEach((d) => short.push(`${nm}: ${N.length}, without ${txt(d)}`)); } })); WANT = '';
-      ok(!bad.length, `${me}: no deal nobody would send while there are five others (${bad.slice(0, 3).join('; ')})`); ok(!same.length, `${me}: a piece of mine to a team once, and in three deals at most (${same[0]})`); ok(!order.length, `${me}: every choice has its best deal first, then in order (${order.join(', ')})`); ok(!short.length, `${me}: a list under five has everything there is (${short.slice(0, 3).join('; ')})`); }
+      ok(!bad.length, `${me}: no deal nobody would send while there are five others (${bad.slice(0, 3).join('; ')})`); ok(!gone.length, `${me}: "build for later" brings what is there later (${gone.slice(0, 2).join('; ')})`); ok(!same.length, `${me}: a piece of mine to a team once, and in three deals at most (${same[0]})`); ok(!order.length, `${me}: every choice has its best deal first, then in order (${order.join(', ')})`); ok(!short.length, `${me}: a list under five has everything there is (${short.slice(0, 3).join('; ')})`); }
     // a player to get stands there at his best price (the first of his deals), or one hardly worse: not at a worse one because the best asks for a
     // piece that is in two deals already, or has no draft pick in it. And still no list of one piece
     { const top = (l) => l.slice().sort((a, b) => b.v - a.v)[0].k;
-      [['', (d) => true], ['now', (d) => d.mine.g0 >= 0.5], ['later', (d) => d.mine.later >= 0.3]].forEach(([aim, fits]) => {
+      [['', (d) => true], ['now', (d) => d.mine.g0 >= 0.5], ['later', (d) => d.mine.later >= 0.3 && lasts(d, me)]].forEach(([aim, fits]) => {
         const N = aim ? DP.dealPick(S, { n: 8, aim }) : D, all1 = S.all.filter((d) => d.ok && may(d, me) && stays(d, me, aim) && fits(d)).sort((a, b) => rank(b, aim) - rank(a, aim)), nP = {}; N.forEach((d) => { nP[top(d.g)] = (nP[top(d.g)] || 0) + 1; });
         const bad = N.map((d) => [d, all1.find((x) => top(x.r) === top(d.r))]).filter(([d, b]) => b.mine.total - d.mine.total >= 0.5); ok(!bad.length, `${me}/${aim || 'any'}: every target at his best price (${bad.map(([d, b]) => txt(d) + ', but ' + txt(b)).join('; ')})`);
         ok(Object.values(nP).every((x) => x <= 4), `${me}/${aim || 'any'}: not one piece over and over (${JSON.stringify(nP)})`); }); }
@@ -95,8 +99,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(!N.length || (A.length && rank(A[0], aim) >= rank(N[0], aim) - 1e-9), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N.length ? rank(N[0], aim).toFixed(2) : 'none'})`); }));
     ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
     ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);
-    E.CATS.forEach((c, i) => { const N = DP.dealPick(S, { n: 4, want: 'cat:' + c.k }), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
-      nCat += N.length; ok(g.every((x, j) => x > 0.15 && (!j || x <= g[j - 1] + 1e-9)) && (!N.length || D.length > 0), `${me}: help in ${c.l}, the most first (${g.map((x) => x.toFixed(2)).join(', ')})`); });
+    E.CATS.forEach((c, i) => { WANT = 'cat:' + c.k; const N = DP.dealPick(S, { n: 8, want: WANT }), lt = N.map((d) => late(d, '')), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
+      nCat += N.length; ok(g.every((x, j) => x > 0.15 && (!j || lt[j] > lt[j - 1] || (lt[j] === lt[j - 1] && x <= g[j - 1] + 1e-9))) && (!N.length || D.length > 0), `${me}: help in ${c.l}, the most first (${g.map((x) => x.toFixed(2)).join(', ')})`);
+      // (somebody probably not for sale, or little in it for the other team: after those, and in no list of more than five)
+      ok(N.length <= 5 || lt.every((x) => !x), `${me}: help in ${c.l}, nothing nobody would send while there are five others (${N.filter((d) => late(d, '')).slice(0, 2).map(txt).join('; ')})`); if (lt.some(Boolean)) nCatLate++; }); WANT = '';
     ok(DP.dealPick(S, { n: 5, aim: 'now' }).every((d) => d.mine.g0 >= 0.5), `${me}: "win more this season" gains category wins this season`);
     // ... and its reason says so, whatever the rest is ("a small gain over the seasons ahead" stood alone over +1.0 category wins this season)
     { const B = ['', 'D'].flatMap((want) => DP.dealPick(S, { n: 8, want, aim: 'now' })).map((d) => DP.dealWhy(d, me).mine).filter((w) => !/better now \(|category wins the rest of this season|about as good now/.test(w)); ok(!B.length, `${me}: "win more this season": the reason names this season (${B[0]})`); }
@@ -143,14 +149,22 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
   // "Balance it" under a deal in the Trade Machine: no piece it names, alone or two together, puts a team over the cap that was under it ("The closest
   // is Evan Bouchard + Will Cuylle" did). One team's best players for another's lesser ones, every pair of teams
   {
-    const ph = U.parseHash, LT = E.tradeL(L), top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => E.dvWith(b, LT) - E.dvWith(a, LT)), bad = []; let links = 0, two = 0; U.parseHash = () => ({ q: {} });
+    const ph = U.parseHash, LT = E.tradeL(L), top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => E.dvWith(b, LT) - E.dvWith(a, LT)), bad = [], dumb = [], no = (p, to) => star({ kind: 'player', p }) ? 'probably not for sale' : !noOdds() && E.contention()[to].tier === 'out' && (U.ageNow(p) >= 28 || DP.pendingUFA(p)) ? 'too old, or gone after this season' : ''; let links = 0, two = 0, nOnly = 0, nCo = 0, nCoOnly = 0; U.parseHash = () => ({ q: {} });
     try { E.teams.forEach((a) => E.teams.forEach((b) => { if (a !== b) [[0, 5], [1, 7], [2, 12]].forEach(([i, j]) => {
       const x = top(a)[i], y = top(b)[j]; if (!x || !y) return; const mv = [{ asset: { kind: 'player', p: x }, from: a, to: b }, { asset: { kind: 'player', p: y }, from: b, to: a }], v = E.tradeValue(mv, LT);
-      for (const m of DP._balancer([a, b], mv, LT, v[a].in, v[b].in).matchAll(/a=([^"&]+)/g)) {
+      const bal = DP._balancer([a, b], mv, LT, v[a].in, v[b].in), only = /and that is probably not a thing: /.test(bal); nOnly += only;
+      for (const m of bal.matchAll(/a=([^"&]+)/g)) {
         const P = decodeURIComponent(m[1]).split('|').slice(2).map((z) => /^p:(.*)>(.*)$/.exec(z)).filter(Boolean); if (!P.length) continue; links++; two += P.length > 1; const to = P[0][2], got = P.map((z) => E.byId[z[1]]), gets = to === a ? y : x, gives = to === a ? x : y;
         if (DP.tradeCap(to, [gets], [gives]).ok && !DP.tradeCap(to, [gets].concat(got), [gives]).ok) bad.push(`${to}: ${got.map((p) => p.n).join(' + ')} on top of ${gets.n} for ${gives.n}`);
-      } }); })); } finally { U.parseHash = ph; }
+        if (!only) got.filter((p) => no(p, to)).forEach((p) => dumb.push(`${p.n} to ${to} (${no(p, to)}) on top of ${gets.n} for ${gives.n}`));
+      }
+      // the counteroffer keeps to the same rules, and says it when only such a piece would do
+      if (i === 1) { const h = DP._counterOffer([a, b], mv, LT, E.tradeUse(mv, LT)), one = /<b>Counteroffer:<\/b> only /.test(h), P = [...h.matchAll(/a=([^"&]+)/g)].map((m) => /^p:(.*)>(.*)$/.exec(decodeURIComponent(m[1]).split('|').pop())).filter(Boolean); if (h) nCo++; const G = [...h.matchAll(/\([^()\/]+ \/ ([^()]+)\)<\/span>/g)].map((m) => +m[1].replace('−', '-')); if (P.length && !G.length || G.some((g) => !isFinite(g)) || (G[0] > -0.45 && G.some((g) => g < -0.55))) dumb.push('a loss beside a deal that suits both: ' + G.join(', ')); if (one) { nCoOnly++; if (!/that is probably not a thing: [^.\s]/.test(h)) dumb.push('no reason: ' + h.slice(0, 200)); }
+        if (P.length && one !== !!no(E.byId[P[0][1]], P[0][2])) dumb.push(`counteroffer ${a}/${b}: ${h.replace(/<[^>]+>/g, '').slice(0, 160)}`); if (!one) P.filter((z) => no(E.byId[z[1]], z[2])).forEach((z) => dumb.push(`counteroffer: ${E.byId[z[1]].n} to ${z[2]}`)); }
+      }); })); } finally { U.parseHash = ph; }
     ok(links > 100 && two > 5 && !bad.length, `Balance it: ${links} offers (${two} of two players), ${bad.length} over the cap: ${bad.slice(0, 3).join('; ')}`);
+    // "Bethesda Bullies adds Ryan Leonard": half of the pieces both lines named were players nobody sells, or 30-year-olds for a team starting over
+    ok(!dumb.length && nCo > 5, `Balance it and counteroffers: nobody who is probably not for sale and nobody too old for a team that isn't contending, unless it says so (${nOnly} and ${nCoOnly} of ${nCo} say so): ${dumb.slice(0, 3).join('; ')}`);
   }
   console.log(`${n - fails}/${n} checks passed (${deals} deals, ${nPk} with a draft pick; held back: ${Object.keys(nLate).map((k) => nLate[k] + ' ' + k).join(', ')})`); process.exit(fails ? 1 : 0);
 })();

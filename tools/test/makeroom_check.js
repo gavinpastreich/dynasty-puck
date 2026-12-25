@@ -14,7 +14,7 @@ const text = (P, s) => P.evaluate((s) => { const e = document.querySelector(s); 
   // ---- Make room
   await P.evaluate(() => { window.__n = 0; const f = DP.makeRoom.steps; DP.makeRoom.steps = function () { __n++; return f.apply(this, arguments); }; });
   await K.go(P, 'cap?view=cap'); ok(await P.evaluate(() => __n === 0 && !document.querySelector('#cap-room')), 'make room: nothing worked out while another button is open');
-  await P.click('[data-tview=room]'); await K.settle(P, 20000); r = await text(P, '#cap-room'); ok(/You (have|are) \$?[\d.]+/.test(r) && /(cheapest way|Two moves together|moves together|That is enough)/.test(r), 'make room: opened, it has an answer for the first amount', r);
+  await P.click('[data-tview=room]'); await K.settle(P, 20000); r = await text(P, '#cap-room'); ok(/You (have|are) \$?[\d.]+/.test(r) && /(cheapest way|Two moves together|moves together|That is enough|Not without trading somebody good)/.test(r), 'make room: opened, it has an answer for the first amount', r);
   const S0 = await P.evaluate(() => { const s = DP.makeRoom.seasons('M.M'); return s.map((x) => [x.k, x.have]); });
   for (const [k, have] of S0) for (const add of [2, 9]) {
     const need = Math.ceil(have + add); await K.go(P, 'cap?view=room&for=' + k + '&need=' + need, 20000);
@@ -23,6 +23,12 @@ const text = (P, s) => P.evaluate((s) => { const e = document.querySelector(s); 
   }
   await K.go(P, 'cap?view=room&for=1&need=20', 20000); await P.fill('#mr-need', '16'); await P.press('#mr-need', 'Enter'); await P.waitForFunction(() => /need=16/.test(location.hash)); await K.settle(P, 20000);
   ok(/view=room/.test(await P.evaluate(() => location.hash)) && await P.evaluate(() => document.querySelector('#mr-need').value === '16' && document.activeElement.id === 'mr-need'), 'make room: a typed amount is in the address, and the field keeps the focus');
+  // more than everybody they could let go frees: no list with a star in it, but who would have to be traded, whose salaries make up what is missing, and nobody who is
+  // probably not for sale as long as the others earn enough
+  { await K.go(P, 'cap?view=room&for=1&need=' + await P.evaluate(() => Math.ceil(DP.makeRoom.seasons('M.M').find((s) => s.k === '1').have + 38)), 20000);
+    const Z = await P.evaluate(() => { const E = DP.E, o = document.querySelector('#mr-out'), c = [...o.querySelectorAll('.callout')].find((x) => /^Not without trading somebody good/.test(x.textContent)), l = c ? [...c.querySelectorAll('a')].map((a) => E.byId[DP.U.parseHash ? decodeURIComponent(/p=([^&]+)/.exec(a.getAttribute('href'))[1]) : '']) : [], s = (p) => p.cy[1] || 1.5, m = c && /\$([\d.]+)M too little/.exec(c.textContent), st = DP.makeRoom.steps('M.M', DP.makeRoom.seasons('M.M').find((x) => x.k === '1')).filter(DP.makeRoom.dear);
+      return { t: c && c.textContent, li: o.querySelectorAll('li .mr-t').length, sal: l.map(s), gap: m && +m[1], core: l.filter(DP.core).length, sale: E.sum(st.filter((x) => !DP.core(x.p)).map((x) => s(x.p))), top: Math.max(...st.map((x) => s(x.p))) }; });
+    ok(Z.t && !Z.li && Z.sal.length > 0 && Z.gap > 0 && (Z.sal.every((v) => v >= Z.gap - 0.01) === /A trade for players who earn less does it/.test(Z.t)) && (Z.sal.every((v) => v >= Z.gap - 0.01) || Z.sal.every((v, i) => !i || v <= Z.sal[i - 1])) && (!Z.core || Z.sale < Z.gap + 0.01), 'make room: too much for the ones they could let go, who would have to be traded', Z); await K.go(P, 'cap?view=room', 20000); }
   await P.selectOption('#mr-team', 'ROO'); await K.settle(P, 20000); r = await text(P, '#cap-room'); ok(/How much cap space does this team want/.test(r) && !/\byou\b/i.test(r.replace(/How this is worked out.*/, '')), 'make room: another team is called by its name', r);
   await P.reload(); await P.waitForFunction(() => window.DP && document.querySelector('#mr-out li, #mr-out p')); await K.settle(P, 20000); ok(await P.evaluate(() => document.querySelector('#mr-team').value === 'ROO'), 'make room: the address opens the same again');
   await K.go(P, 'cap?view=room&need=1&for=1', 20000); ok(/That is enough|Nothing has to go/.test(await text(P, '#mr-out')) === (await P.evaluate(() => DP.makeRoom.seasons('M.M').find((s) => s.k === '1').have >= 1)), 'make room: enough already is said in a line');
