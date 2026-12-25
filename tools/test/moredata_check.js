@@ -28,7 +28,7 @@ ok(b.status === 0 && /data\/start\.js\?v=/.test(fs.readFileSync(D + '/index.html
 const same = (x, y) => { try { require('assert').deepStrictEqual(x, y); return true; } catch (e) { return e.message.slice(0, 400); } }, J = (w) => JSON.parse(w('JSON.stringify(DP)'));
 { const a = J(world(files)), c = J(world(['data/start.js', 'data/more.js'])); delete c.dataMore; const r = same(c, a); ok(r === true, 'together they are the nightly data, to the last number (' + Object.keys(a).length + ' lists, ' + a.players.length + ' players)', r); }
 { const eng = ['assets/js/util.js', 'assets/js/engine.js'].filter((f) => fs.existsSync(path.join(D, f))), val = 'DP.E.init();JSON.stringify(DP.E.P.map(function(p){return [p.id,p.WAR,p.DV,p.surplus,p.projGP,p.prRank,p.age,(p.yWar||[]).slice()]}))';
-  const g = 'var document={addEventListener:function(){},querySelector:function(){return null},documentElement:{}},localStorage={getItem:function(){return null},setItem:function(){}},location={hash:"",pathname:"",search:""},navigator={};window.addEventListener=function(){};';
+  const g = 'var document={addEventListener:function(){},querySelector:function(){return null},getElementById:function(){return null},documentElement:{}},localStorage={getItem:function(){return null},setItem:function(){}},location={hash:"",pathname:"",search:""},navigator={};window.addEventListener=function(){};';
   const go = (l) => { const w = world([]); w(g); l.concat(eng).forEach((f) => w(fs.readFileSync(path.join(D, f), 'utf8'))); return JSON.parse(w(val)); };
   const a = go(files), c = go(['data/start.js']), r = same(c, a); ok(r === true && a.filter((p) => p[2] > 0).length > 300, 'every player is worth the same without the later part', r); }
 (async () => {
