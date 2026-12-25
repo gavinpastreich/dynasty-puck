@@ -62,7 +62,7 @@ function line(port) {
     });
   });
   L.srv.on('connection', (s) => { L.socks.add(s); s.on('close', () => L.socks.delete(s)); s.on('error', () => {}); }); L.srv.on('clientError', (e, s) => s.destroy()); L.cut = () => L.socks.forEach((s) => s.destroy()); L.close = () => { L.cut(); L.srv.close(); };
-  return new Promise((yes) => L.srv.listen(port, () => yes(L)));
+  let tries = 0; return new Promise((yes, no) => { L.srv.on('error', (e) => { if (e.code !== 'EADDRINUSE' || ++tries > 120) return no(e); setTimeout(() => L.srv.listen(port), 500); }); L.srv.on('listening', () => yes(L)); L.srv.listen(port); });   // (somebody else's connection can have the number for a while)
 }
 
 // ------------------------------------------------------------------ a page, and in it a note of everything it ever showed

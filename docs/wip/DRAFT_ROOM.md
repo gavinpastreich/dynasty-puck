@@ -185,7 +185,7 @@ One machine runs both rooms. **Nothing of this is online, and the parts marked b
 | Check | What it does |
 | --- | --- |
 | `check_draft_core.js` | the rules, one by one |
-| `check_draft_random.js` | random drafts with every kind of move, legal and not, against the second set of books, for 40 seconds; `--seed N` plays a failure again |
+| `check_draft_random.js` | random drafts with every kind of move, legal and not, against the second set of books, for 25 seconds (`--secs`); `--seed N` plays a failure again |
 | `check_draft_days.js` | no time limit, 42 picks over about four days on the real server with a clock the test moves: teams asleep, phones away, two restarts, a restored backup, a team that never answers, every message counted |
 | `check_draft_server.js` | 14 teams, a crash in the middle, the auction's passwords, an outage |
 | `check_draft_alerts.js` | what is sent, to stand-ins |
