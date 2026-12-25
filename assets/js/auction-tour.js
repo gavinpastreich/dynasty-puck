@@ -92,7 +92,8 @@
         if (lead() && shown) return 'It goes back and forth like this until nobody bids more and the clock runs out.' + late;
         return (lead() ? 'His card turns red, and the money you had on him is free again.' : esc(h.tname(l.by)) + ' leads at ' + fm(l.bid) + ' now. The card is red, and the money you had on him is free again.') + ' Bid once more, or let him go.' + late;
       } });
-    add({ k: 'max', n: 'Max bid', o: 'lots', live: true, at: function () { return [card(), bidBox()]; }, done: function () { var l = lot(); return maxOn(l) > 0 && lead(); },
+    add({ k: 'max', n: 'Max bid', o: 'lots', live: true, at: function () { return [card(), bidBox()]; }, before: function () { var c = bidBox() && card(), b = c && vis('[data-bidm]', c); if (b) b.click(); },   // (a bid box that is always there may stand at somebody else)
+      done: function () { var l = lot(); return maxOn(l) > 0 && lead(); },
       h: function () { return this.did ? 'The room bids for you now' : 'Let the room bid for you'; },
       t: function () {
         var l = lot(); if (!l) return 'Set the most you would pay, and the room bids for you up to there.';
@@ -126,7 +127,7 @@
     add({ k: 'feed', n: 'Activity', o: 'activity', live: false, h: 'What just happened, and the chat', at: function () { return [phone() ? vis('#aur-feed') : drawer() || vis(FEED)]; },
       t: function () { return phone() || !U.qs('.adr [data-tab=activity]') ? 'Every bid and every sale, the newest first. What you write there goes to everybody in the auction.' : '“Activity” has every bid and every sale, the newest first. “Chat” goes to everybody in the auction, and “Sold” is who won whom.'; } });
     add({ k: 'bell', n: 'Alerts', o: 'lots', live: false, last: true, h: 'Alerts on your phone', at: function () { return [vis('[data-alerts]')]; }, top: true,
-      t: function () { return 'The bell tells your phone when you\'re outbid' + (turns ? ', when it\'s your turn' : '') + ' and when you win, also with the site closed. Turn it on once you\'re signed in to the real auction: the commissioner sends you the link and a password.<small>' + (back ? 'Done brings you back to the real auction.' : 'Done lets the clocks run again, and you can go on practicing.') + '</small>'; },
+      t: function () { return 'The bell tells your phone when you\'re outbid' + (turns ? ', when it\'s your turn' : '') + ' and when you win, also with the site closed. Turn it on ' + (back ? 'when you are back in the real auction.' : 'once you\'re signed in to the real auction: the commissioner sends you the link and a password.') + '<small>' + (back ? 'Done brings you back to the real auction.' : 'Done lets the clocks run again, and you can go on practicing.') + '</small>'; },
       x: (back ? '<button type="button" class="btn sm" data-a="stay">Go on practicing</button> ' : '') + '<a class="btn sm" href="#/auction-rules">The rules</a> <a class="btn sm" href="assets/Auction-Quick-Guide.pdf" target="_blank" rel="noopener">Quick guide (PDF)</a>' });
     return T;
   }
