@@ -1,5 +1,7 @@
 # What to look at first
 
+**You went through this on the night of December 24.** What you said, and what I'm making of it: [the decisions](2026-12-24-new-decisions/README.md). When the new pieces are on staging, a new short list comes here.
+
 *December 25, 2026. About 45 minutes for all of it, on your laptop. Only the first one has a date. Answer in the chat: the number and a word is enough.*
 
 1. **[The new site](https://gavinpastreich.github.io/dynasty-puck/staging/)**, 15 minutes: click through it as on any day, and once on your phone. **Yes or no to going live on Saturday, before noon Central?** Best said on Friday, or by 10:30 AM Central on Saturday. Without a yes nothing goes live. ([Why Saturday, and what happens then](2026-12-24-new-decisions#12-put-the-new-site-live-on-saturday))

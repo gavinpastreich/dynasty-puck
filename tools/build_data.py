@@ -2132,13 +2132,9 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
 
 
 # ----------------------------------------------------------------------------- league (minor-league) drafts
-PEOPLE = {  # real owner names in the league draft sheets -> current GM code
-    "Kevin Colgan": "CGN", "Ryan Lessman": "ROO", "Charlie Sayers": "PuckLuck", "Hayden Kennedy": "BULLIES",
-    "Mike Cianfrani": "mcianfra", "Brian Sayers": "btsay45", "Gavin Pastreich": "M.M", "Josh Wagner": "Wags8210",
-    "Martin McElhone": "mertin", "Ben Evans": "nebsnave", "Nick Algeo": "SPG", "Christian Breitenbach": "BHHC",
-    "Nick Brackenridge": "nbracken", "Tommy G": "TommyG10", "Tommy Guerriero": "TommyG10",
-    "Lauren Steeves": "BULLIES",  # 'Lsleeves' in the trade log; team now run by Hayden Kennedy
-}
+# the draft sheets say the team (people's names until Dec 25, 2026)
+def person_team(name):
+    return team_code(str(name or ""))
 
 
 def load_drafts(players):
@@ -2175,7 +2171,7 @@ def load_drafts(players):
         for r in list(wb[f"{y} Rookie Draft"].iter_rows(values_only=True))[1:]:
             if not r[1]:
                 continue
-            picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": PEOPLE.get(r[2]), "owner": PEOPLE.get(r[3]),
+            picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": person_team(r[2]), "owner": person_team(r[3]),
                           "n": r[5], "id": pid_of(r[5], idmap)})
         out[str(y)] = {"name": f"{y} Rookie Draft", "rounds": 3, "picks": picks, "snake": False}
         miss = [p["n"] for p in picks if not p["id"]]
@@ -2196,8 +2192,8 @@ def load_drafts(players):
         people = {}
         for r in rows:
             nm = r[2]
-            if nm in PEOPLE:
-                people[nm] = PEOPLE[nm]
+            if person_team(nm):
+                people[nm] = person_team(nm)
                 continue
             votes = Counter()
             for r2 in rows:
@@ -2205,11 +2201,11 @@ def load_drafts(players):
                     fid = pid_of(r2[3], idmap)
                     if fid and by_id[fid]["gm"]:
                         votes[by_id[fid]["gm"]] += 1
-            taken = set(PEOPLE[r3[2]] for r3 in rows if r3[2] in PEOPLE)  # teams still run by 2025 owners
+            taken = set(person_team(r3[2]) for r3 in rows if person_team(r3[2]))  # teams still run by 2025 owners
             cand = [(k, v) for k, v in votes.most_common() if k not in taken]
             people[nm] = cand[0][0] if cand else None
         for nm, code in people.items():
-            if nm not in PEOPLE:
+            if not person_team(nm):
                 log(f"2025 draft: a departed owner's picks credited to {code} (inferred from where their picks are today)")
         picks = []
         for r in rows:
