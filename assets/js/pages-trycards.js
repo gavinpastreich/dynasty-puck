@@ -62,9 +62,9 @@
   var inUse = function () { return DP.quickMode() === 'panel' ? DP.cardLook() : ''; }, instead = function () { return DP.quickMode() === 'page' ? 'the full player page' : 'the full card in a window'; };
   // ------------------------------------------------------------ side by side
   var say = function () { var v = S.get('cardSay', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
-  function text() {   // what a person thinks, as Markdown: for the group chat or for GitHub
+  function text() {   // what a person thinks, for the group chat (no **: chats that don't know Markdown show the stars); a list with "- " is one on GitHub too
     var M = say(), L = ALL.concat([['own', '']]).filter(function (d) { var m = M[d[0]]; return m && (m.v || m.t); }), now = inUse(), o = DP.cardOwn();
-    return '**Player cards: what I think**\n' + L.map(function (d) { var m = M[d[0]]; return '- ' + (m.v === 'up' ? '👍 ' : m.v === 'down' ? '👎 ' : '') + '**' + (d[1] ? d[1] + ' ' : '') + nameOf(d[0]) + '**' + (m.t ? ': ' + String(m.t).replace(/\s+/g, ' ').trim() : ''); }).join('\n') + (L.length ? '\n' : '') +
+    return 'Player cards: what I think\n' + L.map(function (d) { var m = M[d[0]]; return '- ' + (m.v === 'up' ? '👍 ' : m.v === 'down' ? '👎 ' : '') + (d[1] ? d[1] + ' ' : '') + nameOf(d[0]) + (m.t ? ': ' + String(m.t).replace(/\s+/g, ' ').trim() : ''); }).join('\n') + (L.length ? '\n' : '') +
       '- The one I use: ' + (!now ? instead() : now === 'own' ? 'my own (' + o.parts.map(function (k) { return part(k)[1]; }).join(', ') + ')' : letter(now) + ' ' + nameOf(now));
   }
   var useIt = function (on) { return on ? '✓ You use this one' : 'Use this one'; };
