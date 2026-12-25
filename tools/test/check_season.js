@@ -2317,7 +2317,8 @@ if (!DP.liveRound()) {
   // a run that breaks off half way: every page that waited is drawn at once, nothing is run again and again, and a part of a page that asked for the odds itself hears of it too
   midway = null; const good = E.simSeason; E.simSeason = (o) => { kinds.push(o.poOpen ? 'open' : 'base'); q.push(() => o.fail()); }; const d = ask(4); DP.liveRound = () => null; E.poWeeks = () => ({}); const e = ask(4);
   let no = 0, got = 0; E.version++; kinds.length = 0; DP.getSim(() => got++, () => no++); DP.getSim(() => got++, () => no++); go(); const f = [got, no, kinds.join()].join(' ');
-  E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.simSeason = (o) => (o.poOpen ? (kinds.push('open'), q.push(() => o.fail())) : good(o)); const g = ask(2);
+  let said = 0; const toast = DP.U.toast; DP.U.toast = () => said++; E.version++; DP.getSim(() => got++, 1500); DP.getSim(() => got++); try { go(); } catch (x) { said = String(x); } DP.U.toast = toast; ok(said === 2 && !got, `...and whoever says nothing about it, or passes something else there, gets it said on the page (${said})`);
+  kinds.length = 0; E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.simSeason = (o) => (o.poOpen ? (kinds.push('open'), q.push(() => o.fail())) : good(o)); const g = ask(2);
   ok(d === '4 base' && e === '4 base' && f === '0 2 base' && g === '2 base,open', `a season simulation that breaks off half way is over for whoever waits, once (${[d, e, f, g].join('; ')})`);
   E.simSeason = keep[3]; E.poWeeks = keep[6]; let calls = 0, fails = 0, thrown = 0; E.simSeason({ n: 40, step: 10, stakes: false, get round() { if (++calls > 100) throw new Error('half way'); return undefined; }, then: () => 0, fail: () => fails++ }); while (q.length) { try { q.shift()(); } catch (x) { thrown++; } }
   ok(fails === 1 && thrown === 1, 'the engine says so when a later slice of a simulation breaks off');
@@ -2687,5 +2688,9 @@ if (!DP.liveRound()) {
     } finally { fs.rmSync(T, { recursive: true, force: true }); } }
 }
 
+{ // the shade under a line with gaps: a piece for each part, straight down at both its ends (in one it ran slantwise from the last part back to the first day)
+  const fill = (v) => { const m = /<path d="([^"]+)" fill="[^"]+" opacity=".1"/.exec(DP.C.lines(v.map((_, i) => 'd' + i), [{ name: 'x', values: v, area: true }], {})); return m[1].split('Z').filter(Boolean).map((p) => p.slice(1).split('L').map((q) => +q.split(',')[0])); };
+  const F = [[null, 2, 3, null, 4, 5], [1, 2, 3], [1, null, 2, 3, null]].map((v) => fill(v)), up = (p) => Math.abs(p[0] - p[p.length - 1]) < 0.06 && Math.abs(p[p.length - 2] - p[p.length - 3]) < 0.06;
+  ok(F.map((f) => f.length).join() === '2,1,2' && F.every((f) => f.every(up)), 'charts: the shade under a line with gaps stays under the line ' + JSON.stringify(F)); }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

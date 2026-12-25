@@ -230,7 +230,7 @@
   reg('games', { name: 'Games this week', ic: '🗓️', cat: 'team', team: 1, ns: [6, 10, 23], n: 10, desc: 'NHL games for each player on your active roster in the week being played (fewest first).', link: function () { return '#/schedule'; },
     render: function (box, o, t) {
       var E = E0(), wi = Math.min(E.NW - 1, DP.weekAhead()), R = roster(t).filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).map(function (p) { return { p: p, g: E.games(p, wi).N }; }).sort(function (a, b) { return a.g - b.g || (b.p.WAR || 0) - (a.p.WAR || 0); });
-      box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E.weeks[wi]) + ' · ' + E.sum(R.map(function (x) { return x.g; })) + ' games on the active roster (Active + Bench)</p>' + list(R.slice(0, o.n || 10).map(function (x) { return li(ui.pos(x.p) + ui.plink(x.p), '<b class="num">' + x.g + '</b> games'); }));
+      box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E.weeks[wi]) + ' · ' + E.sum(R.map(function (x) { return x.g; })) + ' games on the active roster (Active + Bench)</p>' + list(R.slice(0, o.n || 10).map(function (x) { return li(ui.pos(x.p) + ui.plink(x.p), '<b class="num">' + x.g + '</b> game' + (x.g === 1 ? '' : 's')); }));
     } });
   reg('regrets', { name: 'My lineup regrets', ic: '🪑', cat: 'team', team: 1, desc: 'Each week, the bench swap that would have helped most.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
     render: function (box, o, t) {
@@ -238,7 +238,7 @@
       DP.loadWeeks(ns, function () {
         if (!alive(box)) return;
         var R = DP.teamRegrets(t, ns).sort(function (a, b) { return b.n - a.n; });
-        box.innerHTML = list(R.slice(0, 4).map(function (x) { return '<li class="small"><b>W' + x.n + '</b> ' + DP.regretText(x, { team: false }) + '</li>'; }), 'No week where a bench swap would have helped.');
+        box.innerHTML = list(R.slice(0, 4).map(function (x) { return li('<b>W' + x.n + '</b> ' + DP.regretText(x, { team: false }), undefined, 'small'); }), 'No week where a bench swap would have helped.');
       });
     } });
   reg('season', { name: 'My season so far', ic: '📈', cat: 'team', team: 1, size: 2, desc: 'Place in the standings after each week and every result.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
@@ -251,7 +251,7 @@
     render: function (box, o) {
       var T = ((DP.league && DP.league.trades) || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       box.innerHTML = list(T.slice(0, o.n || 4).map(function (tr) {
-        return '<li class="small"><a href="' + DP.tradeHref(tr) + '" title="What it is worth today">' + esc(U.moveDate(tr)) + '</a> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
+        return li('<a href="' + DP.tradeHref(tr) + '" title="What it is worth today">' + esc(U.moveDate(tr)) + '</a> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; '), undefined, 'small');
       }));
     } });
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/feed?view=moves'; },

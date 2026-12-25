@@ -219,7 +219,7 @@
         tbl.update(); if (one) U.qs('#st-me', el).innerHTML = DP.oddsLine(one, sim);
         var box = U.qs('#st-why', el), why = DP.oddsWhy(sim);
         if (box && why) { box.innerHTML = why; box.hidden = false; }
-      }, 1500);
+      });
     }
   };
 

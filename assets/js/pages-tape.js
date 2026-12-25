@@ -65,7 +65,7 @@
     if (next.length && sc && sc.teams && sc.week === next[0] && !sc.final && DP.liveOdds) {
       // the week being played: odds from the score so far (as on the Live page), not the pre-week projection (seventh data audit)
       var o = DP.liveOdds(a, b);
-      if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
+      if (o) sim = { n: next[0], live: 1, gone: DP.oddsGone(sc, o), win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
     }
     if (next.length && !sim) {
       var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(DP.weekLu(a, wi), DP.weekLu(b, wi));
@@ -109,9 +109,10 @@
     var since = DP.pastSeasons && DP.pastSeasons() ? 'Meetings of ' + DP.sy(0) + ' only. The seasons before it: <a href="#/records?view=past">Records</a>.' : 'Records here start with ' + DP.sy(0) + '.';
     h += '<div class="u-mt grid g2"><div class="card"><h2>Head to head</h2><div class="hint" id="tp-since">' + since + '</div>';
     if (M.real.length) h += '<ul class="list-plain">' + M.real.map(function (g) { var res = g.s.W > g.s.L ? 'W' : g.s.W < g.s.L ? 'L' : 'T'; return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + g.s.W + '-' + g.s.L + '-' + g.s.T + '</span></span> <span class="small muted">' + esc(U.poss(U.teamName(a))) + ' result</span></li>'; }).join('') + '</ul>';
-    else h += '<p class="small muted">' + (M.sim && M.sim.live ? 'This week\'s matchup is their first of ' + DP.sy(0) : 'They haven\'t met yet in ' + DP.sy(0)) + '.</p>';
+    else h += '<p class="small muted">' + (M.sim && M.sim.live ? (M.sim.gone ? 'Week ' + M.sim.n : 'This week') + '\'s matchup is their first of ' + DP.sy(0) : 'They haven\'t met yet in ' + DP.sy(0)) + '.</p>';
     if (M.all && M.weeks) h += '<p class="small" id="tp-all">If they had met in every week so far: <b>' + esc(U.teamName(a)) + ' ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + '</b> in weeks, ' + M.all.W + '-' + M.all.L + '-' + M.all.T + ' in categories. <span class="muted">Their real totals compared, week by week (all-play); not games they played.</span></p>';
-    if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
+    if (M.sim && M.sim.gone) h += '<p class="small tp-sim">Week ' + M.sim.n + ', last score seen: <b>' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + '</b> <span class="muted">for ' + esc(U.teamName(a)) + '. The rest of that week isn\'t in here yet.' + (M.next[1] ? ' Next meeting: Week ' + M.next[1] + '.' : '') + '</span></p>';   // (an old copy: its odds were for games played since)
+    else if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
       '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
       '<div class="small"><b>' + U.odds(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.odds(M.sim.tie, 0) + ' tie · <b>' + U.odds(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live Scoreboard</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Matchup)') + '</span></div></div>';
     else h += '<p class="small muted">' + poMeet(a, b) + '</p>';
@@ -151,7 +152,7 @@
         var plain = function (v, X) { var d = document.createElement('div'); d.innerHTML = r.f(v, X); return d.textContent; };
         rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
       });
-      if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.odds(M.sim.win, 0) + ' / ' + U.odds(M.sim.tie, 0) + ' tie / ' + U.odds(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
+      if (M.sim) rows.push({ kind: 'text', text: M.sim.gone ? 'Week ' + M.sim.n + ', last score seen: ' + M.sim.ls.join('-') : (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.odds(M.sim.win, 0) + ' / ' + U.odds(M.sim.tie, 0) + ' tie / ' + U.odds(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
       DP.shareCard({ title: 'Head to head', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('rivals', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
     });
   };

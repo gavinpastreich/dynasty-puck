@@ -125,12 +125,15 @@
     var every = Math.max(1, Math.ceil(n / Math.min(o.maxLabels || 8, W < 400 ? 5 : 99)));
     x.forEach(function (l, i) { if ((i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1) s += '<text class="axis" x="' + px(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(l) + '</text>'; });
     series.forEach(function (sr, k) {
-      var col = sr.color || C.SERIES[k], d = '', pen = false;
+      var col = sr.color || C.SERIES[k], d = '', pen = false, fill = '', from = 0, base = py(Math.max(lo, 0));
+      // (the shade under a line with a gap is one piece for each part of it: in one, it ran slantwise from the last part to the first day)
+      var shut = function (i) { if (pen) fill += 'L' + px(i) + ',' + base + 'L' + px(from) + ',' + base + 'Z'; };
       sr.values.forEach(function (v, i) {
-        if (v === null || v === undefined || isNaN(v)) { pen = false; return; }
-        d += (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(v).toFixed(1); pen = true;
+        if (v === null || v === undefined || isNaN(v)) { shut(i - 1); pen = false; return; }
+        var to = (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(v).toFixed(1); if (!pen) from = i; d += to; fill += to; pen = true;
       });
-      if (sr.area) s += '<path d="' + d + 'L' + px(n - 1) + ',' + py(Math.max(lo, 0)) + 'L' + px(0) + ',' + py(Math.max(lo, 0)) + 'Z" fill="' + col + '" opacity=".1"/>';
+      shut(sr.values.length - 1);
+      if (sr.area) s += '<path d="' + fill + '" fill="' + col + '" opacity=".1"/>';
       s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (sr.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
       sr.values.forEach(function (v, i) {
         if (v === null || v === undefined || isNaN(v)) return;

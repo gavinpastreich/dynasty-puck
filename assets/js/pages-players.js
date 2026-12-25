@@ -98,7 +98,7 @@
         var D0 = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dl = D0 && E.now() < D0 ? D0.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
         box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so use your pickups.</div>'
           : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Whoever you sign during the season is a free agent again in the summer' + (dl ? '; hold him from the trade deadline (' + dl + ') on and winning him back costs you ' + Math.round(100 * (E.RULES.htdPct || 0)) + '% less' : '') + '. <a href="#/windows">Why →</a></div>';
-      }, 1500);
+      });
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var tr = U.qs('#fa-torise', el); if (tr) tr.addEventListener('click', function (e) { e.preventDefault(); DP.goAt('fa-rise'); });
       // fit: [Δ category wins, by category] for each player, this page's own: kept on the players, they were the other team's after
