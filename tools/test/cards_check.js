@@ -169,6 +169,8 @@ async function tryPage(browser, phone) {
     ok(net[0] === 'nothing' && net[1] === 'Dynasty value', dev + ': his value over time comes back with the connection', net);
     // text twice as large (a phone's setting): still nothing off the side
     if (phone) { const big = await page.evaluate((ids) => { document.documentElement.style.fontSize = '200%'; const bad = []; for (const id of ids) for (const k of ['hockey', 'mix', 'bars', 'plain', 'sheet', 'card', 'deal', 'team', 'board', 'glance', 'own']) { DP.U.store.set('cardOwn', { v: 1, top: 'slim', rows: 'n', lines: true, parts: DP.CARD_PARTS.map((x) => x[0]) }); DP.U.store.set('cardLook', k); DP.quickView(id); const m = document.querySelector('#modal-bg .modal'), o = m.scrollWidth - m.clientWidth; if (o > 1) bad.push([DP.E.byId[id].n, k, o]); } document.documentElement.style.fontSize = ''; return bad; }, [who.forward, who.goalie, who.longest, who.minors]); ok(!big.length, 'phone, text at 200%: nothing off the side', big); }
+    // after a search (it lists cards of its own, and after one every player had the classic card)
+    await page.evaluate((id) => { DP.jumpFind('make room'); DP.U.store.del('cardLook'); DP.quickView(id); }, who.forward); ok(await page.locator('.qv .cl-top').count() === 1, dev + ': the same card after a search');
     // chosen on the card itself, kept, and back
     await page.evaluate((id) => { DP.U.store.set('cardLook', 'classic'); DP.quickView(id); }, who.forward); await page.click('.qv-set summary');
     // (it opened below the panel's edge, on a laptop too: the arrow turned and nothing else seemed to happen)

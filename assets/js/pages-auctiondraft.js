@@ -21,7 +21,8 @@
 
   // what this device keeps of the room: { layout, left, right, foot, side: the tab shown, leftf, rightf, footf, sidef: folded, footh: the strip's height }
   var KEY = 'aur_desk', desk = U.store.get(KEY, null) || {};
-  function keep(k, x) { desk[k] = x; U.store.set(KEY, desk); }
+  // (into what is kept by now: a tab open since before, where a bar was folded, threw away the layout another one had sent from the builder)
+  function keep(k, x) { desk[k] = x; var o = Object.assign({}, desk, U.store.get(KEY, {})); o[k] = x; U.store.set(KEY, o); }
   AU.deskKeep = keep;
   function can(k, q) { var l = AU.LAYOUTS[k]; return !!l && (!l.has || l.has(q) && !!DP.myRoom); }   // (its code couldn't be fetched: the draft room)
   function layoutKey(q) { return q && can(q.layout, q) ? q.layout : can(desk.layout, q) ? desk.layout : 'draft'; }

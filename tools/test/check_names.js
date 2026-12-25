@@ -75,5 +75,12 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
   }); });
   if (marks < 12) fail('the marks the document listens for could not be read');
 }
+// One name on DP is made in one file. Made anew in a second one, the later one is there for both: on 2026-12-25 the search box's list of cards was
+// DP.CARDS, as the looks of a player's card, and after one search every player had the classic card again. (DP.x = DP.x || …, and a wrap of the first, are fine)
+{
+  const made = {}; code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => { for (const m of s.matchAll(/(?<![\w$.])(?:window\.)?DP\.(\w+) = (?=\[|\{|function)([^;]*)/g)) if (!m[2].includes('DP.' + m[1])) (made[m[1]] = made[m[1]] || new Set()).add(f); });
+  if (Object.keys(made).length < 300) fail('what the files make on DP could not be read');
+  Object.keys(made).forEach((x) => { if (made[x].size > 1) fail('DP.' + x + ' is made in ' + [...made[x]].join(' and in ') + ': the later one is there for both'); });
+}
 console.log(bad ? '❌ ' + bad + ' names or statements to fix (' + n + ' files read)' : '✅ ' + n + ' files: every name they use exists, ' + used + ' uses of DP, U, E and ui among them');
 process.exit(bad ? 1 : 0);
