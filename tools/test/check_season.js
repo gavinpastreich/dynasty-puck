@@ -2406,6 +2406,8 @@ if (!DP.liveRound()) {
     // a trade that costs a first-round pick's worth: only when nothing cheaper is enough
     const c = st(0, 6, 1), dear = { p: P5[1], how: 'trade', free: 6, dead: [], v: 0, lu: 0, use: 0, d: { to: 'x', mine: -4 } }, B1 = M.best([c], [dear], 5), B2 = M.best([c], [dear], 10), hows = (R) => R.one.concat(R.two).map((z) => z.parts.map((x) => x.how).join('+')).join();
     ok(hows(B1) === 'drop' && /^(drop\+trade|trade\+drop)$/.test(hows(B2)), 'make room: a dear trade only when nothing else is enough', [hows(B1), hows(B2)]);
+    // three players are enough only with one of them traded, not dropped: "Everybody else frees $11.9M together, -$0.38M too little" stood there. Two trades with one team count once
+    { const tr = (i, free, to) => ({ p: P5[i], how: 'trade', free, dead: [], v: 0, lu: 0, use: 0, d: { to, mine: -1 } }), L = [st(0, 1, 0), tr(0, 2, 'x'), st(1, 2, 0.1), st(2, 2, 0.1), tr(3, 0.5, 'x')], R3 = M.pick(L, 6), sum = E.sum(M.most(L).map((x) => x.free)); ok(sum === 6 && R3.many && R3.many.free === 6 && R3.many.parts.length === 3 && !M.pick(L, 6.5).many, 'make room: a set that is enough is found when there is one', [sum, R3.many && R3.many.free]); }
     // moves that leave fewer than the starting places say so
     const t = E.teams[0], on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), need = E.RULES.lineup.F + E.RULES.lineup.D + E.RULES.lineup.G, cut = on.slice(0, Math.max(1, on.length - need + 2)).map((p) => ({ p }));
     ok(M.gaps(t, cut, null).includes(`That leaves ${on.length - cut.length} on Active + Bench for ${need} starting places`) && M.gaps(t, [], null) === (on.length >= need ? '' : M.gaps(t, [], null)), 'make room: fewer players than starting places is said', M.gaps(t, cut, null)); }
