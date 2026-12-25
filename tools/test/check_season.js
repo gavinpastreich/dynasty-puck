@@ -1612,6 +1612,7 @@ if (DP.comps) {
   const SG = DP.compSummary({ g: 1, c: [[1, 2016, 30, 0.91, 0.917], [2, 2016, 30, 0.91, 0.9], [3, 2016, 30, 0.91, 0.912], [4, 2016, 30, 0.91, -1]] });
   ok(SG.g && SG.known === 4 && SG.up === 1 && SG.down === 1 && SG.out === 1 && near(SG.med, 0.002, 1e-9), 'comps: goalie summary in save % points');
   const mcd = E.P.find((p) => p.n === 'Connor McDavid'); if (mcd && C.by[mcd.id]) ok(C.by[mcd.id].c.every((r) => r[3] > 1), `comps: McDavid's comps all scored over a point a game (${C.by[mcd.id].c.map((r) => C.names[r[0]]).slice(0, 3).join(', ')})`);
+  { const R = DP.compSummary({ c: [[1, 2016, 20, 0.593, 0.476], [2, 2016, 20, 0.5, 0.599], [3, 2016, 20, 0.5, 0.403]] }); ok(R.up === 1 && R.down === 1, 'comps: a season shown as -20% or +20% is counted as one (0.803 is, 0.806 is not)', JSON.stringify(R)); const Q = DP.compSummary({ g: 1, c: [[1, 2016, 30, -0.008, -0.003], [2, 2016, 30, -0.003, -0.0077]] }); ok(Q.up === 1 && Q.down === 1, 'comps: a goalie shown as +.005 or -.005 too', JSON.stringify(Q)); }
   const S = DP.compSummary({ c: [[1, 2016, 20, 0.5, 0.7, 0.8], [2, 2016, 20, 0.5, 0.3, -1], [3, 2016, 20, 0.5, -1, -1], [4, 2016, 20, 0.5, 0.52, null], [5, 2016, 20, 0.5, null, null]] });
   ok(S.known === 4 && S.up === 1 && S.down === 1 && S.out === 1 && near(S.med, 1.04, 1e-9), 'comps: the summary counts rises, falls and drop-outs');
 }
