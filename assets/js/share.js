@@ -7,6 +7,7 @@
 
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function badge(ctx, code, x, y, s) {
+    var own = window.Path2D && U.badgeOf(code); if (own) { window.BADGE.paint(ctx, own, x, y, s, s <= 50); return; }   // (a team's own badge: badge.js)
     ctx.fillStyle = U.teamColor(code); rr(ctx, x, y, s, s, s * 0.26); ctx.fill();
     var ab = U.teamAbbr(code); ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(s * (ab.length > 2 ? 0.34 : 0.42)) + 'px ' + FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ab, x + s / 2, y + s / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
