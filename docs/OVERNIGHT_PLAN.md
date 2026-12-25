@@ -670,6 +670,9 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 08:50** (2:50 AM Central) *Every page of the new site looked at once more,* all 53 views on a laptop and on a phone, 12 of them in light mode too: nothing broken. Two sentences changed: the old trades' page listed former team names in its introduction, and "My plan"
+  in the auction said "below" for a list that stands beside it on a laptop. *Running:* one helper follows the league's message word for word on a phone, one the commissioner's and the friend's, one rehearses Saturday's switch with today's code, one brings World Juniors scores to the
+  site the same evening. *Next:* staging once more, the night's refresh, Latvia's final roster, the freeze this evening.
 - **Dec 25, 08:28** (2:28 AM Central) *All twelve of GitHub's marks are green on staging*, in the engines of Chrome, Safari and Firefox. New on it since 1 AM Central: one setting that makes a layout from "Build your room" everybody's auction room (empty until the
   owner sends one), the site's own look for dropdowns in Safari, and six small things from a fresh review of the night (two blocks of My Page torn into columns, the goalie watch in the playoff final, two pages of an old copy, a season simulation that broke off,
   "1 games", the shade under a chart line with gaps). 854 random auctions agree with the second set of books. *Speed, measured on the published sites with Lighthouse's slow phone:* the first full page takes 4.7 seconds on staging and 8.5 on the live site. *Live site:* Finland
