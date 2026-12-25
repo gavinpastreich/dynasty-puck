@@ -2431,8 +2431,10 @@ if (!DP.liveRound()) {
   // on the edge: which way it leans, with the numbers it goes by in the sentence, and the same lean in the few words of the other pages
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly() && E.YEARS.length > 1) {
     const t = E.teams.slice().sort((a, b) => E.rosters[b].filter(DP.pendingUFA).length - E.rosters[a].filter(DP.pendingUFA).length)[0], c = C[t], was = [c.tier, c.po, c.champ, c.at], dl = E.RULES.tradeDeadline, ros = E.rosters[t], S0 = E.baseSim().find((x) => x.t === t), st0 = S0.stakes;
+    // (days from noon Eastern: from this minute, 80 x 24 hours over the clock change is the 81st day between 11 PM and midnight)
+    const noon = Date.parse(new Date(E.now()).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T17:00:00Z');
     const at = (po, champ, next, o = {}) => {
-      c.tier = 'bubble'; c.po = po; c.champ = champ; c.at = (y) => Object.assign({}, was[3](y), y ? { odds: next } : {}); E.RULES.tradeDeadline = o.none ? null : new Date(+new Date(E.now()) + (o.days || 20) * 864e5).toISOString();
+      c.tier = 'bubble'; c.po = po; c.champ = champ; c.at = (y) => Object.assign({}, was[3](y), y ? { odds: next } : {}); E.RULES.tradeDeadline = o.none ? null : new Date(noon + (o.days || 20) * 864e5).toISOString();
       E.rosters[t] = o.ends === undefined ? ros : ros.filter((p) => !DP.pendingUFA(p)).concat(ros.filter(DP.pendingUFA).slice(0, o.ends)); if (o.st) S0.stakes = Object.assign({ wk: E.lockWeek() || 0 }, st0, o.st); else if (o.st === null) S0.stakes = null;
       const s = DP.strategy(t), r = [s.lean, s.text, s.short, DP.laneText(t), DP.leanText(t), s.lead]; c.tier = was[0]; c.po = was[1]; c.champ = was[2]; c.at = was[3]; E.RULES.tradeDeadline = dl; E.rosters[t] = ros; S0.stakes = st0; return r;
     }, y1 = E.YEARS[1], ends = ros.filter(DP.pendingUFA).length /* as many as the Team Hub and the Offseason Planner list */, buy = at(0.78, 0.093, 0.069), sell = at(0.42, 0.06, 0.022);
