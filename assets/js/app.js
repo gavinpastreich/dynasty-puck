@@ -554,14 +554,15 @@
   function xname(b) { var h = U.qs('h2, h3', b); return b.id || (h ? h.textContent.replace(/[\d.,$%+-]+/g, '').trim() : ''); }
   var alone = false;   // is the page being drawn by itself?
   function again() {
-    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, all = U.qsa('.xall', was).map(xname);
+    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, born = performance.now(), all = U.qsa('.xall', was).map(xname);
     nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); alone = true; try { render(); } finally { alone = false; }
     var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
     var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { if (!a.own) return; var w = b.x.value; b.x.value = a.on; if (b.x.value !== a.on) b.x.value = w; else b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
       if (all.length) U.qsa('[data-xrows]', m).forEach(function (x) { var c = xbox(x), i = all.indexOf(xname(c)); if (i >= 0) { all.splice(i, 1); c.classList.add('xall'); x.remove(); } });
       side = side.filter(function (s) { var x = alike(s[0], m)[s[1]]; if (!x || x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight) return true; x.scrollLeft = s[2][0]; x.scrollTop = s[2][1]; });
-      // (the keyboard was on something that comes a moment later, a matchup on the scoreboard: there again, unless the reader has gone on)
-      var a = document.activeElement, at = window.scrollY; if (key && mine === nav.token && (!a || a === document.body)) { focusBack(key, m); if (window.scrollY !== at) window.scrollTo(0, at); }
+      // (the keyboard was on something that comes a moment later, a matchup on the scoreboard: there again, once, unless the reader has gone on)
+      var away = function () { var a = document.activeElement; return a && a !== document.body; }, at = window.scrollY; if (away() || mine !== nav.token || did.at > born) key = null;
+      if (key) { focusBack(key, m); if (away()) key = null; if (window.scrollY !== at) window.scrollTo(0, at); }
     };
     back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); [0, 60, 300, 900].forEach(function (ms) { setTimeout(back, ms); }); setTimeout(function () { m.style.minHeight = U.qs('#main').style.minHeight = ''; }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
   }
