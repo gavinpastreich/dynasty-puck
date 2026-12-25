@@ -38,16 +38,17 @@
   DP.mpRows = function () {
     var M = DP.mp; if (!M) return null;
     if (cache && cache.M === M && cache.v === DP.E.version) return cache;
-    var sk = [], gk = [];
+    // the difference (d, gsax) is taken from the expected goals as they stand beside it, with one decimal: 9 goals on 7.8 expected is +1.2, not +1.3 (7.75)
+    var sk = [], gk = [], shown = function (v) { return +U.fmt(v, 1); };
     Object.keys(M.sk).forEach(function (id) {
       var p = DP.E.byId[id], r = M.sk[id]; if (!p || p.G) return;
       var min = r[11] || 0;
       sk.push({ p: p, gp: r[0], xg: r[1], g: r[2], sog: r[3], hd: r[4], hdg: r[5], hdxg: r[6], xgf: r[7], ppxg: r[8], ongf: r[9], onxgf: r[10], toi: r[0] ? min / r[0] : 0,
-        d: r[2] - r[1], xg60: min > 0 ? r[1] * 60 / min : 0, hdpg: r[0] ? r[4] / r[0] : 0, onluck: r[9] - r[10] });
+        d: r[2] - shown(r[1]), xg60: min > 0 ? r[1] * 60 / min : 0, hdpg: r[0] ? r[4] / r[0] : 0, onluck: r[9] - r[10] });
     });
     Object.keys(M.gk).forEach(function (id) {
       var p = DP.E.byId[id], r = M.gk[id]; if (!p || !p.G) return;
-      gk.push({ p: p, gp: r[0], sa: r[1], ga: r[2], xga: r[3], hd: r[4], hdga: r[5], hdxga: r[6], gsax: r[3] - r[2],
+      gk.push({ p: p, gp: r[0], sa: r[1], ga: r[2], xga: r[3], hd: r[4], hdga: r[5], hdxga: r[6], gsax: shown(r[3]) - r[2],
         sv: r[1] ? 1 - r[2] / r[1] : null, xsv: r[1] ? 1 - r[3] / r[1] : null, per100: r[1] ? (r[3] - r[2]) / r[1] * 100 : 0, hdsax: r[6] - r[5] });
     });
     var pct = function (rows, key, grp) {

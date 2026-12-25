@@ -133,6 +133,8 @@
   ui.CT_DESC = { BID: 'won at the auction; the winning bid set the term', RFA1: 're-signed as a restricted free agent', get ELC1() { return 'entry-level contract, ' + U.rule('elc') + ' a season'; },
     MNR: 'minor-league, $0; can be started; once past the career-games graduation line he signs an ELC (or is dropped) in the offseason', FA: 'in-season free-agent pickup; dropping it leaves no dead cap' };
   ui.pill = function (ct) { return ct ? '<span class="pill ' + esc(ct) + '"' + (ui.CT_DESC[ct] ? ' title="' + esc(ct + ': ' + ui.CT_DESC[ct]) + '"' : '') + '>' + esc(ct) + '</span>' : ''; };
+  // the contract he is on: Fantrax's player list goes on naming the old one of somebody who was dropped ("Free agent BID"), and whoever signs him signs a free agent
+  ui.ct = function (p) { return p.gm ? p.ct : 'FA'; };
   ui.pos = function (p) { return '<span class="pos">' + esc(p.fd ? 'F/D' : p.pos) + '</span>'; };
   ui.plink = function (p, label) {
     if (!p) return '';
