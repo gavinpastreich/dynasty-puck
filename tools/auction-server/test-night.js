@@ -55,7 +55,7 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
     say('\nThe test is running already, in another window. Leave that one open; this one can be closed.\n');
     next(there, on.base, on.url, there.status === 'live' && await pausedAt('http://localhost:' + on.port)); process.exit(0);
   }
-  if (await status(local)) { say('An auction is running on port ' + PORT + ' already: look in the other window. (For a second one beside it, add --port 8811 --dir auction-test-2 to the line.)'); process.exit(1); }
+  if (await status(local)) { say('An auction is running on port ' + PORT + ' already: look in the other window. (For a second one beside it, add --port 8812 --dir auction-test-2 to the line.)'); process.exit(1); }
   try { fs.unlinkSync(HERE); } catch (e) { /* none: a run that crashed leaves its own */ }
   const args = [path.join(__dirname, 'server.js'), '--port', String(PORT), '--host', '127.0.0.1', '--dir', DIR, '--site-url', SITE];   // (nobody on the same Wi-Fi gets past the tunnel)
   // the visitor's own address comes from Cloudflare; without the tunnel the site is served from here too
@@ -64,7 +64,7 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   let log = '';
   const srv = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(srv);
   srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; process.stderr.write(d); });
-  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8811 to the line.' : 'The auction server stopped (' + c + '):\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
+  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8812 to the line.' : 'The auction server stopped (' + c + '):\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
   let hello = await until(() => status(local), 20000);
   if (!hello) { say('The auction server didn\'t start:\n' + log.split('\n').slice(-12).join('\n')); return stop(1); }
   url = local;

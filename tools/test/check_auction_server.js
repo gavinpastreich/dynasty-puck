@@ -550,7 +550,10 @@ function setupDoc() {
     const all = h.stdout.split('All of them')[1] || '', src = fs.readFileSync(SERVER, 'utf8'), uses = Array.from(new Set((src.match(/\b(?:arg|flag)\('--[a-z-]+'/g) || []).concat((/const args = \[[\s\S]*?spawn\(/.exec(fs.readFileSync(path.join(path.dirname(SERVER), 'test-night.js'), 'utf8')) || [''])[0].match(/'--[a-z-]+'/g) || []).map((x) => /--[a-z-]+/.exec(x)[0]))).filter((x) => x !== '--help');
     ok(uses.length > 20 && uses.every((x) => new RegExp('(^|[ ,])' + x + '(?=[ ,]|\\s*$)').test(all)), '--help names every option there is (' + uses.length + '; missing: ' + uses.filter((x) => !new RegExp('(^|[ ,])' + x + '(?=[ ,]|\\s*$)').test(all)) + ')');
     [[['--data', DIR], /no option --data/], [['--dir'], /--dir needs a value/], [['--dir', '--verify'], /--dir needs a value/], [['--port=8810'], /write --port 8810/], [['--dir', DIR, 'verify'], /no option verify/]].forEach((x) => { const r = run(...x[0]); ok(r.status === 2 && x[1].test(r.stderr), 'started with ' + x[0].join(' ') + ': refused (' + r.status + ' ' + r.stderr.trim() + ')'); });
-    ok(!fs.readdirSync(at).length, 'and none of them made a folder'); fs.rmSync(at, { recursive: true, force: true }); }
+    ok(!fs.readdirSync(at).length, 'and none of them made a folder');
+    // started twice (a double click): a sentence that says so, not the program's own error
+    const n = require('net').createServer(); await new Promise((r) => n.listen(0, '0.0.0.0', r)); const two = run('--port', String(n.address().port), '--dir', path.join(at, 'x')); n.close();
+    ok(two.status === 1 && /is in use already/.test(two.stderr) && /another window/.test(two.stderr) && !/\n\s+at /.test(two.stderr), 'on a port that is taken: said in a sentence (' + two.stderr.trim() + ')'); fs.rmSync(at, { recursive: true, force: true }); }
   fs.rmSync(DIR, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

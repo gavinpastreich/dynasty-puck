@@ -1166,6 +1166,9 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { ok: false, err: 'This is the Dynasty Puck auction server: open the Auction room page and connect to this address' });
 });
 server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 30000;
+server.on('error', (e) => {   // (started twice, mostly: the first window is still open)
+  console.error(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' is in use already (EADDRINUSE). Most likely this ' + (DRAFT ? 'draft' : 'auction') + ' is running in another window: look there first. For a second one beside it, add --port ' + (PORT + 2) + ' and a --dir of its own.' : e.stack || e); process.exit(1);
+});
 server.listen(PORT, HOST, () => {
   console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
   console.log('Visitor addresses: ' + (!TRUST_PROXY ? 'the connection itself (no HTTPS front)' : IP_HEADER ? 'the ' + IP_HEADER + ' header, else X-Forwarded-For' : 'X-Forwarded-For, ' + PROXY_HOPS + ' from the right') + '; check with GET /api/status (its "ip" is you)');
