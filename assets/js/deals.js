@@ -110,7 +110,7 @@
     return D.list().filter(function (x) { return x.t.split(',').indexOf(me) >= 0; }).map(function (x) {
       var N = D.now(x), who = x.t.split(',').filter(function (t) { return t !== me; }).map(U.teamName).join(' and ');
       if (N.done.length || !(N.lost.length || N.moved.length || N.used.length)) return null;
-      return { href: href(x), html: 'A deal you kept, with ' + esc(who) + ', can\'t be made any more: ' + (N.moved.length ? esc(N.moved[0].asset.p ? N.moved[0].asset.p.n : DP.E.pickLabel(N.moved[0].asset.pk)) + ' is with ' + esc(U.teamName(N.moved[0].from)) + ' now.' : N.lost.length ? esc(N.lost[0]) + ' isn\'t on a team any more.' : esc(N.used[0]) + ' has been used.') };
+      return { href: href(x), html: 'A deal you kept, with ' + esc(who) + ', can\'t be made any more: ' + (N.moved.length ? (N.moved[0].asset.p ? ui.plink(N.moved[0].asset.p) : esc(DP.E.pickLabel(N.moved[0].asset.pk))) + ' is with ' + esc(U.teamName(N.moved[0].from)) + ' now.' : N.lost.length ? esc(N.lost[0]) + ' isn\'t on a team any more.' : esc(N.used[0]) + ' has been used.') };
     }).filter(Boolean);
   };
 })();

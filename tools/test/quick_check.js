@@ -192,13 +192,21 @@ PARTS.needs = async (open) => {
   await page.evaluate(() => DP.U.store.set('teamView', 'season'));
   const sec = await page.evaluate(() => { const a = [...document.querySelectorAll('.needs a[data-needsec]')]; return a.length ? a[a.length - 1].dataset.needsec : null; });
   if (sec) {
-    await page.locator('.needs a[data-needsec="' + sec + '"]').last().click(); await page.waitForTimeout(2500);
+    await page.locator('.needs a[data-needsec="' + sec + '"]').last().click({ position: { x: 14, y: 14 } }); await page.waitForTimeout(2500);
     const at = await page.evaluate((s) => { const c = document.getElementById(s), r = c && c.getBoundingClientRect(); return { hash: location.hash, top: r && Math.round(r.top), h: r && Math.round(r.height), focus: !!c && c.contains(document.activeElement) }; }, sec);
     ok(/^#\/team\//.test(at.hash) && at.h > 0 && at.top > 30 && at.top < 500 && at.focus, 'needs: one tap opens the Team Hub on that card', at);
     await page.goBack(); await page.waitForTimeout(500);
     ok(await page.evaluate(() => /^#\/(home)?$|^$/.test(location.hash) && !!document.querySelector('.needs')), 'needs: Back returns to the home page');
   }
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'needs: no sideways scroll on a phone');
+  // a name in a line opens his card, on a phone and by the keyboard; beside the name the line goes where it always went
+  const said = await page.evaluate(() => { const L = [...document.querySelectorAll('.needs li')], E = DP.E, bare = []; L.forEach((li) => { li.querySelectorAll('b').forEach((b) => { if (E.P.some((p) => p.n === b.textContent) && !b.querySelector('.plink')) bare.push(b.textContent); }); });
+    return { bare, nested: document.querySelectorAll('.needs a a').length, nd: document.querySelectorAll('.needs li.nd').length, noName: [...document.querySelectorAll('.needs .nd-go')].filter((a) => !/^Go to \S/.test(a.getAttribute('aria-label') || '')).length }; });
+  ok(said.nd && !said.bare.length && !said.nested && !said.noName, 'needs: every player named in a line is a link to his card, beside the line\'s own', said);
+  for (const how of ['tap', 'key']) { const n = page.locator('.needs li.nd .plink').first(), who = (await n.innerText()).trim(); if (how === 'tap') await n.click(); else { await n.focus(); await page.keyboard.press('Enter'); }
+    const card = await page.waitForFunction((w) => { const m = document.querySelector('.modal-bg.open'); return m && m.innerText.replace(/\s+/g, ' ').indexOf(w) >= 0; }, who, { timeout: 8000 }).then(() => true, () => false); ok(card && await page.evaluate(() => /^#\/(home)?$|^$|player/.test(location.hash)), 'needs: ' + how + ' on ' + who + ' opens the player card'); await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+  const want = await page.evaluate(() => document.querySelector('.needs li.nd .nd-go').getAttribute('href')); await page.locator('.needs li.nd').first().click({ position: { x: 14, y: 14 } }); await page.waitForTimeout(1200);
+  ok(await page.evaluate((h) => location.hash.split('?')[0] === h.split('?')[0], want), 'needs: the rest of the line still opens its page', want);
 };
 
 PARTS.view = async (open) => {

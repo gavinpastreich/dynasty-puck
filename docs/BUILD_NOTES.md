@@ -6092,3 +6092,5 @@ go live is their date, and the page has one block for them and one for December 
 - **A simulation that breaks off.** A place that waits for the season simulation is written with `DP.simWait(text, quiet)`. When a run breaks off, or gives no sign of life for `DP.partWait`, `DP.simNo()` turns
   every such place on the page into one line with "Try again" (`quiet`: a second place on the same page, only a dash). The button forgets the run and draws the page again. A place that isn't on the page's
   main part (the Dashboard's stakes) still gets the line at the foot of the screen. Checked in `quick_check.js once`.
+- **Names in "What needs me today"** open the player card (`nm()` in needs.js, `ui.plink`). A link can't stand in a link, so a line with players in it (`li.nd`) has its own link lying over the whole row
+  (`.nd-go`) and the names over that; a line without players is one link, as before. `DP.wjcTodo(team, true)` gives the World Juniors line with links. Checked in `quick_check.js needs`.

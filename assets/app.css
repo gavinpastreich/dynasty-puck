@@ -856,12 +856,12 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .yw-bar { height: 6px; border-radius: 3px; background: var(--bad-bg); overflow: hidden; margin: 8px 0 3px; }
 .yw-bar span { display: block; height: 100%; background: var(--good); border-radius: 3px; }
 .yw-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.yw-todo li a { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink); font-size: var(--fs-md);
+.yw-todo li:not(.nd) > a, .yw-todo li.nd { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink); font-size: var(--fs-md);
   background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid var(--line2); }
-.yw-todo li a:hover { text-decoration: none; border-color: var(--accent); }
-.yw-todo li.good a { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
-.yw-todo li.warn a { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
-.yw-todo li.bad a { border-color: color-mix(in srgb, var(--bad) 55%, transparent); background: var(--bad-bg); }
+.yw-todo li:not(.nd) > a:hover, .yw-todo li.nd:hover { text-decoration: none; border-color: var(--accent); }
+.yw-todo li.good:not(.nd) > a, .yw-todo li.nd.good { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.yw-todo li.warn:not(.nd) > a, .yw-todo li.nd.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.yw-todo li.bad:not(.nd) > a, .yw-todo li.nd.bad { border-color: color-mix(in srgb, var(--bad) 55%, transparent); background: var(--bad-bg); }
 .yw-todo .ic { flex: none; width: 18px; text-align: center; color: var(--muted); font-size: var(--fs-lg); line-height: 1.35; } .yw-todo .warn .ic { color: var(--warn); } .yw-todo .bad .ic { color: var(--bad); }
 .yw-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0 0; }
 @media (max-width: 1100px) { .hero.yw { grid-template-columns: minmax(0, 1fr) minmax(200px, .8fr); } .yw-todo { grid-column: 1 / -1; } }
@@ -2698,9 +2698,11 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .need1 { margin: 0 0 var(--gap); }
-.needs .yw-todo li a { background: var(--card2); min-height: 40px; padding: 9px 10px; }   /* (the icon stands at the first line, as in the team box below: in the middle of seven lines on a phone it belonged to nothing) */
-.needs .yw-todo li a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.needs .needs-n li a { background: none; color: var(--ink2); font-size: var(--fs-sm); }
+.needs .yw-todo li:not(.nd) > a, .needs .yw-todo li.nd { background: var(--card2); min-height: 40px; padding: 9px 10px; }   /* (the icon stands at the first line, as in the team box below: in the middle of seven lines on a phone it belonged to nothing) */
+.needs .yw-todo li > a > span:last-child, .needs .yw-todo li.nd > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.needs .needs-n li:not(.nd) > a, .needs .needs-n li.nd { background: none; color: var(--ink2); font-size: var(--fs-sm); }
+/* a line with players in it: the line's link lies over the row, the names (links to their cards) over that */
+.yw-todo li.nd { position: relative; } .yw-todo .nd-go { position: absolute; inset: -1px; border-radius: var(--r-md); } .yw-todo .nd .plink { position: relative; font-weight: inherit; padding: 3px 0; } .yw-todo .nd .nw .plink { padding: 0; }
 .needs > h3 { margin: var(--s-3) 0 6px; }
 /* player quick view: the site's dialog as a side panel, on phones a bottom sheet */
 .modal-bg.qv { justify-content: flex-end; align-items: stretch; padding: 0; overflow: hidden; background: color-mix(in srgb, var(--bg) 45%, transparent); }
@@ -2943,7 +2945,7 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
   .ly li { grid-template-columns: minmax(0, 1fr); }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
-  .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
+  .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child, .yw-todo li.nd > .ic { width: auto; }
   .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
   .controls > label:has(> select) { flex-basis: 100%; } .stat { padding-inline: 8px; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }

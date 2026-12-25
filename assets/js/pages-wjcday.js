@@ -294,9 +294,9 @@
 
   // ------------------------------------------------------------ the line in "What needs me today"
   // your prospects' last games and the league's best, from the first game to the day after the final; '' = nothing to add
-  DP.wjcNews = function (me) {
+  DP.wjcNews = function (me, link) {
     var D = me && DP.wjcLog ? DP.wjcDay() : null; if (!D) return '';   // (nothing to say without the file: the first card asks before it is there)
-    var nm = function (x) { return '<span class="nw">' + esc(DP.wjcShort(x.r)) + ' ' + flag(x.nat) + '</span>'; };
+    var nm = function (x) { return '<span class="nw">' + (link && x.r.p ? ui.plink(x.r.p, DP.wjcShort(x.r)) : esc(DP.wjcShort(x.r))) + ' ' + flag(x.nat) + '</span>'; };
     if (D.over) {
       var T = DP.wjcTeams(D), o = T.filter(function (y) { return y.t === me; })[0]; if (!o) return '';
       var place = T.indexOf(o) + 1;
