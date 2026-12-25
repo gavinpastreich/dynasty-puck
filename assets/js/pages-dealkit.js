@@ -243,7 +243,7 @@
       else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', costs ' + (t === me ? 'you ' : 'them ') + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ', which matter little to ' + (t === me ? 'you' : 'them') : '') :
         u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : k.k[0] >= 1.15 ? ', about even this season' : ''));   // ("Win more this season" listed deals that said only what they do later; a team in the race asks about now)
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
-      else b.push('a small gain over the seasons ahead');
+      else b.push('a small gain over the seasons ahead' + (u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : ''));
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
       if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract' + (rent.length > 1 ? 's end' : ' ends') + ' this season');
       if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap');
