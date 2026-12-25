@@ -366,7 +366,7 @@ button.plink { background: none; border: 0; padding: 0; margin: 0; font: inherit
 .teamtag .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 
 /* ---------- tables */
-.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r-md); }
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r-md) var(--r-md) 0 0; }   /* (square at the bottom: round corners cut the ends off the last row's line) */
 /* more columns off to the right: the right edge fades (app.js edgeFade); not while focused, so the focus ring shows */
 .tbl-wrap.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2));
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2)); }
@@ -376,6 +376,7 @@ button.plink { background: none; border: 0; padding: 0; margin: 0; font: inherit
 .tbl-tools input[type=search] { width: 220px; max-width: 100%; } .controls > input[type=search] { max-width: 100%; }
 @media (min-width: 701px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 150px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 140px; } }   /* three filters or more: still one row */
 @media (min-width: 1024px) and (max-width: 1279px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 118px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 112px; } }
+@media (min-width: 1280px) and (max-width: 1439px) { .tbl-tools:has(> label ~ label ~ label ~ label) select { max-width: 118px; } }   /* four: "CSV" stood alone on a second line */
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
@@ -383,6 +384,7 @@ table.t th { position: sticky; top: 0; background: var(--card2); color: var(--mu
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
+table.t thead th { vertical-align: bottom; }   /* beside a heading of two lines the short ones stand on its last */
 table.t th.num { text-align: right; }
 table.t td { padding: var(--row-y) 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
 @media (max-width: 700px) { :where(body:not(.fxapp)) table.t :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* the room goes to the names (.pct below) */
@@ -394,7 +396,8 @@ table.t tr.mine td { background: var(--mine); } table.t tbody:not(:has(> tr:not(
 }
 table.t tr.sep td { border-top: 2px solid var(--line); }
 table.t tr td.hot { background: var(--good-bg); } table.t tr td.cold { background: var(--bad-bg); }   /* (tr: also in your own row, whose tint would win) */
-.tbl-more { text-align: center; padding: 8px; } .tbl-more p { text-align: left; }
+.st-pl { display: inline-block; min-width: 2.3em; } .st-mv { display: inline-block; min-width: 1.6em; text-align: left; } .st-ph, .st-ph > .small { font-size: var(--fs-xs); } @media (max-width: 700px) { table.t.t:has(.st-ph) :is(th, td) { padding-left: 4px; padding-right: 4px; } }   /* Standings, "with this week so far": record, place and move, each under the one above */
+.tbl-more { text-align: center; padding: 8px; } .tbl-more:empty { padding: 4px 0 0; } .tbl-more p { text-align: left; }
 /* a manager's own tables (tables.js): the saved views' chips, the Columns panel, the heading row's copy under the site's header */
 .tv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .tv-row[hidden], .tbl-wrap.fhead[hidden] { display: none; }
 .tv-row .chip { cursor: pointer; font-size: var(--fs-sm); padding: 4px 11px; min-height: 30px; color: var(--ink2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -535,6 +538,7 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+.act-l li { align-items: baseline; } .act-l li > :first-child { flex: 0 0 4.9rem; } @media (max-width: 600px) { .act-l li { display: block; } }   /* League activity: the dates are a column of their own where there is room */
 .st-l li { flex-wrap: wrap; row-gap: 1px; } .st-l li > .pc { flex: 1 1 9rem; min-width: 0; } .smore { flex: 1 0 100%; padding-left: 58px; line-height: 1.4; } .smore > span { display: block; } @media (max-width: 700px) { .smore { padding-left: 31px; } }   /* the Team Hub's Strategy lists: two short lines under a player */
 .st-late > summary { padding: 6px 0; } .st-late > summary h3 { display: inline; } .st-late + .st-late { border-top: 1px solid var(--line2); }
 /* Make room: a player and the ways to free his salary, beside each other where there is room */
@@ -1217,7 +1221,8 @@ nav.side .navi .fav.put { opacity: 1; color: var(--muted); } nav.side .navi .fav
 .luckbars .lb.dn { background: var(--bad); align-self: flex-start; margin-top: 15px; }
 /* Rankings Hub */
 .rkhub th a { color: inherit; }
-.rkhub .rk-n { display: inline-block; min-width: 1.7em; padding: 1px 5px; border-radius: var(--r-sm); font-weight: 700; text-align: center; }
+.rkhub .rk-v { display: inline-block; min-width: 5.5ch; } .rkhub .rk-v.rk-w { min-width: 9.5ch; } .rkhub .gr { min-width: 2.4em; text-align: center; } .rkhub.t.t :is(th, td) { padding-left: 6px; padding-right: 6px; } @media (min-width: 1200px) { .rkhub td:nth-child(2) { white-space: nowrap; } }   /* the number beside a rank has a width of its own, so the ranks stand under each other */
+.rkhub .rk-n { display: inline-block; width: auto; min-width: 2.2em; padding: 1px 5px; border-radius: var(--r-sm); font-weight: 700; text-align: center; }
 .rkhub .rk-n.top { background: var(--good-bg); color: var(--good); }
 .rkhub .rk-n.bot { background: var(--bad-bg); color: var(--bad); }
 /* Category Outlook heatmap */
@@ -2594,7 +2599,7 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .need1 { margin: 0 0 var(--gap); }
-.needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }
+.needs .yw-todo li a { background: var(--card2); min-height: 40px; padding: 9px 10px; }   /* (the icon stands at the first line, as in the team box below: in the middle of seven lines on a phone it belonged to nothing) */
 .needs .yw-todo li a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .needs .needs-n li a { background: none; color: var(--ink2); font-size: var(--fs-sm); }
 .needs > h3 { margin: var(--s-3) 0 6px; }
@@ -2740,6 +2745,15 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 .mu-alt { margin: 0 0 var(--s-3); } .mu-alt li { display: block; border-bottom: 0; padding: 2px 0; } .mu-alt li:not(:only-child) > b:first-child { display: inline-block; min-width: 34px; }
 .mu-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; } .mu-tags > span { min-width: 0; }
 .mu-side { display: grid; gap: var(--s-4); align-content: start; min-width: 0; } .mu-side #m-them:empty { display: none; } .mu-side #m-them > .card { margin-top: 0; }
+/* start and sit side by side: the same two lines for everybody while the card is half a page wide */
+@media (max-width: 1599px) { .mu-ss .pct > .psub { display: block; } }
+/* fifteen bars beside two cards: a little more air for each, so the card isn't half empty */
+@media (min-width: 1351px) { .pgrid > .card:not(.span2) > .probrow { min-height: 30px; } }
+/* the two starting lineups begin at the same height, also when one team has a line of its own above its list */
+@supports (grid-template-rows: subgrid) { @media (min-width: 861px) {
+  .mu-lu { grid-template-rows: auto auto auto auto auto; row-gap: 0; } .mu-lu > div { display: grid; grid-row: 1 / 6; grid-template-rows: subgrid; }
+  .mu-lu > div > .warn { grid-row: 3; margin-top: 0; } .mu-lu > div > .lineup { grid-row: 4; } .mu-lu > div > .lineup + p { grid-row: 5; }
+} }
 .path-h { display: flex; align-items: center; gap: 8px; }
 /* Try a lineup (pages-trylineup.js): the numbers stay in view while the players change */
 .tl-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 var(--s-3); } .tl-from .seg button b { margin-right: 2px; }
