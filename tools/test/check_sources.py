@@ -153,6 +153,10 @@ for p in P:
     for key, lo, hi in spans:
         site = p.get(key)
         t = goalie(pid, lo, hi) if g else skater(pid, p["pos"] == "D", lo, hi)
+        # a refresh while that night's games are on (0:17 AM Eastern, out West): the logs have the night, the season line has it
+        # for the games the NHL has counted by then. Without that game or with it, but then every number (2026-12-22)
+        if key == "ytd" and last_i > upto and t["GP"] == (site or [0])[0] + 1:
+            t = goalie(pid, lo, form["to"]) if g else skater(pid, p["pos"] == "D", lo, form["to"])
         what = f"{p['n']} {'season to date' if key == 'ytd' else 'last 14 days'}"
         if not site or not t["GP"]:
             ck("stats", what + " GP", site[0] if site else 0, t["GP"])
