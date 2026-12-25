@@ -2536,11 +2536,12 @@ if (!DP.liveRound()) {
   if (!DP.early(0) && !E.nextOnly()) {
     // (a star for a ninth skater: two players of the same worth change next to nothing, and then the draws cancel out: 0.6 points against 3.2 on
     // December 26, 2026, for Thompson and Guentzel. This runs every night, and what fails three nights running is an email)
-    const rk = E.expStandings.map((r) => r.t), a = rk[2], b = rk[5], nth = (t, k) => E.rosters[t].filter((p) => p.r && !p.G).sort((x, y) => y.WAR - x.WAR)[k], p = nth(a, 0), q = nth(b, 8), R = {}, n = 400, S = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => k * 104729);
+    // (32 draws: the measured noise is itself a guess from the draws. With 8 of them it came out at 1.66 times the page's for a night whose true ratio is 1.25)
+    const rk = E.expStandings.map((r) => r.t), a = rk[2], b = rk[5], nth = (t, k) => E.rosters[t].filter((p) => p.r && !p.G).sort((x, y) => y.WAR - x.WAR)[k], p = nth(a, 0), q = nth(b, 8), R = {}, n = 400, S = Array.from({ length: 32 }, (_, k) => (k + 1) * 104729);
     R[a] = E.rosters[a].filter((x) => x !== p).concat([q]); R[b] = E.rosters[b].filter((x) => x !== q).concat([p]);
     const wk = E.weeksFor(R, [a, b]), d = S.map((seed) => { const at = (o) => E.simSeason(Object.assign({ n, seed, stakes: false }, o)).find((r) => r.t === a), x = at({}), y = at({ weeks: wk }); return [x.champ, y.champ]; });
     const m = (f) => E.sum(d.map(f)) / d.length, D = m((x) => x[1] - x[0]), sd = Math.sqrt(E.sum(d.map((x) => Math.pow(x[1] - x[0] - D, 2))) / (d.length - 1)), N = DP.oddsNoise('champ', m((x) => x[0]), m((x) => x[1]), n);
-    ok(2 * sd < N * 1.6 && 2 * sd > N * 0.25, `deal odds: the noise as measured (${(200 * sd).toFixed(1)} points for two standard errors) is about what the page takes it for (${(100 * N).toFixed(1)})`);
+    ok(2 * sd < N * 1.8 && 2 * sd > N * 0.25, `deal odds: the noise as measured (${(200 * sd).toFixed(1)} points for two standard errors) is about what the page takes it for (${(100 * N).toFixed(1)})`);
   }
   // best pickup: worth more now than when he was added, by the numbers beside him; none, no line
   const X = DP.transactions(Object.values(DP.weekDetail || {})), Y = DP.goodPickups(X.adds), Z = DP.goodPickups(X.adds.map((a) => Object.assign({}, a, { v1: a.v0, d: a.v0 === null ? null : 0 })));
