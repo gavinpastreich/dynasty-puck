@@ -1994,7 +1994,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 @media screen and (min-width: 1280px) {   /* a laptop: the rest of the league stands beside your matchup (the lower half of its card was empty there), and the card's words go around its table as on a phone. "Open all matchups" puts them under each other again (.lv-all, pages-live.js) */
   .lv-fold:not(.lv-all):has(> .mine-card):has(> .lv-card:not(.mine-card)) { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); grid-template-rows: repeat(16, auto) 1fr; }
   .lv-fold:not(.lv-all):has(> .lv-card:not(.mine-card)) > .mine-card.mine-card { grid-column: 1; grid-row: 1 / span 17; } .lv-fold:not(.lv-all):has(> .callout:first-child) > .mine-card.mine-card { grid-row: 2 / span 16; }
-  .lv-fold:not(.lv-all):has(> .mine-card) > :is(.lv-card:not(.mine-card), .gwatch) { grid-column: 2; } .lv-fold:not(.lv-all):has(> .mine-card) > .lv-card:not(.mine-card) > .lv-h { font-size: var(--fs-md); }
+  .lv-fold:not(.lv-all):has(> .mine-card):has(> .lv-card:not(.mine-card)) > :is(.lv-card:not(.mine-card), .gwatch) { grid-column: 2; } .lv-fold:not(.lv-all):has(> .mine-card) > .lv-card:not(.mine-card) > .lv-h { font-size: var(--fs-md); }
   .lv-fold:not(.lv-all):has(> .mine-card) > .lv-card:not(.mine-card):has(> p) .lv-tag { min-height: 0; }
   .lv-fold:not(.lv-all):has(> .lv-card:not(.mine-card)) > .mine-card .lv-body { display: block; }
 }
