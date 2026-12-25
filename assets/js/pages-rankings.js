@@ -16,7 +16,8 @@
       return { t: t, pts: st[t] ? st[t].W + st[t].T / 2 : null, rec: st[t] || null, pw: P && P.by[t] ? -P.by[t].rank : null, po: S[t] ? S[t].po : null, ch: S[t] ? S[t].champ : null,
         gpa: report && report.by[t] ? report.by[t].gpa : null, grade: report && report.by[t] ? report.by[t].overall : null, dp: TS[t] ? -TS[t].prank : null, dv: TS[t] ? TS[t].dv : null, luck: EL ? EL.by[t].luck : null, sos: g ? g.sos : null };
     });
-    rankBy(rows, 'pts'); rankBy(rows, 'pw'); rankBy(rows, 'po'); rankBy(rows, 'ch'); rankBy(rows, 'gpa'); rankBy(rows, 'dp'); rankBy(rows, 'dv'); rankBy(rows, 'luck'); rankBy(rows, 'sos');
+    rankBy(rows, 'pts'); rows.forEach(function (r) { if (r.rec) r.ptsR = r.rec.rank; });   // (level teams in the order of the standings: by their own order here, 8th stood here and 7th on every other page)
+    rankBy(rows, 'pw'); rankBy(rows, 'po'); rankBy(rows, 'ch'); rankBy(rows, 'gpa'); rankBy(rows, 'dp'); rankBy(rows, 'dv'); rankBy(rows, 'luck'); rankBy(rows, 'sos');
     rows.forEach(function (r) { var ks = ['ptsR', 'pwR', 'poR'].map(function (k) { return r[k]; }).filter(function (x) { return x !== null; }); r.cons = ks.length ? E.sum(ks) / ks.length : null; });
     rows.sort(function (a, b) { return (a.cons === null ? 99 : a.cons) - (b.cons === null ? 99 : b.cons) || (b.po || 0) - (a.po || 0); });
     rows.forEach(function (r, i) { r.consR = i + 1; });
