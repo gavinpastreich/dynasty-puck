@@ -670,6 +670,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 12:40** (6:40 AM Central) *Old browsers meet the new site,* tried with both sites as GitHub publishes them: an old tab left open goes on working, a reload brings the new site, everything saved is still there, 242 old addresses open. Two small faults fixed: a visit
+  to the preview's auction room would have shown it in that person's live menu, and "Getting the new version" could stay for good. *All 90 color schemes looked at one by one:* fifteen that looked too much alike differ now, and what only a color said (who leads a
+  category, for one) has a sign too. *Every paper for Saturday* followed step by step on tonight's pages, pictures made again. *The picture a chat shows under the site's link* was November's site; it is today's now. *The way back* works even if GitHub refuses the mark
+  the switch leaves. The night's refresh came at 6:13 AM Central, green, and staging has its numbers. In progress: one more rehearsal of tomorrow with its exact commands, the version for after Saturday. Next: Latvia's final roster, the freeze this evening.
 - **Dec 25, 11:50** (5:50 AM Central) *"What moved" explains Saturday:* from the first refresh after the switch, a note names the players whose value the new formulas change most, those on one's own roster, and all eight reasons. With the four formula changes
   switched off, staging gives each of the 1,314 players exactly the live site's value (one differs by 0.005), so nothing else crept in. *Eight more whole auctions* with 14 managers on the real server, two of them by the league's own rules over 5.5 and 8 days:
   107,301 comparisons, nothing wrong. Rules, setup line and setup form now follow every setting. *A rare fault in the auction found by the random tests on GitHub and fixed:* a plain bid made in the same thousandth of a second as another team's could stay behind
