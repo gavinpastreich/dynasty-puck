@@ -57,7 +57,8 @@
   function mark(x) { try { history.replaceState(Object.assign({}, history.state, { drp: x }), ''); } catch (e) { /* the page still works */ } try { if (x) sessionStorage.setItem('dp_drp', x); else sessionStorage.removeItem('dp_drp'); } catch (e) { /* storage off */ } }
   function lost() {
     var a = history.state && history.state.drp, b = 0; try { b = sessionStorage.getItem('dp_drp'); } catch (e) { /* storage off */ } a = +(a || b || 0); if (!a) return ''; mark(0);
-    return U.store.get('dr_ended', 0) === a ? '' : U.store.get(PK, null) ? 'The practice draft you had here was made with an earlier version of this page, and can\'t be opened any more. You can start a new one below.' :
+    var ended = U.store.get('dr_ended', 0); if (ended === a) return ''; U.store.set('dr_ended', a);   // (said once: a busy browser can bring the tab's old history back with the next reload)
+    return U.store.get(PK, null) ? 'The practice draft you had here was made with an earlier version of this page, and can\'t be opened any more. You can start a new one below.' :
       'Your practice draft can\'t be found any more: this browser has lost what it kept for this site. That happens when its data is cleared, in a private window, or when its storage fails. You can start a new one below.';
   }
   function endPractice() { if (R && R.S) U.store.set('dr_ended', R.S.created); mark(0); U.store.del(PK); close(); }
@@ -206,6 +207,7 @@
   setInterval(function () { if (!shown() || document.hidden) return; U.qsa('[data-drclk]', page.el).forEach(function (x) { var t = clockTxt(); if (x.textContent !== t) x.textContent = t; x.classList.toggle('bad', !!(R && R.v && R.v.turn && (R.v.turn.up || R.v.turn.ends && R.v.turn.ends - now() < 15000))); }); }, 500);
   var clk = function () { return '<span class="num drr-clk" data-drclk>' + clockTxt() + '</span>'; };
   function b(act, label, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-dr="' + esc(act) + '">' + label + '</button>'; }
+  function brief(n) { return page.wide || n.length < 17 ? n : n.replace(/^(\S)\S+ /, '$1. '); }   // (both buttons on one line of a phone)
   function topHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, M = me ? A.mine(v, me) : null, T = v.turn, sub = '', acts = '', big, team = null, mine = false, prac = R.mode === 'practice';
     if (v.status === 'setup') { big = 'The draft hasn\'t started'; sub = cm() ? 'Check the order on the board, then start it.' : 'The commissioner starts it. Until then: look around, and put players in your queue with ☆.'; acts = cm() ? b('start', 'Start the draft', 'primary') : ''; }
@@ -214,14 +216,14 @@
     } else if (look.to !== null) { team = v.order[look.to].t; big = 'Pick ' + lab(look.to) + ' for ' + esc(tn(team)); sub = 'Press Pick beside the player this team takes.'; acts = b('back', 'Never mind', 'sm'); mine = true; }
     else {
       team = T.t; mine = team === me && !v.paused; var x = v.order[T.i];
-      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' : 'On the clock with pick <b>') + lab(T.i) + '</b>' + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(open from earlier)</span>' : '') + clk() + (mine ? '. Press <b>Pick</b> beside a player' : '');
+      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' : 'On the clock with pick <b>') + lab(T.i) + '</b>' + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(open from earlier)</span>' : '') + clk() + (mine && (page.wide || !(v.my && v.my.l.length)) ? '. Press <b>Pick</b> beside a player' : '');   // (a phone with a queue: the button is right below)
       if (!mine && M) {
         var nx = M.next[0], w = nx === undefined ? 0 : A.until(v, nx);
         acts = '<span class="drr-me">' + (M.late.length ? '<b>' + lab(M.late[0]) + ' is still yours to make.</b> Pick whenever you like.' : nx === undefined ? 'You have no more picks.' : w === 1 ? '<b>You\'re next</b>, at ' + lab(nx) : '<b>' + many(w, 'pick') + '</b> until yours, ' + lab(nx)) + '</span>';
         if (prac && !M.late.length && !v.paused) acts += b('hurry', nx === undefined ? 'Finish the draft' : 'Skip to my pick', 'sm');
       } else if (!mine && cm()) acts = b('for:' + T.i, 'Enter this pick', 'sm');
       if (mine && v.order.some(function (y, i) { return i > T.i && !y.p && !y.x; })) acts = b('later', 'Let others go first', 'sm ghost');
-      if (mine && v.my && v.my.l.length) acts = b('pick:' + v.my.l[0], 'Pick ' + esc(v.pool[v.my.l[0]].n), 'primary') + acts;   // (the first of the queue: one press away)
+      if (mine && v.my && v.my.l.length) acts = b('pick:' + v.my.l[0], 'Pick ' + esc(brief(v.pool[v.my.l[0]].n)), 'primary') + acts;   // (the first of the queue: one press away)
     }
     return '<div class="drr-now' + (mine ? ' mine' : '') + '">' + (team ? U.teamBadge(team, 'lg') : ui.icon(v.status === 'done' ? 'trophy' : 'draft')) + '<div class="drr-what"><p class="drr-big">' + big + '</p><p class="drr-sub">' + sub + '</p></div>' + (acts ? '<div class="drr-acts">' + acts + '</div>' : '') + '</div>';
   }
@@ -322,7 +324,7 @@
     var hp = siteP(p), f = [[p.rk ? 'Tankathon rank' : 'NHL draft', p.rk ? '#' + p.rk : p.dr ? p.dr[0] + ', round ' + p.dr[1] + ', #' + p.dr[2] : 'not drafted'], ['Central Scouting', p.css], ['NHL club', p.club], ['Plays for', from(p)], ['Born', born(p)], ['Size', [p.ht, p.wt ? p.wt + ' lb' : ''].filter(Boolean).join(', ')], ['From', p.nat], [p.s && p.s.y ? p.s.y + (p.s.lg ? ' (' + p.s.lg + ')' : '') : 'This season', statTxt(p) || (p.x ? '' : 'no stats on this site')]];
     return '<div class="drr-card">' + (hp && DP.headshot && hp.nhl ? DP.headshot(hp, 72) : '') + '<dl>' + f.filter(function (x) { return x[1]; }).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl></div>';
   }
-  function hrefOf(p) { return /^c:/.test(p.id) ? U.hash('draft', null, { p: p.id.slice(2) }) : siteP(p) ? U.hash('player', p.id) : ''; }
+  function hrefOf(p) { return /^c:/.test(p.id) ? U.hash('draft', null, { p: p.id.slice(2) }) : siteP(p) ? U.hash('player', p.id) : /^n\d+$/.test(p.id) ? U.hash('radar', null, { p: p.id }) : ''; }   // (last: drafted, and not in Fantrax yet, so the Prospect Radar has the report)
   function who(id) {
     var p = R.v.pool[id]; if (!p) return; var g = A.gone(R.v)[id], to = place(), href = hrefOf(p);
     var m = ui.modal('<h2>' + esc(p.n) + ' <span class="muted">' + G1[p.g] + '</span></h2>' + (g !== undefined ? '<p>Went at <b>' + lab(g) + '</b> to ' + esc(tn(R.v.order[g].t)) + '.</p>' : '') + facts(p) + '<div class="controls">' + (g === undefined && to >= 0 ? '<button type="button" class="btn primary" data-a="pick">Pick at ' + lab(to) + (look.to !== null ? ' for ' + esc(tn(R.v.order[to].t)) : '') + '</button>' : '') + (g === undefined && R.v.my ? '<button type="button" class="btn" data-a="star">' + (inQ(id) ? 'Take out of my queue' : 'Add to my queue') + '</button>' : '') + '</div>' + (href ? '<p class="small"><a href="' + esc(href) + '" target="_blank" rel="noopener">Player page on this site</a> (a new tab; it has our own estimates too)</p>' : ''));
@@ -565,7 +567,7 @@
     var c = linked(); if (!c) return Promise.resolve(null); if (R && R.mode === 'server' && R.on && R.v && R.pool) return Promise.resolve({ ok: true, v: R.v });
     return Promise.all(['/api/state', '/api/pool'].map(function (p) { return api('GET', p, undefined, c.url, c.token); })).then(function (a) { var v = a[0].view; if (!v || v.room !== A.ROOM || !a[1].pool) return { ok: false, err: a[0].err || a[1].err || 'The draft room didn\'t answer' }; v.pool = a[1].pool; return { ok: true, v: v }; });
   }
-  DP.draftRoom = { now: function () { return R; }, draw: function () { if (shown()) page.draw(); }, name: tn, linked: linked, picks: picks, players: players, setup: setupOf, hurry: hurry };   // (for the tests)
+  DP.draftRoom = { now: function () { return R; }, draw: function () { if (shown()) page.draw(); }, name: tn, linked: linked, picks: picks, players: players, setup: setupOf, hurry: hurry, who: who };   // (for the tests)
   DP.pages['draft-room'] = { title: 'Draft room', render: function (el, hsh) {
     var q = hsh.q || {}, c = U.store.get(CK, null), srv = cleanUrl(q.server); if (!(c && c.url && c.token && c.me)) c = null;
     if (q.watch && srv && !(c && c.url === srv)) {   // a view-only link: straight in
