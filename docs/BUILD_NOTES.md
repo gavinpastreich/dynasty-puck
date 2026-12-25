@@ -5921,3 +5921,8 @@ exports were worked out again from raw/ and config/ and compared with the text o
 `DP.nextRoster.minors(S, team)` (auction-roster.js): a graduate with a contract call never counts there. With today's contracts bids alone can't
 put a team over a later season's cap (each team has more room in every later season than next season), so that warning is only seen after trades,
 other contract calls than the defaults, or with a lower cap.
+
+### Seventy players and 25 trades against the raw files (Dec 25, 2026)
+- A player who is dropped keeps his old contract type in the data (`p.ct`, 13 players tonight), which the projections of a next deal use. A page that names a contract asks `ui.ct(p)`: "FA" for anybody without a team. His value history stops on the night he left (`null` from there on), so a "now" beside it is `p.DV`.
+- `p.cgps` with no `p.cgp`: his NHL page was never read (13 free agents, all with NHL games behind them). Show a dash, not 0.
+- MoneyPuck's `d` and `gsax` (`DP.mpRows()`) are taken from the expected goals as shown, with one decimal, so the two numbers and their difference agree on every page.
