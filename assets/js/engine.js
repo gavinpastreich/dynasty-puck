@@ -1270,16 +1270,18 @@
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
   };
-  // Under 20 games this season: no later seasons but a prospect's, unless he was a regular last season (`was` games). Until 2026-12-25 a
-  // veteran hurt since October got 0.0 a season for good (Igor Shesterkin, 5 games). What such players gave one and two seasons later goes
-  // by age (tools/research/short_season.py, 544 skaters; goalie_keep.js --short, 132 goalies): up to `full` the normal path is about
-  // right, then ever less of it, and from `none` on nothing (96% of the skaters of 34 and up were gone the next season). Old seasons don't
+  // Under 20 games this season: no later seasons but a prospect's, unless he was a regular last season (`was` games). Until 2026-12-25 any
+  // veteran hurt since October got 0.0 a season for good. What such players gave in the six seasons after goes by age (January 1;
+  // tools/research/audit_later.py short, 235 skaters and 104 goalies with 1 to 19 games): up to `full` the normal path or more, then ever
+  // less, and from `none` on next to nothing. Error 0.76 (skaters, 0.58 to 0.99) and 0.75 (goalies, 0.63 to 0.92) of counting nothing, most
+  // of it from three players. The first version (full 28, none 34) came from a test that also counted players without a single game (p.r is
+  // null for them: nothing, with or without this rule) and gave skaters of 28 to 33 almost three times what they gave. Old seasons don't
   // say who was hurt and who wasn't wanted, so it is one rule for both. E.SHORT = null: nothing for anybody, as before.
   // From `join` games on it grows into the path of everybody with 20: one more game used to move a value by up to 13.7. No worse for skaters
-  // (error 1.00 of the hard edge, 544 regulars and 1,232 others), better for goalies without a full season before (0.96, 542 of them).
+  // (error 1.00 of the hard edge, 236 regulars, and 0.99, 727 others), better for goalies without a full season before (0.96, 542 of them).
   // Skaters of 34 and up with 20 to 41 games keep the whole path: 40 of them, six with anything to lose, and Evgeni Malkin's 2022-23 alone
-  // outweighs the other five (short_season.py --few; a fade for them did no better on seasons it wasn't fitted on: 0.99 to 1.03).
-  E.SHORT = { gp: 20, join: 10, was: { S: 41, G: 25 }, full: 28, none: 34 };
+  // outweighs the other five (short_season.py --few; a fade for them did no better on seasons it wasn't fitted on: 0.99 to 1.02).
+  E.SHORT = { gp: 20, join: 10, was: { S: 41, G: 25 }, full: 26, none: 31 };
   // (last season's games from s25: the season lines, p.h, come after the first page: tools/bundle_site.py)
   E.wasRegular = function (p) { var S = E.SHORT; return !!S && !!p.r && !!p.war && ((p.s25 || [])[0] || 0) >= S.was[p.G ? 'G' : 'S']; };
   // his NHL path: now = this season's WAR, later = the later seasons' before aging, part = his own share of the games (E.laterGames),

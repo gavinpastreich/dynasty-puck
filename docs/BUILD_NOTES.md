@@ -6037,33 +6037,34 @@ A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th m
 
 ## Under 20 games this season: the later seasons (2026-12-25)
 `E.projectYears` gave a veteran projected for under 20 games 0.0 WAR in every later season (Igor Shesterkin: 5 games, out for the season). 0.0 stood for "no forecast", but every sum took it for "worthless".
-- What such players gave (`python tools/research/short_season.py`: skaters with half the games in one season and under 20 in the next, 2017-18 to 2024-25; `node tools/research/goalie_keep.js --short`):
+- What such players gave (`python tools/research/short_season.py`: skaters with half the games in one season and 1 to 19 in the next, 2017-18 to 2024-25; `node tools/research/goalie_keep.js --short`):
 | Age | Skaters | Gone the season after | Real value, one and two seasons later | The normal path said | Goalies: real | The normal path said |
 | --- | --- | --- | --- | --- | --- | --- |
-| Under 26 | 125 | 41% | 0.28, 0.40 | 0.17, 0.20 | under 28 (27): 0.60, 1.14 | 1.26, 1.32 |
-| 26-29 | 157 | 61% | 0.10, 0.22 | 0.21, 0.22 | 28-30 (38): 0.82, 0.46 | 1.65, 1.65 |
-| 30-33 | 121 | 70% | 0.09, 0.06 | 0.25, 0.17 | 31-33 (21): 0.06, 0.24 | 1.08, 0.87 |
-| 34 and up | 141 | 96% | 0.02, 0.00 | 0.23, 0.13 | 34+ (46): 0.04, 0.17 | 0.93, 0.58 |
-- The rule (`E.SHORT`, `E.nhlPath`): a regular of last season (41 games, goalies 25) keeps his normal later path up to 28 (age on January 1), then evenly less of it, nothing from 34 on. Squared error, skaters: nothing
-  1.00, the whole path 0.74, the rule 0.55 (x 0.55 of nothing's, 0.41 to 1.03 over players; x 0.75 of the whole path's, 0.58 to 0.87); goalies 1.45, 1.43, 1.12. A handful of stars (Kucherov 2020-21, Werenski 2022-23)
-  make most of the difference to nothing, hence the wide range.
-- Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything. For goalies of 28 to 33 it is still a little high.
+| Under 26 | 82 | 27% | 0.39, 0.54 | 0.24, 0.27 | (9) 0.69, 1.23 | 1.32, 1.43 |
+| 26-27 | 44 | 41% | 0.05, 0.18 | 0.18, 0.18 | (11) 0.58, 1.12 | 1.22, 1.22 |
+| 28-30 | 50 | 38% | 0.15, 0.26 | 0.38, 0.35 | (32) 0.90, 0.55 | 1.62, 1.65 |
+| 31-33 | 36 | 47% | 0.10, 0.07 | 0.23, 0.15 | (15) 0.09, 0.34 | 1.11, 0.90 |
+| 34 and up | 24 | 88% | 0.12, 0.00 | 0.47, 0.31 | (18) 0.00, 0.00 | 1.00, 0.61 |
+- The rule (`E.SHORT`, `E.nhlPath`): a regular of last season (41 games, goalies 25) keeps his normal later path up to 26 (age on January 1), then a fifth less of it with every year, nothing from 31 on. Squared error over six
+  seasons, skaters: nothing 1.87, the whole path 1.59, the rule 1.44 (x 0.77 of nothing's, 0.59 to 1.00 over players; x 0.90 of the whole path's, 0.77 to 0.96); goalies 2.28, 2.28, 1.72. A handful of players (Werenski
+  2022-23, Lehtonen, Price) make most of the difference to nothing, hence the wide range. How the ages were picked, and what stood here first: "Changes 9 and 10 looked at by a second tester" at the end.
+- Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything.
 - Left as it was: one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
 - **No jump at 20 games** (`E.SHORT.join`): with a hard edge one more projected game moved a value by up to 13.7 (298 owned players set to 19.9 and 20.1 games; 101 of them by more than 1). Three causes, all in
   `E.nhlPath`: the share of the path, a goalie's games (his normal season under 20, less what he missed above) and this season (0 under 20). Now all three grow from 10 to 20 games, for everybody, also without a full
-  season before; the largest step is 0.2. Error against the hard edge: skaters x 1.00 (544 regulars) and x 1.00 (1,232 others), goalies 1.120 -> 1.126 (132) and 1.648 -> 1.575 (542) (`short_season.py --few`, `goalie_keep.js --short`).
+  season before; the largest step from 19.9 to 20.1 games is 0.4. Error against the hard edge: skaters x 1.00 (236 regulars) and x 0.99 (727 others), goalies 1.723 -> 1.716 (85) and 3.770 -> 3.631 (542) (`short_season.py --few`, `goalie_keep.js --short`).
   A fourth: a regular under 25 with under 20 games was handed back to the prospect model (Will Smith 10.0 with 19 games, -3.7 with 21). Not any more while he has his whole NHL path (`stillProspect`). Nobody owned moves today.
 - `value26` (the auction's price line) takes such a player's normal season too, as its comment always said.
-- Effect on December 25: Shesterkin's later seasons 0.0 -> 1.8, 1.6, 1.3, 1.0. No owned player's value moves: at $12.2M he stays worth less than the dead cap of dropping him (-9.2). It counts for the next one to
-  be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 8.9; Sidney Crosby (39) to nothing, as before.
-- `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 34 and up 0.0 now does mean something:
-  "of the regulars of 34 and up who played this little, 96% were gone the season after".
+- Effect on December 25: no owned player's value moves by more than 0.02. Shesterkin is 31.0 on January 1, so his later seasons stay at 0.0 (goalies of 31 to 33 gave 0.4 in all six; at $12.2M he is at the dead cap of dropping him,
+  -9.2, either way). It counts for the next one to be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 2.7; Sidney Crosby (39) to nothing, as before.
+- `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 31 and up 0.0 does mean something:
+  "Regulars of 31 and up who played that little gave next to nothing in the seasons after".
 
 ## Skaters of 34 and up with 20 to 41 games: tried, left out (2026-12-25)
 They looked valued far too high (real value 3-5% of the model's), so a fade for them was tried like the one under 20 games (`python tools/research/short_season.py --few`, ten seasons, regulars of the season before).
 - 40 of them, six with a model value over 0.5. Five gave nothing; Evgeni Malkin (41 games in 2021-22) gave 12.8 and 7.9 where the model said 5.5 and 4.0. The "3-5%" came from a line drawn at 40 games, which left Malkin out.
-- Nothing for them: 2.5 times the error of the whole path. Growing from nothing at 20 to all of it at 41 games: x 0.94 for 34 and up with 20 to 59 games (0.66 to 1.00), but with the end at 45 or 50 games
-  1.03 and 1.16: it hangs on where Malkin falls. Fitted on one half of the seasons and scored on the other: x 0.99, 1.00, 1.03, 0.99.
+- Nothing for them: 2.4 times the error of the whole path. Growing from nothing at 20 to all of it at 41 games: x 0.95 for 34 and up with 20 to 59 games (0.66 to 1.00), but with the end at 45 or 50 games
+  1.03 and 1.15: it hangs on where Malkin falls. Fitted on one half of the seasons and scored on the other: x 0.99, 1.00, 1.02, 0.99. (Six seasons ahead; with two it was 2.5, 0.94, 1.03, 1.16 and the same halves.)
 - Goalies of 34 and up with 20 to 29 games (26) gave 0.05 next season, the model says 0.63; with 30 to 44 games (40) 0.88 against 0.94. Too few to fit, and small.
 - Little at stake: the six such skaters projected on December 25 are worth 0.4 at most.
 
@@ -6187,6 +6188,10 @@ go live is their date, and the page has one block for them and one for December 
 
 ## Changes 9 and 10 looked at by a second tester (2026-12-25)
 `python tools/research/audit_later.py league|goalies|short`; results at the end of [wip/model-audit.md](wip/model-audit.md). `E.G_KEEP` holds (error x 0.79 from the end of a season, x 0.78 from New Year, better in every season). For `E.SHORT`:
-- 308 of the 544 skaters in `short_season.py` played no game in the short season. With 0 projected games `p.r` is null and `E.nhlPath` gives nothing with or without the rule, so they don't belong in its test (Kucherov 2020-21, one of the
-  two stars it leaned on, is one of them). It also scores two seasons ahead; the dynasty value counts six. With 1 to 19 games and six seasons: x 0.79 for skaters (0.60 to 1.05), and Werenski 2022-23 is nearly all of it.
-- Skaters of 28 to 33 get too much: x 1.45 of the error of nothing (1.13 to 2.99). A fade that ends at 30 (`none: 30`) came out a little closer for skaters and goalies both (x 0.98 of the rule). Not changed: the owner is asked about the rule as it is.
+- The first test (544 skaters, 132 goalies, all of the path up to 28 and nothing from 34: x 0.55 of nothing's error for skaters) counted 308 skaters who played no game in the short season. With 0 projected games `p.r` is null and
+  `E.nhlPath` gives nothing with or without the rule, so they don't belong in it (Kucherov 2020-21, one of the two stars it leaned on, is one of them). It also scored two seasons ahead; the dynasty value counts six. With 1 to 19
+  games and six seasons that rule came to x 0.79 for skaters (0.60 to 1.05), and gave those of 28 to 33 0.76 where they gave 0.28 (x 1.45 of the error of nothing).
+- **So the fade now runs from 26 to 31.** Against 28 to 34: x 0.96 for skaters (0.90 to 1.00 with the ages picked on the other seasons), the same for goalies with the ages the skaters pick, and the other way round. 26 to 30, 26 to 32 and
+  27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
+  weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
+- `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.

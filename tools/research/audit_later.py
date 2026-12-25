@@ -295,7 +295,26 @@ def tell(name, R, rows, extra=()):
 def fades(R):
     k, real, now = R[:, 5], R[:, 6], R[:, 7] * part_left(R[:, 2], R[:, 3], SHORT["full"], SHORT["none"])
     print("  other ages for the fade (all of it up to / nothing from), nothing = 100, in brackets against the rule as it is: " + ", ".join(
-        f"{a}/{b} {100 * err(real, f, k) / err(real, 0 * k, k):.0f} [{ranged(R[:, 0], real, now, f, k, 400)}]" for a, b in ((28, 32), (28, 30), (27, 31), (26, 30), (30, 36)) for f in [R[:, 7] * part_left(R[:, 2], R[:, 3], a, b)]))
+        f"{a}/{b} {100 * err(real, f, k) / err(real, 0 * k, k):.0f} [{ranged(R[:, 0], real, now, f, k, 400)}]" for a, b in ((28, 34), (28, 30), (27, 31), (26, 32), (26, 31), (26, 30), (30, 36)) for f in [R[:, 7] * part_left(R[:, 2], R[:, 3], a, b)]))
+
+
+def choose(P):
+    """which ages the fade should run over, picked on some cases and scored on others: one rule for skaters and goalies (P: their rows), each counting the same.
+    Scores: 100 = the first rule (all of it up to 28, nothing from 34)"""
+    grid = [(a, b) for a in range(22, 34) for b in range(a + 1, 40)]; F = {n: {c: R[:, 7] * part_left(R[:, 2], R[:, 3], *c) for c in grid} for n, R in P.items()}; none = {n: err(R[:, 6], 0 * R[:, 6], R[:, 5]) for n, R in P.items()}
+    e = lambda n, c, m: err(P[n][m, 6], F[n][c][m], P[n][m, 5]); pick = lambda cand, m: min(cand, key=lambda c: sum(e(n, c, m[n]) / none[n] for n in m)); to = lambda c: f"{c[0]}/{c[1]}"
+    every = {n: np.ones(len(R), bool) for n, R in P.items()}; cut = {"skaters": 2021, "goalies": 2016}
+    for lab, cand in (("any fade", grid), ("a fade over four years or more (a steep one makes one birthday cost a lot)", [c for c in grid if c[1] - c[0] >= 4])):
+        print(f"\n== the ages of the fade, {lab}. Best {to(pick(cand, every))}; for the skaters alone {to(pick(cand, {'skaters': every['skaters']}))}, for the goalies alone {to(pick(cand, {'goalies': every['goalies']}))}")
+        for n, R in P.items():
+            h, got = np.zeros(len(R)), []; other = next(q for q in P if q != n); c = pick(cand, {other: every[other]})
+            for y in np.unique(R[:, 1]):
+                g = pick(cand, {q: P[q][:, 1] != y for q in P}); got.append(to(g)); m = R[:, 1] == y; h[m] = F[n][g][m]
+            print(f"  {n}: picked on the other seasons {ranged(R[:, 0], R[:, 6], F[n][28, 34], h, R[:, 5], 400)}, the picks {', '.join(f'{g} x{got.count(g)}' for g in sorted(set(got)))}; picked on the {other} ({to(c)}) {100 * e(n, c, every[n]) / e(n, (28, 34), every[n]):.0f}")
+        half = []
+        for lab, f in (("odd seasons", lambda n: P[n][:, 1] % 2 == 1), ("even", lambda n: P[n][:, 1] % 2 == 0), ("the earlier half", lambda n: P[n][:, 1] < cut[n]), ("the later", lambda n: P[n][:, 1] >= cut[n])):
+            m = {n: f(n) for n in P}; g = pick(cand, m); half.append(f"{lab} {to(g)}: " + " and ".join(f"{100 * e(n, g, ~m[n]) / e(n, (28, 34), ~m[n]):.0f}" for n in P))
+        print("  picked on one half, scored on the other (skaters and goalies): " + "; ".join(half))
 
 
 def short():
@@ -316,6 +335,7 @@ def short():
                 base = t * worth([max(.1, g + (1 - E["carry"]["G"]) * max(0, full - g)), *q], r) + (1 - t) * worth([full, *q], r)
                 R[g == 0] += [(p, y, aged(B.dob[p], y + 1, 1, 1), g, max(0, B.real[y - 1].get(p, 0)), j, max(0, B.real[y + j].get(p, 0)), float(later(base, a, j, KEEP["to"], KEEP["share"])), p not in B.T[y + j]) for j in range(1, 7) if y + j <= 2025]
     tell("goalies with 1 to 19 games (the path with change 9 in it)", np.array(R[False], float), B.name); fades(np.array(R[False], float)); tell("goalies with 0 to 19", np.array(R[False] + R[True], float), B.name)
+    choose({"skaters": S.looks(False), "goalies": np.array(R[False], float)})
 
 
 def league():

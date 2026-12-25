@@ -10,7 +10,8 @@
 // then with the pull toward the middle that came out of it (E.G_KEEP).
 //   node tools/research/goalie_keep.js          (needs the cached reports; tools/nhl_api.py stats_report() fetches them)
 //   node tools/research/goalie_keep.js --mid    the same from the middle of a season (goalie game logs 2022-23 to 2025-26)
-//   node tools/research/goalie_keep.js --short  goalies with under 20 games after a season of 25 or more (E.SHORT)
+//   node tools/research/goalie_keep.js --short  goalies with 1 to 19 games after a season of 25 or more (E.SHORT), up to six seasons later (until the
+//                                               evening of 2026-12-25 also 47 without any game, up to three seasons later: nothing 1.45, that day's rule 1.12)
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
 require('../test/load.js')(['data/league.js', 'data/prospects.js', 'assets/js/engine.js']);
 const E = DP.E; E.init();
@@ -60,16 +61,16 @@ const KS = [1, 2, 3, 4, 5, 6], w = (k) => Math.pow(E.DISCOUNT, k), ratio = (a0, 
 const rule = (b, a0, a1, share, to) => Math.max(0, (to + share * (b - to)) * ratio(a0, a1));
 const G = E.G_KEEP, err = (l, f) => { let q = 0; KS.forEach((k) => { const s = l.filter((r) => r.k === k); if (s.length) q += w(k) * mean(s.map((r) => Math.pow(f(r) - r.t, 2))); }); return q / sum(KS.map(w)); };
 if (process.argv.includes('--short')) {
-  // goalies with 25+ games in one season and under 20 in the next (hurt, or not wanted): what the seasons after gave, next to the
+  // goalies with 25+ games in one season and 1 to 19 in the next (hurt, or not wanted): what the seasons after gave, next to the
   // rule on his value before and the part of it E.SHORT leaves (full up to an age, nothing from another)
   const at = {}, S = E.SHORT, fade = (a) => Math.max(0, Math.min(1, (S.none - a) / (S.none - S.full))), out = []; looks.forEach((r) => { at[r.id + '_' + r.y] = r.base; });
-  Y.slice(4).forEach((y) => { for (const id in T[y - 1]) { const b = at[id + '_' + (y - 1)], g = (T[y][id] || { gp: 0 }).gp; if (T[y - 1][id].gp < 25 || b === undefined || g >= 20) continue; const age = ageOf(id, y); [1, 2, 3].forEach((k) => { if (y + k <= 2025) out.push({ k, age, t: Math.max(0, real[y + k][id] || 0), full: rule(b, age - 1, age + k, G.share, G.to) }); }); } });
-  [[18, 28], [28, 31], [31, 34], [34, 50]].forEach(([a, b]) => console.log(`age ${a} to ${b}: ` + [1, 2, 3].map((k) => { const s = out.filter((r) => r.k === k && r.age >= a && r.age < b); return `+${k} real ${f2(mean(s.map((r) => r.t)))}, whole path ${f2(mean(s.map((r) => r.full)))}, faded ${f2(mean(s.map((r) => r.full * fade(r.age))))} (${s.length})`; }).join(' | ')));
+  Y.slice(4).forEach((y) => { for (const id in T[y - 1]) { const b = at[id + '_' + (y - 1)], g = (T[y][id] || { gp: 0 }).gp; if (T[y - 1][id].gp < 25 || b === undefined || g >= 20 || !g) continue; const age = ageOf(id, y); KS.forEach((k) => { if (y + k <= 2025) out.push({ k, age, t: Math.max(0, real[y + k][id] || 0), full: rule(b, age - 1, age + k, G.share, G.to) }); }); } });
+  [[18, 26], [26, 28], [28, 31], [31, 34], [34, 50]].forEach(([a, b]) => console.log(`age ${a} to ${b}: ` + [1, 2, 3, 5].map((k) => { const s = out.filter((r) => r.k === k && r.age >= a && r.age < b); return `+${k} real ${f2(mean(s.map((r) => r.t)))}, whole path ${f2(mean(s.map((r) => r.full)))}, faded ${f2(mean(s.map((r) => r.full * fade(r.age))))} (${s.length})`; }).join(' | ')));
   console.log('squared error: nothing ' + f2(err(out, () => 0)) + ', the whole path ' + f2(err(out, (r) => r.full)) + ', faded by age ' + f2(err(out, (r) => r.full * fade(r.age))));
   // from E.SHORT.join games on it grows into the path of the goalies with 20: the share kept, and the games (his normal season less E.GP_CARRY.S of what he missed)
   const by = [], other = [], far = (r, a) => Math.max(0, Math.min(1, (r.g - a) / (20 - a)));
-  Y.slice(4).forEach((y) => { for (const id in T[y - 1]) { const b = at[id + '_' + (y - 1)], g = (T[y][id] || { gp: 0 }).gp, full = T[y - 1][id].gp; if (full < 25 || b === undefined || g >= 20) continue; const age = ageOf(id, y); [1, 2, 3].forEach((k) => { if (y + k <= 2025) by.push({ k, age, g, b, back: (g + (1 - E.GP_CARRY.S) * (full - g)) / full, t: Math.max(0, real[y + k][id] || 0) }); }); } });
-  looks.forEach((r) => { const g = T[r.y][r.id].gp; if (g < 20 && ((T[r.y - 1] || {})[r.id] || { gp: 0 }).gp < 25) [1, 2, 3].forEach((k) => { if (r.tgt[k - 1] !== null) other.push({ k, age: r.age, g, b: r.base, t: r.tgt[k - 1] }); }); });
+  Y.slice(4).forEach((y) => { for (const id in T[y - 1]) { const b = at[id + '_' + (y - 1)], g = (T[y][id] || { gp: 0 }).gp, full = T[y - 1][id].gp; if (full < 25 || b === undefined || g >= 20 || !g) continue; const age = ageOf(id, y); KS.forEach((k) => { if (y + k <= 2025) by.push({ k, age, g, b, back: (g + (1 - E.GP_CARRY.S) * (full - g)) / full, t: Math.max(0, real[y + k][id] || 0) }); }); } });
+  looks.forEach((r) => { const g = T[r.y][r.id].gp; if (g < 20 && ((T[r.y - 1] || {})[r.id] || { gp: 0 }).gp < 25) KS.forEach((k) => { if (r.tgt[k - 1] !== null) other.push({ k, age: r.age, g, b: r.base, t: r.tgt[k - 1] }); }); });
   const mine = (a) => (r) => { const t = far(r, a), f = fade(r.age); return rule(r.b * (1 - t + t * r.back), r.age - 1, r.age + r.k, G.share, G.to) * (f + (1 - f) * t); }, his = (a) => (r) => rule(r.b, r.age, r.age + r.k, G.share, G.to) * far(r, a), n1 = (l) => l.filter((r) => r.k === 1).length;
   console.log(`growing into the whole path up to 20 games, squared error: regulars of the season before (${n1(by)}) with a hard edge ${err(by, mine(19.999)).toFixed(3)}, from 0 ${err(by, mine(0)).toFixed(3)}, from 10 ${err(by, mine(10)).toFixed(3)}; the others (${n1(other)}) ${err(other, () => 0).toFixed(3)}, ${err(other, his(0)).toFixed(3)}, ${err(other, his(10)).toFixed(3)}`);
   process.exit();
