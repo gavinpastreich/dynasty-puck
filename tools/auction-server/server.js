@@ -451,7 +451,7 @@ const past = (v, look) => {
   for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
   return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
 };
-const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && (t === '*' ? s.c : s.t === t) && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL, kit: DRAFT ? require('./draft-alerts.js') : null,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
@@ -757,6 +757,8 @@ function keysNote(text) {
   } catch (e) { if (!e.disk) throw e; }
 }
 
+// whose alerts a sign-in means: its team's, or in a draft the commissioner's own ('*', alerts.js): asked for with cm, or signed in without a team
+const whose = (sess, cm) => (!DRAFT || !sess || !(cm || (sess.c && !sess.t)) ? sess : Object.assign({}, sess, { t: sess.c ? '*' : null, own: sess.t }));
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: DRAFT ? 'dynasty-puck-draft' : 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish, test: !!(S && S.settings.test), room: (S && acc.room) || '', same: DRAFT && S && acc.same ? 1 : undefined, from: PW_FROM && otherKeys() ? 1 : undefined }),
   'GET /api/dates.ics': (req, res) => {
@@ -953,15 +955,16 @@ const routes = {
     if (!r) { remember(k, { ok: false, late: 1, err: LATE }); try { fs.appendFileSync(F_LATE, JSON.stringify({ k, at: nowMs() }) + '\n', { mode: 0o600 }); } catch (e) { /* remembered until the next restart */ } }
     send(res, 200, { ok: true, known: !!r && !r.late, done: !!r && r.ok, err: r ? r.err : undefined });
   },
-  // alerts with the room closed: this team's devices, email and choices (alerts.js)
-  'GET /api/alerts': (req, res, sess) => {
-    if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
+  // alerts with the room closed: this team's devices, email and choices (alerts.js); in a draft the commissioner's own too
+  'GET /api/alerts': (req, res, sess, ip, q) => {
+    sess = whose(sess, q.get('cm')); if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
     send(res, 200, AL.view(sess));
   },
   'POST /api/alerts': async (req, res, sess) => {
-    if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
+    if (!sess || !(sess.t || (DRAFT && sess.c))) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
     if (limited('alerts:' + sess.sid, 30, 60000)) return send(res, 429, { ok: false, err: 'Too many changes: wait a minute' });
-    const b = await body(req, 8192), n = AL.wantN(sess.t), r = await AL.post(sess, b && typeof b === 'object' ? b : {});
+    const b = await body(req, 8192); sess = whose(sess, b && b.cm); if (!sess.t) return send(res, 403, { ok: false, err: 'Sign in as your team to set up alerts' });
+    const n = AL.wantN(sess.t), r = await AL.post(sess, b && typeof b === 'object' ? b : {});
     send(res, r.code, r.body);
     if (S && AL.wantN(sess.t) !== n) broadcast(sess.t);   // (the ★ list, on the team's other devices)
   },
@@ -1018,7 +1021,7 @@ const routes = {
     acc.commish = setPw(nw);
     const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed', 'Sign in again with the new one');   // other commissioner sign-ins end
     saveAcc(); keysNote('The commissioner password was changed' + (n ? ' (' + n + ' other device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
-    send(res, 200, { ok: true, signedOut: n });
+    send(res, 200, { ok: true, signedOut: n, mailOff: AL.forget('*') || undefined });   // (whoever had the old one may have set it)
   },
   // a test auction started over: the setup as it was, with the settings as they are now; the teams keep their passwords and sign-ins
   'POST /api/test-reset': async (req, res, sess) => {

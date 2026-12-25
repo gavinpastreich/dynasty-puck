@@ -3,10 +3,12 @@
      with it closed         a notification on this device or an email, sent by the draft's server (tools/auction-server/draft-alerts.js says
                             what and when). Notifications are the browser's own: assets/push-sw.js, under a scope of its own, assets/drpush/,
                             so it never meets the auction's or the offline copy's
+   The commissioner has the second for something else, a team that doesn't answer: alone in the box of who is signed in without a team, and
+   behind a button for who is signed in as both (the server keeps the two apart, one browser can have both).
    DP.draftBell = { ring, box, note, nope, load, sound, reached, n }. Tests: tools/test/draftroom_check.js, check_draft_alerts.js (what is sent) */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, SK = 'dr_sound', NO = 'dr_alno', SCOPE = 'assets/drpush/';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, A = window.DPD, SK = 'dr_sound', NO = 'dr_alno', SCOPE = 'assets/drpush/';
   var room = function () { return DP.draftRoom.now(); };
 
   // ------------------------------------------------------------------ the sound: three rising notes, on this device's own say-so
@@ -49,23 +51,24 @@
   function allowed() { if (!window.Notification) return Promise.resolve('denied'); try { return navigator.permissions.query({ name: 'notifications' }).then(function (x) { return x.state === 'prompt' ? 'default' : x.state; }, function () { return Notification.permission; }); } catch (e) { return Promise.resolve(Notification.permission); } }
   function device() { var u = navigator.userAgent || ''; return (/iPhone|iPad/.test(u) ? 'iPhone or iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer'); }
   // what my team has set, asked for once a sign-in
-  function load() { var r = room(); if (!r || r.mode !== 'server' || !r.me.t || r.al !== undefined) return; r.al = null; r.call('GET', '/api/alerts').then(function (j) { if (j.ok && j.web) { r.al = j; DP.draftRoom.draw(); } }); }
+  function load() { var r = room(); if (!r || r.mode !== 'server' || !(r.me.t || r.me.c) || r.al !== undefined) return; r.al = null; r.call('GET', '/api/alerts').then(function (j) { if (j.ok && j.web) { r.al = j; DP.draftRoom.draw(); } }); }
   function reached(r) { return !!(r.al && (r.al.web.on || r.al.mail.ok)); }
   // the line in the room: to a team that hears nothing with the page closed, once it can; or to a page whose sound is still asleep
   function note() {
-    var r = room(), v = r && r.v; if (!v || !r.me.t || v.status === 'done') return '';
-    if (on() && Ctx && !awake() && v.status === 'live') return '<div class="callout drr-note">' + ui.icon('bell') + '<span>Press anywhere on this page once, so it can play its sound when it\'s your turn.</span></div>';
+    var r = room(), v = r && r.v, c = r && !r.me.t && r.me.c; if (!v || !(r.me.t || c && A.tellSecs(v)) || v.status === 'done') return '';
+    if (!c && on() && Ctx && !awake() && v.status === 'live') return '<div class="callout drr-note">' + ui.icon('bell') + '<span>Press anywhere on this page once, so it can play its sound when it\'s your turn.</span></div>';
     if (r.mode !== 'server' || !r.al || reached(r) || !(r.al.web.avail || r.al.mail.avail) || U.store.get(NO, '') === v.id + '.' + v.created) return '';
-    return '<div class="callout drr-note">' + ui.icon('bell') + '<span><b>Get told when it\'s your turn,</b> even with this page closed.</span><button type="button" class="btn sm primary" data-dr="bell">Set it up</button><button type="button" class="btn sm ghost" data-dr="nobell">Not now</button></div>';
+    return '<div class="callout drr-note">' + ui.icon('bell') + '<span><b>Get told when ' + (c ? 'a team doesn\'t answer' : 'it\'s your turn') + ',</b> even with this page closed.</span><button type="button" class="btn sm primary" data-dr="bell">Set it up</button><button type="button" class="btn sm ghost" data-dr="nobell">Not now</button></div>';
   }
   function nope() { var v = room().v; U.store.set(NO, v.id + '.' + v.created); DP.draftRoom.draw(); }
 
   // ------------------------------------------------------------------ the box
   function hhmm(m) { return (Math.floor(m / 60) % 12 || 12) + ':' + ('0' + m % 60).slice(-2) + (m < 720 ? ' AM' : ' PM'); }
   function zone(z) { return String(z || '').split('/').pop().replace(/_/g, ' '); }
-  function box() {
-    var r = room(), srv = r.mode === 'server' && r.me.t, here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* an old browser */ } here = here || 'America/New_York';
-    var st = { v: null, sub: null, perm: 'default', busy: 0, msg: '', cls: '' }, m = ui.modal('<h2>' + ui.icon('bell') + ' When it\'s your turn</h2><div id="dr-bell"></div>'), el = U.qs('#dr-bell', m);
+  // star: the commissioner's own; both: signed in as a team and as the commissioner
+  function box(asCm) {
+    var r = room(), both = !!(r.mode === 'server' && r.me.t && r.me.c), star = r.mode === 'server' && !!r.me.c && (asCm === true || !r.me.t), secs = A.tellSecs(r.v), srv = r.mode === 'server' && (r.me.t || star), here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* an old browser */ } here = here || 'America/New_York';
+    var st = { v: null, sub: null, perm: 'default', busy: 0, msg: '', cls: '' }, m = ui.modal('<h2>' + ui.icon('bell') + ' ' + (star ? 'When a team doesn\'t answer' : 'When it\'s your turn') + '</h2><div id="dr-bell"></div>'), el = U.qs('#dr-bell', m);
     var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, home = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     var say = function (t, bad) { st.msg = t; st.cls = bad ? 'bad' : 'good'; var x = U.qs('#dr-bmsg', el); if (x) { x.textContent = t; x.className = 'small ' + st.cls; } };
     var btn = function (k, l, c) { return '<button type="button" class="btn sm ' + (c || '') + '" data-b="' + k + '">' + l + '</button>'; }, tick = function (k, on1, l, sub1) { return '<label class="tog drr-tick"><input type="checkbox" data-k="' + k + '"' + (on1 ? ' checked' : '') + '><span>' + l + (sub1 ? '<span class="drr-bio">' + sub1 + '</span>' : '') + '</span></label>'; };
@@ -90,29 +93,32 @@
       return tick('quiet', q.on, 'Nothing at night', q.on ? 'What still matters comes when the night ends' : '') + (q.on ? '<div class="controls">' + pick('from', 'From') + pick('to', 'to') + '<span class="small muted">' + esc(zone(q.tz)) + ' time</span>' + (zone(q.tz) !== zone(here) ? btn('zone', 'Use ' + esc(zone(here)) + ' time', 'ghost') : '') + '</div>' : '');
     }
     function draw() {
-      var v = st.v, h = '<section><h3>With this page open</h3>' + tick('sound', on(), 'A sound', Ctx ? 'On this device only. Pressing it plays it once' : 'This browser can\'t play one') + '</section>', had = U.qsa('#dr-bmail, #dr-bcode', el).map(function (i) { return [i.id, i.value]; });
-      if (!srv) h += '<p class="small muted">' + (r.mode === 'practice' ? 'A practice draft runs on this device only: nothing comes once it\'s closed.' : 'Messages with this page closed go to teams: you are signed in without one.') + '</p>';
+      var v = st.v, h = star ? '<p>' + (secs ? 'One message to you, the commissioner, for each team that is still up after ' + A.secsTxt(secs) + '. Pauses don\'t count.' : 'This draft is set never to say so. Choose after how many hours under More, Time per pick and rules.') + '</p>' : '<section><h3>With this page open</h3>' + tick('sound', on(), 'A sound', Ctx ? 'On this device only. Pressing it plays it once' : 'This browser can\'t play one') + '</section>', had = U.qsa('#dr-bmail, #dr-bcode', el).map(function (i) { return [i.id, i.value]; });
+      if (star && !secs) { /* nothing to set */ } else if (!srv) h += '<p class="small muted">' + (r.mode === 'practice' ? 'A practice draft runs on this device only: nothing comes once it\'s closed.' : 'Messages with this page closed go to teams: you are signed in without one.') + '</p>';
       else if (!v) h += '<p class="muted">Asking the draft\'s server…</p>'; else if (!v.ok) h += '<p class="bad">' + esc(v.err) + '</p>';
       else {
         h += '<section>' + web(v) + '</section><section>' + mail(v) + '</section>';
-        if (v.web.avail || v.mail.avail) h += '<section><h3>What to send ' + esc(DP.draftRoom.name(r.me.t)) + '</h3>' + Object.keys(v.names).map(function (k) { return tick('k:' + k, v.kinds[k], esc(v.names[k])); }).join('') + quiet(v.quiet) + '</section>';
+        if (v.web.avail || v.mail.avail) h += '<section>' + (star ? '' : '<h3>What to send ' + esc(DP.draftRoom.name(r.me.t)) + '</h3>' + Object.keys(v.names).map(function (k) { return tick('k:' + k, v.kinds[k], esc(v.names[k])); }).join('')) + quiet(v.quiet) + '</section>';
+        if (both && !star && secs) h += '<section><h3>As the commissioner</h3><p class="small">Hear of a team that is still up after ' + A.secsTxt(secs) + '.</p><div class="controls">' + btn('cm', 'Set it up') + '</div></section>';
       }
       h += '<p id="dr-bmsg" role="status" class="small ' + st.cls + '">' + esc(st.msg) + '</p><div class="controls u-mb0">' + btn('close', 'Done') + '</div>';
       DP.keepFocus(el, function () { el.innerHTML = '<div class="drr-bell">' + h + '</div>'; had.forEach(function (x) { var i = U.qs('#' + x[0], el); if (i) i.value = x[1]; }); });
     }
-    function post(b, done) { st.busy = 1; return r.call('POST', '/api/alerts', b).then(function (j) { st.busy = 0; if (j.ok && j.web) { st.v = r.al = j; if (el.isConnected) { say(done || j.msg || 'Saved'); draw(); } DP.draftRoom.draw(); } else { if (el.isConnected) draw(); say(j.err || 'That didn\'t work', 1); } return !!j.ok; }); }
+    function keep(j) { st.v = j; if (j.ok && !(star && r.me.t)) r.al = j; }   // (the bell and the line in the room speak of the team's)
+    function post(b, done) { st.busy = 1; if (star) b.cm = 1; return r.call('POST', '/api/alerts', b).then(function (j) { st.busy = 0; if (j.ok && j.web) { keep(j); if (el.isConnected) { say(done || j.msg || 'Saved'); draw(); } DP.draftRoom.draw(); } else { if (el.isConnected) draw(); say(j.err || 'That didn\'t work', 1); } return !!j.ok; }); }
     function turnOn() {
       st.busy = 1; say('Asking the browser…');
       Notification.requestPermission().then(function (p) { st.perm = p; if (p !== 'granted') throw new Error(p === 'denied' ? 'The browser blocked them for this site' : 'The browser didn\'t allow them'); return running(); }).then(function (g) {
         return g.pushManager.getSubscription().then(function (old) {   // one made with another server's key can't be used
           var k = old && old.options && old.options.applicationServerKey; return old && k && b64(new Uint8Array(k)) !== st.v.web.key ? old.unsubscribe().then(function () { return null; }) : old;
         }).then(function (old) { return old || g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(st.v.web.key) }); });
-      }).then(function (s) { st.sub = s; return post({ sub: s.toJSON(), dev: device() }, 'On. Send a test to be sure').then(function (ok) { if (!ok) { st.sub = null; return s.unsubscribe().catch(function () { /* gone */ }); } }); })
+      }).then(function (s) { st.sub = s; return post({ sub: s.toJSON(), dev: device() }, 'On. Send a test to be sure').then(function (ok) { if (!ok && !st.v.web.also) { st.sub = null; return s.unsubscribe().catch(function () { /* gone */ }); } }); })
         .catch(function (e) { st.busy = 0; draw(); say(e && e.message || 'That didn\'t work', 1); });
     }
     el.addEventListener('click', function (e) {
       var k = e.target.closest('[data-b]'); if (!k || st.busy) return; k = k.dataset.b;
-      if (k === 'close') ui.closeModal(); else if (k === 'on') turnOn(); else if (k === 'test') { say('Sending…'); post({ test: 'web' }, 'Sent: it shows up on this device in a few seconds'); } else if (k === 'mtest') { say('Sending…'); post({ test: 'mail' }); } else if (k === 'moff') post({ email: '' }); else if (k === 'zone') post({ quiet: { tz: here } });
+      if (k === 'close') ui.closeModal(); else if (k === 'cm') { ui.closeModal(); box(true); } else if (k === 'on') turnOn(); else if (k === 'test') { say('Sending…'); post({ test: 'web' }, 'Sent: it shows up on this device in a few seconds'); } else if (k === 'mtest') { say('Sending…'); post({ test: 'mail' }); } else if (k === 'moff') post({ email: '' }); else if (k === 'zone') post({ quiet: { tz: here } });
+      else if (k === 'off' && st.v.web.also) post({ off: 'web' }, 'Off for this');   // (this browser's address goes on for the other one)
       else if (k === 'off') sub().then(function (s) { return s && s.unsubscribe(); }).catch(function () { /* gone already */ }).then(function () { st.sub = null; post({ off: 'web' }, 'Off for this device'); });
     });
     el.addEventListener('change', function (e) {
@@ -121,7 +127,7 @@
       if (k === 'quiet') { q.on = t.checked; if (!st.v.quiet.tz) q.tz = here; post({ quiet: q }); } else if (k) { q[k.slice(2)] = t.checked; post({ kinds: q }); } else if (t.dataset.q) { q[t.dataset.q] = +t.value; post({ quiet: q }).then(function (ok) { if (!ok) { var x = st.msg; draw(); say(x, 1); } }); }
     });
     el.addEventListener('submit', function (e) { e.preventDefault(); if (st.busy) return; if (e.target.dataset.f === 'mail') { say('Sending a code…'); post({ email: U.qs('#dr-bmail', el).value }); } else post({ code: U.qs('#dr-bcode', el).value }); });
-    draw(); if (srv) Promise.all([r.call('GET', '/api/alerts'), can() ? sub().catch(function () { return null; }) : null, allowed()]).then(function (a) { st.v = a[0]; st.sub = a[1]; st.perm = a[2]; if (a[0].ok) r.al = a[0]; if (el.isConnected) draw(); });
+    draw(); if (srv) Promise.all([r.call('GET', '/api/alerts' + (star ? '?cm=1' : '')), can() ? sub().catch(function () { return null; }) : null, allowed()]).then(function (a) { keep(a[0]); st.sub = a[1]; st.perm = a[2]; if (el.isConnected) draw(); });
   }
   var bell = DP.draftBell = { ring: ring, box: box, note: note, nope: nope, load: load, sound: on, reached: reached, n: 0 };   // n: how often it rang (for the test)
 })();

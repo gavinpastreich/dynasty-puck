@@ -19,7 +19,7 @@
   function tn(t) { return A.name(R.v, t); }
   function now() { return Date.now() + (R && R.skew || 0); }
   function cm() { return !!(R && R.me.c); }
-  function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date().toDateString()) o.weekday = 'short'; if (Date.now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return d.toLocaleString([], o); }
+  function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date(now()).toDateString()) o.weekday = 'short'; if (now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return d.toLocaleString([], o); }
   function spanT(a, b) { return clockT(a) === clockT(b) ? 'for a moment at ' + clockT(a) : 'from ' + clockT(a) + ' to ' + clockT(b); }
   function wideNow() { return window.matchMedia('(min-width: 861px)').matches; }
 
@@ -124,7 +124,7 @@
     if (r.es && t - r.heard > 13000) fail(r); if (!r.es && t >= r.next) listen();
     if (!r.on && t - (r.asked || 0) > 3500) { r.asked = t; call('POST', '/api/since', { tag: r.v ? r.v.tag : '', seq: last(r) }).then(function (j) { if (R !== r) return; if (j.http === 401) return signedOut(j.err); if (j.view || j.same) r.got = Date.now(); if (j.view) take(r, j); }); }
     if (r.unsure.length && fine(r)) settle(r);
-    var no = !fine(r) && t - lostAt(r) > 4000 ? 1 : 0; if (no !== r.said) { r.said = no; if (shown()) page.draw(); }
+    var no = !fine(r) && t - lostAt(r) > 4000 ? 1 : 0, due = r.v ? (A.silent(r.v, now()) ? 'late' : '') + (lastBack() ? 'last' : '') : ''; if (no !== r.said || due !== r.due) { r.said = no; r.due = due; if (shown()) page.draw(); }   // (due: what the time alone changes on the page)
   }, 1000);
   // A draft without a clock is a week of short visits. What this device has seen (how far, and my queue then) is kept, so the next visit
   // starts with what happened in between: the picks, and who of my queue went. R.was: the last visit, until it has been compared
@@ -256,16 +256,21 @@
   setInterval(function () { if (!shown() || document.hidden) return; U.qsa('[data-drclk]', page.el).forEach(function (x) { var t = clockTxt(); if (x.textContent !== t) x.textContent = t; x.classList.toggle('bad', !!(R && R.v && R.v.turn && (R.v.turn.up || R.v.turn.ends && R.v.turn.ends - now() < 15000))); }); }, 500);
   var clk = function () { return '<span class="num drr-clk" data-drclk>' + clockTxt() + '</span>'; };
   function b(act, label, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-dr="' + esc(act) + '">' + label + '</button>'; }
+  // the last pick of a draft that is over by itself: its team can take it back for ten minutes. {t, i, till}, or null
+  function lastBack() {
+    var v = R.v, u = v.last; if (v.status !== 'done' || !u || u.k !== 'pick' || u.cm || !v.settings.takeBack || R.mode !== 'server' || R.log.some(function (e) { return e.k === 'end' && e.cm && !e.u && e.s > u.s; })) return null;
+    var till = A.backUntil(v, u); return now() < till ? { t: u.t, i: u.i, till: till } : null;
+  }
   // my own pick, while nobody has picked after it: the message with "Undo" is gone after a few seconds, the right to take it back isn't
   function myBack() {
-    var v = R.v, u = v.last; return u && u.k === 'pick' && R.me.t && u.t === R.me.t && !u.cm && v.settings.takeBack && !v.paused && !page.tv && (v.status === 'live' || !R.log.some(function (e) { return e.k === 'end' && e.cm && !e.u && e.s > u.s; })) ? b('mineback', 'Take ' + lab(u.i) + ' back', 'sm ghost') : '';
+    var v = R.v, u = v.last, z = lastBack(); return u && u.k === 'pick' && R.me.t && u.t === R.me.t && !u.cm && v.settings.takeBack && !v.paused && !page.tv && (v.status === 'live' || z) ? b('mineback', 'Take ' + lab(u.i) + ' back', 'sm ghost') + (z ? '<span class="drr-me">until ' + clockT(z.till) + '</span>' : '') : '';
   }
   function brief(n) { return page.wide || n.length < 17 ? n : n.replace(/^(\S)\S+ /, '$1. '); }   // (both buttons on one line of a phone)
   function topHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, M = me ? A.mine(v, me) : null, T = v.turn, sub = '', acts = '', big, team = null, mine = false, prac = R.mode === 'practice';
     if (v.status === 'setup') { big = 'The draft hasn\'t started'; sub = cm() ? 'Check the order on the board, then start it.' : 'The commissioner starts it. Until then: look around, and put players in your queue with ☆.'; acts = cm() ? b('start', 'Start the draft', 'primary') : ''; }
     else if (v.status === 'done') {
-      big = 'The draft is over'; sub = M && M.made.length ? 'You took ' + esc(M.made.map(function (i) { return v.order[i].n; }).join(', ')) + '.' : 'All picks are on the board.'; acts = b('results', ui.icon('download') + 'Results', 'sm') + (prac ? b('again', 'Practice again', 'sm primary') : myBack());
+      big = 'The draft is over'; sub = M && M.made.length ? 'You took ' + esc(M.made.map(function (i) { return v.order[i].n; }).join(', ')) + '.' : 'All picks are on the board.'; var z = lastBack(); if (z && (z.t !== me || page.tv)) sub += ' ' + esc(tn(z.t)) + ' can take ' + lab(z.i) + ' back until ' + clockT(z.till) + '.'; acts = b('results', ui.icon('download') + 'Results', 'sm') + (prac ? b('again', 'Practice again', 'sm primary') : myBack());
     } else if (look.to !== null) { team = v.order[look.to].t; big = 'Pick ' + lab(look.to) + ' for ' + esc(tn(team)); sub = 'Press Pick beside the player this team takes.'; acts = b('back', 'Never mind', 'sm'); mine = true; }
     else {
       team = T.t; mine = team === me && !v.paused; var x = v.order[T.i];
@@ -286,6 +291,8 @@
     var v = R.v, me = page.tv ? null : R.me.t, T = v.turn, h = '';
     if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why || (cm() ? 'Nobody can pick until you let it go on.' : 'The commissioner lets it go on.'))) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
     if (v.status === 'live' && v.away && !v.paused) h += '<div class="callout drr-note">' + ui.icon('clock') + '<span><b>The room was away ' + spanT(v.away.from, v.away.to) + '.</b> Nobody lost a turn' + (T ? ': ' + (T.t === me ? 'it is still yours' : esc(tn(T.t)) + ' is still up') : '') + '.</span></div>';
+    // to the commissioner: a team that hasn't picked for a day (settings.tell), whether or not they have alerts
+    if (cm() && !page.tv && T && R.mode === 'server' && look.to === null && T.t !== me && A.silent(v, now())) h += '<div class="callout drr-note drr-late" id="dr-late">' + ui.icon('clock') + '<span><b>' + esc(tn(T.t)) + ' has been up since ' + clockT(A.since(v)) + ':</b> pick for them, or ' + (v.order[T.i].x === 1 ? 'give ' + lab(T.i) + ' up' : 'skip') + '.</span>' + (me ? b('for:' + T.i, 'Enter this pick', 'sm') : '') + (v.order[T.i].x === 1 ? b('cell:' + T.i, 'This pick', 'sm') : b('skip', 'Skip them', 'sm')) + '</div>';
     if (R.mode === 'server' && !fine(R) && Date.now() - lostAt(R) > 4000) h += '<div class="callout warn drr-note">' + ui.icon('alert') + '<span><b>No connection to the draft</b> since ' + clockT(lostAt(R)) + '. Trying again; what you see may be old.</span></div>';
     if (R.mode === 'server' && !page.tv) h += wayHtml();
     if (v.disk) h += '<div class="callout warn drr-note">' + ui.icon('alert') + '<span>The server can\'t save at the moment, so no pick counts. Tell the commissioner.</span></div>';
@@ -391,7 +398,7 @@
     if (to < 0) return; var way = R.mode === 'server' && (R.out || R.unsure.filter(function (x) { return big(x.a); })[0]);
     if (way) { U.toast(cap1(way.w) + ' is still on its way. Wait for the answer: it stands at the top of the page', 6000); return; }
     var r = R, x = R.v.order[to], forT = look.to !== null, p = w.pid && R.v.pool[w.pid], team = x.t; noToast();
-    var m = ui.modal('<h2>' + esc(name) + ' at ' + lab(to) + '?</h2><p class="drr-ask">' + U.teamChip(team, { b: 1 }) + ' takes ' + (p ? 'this player' : esc(name) + ', ' + G1[w.g].toLowerCase()) + ' with pick ' + lab(to) + '.</p>' + (p ? facts(p) : '') + (forT ? '' : '<p class="small muted">' + (R.v.settings.takeBack ? 'You can take it back until the next pick is made.' : 'Only the commissioner can take it back.') + '</p>') + '<div class="controls u-mb0"><button type="button" class="btn primary" data-a="yes" id="dr-yes">' + (forT ? 'Enter the pick' : 'Yes, make the pick') + '</button><button type="button" class="btn ghost" data-a="no">Not yet</button></div>');
+    var m = ui.modal('<h2>' + esc(name) + ' at ' + lab(to) + '?</h2><p class="drr-ask">' + U.teamChip(team, { b: 1 }) + ' takes ' + (p ? 'this player' : esc(name) + ', ' + G1[w.g].toLowerCase()) + ' with pick ' + lab(to) + '.</p>' + (p ? facts(p) : '') + (forT ? '' : '<p class="small muted">' + (R.v.settings.takeBack ? (R.v.order.some(function (y, i) { return i !== to && !y.p && y.x !== 2; }) ? 'You can take it back until the next pick is made.' : 'It is the last pick of the draft: you can take it back for 10 minutes.') : 'Only the commissioner can take it back.') + '</p>') + '<div class="controls u-mb0"><button type="button" class="btn primary" data-a="yes" id="dr-yes">' + (forT ? 'Enter the pick' : 'Yes, make the pick') + '</button><button type="button" class="btn ghost" data-a="no">Not yet</button></div>');
     setTimeout(function () { var y = U.qs('#dr-yes', m); if (y) y.focus(); }, 40); asked = { to: to, pid: w.pid || '', was: x.p || '', t: team };
     m.onclick = function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return; m.onclick = null; ui.closeModal(); if (a.dataset.a !== 'yes' || R !== r) return;
@@ -454,12 +461,18 @@
   function sel(id, L, cur) { return '<select id="' + id + '">' + (L.some(function (x) { return x[0] === cur; }) ? L : L.concat([[cur, A.secsTxt(cur)]])).map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }
   var ONTIME = [['say', 'The room says so, nothing else'], ['skip', 'The team is skipped, and can pick later']];
   var STILL = [[0, 'Never'], [900, '15 minutes'], [1800, '30 minutes'], [3600, '1 hour'], [7200, '2 hours'], [14400, '4 hours'], [28800, '8 hours'], [86400, '24 hours']];
-  function rulesHtml(s, prac) { return '<label>Time per pick ' + sel('dr-time', CLOCKS, s.clock) + '</label><label id="dr-ontl"' + (s.clock ? '' : ' hidden') + '>When it runs out ' + sel('dr-ont', ONTIME, s.onTime) + '</label>' + (prac ? '' : '<label>Remind a team that is still up after ' + sel('dr-still', STILL, s.still) + '<span class="small muted">One message to its phone or email, if it has set that up (the bell)</span></label>') + '<label class="tog"><input type="checkbox" id="dr-ahead"' + (s.ahead ? ' checked' : '') + '>A team may let its queue pick for it</label><label class="tog"><input type="checkbox" id="dr-tb"' + (s.takeBack ? ' checked' : '') + '>A team may take its own pick back until the next one</label>'; }
-  function rulesLive(m) { U.qs('#dr-time', m).onchange = function (e) { U.qs('#dr-ontl', m).hidden = e.target.value === '0'; }; }   // (without a limit nothing runs out)
-  function rulesFrom(m) { return { clock: +U.qs('#dr-time', m).value, onTime: U.qs('#dr-ont', m).value, ahead: U.qs('#dr-ahead', m).checked, takeBack: U.qs('#dr-tb', m).checked, still: U.qs('#dr-still', m) ? +U.qs('#dr-still', m).value : undefined }; }
+  var TELL = [[0, 'Never'], [3600, '1 hour'], [7200, '2 hours'], [14400, '4 hours'], [28800, '8 hours'], [43200, '12 hours'], [86400, '24 hours'], [129600, '36 hours'], [172800, '48 hours'], [259200, '72 hours'], [604800, '7 days']];
+  function rulesHtml(s, prac) { return '<label>Time per pick ' + sel('dr-time', CLOCKS, s.clock) + '</label><label id="dr-ontl"' + (s.clock ? '' : ' hidden') + '>When it runs out ' + sel('dr-ont', ONTIME, s.onTime) + '</label>' + (prac ? '' : '<label>Remind a team that is still up after ' + sel('dr-still', STILL, s.still) + '<span class="small muted">One message to its phone or email, if it has set that up (the bell)</span></label><label>Tell the commissioner when a team is still up after ' + sel('dr-tell', TELL, A.tellSecs({ settings: s })) + '<span class="small muted">It stands on the commissioner\'s page, and goes to their phone or email if they have set that up (the bell)</span></label>') + '<label class="tog"><input type="checkbox" id="dr-ahead"' + (s.ahead ? ' checked' : '') + '>A team may let its queue pick for it</label><label class="tog"><input type="checkbox" id="dr-tb"' + (s.takeBack ? ' checked' : '') + '>A team may take its own pick back until the next one (the last one: for 10 minutes)</label>'; }
+  // (without a limit nothing runs out; and only then is the commissioner told by itself, unless they chose something else)
+  function rulesLive(m) {
+    var none = U.qs('#dr-time', m).value === '0'; U.qs('#dr-time', m).onchange = function (e) {
+      var n = e.target.value === '0', y = U.qs('#dr-tell', m); U.qs('#dr-ontl', m).hidden = n; if (y && n !== none && y.value === (none ? '86400' : '0')) y.value = n ? '86400' : '0'; none = n;
+    };
+  }
+  function rulesFrom(m) { return { clock: +U.qs('#dr-time', m).value, onTime: U.qs('#dr-ont', m).value, ahead: U.qs('#dr-ahead', m).checked, takeBack: U.qs('#dr-tb', m).checked, still: U.qs('#dr-still', m) ? +U.qs('#dr-still', m).value : undefined, tell: U.qs('#dr-tell', m) ? +U.qs('#dr-tell', m).value : undefined }; }
   function rulesBox() {
     var s = R.v.settings, m = ui.modal('<h2>Rules of this draft</h2><div class="drr-form">' + rulesHtml(s, R.mode === 'practice') + (R.mode === 'practice' ? '<label>The computer picks after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], s.botSecs) + '</label>' : '') + '</div><div class="controls u-mb0"><button type="button" class="btn primary" id="dr-do">Save</button></div>');
-    rulesLive(m); U.qs('#dr-do', m).onclick = function () { var p = rulesFrom(m), y = U.qs('#dr-bot', m); if (y) p.botSecs = +y.value; if (p.still === undefined) delete p.still; ui.closeModal(); if (Object.keys(p).some(function (k) { return p[k] !== s[k]; })) send({ type: 'cm.settings', patch: p }).then(function (ok) { if (ok) U.toast('Saved. It is in the history'); }); };
+    rulesLive(m); U.qs('#dr-do', m).onclick = function () { var p = rulesFrom(m), y = U.qs('#dr-bot', m); if (y) p.botSecs = +y.value; if (p.still === undefined) { delete p.still; delete p.tell; } ui.closeModal(); if (Object.keys(p).some(function (k) { return p[k] !== s[k]; })) send({ type: 'cm.settings', patch: p }).then(function (ok) { if (ok) U.toast('Saved. It is in the history'); }); };
   }
   // the results: in the order they are typed in on Fantrax, and everything as files
   function resultsBox() {
@@ -578,7 +591,7 @@
       var qn = v.my ? v.my.l.length : 0, own = function (x) { return R.me.t || x[0] !== 'queue' && x[0] !== 'mine'; }, side = own([look.side]) ? look.side : 'log', midv = wide ? look.mid || 'players' : own([look.ph]) ? look.ph : 'players';   // (the commissioner without a team has neither queue nor picks)
       put('dr-top', topHtml() + (wide && !tv ? '' : '<div class="drr-notes">' + stateHtml() + '</div>')); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
-      put('dr-note', (wide ? stateHtml() : '') + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && (DP.draftBell.sound() || DP.draftBell.reached(R)); put('dr-bl', !R.me.t ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="When it\'s your turn: ' + (hears ? 'you are told' : 'no sound or message yet') + '" title="When it\'s your turn">' + ui.icon('bell') + '</button>');
+      put('dr-note', (wide ? stateHtml() : '') + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && DP.draftBell.sound() || DP.draftBell.reached(R), of = R.me.t ? 'When it\'s your turn' : 'When a team doesn\'t answer'; put('dr-bl', !R.me.t && !(cm() && R.mode === 'server') ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="' + of + ': ' + (hears ? 'you are told' : R.me.t ? 'no sound or message yet' : 'no message yet') + '" title="' + of + '">' + ui.icon('bell') + '</button>');
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
       put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History']].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());

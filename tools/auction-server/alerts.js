@@ -49,6 +49,8 @@ const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
 
+// in the draft room the commissioner has alerts of their own beside the teams' (no team code can be this)
+const CM = '*';
 function make(o) {
   const F = path.join(o.dir, 'alerts.json');
   // a copy in backups/, so that folder alone brings a lost machine's alerts back too (server.js keeps the sign-ins' copy there)
@@ -92,7 +94,7 @@ function make(o) {
   function vapid() { if (!D.vapid || !D.vapid.d) { D.vapid = WP.newKeys(); save(); } return D.vapid; }
   const S = () => o.getS();
   const pn = (pid) => ((S().pool || {})[pid] || {}).n || 'A player';
-  const nm = (t) => o.A.name(S(), t);
+  const nm = (t) => (t === CM ? 'Commissioner' : o.A.name(S(), t)), whom = (t) => (t === CM ? 'the commissioner' : nm(t));
   const fm = (x) => o.A.fmtM(x);
   // a time in the league's own zone (the overnight pause's): the server doesn't know each manager's
   function when(ms) {
@@ -102,7 +104,7 @@ function make(o) {
   }
 
   // another room's alerts (the draft's, draft-alerts.js): what it tells whom, and when; everything about how it gets there is here
-  const K = o.kit ? o.kit({ A: o.A, S, D, when, save, deliver }) : null, HRS = K || o.A, PAGE = K ? K.url : '#/auction-room', word = K ? o.A.say : (x) => x;
+  const K = o.kit ? o.kit({ A: o.A, S, D, when, save, deliver, CM, gets: (t, k) => gets(t, k) }) : null, HRS = K || o.A, PAGE = K ? K.url : '#/auction-room', word = K ? o.A.say : (x) => x;
 
   // ---------------------------------------------------------------- what changed: compared with the last look
   let prev = null;
@@ -446,9 +448,9 @@ function make(o) {
       if (!pend.length) { save(); return; }
       const name = S().settings.name || word('Auction'), one = pend.length === 1, clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
       const subject = clip(name + ' · ' + nm(t) + ': ' + (one ? pend[0].t : pend.length + ' alerts (' + pend[0].t + ')'), 150);
-      const text = word('The auction for ') + nm(t) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
+      const text = (t === CM ? 'For the commissioner' : word('The auction for ') + nm(t)) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
         (pend.length > 30 ? '\n\n…and ' + (pend.length - 30) + ' more' : '') + '\n\nThe room: ' + roomLink() +
-        '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the ' + word('auction room') + '. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
+        '\n\n--\nYou get this because ' + (t === CM ? 'the commissioner' : 'a manager of ' + nm(t)) + ' turned on email alerts for this address in the ' + word('auction room') + '. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
       q.last = now; q.n++; q.going = was; busy.add(t); save();
       mailOut(x.mail.to, subject, text).then((okd) => {
         delete q.going; if (okd || D.teams[t] !== x || !x.q) { save(); return; }
@@ -462,17 +464,22 @@ function make(o) {
 
   // ---------------------------------------------------------------- what the room shows, and changes
   // (the commissioner's reminder is a choice only in an auction set to have it)
-  const offered = (k) => { const r = Object.assign({}, k); if (K) return K.offered(r); if (!S() || !S().settings.remind) delete r.nag; return r; };
+  const offered = (k, t) => { const r = Object.assign({}, k); if (K) return K.offered(r, t); if (!S() || !S().settings.remind) delete r.nag; return r; };
+  // a browser has one push address: somebody signed in as a team and as the commissioner uses it for both, and switching one off must not
+  // end the other
+  const both = (sess) => Object.keys(D.teams).some((u) => u !== sess.t && (u === CM || sess.t === CM) && live(u).some((s) => s.sid === sess.sid));
   function view(sess) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
-    return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
+    return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), also: both(sess) || undefined, n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: offered(kindsOf(sess.t)), names: offered(K ? K.KINDS : KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), tell: Object.keys(x.tell || {}).reduce((m, p) => { const y = x.tell[p]; m[p] = { up: y.up, out: y.out, hour: y.hour }; return m; }, {}), wn: wantN(sess.t) };
+      kinds: offered(kindsOf(sess.t), sess.t), names: offered(K ? K.KINDS : KINDS, sess.t), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), tell: Object.keys(x.tell || {}).reduce((m, p) => { const y = x.tell[p]; m[p] = { up: y.up, out: y.out, hour: y.hour }; return m; }, {}), wn: wantN(sess.t) };
   }
   // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
   const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
   const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
+  // (the commissioner's first alerts: the quiet hours of the team they are signed in as too, until they say otherwise)
+  const hours = (x, sess) => { const q = (D.teams[sess.own] || {}).quiet; if (!x.quiet && q) x.quiet = Object.assign({}, q); };
   async function post(sess, b) {
     const t = sess.t, fail = (code, err) => ({ code, body: { ok: false, err } }), done = (msg) => ({ code: 200, body: Object.assign(view(sess), msg ? { msg } : {}) });
     if (b.kinds && typeof b.kinds === 'object') {
@@ -532,8 +539,8 @@ function make(o) {
       const s = WP.okSub(b.sub, o.pushHosts);
       if (!s) return fail(400, 'That isn\'t a notification subscription this server can use');
       // a browser gets one team's alerts: the same push address under another team (a shared computer) is dropped there
-      Object.keys(D.teams).forEach((u) => { const y = D.teams[u]; if (u !== t && y.web) y.web = y.web.filter((z) => z.endpoint !== s.endpoint); });
-      const x = team(t); x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint && y.sid !== sess.sid);
+      Object.keys(D.teams).forEach((u) => { const y = D.teams[u]; if (u !== t && y.web) y.web = y.web.filter((z) => z.endpoint !== s.endpoint || ((u === CM || t === CM) && z.sid === sess.sid)); });
+      const x = team(t); if (t === CM) hours(x, sess); x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint && y.sid !== sess.sid);
       x.web.push(Object.assign(s, { sid: sess.sid, at: Date.now(), dev: String(b.dev || '').replace(/[^\w .,()/-]/g, '').slice(0, 60) }));
       x.web = x.web.slice(-WEB_MAX); save();
       return done('On for this device');
@@ -541,7 +548,7 @@ function make(o) {
     if (b.off === 'web') { const x = team(t); x.web = (x.web || []).filter((y) => y.sid !== sess.sid); save(); return done('Off for this device'); }
     if (b.test === 'web') {
       if (!live(t).some((s) => s.sid === sess.sid)) return fail(409, 'Notifications aren\'t on for this device');
-      const n = await webSend(t, { k: 'test', test: 1, ic: '🔔', t: 'Test: alerts for ' + nm(t) + ' come to this device, with the room closed' }, sess.sid);
+      const n = await webSend(t, { k: 'test', test: 1, ic: '🔔', t: 'Test: alerts for ' + whom(t) + ' come to this device, with the room closed' }, sess.sid);
       return n ? done('Sent') : fail(502, 'The browser\'s push service didn\'t take it' + (stat.err ? ' (' + stat.err + ')' : '') + ': turn notifications off and on again on this device');
     }
     if (typeof b.email === 'string') {
@@ -550,8 +557,9 @@ function make(o) {
       if (!to) { delete x.mail; delete x.q; save(); return done('Email alerts off'); }
       if (!MAIL.okAddr(to)) return fail(400, 'That doesn\'t look like an email address');
       if (!askOk(t, 5)) return fail(429, 'That\'s a lot of codes: wait an hour');
+      if (t === CM) hours(x, sess);
       const code = String(crypto.randomInt(1e6)).padStart(6, '0');
-      const okd = await mailOut(to, (S().settings.name || word('Auction')) + ': your code ' + code, word('Your code for the auction\'s email alerts (') + nm(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
+      const okd = await mailOut(to, (S().settings.name || word('Auction')) + ': your code ' + code, word('Your code for the auction\'s email alerts (') + whom(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
       if (!okd) return fail(502, 'The email didn\'t go (' + stat.err + '). Check the address, or tell the commissioner');
       x.mail = { to, ok: false, code: hm(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
       return done('Code sent to ' + mask(to));
@@ -569,16 +577,16 @@ function make(o) {
       const m = (D.teams[t] || {}).mail;
       if (!mailOn || !m || !m.ok) return fail(409, 'Email alerts aren\'t on');
       if (!askOk(t, 5)) return fail(429, 'That\'s a lot of test emails: wait an hour');
-      const okd = await mailOut(m.to, (S().settings.name || word('Auction')) + ' · ' + nm(t) + ': test', word('🔔 Test: the auction\'s alerts for ') + nm(t) + ' come to this address.\n\nThe room: ' + roomLink() + '\n');
+      const okd = await mailOut(m.to, (S().settings.name || word('Auction')) + ' · ' + nm(t) + ': test', word('🔔 Test: the auction\'s alerts for ') + whom(t) + ' come to this address.\n\nThe room: ' + roomLink() + '\n');
       return okd ? done('Test email sent') : fail(502, 'The email didn\'t go (' + stat.err + ')');
     }
     return fail(400, 'Nothing to change');
   }
   // for the commissioner's Devices view: how many teams will hear about things, and how (counts, never the addresses)
   const status = () => {
-    const by = {};
-    Object.keys(D.teams).forEach((t) => { const w = live(t).length, m = !!(D.teams[t].mail && D.teams[t].mail.ok); if (w || m) by[t] = { web: w, mail: m }; });
-    return { web: webOn, mail: mailOn, teams: Object.keys(by).length, by, err: stat.err || undefined, errAt: stat.errAt || undefined };
+    const by = {}, all = {};
+    Object.keys(D.teams).forEach((t) => { const w = live(t).length, m = !!(D.teams[t].mail && D.teams[t].mail.ok); if (w || m) (t === CM ? all : by)[t] = { web: w, mail: m }; });
+    return { web: webOn, mail: mailOn, teams: Object.keys(by).length, by, cm: all[CM], err: stat.err || undefined, errAt: stat.errAt || undefined };
   };
   // access cut (a new team password, "sign out everywhere", another device's password change): the email set up from
   // some device goes too (whoever had the password may have set it), and with a new auction, everything a team set
@@ -592,4 +600,5 @@ function make(o) {
   const posted = async (sess, b) => { const r = await post(sess, b); if (r.code === 200) mark(); return r; };
   return { scan, reset, view, post: posted, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS: K ? K.KINDS : KINDS };
 }
+make.CM = CM;
 module.exports = make;

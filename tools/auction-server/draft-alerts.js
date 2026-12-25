@@ -7,6 +7,8 @@
      still  once more when it is still its turn a while later (settings.still, an hour; the commissioner changes it or switches it
             off). Once for each turn; the time counts from the turn's start, or from the end of a pause
      gone   another team took somebody in its queue. Off until the team switches it on
+     idle   the commissioner's only (their own devices and address, CM): a team has been up for a day (settings.tell; pauses and
+            outages don't count) and hasn't picked. Once for each turn
 
    Everything about one pick has one key, so on a phone the newer message takes the older one's place: "Your turn" doesn't stay there
    after the queue has picked. A turn its queue is about to take (a few seconds later) isn't announced: the pick is. */
@@ -14,9 +16,9 @@ const T0 = require(require('path').join(__dirname, '..', '..', 'assets', 'js', '
 
 module.exports = (h) => {
   const A = h.A, S = h.S;
-  const KINDS = { turn: 'Your turn to pick, and a pick made, skipped or changed for you', still: 'Once more if it\'s still your turn', gone: 'Another team takes somebody in your queue' };
-  const DEF = { turn: true, still: true, gone: false };
-  const runId = (X) => X.id + '.' + X.created + '.' + (X.rid || 0), turnKey = (X) => runId(X) + ':' + X.turn.i + ':' + X.turn.t;
+  const KINDS = { turn: 'Your turn to pick, and a pick made, skipped or changed for you', still: 'Once more if it\'s still your turn', gone: 'Another team takes somebody in your queue', idle: 'A team is still up' };
+  const DEF = { turn: true, still: true, gone: false, idle: true };
+  const runId = (X) => X.id + '.' + X.created + '.' + (X.rid || 0), turnKey = (X) => runId(X) + ':' + X.turn.i + ':' + X.turn.t, idleKey = (X) => turnKey(X) + ':' + A.since(X);
   const on = (X, i, t) => X.status === 'live' && !X.paused && !!X.turn && X.turn.i === i && X.turn.t === t;
   const nth = (n) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3 ? 'third' : n + 'th') + ' in your queue';
 
@@ -29,6 +31,10 @@ module.exports = (h) => {
   const goneText = (X, pid, n) => { const i = A.gone(X)[pid]; return X.order[i].n + ', ' + nth(n) + ', went to ' + A.name(X, X.order[i].t) + ' at ' + A.lab(X, i); };
   const turnItem = (X, i, still, back) => ({ k: 'pick:' + i, form: still ? 'still' : 'turn', i, back, ic: '🎯', t: turnText(X, i, still, back) });
 
+  // to the commissioner, in the league's time. A pick that was skipped before can't be skipped again
+  function idleText(X, i) {
+    const o = X.order[i]; return A.name(X, o.t) + ' has been up for pick ' + A.lab(X, i) + ' since ' + h.when(A.since(X)) + (X.paused ? ' (the draft is paused now)' : '') + ': pick for them, or ' + (o.x === 1 ? 'give the pick up' : 'skip');
+  }
   // what the change from P (the last look) to now means for whom: [[team, kind, alert], ...]
   function events(P, cur, X) {
     const ev = [], put = (t, kind, it) => ev.push([t, kind, it]), back = {};
@@ -63,23 +69,28 @@ module.exports = (h) => {
   // an alert as it is when it goes out (an email waits for its batch, quiet hours for their end): null, there is nothing to say any more
   function fresh(t, it, X) {
     const o = X.order[it.i];
+    if (it.form === 'idle') return X.status === 'live' && X.turn && it.of === idleKey(X) && A.tellSecs(X) ? Object.assign({}, it, { t: idleText(X, it.i) }) : null;
     if (it.form === 'turn' || it.form === 'still') return on(X, it.i, t) ? Object.assign({}, it, { t: turnText(X, it.i, it.form === 'still', it.back) }) : null;
     if (it.form === 'made') return o && o.p === it.p ? it : null;
     if (it.form === 'skip' || it.form === 'open') return o && !o.p && o.x === 1 && o.t === t ? it : null;
     if (it.form === 'gone') return A.gone(X)[it.p] === undefined ? null : Object.assign({}, it, { t: goneText(X, it.p, it.n) });
     return it;
   }
-  // the second message. h.D.still: the turn it went out for, kept, so a restart doesn't say it twice
+  // the second message. h.D.still: the turn it went out for, kept, so a restart doesn't say it twice. (h.D.idle: the same for the commissioner)
   function minute() {
-    const X = S(); if (!X || X.status !== 'live' || X.paused || !X.turn || !X.settings.still) return;
+    const X = S(); if (!X || X.status !== 'live' || X.paused || !X.turn) return;
+    if (A.silent(X, Date.now()) && h.D.idle !== idleKey(X) && h.gets(h.CM, 'idle')) { const i = X.turn.i; h.D.idle = idleKey(X); h.save(); h.deliver(h.CM, 'idle', { k: 'idle', form: 'idle', i, of: idleKey(X), ic: '⏳', t: idleText(X, i) }); }
+    if (!X.settings.still) return;
     const T = X.turn, k = turnKey(X); if (Date.now() - T.at < X.settings.still * 1000 || h.D.still === k) return;
     h.D.still = k; h.save(); h.deliver(T.t, 'still', turnItem(X, T.i, 1));
   }
-  // the choices a team has in this draft, in its words
-  function offered(r) {
-    const s = (S() || {}).settings || {};
+  // the choices a team has in this draft, in its words; the commissioner has one
+  function offered(r, t) {
+    const s = (S() || {}).settings || {}, y = S() ? A.tellSecs(S()) : 0;
+    if (t === h.CM) return y ? { idle: typeof r.idle === 'string' ? r.idle + ' after ' + A.secsTxt(y) : r.idle } : {};
+    delete r.idle;
     if (!s.still) delete r.still; else if (typeof r.still === 'string') r.still += ' after ' + A.secsTxt(s.still);
     return r;
   }
-  return { KINDS, DEF, ORDER: ['turn', 'still', 'gone'], url: '#/draft-room', snap, events, fresh, minute, offered, asleep: T0.asleep, hhmm: T0.hhmm };
+  return { KINDS, DEF, ORDER: ['turn', 'still', 'gone', 'idle'], url: '#/draft-room', snap, events, fresh, minute, offered, asleep: T0.asleep, hhmm: T0.hhmm };
 };

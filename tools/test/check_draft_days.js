@@ -9,6 +9,8 @@
    - after every move the server's draft is the one in the books, and every phone that comes back after hours is brought up to date;
    - who hears what: every message due comes, to the right team, in the ten minutes it is due in, once, and nothing else comes. Nothing
      in a team's quiet hours; when they end what is still true, as one message;
+   - the commissioner, with a notification, an email and a night of their own, hears of the team that never answers: once, when it has been
+     up for 24 hours, the time the server was off left out;
    - emails: a turn that lasts is told once, reminded of once, never when it isn't true any more, ten minutes apart;
    - killed and back after 20 seconds; stopped for 40 minutes, a reminder due in between; a backup put back that is two picks old:
      nothing is said twice, a pick of before sent again doesn't come back, nobody who is signed in has to sign in again;
@@ -41,7 +43,7 @@ async function call(method, p, tok, b) { const r = await fetch(URL0 + p, { metho
 // ------------------------------------------------------------------ the league
 const T = Array.from({ length: 14 }, (_, i) => 'T' + (i + 1)), nm = (i) => 'Prospect ' + String.fromCharCode(97 + Math.floor(i / 26)) + String.fromCharCode(97 + i % 26), pool = Array.from({ length: 160 }, (_, i) => ({ id: 'c:p' + i, n: nm(i), g: 'FFDG'[i % 4], rk: i + 1 }));
 const order = [1, 2, 3].flatMap((r) => T.map((t) => ({ r, f: t, t: r === 2 && t === 'T3' ? 'T5' : r === 3 && t === 'T7' ? 'T1' : t }))), setup = { id: 'days', settings: { name: 'Prospect draft', year: 2027 }, teams: T.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#2255aa' })), order, pool, held: {} };
-const ZONES = ['America/New_York', 'America/Chicago', 'America/Vancouver'], P = {}; T.forEach((t, i) => { P[t] = { tz: ZONES[i % 3], up: 7 + i % 3, bed: 22 + i % 2, slow: [0.1, 1 + i % 4], phone: t !== 'T13' && t !== 'T11' && t !== 'T12', mail: /^T(2|5|11|12|14)$/.test(t), quiet: i % 4 !== 1, gone: t === 'T4' || t === 'T6' }; });
+const ZONES = ['America/New_York', 'America/Chicago', 'America/Vancouver'], P = {}; T.forEach((t, i) => { P[t] = { tz: ZONES[i % 3], up: 7 + i % 3, bed: 22 + i % 2, slow: [0.1, 1 + i % 4], phone: t !== 'T13' && t !== 'T11' && t !== 'T12', mail: /^T(2|5|11|12|14)$/.test(t), quiet: i % 4 !== 1, gone: t === 'T4' || t === 'T6' }; }); P['*'] = { tz: ZONES[0], phone: true, mail: true, quiet: true };   // (the commissioner)
 const hm = {}; const hour = (t, at) => { const f = hm[P[t].tz] = hm[P[t].tz] || new Intl.DateTimeFormat('en-US', { timeZone: P[t].tz, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }), x = f.formatToParts(at), g = (k) => +x.find((y) => y.type === k).value; return g('hour') + g('minute') / 60; };
 const awake = (t, at) => { const h = hour(t, at); return h >= P[t].up && h < P[t].bed; }, quiet = (t, at) => { if (!P[t].quiet) return false; const h = hour(t, at); return h >= 22 || h < 7; };
 
@@ -54,17 +56,20 @@ const awake = (t, at) => { const h = hour(t, at); return h >= P[t].up && h < P[t
     if (P[t].mail) { await call('POST', '/api/alerts', tok[t], { email: t.toLowerCase() + '@example.com' }); const code = (/: (\d{6})/.exec(MS.text(MS.mails[MS.mails.length - 1])) || [])[1]; ok((await call('POST', '/api/alerts', tok[t], { code })).mail.ok, t + ' turns email on'); }
     if (P[t].quiet) await call('POST', '/api/alerts', tok[t], { quiet: { on: true, from: 22 * 60, to: 7 * 60, tz: P[t].tz } }); if (P[t].gone) await call('POST', '/api/alerts', tok[t], { kinds: { gone: true } });
   }
+  await call('POST', '/api/alerts', cm, { sub: PS.device('*').sub }); await call('POST', '/api/alerts', cm, { email: 'boss@example.com' }); ok((await call('POST', '/api/alerts', cm, { code: (/: (\d{6})/.exec(MS.text(MS.mails[MS.mails.length - 1])) || [])[1] })).mail.ok, 'the commissioner turns email on'); await call('POST', '/api/alerts', cm, { quiet: { on: true, from: 22 * 60, to: 7 * 60, tz: P['*'].tz } });
   MS.mails.length = 0; PS.got.length = 0;
 
   // ---- the books, and what they say who has to hear
   let B = Books(setup, now), due = [], held = {}, turns = [], stillAt = null, moves = 0, refused = 0, again = 0, down = []; const kept = {}, changes = [], file = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), state = () => JSON.parse(file('state.json')), log = [];
-  const L = (i) => B.lab(i), first = (t) => { const id = B.queues[t].list[0]; return id ? '\\. First in your queue: ' + B.list[id].n : ''; }, true_ = (y) => (y.k === 'turn' || y.k === 'still' ? !!B.up && B.up.i === y.i && B.up.t === y.t : y.k === 'gone' ? B.places.some((x) => x.who === y.who) : y.k === 'skip' ? B.places[y.i].state === 'skipped' && B.places[y.i].owner === y.t : B.places[y.i].who === y.who);
+  const L = (i) => B.lab(i), first = (t) => { const id = B.queues[t].list[0]; return id ? '\\. First in your queue: ' + B.list[id].n : ''; }, true_ = (y) => (y.k === 'turn' || y.k === 'still' || y.k === 'idle' ? !!B.up && B.up.i === y.i && B.up.t === (y.k === 'idle' ? y.who : y.t) : y.k === 'gone' ? B.places.some((x) => x.who === y.who) : y.k === 'skip' ? B.places[y.i].state === 'skipped' && B.places[y.i].owner === y.t : B.places[y.i].who === y.who);
   // y: { t, k: what kind, i: the place, re }. At night it waits; a newer one about the same pick takes its place
   function hears(y) { if (!P[y.t].phone) return; if (quiet(y.t, now)) { const h = held[y.t] = (held[y.t] || []).filter((z) => z.k === 'gone' || y.k === 'gone' || z.i !== y.i); h.push(y); } else due.push(Object.assign({ at: now }, y)); }
-  const words = (y) => (y.k === 'turn' ? '🎯 Your turn( again, the commissioner took back [^:]+)?: pick ' + L(y.i) + '( \\(skipped before, still yours\\))?(' + first(y.t) + ')$' : y.k === 'still' ? '🎯 Still your turn since [^:]+:\\d\\d [AP]M [A-Z]+: pick ' + L(y.i) + '( \\(skipped before, still yours\\))?(' + first(y.t) + ')$' : y.re);
+  // how long the team that is up may take before the commissioner hears of it (once for each time it came up); nobody hears twice
+  const DAY = 24 * H, idle = {}, idleKey = () => B.up.i + ' ' + B.up.t + ' ' + B.up.came, since = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).replace(',', '');
+  const words = (y) => (y.k === 'idle' ? '⏳ Team ' + y.who + ' has been up for pick ' + L(y.i).replace('.', '\\.') + ' since ' + y.from + ': pick for them, or (skip|give the pick up)$' : y.k === 'turn' ? '🎯 Your turn( again, the commissioner took back [^:]+)?: pick ' + L(y.i) + '( \\(skipped before, still yours\\))?(' + first(y.t) + ')$' : y.k === 'still' ? '🎯 Still your turn since [^:]+:\\d\\d [AP]M [A-Z]+: pick ' + L(y.i) + '( \\(skipped before, still yours\\))?(' + first(y.t) + ')$' : y.re);
   // after a change in the books: who came up (told, unless they did it themselves or their queue is about to pick), who has to hear something else
   let up = ''; function after(own, more) {
-    const u = B.up, k = u ? u.i + ' ' + u.t + ' ' + u.since : ''; if (B.paused || k !== up) due.forEach((y) => { if (y.k === 'still' && now - y.at < 2 * MIN) y.maybe = 1; });   // (picked in the very minute the reminder was due: either is right)
+    const u = B.up, k = u ? u.i + ' ' + u.t + ' ' + u.since : ''; if (B.paused || k !== up) due.forEach((y) => { if ((y.k === 'still' || y.k === 'idle') && now - y.at < 2 * MIN) y.maybe = 1; });   // (picked in the very minute the reminder was due: either is right)
     if ((B.paused || k !== up) && turns.length && !turns[turns.length - 1].to) turns[turns.length - 1].to = now;
     if (B.paused) { up = ''; stillAt = null; } else if (k !== up) { up = k; stillAt = null; if (u) { turns.push({ t: u.t, i: u.i, from: now, quiet: own === u.t || B.queues[u.t].auto && B.queues[u.t].list.length > 0 }); if (!turns[turns.length - 1].quiet) hears({ t: u.t, k: 'turn', i: u.i }); stillAt = now + H; } }
     (more || []).forEach(hears); kept[state().v] = B.copy(); changes.push(now);
@@ -79,13 +84,16 @@ const awake = (t, at) => { const h = hour(t, at); return h >= P[t].up && h < P[t
     await tell({ settle: 1 }); const L0 = PS.got.slice(got); got = PS.got.length; const lines = [];
     L0.forEach((x) => { if (x.why.length) ok(false, 'a message the push service refuses', x.why); if (P[x.name].quiet && quiet(x.name, now) && quiet(x.name, from)) ok(false, x.name + ' is woken at night', x.msg.body); const b = x.msg.body.split('\n'); (/^Since 10:00 PM, \d+ alerts:$/.test(b[0]) ? b.slice(1) : b).forEach((l) => lines.push([x.name, l])); });
     lines.forEach((l) => { const i = due.findIndex((y) => y.t === l[0] && new RegExp('^' + words(y)).test(l[1])); if (i >= 0) { due.splice(i, 1); pass++; } else ok(false, l[0] + ' hears something nobody expected', l[1]); });
-    due = due.filter((y) => { if (y.at > now - 2 * MIN || down.some((d) => d[0] <= y.at + MIN && d[1] >= y.at && now < d[1] + 3 * MIN)) return true; if (!y.maybe) ok(false, y.t + ' should have heard: ' + words(y)); return false; });
+    due = due.filter((y) => { if (y.at > now - 2 * MIN || down.some((d) => d[0] <= y.at + MIN && d[1] >= y.at && now < d[1] + 3 * MIN)) return true; if (!y.maybe && /still|idle/.test(y.k) && !quiet(y.t, y.at) && quiet(y.t, y.at + MIN)) (held[y.t] = held[y.t] || []).push(y);   // (due in the last minute before the night: the server looks once a minute, so it waits for the morning)
+      else if (!y.maybe) ok(false, y.t + ' should have heard: ' + words(y)); return false; });
   }
   async function to(at) {
     while (now < at) {
+      const long = B.up && !B.paused && !idle[idleKey()] ? Math.max(now, now + DAY - B.waited(now)) : 0;
       const from = now, z = Math.min(at, now + STEP); await tell({ to: z }); for (let k = phase + (Math.floor((now - phase) / TICK) + 1) * TICK; k <= z; k += TICK) clockwork(k);
       if (stillAt && stillAt <= z && B.up) { const u = B.up, w = now; now = stillAt; stillAt = null; hears({ t: u.t, k: 'still', i: u.i }); now = w; }
-      for (const t of T) if (held[t] && !quiet(t, z)) { now = z; held[t].filter(true_).forEach((y) => due.push(Object.assign({}, y, { at: z }))); delete held[t]; }
+      if (long && long <= z && B.up && !idle[idleKey()]) { idle[idleKey()] = 1; const w = now; now = long; hears({ t: '*', k: 'idle', i: B.up.i, who: B.up.t, from: since(B.up.came) }); now = w; }
+      for (const t of T.concat('*')) if (held[t] && !quiet(t, z)) { now = z; held[t].filter(true_).forEach((y) => due.push(Object.assign({}, y, { at: z }))); delete held[t]; }
       now = z; await collect(from);
     }
   }
@@ -121,7 +129,7 @@ const awake = (t, at) => { const h = hour(t, at); return h >= P[t].up && h < P[t
     }
     if (!u || B.paused) continue; const t = u.t, x = B.places[u.i], how = up;
     if (t === 'T9') {   // never answers. The commissioner waits a while, skips; at the end only its picks are left: one is entered, two are given up
-      const patience = [20, 6, 3][x.round - 1] * H; if (!awake('T1', now) || now - u.since < (x.state === 'skipped' ? 2 * H : patience)) continue;
+      const patience = [27, 6, 3][x.round - 1] * H; if (!awake('T1', now) || now - u.since < (x.state === 'skipped' ? 2 * H : patience)) continue;
       if (x.state === 'open') { ok((await act(null, { type: 'cm.skip', i: u.i })).ok, 'the commissioner skips the team that never answers'); after('', [{ t, k: 'skip', i: u.i, re: '⏭️ The commissioner skipped you at ' + L(u.i) + '\\. The pick is still yours: make it whenever you like$' }]); say('T9 is skipped at ' + L(u.i)); }
       else if (x.round === 1) { const id = free(5), w = whose(id, t); await act(null, { type: 'cm.pick', i: u.i, pid: id }); after('', w.concat([{ t, k: 'made', i: u.i, who: id, re: '✍️ The commissioner entered your pick ' + L(u.i) + ': ' + B.list[id].n + '$' }])); say('the commissioner enters ' + L(u.i) + ' for T9'); } else { await act(null, { type: 'cm.gone', i: u.i }); after(''); say(L(u.i) + ' is given up'); } same('T9'); continue;
     }
@@ -148,7 +156,8 @@ const awake = (t, at) => { const h = hour(t, at); return h >= P[t].up && h < P[t
       const to_ = z.to || end, R = M.filter((m) => m.at >= z.from && m.at <= to_ + MIN && m.x.indexOf('pick ' + L(z.i)) >= 0), n1 = R.filter((m) => /🎯 Your turn/.test(m.x)).length, n2 = R.filter((m) => /🎯 Still your turn/.test(m.x)).length; ok(n1 <= 1 && n2 <= 1, t + ' is emailed about ' + L(z.i) + ' ' + n1 + ' and ' + n2 + ' times');
       let day = 0; for (let k = z.from; k < to_; k += MIN) if (!quiet(t, k) && !down.some((d) => d[0] <= k && d[1] >= k)) day++; if (!z.quiet && day > 13) ok(n1 + n2 >= 1, t + ' was up at ' + L(z.i) + ' for ' + day + ' minutes of the day and got no email'); if (!z.quiet && day > 90) ok(n2 === 1, t + ' was up for ' + day + ' minutes at ' + L(z.i) + ' and wasn\'t reminded by email', [when(z.from), when(to_), M.map((m) => when(m.at) + ' ' + m.x.split('\n')[2])]);
     });
-  }); ok(nm2 >= 8, nm2 + ' emails'); ok(!Object.keys(mails).some((t) => !P[t].mail), 'nobody else gets any');
+  }); ok(nm2 >= 8, nm2 + ' emails'); ok(!Object.keys(mails).some((t) => t !== 'BOSS' && !P[t].mail), 'nobody else gets any');
+  const bm = mails.BOSS || [], bn = PS.got.filter((x) => x.name === '*'); ok(Object.keys(idle).length >= 1 && Object.keys(idle).every((k) => / T9 /.test(k)) && bn.length === Object.keys(idle).length, 'the commissioner heard of T9 ' + bn.length + ' times, of nobody else', [idle, bn.map((x) => x.msg.body)]); ok(bm.length === bn.length && bm.every((m) => !quiet('*', m.at) && /^For the commissioner:\n\n⏳ Team T9 has been up/.test(m.x)), '... by email too, by day', bm);
 
   // ---- backups, another machine, the records
   const bdir = path.join(DIR, 'backups'), tm = (f) => Date.parse(f.replace(/^draft-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z.*$/, '$1T$2:$3:$4.$5Z')), files = fs.readdirSync(bdir).filter((f) => !/-copy\.json$/.test(f)).sort(), at = files.map(tm); let late = 0; changes.forEach((c) => { if (!at.some((x) => x >= c - 1 && x <= c + 11 * MIN) && !down.some((d) => d[0] <= c + 11 * MIN && d[1] >= c)) late++; }); ok(!late, late + ' changes with no backup within 11 minutes');

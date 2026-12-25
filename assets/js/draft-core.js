@@ -31,6 +31,9 @@
   var LOG_MAX = 20000, UNDO_KEEP = 80, QUEUE_MAX = 200, POOL_MAX = 3000;
   var AUTO_MS = 3000;   // a queue that picks by itself waits this long, so everybody sees whose turn it was
   A.AUTO_MS = AUTO_MS;
+  var LAST_MS = 600000;   // after the last pick nobody comes after it, so its team can take it back for ten minutes, not for good
+  A.LAST_MS = LAST_MS;
+  var TELL = 86400;       // the commissioner hears of a team that has been up this long: with no limit per pick, unless they say otherwise
 
   // ------------------------------------------------------------------ small helpers
   var isInt = function (x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; };
@@ -59,6 +62,7 @@
       clock: 0,            // seconds per pick; 0 = no limit, as the league has always done it
       onTime: 'say',       // when they run out: 'say' (the room only says so) or 'skip' (the next team is up, this one picks later)
       still: 3600,         // with the room closed: a second message to a team still on the clock after so many seconds; 0 = none
+      tell: TELL,          // the commissioner hears of a team that has been up for so many seconds; 0 = never (as it is with a time per pick, unless they say otherwise)
       ahead: true,         // may a team let its queue pick for it while it's away
       takeBack: true,      // may a team take its own pick back until something else happens
       test: false,         // a try-out, which can be started over
@@ -77,11 +81,14 @@
       else if (k === 'year') { if (!intIn(x, 2000, 2100)) return 'The year isn\'t right'; }
       else if (k === 'clock') { if (x !== 0 && !intIn(x, 10, SECS_MAX)) return 'The time per pick is none, or 10 seconds to 14 days'; }
       else if (k === 'still') { if (x !== 0 && !intIn(x, 60, SECS_MAX)) return 'The second message comes after a minute to 14 days, or never'; }
+      else if (k === 'tell') { if (x !== 0 && !intIn(x, 3600, SECS_MAX)) return 'The commissioner hears of a team that is still up after an hour to 14 days, or never'; }
       else if (k === 'onTime') { if (x !== 'say' && x !== 'skip') return 'When the time runs out: say so, or skip'; }
       else if (k === 'botSecs') { if (!intIn(x, 1, 600)) return 'The computer waits 1 to 600 seconds'; }
       else if (BOOL[k]) x = !!x;
       o[k] = x;
     }
+    // a time per pick switched on or off: the commissioner's message goes with it, unless the same change says something about that too
+    if (own(patch || {}, 'clock') && !own(patch, 'tell') && !o.clock !== !(old || A.defaults()).clock) o.tell = o.clock ? 0 : TELL;
     if (!o.test) o.bots = false;
     return o;
   };
@@ -96,7 +103,8 @@
     name: function (x) { return 'the draft is called ' + x; }, year: function (x) { return 'the draft of ' + x; },
     clock: function (x) { return 'time per pick: ' + A.secsTxt(x); }, onTime: function (x) { return 'when the time runs out: ' + (x === 'skip' ? 'the team is skipped and can pick later' : 'the room says so, nothing else'); },
     still: function (x) { return x ? 'a second message to a team still on the clock after ' + A.secsTxt(x) : 'no second message to a team on the clock'; },
-    ahead: function (x) { return x ? 'a queue may pick by itself' : 'no picks by a queue: every team makes its own'; }, takeBack: function (x) { return x ? 'a team can take its pick back until the next one' : 'only the commissioner takes a pick back'; },
+    tell: function (x) { return x ? 'the commissioner hears of a team that is still up after ' + A.secsTxt(x) : 'the commissioner hears nothing of a team that is still up'; },
+    ahead: function (x) { return x ? 'a queue may pick by itself' : 'no picks by a queue: every team makes its own'; }, takeBack: function (x) { return x ? 'a team can take its pick back until the next one (the last one: for 10 minutes)' : 'only the commissioner takes a pick back'; },
     bots: function (x) { return x ? 'the computer picks for teams nobody is signed in to' : 'the computer picks for nobody'; }, botSecs: function (x) { return 'the computer takes about ' + A.secsTxt(x); }, test: function () { return ''; }
   };
 
@@ -241,6 +249,16 @@
     if (T && T.i === i && T.t === S.order[i].t) return;
     S.turn = { i: i, t: S.order[i].t, at: at }; delete S.away; clockOn(S, at);
   }
+  // how long the team on the clock has been up. from: since when, if at has been moved (a pause does that); off: how much of it doesn't count,
+  // the pauses and the times the room was away
+  A.since = function (S) { var T = S.turn; return T ? T.from || T.at : 0; };
+  A.waited = function (S, at) { var T = S.turn; return S.status !== 'live' || !T ? 0 : Math.max(0, (S.paused ? S.paused.at : at) - A.since(S) - (T.off || 0)); };
+  function idle(S, from, at) { var T = S.turn; if (!T) return; T.from = A.since(S); T.off = (T.off || 0) + Math.max(0, at - Math.max(from, T.from)); }
+  // long enough for the commissioner to hear of it (a draft from before this setting: as it is without one)
+  A.tellSecs = function (S) { var x = S.settings.tell; return x === undefined ? S.settings.clock ? 0 : TELL : x; };
+  A.silent = function (S, at) { var x = A.tellSecs(S); return !!x && !S.paused && A.waited(S, at) >= x * 1000; };
+  // until when a team can take the last pick of a draft back that is over by itself (u: that change)
+  A.backUntil = function (S, u) { return S.order[u.i].at + LAST_MS; };
 
   // ------------------------------------------------------------------ changes to the board, each with its way back
   // L: the places it touches, fn(place): what happens to each, e: its line in the history
@@ -301,6 +319,7 @@
       if (!S.settings.takeBack) return 'Only the commissioner takes a pick back in this draft';
       if (S.paused) return 'The draft is paused';
       if (S.log.some(function (e) { return e.k === 'end' && e.cm && !e.u && e.s > u.s; }) && S.status === 'done') return 'The draft was ended. Only the commissioner can take that back';
+      if (S.status === 'done' && at >= A.backUntil(S, u)) return 'The draft has been over for 10 minutes. Only the commissioner can take that back now';
     }
     S.u.pop();
     var e0 = null; S.log.forEach(function (e) { if (e.s === u.s) { e0 = e; e.u = 1; us.push(e.s); } else if (e.s > u.s && e.k === 'end') { e.u = 1; us.push(e.s); } });
@@ -411,10 +430,10 @@
       // the server was away with no clock running: nothing to pause, and everybody is told since when, until the next pick
       case 'cm.away':
         if (!a.auto || !isInt(a.from) || a.from >= at) return 'The room says that itself'; if (S.status !== 'live' || S.paused) return 'Nobody waited for a pick';
-        S.away = { from: a.from, to: at }; logE(S, at, { k: 'away', from: a.from }); return '';
+        idle(S, a.from, at); S.away = { from: a.from, to: at }; logE(S, at, { k: 'away', from: a.from }); return '';
       case 'cm.resume':
         if (!S.paused) return 'The draft isn\'t paused';
-        S.paused = null; if (S.turn && S.turn.left !== undefined) { S.turn.ends = at + Math.max(S.turn.left, intIn(a.minSecs, 0, 3600) ? a.minSecs * 1000 : 0); delete S.turn.left; }
+        idle(S, S.paused.at, at); S.paused = null; if (S.turn && S.turn.left !== undefined) { S.turn.ends = at + Math.max(S.turn.left, intIn(a.minSecs, 0, 3600) ? a.minSecs * 1000 : 0); delete S.turn.left; }
         if (S.turn) S.turn.at = Math.max(S.turn.at, at - AUTO_MS + 1000);   // (a queue that picks by itself doesn't do it in the same second)
         logE(S, at, { k: 'resume' }); return '';
       case 'cm.end':
