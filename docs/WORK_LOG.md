@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 25, 2026, 08:28 UTC.
+**Last updated:** Dec 25, 2026, 11:52 UTC.
 
 ## The live site, step by step
 
@@ -3113,7 +3113,7 @@ Staging only, 863:
 
 ### Fri Dec 25, 2026
 
-Live site (`main`), 8:
+Live site (`main`), 11:
 
 - Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
 - Decisions, 16: managers' names in two league files; 14: what Acquire says now
@@ -3123,8 +3123,11 @@ Live site (`main`), 8:
 - For Friday's look: the new player card, the color schemes in pictures, the messages and today's copies of the guides
 - Friday morning's documents: the messages as tested, the commissioner's PDF with the live site's links, decisions, the morning report
 - World Juniors: Samu Alalauri replaces Juho Piiparinen on Finland's roster
+- Morning report, plan and the dated documents folder for December 25
+- Saturday's messages: the words the site uses, and what two people who followed them stumbled over
+- World Juniors: the live scoreboard's job reads the day's scores too, so that they are there from the first game on
 
-Staging only, 289:
+Staging only, 368:
 
 - One's own room: a practice auction that stopped while you were away has its "Go on" again
 - One's own room: the Rosters piece isn't bold and pushed to the side any more
@@ -3415,3 +3418,82 @@ Staging only, 289:
 - The league's room: what the button says fits any manager; notes
 - A test picture that got in by mistake is out
 - Line charts: the shade under a line with a gap stays under the line (on some prospects' value charts it ran slantwise across the picture)
+- Review list and report: a layout can become everybody's room
+- Plan: shot attempts are in the new version already; what waits for February
+- Plan: draft room and badges kept together in one patch for after Saturday
+- Plan, report: twelve green marks, speed measured again, Finland's change
+- Upkeep notes: Latvia's is the last World Juniors roster to come
+- Upkeep notes: a word
+- Roster next season: a player's whole spot is the tap target, its edge too
+- World Juniors: the live job publishes the day's scores (wjc.json)
+- Past trades: today's team names only; My plan: a list beside it isn't "below"
+- World Juniors page: a game's score the same day
+- Plan: the night's log
+- What's new and How the numbers are made: World Juniors scores during the day
+- Search: "color" and "my team" give the page that does it, not the team colors survey; "install app", "who to keep", "something wrong" find theirs
+- Make it yours: the color-blind before and after always has a good and a bad number; the line about own colors says what happens
+- Smallest phones: team names whole in the picker, last names whole on the hockey card with bars, the small pictures too; checks for all of it
+- Auction sign-in: with Commissioner picked, the password box asks for the commissioner's password
+- Auction tests without Python say so: one was green with nothing read back, one blamed the rules
+- The review brief, followed command by command: tests by what they need, the newest parts, a full room of 42; check_docs reads it and Saturday's messages
+- go_live.sh prepare: no longer trips over itself when a document changed on both sides (git's index.lock, two times out of three)
+- go_live.sh back names fixes that only the live site has; GO_LIVE.md after the third rehearsal: what to type after a refused push, the marks from a terminal
+- GO_LIVE.md: what the third rehearsal covered; two notes for maintainers
+- Papers for the commissioner: which message is the newer one, and that the PDF's links open the live site; a full room says when its port is taken
+- GO_LIVE.md: the live scoreboard's run from before the switch doesn't write the World Juniors' scores yet
+- The auction's referee: a stretch when nobody can nominate isn't in the history, so a turn given without one let go by means nobody was on the clock
+- The auction's board: a player without a photo has his initials in the middle of the box
+- Upkeep notes: what the message to the league promises, and its check
+- The auction's second set of books: a player taken out by hand before HQ's newer rosters come in
+- Saturday's messages: the words the site uses, and what the two people who followed them stumbled over
+- Try a lineup: a free agent opened while a box is closing still offers your earlier swaps back
+- Plan: the morning of December 25
+- Make it yours: the four schemes that are easier to tell apart stand two and two on a big monitor, not three and one
+- Player page: a veteran out for the season has blank later years, and the page says so
+- Trade Finder reasons: a goalie no longer "helps where you are weak: Corsi differential"; only categories one of the players coming plays in
+- Your path: one likeliest opponent, or none, said as such; "activating both" under the IR table; "One of these has a draft pick in it"
+- Team Hub, IR card: no Minors slot named for players who are past the graduation limit
+- Rivalries: only teams that beat you more often than not "have your number", and the other way round; "Nobody" with the closest when there are none
+- Hockey card at 320 px: names of eight letters and more a step smaller, so none is broken in a wider font either
+- Call him up or keep him down: names who graduates in the minors too
+- Signing Sim: category ranks over the weeks to come, as on the Team Hub
+- Team Hub, ages: "1 player", not "1 players"
+- Trade Finder: say which first-for-a-first deals come last
+- Make room: nobody worth a first-round pick by our own trades is named for a fraction of it
+- Build notes: the 20-game floor, and what Make room asks for a star
+- Why a value moved: "more starts expected (50 games this season, 57 before)" is now "fewer", whichever way his value goes
+- Seasons like his: a player shown as -20% counts among those who "fell 20%+" (0.803 of his season before didn't)
+- Season review: the best pickup says when the team let him go
+- Checks: a second tab holds the offline copy in Safari's private test mode; a new tab may take longer on GitHub
+- Build notes: category ranks over the weeks to come, who graduates in the minors, pickups who left
+- Build notes: category ranks over the weeks to come, who graduates in the minors, pickups who left
+- The Race: a result that changes nothing shows one number for your odds, not 96% / 95%
+- This week's race on a phone: who to cheer for fits the width
+- Plan: 4 AM on December 25
+- Auction: prospects still short of their games no longer read "Graduated", and the roster's list counts the minors once
+- Compare: a name two players have, typed twice, adds both; free agents read FA, NHL games never read are a dash
+- Dropped players: no old contract, graduation or value on their cards and pages; shot quality differences add up
+- Auction checks: one count of the minors on both roster views, and prospects still short of their games; notes on the review
+- Build notes: when the later-season cap warning can show
+- Search: a question typed as a sentence finds its page (help, who should I start, who to drop)
+- Build notes: contracts of dropped players, NHL games never read, shot quality differences
+- Check: a question typed in the search, with and without a team picked
+- Plan: progress log, December 25, 10:35
+- Odds after a trade: a locked week's lineups stay as they are
+- Morning report: what the readers recounted, and what waits until after Saturday
+- Go-live steps: the World Juniors' scores no longer wait for a new run
+- Cards and trade pages: four small ones
+- Auction: money shares add to 100, times say their zone, and My plan counts players won as signed
+- Values, radar and season simulation scored again with today's engine
+- Auction: the zone on a player's closing time, the commissioner's messages and the activity list too
+- Plan: 5 AM on Christmas Day
+- Morning report: tonight's recounts
+- What moved says when the projections changed, what is new and whom it moved most: the formulas too
+- Auction rules: every sentence follows its setting; the setup form's teams stack on a phone
+- Search and Build your room in browsers that block drawing; a check that opens every page with drawing, messages or storage blocked
+- What moved: one short block a projection update, the newest first; go-live steps and build notes say what it looks like
+- Auction setup: boxes another choice switches off go away, and a contract-call deadline after the opening doesn't count
+- Auction: a plain bid made in the same millisecond as another team's is over when the player is taken down, as any other
+- Values and radar scored again: Saturday's projection update has its names; blocked_check names what it blocks
+- Auction invitation: contract calls close when it opens
+- Plan log and morning report

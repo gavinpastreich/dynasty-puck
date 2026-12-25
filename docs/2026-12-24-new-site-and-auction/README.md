@@ -12,7 +12,7 @@ Everything about the new version of the site (staging) and the 2027 auction room
 | [1-whats-changing-START-HERE.md](1-whats-changing-START-HERE.md) | What goes and what's new | You | Dec 25, 2026, 12:11 AM |
 | [2-old-and-new-side-by-side.pdf](2-old-and-new-side-by-side.pdf) | Pictures of the live site next to the new one | You | Dec 24, 2026, 11:36 PM |
 | [3-model-changes.pdf](3-model-changes.pdf) | The eight changes to player values and odds, and who moves | You | Dec 24, 2026, 11:22 PM |
-| [4-going-live-steps.md](4-going-live-steps.md) | How the switch is done and undone, and a message for the league chat | You, and Claude on the day | Dec 25, 2026, 12:58 AM |
+| [4-going-live-steps.md](4-going-live-steps.md) | How the switch is done and undone, and a message for the league chat | You, and Claude on the day | Dec 25, 2026, 5:32 AM |
 | [5-guide-for-the-league.pdf](5-guide-for-the-league.pdf) | The new site explained | The league, **once it's live** | Dec 24, 2026, 11:36 PM |
 
 ## The auction
@@ -29,4 +29,4 @@ Everything about the new version of the site (staging) and the 2027 auction room
 - [WORK_SUMMARY.pdf](../WORK_SUMMARY.pdf): the latest report, on its first page.
 - [WORK_LOG.md](../WORK_LOG.md): every change since September, by date (the newest at the end of each list).
 
-*Copies made Dec 25, 2026, 2:28 AM Central.*
+*Copies made Dec 25, 2026, 5:52 AM Central.*
