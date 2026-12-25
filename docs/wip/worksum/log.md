@@ -386,6 +386,23 @@ Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
 you" #2.
 
+### December 23 to 25: the overnight run up to the switch
+
+Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.md` on the staging branch. In short:
+
+- **Fewer pages:** the menu went from 69 pages to 30 in eight parts. What was merged opens at its old address, and the search knows the old names.
+- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md` on the staging branch).
+- **Your answers of December 24, during the day:** color schemes, a menu everybody can change, a World Juniors page around our prospects and the draft eligibles, reasons for and against every trade idea.
+- **The auction room, after your look at it:** a draft room for a laptop with six players across, nominations on the left and rosters on the right, no estimated prices, 13 rooms to compare, and "Build your room".
+- **Your message on the night of December 24:**
+  - the player card "Hat trick", made of B, F and your own card;
+  - the page "Make it yours", with the palette at the top right of every page;
+  - "Roster next season" in the auction room, spot by spot and season by season;
+  - team names in place of managers' names in the two draft sheets;
+  - three messages to send on Saturday.
+- **A real-time test of the auction:** 31 hours with the league's own 24-hour clocks. 48 players were sold, and a second set of books kept beside it never differed.
+- **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
+
 ## How each change was checked
 
 - **Before every push to `main`:**
