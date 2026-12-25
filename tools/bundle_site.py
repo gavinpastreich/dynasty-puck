@@ -149,6 +149,12 @@ def main():
         return
     v = sha(code)
     say = {}
+    # from here on no page of this site asks for the separate files; one from before the bundle, still in somebody's browser, does (tools/old_page.js)
+    old = re.sub(r'^/\*.*?\*/\s*', '', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'old_page.js'), encoding='utf-8').read(), flags=re.S)
+    for f in app + sorted(apart):
+        if not f.endswith('/util.js'):   # (it has the same in it)
+            js = open(os.path.join(d, f), encoding='utf-8').read()
+            open(os.path.join(d, f), 'w', encoding='utf-8').write(old + js)
     for k, js in made.items():
         first = ("if(window.dpApp&&window.dpApp!=='%s'){var dpOld=0;try{dpOld=sessionStorage.getItem('dp_part')!=='%s';sessionStorage.setItem('dp_part','%s')}catch(e){}"
                  "if(dpOld){window.dpAgain=1;location.reload();throw new Error('This page is from an earlier version of the site: opening the new one')}}\n") % (v, v, v)

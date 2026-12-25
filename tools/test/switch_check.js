@@ -20,7 +20,9 @@ const ALL = SRC.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n
 const NOW = SRC.reduce((h, f) => h.replace('<script src="' + f + '"></script>', (t) => (t === last ? '<script src="assets/app.min.js?v=test1"></script>' : '')), PAGE);
 const cut = PAGE.indexOf('/* This page and its code belong together'), end = PAGE.indexOf('</script>', cut);
 const BEFORE = PAGE.slice(0, cut) + PAGE.slice(end);
+const GUARD = fs.readFileSync(path.join(ROOT, 'tools/old_page.js'), 'utf8');   // (in front of each separate script, as published: tools/bundle_site.py)
 const S = { page: NOW, once: null, now: true,   // (once: the page a browser's own cache still gives, one time)
+  mixed: '',   // (this script is still the older one, without the check for an older page)
   slow: 0, down: false, log: [] };
 const server = http.createServer((q, r) => {
   if (S.down) return q.socket.destroy();
@@ -28,6 +30,7 @@ const server = http.createServer((q, r) => {
   const send = (code, type, body) => { S.log.push(code + ' ' + f); r.writeHead(code, { 'content-type': type, 'cache-control': 'no-cache' }); r.end(body); };
   if (f === 'index.html') { const h = S.once || S.page; S.once = null; return setTimeout(() => send(200, TYPE['.html'], h), S.slow); }
   if (f === 'assets/app.min.js') return S.now ? send(200, TYPE['.js'], ALL) : send(404, TYPE['.html'], 'no');
+  if (S.mixed && /^assets\/js\//.test(f) && fs.existsSync(path.join(ROOT, f))) { const js = fs.readFileSync(path.join(ROOT, f), 'utf8'); return send(200, TYPE['.js'], f === S.mixed ? js.replace(/DP\.oldShell = [^\n]*/, '') : f === 'assets/js/util.js' ? js : GUARD + js); }
   const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) return send(404, TYPE['.html'], 'no');
   send(200, TYPE[path.extname(p)] || 'application/octet-stream', fs.readFileSync(p));
 });
@@ -77,6 +80,10 @@ const server = http.createServer((q, r) => {
     const t = await to(p, route), vals = await p.evaluate(() => [...document.querySelectorAll('#main input, #main select')].map((x) => x.value + ' ' + ((x.selectedOptions || [])[0] || {}).text).join(' ')), all = /^finder/.test(route) ? vals : t + vals;
     ok(!broke(t) && list.length > 0 && list.every((x) => all.includes(x)), what + ' on #/' + route, { want: list, missing: list.filter((x) => !all.includes(x)) });
   }
+  // the watchlist's "Since starred" is his own move, not the old site's formulas against today's (Victor Eklund: +10.6 on the day he was starred)
+  await to(p, 'radar?tab=watch'); const moved = await p.evaluate((K) => { const W = JSON.parse(K.dp_watch), R = DP.radar, c = [...document.querySelectorAll('#wl-t thead th')].findIndex((x) => /Since starred/.test(x.textContent));
+    return Object.keys(W).filter((k) => R.p[k] && W[k].d >= R.dates[0]).map((k) => { const v = R.p[k].v, i = R.dates.filter((d) => d <= W[k].d).length - 1, tr = [...document.querySelectorAll('#wl-t tbody tr')].find((x) => x.textContent.includes(W[k].n)); return [W[k].n, Math.round((v[v.length - 1] - v[i]) * 10) / 10, tr ? parseFloat(tr.cells[c].innerText.replace('−', '-')) : null]; }); }, KEPT);
+  ok(moved.length && moved.every((x) => Math.abs(x[1] - x[2]) < 0.11), 'the watchlist: how far each moved since he was starred, both nights by today\'s formulas', moved);
   await to(p, 'offseason');
   // "win him back" is a target on My plan now; the other calls stay calls (a player no longer on the team is left out)
   const plan = await p.evaluate(() => ({ calls: DP.planOf('SPG'), mine: DP.myPlan.of('SPG').all.map((x) => x.id), here: DP.E.rosters.SPG.map((x) => x.id) })), old = Object.keys(names.plan).filter((id) => plan.here.includes(id));
@@ -107,6 +114,10 @@ const server = http.createServer((q, r) => {
     const said = await q.waitForFunction(() => /Getting the new version/.test((document.querySelector('#main') || {}).innerText || ''), null, { timeout: 9000 }).then(() => true, () => false);
     S.slow = 0; ok(said && await up(q, 15000) && await q.evaluate(() => window.dpShell >= 1 && location.hash === '#/matchup'), 'an older page with newer code says so, then opens the new page at the same place', { said });
     ok(!broke(await to(q, 'home')) && !errs.length, 'and works', errs.splice(0));
+    // the browser's own cache keeps each file its own ten minutes: an older page with its older util.js and newer scripts after it stayed at "Loading" for good
+    S.once = BEFORE; S.mixed = 'assets/js/util.js'; errs.length = 0; await q.evaluate(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }); await q.goto('about:blank'); await q.goto(AT + '#/matchup').catch(() => {});
+    ok(await q.waitForFunction(() => window.dpShell >= 1, null, { timeout: 8000 }).then(() => true, () => false) && await up(q, 15000) && await q.evaluate(() => location.hash === '#/matchup'), 'an older page with its older util.js and newer scripts opens the new page too');
+    S.mixed = ''; S.once = null; errs.length = 0; await offlineCopy(q);
     // ---- 5. a version back: the page on the device is the newer one, its code is gone from the site
     await visit(q, 'home'); await visit(q, 'home'); S.now = false; S.page = PAGE; S.slow = 4600; await q.goto('about:blank'); await q.goto(AT + '#/home').catch(() => {});
     ok(await up(q, 15000), 'a version back, on a slow connection: the copy on the device answers'); S.slow = 0;
@@ -125,13 +136,14 @@ const server = http.createServer((q, r) => {
   // ---- 7. what is published, from a small copy of the repository (nothing is fetched: terser is a stand-in)
   { const T = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-switch-')), g = (dir, ...a) => cp.execFileSync('git', ['-C', dir, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     try {
-      const w = path.join(T, 'site'); fs.mkdirSync(w); for (const f of ['index.html', 'manifest.json', 'sw.js', 'shinylive-sw.js', 'assets', 'fa', 'prospects', 'tools/assemble_site.sh', 'tools/bundle_site.py', 'tools/old_css.py']) fs.cpSync(path.join(ROOT, f), path.join(w, f), { recursive: true });
+      const w = path.join(T, 'site'); fs.mkdirSync(w); for (const f of ['index.html', 'manifest.json', 'sw.js', 'shinylive-sw.js', 'assets', 'fa', 'prospects', 'tools/assemble_site.sh', 'tools/bundle_site.py', 'tools/old_css.py', 'tools/old_page.js']) fs.cpSync(path.join(ROOT, f), path.join(w, f), { recursive: true });
       fs.mkdirSync(path.join(w, 'data')); fs.writeFileSync(path.join(w, 'data/x.js'), '1');
       const bin = path.join(T, 'bin'); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, 'npx'), '#!/bin/bash\nout=""; files=()\nwhile [ $# -gt 0 ]; do case "$1" in -o|--output) out="$2"; shift;; *.js) [ -f "$1" ] && files+=("$1");; esac; shift; done\n[ -n "$out" ] && cat "${files[@]}" > "$out" || cat "${files[@]}"\n', { mode: 0o755 });
       g(w, 'init', '-q', '-b', 'site'); g(w, 'add', '-A'); g(w, 'commit', '-qm', 'one'); g(w, 'branch', 'preview'); g(w, 'remote', 'add', 'origin', 'file://' + w);
       const run = () => cp.execFileSync('bash', ['tools/assemble_site.sh', 'tools/bundle_site.py'], { cwd: w, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, PREVIEW_BRANCH: 'preview' }), stdio: ['ignore', 'pipe', 'pipe'] });
       run(); const root = fs.readFileSync(w + '/_site/index.html', 'utf8'), st = fs.readFileSync(w + '/_site/staging/index.html', 'utf8');
       ok(/app\.min\.js\?v=\w+/.test(root) && !/src="assets\/js\//.test(root) && /app\.css\?v=\w{10}/.test(root), 'the live site: one bundle and a style sheet, each with its version');
+      const leads = (f) => fs.readFileSync(w + '/_site/assets/js/' + f, 'utf8').includes('window.dpGet = 1; m.innerHTML'); ok(leads('engine.js') && leads('app.js') && leads('pages-trade.js') && !leads('util.js'), 'the separate scripts it keeps lead an older page to the new one');
       ok(/location\.replace\('\.\.\/' \+ location\.search \+ location\.hash\)/.test(st) && /noindex/.test(st) && !fs.existsSync(w + '/_site/staging/data'), 'no changes to preview: /staging/ is one page that opens the live site');
       const st8 = (n) => fs.readFileSync(w + '/_site/staging/data/' + n + '.js', 'utf8'), two = (msg) => { g(w, 'add', 'data', 'tools', 'assets'); g(w, 'commit', '-qm', msg); g(w, 'checkout', '-q', 'site'); };
       for (const n of ['sim', 'values', 'radar']) fs.writeFileSync(path.join(w, 'data', n + '.js'), 'live:{"dates":["a","b"],"n":"' + n + '"}'); two('stored');

@@ -237,7 +237,7 @@
   // doesn't start meanwhile
   DP.oldShell = typeof document !== 'undefined' && !!document.body && !!document.getElementById('main') && !!document.getElementById('modal-bg') && !(window.dpShell >= 1);
   if (DP.oldShell) (function () {
-    var m = document.getElementById('main'), left = 8;
+    var m = document.getElementById('main'), left = 8; window.dpGet = 1;   // (the scripts after this one leave it to this: tools/old_page.js)
     var say = function (t) { m.innerHTML = '<p>' + t + '</p>'; };
     var stuck = function () { say('There is a new version of the site, and this page couldn\'t get it yet. Check your connection, then <a href="" onclick="location.reload();return false">try again</a>.'); };
     say('Getting the new version of the site…');
