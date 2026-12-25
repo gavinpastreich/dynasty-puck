@@ -369,6 +369,9 @@
     return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection.' + race + 'its result.'
       : 'Week ' + sc.week + ' is in progress: ' + play + race + 'the live score.';
   };
+  // the second number beside a team's playoff odds, the one that counts this week's live score: only where it reads differently (Standings had
+  // "96%" over "96% live" in 11 of its 14 rows: the same number twice, and no word on which is which), always with what it is
+  DP.poWithScore = function (po, live, tail) { var x = typeof live === 'number' ? DP.poPct(live) : ''; return !x || x === DP.poPct(po) ? '' : x + tail; };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {
     var E = DP.E, sc = DP.league.score; sim = sim || (E._bsim && E._bsim.v === E.version ? E._bsim.res : null);
