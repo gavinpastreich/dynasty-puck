@@ -18,10 +18,11 @@ const tiles = (page) => page.waitForFunction(() => { const v = [...document.quer
 // the line under the Dashboard's title says what the week's card says: the score, the opponent, the chance to win
 const scoreLine = async (page, t) => {
   const read = () => page.evaluate(() => { const a = document.querySelector('#home-score'), b = document.querySelector('#main .yw-live'), x = (e) => e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; return { a: x(a), b: x(b), s: b ? [...b.querySelectorAll('.yw-score b')].map((e) => e.innerText).join('–') : '', o: b ? DP.U.teamName(DP.E.weekGames(DP.league.score.week).filter((g) => g[1] === DP.state.team || g[2] === DP.state.team).map((g) => g[1] === DP.state.team ? g[2] : g[1])[0]) : '' }; });
-  let r; for (let i = 0; i < 40; i++) { r = await read(); if (!r.b || /final/.test(r.b) || /to win/.test(r.a)) break; await page.waitForTimeout(150); }
+  const done = /\bfinal\b|\bis over\b|last score seen/i;   // no chance to win any more (the card says WEEK 12 FINAL, in capitals: every Monday until the lock this check was red for all 14 teams)
+  let r; for (let i = 0; i < 40; i++) { r = await read(); if (!r.b || done.test(r.b) || /to win/.test(r.a)) break; await page.waitForTimeout(150); }
   if (!r.b) return;   // no score this week: no line either
   const od = (r.a.match(/([<>]?\d+%) to win/) || [])[1]; n++;
-  if (r.a.indexOf(r.s + ' vs ' + r.o) < 0 || (!/final/.test(r.b) && (!od || r.b.indexOf(od) < 0))) { bad++; console.log('❌ ' + t + ': under the title "' + r.a + '", on the card "' + r.b.slice(0, 160) + '"'); }
+  if (r.a.indexOf(r.s + ' vs ' + r.o) < 0 || (done.test(r.b) ? !!od || !done.test(r.a) : !od || r.b.indexOf(od) < 0)) { bad++; console.log('❌ ' + t + ': under the title "' + r.a + '", on the card "' + r.b.slice(0, 160) + '"'); }
 };
 
 // where the page shows each of these values for this team: 'on screen', 'off screen' (the team's own part, further down or to the side), or 'missing'

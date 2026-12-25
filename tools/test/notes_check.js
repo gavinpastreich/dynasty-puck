@@ -46,11 +46,14 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok((await store())[K2].g === 'keep' && !(await page.$$eval('#ds-out .deal', (d) => d.flatMap((x) => [...x.querySelectorAll('.deal-s > div:nth-child(2) a.plink')].map((a) => a.dataset.pid)))).includes(K2), '... a player marked there gets the same tag, and the deals change');
   await go('finder?mode=get&p=' + encodeURIComponent(target)); await page.waitForSelector('#f-out table, #f-out .muted + .muted');
   const pk1 = await ids('#f-out'); ok(!pk1.includes(K1) && !pk1.includes(K2) && /2 untouchables left out/.test(await page.innerText('#f-out')), 'the Finder builds no package with an untouchable, and says so (' + pk0.length + ' of my players before, ' + pk1.length + ' now)');
-  // (a player of mine and the one elsewhere closest to him in value: N1 may be the smaller half of a deal, worth nobody of mine)
-  const [x, y] = await page.evaluate(() => { const E = DP.E, L = DP.lenses({}, true).model, v = (p) => E.dvWith(p, L), x = E.rosters.BHHC.slice().sort((a, b) => v(b) - v(a))[5]; return [x.id, E.P.filter((p) => p.gm && p.gm !== 'BHHC' && !DP.notes.off(p)).sort((a, b) => Math.abs(v(a) - v(x)) - Math.abs(v(b) - v(x)))[0].id]; });
+  // (a player of mine for whom somebody would come back, and the first of those on the page: the one elsewhere closest to him in value, taken from the data, can be hurt
+  // or further down the list, as on December 21, 2026; and N1 may be the smaller half of a deal, worth nobody of mine)
+  const mine = await page.evaluate(() => { const E = DP.E, L = DP.lenses({}, true).model, v = (p) => E.dvWith(p, L), r = E.rosters.BHHC.slice().sort((a, b) => v(b) - v(a)).map((p) => p.id); return [5, 4, 6, 3, 7, 2, 8].map((i) => r[i]); });
+  let x = mine[0], y = null;
   const give = async () => { await go('finder?mode=give&p=' + encodeURIComponent(x)); await page.waitForSelector('#f-t table'); };
   const nLeft = async () => +(/(\d+) "not interested" players? left out, by your own tags/.exec(await page.innerText('#f-out')) || [0, 0])[1];
-  await give(); const n0 = await nLeft(), there = (await ids('#f-t')).includes(y); await T(y, 'no'); await go('home'); await give();
+  for (const m of mine) { x = m; await give(); y = (await ids('#f-t')).filter((id) => id !== N1)[0]; if (y) break; }
+  const n0 = await nLeft(), there = !!y; await T(y, 'no'); await go('home'); await give();
   ok(there && !(await ids('#f-t')).includes(y) && await nLeft() === n0 + 1, '"Who could I get" leaves out a player you aren\'t interested in', [there, n0, await nLeft()]);
   await T(y, null);
   await T(N1, 'want'); await page.waitForTimeout(300);

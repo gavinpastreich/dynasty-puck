@@ -527,6 +527,8 @@ if (DP.league.form) {
     if (f.kind === 'S') ok(f.pct === null || near(f.pct, f.v14 / f.vP - 1, 1e-9), `${p.n}: form % = 14-day value / projected value − 1`);
     else ok(near(f.gsax, f.sa * (f.sv - f.svP), 1e-9) && f.svP > 0.8 && f.svP < 1, `${p.n}: goals saved vs a real save %`);
   });
+  // a change that reads "0.0" is neither green nor red, one that reads "+0.1" is (made up: on most nights nobody is that close to his projection)
+  { const f = DP.formOf, g = withL.find((p) => p.G), at = (x) => { DP.formOf = () => ({ kind: 'G', gsax: x, gp: 3 }); return /<b class="(\w*)">([^<]*)<\/b> goals saved/.exec(DP.formLine(g)).slice(1).join(' '); }; try { const r = [0.04, -0.04, 0.06, -0.06].map(at).join('|'); ok(/^ 0\.0\| 0\.0\|good \+0\.1\|bad [-−]0\.1$/.test(r), 'hot & cold: no colour on what reads 0.0: ' + r); } finally { DP.formOf = f; } }
 }
 
 // ---- standings race and the all-play matrix

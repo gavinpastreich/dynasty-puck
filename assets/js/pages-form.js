@@ -5,6 +5,8 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   var MIN_S = 3, MIN_G = 2;
+  // green or red for a change as it is written: what reads "0.0" or "0%" is neither (Steven Stamkos, +0.04, stood in green on December 21, 2026)
+  function tone(x, d) { var s = U.sgn(x, d); return s.charAt(0) === '+' ? 'good' : /^[-−]/.test(s) ? 'bad' : ''; }
 
   // category value of a skater's per-game rates [PtD, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor], with the weekly
   // category weights the lineup optimizer uses (so a hit and a goal are weighed the way this league scores them)
@@ -42,7 +44,7 @@
     var span = U.date(new Date(F.from + 'T12:00:00Z')) + ' – ' + U.date(new Date(F.to + 'T12:00:00Z')), f = DP.formOf(p);
     var line = p.G ? L[0] + ' GP, ' + L[1] + ' W, ' + (L[2] || 0).toFixed(2) + ' GAA, ' + U.rate(L[3]) + ' SV%, ' + L[4] + ' SO'
       : L[0] + ' GP, ' + L[2] + ' G, ' + L[3] + ' A, ' + L[5] + ' SOG, ' + L[7] + ' Hit, ' + L[8] + ' Blk, ' + L[4] + ' PIM' + (L[6] ? ', ' + L[6] + ' STP' : '');
-    var vs = !f ? '' : f.kind === 'S' && f.pct !== null ? ' · <b class="' + (f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(f.pct * 100, 0) + '%</b> vs his projection in our categories' : f.kind === 'G' ? ' · <b class="' + (f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(f.gsax, 1) + '</b> goals saved vs his projected SV%' : '';
+    var vs = !f ? '' : f.kind === 'S' && f.pct !== null ? ' · <b class="' + tone(f.pct * 100, 0) + '">' + U.sgn(f.pct * 100, 0) + '%</b> vs his projection in our categories' : f.kind === 'G' ? ' · <b class="' + tone(f.gsax, 1) + '">' + U.sgn(f.gsax, 1) + '</b> goals saved vs his projected SV%' : '';
     return '<p class="u-mts small"><b>Last 14 days</b> (' + esc(span) + '): ' + line + vs + ' ' + DP.formBadge(p) + ' <a href="#/form">Hot & cold →</a></p>';
   };
 
@@ -96,7 +98,7 @@
         return '<span class="small muted">' + f.gp + '\u00a0GP · ' + L[2] + 'G\u00a0' + L[3] + 'A · ' + L[5] + '\u00a0SOG · ' + L[7] + '\u00a0Hit · ' + L[8] + '\u00a0Blk</span>';
       };
       var score = function (r) { return k === 'G' ? r.f.gsax : r.f.extra; };
-      var right = function (r) { return k === 'G' ? '<b class="' + (r.f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : '<b class="' + (r.f.extra > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.extra * 10, 1) + '</b><br><span class="small muted">' + (r.f.pct === null ? 'no projection' : U.sgn(r.f.pct * 100, 0) + '% vs projection') + '</span>'; };   // the number the lists go by first: +99%, +22%, +84% read like no order at all
+      var right = function (r) { return k === 'G' ? '<b class="' + tone(r.f.gsax, 1) + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : '<b class="' + tone(r.f.extra * 10, 1) + '">' + U.sgn(r.f.extra * 10, 1) + '</b><br><span class="small muted">' + (r.f.pct === null ? 'no projection' : U.sgn(r.f.pct * 100, 0) + '% vs projection') + '</span>'; };   // the number the lists go by first: +99%, +22%, +84% read like no order at all
       var li = function (n) { return function (r, i) { return '<li class="' + ui.xm(i, n) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd">' + line(r) + (r.p.gm && r.p.gm !== me ? ' · ' + U.teamLabel(r.p.gm) : '') + '</div></div><span class="num fmr">' + right(r) + '</span></li>'; }; };
       var card = function (title, hint, list, n) { n = n || 5; return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (list.length ? '<ul class="list-plain fmlist">' + list.map(li(n)).join('') + '</ul>' + ui.xmore(list.length, n) : '<p class="small muted">Nobody yet.</p>') + '</div>'; };
       var meaningful = function (r) { return k === 'G' || r.f.vP >= 0.05; };
@@ -133,7 +135,7 @@
         { k: 'blk', l: 'Blk/gp', cls: 'num', v: function (r) { return r.f.r14[7]; }, f: function (r) { return pg(r, 7, 1); } },
         { k: 'toi', l: 'TOI', cls: 'num', v: function (r) { return r.p.i14 ? r.p.i14[0] : -1; }, f: function (r) { var o = DP.iceOf ? DP.iceOf(r.p) : null; return o && o.toi14 !== null ? DP.mmss(o.toi14) + ' <span class="faint small">' + DP.mmss(o.toi) + '</span>' : '<span class="faint">–</span>'; }, title: 'Ice time per game, last 14 days, then his season average' },
         { k: 'run', l: 'Streak', cls: 'num', v: run, f: function (r) { var n = run(r); return n === null || n === 0 ? '<span class="faint">–</span>' : n > 0 ? '<span class="good">' + n + ' with a point</span>' : '<span class="bad">' + (-n) + ' without</span>'; }, title: 'Games in a row with a point, or without one, up to the player\'s latest game' },
-        { k: 'pct', ph: 1, l: 'vs proj', cls: 'num', v: function (r) { return r.f.pct; }, f: function (r) { return r.f.pct === null ? '–' : '<b class="' + (r.f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.pct * 100, 0) + '%</b>'; }, title: 'Category value per game, last 14 days vs his projection' },
+        { k: 'pct', ph: 1, l: 'vs proj', cls: 'num', v: function (r) { return r.f.pct; }, f: function (r) { return r.f.pct === null ? '–' : '<b class="' + tone(r.f.pct * 100, 0) + '">' + U.sgn(r.f.pct * 100, 0) + '%</b>'; }, title: 'Category value per game, last 14 days vs his projection' },
         { k: 'extra', ph: 1, l: 'Form', cls: 'num', v: function (r) { return r.f.extra; }, f: function (r) { return ui.delta(r.f.extra * 10, 1); }, title: 'Category value above projection over the stretch (×10)' }
       ];
       var colsG = [
