@@ -9,6 +9,8 @@ docs
 config
 _site
 auction-data
+draft-data
+auction-test*
 league-data
 tools/*
 !tools/auction-server

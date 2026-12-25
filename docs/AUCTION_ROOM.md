@@ -854,13 +854,13 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
 | `alerts-out.json` | how far the auction's changes were looked at for alerts, and the alerts on their way (nothing to back up) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
-| `alive` | when the server last ran |
+| `alive` | when the server last ran, and which process on which machine it was |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
 | `reports.jsonl` | problems managers reported from the room (the last 2,000; `done`: when the commissioner ticked it off); a new setup puts the old ones aside |
 | `...bad-<time>` | a file that couldn't be read, kept aside |
 | `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
 
-One folder, one server: a second one started on the same folder stops itself within 11 seconds.
+One folder, one server: a second one started on the same folder stops itself within 11 seconds, and sells nobody until then.
 
 ## Auction-day runbook
 

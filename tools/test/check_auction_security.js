@@ -45,6 +45,10 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
   ok((await act(CM, { type: 'cm.start' })).code === 200, 'started');
   ok((await act(tok.ROO, { type: 'nominate', pid: 'p1', amt: 100 })).code === 200, 'a lot is up');
 
+  // ---- a server started from the repository keeps its folder in it (that repository is public): git leaves each of them out
+  { const root = path.join(__dirname, '..', '..'), src = fs.readFileSync(SERVER, 'utf8'), own = ['auction-data', 'draft-data', 'auction-test', 'auction-test-2'].filter((d) => cp.spawnSync('git', ['-C', root, 'check-ignore', '-q', d + '/access.json']).status === 1);
+    ok(/process\.cwd\(\), ROOM \+ '-data'/.test(src) && !own.length, 'the rooms\' own folders are never committed with the site: ' + own.join(', ')); }
+
   // ---- a trade is the commissioner's to enter, and to take back
   const swap = { type: 'cm.trade', sides: [{ t: 'ROO', cap: [100] }, { t: 'SPG' }] }, no1 = await act(tok.ROO, swap), no2 = await act(null, swap), yes1 = await act(CM, swap), no3 = await act(tok.SPG, { type: 'cm.undo', trade: 'T1' }), yes2 = await act(CM, { type: 'cm.undo', trade: 'T1' });
   ok(!no1.j.ok && /commissioner/i.test(no1.j.err) && no2.code === 401 && yes1.j.ok && !no3.j.ok && yes2.j.ok, 'a trade: a manager can\'t enter one or take one back: ' + [no1.code, no1.j.err, no2.code, no3.code].join(' '));

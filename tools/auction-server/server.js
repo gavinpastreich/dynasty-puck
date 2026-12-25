@@ -455,10 +455,16 @@ const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (s
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL, kit: DRAFT ? require('./draft-alerts.js') : null,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
-const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT)); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
+const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT + ' ' + process.pid + '@' + os.hostname())); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
 // two servers on one folder would each write over the other. Started just after another one was running (a crash, or it still
 // is), this one leaves `alive` alone for the first 11 seconds: if somebody else writes it meanwhile, this one stops
-const FRESH = aliveNow(); let taking = /stopped/.test(FRESH) || Math.abs(nowMs() - (parseFloat(FRESH) || 0)) > 12000 ? 0 : nowMs() + 11000;
+// (after a crash the one before is gone, and its process number and machine in `alive` say so. While that isn't known, this one sells nobody and
+// changes nothing by itself: what it wrote stood in the other one's records too, whose next start then played its last move a second time.
+// The same number as this one's: a container that was started again)
+const FRESH = aliveNow(), WAS = / (\d+)@(\S+)$/.exec(FRESH) || [], HERE = WAS[2] === os.hostname(), MINE = HERE && +WAS[1] === process.pid;
+const GONE = HERE && !MINE && (() => { try { process.kill(+WAS[1], 0); return false; } catch (e) { return e.code === 'ESRCH'; } })();
+let taking = GONE || /stopped/.test(FRESH) || Math.abs(nowMs() - (parseFloat(FRESH) || 0)) > 12000 ? 0 : nowMs() + 11000;
+const waits = () => !!taking && !MINE;
 const beat = () => {
   if (taking && aliveNow() !== FRESH) { console.error('Another auction server is running on ' + DIR + ': this one stops'); process.exit(1); }
   if (taking && nowMs() < taking) return;
@@ -564,7 +570,7 @@ function commit(own) {
   broadcast(own);
   try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
 }
-setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
+setInterval(() => { try { if (!waits() && durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
 // (one made only because a team changed its own max bids or queue is marked "own": it's on the disk and copied off the
 // machine like the others, but neither the status nor the commissioner's list shows it, or its time would say somebody did)
 setInterval(() => {
@@ -613,7 +619,7 @@ function botTeams() {
 }
 const botMem = {};
 setInterval(() => {
-  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk) return;
+  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk || waits()) return;
   try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
 }, 500).unref();
 // problems managers report from the room, kept outside the auction's own record, for the commissioner: how many aren't ticked
@@ -1130,7 +1136,7 @@ function serveSite(req, res, pathname) {
 // the pause after an outage (or a clock changed while the server was down), and anything due since
 if (S && RAN && (Math.abs(nowMs() - RAN) > DOWN_PAUSE || (flag('--pause-at-start') && nowMs() >= RAN))) halt = { from: RAN, jump: nowMs() < RAN ? -1 : 0 };
 else if (S && RAN && nowMs() - RAN > SHORT_STOP) blink = { from: RAN };
-try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt || blink) disk.since = Math.min(disk.since, (halt || blink).from); }
+try { if (!waits() && durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt || blink) disk.since = Math.min(disk.since, (halt || blink).from); }
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
