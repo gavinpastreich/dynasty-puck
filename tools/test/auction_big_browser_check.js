@@ -92,7 +92,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   // paused and asleep
   await act(cm, { type: 'cm.pause' }); await b.tap('[data-bigl="' + ids[2] + '"]'); await b.waitForFunction((l) => document.querySelector('.aur-big1').dataset.l === l, ids[2]);
   ok(await b.locator('.aur-bigz button:not([disabled])').count() === 0 && /paused/i.test(await text(b, '.aur-bigz')), 'paused: nothing can be tapped, and it says why');
-  await go(cm, 'auction-admin', '[data-bidfor]'); ok(await cm.locator('[data-bidfor]:not([disabled])').count() === 0, 'the commissioner\'s "Bid for a team" waits for the pause too'); await act(cm, { type: 'cm.resume' });
+  await go(cm, 'auction-admin', '[data-bidfor]'); const freeB = await cm.evaluate(() => [...document.querySelectorAll('[data-bidfor]:not([disabled])')].map((x) => [x.dataset.bidfor, x.closest('.card, section, div').className, location.hash, DP.AU.v.paused, DP.AU.v.v, DP.AU.live].join(' ')));
+  ok(!freeB.length, 'the commissioner\'s "Bid for a team" waits for the pause too' + (freeB.length ? ': ' + freeB.join(' | ') : '')); await act(cm, { type: 'cm.resume' });
   // kept on this phone, and out again with one tap
   await b.reload(); ok(await b.waitForSelector('.aur-big').then(() => true, () => false), 'the choice is kept after a reload');
   await b.tap('.aur-bigt [data-act=big]'); ok(await until(b, () => !document.querySelector('.aur-big') && document.querySelectorAll('.aur-lot').length === 3), 'one tap back to the full room');
