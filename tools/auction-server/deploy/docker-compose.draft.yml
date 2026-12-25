@@ -1,0 +1,65 @@
+# The draft room beside the auction, on the same machine: a second server with its own name, folder and passwords.
+# Off unless asked for: Docker reads this file only when .env names it. docs/wip/DRAFT_ROOM.md, "Hosting". Either
+#
+#   sudo bash setup-vps.sh auction.example.com --draft draft.example.com
+#
+# or by hand, two lines in .env (env.example), then `docker compose up -d --build` in this folder:
+#
+#   DRAFT_DOMAIN=draft.example.com
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.draft.yml
+#
+# Turning it on or off starts Caddy again, so the auction is out of reach for some seconds: not in the middle of one.
+services:
+  draft:
+    build:
+      context: ../../..
+      dockerfile: tools/auction-server/Dockerfile
+    image: dynasty-puck-draft
+    command: ["--room", "draft"]
+    restart: unless-stopped
+    environment:
+      PORT: "8811"
+      AUCTION_ORIGIN: ${AUCTION_ORIGIN:-https://gavinpastreich.github.io}
+      AUCTION_TRUST_PROXY: "1"       # as for the auction: Caddy in front
+      AUCTION_PROXY_HOPS: "1"
+      AUCTION_DOWN_PAUSE_SECS: ${AUCTION_DOWN_PAUSE_SECS:-60}
+      AUCTION_PASSWORDS_FROM: /from-auction   # the setup form offers the passwords the teams have in the auction
+      AUCTION_SITE_URL: ${AUCTION_SITE_URL:-}
+      AUCTION_SMTP: ${AUCTION_SMTP:-}
+      AUCTION_MAIL_FROM: ${AUCTION_MAIL_FROM:-}
+      AUCTION_VAPID_SUBJECT: ${AUCTION_VAPID_SUBJECT:-}
+      AUCTION_ALERTS: ${DRAFT_ALERTS:-1}
+    volumes:
+      - draft:/auction                # (the folder's name inside the container; its own volume)
+      - auction:/from-auction:ro      # only read, for the passwords when the draft is set up
+    expose:
+      - "8811"
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+  caddy:
+    environment:
+      DRAFT_DOMAIN: ${DRAFT_DOMAIN:?set DRAFT_DOMAIN in .env (e.g. draft.example.com)}
+    volumes:
+      # the auction's own Caddyfile as it is, and the draft's name behind it
+      - ./Caddyfile.draft:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/auction.caddy:ro
+    depends_on:
+      - draft
+  # the off-machine copies (--profile offsite): the auction's where they always go, the draft's in a folder "draft" in there
+  offsite:
+    command:
+      - |
+        [ -n "$$RCLONE_DEST" ] || { echo "Set RCLONE_DEST (and the RCLONE_CONFIG_ lines) in .env"; exit 1; }
+        while true; do
+          rclone copy /auction/backups "$$RCLONE_DEST" --include "*.json" --max-age 48h --no-traverse --stats 0 && echo "copied $$(date -u +%FT%TZ)" || echo "copy failed $$(date -u +%FT%TZ)"
+          rclone copy /draft/backups "$${RCLONE_DEST%/}/draft" --include "*.json" --max-age 48h --no-traverse --stats 0 && echo "draft copied $$(date -u +%FT%TZ)" || echo "draft copy failed $$(date -u +%FT%TZ)"
+          sleep 600
+        done
+    volumes:
+      - draft:/draft:ro
+    depends_on:
+      - draft
+volumes:
+  draft:
