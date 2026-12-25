@@ -17,8 +17,8 @@ Prospects: rankings, who's close to graduating, the next draft class
 World Juniors (under Prospects): your guys and their next game. It starts today
 Rules & help: a short tour under Start Here, and our rules in one place
 
-MAKE IT YOURS (only you see it)
-Colors: the palette button at the top. 90 looks, your NHL club's too, four for color-blind eyes, or mix your own
+MAKE IT YOURS (only you see it; all of it is on the page with that name, in the menu)
+Colors: tap the palette at the top right. 90 schemes, your NHL club's too, four for color-blind eyes, or mix your own
 Player cards: tap any name, then "Another look for this card", or build your own
 Menu: "Change this menu" at its bottom hides what you never open and puts your favorites first
 Dashboard and Team Hub: move the boxes around or hide them
@@ -34,6 +34,6 @@ Values and odds are estimates. Something looks wrong? "Something wrong here?" at
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
 Pick your team at the top. Home then shows what needs you today, and there's a World Juniors page with your prospects, starting today.
-Make it yours with the palette button at the top: 90 color looks, your NHL club's too, and four for color-blind eyes.
+Make it yours with the palette at the top right: 90 color schemes, your NHL club's too, and four for color-blind eyes.
 Missing an old page? Search its old name. Something looks wrong? Send me a screenshot.
 ```
