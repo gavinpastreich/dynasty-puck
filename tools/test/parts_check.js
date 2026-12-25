@@ -73,6 +73,9 @@ const server = http.createServer((q, r) => {
     if (!a || parts() + about() !== 1 || x !== y) { let j = 0; while (x[j] === y[j]) j++; diff.push([r, a, parts(), x.length, y.length, x.slice(Math.max(0, j - 40), j + 80), y.slice(Math.max(0, j - 40), j + 80)]); } await p.context().close();
   }
   ok(!diff.length, k + ' pages opened from a link are the same as without parts', diff); await whole.context().close();
+  // the prospect draft's room is a part of its own (docs/wip/DRAFT_ROOM.md): nobody loads it who hasn't opened it, a link brings it, and a practice runs on it
+  const room = () => S.log.filter((f) => f === 'assets/draftroom.min.js').length; S.log = []; p = await device(); await p.goto(AT + '#/draft?tab=day'); await up(p); await p.waitForTimeout(6500); ok(!room() && await p.evaluate(() => !window.DPD && !DP.draftRoom && DP.draftQuiet() && !document.querySelector('#dd-room')), 'a device that never opened the draft room doesn\'t load it');
+  await p.evaluate(() => { location.hash = '#/draft-room'; }); await p.waitForSelector('#dr-go', { timeout: 15000 }).catch(() => {}); ok(!!(await p.$('#dr-go')) && room() >= 1, 'a link to it brings its code'); await p.click('#dr-go'); await p.waitForSelector('#dr-top .drr-big', { timeout: 8000 }).catch(() => {}); ok(await p.evaluate(() => !!(DP.draftRoom && DP.draftBell && DP.draftRoom.now().v.status === 'live')), 'and a practice draft starts'); await p.context().close();
 
   // slow, and gone on meanwhile
   S.log = []; S.slow = 1500; p = await device(null, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await p.goto(AT); await up(p);
