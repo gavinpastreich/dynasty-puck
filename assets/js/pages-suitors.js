@@ -40,6 +40,10 @@
       else con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
     }
+    // (who would come hurt: the cards beside the deal have his badge, the reasons said nothing about it)
+    if (!late && lw !== null) gets.filter(function (p) { return p.r && E.injuredOut(p, lw + 1); }).forEach(function (p) {
+      con.push((gets.length > 1 ? esc(p.n) : 'He') + (p.inj[4] ? ' is holding out for a contract' : ' is out hurt' + ({ Season: ', for the season', Months: ', for months', 'Week-to-week': ', week to week' }[p.inj[2]] || '')));
+    });
     // 3. what the team is playing for
     var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
     if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }

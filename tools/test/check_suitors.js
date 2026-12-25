@@ -53,6 +53,10 @@ ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
   ok(one.deals[0] === A && /^ hard to get/.test(says(A, one)) && /^ you need \$2\.0M cap space$/.test(says(B, r).trimEnd()) && !/hard to get/.test(html(r)), 'and his button says it', html(one).slice(-120));
   far.fit = cap(false, 1.9); close.fit = cap(false, 0.3); const n2 = run([B, far, close]).deals; ok(n2.length === 2 && n2[0] === B && n2[1] === close, 'nothing fits: the best one, and the one closest to fitting', n2.map((d) => d.p.n));
   far.fit = cap(false, 1.2); ok(run([B, far]).deals[1] === far && run([B, far, D]).deals[0] === D, 'and what fits stays first'); }
+// somebody who is hurt is said to be, and nobody else is
+{ const lw = E.lockWeek(), say = (p) => DP.fitSay(E.teams.find((t) => t !== p.gm), [p], [], { g0: 0, total: 1 }).con.filter((s) => / is (out hurt|holding out)/.test(s)); let yes = 0;
+  if (!y1 && lw !== null) E.P.filter((p) => p.r && p.gm).forEach((p) => { const h = E.injuredOut(p, lw + 1); if (h) yes++; ok(say(p).length === (h ? 1 : 0), `${p.n}: out hurt or not`, [p.inj, say(p)]); });
+  console.log(yes + ' players out hurt'); }
 // what a team paid: on made-up trades. A haul (this season, 1.5 times him and a first-round pick's worth) counts until it is last season's
 { const me = list[0]; DP.state.team = me; const T0 = DP.league.trades, by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L);
   const p = E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27 && E.dvWith(q, L) > 1).sort(by)[3] || E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27).sort(by)[0], from = E.teams.find((t) => t !== me), big = E.rosters[from].filter((q) => q.r).sort(by).slice(0, 2), day = (k) => new Date(Date.parse(U.today()) - k * 864e5).toISOString().slice(0, 10);

@@ -254,10 +254,10 @@
   var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
   // why it could work and what could stop it (DP.fitSay, pages-suitors.js): two reasons a side, then what stands in the way. (What the lines above say
-  // already is left out: the race a team is in, and the cap, which every deal here fits)
+  // already is left out: the race a team is in, and this season's cap, which every deal here fits. Next season's is said)
   function low(x) { return /^(Helps|Adds|He|His|Building|Not|A) /.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }   // (not a name)
   function facts(d, me) {
-    var g = pls(d.g), r = pls(d.r), skip = /title race|playoff spot|cap/, L = [], one = function (t, gets, gives, u, who) {
+    var g = pls(d.g), r = pls(d.r), skip = /title race|playoff spot|cap room/i, L = [], one = function (t, gets, gives, u, who) {
       var f = DP.fitSay(t, gets, gives, u); if (!gets.length) return;
       [['pro', 2], ['con', 1]].forEach(function (k) { var l = f[k[0]].filter(function (x) { return !skip.test(x); }).slice(0, k[1]); if (l.length) L.push([k[0], who + l.map(low).join('; ')]); });
     };
