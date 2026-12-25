@@ -82,7 +82,9 @@
     else if (f[0] === 'o') t = 'coming off the injury list';
     else if (f[0] === 'c') t = 'a nearer return from injury';
     else {
-      t = rosterMove(p, from, up) || (f[0] === 'm' ? 'missing ' + (f[3] === f[4] ? 'all ' + f[4] + ' of his team\'s games' : f[3] + ' of his team\'s ' + f[4] + ' games') : (up ? 'more ' : 'fewer ') + g + ' expected');
+      // (by the games, not by the change in value: fewer starts are a gain for a goalie projected under a free agent, and "+0.2 from more starts expected (50 games this season, 57 before)" stood on his card)
+      var more = f[1] === '-' || +f[1] === b ? up : b > +f[1];
+      t = rosterMove(p, from, more) || (f[0] === 'm' ? 'missing ' + (f[3] === f[4] ? 'all ' + f[4] + ' of his team\'s games' : f[3] + ' of his team\'s ' + f[4] + ' games') : (more ? 'more ' : 'fewer ') + g + ' expected');
     }
     return [t, fact];
   }

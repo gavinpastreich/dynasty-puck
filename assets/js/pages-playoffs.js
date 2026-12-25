@@ -3,6 +3,12 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
+  // whom a team could meet in a round it reaches in the share tot of the seasons. The precomputed simulation leaves out opponents it met too seldom:
+  // for a 2% team there may be one ("Likeliest opponents:" stood before a single name) or none (it stood before nothing)
+  DP.pathOpps = function (o, tot) {
+    var top = Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, 3);
+    return top.length ? ' Likeliest opponent' + (top.length > 1 ? 's' : '') + ': ' + top.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(o[u] / tot); }).join(', ') : ' Too seldom to say against whom.';
+  };
 
   // the bracket once its seeds are settled: every matchup that is known, with its score when it has been played and the
   // simulation's chance to win it when it hasn't; "?" where the pair depends on a matchup still to come
@@ -131,8 +137,7 @@
             (sd.length ? '<p style="margin:4px 0">Seed: ' + sd.map(function (x) { return U.ord(x[0] + 1) + ' ' + DP.poPct(x[1]); }).join(', ') + '.</p>' : '') +
             (mine.opp && mine.opp.length ? '<ul class="list-plain">' + mine.opp.map(function (o, k) {
               var tot = reach[k]; if (!o || !(tot >= 0.005)) return '';
-              var top = Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, 3);
-              return '<li><b class="nw">' + (labs[k] || 'Round ' + (k + 1)) + '</b><span>' + DP.poPct(tot) + ' to get there. Likeliest opponents: ' + top.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(o[u] / tot); }).join(', ') + '</span></li>';
+              return '<li><b class="nw">' + (labs[k] || 'Round ' + (k + 1)) + '</b><span>' + DP.poPct(tot) + ' to get there.' + DP.pathOpps(o, tot) + '</span></li>';
             }).join('') + '</ul><p class="faint" style="margin:2px 0 0">Opponent shares are of the seasons in which you reach that round.</p>' : '') + '</div>';
         }
         U.qs('#po-br', el).innerHTML = b;

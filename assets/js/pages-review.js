@@ -147,16 +147,16 @@
     if (mx >= 3) rows.push({ kind: 'item', t: rs[0].t, top: 'The longest winning run', text: (rs.length > 3 ? rs.length + ' teams' : names(rs.map(function (r) { return r.t; }))) + ', ' + mx + ' in a row', sub: rs.length === 1 ? 'Weeks ' + rs[0].a + ' to ' + rs[0].b + (rs[0].b === y.W[y.n - 1].n && !y.seeds ? ', and still going.' : '.') : rs.length > 3 ? names(rs.map(function (r) { return r.t; })) + '.' : rs.map(function (r) { return tn(r.t) + ' weeks ' + r.a + ' to ' + r.b; }).join('; ') + '.' });
     return rows.length ? { id: 'moments', title: 'Weeks to remember', sub: y.span, rows: rows, note: 'The closest: won by the fewest categories, and of those the one where the winners\' narrowest category was the narrowest. A matchup where Fantrax\'s score and this site\'s count of the categories differ is left out of that one. Best week: the share of the other teams its 15 totals would have beaten.', links: [['records?view=teams', 'All the records'], ['scorecard', 'How the odds have done']] } : null;
   };
-  // a team's longest run of won matchups: { n, a (first week), b (last week) }
+  // a team's longest run of won matchups, of equal ones the latest (it may still be going): { n, a (first week), b (last week) }
   function run(y, t) {
     var best = { t: t, n: 0 }, n = 0, a = 0;
-    y.W.forEach(function (w) { var g = game(w, t); if (g && g.me.W > g.me.L) { if (!n++) a = w.n; if (n > best.n) best = { t: t, n: n, a: a, b: w.n }; } else n = 0; });
+    y.W.forEach(function (w) { var g = game(w, t); if (g && g.me.W > g.me.L) { if (!n++) a = w.n; if (n >= best.n) best = { t: t, n: n, a: a, b: w.n }; } else n = 0; });
     return best;
   }
   function game(w, t) { var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; return g ? { me: g.a === t ? g.sa : g.sb, opp: g.a === t ? g.b : g.a } : null; }
-  // value gained since the pickup plus 0.6 for each week in the lineup: the order of the Moves view of the League Feed
-  // ... and when the team let him go ("Best pickup: Gabriel Landeskog" to a manager who had dropped him in the same month)
+  // when the team let the best pickup go ("Best pickup: Gabriel Landeskog" to a manager who had dropped him in the same month)
   function left(a) { var g = DP.pickupGone(a); return g ? ' ' + g.charAt(0).toUpperCase() + g.slice(1) + '.' : ''; }
+  // value gained since the pickup plus 0.6 for each week in the lineup: the order of the Moves view of the League Feed
   function pickup(y, t) {
     return DP.goodPickups(y.X.adds.filter(function (a) { return !t || a.m.to === t; }))[0] || null;
   }

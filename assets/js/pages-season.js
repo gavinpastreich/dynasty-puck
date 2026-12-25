@@ -78,7 +78,7 @@
       }).join('') + '</tbody></table></div>';
     var no = X.rows.filter(function (r) { return r.after < -0.0005 && r.st !== 'out'; })[0] || X.rows.filter(function (r) { return r.after < -0.0005; })[0];
     if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
-    if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
+    if (X.rows.length > 1) h += '<p class="small">Activating ' + (X.rows.length === 2 ? 'both' : 'all ' + X.rows.length) + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
     if (X.toIR.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
     if (X.full && X.rows.length) {
