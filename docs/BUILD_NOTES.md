@@ -6010,6 +6010,6 @@ other contract calls than the defaults, or with a lower cap.
 
 ### A page drawn again by itself (December 25, 2026)
 - When newer scores or rosters come, the page is drawn anew (`DP.renderSoon`). Everything opened on it fell shut each time: the matchups unfolded on the Live Scoreboard with every goal of the evening, folded parts on 20 pages, the
-  calculators of Contracts & Cap. `again()` in app.js now opens what was open (`details`, "More", a table's filters and folded cards on a phone), puts back the controls marked `data-keep` and holds the page's height for a second, so it doesn't jump. The
+  calculators of Contracts & Cap. `again()` in app.js now opens what was open (`details`, "More", a table's filters and folded cards on a phone), puts back the controls marked `data-keep` and what was scrolled sideways, and holds the page's height for a second, so it doesn't jump. The
   scoreboard keeps its own matchups (`cats` in pages-live.js) as long as the address is the same. It waits while My Page's list of widgets is open. Only for drawing by itself: a page that draws itself after a tap decides for itself.
   Not kept: "Show more" buttons that go away when they are used, and a list somebody lengthened with them. Check: `shell_check.js late`.
