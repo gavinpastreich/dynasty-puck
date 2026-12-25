@@ -34,7 +34,8 @@
     box.innerHTML = '<div class="adr-strip"></div><div id="aur-turn"></div><button type="button" class="adr-nl" aria-controls="adr-nts" hidden></button><div class="adr-notes" id="adr-nts"><div class="adr-n1"></div><div class="adr-n2"></div><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-try"></div></div>';
     var q = function (s) { return U.qs(s, box); }, strip = BLOCKS.strip(q('.adr-strip')), turn = BLOCKS.turn(q('#aur-turn')), since = BLOCKS.since(q('#aur-since')), al = BLOCKS.alerts(q('#aur-alhint'));
     var line = q('.adr-nl'), all = q('.adr-notes'), RANK = { bad: 4, 'aur-ann': 3, warn: 2, 'aur-try': 1 };   // (what the commissioner says before what can wait)
-    var said = function (e) { var x = e.cloneNode(true); U.qsa('button, input, select, .sr-only, li:not(:first-child), ul ~ p', x).forEach(function (b) { b.remove(); }); U.qsa('summary, li, p, div', x).forEach(function (b) { b.append(b.tagName === 'SUMMARY' ? ': ' : ' '); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
+    // (of the things to try, the first one that's still to do)
+    var said = function (e) { var x = e.cloneNode(true); U.qsa('li input[checked]', x).forEach(function (b) { b.closest('li').remove(); }); U.qsa('button, input, select, .sr-only, li:not(:first-child), ul ~ p', x).forEach(function (b) { b.remove(); }); U.qsa('summary, li, p, div', x).forEach(function (b) { b.append(b.tagName === 'SUMMARY' ? ': ' : ' '); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
     var rank = function (e) { return Object.keys(RANK).reduce(function (n, k) { return Math.max(n, e.classList.contains(k) ? RANK[k] : 0); }, 0); };
     function sum() {
       var L = U.qsa('.adr-notes > div > *', box).filter(function (e) { return e.textContent.trim() && !e.hidden && !e.classList.contains('aur-pz'); }).map(function (e) { return { x: said(e), k: rank(e) }; }).sort(function (a, b) { return b.k - a.k; });
@@ -89,7 +90,9 @@
     grid.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; moved = Date.now(); if (!hold) { hold = shown.slice(); again(); } });
     grid.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && hold) let1(); });
     // (a click anywhere on a card opens him: his name is the button for the keyboard)
-    grid.addEventListener('click', function (e) { var k = e.target.closest('.adr-lot[data-l]'); if (k && !e.target.closest('button, a, [data-tm]')) h.bidModal(k.dataset.l); });
+    grid.addEventListener('click', function (e) { var k = e.target.closest('.adr-lot[data-l]'); if (!k || e.target.closest('button, a, [data-tm]')) return;
+      // (his name has the keyboard when the window closes: after an amount and Enter it was the whole list, with an orange frame around it)
+      var nb = U.qs('.adr-nm [data-bidm]', k); if (nb) nb.focus({ preventScroll: true }); h.bidModal(k.dataset.l); });
     qi.addEventListener('input', function () { q = qi.value; AU.redraw(); });
     function below() {
       var y = grid.scrollTop + grid.clientHeight + 4, n = 0, all = U.qsa('.adr-lot[data-l]', grid); all.forEach(function (k) { if (k.offsetTop + k.offsetHeight * 0.6 > y) n++; });
