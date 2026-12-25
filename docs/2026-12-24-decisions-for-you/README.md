@@ -63,7 +63,7 @@ An eighth has joined them since, from your yes to 11a: shots are projected from 
 
 ## 4. Player cards
 
-You picked the look since: **B, the hockey card** ([new decisions, number 13](../2026-12-24-new-decisions)). Every design is in [player cards](../2026-12-24-player-cards).
+You picked the look since: **B, the hockey card** ([new decisions, number 13](../2026-12-24-new-decisions)), and on December 25 the best of B, F and "My own card": that is **L, Hat trick**, the one everybody starts with now. Every design is in [player cards](../2026-12-24-player-cards).
 
 <details><summary>What I asked first, with pictures of the old card (4a to 4e)</summary>
 

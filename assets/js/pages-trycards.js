@@ -10,7 +10,7 @@
   // the designs by letter (A to E are the letters of the decisions folder of December 24, 2026): [look, letter, what for, what it gives up, new].
   // L is the owner's "F, with the best of B and my own card" (December 25): the one everybody starts with, so it stands first
   var ALL = DP.CARD_DESIGNS = [
-    ['hat', 'L', 'The card everybody starts with. Bars from F, club colors and plain numbers from B, the big picture and the contract by season from “My own card”.', 'Seeing all three at once.', 1],
+    ['hat', 'L', 'The card everybody starts with. Bars from F, club colors and plain numbers from B, the big picture and the contract by season from “My own card”.', 'His season, his contract and his last two weeks at one glance.', 1],
     ['classic', 'A', 'The facts from top to bottom, with nothing around them.', 'A big picture, and his club\'s colors.'],
     ['hockey', 'B', 'Who he is at a glance, then his season in full lines.', 'How he compares with others.'],
     ['bars', 'C', 'What he\'s good at: a bar for each category.', 'A big picture.'],

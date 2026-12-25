@@ -5583,8 +5583,8 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 
 ## The looks of a player's card (December 24, 2026)
 The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)
-are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`. The owner then picked B ("phenomenal start", with the lines and the fit to be cleaned up): **the hockey card is the
-look for everybody who never chose one**. `classic` is the card from before; the '' it was kept as until then becomes `classic` when the page loads, so who had gone back to it keeps it.
+are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`. The owner then picked B ("phenomenal start", with the lines and the fit to be cleaned up): **the hockey card was the
+look for everybody who never chose one**, for a day (since December 25: `hat`, below). `classic` is the card from before; the '' it was kept as until then becomes `classic` when the page loads, so who had gone back to it keeps it.
 - `quick.js` makes the parts once (`C.head`, `C.own`, `C.inj`, `C.tiles`, `C.why`, `C.season`, `C.form`, `C.games`, `C.btns`, `C.notes`, `C.set`); `card-looks.js` (in the "rest" part) puts
   them in another order, and adds a banner, bars or a table. A new fact on the card goes into a part, and every look has it. Until that file is there the card is the classic one.
 - The hockey card (and the same one with bars) has one grid (`.hc…` in app.css): four columns. Team and contract, and the two values, take two each; the season is full lines of
@@ -5596,17 +5596,22 @@ look for everybody who never chose one**. `classic` is the card from before; the
   on it. The NHL's pictures are see-through around the player and cut straight at the bottom, so they stand on the banner's edge. Without one: his initials.
 - "My own card" (`assets/js/card-parts.js`): the card as pieces that fit together. `DP.CARD_PARTS` lists them (key, name, one line about it, size, `draw(p, C, S)`): a half (`h`, two stand side by
   side), a line (`r`, a word and what it says) or a block (`f`). They all stand on the hockey card's grid, so every order works; one with nothing to say about a player returns '' and leaves no hole. What
-  a person chose is `dp_cardOwn` (`{ v, top, rows, lines, parts }`), made safe by `DP.cardOwnClean` wherever it comes from (this device, a setup code). Who never built one has the hockey
-  card's pieces. A new piece is one row in the list; `cards_check.js` then tries it on every kind of player by itself.
+  a person chose is `dp_cardOwn` (`{ v, top, rows, lines, parts, faces }`), made safe by `DP.cardOwnClean` wherever it comes from (this device, a setup code). Who never built one has the
+  pieces of `hat`. A new piece is one row in the list; `cards_check.js` then tries it on every kind of player by itself.
 - Five more looks in the same file, each for one thing: `card` (a trading card with a back, in cream in both themes), `deal` (what he costs against what he's worth), `team` (would he start for you),
   `board` (a scoreboard, dark in both themes), `glance` (three facts, the rest folded). The first and the fourth have colors of their own; the check measures that everything on them can be read.
 - A piece that needs the value history leaves a place as high as itself (`data-cpw`), filled by `DP.fillCard(root)`: call it wherever a card is put on a page.
 - The page `#/try-cards` (`assets/js/pages-trycards.js`): all looks side by side for any player, with thumbs, a note each (`dp_cardSay`) and "Copy my notes" as Markdown; `?view=build` puts one's own card
-  together from the pieces, `?card=top.rows.lines.piece-piece` shows a card somebody sent. In no menu (as the style guide): the foot of a card and Settings lead there, and the search. `DP.CARD_DESIGNS`
-  there has each look's letter (A to K, for talking about them), what it is for and what it gives up: a new look needs a row. The letters stay with their looks.
+  together from the pieces, `?card=top.rows.lines.piece-piece` (`.tabs` at the end: with tabs) shows a card somebody sent. In no menu (as the style guide): the foot of a card and Settings lead there, and the search. `DP.CARD_DESIGNS`
+  there has each look's letter (A to L, for talking about them), what it is for and what it gives up: a new look needs a row. The letters stay with their looks.
   The buttons on the sample cards are only to look at (`inert`). Its classes are `.lk-…`, `.cf` and `.cz-…`; `.pz-…` belongs to the room builder, whose styles are its own (`check_names.js` watches that app.css and a page's own `<style>` share no name).
 - `node tools/guide/card_pictures.js <folder>` makes a picture of every look and one of all the pieces, for GitHub: with a drawn figure instead of the NHL's photos, which aren't ours to keep in the repository.
 - `tools/test/cards_check.js` (only the page: `... page`): eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
+- **"Hat trick" (`hat`, letter L, December 25) is the look for everybody who never chose one.** The owner: "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and 'my own card'". It has no code of its own: it is
+  the first row of `DP.CARD_STARTS`, a card from pieces with `faces: true`. Then the halves stay on top, every other piece stands behind the tab of its subject (`FACES` in card-parts.js: Season, Contract, Lately, My team; a new piece needs its key there, or it stays above the tabs), and a tab without pieces isn't there.
+  All tabs lie in one grid cell, those not in front `visibility: hidden`: the card is as high as its highest tab and nothing moves. `DP.fillCard` fixes that height before it fills in what came late. Two other versions were built and looked at first: the centered picture of "My own card" above the same tabs
+  (90 px higher: three bars in sight on a phone instead of seven), and everything on one page, in two columns on a laptop (twice a phone's height, and on a laptop the panel covered the list it was opened from).
+- `.co-str`, its top, must stay a plain block: the panel's ✕ is a float, and a flex or grid box beside a float gets narrower. The last name's size comes from its own width (`--n`, measured with a canvas) and the room beside the picture (`cqw`), so no name breaks and none is smaller than it has to be.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 

@@ -9,7 +9,7 @@
 | # | The decision | Where it stands | When |
 |---|---|---|---|
 | **12** | Put the new site live on Saturday? | **Open:** you want to test first. Nothing goes live without your yes | Your yes on Friday, or by 10:30 AM Central on Saturday, December 26 |
-| **13** | Which look for the player card? | **B**, with the photo, cleaned up | Done on staging. [Eleven designs to mark up](../2026-12-24-player-cards), and pieces for your own. One small question at its end |
+| **13** | Which look for the player card? | **B**, with the photo, cleaned up | Done on staging, and since then a new one from B, F and your own card. [Twelve designs to mark up](../2026-12-24-player-cards), and pieces for your own. One small question at its end |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
 | **15** | Which auction room? | **None of the 13 as they are:** pieces to put a room together yourself | [On staging, ready for you](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). Send me a screenshot |
 | **16** | Managers' names in two league files on GitHub: swap them for team names? | **Open**, small. I'd say yes | Any time |
@@ -68,7 +68,7 @@ Same player, same numbers, five looks. The pictures are the drafts of that day; 
 
 **What I did with it:**
 
-- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces. One question is open at the end of it: should everybody start with B, or with something you build?
+- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Twelve of them, first the new one from the best of B, F and your own card, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 27 pieces. One question is open at the end of it: should everybody start with L, the new one, or with something you build?
 - B is the card everybody sees first on staging now, with the photo, fewer lines and the numbers in one grid. Whoever liked another look can still pick it.
 - The colors on the card are the player's NHL club's.
 - The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). Under "Ask the league, and put the answers together" it has a message for the group chat, and a place to paste everybody's answers.

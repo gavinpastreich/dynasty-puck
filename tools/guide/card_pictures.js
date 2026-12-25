@@ -2,7 +2,7 @@
 //   node tools/guide/card_pictures.js <folder> [letters, like GHK]     needs Playwright (PW_PATH to point at it) and python3 with PIL
 // One picture per design, its letter and name on top: the same four players side by side in the dark theme (a forward, a defenseman, a
 // goalie, a prospect in the minors), a second one with two of them in the light theme, one of all the pieces of "Build your own", and one
-// of the page they are put together on. The numbers are the site's of the day. The players' photos belong to the NHL and are not kept in
+// of the page they are put together on. A design with tabs has one more: the forward with each tab in front. The numbers are the site's of the day. The players' photos belong to the NHL and are not kept in
 // the repository: a drawn figure in the club's colors stands in for them. Every file stays under 400 kB.
 'use strict';
 const kit = require('../test/page_kit'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
@@ -39,12 +39,12 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '
     return page;
   };
   // what stands on the sheet: a title, and the cards beside each other
-  const sheet = async (page, html, width, file) => {
-    await page.evaluate(async ({ html, width }) => {
-      const old = document.querySelector('#pics'); if (old) old.remove(); const w = document.createElement('div'); w.id = 'pics'; w.innerHTML = '<style>#pics { position: absolute; left: 0; top: 0; z-index: 99; padding: 26px 24px 28px; background: var(--card2); color: var(--ink); } #pics header { display: flex; align-items: center; gap: 18px; margin: 0 4px 22px; } #pics header > b { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 16px; background: var(--ink); color: var(--card2); font-size: 38px; font-weight: 800; } #pics h1 { margin: 0; font-size: 34px; line-height: 1.15; } #pics header p { margin: 4px 0 0; font-size: 18px; color: var(--ink2); } #pics .row { display: flex; align-items: flex-start; gap: 16px; } #pics .cf { flex: none; box-shadow: none; } #pics .qv-grab, #pics .qv-set { display: none; } #pics .cf:not(:has(.hc)) { padding-top: 16px; } #pics .cf .cl-top, #pics .cf :is(.co-big, .co-slim) { border-radius: 0; } #pics .pcs { columns: 4; column-gap: 14px; } #pics .pcs li { break-inside: avoid; }</style>' + html;
-      w.style.width = width + 'px'; [...document.body.children].forEach((x) => { if (x.id !== 'pics') x.style.display = 'none'; }); document.documentElement.style.background = document.body.style.background = 'var(--card2)'; document.body.appendChild(w); w.querySelectorAll('img').forEach((x) => { x.loading = 'eager'; }); if (DP.fillWhy) w.querySelectorAll('.cf, .cz-pv').forEach(DP.fillWhy); DP.fillCard(w);
+  const sheet = async (page, html, width, file, tabs) => {   // tabs: which one to turn to, card by card
+    await page.evaluate(async ({ html, width, tabs }) => {
+      const old = document.querySelector('#pics'); if (old) old.remove(); const w = document.createElement('div'); w.id = 'pics'; w.innerHTML = '<style>#pics { position: absolute; left: 0; top: 0; z-index: 99; padding: 26px 24px 28px; background: var(--card2); color: var(--ink); } #pics header { display: flex; align-items: center; gap: 18px; margin: 0 4px 22px; } #pics header > b { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 16px; background: var(--ink); color: var(--card2); font-size: 38px; font-weight: 800; } #pics h1 { margin: 0; font-size: 34px; line-height: 1.15; } #pics header p { text-wrap: balance; margin: 4px 0 0; font-size: 18px; color: var(--ink2); } #pics .row { display: flex; align-items: flex-start; gap: 16px; } #pics .cf { flex: none; box-shadow: none; } #pics .qv-grab, #pics .qv-set { display: none; } #pics .cf:not(:has(.hc)) { padding-top: 16px; } #pics .cf .cl-top, #pics .cf :is(.co-big, .co-slim, .co-str) { border-radius: 0; } #pics .hc.faced > .qv-b { position: static; } #pics .pcs { columns: 4; column-gap: 14px; } #pics .pcs li { break-inside: avoid; }</style>' + html;
+      w.style.width = width + 'px'; [...document.body.children].forEach((x) => { if (x.id !== 'pics') x.style.display = 'none'; }); document.documentElement.style.background = document.body.style.background = 'var(--card2)'; document.body.appendChild(w); w.querySelectorAll('img').forEach((x) => { x.loading = 'eager'; }); if (DP.fillWhy) w.querySelectorAll('.cf, .cz-pv').forEach(DP.fillWhy); DP.fillCard(w); (tabs || []).forEach((k, i) => w.querySelectorAll('.cf')[i].querySelector('[data-face="' + k + '"]').click()); if (document.activeElement) document.activeElement.blur();
       await Promise.all([...w.querySelectorAll('img')].map((x) => x.complete || new Promise((ok) => { x.onload = x.onerror = ok; setTimeout(ok, 5000); }))); await document.fonts.ready; await new Promise((ok) => setTimeout(ok, 400));
-    }, { html, width });
+    }, { html, width, tabs });
     const f = path.join(OUT, file + '.png'); await (await page.$('#pics')).screenshot({ path: f }); console.log(execFileSync('python3', ['-c', SMALL, f]).toString().trim());
   };
   for (const theme of ['dark', 'light']) {
@@ -53,9 +53,11 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '
       if (ONLY && !ONLY.includes(letter)) continue; const who = theme === 'dark' ? [0, 1, 2, 3] : [0, 2];
       const cards = await page.evaluate(({ k, who, W }) => who.map((i) => '<div class="cf qv" style="width:' + W + 'px">' + DP.quickHtml(DP.cardKinds()[i][1], k) + '</div>').join(''), { k, who, W });
       await sheet(page, `<header><b>${letter}</b><div><h1>${esc(name)}</h1><p>${esc(what)}${who.length > 2 ? ' Gives up: ' + esc(gives[0].toLowerCase() + gives.slice(1)) : ''}</p></div></header><div class="row">${cards}</div>`, who.length * (W + 16) + 32, letter + '-' + slug(name) + (theme === 'light' ? '-light' : ''));
+      const tabs = theme === 'dark' ? await page.evaluate((k) => { const d = document.createElement('div'); d.innerHTML = DP.quickHtml(DP.cardKinds()[0][1], k); return [...d.querySelectorAll('[data-face]')].map((e) => e.dataset.face); }, k) : [];
+      if (tabs.length) await sheet(page, `<header><b>${letter}</b><div><h1>${esc(name)}, tab by tab</h1><p>The same player, with each tab in front. The top and the buttons stay where they are.</p></div></header><div class="row">` + await page.evaluate(({ k, W, n }) => Array(n).fill('').map(() => '<div class="cf qv" style="width:' + W + 'px">' + DP.quickHtml(DP.cardKinds()[0][1], k) + '</div>').join(''), { k, W, n: tabs.length }) + '</div>', tabs.length * (W + 16) + 32, letter + '-' + slug(name) + '-tabs', tabs);
     }
     if (theme === 'dark' && (!ONLY || ONLY.includes('+'))) {
-      const html = await page.evaluate(() => { const p = DP.cardKinds()[0][1]; return '<ul class="cz-t pcs">' + DP.CARD_PARTS.map((x) => '<li><div class="cz-add" style="padding-right:12px"><b>' + x[1] + '</b><small>' + x[2] + '. ' + DP.CARD_SIZES[x[3]] + '.</small></div><div class="cz-pv">' + DP.cardPiece(p, x[0]) + '</div></li>').join('') + '</ul>'; });
+      const html = await page.evaluate(() => { const p = DP.cardKinds()[0][1]; return '<ul class="cz-t pcs">' + DP.CARD_PARTS.map((x) => '<li><div class="cz-add" style="padding-right:12px"><b>' + x[1] + '</b><small>' + x[2] + '. ' + DP.CARD_SIZES[x[3]] + '.</small></div><div class="cz-pv">' + DP.cardPiece(DP.cardKinds().map((q) => q[1]).find((q) => !/Nothing to say about/.test(DP.cardPiece(q, x[0]))) || p, x[0]) + '</div></li>').join('') + '</ul>'; });
       await sheet(page, `<style>.cz-add::before { display: none !important; }</style><header><b>+</b><div><h1>Build your own: the pieces</h1><p>Any of them, in any order. Two half pieces share a row.</p></div></header>` + html, 4 * 330 + 48, 'build-your-own-pieces');
     }
     await page.context().close();

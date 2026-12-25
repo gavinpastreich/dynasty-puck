@@ -591,7 +591,7 @@ The owner decides; this is only a proposal. **December 24: "don't push to live y
 | 90 color looks, your own colors, a menu each person can change (32.6, 32.7, 32.11) | On staging, tested | A look from the owner | Yes |
 | World Juniors page: who to watch, by our teams (32.16) | On staging, tested | A look from the owner | Yes, before the first game |
 | Advanced stats behind a closed "Advanced" line on a player's page (32.9) | On staging, tested | Nothing | Yes |
-| The hockey card, ten other looks and one's own (32.17, 32.22) | On staging, tested | A look from the owner: this one is what everybody sees first | Yes |
+| Hat trick, eleven other looks and one's own (32.17, 32.22; the first from December 25) | On staging, tested | A look from the owner: this one is what everybody sees first | Yes |
 | Trade ideas with reasons, one Trade button, less on the trade pages (32.21, 32.25) | On staging, tested | A look from the owner | Yes |
 | Team colors (32.24) | On staging, tested | The owner's message in the group chat | Yes: nothing changes until answers are in |
 | The auction room as a draft room on a laptop, without estimated prices (32.12, 32.13) | On staging, tested | People, on a test night | It can go along: it waits in its own part of the menu |
