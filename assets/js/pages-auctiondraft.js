@@ -323,7 +323,7 @@
       L.forEach(function (d) { d(c); }); if (cmDraw) cmDraw();
     }
     // a team's name anywhere in the room opens its roster in the bar
-    AU.showTeam = function (t) { if (!h.T(t)) return; rosT = t; if (!show('roster')) { location.hash = '#/auction-teams?team=' + encodeURIComponent(t); return; } U.say(h.tname(t) + ': roster'); };
+    AU.showTeam = function (t) { if (!h.T(t)) return; rosT = t; if (!(key === 'mine' && DP.myRoom.team(t)) && !show('roster')) { location.hash = '#/auction-teams?team=' + encodeURIComponent(t); return; } U.say(h.tname(t) + ': roster'); };
     AU.alertsOnce(function () { if (document.contains(el)) draw(); });
     draw(); h.live(el, draw);
     window.addEventListener('resize', function rs() { if (!document.contains(el)) { window.removeEventListener('resize', rs); return; } if (built !== 'door' && built !== size() && !h.narrow()) draw(); });

@@ -56,6 +56,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
    or ends, and when the commissioner sets a time for the last players. If the auction is set to have it, also when the commissioner reminds teams of a
    nomination they haven't used.
+   - **One player only: the bell "Tell me"** beside his name (in his bid window, on the big card of a layout of your own, in **My list**). One tap, and you're told when he's put up, when somebody outbids you on
+     him, and when about an hour is left and you don't lead; each of the three can be switched off. It counts for him alone and goes before what you chose for everybody: with "outbid" off for everybody you still hear about him. It puts him on your ★ list. It's never one
+     message more for the same thing, and your quiet hours hold.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -120,11 +123,13 @@ What's worth knowing:
 goes back to the draft room and to yours again. Same rules as everywhere:
 
 - With **One big player**, a **Bid box** or **Bids on him** in it, a click on a player is about him in those pieces; whoever is typing an amount keeps that player. Without a bid box the click opens his window.
-- When another player takes a place by himself (the one who closes next, a new line in a list), his button takes no bid for a second and a half.
+- **One big player** can be three things, chosen at its top and kept on that device: **Closes next** (whoever it is by then), **Newest** (the latest nomination), or **One player…**, found by name, also somebody nobody has put up yet. He then stands there as "Not up yet", with
+  **Put him up**, **Set a max for then** and the bell, and the bid box offers no bid on anybody else meanwhile. Once he's sold it says to whom. A player you click elsewhere stands there for now; one press goes back. In the TV look the three buttons show when the mouse is on it.
+- When another player takes a place by himself (the one who closes next, the newest one, a new line in a list), his button takes no bid for a second and a half.
 - What a layout leaves out opens from the top bar at the side: the players up (with how many you were outbid on), nominating, rosters, chat. Notices always have a line above it.
 - A phone keeps the phone's room.
 
-(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`. The roster next season is one file for every place it stands in, `assets/js/auction-roster.js`.)
+(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`. The roster next season is one file for every place it stands in, `assets/js/auction-roster.js`; so is who stands on the big card, with the bell, `assets/js/auction-big.js`.)
 
 ## For the commissioner
 
@@ -750,7 +755,7 @@ What it keeps (`alerts.json`, readable only by the server): the signing keys; ea
 (the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
 computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
 runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list and the players it hides (up to 200 each); and each team's choices, its quiet hours
+itself is kept only as a keyed hash, for a day); each team's ★ list, the players it hides (up to 200 each) and the bells on single players (`tell`: put up, outbid, an hour left); and each team's choices, its quiet hours
 included, with the notifications waiting for them to end.
 
 What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
@@ -766,6 +771,17 @@ again.
 
 If the server stops between a bid and its alert (a power cut, an update), its next start sends what was still on its way and looks up in the records whom
 nobody had told yet (`alerts-out.json` says how far it was). An alert a phone's push service had taken isn't sent again, and one that's no longer true is left out.
+
+### The weekly email's list
+
+The site's weekly email has a list of its own: whoever wrote to the league's mailbox to sign up ([COMMISSIONER.md](COMMISSIONER.md#emails-and-phone-alerts)). It is addresses, not teams with a password, and it lives in that mailbox only. So the auction server never gets it, and being
+on it turns nothing on in the room. What it is good for is one message: **the auction opens then, here is the room, choose there how you want to be told.** That message is ready and switched off:
+
+1. In `config/league.json`, under `alerts` → `auctionInvite`, fill in `opens` (in words: "Monday, July 6, 7 PM ET") and `link` (the room's https address), and set `on` to `true`.
+2. On GitHub: **Actions** → **Auction invitation** → **Run workflow** with **test**. It goes only to the league's own mailbox: read it there.
+3. The same with **list**. Everybody on the list gets it once, and nobody sees anybody else's address. A second press sends nothing; a new day in `opens` is a new message.
+
+Nothing starts it by itself, and it sends nothing when it can't see in the mailbox's Sent folder whether it has gone out. (`tools/auction_invite.py`, test: `check_auction_invite.py`.)
 
 ### The container by itself
 
@@ -988,7 +1004,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_security.js` | holes that were found and closed | Playwright for its last part |
 | `check_auction_crash.js` | killed at every file operation, damaged files, a jumping clock | |
 | `check_auction_days.js` | a slow auction of three days in a minute, on the real server | |
-| `check_auction_alerts.js` | notifications and emails, against stand-ins | |
+| `check_auction_alerts.js`, `check_auction_invite.py` | notifications and emails, the bell on one player, against stand-ins; the invitation to the weekly email's list | the second: Python |
 | `check_auction_testnight.js`, `auction_testnight_browser_check.js` | a test evening, from the printed link to the second round | Playwright for the second |
 | `auction_browser_check.js` | 15 browsers on one server | Playwright |
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; every auction a phone shows held against the server's (`STALE=1` plants phones that show old sales: it must fail) | Playwright |
@@ -1007,7 +1023,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_clock_check.js` | the time a bid adds, with 42 players up: eleven settings against a rule written down a second time, to the millisecond, then a server with a phone, a laptop and the board (two bids at once, one in the last second, one just after it, a pause, a reload) | Playwright |
 | `auction_speed_check.js` | how long a bid takes to every other screen: fifteen pages, 42 players up, single bids and ten within a second; `--long`: also over a line of 80 and 250 ms (a minute, or two and a half) | Playwright |
 | `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
-| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
+| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", who stands on the big card and the bell, a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
 | `auction_onetap_browser_check.js` | one press, one player: after a bid neither the cursor nor the list lands on another player's Bid button (keyboard, mouse, finger), two quick taps on two players, the queue's arrows, the default for the contract calls left by both rules (40 s) | Playwright |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |

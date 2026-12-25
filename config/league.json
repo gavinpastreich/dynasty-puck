@@ -132,7 +132,13 @@
     "emailAddress": "dynastypucknotifications@gmail.com",
     "lockReminderHours": 3,
     "weeklyDigestDay": "Monday",
-    "weeklyDigestHourET": 9
+    "weeklyDigestHourET": 9,
+    "auctionInvite": {
+      "_what": "One email to the weekly email's list when the auction is set up: when it opens, where, and that everybody chooses there how they want to be told (tools/auction_invite.py, docs/AUCTION_ROOM.md 'The weekly email's list'). Nothing sends it by itself: a person starts the action 'Auction invitation'. on: false = it goes to nobody but the league's own mailbox, as a test. opens: when, in words ('Monday, July 6, 7 PM ET'). link: the room's address.",
+      "on": false,
+      "opens": "",
+      "link": ""
+    }
   },
 
   "live": {

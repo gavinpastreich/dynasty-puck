@@ -17,6 +17,8 @@
      home   a player it has the hometown discount on put up by another team
      room   the auction starts, pauses (and why), runs again, ends; the last players (called, or the time set for them,
             moved, taken back, and once more about 15 minutes before)
+   One player (tell: {pid: {up, out, hour}}, the bell "Tell me about him"): put up, outbid on him, about an hour left. What is chosen there goes before
+   the list above, both ways, for that player only: the same alerts by the same rules, never one more. He is on the ★ list with it.
 
    Web Push: the page subscribes with the browser's push service (Chrome and Android: Google; Firefox: Mozilla; Safari
    and iPhone home-screen apps: Apple) and the server sends each message encrypted for that device only (RFC 8291,
@@ -80,6 +82,10 @@ function make(o) {
   const stat = { push: 0, pushFail: 0, gone: 0, mail: 0, mailFail: 0, err: '' };
   const team = (t) => { if (!D.teams[t]) D.teams[t] = {}; return D.teams[t]; };
   const kindsOf = (t) => Object.assign({}, DEF, (D.teams[t] || {}).kinds || {});
+  // does an alert go to a team: as the bell on that player says if it has one ("Tell me about him"), or else by the team's kinds
+  const own = (x, k) => Object.prototype.hasOwnProperty.call(x || {}, k), tellOf = (t, pid) => { const y = (D.teams[t] || {}).tell; return pid && own(y, pid) ? y[pid] : null; };
+  const ASKS = { want: (y) => y.up, home: (y) => y.up, max: (y) => y.up || y.out, out: (y) => y.out, soon: (y) => y.hour };
+  const goes = (t, kind, it) => { const y = it && ASKS[it.form] && tellOf(t, it.pid); return y ? ASKS[it.form](y) === true : !!kindsOf(t)[kind]; };
   function vapid() { if (!D.vapid || !D.vapid.d) { D.vapid = WP.newKeys(); save(); } return D.vapid; }
   const S = () => o.getS();
   const pn = (pid) => ((S().pool || {})[pid] || {}).n || 'A player';
@@ -131,7 +137,8 @@ function make(o) {
     X.teams.forEach((x) => deliver(x.t, 'room', pauseItem(X)));
   }
   // a lot's alert, said as it stands now (when it is sent, and again when an email goes later)
-  function lotText(form, t, L) {
+  const lotText = (form, t, L) => Object.assign({ pid: L.pid }, lotWords(form, t, L));
+  function lotWords(form, t, L) {
     const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
     if (form === 'max') return lead ? { ic: '🤖', t: pn(L.pid) + ' is up: your max bid leads at ' + at } : { ic: '⚠️', t: pn(L.pid) + ' is up and your max bid doesn\'t lead: ' + nm(L.by) + ' is at ' + at };
     if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
@@ -163,7 +170,7 @@ function make(o) {
         if (L.q && inLeague(L.nomBy)) ev.push([L.nomBy, 'turn', Object.assign({ k: 'q:' + id, lot: id, form: 'q' }, lotText('q', L.nomBy, L))]);
         // put up: the hometown team, and every team that had set a max on him before
         // (no discount in this auction, or a team that turned the hometown alert off: it hears of its max or its list instead)
-        const h0 = X.settings.htdPct ? o.A.htdTeam(X, c.pid) : null, ht = h0 && kindsOf(h0).home ? h0 : null;
+        const h0 = X.settings.htdPct ? o.A.htdTeam(X, c.pid) : null, ht = h0 && goes(h0, 'home', { form: 'home', pid: c.pid }) ? h0 : null;
         if (inLeague(ht) && ht !== L.nomBy && !hid(ht, id, c.pid)) ev.push([ht, 'home', Object.assign({ k: 'home:' + id, lot: id, form: 'home' }, lotText('home', ht, L))]);
         X.teams.forEach((x) => {
           const m = (X.maxes[x.t] || {})[c.pid];
@@ -249,7 +256,7 @@ function make(o) {
     if (on && !o.A.asleep(X.settings, now)) X.lots.forEach((L) => {
       if (L.ends <= now || !inHour(X, L, now)) return;
       X.teams.forEach((x) => {
-        const t = x.t, d = D.teams[t]; if (!d || t === L.by || !kindsOf(t).soon || (l[L.id] || []).indexOf(t) >= 0) return;
+        const t = x.t, d = D.teams[t]; if (!d || t === L.by || !goes(t, 'soon', { form: 'soon', pid: L.pid }) || (l[L.id] || []).indexOf(t) >= 0) return;
         if ((d.want || []).indexOf(L.pid) < 0 && !(X.maxes[t] || {})[L.pid] && !inBids(X, L, t) || hid(t, L.id, L.pid)) return;
         told(L.id, t); ch = 1;
         deliver(t, 'soon', Object.assign({ k: 'soon:' + L.id, lot: L.id, form: 'soon', ttl: Math.max(60, Math.round((L.ends - now) / 1000)) }, lotText('soon', t, L)));
@@ -299,7 +306,7 @@ function make(o) {
   function minute() { [due, soon, quietOver, go].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
   if (webOn || mailOn) setInterval(minute, Math.min(6e4, Math.max(100, GAP / 4))).unref();
   function deliver(t, kind, it) {
-    if (!D.teams[t] || !kindsOf(t)[kind]) return;
+    if (!D.teams[t] || !goes(t, kind, it)) return;
     // outbid (or put up) in his last hour: that alert says who leads and when he ends, so no second one a moment later
     if (it.lot && it.form !== 'soon' && soonOn(S())) { const L = S().lots.find((y) => y.id === it.lot); if (L && inHour(S(), L, Date.now()) && told(L.id, t)) save(); }
     it.kind = kind; it.at = Date.now();
@@ -338,7 +345,7 @@ function make(o) {
     if (!S()) return;
     Object.keys(D.teams).forEach((t) => {
       const x = D.teams[t]; if (!x.held || quietNow(t)) return;
-      const k = kindsOf(t), l = oneEach(x.held.filter((y) => k[y.kind]).map((y) => fresh(t, y)).filter(Boolean)), from = o.A.hhmm((x.quiet || {}).from || 0);
+      const l = oneEach(x.held.filter((y) => goes(t, y.kind, y)).map((y) => fresh(t, y)).filter(Boolean)), from = o.A.hhmm((x.quiet || {}).from || 0);
       delete x.held; save();
       if (l.length < 2) { if (l.length) out(t, l[0]); return; }
       const at = (y) => (y.gone ? ORDER.length : ORDER.indexOf(y.kind));
@@ -387,6 +394,7 @@ function make(o) {
     if (it.lot) {
       const L = X.lots.find((l) => l.id === it.lot), who = L || X.done.find((d) => d.id === it.lot);
       if (who && /^(want|home|soon)$/.test(it.form) && hid(t, it.lot, who.pid)) return null;
+      if (who && it.form === 'want' && ((D.teams[t] || {}).want || []).indexOf(who.pid) < 0) return null;   // (off the list since)
       // an outbid fixed since is left out; a max, list or queue alert is said as it stands. (An hour left: not when the team
       // leads now, or a bid gave him more: then it's told again)
       if (L && it.form === 'soon' && !inHour(X, L, Date.now())) return null;
@@ -424,7 +432,7 @@ function make(o) {
       if (q.n >= MAIL_DAY) return;
       const oldest = Math.min.apply(null, q.pend.map((y) => y.at));
       if (now < (q.last || 0) + GAP || now - oldest < Math.min(GAP, 6e4)) return;   // a burst goes in one email
-      const k = kindsOf(t), pend = oneEach(q.pend.filter((y) => k[y.kind]).map((y) => fresh(t, y)).filter(Boolean));
+      const pend = oneEach(q.pend.filter((y) => goes(t, y.kind, y)).map((y) => fresh(t, y)).filter(Boolean));
       const was = q.pend; q.pend = [];
       if (!pend.length) { save(); return; }
       const name = S().settings.name || 'Auction', one = pend.length === 1, clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -450,7 +458,7 @@ function make(o) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: offered(kindsOf(sess.t)), names: offered(KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), wn: wantN(sess.t) };
+      kinds: offered(kindsOf(sess.t)), names: offered(KINDS), quiet: x.quiet || { on: false, from: 1380, to: 480, tz: '' }, want: (x.want || []).slice(), hide: Object.assign({}, x.hide), tell: Object.keys(x.tell || {}).reduce((m, p) => { const y = x.tell[p]; m[p] = { up: y.up, out: y.out, hour: y.hour }; return m; }, {}), wn: wantN(sess.t) };
   }
   // a number that moves with a team's list (or the players it hides), in its own rooms' view only: its other devices fetch the list again when it does
   const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
@@ -481,7 +489,26 @@ function make(o) {
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
       if (x.hide) Object.keys(b.want).forEach((pid) => { if (b.want[pid] === true) delete x.hide[pid]; });   // (a star on somebody hidden: after him again)
+      // (his bell goes with his star, and a star somebody sets himself stays when the bell goes)
+      if (x.tell) ks.forEach((pid) => { if (b.want[pid] === false) delete x.tell[pid]; else if (own(x.tell, pid)) delete x.tell[pid].s; });
       x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
+      return done('Saved');
+    }
+    // the bell on one player: {pid: {up, out, hour}}, or {pid: null} for "as everybody else" again. It puts him on the ★ list (s: it was the bell
+    // that did), and takes that star back when it goes
+    if (b.tell && typeof b.tell === 'object' && !Array.isArray(b.tell)) {
+      const X = S(), pool = (X && X.pool) || {}, x = team(t), w = new Set(x.want || []), T = Object.assign({}, x.tell), on = [];
+      Object.keys(b.tell).slice(0, WANT_MAX).forEach((pid) => {
+        const y = b.tell[pid], was = own(T, pid) ? T[pid] : null;
+        if (y === null) { if (was && was.s) w.delete(pid); delete T[pid]; return; }
+        if (typeof y !== 'object' || !own(pool, pid)) return;
+        T[pid] = { up: y.up === true, out: y.out === true, hour: y.hour === true }; if (was ? was.s : !w.has(pid)) T[pid].s = 1;
+        if (!w.has(pid)) { w.add(pid); on.push(pid); }
+      });
+      if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
+      if (soonOn(X)) X.lots.forEach((L) => { if (on.indexOf(L.pid) >= 0 && inHour(X, L, Date.now())) told(L.id, t); });   // (looking at him right now, as with a star)
+      if (x.hide) Object.keys(b.tell).forEach((pid) => { if (b.tell[pid]) delete x.hide[pid]; });
+      x.tell = T; x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
       return done('Saved');
     }
     // players up the team doesn't want in its list (its own pages leave them out, and so do its alerts: hid())

@@ -5836,3 +5836,11 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The league's roster count is by spots, not positions. `NR.place` puts the dearest into the lineup's places, whoever is only led on after them, the rest on the bench, and an open spot where the lineup is short by the largest share.
 - Its own buttons draw only itself, at once: `AU.redraw()` waits in a busy room.
 - The builder's practice auction starts from the real rosters and caps now (`make(kind, me, real)` in pages-rooms.js, `hqSetup`), the example rooms from made-up ones as before. The other managers there fill at most half of their open spots before you come.
+- "Build your room" starts with it in place of Rosters (`STARTS` in rooms-build.js, and one's own layout when it has none of its own, pages-auctionmine.js). Its tiles stand three across from 265 px on, so that forwards, defense and goalies are in sight at 1366x768 while building; the rows take
+  spare height with flex, not `fr`: one name on two lines made every row as high as itself.
+
+### One player, big, and the bell on one player (Dec 25, 2026)
+- `assets/js/auction-big.js` (`DP.bigOne`): who stands there (`aur_big` on the device: closes next, newest, one player) and the bell, for the builder and the room. `sel(c)` in both rooms can now give a player without a lot (`off`): the bid box and "Bids on him" say so and never fall back to somebody else.
+- The server keeps the bell in the same `alerts.json` (`tell: {pid: {up, out, hour}}`) and asks `goes(t, kind, it)` wherever it asked `kindsOf(t)[kind]` before. So there is one list of alerts, with the same rules for doubles, quiet hours and what is no longer true; every alert about a player carries his `pid` for it.
+- The star a bell sets goes with the bell (`s` on the entry), one somebody set by hand stays; a star taken off takes the bell along.
+- `tools/auction_invite.py` reads the weekly email's list with `read_list(imap, look=True)`: reading it the usual way marks new sign-ups as seen, and their welcome email would never go out. `already_emailed()` doesn't count a message that begins with "[Test]" any more.
