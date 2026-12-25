@@ -36,7 +36,7 @@ const SHOTS = [
   ['needs', 'BULLIES', 'home', card('What needs me today'), { h: 480 }],
   ['score', 'CGN', 'live', el('#main .card'), { h: 400 }],
   ['news', 'CGN', 'feed', el('#main'), { h: 480, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
-  ['deal', 'BHHC', fair, el('.tr-short'), { h: 700, mark: [[el('#tr-share')]] }],
+  ['deal', 'BHHC', fair, el('.tr-short'), { h: 620, mark: [[el('#tr-share')]] }],
   ['ideas', 'CGN', 'finder', el('#main .card.deal'), { h: 400, wait: '#main .card.deal', mark: [[tap('Open')]] }],
   ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 285 }],
   ['space', 'CGN', 'cap?view=cap', card('Team cap by season'), { h: 430 }],
