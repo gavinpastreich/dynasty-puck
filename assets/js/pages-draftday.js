@@ -5,7 +5,7 @@
               o: null until something is entered or set (the order is then today's projection), else every pick in order:
                  [{ r: round, f: the team it was, t: the team that has it, h: 1 (moved by hand), x: 1 skipped | 2 forfeited,
                     p: { k: key, n: name, g: F/D/G, m: club, v: value when picked } }],
-              on: day the order was kept, fin: day the order was set by hand, s: when this pick came up (ms), lim: minutes a pick,
+              on: day the order was kept, fin: day the order was set by hand, rm: 1 it came from the draft room, s: when this pick came up (ms), lim: minutes a pick,
               u: the way back, newest last [{ c: [[index, pick as it was]], s, n: what it was }] }
    The order, the players and the "still there" odds are the Mock Draft's (pages-draft.js, DP._mock), the queue too (mockq_<team>).
    Test: tools/test/draftday_check.js. */
@@ -58,7 +58,7 @@
       }).filter(Boolean);
       if (o.o.length < DP.E.teams.length) o.o = null;
     }
-    if (o.o) { o.on = date(v.on) || ''; if (date(v.fin)) o.fin = v.fin; if (v.s > 0) o.s = +v.s; }
+    if (o.o) { o.on = date(v.on) || ''; if (date(v.fin)) o.fin = v.fin; if (v.rm) o.rm = 1; if (v.s > 0) o.s = +v.s; }
     if (v.lim >= 1 && v.lim <= 10080) o.lim = Math.round(v.lim);
     if (o.o && Array.isArray(v.u)) o.u = v.u.slice(-KEEP).filter(function (x) { return x && Array.isArray(x.c) && x.c.every(function (c) { return Array.isArray(c) && o.o[c[0]] && c[1] && c[1].f === o.o[c[0]].f && c[1].r === o.o[c[0]].r; }); });
     return o;
@@ -102,9 +102,23 @@
       var L = s.o.filter(function (x) { return x.r === r; });
       out = out.concat(L.slice().sort(function (a, b) { var i = ts.indexOf(a.f), j = ts.indexOf(b.f); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || L.indexOf(a) - L.indexOf(b); }));
     }
-    s.o = out; s.u = []; delete s.live; s.on = today(); if (by) s.fin = today(); else delete s.fin;   // (the way back counts in places, which have moved)
+    s.o = out; s.u = []; delete s.live; s.on = today(); if (by) s.fin = today(); else delete s.fin; delete s.rm;   // (the way back counts in places, which have moved)
     save(s); redraw();
     U.undo(by ? 'The order is set' : 'The order is today\'s projection', function () { U.store.put(key(), was); redraw(); });
+  }
+  // the board as a draft room has it (v: its draft, pages-draftroom.js), for a device that is signed in there: order, trades and picks take
+  // the place of what stands here. Answers how many picks, or a sentence that says why not
+  function fromRoom(v) {
+    if (v.settings.year !== year()) return 'The draft room holds the draft of ' + v.settings.year + ', and this tab is for ' + year();
+    if (!v.order.every(function (x) { return team(x.f) && team(x.t); })) return 'The draft room has other teams than this site';
+    var s = board(), was = U.store.raw(key()), own = owners(), P = pool().L, by = Object.create(null), n = 0; P.forEach(function (x) { by[(x.nk || (x.nk = DP.draftKey(x.name))) + ' ' + x.pos] = x; });
+    s.o = v.order.map(function (x) {
+      var y = { r: x.r, f: x.f, t: x.t }, p; if (x.t !== (own[x.r + '-' + x.f] || x.f)) y.h = 1; if (!x.p) { if (x.x) y.x = x.x; return y; }
+      p = by[DP.draftKey(x.n) + ' ' + x.g]; y.p = p ? { k: p.key, n: x.n, g: x.g, m: p.team || '' } : { k: 'x:' + DP.draftKey(x.n), n: x.n, g: x.g, m: '' }; if (p && p.v !== undefined) y.p.v = +(+p.v).toFixed(2); n++; return y;
+    });
+    s.u = []; delete s.live; s.on = s.fin = today(); s.rm = 1; if (v.turn) s.s = v.turn.at; else delete s.s; save(s); redraw();
+    U.undo((n ? many(n, 'pick') + ' taken over' : 'The order is taken over, no pick is made yet') + (v.settings.test ? ', from a try-out' : ''), function () { U.store.put(key(), was); redraw(); });
+    return n;
   }
   // where a player went, by his key or (his key changes once Fantrax adds him) his name and position: taken(o)(x) = place in the order, or -1
   function taken(o) {
@@ -206,7 +220,8 @@
     var v = q.v === 'results' || q.v === 'tv' ? q.v : '';
     look.me = q.team === 'none' ? null : team(q.team) ? q.team : DP.state.team || null;
     el.innerHTML = ui.moreRow('<div class="seg tviews" role="group" aria-label="Draft day views">' + [['', 'Draft'], ['results', 'Results'], ['tv', 'Board for a TV']].map(function (x) {
-      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><a class="btn sm" id="dd-room" href="#/draft-room">Draft room (try it)</a>') + '<div id="dd"></div>';
+      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><a class="btn sm" id="dd-room" href="#/draft-room">Draft room (try it)</a>') + (v !== 'tv' && DP.draftRoom.linked() ? '<div class="controls"><button type="button" class="btn" id="dd-take">Take over the picks from the draft room</button><span class="small muted">Its order, trades and picks take the place of what stands here</span></div>' : '') + '<div id="dd"></div>';
+    var tk = U.qs('#dd-take', el); if (tk) tk.onclick = function () { tk.disabled = true; DP.draftRoom.picks().then(function (r) { tk.disabled = false; var x = r && r.ok ? fromRoom(r.v) : (r && r.err) || 'Sign in to the draft room first'; if (typeof x === 'string') U.toast(x, 6000); }); };
     U.qsa('[data-ddv]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: 'day', v: b.dataset.ddv || undefined, team: q.team }); }); });
     var box = U.qs('#dd', el);
     page = { el: box, draw: null };
@@ -219,7 +234,7 @@
     if (s.live && moved()) h = 'The site is on the new season and no longer has last season\'s finish, so this isn\'t the order yet.' + b('order', 'Set the order');
     else if (s.live) h = end ? 'The order comes from the final standings and playoffs as this site has them. Check it with the commissioner\'s.' + b('order', 'Set the order') : '<span><b>The draft is ' + (day ? esc(day) : 'in the summer, after the season') + '</b>' + (day ? '' : ' (no day set yet)') + '. Until then this page is a try-out: the order is a projection until the season is over (the simulated standings, worst team first) and moves every night.</span>' + b('order', 'Set the final order') + ' <a class="btn sm" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a>';
     else if (end && !moved() && (s.fin || s.on || '') < E.seasonEnd().toISOString().slice(0, 10)) return '<div class="callout warn dd-st">' + ui.icon('alert') + ' This board was started on ' + esc(dayText(s.on || s.fin)) + ', before the season was over.' + b('clear', 'Start over') + b('order', 'Keep it and set the order') + '</div>';
-    else if (s.fin) h = 'Order set by hand on ' + esc(dayText(s.fin)) + '.' + b('order', 'Change it');
+    else if (s.fin) h = (s.rm ? 'From the draft room, ' : 'Order set by hand on ') + esc(dayText(s.fin)) + '.' + b('order', 'Change it');
     else h = (end ? 'The order is the one this site had on ' : 'A try-out: the draft is ' + (day ? esc(day) : 'in the summer, after the season') + '. The order is the projection of ') + esc(dayText(s.on || today())) + '.' + b('order', 'Set the order') + (made ? '' : b('fresh', 'Use today\'s'));
     h = '<div class="' + (s.fin ? 'small muted dd-st' : 'callout dd-st') + '">' + h + '</div>';
     if (!s.live) {   // Fantrax's owners, once this order is kept
@@ -509,5 +524,5 @@
     page.draw();
   }
 
-  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key, year: year };
+  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key, year: year, fromRoom: fromRoom };
 })();
