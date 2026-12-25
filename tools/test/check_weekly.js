@@ -88,11 +88,11 @@ load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-mover
 weeks.forEach((w) => {
   load(opt('data/weeks/d' + String(w.n).padStart(2, '0') + '.js').concat(opt('data/weeks/w' + String(w.n).padStart(2, '0') + '.js')));
   const D = DP.weeklyData(w.n), res = {}, U = DP.U, tn = (t) => U.teamName(t);
-  w.games.forEach((g) => { res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });
+  w.games.forEach((g) => { if (g.sa.W < g.sa.L && g.sb.W < g.sb.L) return; res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });   // (two teams short of the goalie minimum both lose GAA and SV%: both can have lost the week, and nothing is asked of their sentences)
   // odds that went against the result say so (week 4: "Kalamazoo Kangaroo 25% -> 58%" after a lost week)
   const nx = new Date(Date.parse(w.to + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10), O = DP.oddsBetween && DP.oddsBetween(w.from, nx, true);
-  if (O && DP.powerAfter) { const P = DP.powerAfter(w.n); E.teams.forEach((t) => { const b = DP.powerBlurb(t, w.n, P, null, null, O), m = /Playoff odds /.test(b), against = m && res[t] && Math.sign(O[t].d) !== res[t]; ok(!!against === /despite the (win|loss) \(/.test(b), `week ${w.n}, power rankings: ${tn(t)}'s odds ${O[t].a} -> ${O[t].b} after a ${res[t]}: ${b.slice(0, 200)}`); }); }
-  if (O) { const M = W.oddsMoves(D, O); M.up.concat(M.dn).forEach((x) => { const against = res[x.t] && Math.sign(x.b - x.a) !== res[x.t]; ok(against ? new RegExp(res[x.t] > 0 ? '^won \\d' : '^lost \\d').test(x.why) : !x.why, `week ${w.n}: ${tn(x.t)}'s odds went ${x.a} -> ${x.b}, its result ${res[x.t]}: "${x.why}"`); }); }
+  if (O && DP.powerAfter) { const P = DP.powerAfter(w.n); E.teams.forEach((t) => { if (res[t] === undefined) return; const b = DP.powerBlurb(t, w.n, P, null, null, O), m = /Playoff odds /.test(b), against = m && res[t] && Math.sign(O[t].d) !== res[t]; ok(!!against === /despite the (win|loss) \(/.test(b), `week ${w.n}, power rankings: ${tn(t)}'s odds ${O[t].a} -> ${O[t].b} after a ${res[t]}: ${b.slice(0, 200)}`); }); }
+  if (O) { const M = W.oddsMoves(D, O); M.up.concat(M.dn).forEach((x) => { if (res[x.t] === undefined) return; const against = res[x.t] && Math.sign(x.b - x.a) !== res[x.t]; ok(against ? new RegExp(res[x.t] > 0 ? '^won \\d' : '^lost \\d').test(x.why) : !x.why, `week ${w.n}: ${tn(x.t)}'s odds went ${x.a} -> ${x.b}, its result ${res[x.t]}: "${x.why}"`); }); }
   // "biggest" is only said of one team, or of two that moved two places or more
   const mv = E.teams.map((t) => D.before.by[t].rank - D.after.by[t].rank), same = (d) => mv.filter((x) => x === d).length;
   [D.ups, D.downs].forEach((L) => L.length && ok(L.length === same(L[0].d) && (L.length === 1 || (L.length === 2 && Math.abs(L[0].d) > 1)) && Math.abs(L[0].d) === Math.max(...mv.map((x) => Math.max(0, x * Math.sign(L[0].d)))), `week ${w.n}: the biggest move is shared by ${same(L[0].d)} teams`));
@@ -140,9 +140,10 @@ if (fs.existsSync(wf)) {
 const X = W.nowBits(last.n);
 // each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add
 // up to less than 15 (never more), and B's side is A's computed with the teams swapped
+// (the page's own lineups: on a Monday before the lock the next week's are the ones to set, not the projection's: red every Monday morning)
 const exC = (P) => E.sum(P.map((z) => z.w + z.t / 2)), mq = X.next && X.next.marquee, nwi = last.n;
 ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && mq.ea + mq.eb > E.NC - 2.5 &&
-  near(mq.eb, exC(E.matchupProbs(E.baseline[mq.b][nwi], E.baseline[mq.a][nwi])), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
+  near(mq.eb, exC(E.matchupProbs(DP.weekLu(mq.b, nwi), DP.weekLu(mq.a, nwi))), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
 
 // ---- shutouts are counted (cv.sho), not rounded from a bell curve: the expected number is still the projection's, the odds in a
 // matchup are the exact ones of two such counts, and the draws of the simulations follow the same counts

@@ -949,7 +949,9 @@ if (V && V.odds) {
   ok(Object.values(V.odds).every((o) => o.po.concat(o.ch).every((x) => x === null || (x >= 0 && x <= 1))), 'odds history: probabilities');
   const nD = V.dates.length - 1;
   ok(Object.values(V.odds).every((o) => o.ch.every((x, i) => x === null || o.po[i] === null || x <= o.po[i] + 1e-9)), 'odds history: title odds never above playoff odds');
-  if (V.dates[nD] === String(DP.meta.built).slice(0, 10) && V.engine && !V.stale) {
+  // (a week that is over and not in Fantrax's table yet is in tonight's point and not in the table's own odds: value_history.js, bookLate)
+  const inTable = !E.actual() || E.history().weeks.length <= E.actual().done;
+  if (V.dates[nD] === String(DP.meta.built).slice(0, 10) && V.engine && !V.stale && inTable) {
     const now = {}; E.baseSim().forEach((r) => { now[r.t] = r; });
     ok(E.teams.every((t) => Math.abs(V.odds[t].po[nD] - now[t].po) < 0.0015), "odds history: tonight's point = the app's own playoff odds");
   }
@@ -1270,7 +1272,9 @@ if (DP.simPre && DP.simPre.built === DP.meta.built) {
   const G = DP.gridData(), nW = DP.meta.h2h.reduce((m, g) => Math.max(m, g[0]), 0);
   ok(G.rows.length === E.teams.length && G.rows.every((r) => r.cells.length === nW && r.cells.every((c, i) => c.n === i + 1)), `season grid: ${nW} weeks for every team`);
   const by = {}; G.rows.forEach((r) => { by[r.t] = r; });
-  ok(G.rows.every((r) => r.cells.every((c) => { const o = by[c.o].cells[c.n - 1]; return o.o === r.t && (!c.res || (o.res === (c.res === 'W' ? 'L' : c.res === 'L' ? 'W' : 'T'))) && (c.p === undefined || near(c.p + o.p, 1, 0.2)); })), 'season grid: both sides of every week agree');
+  // (two teams short of the goalie minimum both lose GAA and SV%: then both can have lost the week)
+  const none = (c, o) => c.s && o.s && c.s.W < o.s.L && o.s.W < c.s.L;
+  ok(G.rows.every((r) => r.cells.every((c) => { const o = by[c.o].cells[c.n - 1]; return o.o === r.t && (!c.res || none(c, o) || (o.res === (c.res === 'W' ? 'L' : c.res === 'L' ? 'W' : 'T'))) && (c.p === undefined || near(c.p + o.p, 1, 0.2)); })), 'season grid: both sides of every week agree');
   ok(G.rows.every((r) => { const s = DP.seasonRows(r.t); return r.rec.W === s.filter((x) => x.res === 'W').length && r.rec.L === s.filter((x) => x.res === 'L').length; }), 'season grid: records match the season rows');
   const E1 = E.lockWeek();
   if (E1 !== null && E1 < E.REG_WEEKS) ok(G.rows.every((r) => { const c = r.cells[E1]; return c.p === undefined || c.p === DP.bestOdds(E1, r.t).win; }), 'season grid: next week\'s chances = the Weekly Preview\'s');
