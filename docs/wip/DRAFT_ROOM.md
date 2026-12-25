@@ -5,7 +5,7 @@ is built (December 25, 2026) and is not on the live site.** It is a try-out unti
 
 ## Try it
 
-**Alone, without a server.** Draft Center, tab **Draft day**, button **Draft room (try it)** (`#/draft-room`). Pick your team and start: 13 computer
+**Alone, without a server.** Open `#/draft-room` behind the site's address. From then on this device also has it in the menu under Prospects, in the search and on the Draft Center's **Draft day** tab. Pick your team and start: 13 computer
 teams draft against you, in today's order with its traded picks, from the players nobody has. It stays on this device, a reload
 goes on where you were, and "Skip to my pick" saves the waiting. In practice you can also do what the commissioner can (menu **More**).
 
@@ -28,6 +28,32 @@ A team the auction doesn't have gets a new password, shown once.
 
 **For the league**: the same as the auction's hosting (docs/AUCTION_ROOM.md "Hosting"), as a second service with its own folder, port and name, for example
 `draft.<domain>`, started with `--room draft`. The files in `tools/auction-server/deploy` don't have that second service yet.
+
+## Who sees it: one setting
+
+Like the auction room, it stays quiet until the league is told: `draftRoom` in `config/league.json`.
+
+| Value | What it does |
+| --- | --- |
+| `"link"` (now) | Not in the menu, the search, the news or on any page. Whoever opens a link to it (`#/draft-room`, or the one the commissioner sends) gets in, and from then on has it in the menu on that device. On staging everybody sees it |
+| `"menu"` | In everybody's menu under Prospects, right after the Draft Center |
+
+It takes effect with the next build of the data (a change on GitHub starts one). Nothing else has to be changed, and without the setting it is quiet.
+
+## How to bring it in
+
+The room is kept apart from the site as a patch, `docs/wip/draft-room.patch`, made against staging commit `f46e7f2c` (December 25, 2026).
+
+1. In a clean checkout of staging: `git apply --3way docs/wip/draft-room.patch`. If staging has moved on, conflicts are most likely in `assets/js/app.js` (the menu), `tools/auction-server/alerts.js` and at the end of
+   `docs/BUILD_NOTES.md`. The rule used so far: staging's newer behavior stays, the draft room's additions are kept.
+2. The data doesn't need a build first: without `draftRoom` in it the room is quiet.
+3. Run the checks below, commit, and look at the menu of a device that has never opened the room: it isn't there.
+
+## What was tested (December 25, 2026)
+
+On that commit, with Chromium only: the rules, the server and the messages by script; the page on a phone (390 and 360 wide), on a laptop and on a TV, in light, dark and the four color schemes for people who tell colors apart less easily;
+a practice draft played to the end on a phone; and a draft as the commissioner on a real server, with the passwords, a trade of picks in the middle, a pick taken back, a skipped team that picked in round 3, a pause, the server killed
+and started again, and the results file. That file was compared with a count kept apart, straight from the league's list of picks: all 42 picks, their teams and players agree, and nobody was taken twice.
 
 ## What is built
 
