@@ -336,6 +336,15 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       await go('home'); await page.waitForFunction(() => { const l = document.querySelector('[data-lean]'); return !l || l.textContent; }, null, { timeout: 30000 }).catch(() => {}); const H9 = await page.innerText('#main'); if (/trade deadline/i.test(H9)) ok(H9.includes(X.s.short.charAt(0).toLowerCase() + X.s.short.slice(1)), 'Dashboard: the same lean beside the trade deadline', (/[^\n]*trade deadline[^\n]*/i.exec(H9) || [])[0]);
       await page.evaluate(() => { const w = window.__was; if (w) { const c = DP.E.contention()[w[0]]; [c.tier, c.po, c.champ, c.at] = w.slice(1, 5); DP.E.RULES.tradeDeadline = w[5]; window.__was = null; } });
     }
+    // Buy targets, every contender: players who can be had, and at the end two at most who are probably not for sale (young and under control, or got for a haul), who
+    // say so. Five contenders were told to buy the league's untouchable kids, 23 of 30 names (Dec 25, 2026)
+    const bad = []; let nAll = 0; for (const t of await page.evaluate(() => DP.E.teams.filter((t) => DP.E.contention()[t].tier === 'contender'))) {
+      await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Buy targets/.test((document.querySelector('#t-strat') || {}).textContent) && !/Working it out/.test(document.querySelector('#t-strat').textContent), null, { timeout: 30000 }).catch(() => {});
+      const R = await page.evaluate((me) => { const E = DP.E, L = E.tradeL(E.LENS_MODEL), h = [...document.querySelectorAll('#t-strat h3')].find((x) => x.textContent === 'Buy targets'), young = (p) => DP.U.ageNow(p) < 25 && !DP.pendingUFA(p) && E.dvWith(p, L) >= (E.contention()[p.gm].tier === 'contender' ? 10 : 3);
+        return !h ? [] : [...h.parentNode.querySelectorAll('.st-l')].pop().querySelectorAll('li').values().map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid]; return { n: p.n, own: p.gm === me, star: young(p) || !!DP.holdPaid(p), says: /probably not a thing/.test(l.textContent), g: parseFloat(l.querySelector('.u-right.num').textContent.replace('\u2212', '-')), v: E.useValue(me, [p], []).total + E.useValue(p.gm, [], [p]).total, h: Math.round(l.getBoundingClientRect().height) }; }).toArray(); }, t);
+      const no = R.filter((x) => !x.star), st = R.filter((x) => x.star), ord = (l) => l.every((x, i) => !i || x.v <= l[i - 1].v + 1e-9); nAll += no.length;
+      if (!R.length || R.length > 6 || st.length > 2 || R.slice(0, no.length).some((x) => x.star) || R.some((x) => x.own || x.star !== x.says || Math.abs(x.g - x.v) > 0.051 || x.h > 98) || !ord(no) || !ord(st)) bad.push([t, R]); }
+    ok(!bad.length && nAll > 5, 'Buy targets of every contender: who can be had first, then two at most who probably can\'t, and it says so', bad);
     await page.evaluate(() => DP.setTeam('CGN'));
   }
   // ---- 10. an errand test on the other pages: the answer is where the question is asked
