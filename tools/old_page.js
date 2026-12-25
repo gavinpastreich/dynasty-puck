@@ -8,6 +8,7 @@
   (function look() {
     fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) {
       if (/dpShell/.test(t)) location.reload(); else if (--left > 0) setTimeout(look, 1500);
+      else m.innerHTML = '<p>There is a new version of the site, and this page couldn\'t get it yet. Check your connection, then <a href="" onclick="location.reload();return false">try again</a>.</p>';
     });
   })();
 })();

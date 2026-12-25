@@ -75,6 +75,8 @@ the button: the way back finds the old version without the mark.
    5 to 13 minutes, as every night. Until it is done the new pages show the old night's numbers, which is fine.
 3. Open the live site on a phone that has used it before. It should show the new menu within ten minutes (GitHub keeps pages that
    long), with the same team, favorites, watchlist, My Page and plans.
+   Still the old one? Then it was left open: that page goes on working as the old site and doesn't change by itself. Close it (on a phone, swipe the app or the tab away) and open
+   it again, or reload the page.
 4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note, "Dec 26: projection update", with players and their value the night before and now
    (what is new is folded under it), and gives reasons for moves, and the run has no red step.
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
@@ -166,6 +168,8 @@ With the league's go the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-
 On December 23, 2026, and again on December 24 with the shorter menu, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
 second time. Once more on December 25, with that day's code and these steps word for word, the refreshes after it (that day, Sunday, and Monday, when lineups lock), `after`, the way back with its own
 refresh, and going live a second time. And that day again, with that morning's last changes: each of the three pushes refused once, a document changed on both sides, commands
-given twice or too early, a phone that had used the old site (open, closed, offline, on a slow line, and back to the old version), and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
+given twice or too early, a phone that had used the old site (open, closed, offline, on a slow line, and back to the old version), and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. On the afternoon of December 25 once more with both sites as they are published, behind a
+copy of GitHub Pages with its ten minutes: the old site left open, one and two tabs, reloads after 1, 9 and 11 minutes, the minutes before the first refresh, somebody who had tried the preview, 242 addresses
+the old site gives out, back, and forward again. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.

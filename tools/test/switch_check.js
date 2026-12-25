@@ -23,6 +23,7 @@ const BEFORE = PAGE.slice(0, cut) + PAGE.slice(end);
 const GUARD = fs.readFileSync(path.join(ROOT, 'tools/old_page.js'), 'utf8');   // (in front of each separate script, as published: tools/bundle_site.py)
 const S = { page: NOW, once: null, now: true,   // (once: the page a browser's own cache still gives, one time)
   mixed: '',   // (this script is still the older one, without the check for an older page)
+  bare: false,   // (and so much older that the newer ones can't draw anything with it)
   slow: 0, down: false, log: [] };
 const server = http.createServer((q, r) => {
   if (S.down) return q.socket.destroy();
@@ -30,7 +31,7 @@ const server = http.createServer((q, r) => {
   const send = (code, type, body) => { S.log.push(code + ' ' + f); r.writeHead(code, { 'content-type': type, 'cache-control': 'no-cache' }); r.end(body); };
   if (f === 'index.html') { const h = S.once || S.page; S.once = null; return setTimeout(() => send(200, TYPE['.html'], h), S.slow); }
   if (f === 'assets/app.min.js') return S.now ? send(200, TYPE['.js'], ALL) : send(404, TYPE['.html'], 'no');
-  if (S.mixed && /^assets\/js\//.test(f) && fs.existsSync(path.join(ROOT, f))) { const js = fs.readFileSync(path.join(ROOT, f), 'utf8'); return send(200, TYPE['.js'], f === S.mixed ? js.replace(/DP\.oldShell = [^\n]*/, '') : f === 'assets/js/util.js' ? js : GUARD + js); }
+  if (S.mixed && /^assets\/js\//.test(f) && fs.existsSync(path.join(ROOT, f))) { const js = fs.readFileSync(path.join(ROOT, f), 'utf8'); return send(200, TYPE['.js'], f === S.mixed ? S.bare ? '' : js.replace(/DP\.oldShell = [^\n]*/, '') : f === 'assets/js/util.js' ? js : GUARD + js); }
   const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) return send(404, TYPE['.html'], 'no');
   send(200, TYPE[path.extname(p)] || 'application/octet-stream', fs.readFileSync(p));
 });
@@ -126,6 +127,10 @@ const server = http.createServer((q, r) => {
     // the browser's own cache keeps each file its own ten minutes: an older page with its older util.js and newer scripts after it stayed at "Loading" for good
     S.once = BEFORE; S.mixed = 'assets/js/util.js'; errs.length = 0; await q.evaluate(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }); await q.goto('about:blank'); await q.goto(AT + '#/matchup').catch(() => {});
     ok(await q.waitForFunction(() => window.dpShell >= 1, null, { timeout: 8000 }).then(() => true, () => false) && await up(q, 15000) && await q.evaluate(() => location.hash === '#/matchup'), 'an older page with its older util.js and newer scripts opens the new page too');
+    // and when the page that belongs to them doesn't come (12 seconds, hurried here), it says so with a way on: it said "Getting the new version" for good
+    { const r = await B.ctx.newPage(); await r.addInitScript(() => { const T = window.setTimeout; window.setTimeout = (f, ms, ...a) => T(f, ms === 1500 ? 40 : ms, ...a); }); S.page = BEFORE; S.bare = true; await r.goto(AT + '#/matchup').catch(() => {});
+      const told = await r.waitForFunction(() => /couldn't get it yet/.test(document.querySelector('#main').innerText) && document.querySelector('#main a'), null, { timeout: 8000 }).then(() => true, () => false); S.page = NOW; S.bare = false; await r.click('#main a').catch(() => {});
+      ok(told && await up(r, 15000), 'the new page doesn\'t come: it says so, and "try again" opens it once it is there', { told }); await r.close(); }
     S.mixed = ''; S.once = null; errs.length = 0; await offlineCopy(q);
     // ---- 5. a version back: the page on the device is the newer one, its code is gone from the site
     await visit(q, 'home'); await visit(q, 'home'); S.now = false; S.page = PAGE; S.slow = 4600; await q.goto('about:blank'); await q.goto(AT + '#/home').catch(() => {});
@@ -135,9 +140,12 @@ const server = http.createServer((q, r) => {
     ok(await up(q, 15000), 'a version back, without a copy on the device: the page is fetched again and opens', S.log.filter((x) => /index|app\.min/.test(x))); S.now = true; S.page = NOW; errs.length = 0; await B.ctx.close(); }
 
   // ---- 6. the preview's settings
-  { const C = await device(Object.assign({}, KEPT, { dps_notes: '{"*05w9c*":{"g":"keep","t":"mine","d":"2026-12-20","n":"X"}}', dps_team: '"CGN"', dps_look: '{"text":"l"}' })), q = C.p; await visit(q, 'home');
+  { const C = await device(Object.assign({}, KEPT, { dps_notes: '{"*05w9c*":{"g":"keep","t":"mine","d":"2026-12-20","n":"X"}}', dps_team: '"CGN"', dps_look: '{"text":"l"}', dps_aur_link: '1' })), q = C.p; await visit(q, 'home');
     const x = await q.evaluate(() => [DP.U.store.get('notes'), DP.state.team, document.documentElement.dataset.text]);
     ok(x[0] && x[0]['*05w9c*'].t === 'mine' && x[1] === 'SPG' && x[2] === 'l', 'notes and look made on the preview come along, the live site\'s team stays', x);
+    // the auction room was open on the preview, where everybody has it in the menu: the live site still keeps quiet about it, until a link to it is opened there
+    const au = () => q.evaluate(() => [...document.querySelectorAll('#nav a')].filter((a) => /^#\/(auction-(?!plan)|try-rooms)/.test(a.hash)).length), a1 = await au(), quiet = await q.evaluate(() => (DP.meta || {}).auctionRoom !== 'menu');
+    if (quiet) { await q.evaluate(() => { location.hash = '#/auction-room'; }); await q.waitForTimeout(600); await up(q); const a2 = await au(); ok(a1 === 0 && a2 > 0, 'having seen the auction room on the preview doesn\'t put it in the live site\'s menu, a link opened there does', [a1, a2]); }
     await q.evaluate(() => localStorage.removeItem('dp_notes')); await visit(q, 'home'); ok(await q.evaluate(() => localStorage.getItem('dp_notes') === null), 'only once: what is deleted later stays deleted');
     await C.ctx.close(); }
   await browser.close(); server.closeAllConnections(); server.close();
