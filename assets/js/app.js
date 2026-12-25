@@ -537,11 +537,13 @@
   }
   // ... and what the reader has opened in it is open again (with every goal of the evening the open parts of a page fell shut), and the page
   // doesn't jump. A part that is filled in a moment later is looked for once more. Tables remember themselves (ui._again), but not how far they were scrolled sideways, the scoreboard its matchups;
-  // data-keep: a choice that lives in its control alone (the calculators of Contracts & Cap)
+  // data-keep: a choice that lives in its control alone (the calculators of Contracts & Cap). Only what the reader has changed: anything else is the page's
+  // own, maybe newer now. A player who is gone from the list isn't chosen again
+  function first(x) { if (x.tagName !== 'SELECT') return x.defaultValue; var o = U.qsa('option', x); return (o.filter(function (p) { return p.defaultSelected; })[0] || o[0] || x).value; }
   function openIn(root) {
     var o = {}; U.qsa('details, .sub-more, .hm, .tcl-more, .tf-b, .fold-b, [data-keep]', root).forEach(function (x) {
       var d = x.tagName === 'DETAILS', v = x.hasAttribute('data-keep'), t = d ? U.qs('summary', x) || x : x.previousElementSibling || x.parentNode, k = x.id || x.className + '|' + (d || x.className !== 'fold-b' ? t.textContent || '' : x.getAttribute('aria-label')).replace(/[\d.,$%+-]+/g, '').trim().slice(0, 40), n = 0;
-      while (o[k + n]) n++; o[k + n] = { x: x, d: d, v: v, on: v ? x.value : d ? x.open : x.getAttribute('aria-expanded') === 'true' };
+      while (o[k + n]) n++; o[k + n] = { x: x, d: d, v: v, own: v && x.value !== first(x), on: v ? x.value : d ? x.open : x.getAttribute('aria-expanded') === 'true' };
     }); return o;
   }
   // what is scrolled sideways: the element's kind, and the how-manieth of them it is
@@ -554,7 +556,7 @@
     var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, all = U.qsa('.xall', was).map(xname);
     nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); alone = true; try { render(); } finally { alone = false; }
     var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
-    var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { b.x.value = a.on; b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
+    var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { if (!a.own) return; var w = b.x.value; b.x.value = a.on; if (b.x.value !== a.on) b.x.value = w; else b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
       if (all.length) U.qsa('[data-xrows]', m).forEach(function (x) { var c = xbox(x), i = all.indexOf(xname(c)); if (i >= 0) { all.splice(i, 1); c.classList.add('xall'); x.remove(); } });
       side = side.filter(function (s) { var x = alike(s[0], m)[s[1]]; if (!x || x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight) return true; x.scrollLeft = s[2][0]; x.scrollTop = s[2][1]; });
       // (the keyboard was on something that comes a moment later, a matchup on the scoreboard: there again, unless the reader has gone on)
