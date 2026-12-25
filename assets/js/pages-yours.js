@@ -136,13 +136,19 @@
   // ------------------------------------------------------------ the page
   // The team's average week against the league's, as a small table and chart: real numbers in the colors for good, careful and bad.
   // null before the first week is over
-  function facts() {
-    var E = DP.E, H = E.history(), t = DP.state.team || E.teams[0]; if (!H.nReg || !H.avg[t] || !H.z[t]) return null;
+  function facts(t) {
+    var E = DP.E, H = E.history(); t = t || DP.state.team || E.teams[0]; if (!H.nReg || !H.avg[t] || !H.z[t]) return null;
     var all = E.CATS.map(function (c, i) {
       var m = E.teams.reduce(function (a, g) { return a + H.avg[g][i]; }, 0) / E.teams.length, d = c.k === 'SV' ? 3 : c.k === 'GAA' || c.k === 'W' || c.k === 'SHO' ? 2 : 1, z = H.z[t][i];
       return { l: c.l, v: H.avg[t][i], d: H.avg[t][i] - m, dp: d, z: z, c: z > 0.12 ? 'good' : z < -0.12 ? 'bad' : 'warn' };
     }), by = all.slice().sort(function (a, b) { return b.z - a.z; }), mid = by.slice().sort(function (a, b) { return Math.abs(a.z) - Math.abs(b.z); })[0], L = [by[0], by[1], mid, by[by.length - 2], by[by.length - 1]].filter(function (x, i, a) { return a.indexOf(x) === i; });
     return { t: t, all: all, rows: L };
+  }
+  // the same for a before and after: it needs a good and a bad number, and a team can be ahead (or behind) in everything. Then the first that has both
+  LK.facts = both;   // (tools/test/yours_check.js)
+  function both() {
+    var has = function (F) { return F && ['good', 'bad'].every(function (c) { return F.rows.some(function (x) { return x.c === c; }); }); }, F = facts();
+    return !F || has(F) ? F : DP.E.teams.map(function (t) { return facts(t); }).filter(has)[0] || F;
   }
   var num = function (x, d) { return d === 3 ? U.rate(x) : U.fmt(x, d); }, sgn = function (x, d) { return d === 3 ? (x > 0 ? '+' : x < 0 ? '-' : '') + U.rate(Math.abs(x)) : U.sgn(x, d); };
   function table(F) {
@@ -168,7 +174,7 @@
     }).join('') + '</svg>';
   }
   function clearHtml(cur) {
-    var F = facts();
+    var F = both();
     return '<div class="card" id="yo-clear"><h2>' + ui.icon('eye') + 'Easier to tell apart</h2><p class="hint">Green and red look much the same to about one man in twelve. Each of these four changes the numbers, the charts, the contracts and the words for them, on every page.' + (F ? ' The example is real: ' + esc(U.teamName(F.t)) + ', an average week against the league’s.' : '') + '</p>' +
       '<div class="sch-t"><div class="seg" role="group" aria-label="How the examples are shown"><button type="button" data-eyes="" aria-pressed="' + !eyes + '"' + (eyes ? '' : ' class="on"') + '>In full color</button><button type="button" data-eyes="1" aria-pressed="' + eyes + '"' + (eyes ? ' class="on"' : '') + '>As a color-blind eye sees them</button></div></div>' + eyeSvg() +
       '<div class="yo-4' + (eyes ? ' eyes' : '') + '">' + DP.CLEAR.map(function (x) {
@@ -188,7 +194,7 @@
     var L = LK.now(), me = DP.state.team, line = function (n, ctl, note) { return '<div class="set-l"><span class="set-n">' + n + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
     return line('Accent', LK.part('accent', L, [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green, red and yellow') + ', the categories and the teams keep their own colors.') +
       line('Background', LK.part('page', L, [['', 'The scheme\'s']], 'Background')) +
-      line('Menu and bars', LK.part('menu', L, [['', P.PRESETS[L.scheme] && P.PRESETS[L.scheme][1] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars'), 'A color that would make words hard to read is made a little lighter or darker. Choosing another scheme takes your own colors off again.') +
+      line('Menu and bars', LK.part('menu', L, [['', P.PRESETS[L.scheme] && P.PRESETS[L.scheme][1] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars'), 'A color that would make words hard to read is made a little lighter or darker. A color you mixed yourself goes off again when you choose another scheme.') +
       line('Good and bad', LK.gb(L), DP.CLEAR.some(function (x) { return x[0] === L.scheme; }) ? '' : '<b class="good">+2.4</b> <b class="bad">-1.8</b> Hard to tell apart? <a href="#/yours?at=yo-clear">These four</a> change more than the two words.');
   }
   // what stays in sight: which one is on, one step back, and all the way back. On a wide screen with the site in small under it
