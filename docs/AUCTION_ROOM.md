@@ -860,7 +860,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `...bad-<time>` | a file that couldn't be read, kept aside |
 | `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
 
-One folder, one server: a second one started on the same folder stops itself within 11 seconds.
+One folder, one server: a second one started on the same folder stops itself within 11 seconds, and sells nobody until then.
 
 ## Auction-day runbook
 

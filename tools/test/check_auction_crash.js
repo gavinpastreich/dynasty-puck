@@ -29,7 +29,7 @@ function server(dir, o) {
   const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
   s.start = async (x) => {
     x = x || {}; s.out = '';
-    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', '100', '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
+    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
       { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: Object.assign({}, process.env, { FAULT_DIR: dir, FAULT_AT_START: JSON.stringify(x.fault || {}) }, x.env || {}) });
     s.p.stdout.on('data', (d) => { s.out += d; }); s.p.stderr.on('data', (d) => { s.out += d; }); s.p.on('error', () => {});
     const p = s.p; p.gone = new Promise((r) => p.once('exit', (c, sg) => { p.dead = sg || c || 'exit'; r(p.dead); }));
@@ -330,9 +330,14 @@ const parts = {
     fs.mkdirSync(d4); fs.copyFileSync(path.join(s.dir, 'backups', f1), one); const e = server(d4); ok(e.run('--restore', one) === 0, 'a restore from one file on a new machine'); e.pre = e.said; await e.start(); await wayIn(e, 'one backup file on a new machine'); await e.kill();
     // --restore while the server runs on that folder would be undone by it: refused
     await s.start(); const rc = s.run('--restore', 'latest'); ok(rc !== 0 && /running/i.test(s.said), 'a restore while the server is running is refused (' + s.said.slice(0, 140) + ')');
+    // (with players running out meanwhile: only the first one sells them. It looks at its clocks every 3 seconds here, so the second one would be there before it)
+    await s.kill(); await s.start({ tick: 3000 }); await s.act('cm', { type: 'cm.resume' }); const upNow = (await s.view(s.cm)).lots; for (let i = 0; i < upNow.length; i++) await s.act('cm', { type: 'cm.clock', lot: upNow[i].id, secs: 2 + i });
     const twin = server(s.dir, { port: PORT + 9 }); await twin.start(); const gone = await Promise.race([twin.p.gone, sleep(30000)]);
     ok(gone && /another/i.test(twin.out), 'a second server on the same folder stops itself: ' + twin.out.slice(-160)); await twin.kill();
+    await until(async () => !(await s.view(s.cm)).lots.length, 15000);
     ok((await s.act('T1', { type: 'chat', text: 'still me' })).ok, '...the first one carries on'); await s.kill();
+    ok(s.verify(), '...and it changed nothing in the first one\'s records (' + upNow.length + ' players were sold meanwhile): ' + s.said);
+    await s.start(); ok((await s.call('GET', '/api/log?after=0', s.cm)).log.filter((e) => e.x === 'still me').length === 1, '...whose last move counts once after its next start'); await s.kill();
     // the folder may hold the backups of a test held there earlier, a newer one even: never into the real auction
     const bk = path.join(s.dir, 'backups'), T = JSON.parse(fs.readFileSync(path.join(bk, f1), 'utf8')); T.settings.test = true; fs.writeFileSync(path.join(bk, 'auction-2099-01-01T00-00-00-v9.json'), JSON.stringify(T));
     ok(s.run('--restore', 'auction-2099-01-01T00-00-00-v9.json') !== 0 && /test auction/.test(s.said), 'a test auction\'s backup is refused in the real one: ' + s.said.slice(0, 140));
