@@ -77,7 +77,7 @@ ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
 // the zeros mean unknown (Igor Shesterkin, 5 games and on IR: 0.0 through 2032-33 with nothing beside it. 2026-12-25)
 {
   // (since the models of 2026-12-25 only for one who was no regular last season, or, in other words, for a regular of 34 and up)
-  const says = (p) => /under 20 the model makes no forecast for the later seasons|mostly gone a year later, so no later season counts/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
+  const says = (p) => /(under 20|up to 10) the model makes no forecast for the later seasons|mostly gone a year later, so no later season counts/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
   const v = P.filter((p) => p.G && !p._pros && p.projGP >= 40 && p.yWar[1] > 1)[0], q = Object.assign(Object.create(v), { projGP: 5 }); q.yWar = E.projectYears(q).war;
   ok(v && !says(v), `${v && v.n}: a full season projected, no such line`);
   ok(says(q) === blank(q), `${q.n} with 5 games: later seasons ${q.yWar.slice(1, 4)}, the line ${says(q) ? 'stands' : 'is missing'}`);

@@ -9,9 +9,12 @@ under 20 of 82 in the next. Goalies: node tools/research/goalie_keep.js --short.
 Past seasons have no injury lists: the hurt, the retired and the ones nobody wanted are all in here.
 
     python tools/research/short_season.py        (needs the NHL stats cache in tools/cache, or network)
+    python tools/research/short_season.py --few  under 60 games: how the rule meets the whole path at 20 games (E.SHORT.join), and whether
+                                                 skaters of 34 and up with 20 to 41 games should lose later seasons as well (no)
 """
 import os
 import re
+import sys
 
 import numpy as np
 
@@ -73,5 +76,54 @@ def main():
     print(f"  the rule against nothing x{err(fade(full, none)) / err(zero):.2f} ({q[0][0]:.2f} to {q[1][0]:.2f} over players), against the whole path x{err(fade(full, none)) / err(one):.2f} ({q[0][1]:.2f} to {q[1][1]:.2f})")
 
 
+def few():
+    """Every skater of a season with his level over up to three seasons (5/4/3 by games) and the model's own later path, whatever he played."""
+    C = A.engine_consts(); W, AGE = C["W"], C["AGE"]
+    sk, _, bio, seasons = B.merged_history(*B.nhl_history())
+    pos = lambda p: None if not (bio.get(p) or {}).get("dob") or bio[p].get("pos") in (None, "G") else "D" if bio[p]["pos"] == "D" else "F"
+    val = lambda x, q: A.GAMES * sum(W[k] * v for k, v in A.line(x, q).items())
+    share = lambda p, s: min(1.0, sk[p].get(s, {"gp": 0})["gp"] / LEN.get(s, 82))
+    rep = {}
+    for s in seasons:
+        for q in "FD":
+            pool = sorted((by[s] for p, by in sk.items() if s in by and by[s]["gp"] >= 20 and pos(p) == q), key=lambda x: -val(x, q) * x["gp"])
+            rep[s, q] = np.mean([val(x, q) for x in pool[A.N_START[q]:A.N_START[q] + A.N_REPL]])
+    rows = []   # player, season, age, seasons ahead, real, model, games of 82, share the season before
+    for p, by in sk.items():
+        q = pos(p)
+        for i in range(1, len(seasons) - 1) if q else ():
+            s, was, c = seasons[i], share(p, seasons[i - 1]), share(p, seasons[i]); was2 = share(p, seasons[i - 2]) if i > 1 else was
+            three = [(w, by[seasons[j]], seasons[j]) for w, j in ((5, i), (4, i - 1), (3, i - 2)) if j >= 0 and by.get(seasons[j], {"gp": 0})["gp"] >= 10]
+            if c >= 60 / 82 or max(was, c) <= 0 or not three:
+                continue
+            level = sum(w * x["gp"] * (val(x, q) - rep[t, q]) for w, x, t in three) / sum(w * x["gp"] for w, x, t in three)
+            age, a0 = B.age_on(bio[p]["dob"], f"{s // 10000}-12-31"), min(1.0, max(0.3, 0.15 + 0.652 * was + 0.156 * was2))
+            own = min(1.0, 0.2 * c + 0.8 * (40 * max(a0, min(0.9, c) if level > 0 else 0) + 41 * c) / 81); part = min(1.0, own / 0.95); own = min(own, 0.95)
+            th = 0.3 * (14.7 if q == "F" else 15.5) * part
+            for k in (1, 2):
+                if i + k < len(seasons):
+                    t = seasons[i + k]; x, h = by.get(t), share(p, t); r = min(1.8, A.age_mult(AGE[q], age - 0.3 + k) / max(0.2, A.age_mult(AGE[q], age - 0.3)))
+                    rows.append((p, s // 10000, age, k, max(0.0, val(x, q) - rep[t, q]) * h if x and x["gp"] >= 10 else 0.0, max(0.0, (level * own + th) * r - th), c * 82, was))
+    pid, yr, age, k, y, m, g, was = np.array(rows, dtype=float).T
+    clip, w, one = lambda x: np.clip(x, 0, 1), 0.85 ** k, np.ones(len(y)); reg = was >= 0.5; old = clip((34 - age) / 6); ramp = lambda a, b: clip((g - a) / (b - a))
+    sse = lambda f, i: float((w[i] * ((f * m)[i] - y[i]) ** 2).sum()); err = lambda f, i: sse(f, i) / w[i].sum(); count = lambda i: int((i & (k == 1)).sum())
+
+    def boot(f, f0, j):
+        ids = np.unique(pid[j]); ix = {p: np.where(j & (pid == p))[0] for p in ids}; rng = np.random.default_rng(1)
+        q = [(lambda i: sse(f, i) / max(1e-9, sse(f0, i)))(np.concatenate([ix[p] for p in rng.choice(ids, len(ids))])) for _ in range(1000)]
+        return f"x{sse(f, j) / sse(f0, j):.2f} ({np.percentile(q, 5):.2f} to {np.percentile(q, 95):.2f})"
+    print("under 20 games, squared error: a hard edge at 20, the rule growing into the whole path from `join` games to 20, the whole path")
+    for nm, i, f in (("regulars", reg & (g < 20), old), ("the others", ~reg & (g < 20), 0 * one)):
+        print(f"  {nm} ({count(i)}): edge {err(f, i):.3f}, " + ", ".join(f"from {a} {err(f + (1 - f) * ramp(a, 20), i):.3f}" for a in (0, 5, 10, 15)) + f", whole {err(one, i):.3f}; from 10 against the edge {boot(f + (1 - f) * ramp(10, 20), f, i)}")
+    M = reg & (g >= 20) & (g < 42) & (age >= 34); cut = lambda a, b: 1 - (age >= a) * (1 - ramp(20, b)); best = pid[M][np.argmax(y[M])]
+    print(f"\nregulars of 34 and up with 20 to 41 games ({count(M)}, {len(np.unique(pid[M & (m > 0.5) & (k == 1)]))} with a model value over 0.5): real {y[M].mean():.2f}, model {m[M].mean():.2f}")
+    for nm, i in (("all", M), ("without the best of them", M & (pid != best)), ("34+, 20 to 59 games", reg & (g >= 20) & (age >= 34))):
+        print(f"  {nm}: whole path {err(one, i):.2f}, nothing {err(0 * one, i):.2f}, " + ", ".join(f"growing from 20 to {b} games {err(cut(34, b), i):.2f}" for b in (35, 41, 45, 50)))
+    print(f"  growing from 20 to 41 against the whole path, 34+ with 20 to 59 games: {boot(cut(34, 41), one, reg & (g >= 20) & (age >= 34))}")
+    J = reg & (g >= 20) & (age >= 28); grid = [(a, b) for a in range(30, 37) for b in (25, 30, 35, 41, 50, 60)]
+    for nm, tr in (("odd seasons", yr % 2 == 1), ("even seasons", yr % 2 == 0), ("before 2021", yr < 2021), ("from 2021", yr >= 2021)):
+        a = min(grid, key=lambda q: sse(cut(*q), J & tr)); print(f"  fitted on {nm} (from age {a[0]}, up to {a[1]} games), on the others x{sse(cut(*a), J & ~tr) / sse(one, J & ~tr):.2f} of the whole path's error")
+
+
 if __name__ == "__main__":
-    main()
+    few() if "--few" in sys.argv else main()
