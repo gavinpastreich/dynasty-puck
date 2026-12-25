@@ -87,9 +87,9 @@ function movedFiles(at, opts) {
   } else L.score = null;
   // standings: Fantrax's so far plus the copied weeks
   vm.runInContext(read('assets/js/engine.js'), box); DP.nowOverride = new Date(built).toISOString(); DP.E.init();
-  const sc = L.score; L.score = null; const H = DP.E.history(), reg = W.filter((w) => !w.po).length, st = {};
+  const sc = L.score; L.score = null; const H = DP.E.history(), reg = W.filter((w) => !w.po).length, st = {}, act = DP.E.actual(), inTable = act && !act.odd ? Math.min(nReal, act.done) : nReal;   // (Fantrax out of reach: its table can lack a week that is over)
   (L.standings || []).forEach((r) => { st[r.t] = { t: r.t, W: r.W, L: r.L, T: r.T }; });
-  H.weeks.forEach((w) => { if (w.n <= nReal || w.n > reg) return; L.fxWeeks[w.n] = {}; w.games.forEach((g) => [[g.a, g.sa], [g.b, g.sb]].forEach(([c, s]) => { ['W', 'L', 'T'].forEach((k) => { st[c][k] += s[k]; }); L.fxWeeks[w.n][c] = [s.W, s.L, s.T]; })); });
+  H.weeks.forEach((w) => { if (w.n <= inTable || w.n > reg) return; L.fxWeeks[w.n] = {}; w.games.forEach((g) => [[g.a, g.sa], [g.b, g.sb]].forEach(([c, s]) => { ['W', 'L', 'T'].forEach((k) => { st[c][k] += s[k]; }); L.fxWeeks[w.n][c] = [s.W, s.L, s.T]; })); });
   L.score = sc; delete DP.nowOverride;
   const rows = Object.values(st).map((r) => Object.assign(r, { pct: +((r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T)).toFixed(3) })).sort((a, b) => b.pct - a.pct), top = rows[0];
   L.standings = rows.map((r, i) => ({ t: r.t, rank: i + 1, W: r.W, L: r.L, T: r.T, gb: (top.W - r.W + r.L - top.L) / 2, pct: r.pct }));
