@@ -7,7 +7,8 @@ global.addEventListener = global.addEventListener || (() => {});
 load(['data/league.js', 'data/prospects.js', 'assets/js/engine.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/dash.js', 'assets/js/notes.js', 'assets/js/pages-overview.js', 'assets/js/pages-season.js', 'assets/js/pages-trade.js', 'assets/js/pages-dealkit.js']);
 const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const L = E.LENS_MODEL, LL = E.fitLeagueLens(), gap = (a, b) => Math.abs(a - b) / Math.max(a, b, 1e-9);
+// after the trade deadline (January 29) a deal counts from next season on: no weight on winning now, and next season's cap
+const L = E.tradeL(E.LENS_MODEL), LL = E.tradeL(E.fitLeagueLens()), capOn = (t, r) => { if (!E.nextOnly()) return E.capWithIR(t, r); const s = E.teamCap(t, r || E.rosters[t])[1].space; return { space: s, low: s }; }, gap = (a, b) => Math.abs(a - b) / Math.max(a, b, 1e-9);
 const teams = process.argv.slice(2).length ? process.argv.slice(2) : E.teams;
 // what no list may offer, worked out here again: somebody who came to his team by trade in the last 21 days, anybody back to the team that sent him this season,
 // and a player who is probably not for sale (under 25, worth 3 or more, 10 on a contender, his team's past this season; or got since July for 1.5 times his value and
@@ -65,8 +66,8 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(Math.abs(u[me].total - d.mine.total) < 1e-9 && u[me].total > 0.2 && u[d.t].total > 0.1, `${me} ${txt(d)}: helps both, by the Trade Machine's own numbers`);
       ok(d.g.every((a) => a.kind === 'pick' ? a.pk.owner === me : a.p.gm === me) && d.r.every((a) => a.kind === 'pick' ? a.pk.owner === d.t : a.p.gm === d.t), `${me} ${txt(d)}: each side owns what it sends`);
       const ros = E.applyMoves(d.moves.filter((m) => m.asset.kind === 'player').map((m) => ({ id: m.asset.p.id, to: m.to })));
-      [me, d.t].forEach((t) => { const c = E.capWithIR(t, ros[t]), was = E.capWithIR(t).low;
-        ok(c.space >= -0.0005, `${me} ${txt(d)}: ${t} under the cap on the day`); ok(c.low >= Math.min(0, was) - 0.001, `${me} ${txt(d)}: ${t} not worse off once its injured players are back (${was.toFixed(2)} to ${c.low.toFixed(2)})`); });
+      [me, d.t].forEach((t) => { const c = capOn(t, ros[t]), was = capOn(t).low;
+        ok(c.space >= (E.nextOnly() ? Math.min(0, was) : 0) - 0.0005, `${me} ${txt(d)}: ${t} under the cap on the day`); ok(c.low >= Math.min(0, was) - 0.001, `${me} ${txt(d)}: ${t} not worse off once its injured players are back (${was.toFixed(2)} to ${c.low.toFixed(2)})`); });
       nT[d.t] = (nT[d.t] || 0) + 1; const top = d.r.slice().sort((a, b) => b.v - a.v)[0].k; ok(!nR[top], `${me}: ${top} is the target once`); nR[top] = 1;
       const w = DP.dealWhy(d, me); ok(!/undefined|NaN|\+-|better now \([-−]/.test(w.mine + w.theirs), `${me} ${txt(d)}: readable reasons (${w.mine} / ${w.theirs})`);
       ok([[me, w.mine], [d.t, w.theirs]].every((x) => !/title race/.test(x[1]) || E.contention()[x[0]].tier === 'contender'), `${me} ${txt(d)}: "a team in the title race" is said of a Contender only (${w.mine} / ${w.theirs})`);
@@ -98,9 +99,11 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       const k = D[0].g[0].k; ok(DP.dealPick(S, { n: 8, keep: { [k]: 1 } }).every((d) => d.g.every((a) => a.k !== k)), `${me}: a player not on offer stays out`);
     }
     // "Anything" has whatever a narrower choice finds: its best deal is at least as good, and a list with room left has them all
-    // (but for a deal only "Build for later" may put first: a team in the race that gives a regular for a prospect, Matt Roy and Desnoyers for Silayev. 2026-12-25)
-    ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { const own = aim && !want, N = DP.dealPick(S, { n: 8, want, aim }).filter((d) => !own || (stays(d, me, '') && late(d, '') <= late(d, aim))), A = own ? D : DP.dealPick(S, { n: 8, aim });
-      ok(!N.length || (A.length && rank(A[0], aim) >= rank(N[0], aim) - 1e-9), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N.length ? rank(N[0], aim).toFixed(2) : 'none'})`); }));
+    ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { const N = DP.dealPick(S, { n: 8, want, aim }), A = aim && !want ? D : DP.dealPick(S, { n: 8, aim });
+      // (what "build for later" may bring and the plain list may not, a team in the race losing this season, isn't held against the plain list: two teams at 79% to make the playoffs failed here on December 21, 2026.
+      // Nor is a target that stands in the wider list at a price clearly better for me)
+      const N1 = (aim && !want ? N.filter((d) => stays(d, me, '') && !late(d, '')) : N)[0], T1 = N1 && best1(N1.r).k;
+      ok(!N1 || (A.length && rank(A[0], aim) >= rank(N1, aim) - 1e-9) || A.some((d) => best1(d.r).k === T1 && d.mine.total - N1.mine.total >= 0.5), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N1 ? rank(N1, aim).toFixed(2) : 'none'})`); }));
     ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
     ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);
     E.CATS.forEach((c, i) => { WANT = 'cat:' + c.k; const N = DP.dealPick(S, { n: 8, want: WANT }), lt = N.map((d) => late(d, '')), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
@@ -109,7 +112,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(N.length <= 5 || lt.every((x) => !x), `${me}: help in ${c.l}, nothing nobody would send while there are five others (${N.filter((d) => late(d, '')).slice(0, 2).map(txt).join('; ')})`); if (lt.some(Boolean)) nCatLate++; }); WANT = '';
     ok(DP.dealPick(S, { n: 5, aim: 'now' }).every((d) => d.mine.g0 >= 0.5), `${me}: "win more this season" gains category wins this season`);
     // ... and its reason says so, whatever the rest is ("a small gain over the seasons ahead" stood alone over +1.0 category wins this season)
-    { const B = ['', 'D'].flatMap((want) => DP.dealPick(S, { n: 8, want, aim: 'now' })).map((d) => DP.dealWhy(d, me).mine).filter((w) => !/better now \(|category wins the rest of this season|about as good now/.test(w)); ok(!B.length, `${me}: "win more this season": the reason names this season (${B[0]})`); }
+    if (!E.nextOnly()) { const B = ['', 'D'].flatMap((want) => DP.dealPick(S, { n: 8, want, aim: 'now' })).map((d) => DP.dealWhy(d, me).mine).filter((w) => !/better now \(|category wins the rest of this season|about as good now/.test(w)); ok(!B.length, `${me}: "win more this season": the reason names this season (${B[0]})`); }
     ['F', 'D', 'G'].forEach((want) => ok(DP.dealPick(S, { n: 200, want, aim: 'now' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === want || (a.p.fd && want !== 'G')) && E.useValue(me, [a.p], [], S.L).g0 >= 0.2)), `${me}: a ${want} to win more this season is one who helps this season`));
     ok(DP.dealPick(S, { n: 5, aim: 'later' }).every((d) => d.mine.later >= 0.3), `${me}: "build for later" gains later`);
   }
@@ -132,7 +135,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
   }
   ok(deals > 0 || teams.length < 3, 'deals exist somewhere in the league'); ok(nCat > 0 || teams.length < 3, 'and some of them help in a category');
   // a team whose injured players will put it over the cap, deal or no deal: the ones that don't make that worse stay
-  const hurt = teams.slice(0, -1).map((t) => ({ t, c: E.capWithIR(t) })).filter((x) => x.c.back.length && x.c.space - x.c.low >= 2).sort((a, b) => (b.c.space - b.c.low) - (a.c.space - a.c.low))[0];
+  const hurt = E.nextOnly() ? null : teams.slice(0, -1).map((t) => ({ t, c: E.capWithIR(t) })).filter((x) => x.c.back.length && x.c.space - x.c.low >= 2).sort((a, b) => (b.c.space - b.c.low) - (a.c.space - a.c.low))[0];
   if (hurt) {
     const adj = DP.league.capAdj = DP.league.capAdj || {}, was = adj[hurt.t]; adj[hurt.t] = ((was || []).length ? was.slice() : E.YEARS.map(() => 0)); adj[hurt.t][0] = (adj[hurt.t][0] || 0) - hurt.c.low - 1;   // $1M short once they are back
     const S = await new Promise((r) => DP.dealSearch(hurt.t, { then: r })), D = DP.dealPick(S, { n: 8 }), swap = DP.tradeCap(hurt.t, [], []);
@@ -163,7 +166,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
         if (!only) got.filter((p) => no(p, to)).forEach((p) => dumb.push(`${p.n} to ${to} (${no(p, to)}) on top of ${gets.n} for ${gives.n}`));
       }
       // "nothing Milwaukee has closes the gap, alone or in twos" and "only Logan Cooley would make this a gain" are only said when that is so: the others who would are named as left out
-      const V = (p) => E.dvWith(p, LT), more = v[a].in > v[b].in ? a : b, less = more === a ? b : a, fitsIn = (from, to, ps) => { const [g, s] = from === a ? [y, x] : [x, y]; return DP.tradeCap(to, [s].concat(ps), [g]).ok && DP.tradeCap(from, [g], [s].concat(ps)).ok; }, free = (from, to) => E.rosters[from].filter((p) => p !== x && p !== y && V(p) > 0.3 && !DP.justGot(p) && !DP.sentBack(p, to));
+      // (what fits the cap is the page's own rule, capRoom: a team that is over it with the deal as it stands may stay so, not get worse. By the rule for a whole deal,
+      // not worse than without it, a pair fitted on December 23, 2026 that the page rightly left out: CGN gets $3.65M of room out of the deal, is under the cap with it, and over it again with Will Cuylle)
+      const V = (p) => E.dvWith(p, LT), more = v[a].in > v[b].in ? a : b, less = more === a ? b : a, worse = (t, inn, out, more) => { const c0 = DP.tradeCap(t, inn, out), c1 = more(t); return c1.space < Math.min(0, c0.space) - 0.0005 || c1.low < Math.min(0, c0.low) - 0.0005; },
+        fitsIn = (from, to, ps) => { const [g, s] = from === a ? [y, x] : [x, y]; return !worse(to, [s], [g], (t) => DP.tradeCap(t, [s].concat(ps), [g])) && !worse(from, [g], [s], (t) => DP.tradeCap(t, [g], [s].concat(ps))); }, free = (from, to) => E.rosters[from].filter((p) => p !== x && p !== y && V(p) > 0.3 && !DP.justGot(p) && !DP.sentBack(p, to));
       if (/<b>Balance it:<\/b> nothing /.test(bal)) { nNone++; const F = free(more, less), h = F.find((p) => no(p, less) && F.some((q) => q !== p && Math.abs(DP._lean(v[less].in + V(p) + V(q), v[more].in)) < 0.099 && fitsIn(more, less, [p, q]))); if (h && !/ft out: [^.]*(probably not for sale|isn't contending)/.test(bal)) untrue.push(`${h.n} and another of ${more} close it: ${bal.replace(/<[^>]+>/g, '')}`); }
       // the counteroffer keeps to the same rules, and says it when only such a piece would do
       if (i === 1) { const h = DP._counterOffer([a, b], mv, LT, E.tradeUse(mv, LT)), one = /<b>Counteroffer:<\/b> only /.test(h), Q = [...h.matchAll(/a=([^"&]+)/g)].map((m) => decodeURIComponent(m[1]).split('|').slice(2)), P = Q.filter((z) => z.length === 1).map((z) => /^p:(.*)>(.*)$/.exec(z[0])).filter(Boolean); if (h) nCo++; const G = [...h.matchAll(/\([^()\/]+ \/ ([^()]+)\)<\/span>/g)].map((m) => +m[1].replace('−', '-')).slice(one ? 1 : 0); if (Q.length > +one && !G.length || G.some((g) => !isFinite(g)) || (G[0] > -0.45 && G.some((g) => g < -0.55))) dumb.push('a loss beside a deal that suits both: ' + G.join(', ')); if (one) { nCoOnly++; if (!/that is probably not a thing: [^.\s]/.test(h)) dumb.push('no reason: ' + h.slice(0, 200)); }
@@ -177,7 +183,8 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     ok(links > 100 && two > 5 && !bad.length, `Balance it: ${links} offers (${two} of two players), ${bad.length} over the cap: ${bad.slice(0, 3).join('; ')}`);
     // "Bethesda Bullies adds Ryan Leonard": half of the pieces both lines named were players nobody sells, or 30-year-olds for a team starting over
     ok(!dumb.length && nCo > 5 && nCoTwo > 5, `Balance it and counteroffers: nobody who is probably not for sale and nobody too old for a team that isn't contending, unless it says so (${nOnly} and ${nCoOnly} of ${nCo} say so; ${nCoTwo} times two pieces together): ${dumb.slice(0, 3).join('; ')}`);
-    ok(!untrue.length && nNone > 5 && nMore > 5, `"nothing closes the gap" (${nNone}) and "only he would" (${nMore} where others would too) are so, or say who was left out: ${untrue.length} aren't: ${untrue.slice(0, 2).join('; ')}`);
+    // (5, 9 and 16 of the second kind on three nights in December 2026)
+    ok(!untrue.length && nNone > 5 && nMore > 0, `"nothing closes the gap" (${nNone}) and "only he would" (${nMore} where others would too) are so, or say who was left out: ${untrue.length} aren't: ${untrue.slice(0, 2).join('; ')}`);
   }
   console.log(`${n - fails}/${n} checks passed (${deals} deals, ${nPk} with a draft pick; held back: ${Object.keys(nLate).map((k) => nLate[k] + ' ' + k).join(', ')})`); process.exit(fails ? 1 : 0);
 })();

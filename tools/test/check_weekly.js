@@ -320,8 +320,10 @@ if (DP.league.ros && DP.league.ros.inj) {
   // a lineup already set keeps an injured starter (with those games); one the app chooses leaves him out while the rule says so
   const out = listed.find((p) => p.gm && E.injuredOut(p, lw) && E.games(p, lw).N > 0);
   if (out) {
-    const set = E.lineup([out], lw, { only: { [out.id]: 1 }, injuries: true }), pick = E.lineup([out], lw, { injuries: true });
-    ok(set.F.concat(set.D, set.G).some((q) => q.p === out) && !pick.F.concat(pick.D, pick.G).some((q) => q.p === out), `${out.n}: kept in a set lineup, left out of a suggested one`);
+    // (from the bench: with nobody healthy for the place, one in the lineup already keeps it. Without this the check failed on the nights the first such player is a starter: December 21, 2026)
+    const fs0 = out.fs, by = (slot, o) => { out.fs = slot; const l = E.lineup([out], lw, o); out.fs = fs0; return l.F.concat(l.D, l.G).some((q) => q.p === out); };
+    ok(by('A', { only: { [out.id]: 1 }, injuries: true }) && !by('R', { injuries: true }), `${out.n}: kept in a set lineup, left out of a suggested one`);
+    ok(!(E.weeklyValue(out, lw) > 0) || by('A', { injuries: true }), `${out.n}: a starter with a chance to be back keeps a place nobody healthy is there for`);
   }
   // managers know more than the list (E.INJ_ADJ): before the lock a day-to-day listing counts as healthy; in a set
   // lineup a short-term listing moves 0.4 of the way from the curve to full health; longer listings keep the curve

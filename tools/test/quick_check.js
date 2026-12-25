@@ -630,7 +630,7 @@ PARTS.once = async (open) => {
   const half = await p.evaluate(async () => {
     const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; const r = (o || {}).round; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 900) throw new Error('broken on purpose'); return r; } })); }; E.version++; location.hash = '#/picks';
     const t0 = Date.now(); while (!(document.querySelector('#main .foot') && location.hash === '#/picks' && Date.now() - t0 > 300) && Date.now() - t0 < 12000) await new Promise((f) => setTimeout(f, 50));
-    const r = [Date.now() - t0, document.querySelector('#main').innerText.slice(0, 80)]; E.simSeason = f; E.version++; return r;
+    const m = document.querySelector('#main').innerText, r = [Date.now() - t0, (/Something went wrong/.exec(m) || [m.slice(0, 80)])[0]]; E.simSeason = f; E.version++; return r;   // (not in the first line when Fantrax's data is old: that stands above it)
   }); ok(half[0] < 6000 && /Something went wrong/.test(half[1]), 'once: a season simulation with an error half way: the page says so at once', half); await go('rules');
   // Playoff odds, This week's race and the Draft Race say so in one line where the numbers would be, with a button that brings them; the same when nothing is heard of the run at all
   for (const how of ['breaks off', 'never answers']) for (const [r, box, rows] of [['playoffs', '#po-br', '.bracket .bcol'], ['race', '#po-stakes', '#po-stakes tbody tr'], ['picks', how === 'breaks off' ? '#main' : '', '.p-race tbody tr']]) {

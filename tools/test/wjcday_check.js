@@ -47,6 +47,13 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     await page.route(/\/wjc\.json/, async (r) => { wj++; if (hold) await hold; if (feed === undefined) return r.abort(); return r.fulfill({ status: feed === null ? 404 : 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: feed === null ? 'not found' : typeof feed === 'string' ? feed : JSON.stringify(feed) }); });
     await page.route(/data\/wjclog\.js/, (r) => { asked++; return log === null ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: log || logs[day] }); });
     // the totals the build puts in league.js on the same nights (p.car), so the rest of the page is as it would be
+    // ... and the tournament as it was before its first game, the site as built by the day's last run: from December 27 on the real data has scores, later the
+    // playoff teams, and a build after these evenings, so this check would have been red until it was over
+    await page.addInitScript((built) => {
+      const D = window.DP = window.DP || {}, on = (k, f) => { let v; Object.defineProperty(D, k, { configurable: true, enumerable: true, get: () => v, set: (x) => { if (x) f(x); v = x; } }); };
+      on('meta', (m) => { m.built = built; });
+      on('research', (R) => { const W = R.wjc; if (!W) return; (W.games || []).forEach((g) => { delete g.s; delete g.x; }); (W.playoffs || []).forEach((g) => { ['a', 'b', 's', 'x'].forEach((k) => delete g[k]); }); });
+    }, DAYS[day][1][DAYS[day][1].length - 1]);
     await page.addInitScript(([team, theme, log]) => {
       try { localStorage.setItem('dp_noTips', '1'); if (theme) localStorage.setItem('dp_theme', JSON.stringify(theme)); } catch (e) { /* */ }
       window.__team = team;
@@ -59,6 +66,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
         const s = L && L.now.s[p.nhl], g = L && L.now.g[p.nhl]; if (!s && !g) return;
         p.car = (p.car || []).filter((x) => x[1] !== 'WJC-20').concat([s ? [id, 'WJC-20', 'U20', s[1], s[2], s[3], s[4], s[5]] : [id, 'WJC-20', 'U20', g[1], g[2], +(g[4] * 60 / g[7]).toFixed(2), +(1 - g[4] / g[5]).toFixed(3), g[6]]]);
       };
+      const none = (p) => { if (p.car) p.car = p.car.filter((x) => x[1] !== 'WJC-20' || x[0] !== id); }; DP.E.P.forEach(none); ((DP.prospects || {})['draft' + DP.E.Y0] || []).forEach(none);
       DP.E.P.forEach(put); ((DP.prospects || {})['draft' + DP.E.Y0] || []).forEach(put); DP.E._pool = null;
     });
     return { page, errs, asked: () => asked, wj: () => wj, close: () => c.close() };

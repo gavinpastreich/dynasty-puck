@@ -62,6 +62,8 @@ async function settle(page, max, quiet) {
         // looked for in each piece of text by itself: in the page's whole text the word before it can stick to it ("signedSizing up…").
         // A message of that kind in a part that isn't shown (a closed fold still has a box of its own), or in the page's own wording, isn't a page still loading
         const e = b && [...b.querySelectorAll('*')].find((x) => !x.children.length && R.test(x.textContent) && (x.checkVisibility ? x.checkVisibility() : x.getClientRects().length)); load = e ? e.textContent.match(R)[0] : null;
+        // (an empty page hasn't settled either: on data the nightly hasn't simulated the first one takes longer than `quiet`)
+        if (!load && b && b.id === 'main' && !b.firstElementChild) load = 'an empty page';
         if (!load) return null;
       }
       if (Date.now() - t0 > max) return load || 'the page keeps changing';

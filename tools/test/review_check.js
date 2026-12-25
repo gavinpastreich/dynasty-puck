@@ -30,6 +30,8 @@ function fromFiles() {
   raw(dir + '/h2h_schedule_fantrax.txt').split('\n').forEach((l) => { const p = /^Scoring Period (\d+)/.exec(l), g = /^(.+) vs (.+)$/.exec(l.trim()); if (p) sch[k = +p[1]] = []; else if (g && sch[k] && code[g[1]] && code[g[2]]) sch[k].push([code[g[1]], code[g[2]]]); });
   const done = (DP.league.hist || []).length, S = { DP, name, done, rec: {}, games: [], place: [], led: {}, tot: {}, pl: {}, wk: {}, by: {} };
   Object.keys(name).forEach((t) => { S.rec[t] = [0, 0, 0]; });
+  // the site counts a week that is over itself until Fantrax's table has it (Fantrax out of reach from December 16 to 22, 2026): nothing here to compare it with then
+  if (!W[done]) { console.log('Year in Review: Fantrax\'s table after week ' + done + ' isn\'t in the files yet: nothing to count from'); process.exit(77); }
   for (let w = 1; w <= done; w++) {
     const of = (t) => W[w].st[t].map((v, i) => v - (W[w - 1] ? W[w - 1].st[t][i] : 0));   // the file has the table after each week
     sch[w].forEach(([a, b]) => { const x = of(a), y = of(b); S.games.push({ w, a, b, x, y, win: x[0] > y[0] ? a : x[0] < y[0] ? b : null, m: Math.abs(x[0] - y[0]) }); });

@@ -33,7 +33,9 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   let b0 = await bad(h0.replace(/%2A/g, '')); ok(b0[0] === out0 && !b0[2], 'matchup: a link that lost its stars opens the same', b0); b0 = await bad('matchup?a=ZZZ&b=nobody&x=*nope*,constructor'); ok(b0[1] === 'ROO' && !b0[0] && !b0[2], 'matchup: a team and a player there aren\'t: your own matchup', b0); await go(h0); await page.waitForSelector('#main .callout.warn'); await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('[data-chat="lineup:a"]').click()); let lu = await last(); clean(lu, 'lineup');
   const L = lu.split('\n'), cnt = (k) => (L.find((x) => x.startsWith(k + ': ')) || '').split(', ').length;
-  ok(cnt('F') === 12 && cnt('D') === 6 && cnt('G') === 2 && /without/.test(L[1]), 'lineup: 12 F, 6 D, 2 G, without the player taken out', L);
+  // (a team can be a forward short that week, with two hurt and one taken out: then all it has on Active and Bench, when nobody in the minors is worth the spot)
+  const have = await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(); return E.rosters.ROO.filter((p) => !p.G && !p.D && p.r && (p.fs === 'A' || p.fs === 'R') && !E.injuredOut(p, wi) && E.games(p, wi).N).length - 1; });
+  ok(cnt('F') <= 12 && cnt('F') >= Math.min(12, have) && have > 8 && cnt('D') === 6 && cnt('G') === 2 && /without/.test(L[1]), 'lineup: 12 F, 6 D, 2 G, without the player taken out', [L, have]);
 
   // ---- a picture, and the same as text
   await page.evaluate(() => document.querySelector('#m-img').click()); await page.waitForSelector('#sh-text');

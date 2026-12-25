@@ -670,6 +670,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 14:05** (8:05 AM Central) *Tomorrow's switch, played through once more* with its exact commands, a refused push and the way back: it works, every line in seconds, only the scoring takes three minutes. *All code changed since the evening of the 24th read once more*
+  by somebody who hadn't written it, and tried with 11 rare states of the league on 95 pages each: nothing that hurts on Saturday, one flaw of two pixels in the auction builder. *The checks tried on the data of earlier nights:* a dozen of them turned red on certain nights
+  without any fault (every Monday before the lineups lock, a refresh while games are on), which would have held up the switch or sent an email for nothing; put right. One real fault came out of it: the card about IR could name a player to drop whom the Pickup Planner sends to IR.
+  Latvia hasn't named its final World Juniors roster yet.
 - **Dec 25, 12:40** (6:40 AM Central) *Old browsers meet the new site,* tried with both sites as GitHub publishes them: an old tab left open goes on working, a reload brings the new site, everything saved is still there, 242 old addresses open. Two small faults fixed: a visit
   to the preview's auction room would have shown it in that person's live menu, and "Getting the new version" could stay for good. *All 90 color schemes looked at one by one:* fifteen that looked too much alike differ now, and what only a color said (who leads a
   category, for one) has a sign too. *Every paper for Saturday* followed step by step on tonight's pages, pictures made again. *The picture a chat shows under the site's link* was November's site; it is today's now. *The way back* works even if GitHub refuses the mark

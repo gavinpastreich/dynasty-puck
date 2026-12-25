@@ -14,6 +14,8 @@ const LEVEL = { groups: { A: { teams: ['CAN', 'USA', 'SWE', 'FIN', 'LVA'] } }, g
 
 (async () => {
   const W0 = D.loadData && (() => { const box = { window: {} }; box.DP = {}; const w = { DP: {} }; w.window = w; require('vm').runInNewContext(require('fs').readFileSync(path.join(D.ROOT, 'data/research.js'), 'utf8'), w); return w.DP.research.wjc; })();
+  // as it was before its first game: from December 27 on the nightly's file has the real scores, after the group stage the pairings
+  W0.games.forEach((g) => { delete g.s; delete g.x; }); W0.playoffs.forEach((g) => { ['a', 'b', 's', 'x'].forEach((k) => delete g[k]); });
   if (W0.end !== '2027-01-05') { console.log('World Juniors scores: this check is about the 2027 tournament; the page now has ' + W0.end.slice(0, 4)); process.exit(77); }
   // scores for the real schedule, in its order
   const SC = [[4, 1], [3, 2, 'OT'], [7, 2], [5, 1], [1, 5], [2, 4], [3, 1], [1, 4], [2, 5], [6, 1], [2, 3, 'SO'], [3, 4], [0, 8], [5, 1], [1, 3], [1, 2], [1, 2], [4, 2], [2, 5], [3, 4]];
@@ -21,7 +23,7 @@ const LEVEL = { groups: { A: { teams: ['CAN', 'USA', 'SWE', 'FIN', 'LVA'] } }, g
   const QF = { 'Relegation game': { a: 'DEU', b: 'NOR' }, 'Quarterfinal 1': { a: 'USA', b: 'LVA' }, 'Quarterfinal 2': { a: 'CAN', b: 'SVK' }, 'Quarterfinal 3': { a: 'SWE', b: 'CHE' }, 'Quarterfinal 4': { a: 'CZE', b: 'FIN' } };
   const s = (o, r) => { const x = JSON.parse(JSON.stringify(o)); Object.keys(r).forEach((k) => { x[k] = Object.assign({}, x[k], r[k]); }); return x; };
   const END = s(QF, { 'Relegation game': { s: [4, 3], x: 'SO' }, 'Quarterfinal 1': { s: [6, 1] }, 'Quarterfinal 2': { s: [5, 2] }, 'Quarterfinal 3': { s: [4, 0] }, 'Quarterfinal 4': { s: [2, 3], x: 'OT' }, 'Semifinal 1': { a: 'USA', b: 'FIN', s: [3, 1] }, 'Semifinal 2': { a: 'CAN', b: 'SWE', s: [4, 3], x: 'OT' }, 'Third-place game': { a: 'FIN', b: 'SWE', s: [1, 5] }, 'Championship game': { a: 'USA', b: 'CAN', s: [2, 5] } });
-  const srv = await D.serve({}), show = (W) => { srv.files['data/research.js'] = (t) => t + '\n;DP.research.wjc=' + JSON.stringify(W) + ';'; };
+  const srv = await D.serve({ 'data/wjclog.js': () => 'window.DP=window.DP||{};' }), show = (W) => { srv.files['data/research.js'] = (t) => t + '\n;DP.research.wjc=' + JSON.stringify(W) + ';'; };
   const browser = await D.chromium.launch(), page = async (at, o) => { const S = await D.open(Object.assign({ browser, url: srv.url, at, team: 'ROO', phone: false }, o)); S.close = () => S.ctx.close(); return S; };
   const text = (p, q) => p.evaluate((q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\u00a0/g, ' ').replace(/[ \n]+/g, ' ') : ''; }, q);
   const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, name + '.png'), fullPage: true }); };

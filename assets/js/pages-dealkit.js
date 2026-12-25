@@ -196,8 +196,10 @@
   // ... and for a pick next to a player, as times the model's price of one: the lens weighs picks x4, but this season's production x2 as
   // well, so x4 alone says too much (2026-12-24: 2.2 times)
   DP.pickPremium = function () {
-    var E = DP.E, o = DP.ourPrices(), k = E.pickByKey && (DP.league.picks || []).filter(function (p) { return p.year > E.Y0; })[0]; if (!k || !o) return null;
-    return { x: E.pickValue(k, o.L) / E.pickValue(k, E.tradeL(E.LENS_MODEL)) * o.k, n: o.n };
+    var E = DP.E, o = DP.ourPrices(), L = E.tradeL(E.LENS_MODEL); if (!E.pickByKey || !o) return null;
+    // (the typical one: it differs by the year of the draft, 3.2 to 4.1 times, and next year's alone was asked)
+    var r = (DP.league.picks || []).filter(function (p) { return p.year > E.Y0 && E.pickValue(p, L) > 0.2; }).map(function (p) { return E.pickValue(p, o.L) / E.pickValue(p, L); }).sort(function (a, b) { return a - b; });
+    return r.length ? { x: r[r.length >> 1] * o.k, n: o.n } : null;
   };
 
   /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | 'cat:Hit' (a category:

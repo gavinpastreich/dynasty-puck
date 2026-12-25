@@ -36,7 +36,7 @@ const SHOTS = [
   ['needs', 'BULLIES', 'home', card('What needs me today'), { h: 480 }],
   ['score', 'CGN', 'live', el('#main .card'), { h: 400 }],
   ['news', 'CGN', 'feed', el('#main'), { h: 480, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
-  ['deal', 'BHHC', fair, el('.tr-short'), { h: 700, mark: [[el('#tr-share')]] }],
+  ['deal', 'BHHC', fair, el('.tr-short'), { h: 620, mark: [[el('#tr-share')]] }],
   ['ideas', 'CGN', 'finder', el('#main .card.deal'), { h: 400, wait: '#main .card.deal', mark: [[tap('Open')]] }],
   ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 285 }],
   ['space', 'CGN', 'cap?view=cap', card('Team cap by season'), { h: 430 }],
@@ -57,7 +57,10 @@ const SHOTS = [
   ['today', 'BULLIES', 'home', card('What needs me today'), { h: 397, chat: 390 }],
   ['live', 'CGN', 'live', el('#main .card'), { h: 352, chat: 390 }],
   ['short', 'BHHC', fair, el('.tr-short'), { h: 420, chat: 390 }],
-  ['juniors', 'ROO', 'wjc', el('#wj-mine'), { h: 420, chat: 390 }]
+  ['juniors', 'ROO', 'wjc', el('#wj-mine'), { h: 420, chat: 390 }],
+  // (the card with his initials: the photos belong to the NHL, none in a file that is passed on)
+  ['pcard', 'TommyG10', 'players', el('.modal .mbody'), { h: 326, chat: 390, act: async (p) => { await p.evaluate(() => localStorage.setItem('dp_look', '{"pics":"i"}')); await p.reload(); await p.waitForSelector('#main a.plink'); await p.locator('#main a.plink').first().click(); await p.waitForSelector('.modal .hc'); } }],
+  ['schemes', 'TommyG10', 'yours', `${el('#yo-sch')}.lastElementChild`, { h: 460, chat: 640, act: (p) => p.evaluate(() => { [...document.querySelectorAll('[data-schg]')].find((b) => /NHL/.test(b.textContent)).click(); document.querySelector('#yo-sch').lastElementChild.style.padding = '2px 14px'; }) }]
 ];
 
 // rings around what to tap, with a letter when there are several: drawn over the page just before the picture

@@ -195,11 +195,14 @@ async function build() {
         if (!w || !A.apply(S, { at: c.now(), by: { t: w }, a: { type: 'bid', lot: L.id, pid: L.pid, amt: c.next(L) } }).ok) return { skip: 1 }; const n = () => S.log.filter((x) => x.t === X.me && x.k === 'bid').length, n0 = n(), at = () => [...document.querySelectorAll('.rm [data-bid="' + id + '"], .rm [data-id="' + id + '"]')].filter((x) => x.offsetParent)[0], was = e.textContent; let g = e; for (let i = 0; i < 300 && g && g.textContent === was; i++) { await new Promise((r) => setTimeout(r, 10)); g = at(); } if (!g) return { skip: 2 }; document.querySelector('#toast').textContent = ''; g.click(); return { n: n() - n0, t: document.querySelector('#toast').textContent }; });
       ok(slid && (slid.skip || slid.n === 0 && /just (changed|moved)/.test(slid.t)), at + ': no bid on what changed a moment ago, and it says why', slid); if (slid && !slid.skip) tried++;
       // another amount: the box says what it costs, and no to too much
-      const box = await page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-more]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; e.click(); return 1; });
+      const more = () => page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-more]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; e.click(); return 1; });
+      // (in the Group chat the way there is "You lead at", an amount is typed otherwise: my team bids until it leads on somebody)
+      const lead = () => page.evaluate(() => { const X = DP.rooms.state(), c = DP.rooms.c, A = window.DPA, L = c.lots().filter((l) => c.can(l)).sort((a, b) => a.bid - b.bid).find((l) => A.apply(X.S, { at: c.now(), by: { t: X.me }, a: { type: 'bid', lot: l.id, pid: l.pid, amt: c.next(l) } }).ok && l.by === X.me); c.redraw(); return L ? L.bid : 'nowhere'; });
+      let box = await more(), how = null; for (let i = 0; !box && i < 3; i++) { how = [await open()]; await page.waitForTimeout(1700); if (!how[0] && k === 'chat') { how.push(await lead()); await page.waitForTimeout(150); } box = await more(); }
       if (box) {
         await page.waitForSelector('#rm-amt'); await page.fill('#rm-amt', '99'); ok(/More than you can bid/.test(await page.innerText('#rm-tell')) && await page.isDisabled('[data-say=max]'), at + ': 99 million is too much, and it says how much isn\'t');
         await page.fill('#rm-amt', '3.2'); const mt = await page.innerText('#rm-tell'); ok(/\$3\.2M/.test(mt) && /2 years/.test(mt) && /left for/.test(mt), at + ': 3.2 is two years, and what would be left', mt); ok(/This season: \d+ GP|No NHL games this season/.test(await page.innerText('#modal-body')), at + ': his season in the bid box'); ok(await over() <= 0, at + ': the box fits'); await page.keyboard.press('Escape'); await page.waitForTimeout(80);
-      } else ok(false, at + ': another amount');
+      } else ok(false, at + ': another amount', how);
       // put a player up (when one is left to put up)
       if (phone && k === 'draft') await page.click('[data-set="tab=put"]');
       const can = await st('c.noms()'), put = await page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-put]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; e.click(); return 1; });
