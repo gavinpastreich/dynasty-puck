@@ -7,8 +7,8 @@ staging, listed in [the work log](WORK_LOG.md).
 
 *Last updated at {{NOWC}} Central.*
 
-**1. One decision has a date: may the new site go live on Saturday?** (number 12 in [the decisions folder](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-decisions)) Look at [staging](https://gavinpastreich.github.io/dynasty-puck/staging/) first; ten minutes are enough, and the folder says
-what is new. Before noon Central on Saturday is best, because the World Juniors start then. To say yes: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
+**1. Start with [What to look at first](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-25-what-to-look-at-first.md):** seven points in order, about 45 minutes on your laptop. Only the first has a date: **may the new site go live on Saturday, before noon Central?** Best said on Friday, or by 10:30 AM Central on
+Saturday: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* The World Juniors start at noon that day. Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
 
 **2. Two things to play with, both made for a screenshot:**
 
@@ -52,7 +52,7 @@ is typically on the other screens in 0.16 seconds on one network (0.38 at the sl
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | [docs/GO_LIVE.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | [docs/AUCTION_ROOM.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOM.md), "Hosting" |
 | 3 | **Three rule questions for the league.** | You answered the others on December 24. Left: what keeping an auction-won RFA costs, what a team with a full roster may do, and whether a team may drop a player while the auction runs. The commissioner's PDF asks them first. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
-| 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | [Contract calls](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-calls) in the auction room |
+| 4 | **Send the commissioner the list, when you like.** | Seven things only the commissioner can answer or change in Fantrax, with a message ready to copy. One is a $0 BID contract that should probably say MNR. | [For the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-decisions-for-you/for-the-commissioner.md) |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) |
 
 **Two questions that can wait**
