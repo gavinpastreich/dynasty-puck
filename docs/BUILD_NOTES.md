@@ -5863,3 +5863,11 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 - The counteroffer looks for one piece first, and only when none does it for two (`pairs()` in pages-trade.js), by the same rules about who may be named.
 - Make room doesn't offer "salary for salary" (a dear player out, a cheaper one back). On December 25 only two of the 14 teams were short in any of the three seasons, both once their injured players are back, and both had cheap ways out already: too few cases to tell whether its ideas would be good ones. The Trade Finder does it.
 - Two words that belong together (an initial and its name, a number and its unit, a pick's year and round) stand in a `.nw`. On a phone a link alone in a `.nw` grows to a thumb's height; in running text use a no-break space inside the link instead.
+
+### What a nightly check must not take for granted (Dec 25, 2026, the switch rehearsed up to Monday's lock)
+A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an email to the owner, so it has to hold on every day of the week and on the day of a switch. Found by running the refresh with the clock on December 26, 27 and 28:
+- Take tags out with `/<(?=[a-z/!])[^>]*>/gi`: "<1% chance" is text, and `/<[^>]+>/g` eats the sentence up to the next tag.
+- On a Monday before the lock the next week's lineups are the ones to set (`DP.weekLu`), not `E.baseline`.
+- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
+- A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
+- `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.

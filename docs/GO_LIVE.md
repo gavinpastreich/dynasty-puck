@@ -12,8 +12,10 @@ Nothing here happens by itself: if Claude isn't at work on this project that mor
 who knows git. The auction room comes along as practice only; the fantasy app stays hidden.
 
 **Planned: Saturday, December 26, in the morning, done by noon Central.** The World Juniors start then, and the new version has a page for them. The night's refresh has
-finished by then, and lineups don't lock before Monday. If it isn't that day: Wednesday, December 30, in the morning. Not on a Monday (lineups lock) and
-not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch, 20 minutes for it, most of that waiting.
+finished by then, and lineups don't lock before Monday. (A second refresh comes late in the morning: GitHub started it between 9:40 AM and 1:50 PM Central in the week before
+Christmas. It does no harm, it only means waiting: see step 4 and "GitHub refuses the push?".) If it isn't that day: Wednesday, December 30, in the morning. Not on a Monday
+(lineups lock) and not on January 29 (trade deadline). Allow an hour and a quarter: 10 minutes to prepare, 20 to 25 of checks, the switch itself in seconds, then up to half an hour
+until everything is through, most of that waiting.
 
 ## Before (the day before, and again right before)
 
@@ -30,11 +32,14 @@ not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks be
    bash tools/rescore_staging.sh && git commit -qam "Histories scored with the new site's formulas"      # a few minutes
    git push origin claude/happy-lamport-cxojhx
    ```
-3. Wait about 15 minutes for the checks. Then the newest commit in
+
+   `prepare` stops when a document was changed on both branches (the morning report, usually). It names the file and says what to type.
+3. Wait 20 to 25 minutes for the checks. Then the newest commit in
    [the preview branch's list](https://github.com/gavinpastreich/dynasty-puck/commits/claude/happy-lamport-cxojhx) must have a **green tick**. A red
    cross: something failed, click it to see what. Look at that mark, not at the Actions page: the "Site checks" run there is always
-   green, also when a check failed. No mark at all: nothing but data came in. Then the mark of the newest commit further down that has one counts.
-4. In [Actions](https://github.com/gavinpastreich/dynasty-puck/actions), no "Nightly data refresh" is running.
+   green, also when a check failed. No mark at all: nothing but documents came in. Then the mark of the newest commit further down that has one counts.
+4. In [Actions](https://github.com/gavinpastreich/dynasty-puck/actions), no "Nightly data refresh" is running, its second part ("Does something need a look?") included: that one may save
+   a small file a minute after the data, and then it's `prepare` and scoring once more.
 5. `bash tools/go_live.sh check` ends with "Ready."
 6. Open the [preview](https://gavinpastreich.github.io/dynasty-puck/staging/) once on a phone.
 
@@ -58,10 +63,10 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 (Step 3 needs a real phone, so it's the owner's. The rest is Claude's.)
 
-1. **Actions**: "Deploy to GitHub Pages" goes green in a minute or two.
-2. **Nightly data refresh** should be in the list too: GitHub starts it by itself after a push of more than 1,000 commits, and this one has nearly 3,000.
+1. **Actions**: "Deploy to GitHub Pages" goes green in a minute or two. If a refresh is running just then, it waits for that one first, up to 13 minutes.
+2. **Nightly data refresh** should be in the list too: GitHub starts it by itself, because the settings changed (and after any push of more than 1,000 commits; this one has more than 3,000).
    Not there after five minutes? Start it by hand (its page, **Run workflow**, branch `main`). Both at once do no harm: the second changes nothing. It takes
-   about as long as every night. Until it is done the new pages show the old night's numbers, which is fine.
+   5 to 13 minutes, as every night. Until it is done the new pages show the old night's numbers, which is fine.
 3. Open the live site on a phone that has used it before. It should show the new menu within ten minutes (GitHub keeps pages that
    long), with the same team, favorites, watchlist, My Page and plans.
 4. After the refresh: the Dashboard's data time is new, Trade Values → What moved has a note that starts with "Projection update" and gives reasons
@@ -69,7 +74,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 5. Try three old links: [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/#/scout),
    [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/#/signing), [Season Sim](https://gavinpastreich.github.io/dynasty-puck/#/season). Then
    [the preview](https://gavinpastreich.github.io/dynasty-puck/staging/): it opens the live site now, until the preview branch has something new.
-6. When the refresh is through (it writes to `main` as well), the auction's set-up files, the documents people use and GitHub's checks are
+6. When the refresh is through, both its parts (they write to `main` as well), the auction's set-up files, the documents people use and GitHub's checks are
    told that the live site is the place now:
 
    ```
@@ -86,7 +91,7 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 ## The first night
 
 - **Live scoreboard**: it needs nothing. A run that started before the switch finishes with the old code; the file it writes is the same.
-- **The next morning**: the refresh ran twice, and the second job of each run, "Does something need a look?", is green. A yellow note on a run says what the
+- **The next day**: the refresh ran early in the morning and again by early afternoon (Central), and the second job of each run, "Does something need a look?", is green. A yellow note on a run says what the
   data gate held back and why; the site then shows the last good files, and the next night usually puts it right.
 - Look at Trade Values → What moved and Prospects → Stock watch: moves should look like hockey news, not like everybody jumping.
 
@@ -94,7 +99,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 
 - `CLAUDE.md`, the instructions Claude reads first, comes along in its shorter version (your yes of December 24). Nothing to do.
 - Was step 6 of the first hour done? `bash tools/go_live.sh after` answers "Nothing points at the preview any more that shouldn't."
-- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) has the live site's address since December 25 already (`DP_LIVE=1`), so it's right from the day of the switch.
+- The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) and the copy that goes with the message have had the live site's address since December 25: nothing to do. Do its
+  links or its QR code say `/staging/` after all (the preview's older copy was kept in a `prepare`)? `python3 tools/guide/build_auction_commissioner.py` makes it again, in about 6 minutes.
 
 ## Going back
 
@@ -107,9 +113,9 @@ bash tools/go_live.sh back                            # puts the old code togeth
 git push --atomic origin main claude/happy-lamport-cxojhx
 ```
 
-The old site is back when "Deploy to GitHub Pages" is green, about two minutes later, and on every phone within ten. Then start
-**Nightly data refresh** once, so the numbers are the old projections again. That one takes a few minutes longer than usual: it works out every night since
-September again.
+The old site is back when "Deploy to GitHub Pages" is green, about two minutes later, and on every phone within ten. A
+**Nightly data refresh** starts by itself with it (not in the list after five minutes? Start it by hand), so that the numbers are the old projections again. That one takes a few minutes longer than usual: it works out
+every night since September again.
 
 - Push both branches, as printed. The preview branch gets a note that the live site went back. Without it, the next merge from `main`
   would delete the new version there too. If GitHub refuses the push, use the line under "The switch", then these three again.
@@ -148,6 +154,7 @@ With the league's go the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-
 ## What was rehearsed, and what couldn't be
 
 On December 23, 2026, and again on December 24 with the shorter menu, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
-second time. Once more on December 25, with that day's code and these steps word for word, the first refreshes after it (the same day and the next morning) and `after`. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
+second time. Once more on December 25, with that day's code and these steps word for word, the refreshes after it (that day, Sunday, and Monday, when lineups lock), `after`, the way back with its own
+refresh, and going live a second time. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.
