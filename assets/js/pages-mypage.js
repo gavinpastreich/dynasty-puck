@@ -307,7 +307,7 @@
     render: function (box, o) {
       var all = {}; (DP.NAV || []).forEach(function (g) { g[1].forEach(function (x) { all[x[0]] = x; }); });
       var ks = DP.nowList(o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
-      box.innerHTML = '<div class="mw-links">' + ks.map(function (k) { return '<a class="btn" href="#/' + k + '">' + all[k][1] + ' ' + esc(all[k][2]) + '</a>'; }).join('') + '</div>';
+      box.innerHTML = '<div class="mw-links">' + ks.map(function (k) { return '<a class="btn" href="#/' + k + '">' + (ui.icon(k) || all[k][1]) + esc(all[k][2]) + '</a>'; }).join('') + '</div>';
     } });
 
   // ------------------------------------------------------------ layouts

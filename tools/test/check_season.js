@@ -1132,6 +1132,9 @@ if (DP.values && DP.values.calls) {
   ok(DP.decodeLayout(DP.encodeLayout({ w: [{ k: 'nope', s: 1, o: {} }, { k: 'odds', s: 3, o: {} }] })).w.map((x) => x.k + x.s).join() === 'odds1', 'my page: unknown widgets dropped, sizes clamped');
   Object.keys(DP.MYPAGE_PRESETS).forEach((k) => ok(DP.MYPAGE_PRESETS[k].w.every((x) => DP.WIDGETS[x[0]]), `my page preset ${k}: every widget exists`));
   ok(Object.keys(DP.WIDGETS).every((k) => { const w = DP.WIDGETS[k]; return w.name && w.ic && w.desc && w.cat && typeof w.render === 'function'; }), `my page: ${Object.keys(DP.WIDGETS).length} widgets, each with a name, icon, description and category`);
+  { const box = { innerHTML: '' }, nav = DP.NAV, now = DP.nowList; DP.NAV = [['x', [['live', '\u{1F534}', 'Live Scoreboard'], ['trade', '\u{1F501}', 'Trade Machine'], ['team', '\u{1F455}', 'Team Hub']]]]; DP.nowList = now || ((L) => L);
+    DP.WIDGETS.links.render(box, { pages: ['live', 'trade', 'team'] }); DP.NAV = nav; DP.nowList = now; const A = box.innerHTML.match(/<a .*?<\/a>/g) || [];
+    ok(A.length === 3 && A.every((x) => /<svg/.test(x)) && !/\p{Extended_Pictographic}/u.test(box.innerHTML), 'my page: Quick links have the menu\'s line icons, no emoji', box.innerHTML.slice(0, 200)); }
 }
 
 // ---- NHL Team Stacks: every active-roster player counted once, under his club and his team
