@@ -472,7 +472,7 @@
   var etTime = function (g) {
     var t = g.t, hr = +t.slice(0, 2), mi = t.slice(3, 5), d = etDate(g);
     if (U.store.get('zone', '') === 'own') return U.leagueTime(d, d.toLocaleDateString('en-CA') === g.d ? {} : { weekday: 'short' });
-    return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET';
+    return U.tie((hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET');
   };
   DP.wjcAt = etDate; DP.wjcTime = etTime;
   var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };

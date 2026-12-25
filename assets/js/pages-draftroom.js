@@ -19,7 +19,7 @@
   function tn(t) { return A.name(R.v, t); }
   function now() { return Date.now() + (R && R.skew || 0); }
   function cm() { return !!(R && R.me.c); }
-  function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date(now()).toDateString()) o.weekday = 'short'; if (now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return d.toLocaleString([], o); }
+  function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date(now()).toDateString()) o.weekday = 'short'; if (now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return U.tie(d.toLocaleString([], o)); }
   function spanT(a, b) { return clockT(a) === clockT(b) ? 'for a moment at ' + clockT(a) : 'from ' + clockT(a) + ' to ' + clockT(b); }
   function wideNow() { return window.matchMedia('(min-width: 861px)').matches; }
 

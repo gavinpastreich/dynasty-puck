@@ -81,6 +81,8 @@ weeks.forEach((w) => {
   const wk = (from, to) => ({ from, to }), gap = { d: '2026-12-22', prev: '2026-12-15T12:32:56+00:00', seen: '2026-12-22T21:13:32+00:00' };
   ok(DP.moveInWeek(gap, wk('2026-12-14', '2026-12-20')) && !DP.moveInWeek(gap, wk('2026-12-21', '2026-12-27')), 'a move from the Dec 15-22 gap belongs to week 12');
   ok(DP.U.moveDate(gap) === 'Dec 15\u201322' && DP.U.moveDate({ d: '2026-12-14' }) === 'Dec 14' && DP.U.moveDate({ d: '2027-01-02', prev: '2026-12-30T12:00:00Z', seen: '2027-01-02T12:00:00Z' }) === 'Dec 30\u2013Jan 2' && DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T10:00:00Z' }) === 'Dec 23', 'a move first seen after a gap shows the gap, any other its day');
+  // a clock time never splits over two lines: no plain space in it (the date before it may stand on the line above)
+  { const T = (s) => DP.U.tie(s).replace(/\u00a0/g, '_'); ok(T('Mon, Dec 28, 2:00 PM ET') === 'Mon, Dec 28, 2:00_PM_ET' && T('Sat 4:59 AM your time') === 'Sat 4:59_AM_your_time' && T('Dec 28, 11:00\u202fAM GMT+1') === 'Dec 28, 11:00_AM_GMT+1' && T('8:30 p.m. ET') === '8:30_p.m._ET' && T('Week 14 locks at 2:00 PM (in 3d 5h)') === 'Week 14 locks at 2:00_PM (in 3d 5h)', 'a time, its AM or PM and its zone are one piece: ' + T('Mon, Dec 28, 2:00 PM ET')); }
   ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
 // ---- the sentences of The Weekly, read by somebody who doubts them (2026-12-24)

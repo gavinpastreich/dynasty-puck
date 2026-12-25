@@ -388,7 +388,7 @@
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
     var own = team === DP.state.team, url = own && (DP.league.fantrax || {}).url;
     if (chk.opp || url) h += '<p class="u-mts controls">' + (chk.opp ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'set', team: own ? '' : team }) + '">' + ui.icon('swap') + (own ? 'Try your own changes' : 'Try other lineups') + '</a>' : '') + (url ? '<a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener">Set it in Fantrax ↗</a>' : '') + '</p>';
-    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
+    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(U.tie(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
     return h;
   };
 

@@ -184,7 +184,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       S = await wjc('dec26-evening', file('2026-12-27T01:15:00Z'), { view }); P = S.page; let t = await card(P), all = await words(P);
       if (process.env.SHOTS) await P.screenshot({ path: path.join(process.env.SHOTS, 'scores-dec26-' + vn + '.png'), fullPage: true });
       ok(/^The World Juniors are on\s+Their goals and assists come in overnight\.[\s\S]*Today's games/.test(t) && (t.match(/\d–\d/g) || []).length === 3, `scores, first evening, ${vn}: three games with their score, the lines still to come`, t);
-      ok(/last new one: Dec 26, 8:15 PM ET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
+      ok(/last new one: Dec 26, 8:15\sPM\sET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
       ok(/\(OT\)/.test(t) && !/undefined|NaN|null/.test(all) && /3 points? · 1 GP/.test(all), `scores, ${vn}: the group standings count them`, all.slice(0, 900));
       ok(await P.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth) && S.wj() === 1 && !S.errs.length, `scores, ${vn}: no sideways scroll, one request, no error`, [S.wj(), S.errs]);
       await S.close();

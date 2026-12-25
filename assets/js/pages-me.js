@@ -149,7 +149,7 @@
   DP.sinceCard = function (me) {
     var since = U.store.get('visitSince', null); if (!since || isNaN(new Date(since))) return '';
     var X = DP.sinceData(me, since); if (!X.items.length) return '';
-    var when = new Date(since).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    var when = U.tie(new Date(since).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
     return '<div class="u-mb card since"><h2>Since your last visit <span class="small muted">' + esc(when) + '</span></h2><ul class="list-plain">' +
       X.items.map(function (it) { return '<li><span class="ic" aria-hidden="true">' + ui.em(it.ic) + '</span><span>' + it.html + '</span>' + (it.href ? '<a class="u-right small" href="' + it.href + '">→</a>' : '') + '</li>'; }).join('') + '<li data-since-lines="' + esc(new Date(since).toISOString().slice(0, 10)) + '" hidden></li></ul></div>';
   };

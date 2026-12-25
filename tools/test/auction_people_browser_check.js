@@ -76,7 +76,7 @@ const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, ext
   await cm.evaluate(() => { const x = [...document.querySelectorAll('#aur-crep button, #aur-ctest button')].find((y) => /refused/i.test(y.textContent)); if (x) x.click(); }); await until(cm, () => /His clock ran out at/.test(document.body.innerText), null, 6000);
   const ref = await cm.evaluate(() => { const r = [...document.querySelectorAll('tr')].find((x) => /His clock ran out at/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, ' ') : ''; }); ok(/His clock ran out at \d+:\d\d:\d\d [AP]M, (\d+ seconds?|less than a second) before/.test(ref), 'the refused bid shows when it came and when his clock ran out: ' + JSON.stringify(ref));
   await cm.screenshot({ path: path.join(SHOT, 'people-refused.png'), fullPage: true });
-  await b.evaluate(() => { location.hash = '#/auction-log'; }); await b.waitForSelector('.aur-feed-l li'); ok(await b.evaluate(() => [...document.querySelectorAll('.aur-feed-l li')].slice(0, 5).every((x) => /\d:\d\d:\d\d [AP]M/.test(x.textContent))), 'the bid history shows seconds');
+  await b.evaluate(() => { location.hash = '#/auction-log'; }); await b.waitForSelector('.aur-feed-l li'); ok(await b.evaluate(() => [...document.querySelectorAll('.aur-feed-l li')].slice(0, 5).every((x) => /\d:\d\d:\d\d\s[AP]M/.test(x.textContent))), 'the bid history shows seconds');
   // ---- put back up: everyone hears it, with the price and the time left
   await b.evaluate(() => { location.hash = '#/auction-room'; }); await b.waitForSelector('#aur-lots'); await said(b); await said(a); await said(cm); cm._asked.length = 0;
   await cm.click('[data-unsell="' + L1 + '"][data-how=reopen]');

@@ -40,7 +40,7 @@
   function chip() {
     var fp = U.qs('#fx-live'); if (fp) fp.innerHTML = live.panel();   // the Data page's copy of the panel follows the state
     var b = U.qs('#livebtn'); if (!b) return;
-    var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    var st = live.state, t = live.at ? U.tie(live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
     var n = live.lines().length;
     // Fantrax data days old (no key): the chip shows its date, on a phone too, where the other labels hide (fourth HQ
     // usability test: a bare dot said nothing)

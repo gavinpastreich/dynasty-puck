@@ -167,7 +167,7 @@
   }
   function stamp() {
     var el = document.getElementById('live-stamp'), sc = DP.league.score; if (!el || !sc) return;
-    el.textContent = 'Numbers as of ' + ago(sc.asOf) + (feed.state === 'ok' && feed.at ? ' · checked ' + feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : feed.state === 'err' ? ' · live feed not reachable, showing the last build' : '');
+    el.textContent = 'Numbers as of ' + ago(sc.asOf) + (feed.state === 'ok' && feed.at ? ' · checked ' + U.tie(feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : feed.state === 'err' ? ' · live feed not reachable, showing the last build' : '');
   }
   function weekLabel(w) { return U.wk(w); }
   function dateRange(a, b) { return U.date(new Date(a + 'T12:00:00Z')) + ' – ' + U.date(new Date(b + 'T12:00:00Z')); }
@@ -284,7 +284,7 @@
   // ------------------------------------------------------------ the week in progress
   function ticker(sc) {
     var L = sc.live; if (!L || !L.games || !L.games.length) return '';
-    var t = function (g) { return g.start ? new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : ''; };   // your time, with its zone (locks are in ET: third HQ usability test)
+    var t = function (g) { return g.start ? U.tie(new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })) : ''; };   // your time, with its zone (locks are in ET: third HQ usability test)
     return '<div class="ticker" aria-label="NHL games on ' + esc(L.date) + '">' + L.games.map(function (g) {
       var live = g.st === 'live';
       return '<span class="tk ' + g.st + '"><b>' + esc(g.a) + '</b> ' + (g.st === 'pre' ? '' : (g.as === null || g.as === undefined ? 0 : g.as)) + ' <span class="faint">@</span> <b>' + esc(g.h) + '</b> ' + (g.st === 'pre' ? '' : (g.hs === null || g.hs === undefined ? 0 : g.hs)) +

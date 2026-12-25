@@ -98,7 +98,7 @@
     var tz = F.set.sleep && F.set.sleep.tz || 'America/New_York', span = ran(B[0].at, B[B.length - 1].at), step = span < 3 * 36e5 ? 10 : 60, bin = {};
     B.forEach(function (e) { var t = Math.floor(e.at / 6e4) * 6e4, k = t - A.localMin(t, tz) % step * 6e4; bin[k] = (bin[k] || 0) + 1; });
     var k = +most(Object.keys(bin), function (x) { return bin[x]; }), days = B[B.length - 1].at - B[0].at > 864e5;
-    var f = function (t, o) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz, hour: 'numeric', minute: '2-digit' }, o)).format(new Date(t)); };
+    var f = function (t, o) { return U.tie(new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz, hour: 'numeric', minute: '2-digit' }, o)).format(new Date(t))); };
     return { n: bin[k], at: k, step: step, text: f(k, days ? { weekday: 'short', month: 'short', day: 'numeric' } : {}) + ' to ' + f(k + step * 6e4, { timeZoneName: 'short' }) };
   }
 

@@ -62,13 +62,13 @@ const say = (c, m) => { bad++; console.log('  ✗ ' + c + ': ' + m); };
 // every "locks Mon, Dec 28, 2:00 PM ET (in 5d 15h)" on the page against the calendar
 function countdowns(t, at, weeks, tz) {
   const out = []; let n = 0;
-  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d [AP]M) ET(?:, ([^()\n]*?) your time)?(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
-    const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1]); n++;
+  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d\s[AP]M)\sET(?:, ([^()\n]*?)\syour\stime)?(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
+    const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1].replace(/\s/g, ' ')); n++;
     if (!w) { out.push('no lock is at ' + m[1]); continue; }
     const real = L(w) - at, said = (+m[3] || 0) * DAY + (+m[4] || 0) * H + (+m[5] || 0) * 6e4;
     // on another clock than Eastern the same moment is there on the reader's own
     const mine = (z) => new Date(L(w)).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: z }), et = mine('America/New_York'), own = mine(tz || 'America/New_York'), want = own === et ? undefined : own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own;
-    if (m[2] !== want) out.push('"' + m[0] + '" should have ' + (want || 'no time of the reader\'s own'));
+    if ((m[2] && m[2].replace(/\s/g, ' ')) !== want) out.push('"' + m[0] + '" should have ' + (want || 'no time of the reader\'s own'));
     if (/\(in/.test(m[0]) && Math.abs(real - said) > (m[3] ? H : 6e4) * 1.5 + 6e4) out.push('"' + m[0] + '" is ' + Math.round((real - said) / 6e4) + ' minutes off');
   }
   return { out, n };

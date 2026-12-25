@@ -6084,3 +6084,7 @@ go live is their date, and the page has one block for them and one for December 
 - **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
   Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
 - **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
+
+## Ten small wishes for the version after the switch (2026-12-25)
+- **Clock times** stay in one piece: `U.tie` (util.js) puts non-breaking spaces between a time, its AM or PM and its zone. `U.leagueTime`, `U.ownTime`, `U.fxText`, `U.builtText`, the World Juniors times, the auction
+  room's and the draft room's clocks go through it, and a new one should too. So a check that looks for "2:00 PM ET" on a page needs `\s` in its pattern, not a space. `look_check.js` finds a time on two lines.

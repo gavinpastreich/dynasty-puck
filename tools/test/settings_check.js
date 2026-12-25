@@ -80,7 +80,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     // league times
     await K.go(page, 'settings'); const tz = await browser.newContext({ timezoneId: 'America/Los_Angeles' }), pv = await tz.newPage(); await tz.route(/^https?:/, (r) => r.abort()); await pv.goto(K.URL0 + '#/settings'); await pv.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'));
     const lock = () => pv.evaluate(() => [DP.lockText(13), DP.E.deadlineText()].join(' | ')); const et = await lock(); await pv.click('[data-set="zone"][data-v="own"]'); const own = await lock();
-    ok(/2:00 PM ET/.test(et) && /11:59 PM ET$/.test(et) && /11:00 AM PST/.test(own) && /8:59 PM PST$/.test(own), 'locks and the deadline in Eastern time, or in the reader\'s: ' + et + ' / ' + own); await tz.close();
+    ok(/2:00\sPM\sET/.test(et) && /11:59\sPM\sET$/.test(et) && /11:00\sAM\sPST/.test(own) && /8:59\sPM\sPST$/.test(own), 'locks and the deadline in Eastern time, or in the reader\'s: ' + et + ' / ' + own); await tz.close();
     // back to normal, and undone
     const full = await kept(page); await page.click('[data-reset="you look how"]'); const z = await kept(page); delete z.setup_prev; delete z.paint;
     const after = (await look()).on; ok(['theme', 'look', 'tabs', 'favs', 'startPage', 'quick', 'liveOff'].every((k) => z[k] === undefined) && z.team === 'CGN' && after === was.on, 'back to normal takes every choice, not the team: ' + JSON.stringify(z) + ' · ' + after);

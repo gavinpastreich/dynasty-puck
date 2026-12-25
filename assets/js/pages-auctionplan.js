@@ -426,7 +426,7 @@
   };
   // the message for the group: when it opens, where to sign in, and what is still to do, by team
   function remindText() {
-    var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms)); };
+    var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return U.tie(new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms))); };
     var not = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], open = v.calls && s.callsWho !== 'cm' && !(s.callsBy && AU.now() >= s.callsBy), todo = {};
     if (open) v.calls.forEach(function (c) { if (c.pick == null) todo[c.t] = (todo[c.t] || 0) + 1; });
     var due = v.teams.filter(function (x) { return todo[x.t]; }), full = v.teams.filter(function (x) { return x.spotsLeft < 1; });
