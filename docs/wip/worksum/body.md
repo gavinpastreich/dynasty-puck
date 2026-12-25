@@ -21,7 +21,7 @@ Saturday: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* The World Juni
 - **The hockey card** (your B) is cleaned up, with the photo on it, and is the card everybody sees first. The colors are the player's NHL club's.
 - **Trades:** every idea says what speaks for it and what stands in the way, for both teams. A player has all the teams that could want him, not one. Young players under control, and those somebody paid a lot for, aren't blocked, but they come last,
   under "Probably not a thing", with the reason.
-- **[Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors):** our 14 colors were the site's own pick. Now each manager can choose one. The page has a message for the group chat and puts the answers together.
+- **[Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours):** the 90 color schemes, the four for color-blind eyes among them, and everything else a manager can change, on one page with pictures. Also behind the palette at the top right.
 - **One "Trade" button on a player,** the league's values folded shut, and deals that are worse for both teams hidden (14 a, b, e). c and d stay as they are.
 
 **4. New on staging the day before:** 90 color looks, the draft room with six players across and no projected prices, the World Juniors page, and the eight model changes ([which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)). With 42 players up at once, a bid
