@@ -5962,6 +5962,8 @@ other contract calls than the defaults, or with a lower cap.
 - A player who is dropped keeps his old contract type in the data (`p.ct`, 13 players tonight), which the projections of a next deal use. A page that names a contract asks `ui.ct(p)`: "FA" for anybody without a team. His value history stops on the night he left (`null` from there on), so a "now" beside it is `p.DV`.
 - `p.cgps` with no `p.cgp`: his NHL page was never read (13 free agents, all with NHL games behind them). Show a dash, not 0.
 - MoneyPuck's `d` and `gsax` (`DP.mpRows()`) are taken from the expected goals as shown, with one decimal, so the two numbers and their difference agree on every page.
+- `E.weeksFor(rosters, teams)` (odds after a trade, Title Path) keeps `E.baseline`'s weeks up to `E.openFrom()`: a locked week can't be changed by a move. An independent recount of twelve deals (category wins, use
+  value, cap, IR) and a season simulation written from scratch agreed with the Trade Machine to the shown digit, the odds within the noise of 1,500 seasons.
 
 ## The order to drop in counts what he may still become (2026-12-25)
 mcianfrani's list had Denton Mateychuk (22, $3.8M for three seasons, $5.7M of dead cap) before Tye Kartye (no dead cap). `E.dropCost` = dynasty value + dead cap, and a bad contract's value stops at its dead cap (he

@@ -110,7 +110,7 @@
     var E = DP.E, n = lastSigned(p), d = E.nextDecision(p), g = p.ct === 'MNR' ? E.graduation(p) : null, R = E.RULES, r = function (k, t) { return B.row(k, '<p>' + t + '</p>'); };
     if (!p.gm) return p.wv ? r('Waivers', 'Another team just dropped him.') : r('To drop him', 'Costs nothing: a free agent\'s contract leaves no dead cap.');
     var dc = E.sum(E.deadCap(p)), drop = r('To drop him', dc > 0.004 ? U.m(dc) + ' of dead cap' + (n > 0 ? ' over ' + many(n + 1, 'season') : '') : 'Costs nothing');
-    if (g) return r('Until', g.status === 'graduated' ? 'This summer: ' + (p.cgp || 0) + ' NHL games, over the line of ' + g.thr : 'He has played ' + g.thr + ' NHL games. Now: ' + (p.cgp || 0)) + r('Then', U.usd(R.elcSalary) + ' a season for one or two years, or he\'s let go') + drop;
+    if (g) return r('$0 until', g.status === 'graduated' ? 'This summer: ' + (p.cgp || 0) + ' NHL games, over the line of ' + g.thr : 'The summer after his ' + U.ord(g.thr) + ' NHL game. So far: ' + (p.cgp || 0)) + r('Then', U.usd(R.elcSalary) + ' a season for one or two years, or he\'s let go') + drop;
     return r('Runs out', 'Summer of ' + DP.yr(n + 1)) + r('Then', !d || d.why === 'age' || d.y !== n + 1 ? 'Back to the auction, for everybody' : d.kind === 'elcUp' ? 'His team can keep him 1 to 6 years, at set prices' : 'His team can keep him, at a set price') + drop;
   }
 

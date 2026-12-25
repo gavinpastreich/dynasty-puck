@@ -588,7 +588,8 @@
         return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + ' ' + DP.tierBadge(r.t, 1) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var best = rows[0];
-    h += '<p class="small">' + (best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +
+    // (at under zero for all of them "worth most to" somebody was no reason for a deal: Bedard, -0.8 for the team with the most use for him)
+    h += '<p class="small">' + (best && best.v > own + 0.5 && best.v < -0.05 ? 'At his salary he costs every team more than he adds. ' + U.teamChip(best.t, { b: 1 }) + ' would lose the least, ' + U.fmt(best.v - own, 1) + ' less than ' + esc(U.teamName(p.gm)) + ', so a deal there needs a pick or a prospect with him.' : best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +
       (p.gm === me ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">Find deals for him</a>' : me ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>' : '') + '</p>';
     box.innerHTML = h;
     if (best) box.closest('.card').setAttribute('data-fold', best.v > own + 0.5 ? 'Worth most to ' + U.teamName(best.t) + ', ' + U.fmt(best.v - own, 1) + ' more than to ' + U.teamName(p.gm) : 'Nobody has more use for him than ' + U.teamName(p.gm));
