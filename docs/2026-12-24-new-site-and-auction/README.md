@@ -19,7 +19,7 @@ Everything about the new version of the site (staging) and the 2027 auction room
 
 | Open this | What it is | Who it's for | Last changed (Central) |
 |---|---|---|---|
-| [6-auction-for-the-commissioner.pdf](6-auction-for-the-commissioner.pdf) | What the auction room does, a 15-minute try-out, and the rule questions to tick | The league commissioner | Dec 24, 2026, 1:59 PM |
+| [6-auction-for-the-commissioner.pdf](6-auction-for-the-commissioner.pdf) | What the auction room does, a 15-minute try-out, and the rule questions to tick. Its links open the live site: send it once the new version is there | The league commissioner | Dec 24, 2026, 11:44 PM |
 | [7-auction-where-it-could-run.pdf](7-auction-where-it-could-run.pdf) | Your own PC, a rented server and the others: cost and catch | Anyone who might help run it | Dec 24, 2026, 11:58 AM |
 | [8-auction-test-night.md](8-auction-test-night.md) | How to hold a practice auction with a few managers | You, later | Dec 24, 2026, 1:15 PM |
 | [9-auction-guide-for-managers.pdf](9-auction-guide-for-managers.pdf) | How to bid | The league, **before the auction** | Dec 24, 2026, 1:50 PM |
@@ -29,4 +29,4 @@ Everything about the new version of the site (staging) and the 2027 auction room
 - [WORK_SUMMARY.pdf](../WORK_SUMMARY.pdf): the latest report, on its first page.
 - [WORK_LOG.md](../WORK_LOG.md): every change since September, by date (the newest at the end of each list).
 
-*Copies made Dec 24, 2026, 5:08 PM Central.*
+*Copies made Dec 24, 2026, 5:08 PM Central; number 6 that night.*
