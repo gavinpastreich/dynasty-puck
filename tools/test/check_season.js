@@ -1179,9 +1179,10 @@ if (DP.values && DP.values.calls) {
   ok(R.filter((r) => r.po > 0.9).every((r) => Math.abs(sumO(r.opp[0]) - r.po) < 0.02), 'season sim: a sure playoff team\'s round-1 opponents add up to its odds');
   ok(R.every((r) => [0, 1, 2].every((k) => !r.opp[k] || !(r.t in r.opp[k]))), 'season sim: no team meets itself');
   // a playoff round being played is decided by its live odds (opts.round): a team sure to go through does, one that is beaten doesn't
+  // (3,000 seasons each: with 300 the title odds of the team that went through came out lower than before by chance, on one night in forty late in January)
   {
-    const T = R.slice().sort((a, b) => b.po - a.po)[2].t, w = E.REG_WEEKS, run = (v) => { const p = {}; E.teams.forEach((x) => { if (x !== T) { p[T + '|' + x] = v; p[x + '|' + T] = 1 - v; } }); return E.simSeason({ n: 300, stakes: false, round: { wi: w, p } }); };
-    const of = (rs, t) => rs.find((r) => r.t === t), A = run(1), Z = run(0), B = E.simSeason({ n: 300, stakes: false });
+    const T = R.slice().sort((a, b) => b.po - a.po)[2].t, w = E.REG_WEEKS, run = (v) => { const p = {}; E.teams.forEach((x) => { if (x !== T) { p[T + '|' + x] = v; p[x + '|' + T] = 1 - v; } }); return E.simSeason({ n: 3000, stakes: false, round: { wi: w, p } }); };
+    const of = (rs, t) => rs.find((r) => r.t === t), A = run(1), Z = run(0), B = E.simSeason({ n: 3000, stakes: false });
     ok(near(of(A, T).r2, of(A, T).po, 1e-9) && of(A, T).champ >= of(B, T).champ, 'round being played: a team that has won it goes through', of(A, T));
     ok(of(Z, T).r2 === 0 && of(Z, T).champ === 0 && near(of(Z, T).po, of(B, T).po, 0.08), 'round being played: a team that has lost it is out, its place in the playoffs stands');
     ok([A, Z].every((x) => near(E.sum(x.map((r) => r.champ)), 1, 1e-9) && near(E.sum(x.map((r) => r.r2)), 4, 1e-9)), 'round being played: still four teams through and one champion a season');
@@ -2035,8 +2036,8 @@ if (E.actual() && !E.actual().odd) {
   // counteroffers were missed and a false "none" printed). Lopsided deals: a team's best player for another's cheapest
   // useful one; the page's list must equal a brute-force search over all the giver's pieces.
   let tried = 0, big = 0, same = 0, both = 0;
-  E.teams.slice(0, 7).forEach((a, i) => {
-    const b = E.teams[(i * 3 + 5) % E.teams.length]; if (a === b) return;
+  const offer = (a, b) => {
+    if (a === b) return;
     const pa = E.rosters[a].filter((p) => p.r).sort((x, y) => y.DV - x.DV)[0];
     const pb = E.rosters[b].filter((p) => p.r && E.dvWith(p, LM) > 0.5).sort((x, y) => E.dvWith(x, LM) - E.dvWith(y, LM))[0];
     if (!pa || !pb) return;
@@ -2062,7 +2063,10 @@ if (E.actual() && !E.actual().odd) {
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
     if (want.length ? got && html.split('left-new')[0].split('<a ').length - 1 === want.length && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<(?=[a-z/!])[^>]*>/gi, '').slice(0, 200));
-  });
+  };
+  E.teams.slice(0, 7).forEach((a, i) => offer(a, E.teams[(i * 3 + 5) % E.teams.length]));
+  // (one or two of those seven have nothing but losses for the giver, on some night none would: more pairs until one has)
+  for (let k = 1; !both && k < E.teams.length; k++) E.teams.forEach((a, i) => { if (!both) offer(a, E.teams[(i + k) % E.teams.length]); });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
   ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-about.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
   // the Value Chart's floor and ceiling are valued on its lens: the model lens gives E.dvRange exactly, any lens keeps the
@@ -2475,7 +2479,7 @@ if (!DP.liveRound()) {
 // not two numbers for one question ("about 3.1 expected" on the lineup check, "~1.7" in the lineup below it)
 {
   const wi = E.lockWeek(), tx = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ''); let nInj = 0, nTwo = 0; const live0 = DP.live; DP.live = live0 || { state: '' };
-  const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2), chk0 = DP.lineupChk;
+  const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && !E.poOut(p.gm) && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2 && DP.lineupChk(p.gm, wi)), chk0 = DP.lineupChk;
   if (wi !== null) E.teams.filter((t) => !E.poOut(t)).forEach((t) => {
     // the next day-to-day player somewhere stands in where no team is told to start one tonight
     DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
