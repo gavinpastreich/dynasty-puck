@@ -112,11 +112,11 @@
   // covers more games (they would be the wrong players' games): on Dec 22 the nightly build had week 13's real lineups
   // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
-    if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test || !DP.E.weeks[sc.week - 1] || sc.live && !Array.isArray(sc.live.games)) return false;
     // last season's final, on the live branch until the new season's first lock: week 27 would count as later than week 1
     if (String(sc.asOf).slice(0, 10) < DP.E.weeks[0].start) return false;
     // half a file: a team left out would read as a team with nothing in any category (and its odds with it)
-    if (DP.E.weekGames(sc.week).some(function (g) { return !sc.teams[g[1]] || !sc.teams[g[2]]; })) return false;
+    if (DP.E.weekGames(sc.week).some(function (g) { return !(sc.teams[g[1]] || {}).tot || !(sc.teams[g[2]] || {}).tot; })) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
     return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est);
   };
@@ -124,11 +124,15 @@
     var url = feed.url();
     if (!url || typeof fetch === 'undefined') { if (done) done(false); return; }
     feed.state = 'loading';
-    var json = function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-    var file = function () { feed.via = 'file'; return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 120000), { cache: 'no-store' }).then(json); };
+    // (given up after 25 seconds: a phone that has changed networks can wait for minutes, and "Refresh" said "Checking…" all that time)
+    var ask = function (u, head) {
+      var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 25e3), end = function () { clearTimeout(t); };
+      var p = fetch(u, { cache: 'no-store', headers: head || {}, signal: ctl ? ctl.signal : undefined }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); p.then(end, end); return p;
+    };
+    var file = function () { feed.via = 'file'; return ask(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 120000)); };
     var api = feed.apiUrl();
     (api && Date.now() > feed.apiOff
-      ? fetch(api, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } }).then(json).then(function (sc) { feed.via = 'api'; return sc; })
+      ? ask(api, { Accept: 'application/vnd.github.raw+json' }).then(function (sc) { feed.via = 'api'; return sc; })
         .catch(function () { feed.apiOff = Date.now() + 20 * 60000; return file(); })
       : file())
       .then(function (sc) {
@@ -148,6 +152,8 @@
     var route = U.parseHash().route || 'home';
     if (route !== 'live' && route !== 'home' && route !== 'playoffs' && route !== 'race' && route !== 'app' && route !== 'app-match' && route !== 'rivals' && route !== 'team' && !(route === 'mypage' && !U.parseHash().q.edit)) return;   // My Page's matchup, Rivalries and the Team Hub's playoff tile show the live odds (they sat on the morning's score); the app's own scoring reads tonight's lines too; the Playoff Picture's "chance to win" uses the live odds (third HQ usability test)
     feed.pull(function (changed) {
+      // (nothing newer has come for so long that the numbers aren't live any more: the red LIVE next to them goes)
+      var was = feed.live0; feed.live0 = feed.nLive(); if (was && !feed.live0) changed = true;
       if ((U.parseHash().route || 'home') !== route) return;
       if (route === 'team') { if (changed && U.page && U.page._live) U.page._live(); }   // (only its live line: the week picked in the lineup card stays)
       else if (changed) DP.renderSoon(); else if (route === 'live') stamp();   // (soon: not under an open card or menu, nor while something is typed. It wasn't drawn at all then, until the next change)
@@ -157,16 +163,18 @@
     setTimeout(feed.tick, 1200);
     setInterval(feed.tick, 150000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && (!feed.at || Date.now() - feed.at > 120000)) feed.tick(); });
+    window.addEventListener('online', function () { if (feed.state === 'err') feed.tick(); });   // (it said "not reachable" for minutes after the signal was back)
   }
 
   function ago(iso) {
     var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-    if (!(m >= 0)) return '';
+    if (isNaN(m)) return '';   // (a minute or two "ahead": this device's clock is behind)
     return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
   }
   function stamp() {
     var el = document.getElementById('live-stamp'), sc = DP.league.score; if (!el || !sc) return;
-    el.textContent = 'Numbers as of ' + ago(sc.asOf) + (feed.state === 'ok' && feed.at ? ' · checked ' + U.tie(feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : feed.state === 'err' ? ' · live feed not reachable, showing the last build' : '');
+    if (!el._at) el._at = sc.asOf;   // (the numbers on the page: newer ones can be waiting until a card is closed)
+    el.textContent = 'Numbers as of ' + ago(el._at) + (feed.state === 'ok' && feed.at ? ' · checked ' + U.tie(feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : feed.state === 'err' ? ' · live feed not reachable' + (feed.at ? ' just now' : ', showing the last build') : '');
   }
   function weekLabel(w) { return U.wk(w); }
   function dateRange(a, b) { return U.date(new Date(a + 'T12:00:00Z')) + ' – ' + U.date(new Date(b + 'T12:00:00Z')); }
@@ -279,7 +287,7 @@
     var nH = W.filter(function (x) { return x.risk === 'high'; }).length, nS = W.filter(function (x) { return x.risk === 'some'; }).length, me = DP.state.team;
     // your own team first, then by risk; a line each, closed until asked for (it was a wall of text above the scores)
     var L = W.slice().sort(function (a, b) { return (b.t === me ? 1 : 0) - (a.t === me ? 1 : 0); });
-    return '<details class="callout gwatch small ' + (nH ? 'warn' : '') + '"><summary>' + ui.icon('net') + '<b>Goalie minimum watch</b>' + (nH ? '<span class="badge bad">' + nH + ' at risk</span>' : '') + (nS ? '<span class="badge warn">' + nS + ' tight</span>' : '') +
+    return '<details id="gwatch" class="callout gwatch small ' + (nH ? 'warn' : '') + '"><summary>' + ui.icon('net') + '<b>Goalie minimum watch</b>' + (nH ? '<span class="badge bad">' + nH + ' at risk</span>' : '') + (nS ? '<span class="badge warn">' + nS + ' tight</span>' : '') +
       '<span class="muted">' + W.length + ' team' + (W.length === 1 ? '' : 's') + ' under ' + (DP.E.RULES.goalieMinGP || 2) + ' GP; under it at the end, ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost</span></summary><ul class="gw-l">' + L.map(function (x) {
         // "needs 1 more; about 0.9 more starts projected" (HQ model); not "about 0.0 more starts" (third HQ usability test)
         return '<li>' + U.teamBadge(x.t, 'sm') + '<b>' + esc(U.teamName(x.t)) + '</b>' + (x.risk === 'high' ? '<span class="badge bad">at risk</span>' : x.risk === 'some' ? '<span class="badge warn">tight</span>' : '<span class="badge good">on track</span>') +

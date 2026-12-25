@@ -201,9 +201,10 @@ if (sc && sc.teams && sc.week) {
 // ---- the live feed: estimated lineups never replace the locked ones of the same week, whatever games they add (Dec 22, 2026)
 {
   load(['assets/js/util.js', 'assets/js/pages-live.js']);
-  const F = DP.scoreFeed, Y = DP.yr(0), cur = { week: 13, to: Y + '-12-21', asOf: Y + '-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, 1])) }, est = { period: 12 };
+  const F = DP.scoreFeed, Y = DP.yr(0), cur = { week: 13, to: Y + '-12-21', asOf: Y + '-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, { tot: {} }])) }, est = { period: 12 };
   const nw = (o) => Object.assign({}, cur, { asOf: Y + '-12-23T01:50+00:00' }, o), on = { games: [{ st: 'live' }] };
-  ok(!F.better(nw({ teams: Object.fromEntries(DP.meta.gms.slice(1).map((g) => [g.code, 1])) }), cur), 'live feed: a file with a team left out is refused');
+  ok(!F.better(nw({ teams: Object.fromEntries(DP.meta.gms.slice(1).map((g) => [g.code, { tot: {} }])) }), cur), 'live feed: a file with a team left out is refused');
+  ok(!F.better(nw({ teams: Object.assign({}, cur.teams, { [DP.meta.gms[0].code]: {} }) }), cur) && !F.better(nw({ week: 40 }), cur) && !F.better(nw({ live: {} }), cur), 'live feed: nor one with an empty team, a week the season doesn\'t have or a night without its games: the scoreboard didn\'t open');
   ok(![{ est }, { est, live: on }, { est, to: Y + '-12-22' }, { est, to: Y + '-12-22', live: on }].some((o) => F.better(nw(o), cur)), 'live feed: an estimated file never replaces locked lineups, even with more games');
   ok(F.better(nw({ live: on }), cur) && F.better(nw({}), Object.assign({ est }, cur)) && F.better(nw({ est }), Object.assign({ est }, cur)) && F.better(nw({ est, week: 14 }), cur), 'live feed: locked lineups replace either kind; an estimate only an estimate or an earlier week');
 }

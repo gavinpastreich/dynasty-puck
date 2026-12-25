@@ -498,11 +498,12 @@
     // text: a field being filled in meanwhile, which a redraw would empty. A choice made after that wants the page redrawn, so it no longer counts
     var text = 0, field = function (e) { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/^(checkbox|radio|range)$/.test(e.target.type)) text = 1; };
     box.addEventListener('focusin', field); box.addEventListener('input', field);
-    box._old = 1; waits = function () { if (!on() || location.hash !== here) return false; text = 0; return true; };
+    var own = alone;   // (drawn by itself, not after a tap: what is open stays open then too)
+    box._old = 1; waits = function () { if (!on() || location.hash !== here) return false; text = 0; own = own && alone; return true; };
     var t = setTimeout(function () { if (on() && (!T || getComputedStyle(T).display === 'none')) U.toast(SAY, DP.partWait); }, 400);
     DP.simFirst(function () {
       clearTimeout(t); box.removeEventListener('focusin', field); box.removeEventListener('input', field); if (!on()) return; waits = null; if (T && T.textContent === SAY) T.style.display = 'none';
-      if (text || document.querySelector('.modal-bg.open, #nav.open')) { box._soon = 0; DP.renderSoon(); } else render();
+      if (text || own || document.querySelector('.modal-bg.open, #nav.open')) { box._soon = 0; DP.renderSoon(); } else render();
     });
   }
   // the Dashboard was opened without the later code, which says more: once it has come it is drawn again where it stands
@@ -522,26 +523,47 @@
     (function go() {
       if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
       var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
-      if (moved || typed || document.querySelector('.modal-bg.open, #nav.open, #mp-gal:not([hidden])') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else again();   // (#nav.open: a phone's menu, #mp-gal: My Page's list of widgets. Drawing the page shut them under the thumb)
+      if (moved || typed || document.querySelector('.modal-bg.open, dialog[open], #nav.open, #mp-gal:not([hidden])') || hands(box, f)) setTimeout(go, 1500); else again();   // (#nav.open: a phone's menu, #mp-gal: My Page's list of widgets. Drawing the page shut them under the thumb)
     })();
   };
+  // ... nor while the page is in somebody's hands: something is held down (a card being dragged, a slider), the page is still gliding, words are being
+  // marked, a list is open. Each for a while only. A field or a list that just has the keyboard is no reason once nobody has touched anything for two
+  // minutes: whoever had looked at another week on the scoreboard got none of the evening's scores after that
+  var did = { at: -1e9, down: -1e9, roll: -1e9, mark: -1e9 }, saw = function (k) { return function () { did[k] = performance.now(); if (k === 'down') did.at = did[k]; }; };
+  ['keydown', 'input', 'wheel'].forEach(function (k) { document.addEventListener(k, saw('at'), { capture: true, passive: true }); });
+  document.addEventListener('pointerdown', saw('down'), true); ['pointerup', 'pointercancel'].forEach(function (k) { document.addEventListener(k, function () { did.down = -1e9; }, true); });
+  document.addEventListener('scroll', saw('roll'), { capture: true, passive: true }); document.addEventListener('selectionchange', saw('mark'));
+  function hands(box, f) {
+    var s = window.getSelection && getSelection(), t = U.qs('#tip'), ago = function (k) { return performance.now() - did[k]; };   // (not the clock on the wall: that one can be set back)
+    if (ago('down') < 6e4 || ago('roll') < 400 || ago('mark') < 6e4 && s && !s.isCollapsed && box.contains(s.anchorNode) || ago('at') < 15e3 && t && t.style.display === 'block') return true;
+    return !!f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && (OPEN && f.tagName === 'SELECT' ? f.matches(':open') || ago('at') < 5e3 : ago('at') < 12e4);
+  }
   // ... and what the reader has opened in it is open again (with every goal of the evening the open parts of a page fell shut), and the page
   // doesn't jump. A part that is filled in a moment later is looked for once more. Tables remember themselves (ui._again), but not how far they were scrolled sideways, the scoreboard its matchups;
-  // data-keep: a choice that lives in its control alone (the calculators of Contracts & Cap)
+  // data-keep: a choice that lives in its control alone (the calculators of Contracts & Cap). Only what the reader has changed: anything else is the page's
+  // own, maybe newer now. A player who is gone from the list isn't chosen again
+  function first(x) { if (x.tagName !== 'SELECT') return x.defaultValue; var o = U.qsa('option', x); return (o.filter(function (p) { return p.defaultSelected; })[0] || o[0] || x).value; }
   function openIn(root) {
     var o = {}; U.qsa('details, .sub-more, .hm, .tcl-more, .tf-b, .fold-b, [data-keep]', root).forEach(function (x) {
       var d = x.tagName === 'DETAILS', v = x.hasAttribute('data-keep'), t = d ? U.qs('summary', x) || x : x.previousElementSibling || x.parentNode, k = x.id || x.className + '|' + (d || x.className !== 'fold-b' ? t.textContent || '' : x.getAttribute('aria-label')).replace(/[\d.,$%+-]+/g, '').trim().slice(0, 40), n = 0;
-      while (o[k + n]) n++; o[k + n] = { x: x, d: d, v: v, on: v ? x.value : d ? x.open : x.getAttribute('aria-expanded') === 'true' };
+      while (o[k + n]) n++; o[k + n] = { x: x, d: d, v: v, own: v && x.value !== first(x), on: v ? x.value : d ? x.open : x.getAttribute('aria-expanded') === 'true' };
     }); return o;
   }
   // what is scrolled sideways: the element's kind, and the how-manieth of them it is
   function alike(e, root) { var c = function (x) { return x.className.replace(/\b(more-[lr]|wide)\b/g, '').trim(); }, k = c(e); return U.qsa(e.tagName, root).filter(function (x) { return c(x) === k; }); }
+  // (a list somebody lengthened with its "Show all 7": the card it is in, by its heading)
+  function xbox(x) { return x.closest('[data-xbox]') || x.closest('.card') || x.parentNode; }
+  function xname(b) { var h = U.qs('h2, h3', b); return b.id || (h ? h.textContent.replace(/[\d.,$%+-]+/g, '').trim() : ''); }
+  var alone = false;   // is the page being drawn by itself?
   function again() {
-    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [];
-    nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); render();
+    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, all = U.qsa('.xall', was).map(xname);
+    nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); alone = true; try { render(); } finally { alone = false; }
     var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
-    var back = function () { if (U.qs('#main') !== m) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { b.x.value = a.on; b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
+    var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { if (!a.own) return; var w = b.x.value; b.x.value = a.on; if (b.x.value !== a.on) b.x.value = w; else b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
+      if (all.length) U.qsa('[data-xrows]', m).forEach(function (x) { var c = xbox(x), i = all.indexOf(xname(c)); if (i >= 0) { all.splice(i, 1); c.classList.add('xall'); x.remove(); } });
       side = side.filter(function (s) { var x = alike(s[0], m)[s[1]]; if (!x || x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight) return true; x.scrollLeft = s[2][0]; x.scrollTop = s[2][1]; });
+      // (the keyboard was on something that comes a moment later, a matchup on the scoreboard: there again, unless the reader has gone on)
+      var a = document.activeElement, at = window.scrollY; if (key && mine === nav.token && (!a || a === document.body)) { focusBack(key, m); if (window.scrollY !== at) window.scrollTo(0, at); }
     };
     back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); [0, 60, 300, 900].forEach(function (ms) { setTimeout(back, ms); }); setTimeout(function () { m.style.minHeight = U.qs('#main').style.minHeight = ''; }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
   }
@@ -743,12 +765,14 @@
   // focus to <body>, and a keyboard user would have to tab back from the top. Remember the focused control by its id or
   // data-* attribute, redraw, then focus the same control again, or failing that another control naming the same
   // player (data-swap="X" becomes data-sel="X"), or a control with the same text
+  function twins(m, lab, root) { m.lab = lab; return U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return lab ? b.getAttribute('aria-label') === lab : (b.textContent || '').trim().slice(0, 60) === m.txt; }); }
   function focusMark(root) {
     var a = document.activeElement;
     if (!a || a === document.body || !root || !root.contains(a)) return null;
     var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [], ti: a.tabIndex, bid: a.dataset.quick || a.dataset.cbid ? 1 : 0, kb: true };
     if (m.bid) { try { m.kb = a.matches(':focus-visible'); } catch (e) { /* a browser that can't say */ } }   // a bid by mouse or finger: the page stays where it is
     for (var i = 0; i < a.attributes.length; i++) { var at = a.attributes[i]; if (/^data-/.test(at.name) && at.value && at.value.length < 120) m.attrs.push([at.name, at.value]); }
+    if (!m.id && !m.attrs.length && !m.bid) m.nth = twins(m, a.getAttribute('aria-label'), root).indexOf(a);
     // what is being typed in a box survives the page drawing itself again (a bid amount while the auction runs)
     if (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA') { m.val = a.value; try { m.sel = [a.selectionStart, a.selectionEnd]; } catch (e) { /* number inputs have none */ } }
     return m;
@@ -774,7 +798,8 @@
       var hit = function (b) { if (!reach(b)) return false; for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; };
       cand = U.qsa(m.tag === 'BUTTON' ? 'button' : 'button, a[href], input, select', root).filter(hit)[0] || U.qsa('button, a[href], input, select', root).filter(hit)[0] || null;   // a button for a button (his Move, not his name)
     }
-    if (!cand && m.txt && !m.bid) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
+    if (!cand && m.nth >= 0 && (m.lab || m.txt)) { var tw = twins(m, m.lab, root); cand = [tw[m.nth], tw[0]].filter(reach)[0] || null; }
+    if (!cand && m.txt && !m.bid && !m.lab) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
     if (cand && !cand.disabled && cand.offsetParent !== null) {
       try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
       // the text, and where the cursor was in it: a box drawn again with the same text puts the cursor at its start, and
@@ -829,7 +854,7 @@
     if (h.q.w && /^(matchup|calendar|pickup|schedule)$/.test(h.route) && DP.E && DP.E.weeks && !DP.E.weeks[h.q.w - 1]) delete h.q.w;
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
-    var fm = current === route ? focusMark(U.qs('#main')) : null;
+    var fm = current === route ? focusMark(U.qs('#main')) : null, nm = current === route ? focusMark(U.qs('#nav')) : null;
     // a page change started from a link or button on the page (not the first load): the new page's heading gets focus,
     // so the keyboard and screen readers start at the new content instead of at the top of the document
     var ae = document.activeElement, fromPage = current !== null && current !== route && ae && (ae !== document.body || Date.now() - (U.acted || 0) < 2500) && !U.qs('#modal-bg').contains(ae);   // (acted: what was pressed can be gone by now, like the practice auction's Start)
@@ -837,6 +862,7 @@
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur; var btn = nav.btn;
     famTabs(route);
     if (!DP.menuEditing(navCur)) menu(false);   // (a phone's menu stays open while it is being changed)
+    if (nm && (vw() > 860 || U.qs('#nav.open'))) focusBack(nm, U.qs('#nav'));
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     document.body.classList.toggle('aurapp', /^auction-/.test(route)); document.body.classList.remove('inroom', 'bdalone');   // (the room on a wide screen fills the window: pages-auctiondraft.js)
@@ -868,7 +894,7 @@
     }
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
-    current = route; nav.here = { i: nav.i, hash: location.hash };
+    current = route; nav.here = { i: nav.i, hash: location.hash }; if (!k) main._day = dayNow();
     if (k) {   // all of it is there, so it is at its place before it is seen
       nav.moved = 0; window.scrollTo(0, nav.y = k.y); k.inner.forEach(function (p, e) { e.scrollLeft = p[0]; e.scrollTop = p[1]; });
       focusScrollersSoon(); DP.starMark(true);
@@ -1043,7 +1069,13 @@
       newer = true; if (!NO_NOTE.test(current) && U.qs('.foot', m)) { if (old) old.remove(); m.insertAdjacentHTML('afterbegin', newNote); }
     }).catch(function () { /* no connection: next time */ });
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) lookNewer(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { lookNewer(); newDay(); } });
+  // Left open over midnight or over the lineups' lock, a page went on saying "today" about yesterday and "locks in 4m" for hours: drawn again, once.
+  // The ones that say such things, and not while they are being arranged or a lineup is being tried (that one watches the lock itself)
+  var DAILY = /^(home|live|team|mypage|weekly|matchup|pickup|calendar|schedule|wjc)$/;
+  function dayNow() { return DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + '|' + DP.E.lockWeek(); }
+  function newDay() { var m = U.qs('#main'); if (!document.hidden && m && m._day && m._day !== dayNow() && DAILY.test(current) && !/[?&](edit|arrange|view=try)/.test(location.hash)) DP.renderSoon(); }
+  setInterval(newDay, 6e4);
   // the data files a page asks for itself (value history, line changes, box scores...): the pages take a missing one as "none
   // yet" and draw the rest, so a grade or a feed without it looked complete. One note per page says which one is missing; the
   // page asks again next time it opens
@@ -1156,7 +1188,7 @@
       // "Show all" under a short list: rows marked .xrow stay hidden until asked for
       var xr = e.target.closest('[data-xrows]');
       if (xr) {   // (the button goes, so the first row that came is where the keyboard and a screen reader go on)
-        var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode, nx = U.qsa('.xrow, .xrowm', box).filter(function (x) { return !x.getClientRects().length; })[0];
+        var box = xbox(xr), nx = U.qsa('.xrow, .xrowm', box).filter(function (x) { return !x.getClientRects().length; })[0];
         box.classList.add('xall'); xr.parentNode.removeChild(xr); nx = nx && U.qs('a, button, select, input', nx); if (nx) nx.focus({ preventScroll: true });
         setTimeout(clampCheck, 60); return;
       }
