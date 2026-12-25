@@ -152,7 +152,7 @@ def main():
         injuries.extend(seen.values())
     today = dt.date.today().isoformat()
     with open(os.path.join(HERE, "injuries.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated": today, "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
+        json.dump({"updated": today, "note": "Everybody Daily Faceoff's team pages list as hurt, on injured reserve or a game-time decision, read every night. Expected return: from the latest news about him, when it says.",
                    "items": sorted(injuries, key=lambda x: (x["team"], x["name"]))}, f, ensure_ascii=False, indent=1)
     with open(os.path.join(HERE, "depth.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": today, "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages, read nightly (projected, subject to change).", "teams": depth}, f, ensure_ascii=False, indent=1)
