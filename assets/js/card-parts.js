@@ -167,10 +167,10 @@
   // ------------------------------------------------------------ his seasons in leagues, tournaments left out (NHL.com's lines, as on his page)
   // this season and the three before it: older ones come only once a player's page has been open (DP.withCareer), and a card is the same either way
   function seasons(p) { return (p.car || []).filter(function (s) { return s[0] >= (DP.E.Y0 - 3) * 1e4 && (s[1] === 'NHL' || (DP.E.nhleFactor(s[1]) !== null && !/WJC|Hlinka|Prospects|Olympic|Spengler|Champions/i.test(s[1]))); }).slice(-5).reverse(); }
-  function careerTable(p, L) {
-    L = L || seasons(p); if (!L.length) return '';
+  function careerTable(p, L) {   // two clubs in one season and league: each with its name, or the season seems to stand there twice
+    L = L || seasons(p); if (!L.length) return ''; var two = function (s) { return L.filter(function (x) { return x[0] === s[0] && x[1] === s[1]; }).length > 1; };
     return '<table class="cl-t"><thead><tr><th>Season</th><th>League</th>' + (p.G ? ['GP', 'W', 'GAA', 'SV%'] : ['GP', 'G', 'A', 'P']).map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + L.map(function (s) {
-      return '<tr><td class="nw">' + U.season(s[0]).slice(2) + '</td><td title="' + esc(s[2]) + '">' + esc(s[1]) + '</td>' + (p.G ? [s[3], s[4], DP.catFmt('GAA', s[5]), DP.catFmt('SV%', s[6])] : [s[3], s[4], s[5], s[6]]).map(function (v) { return '<td class="num">' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+      return '<tr><td class="nw">' + U.season(s[0]).slice(2) + '</td><td title="' + esc(s[2]) + '">' + esc(s[1]) + (two(s) ? ' <small class="muted">' + esc(String(s[2]).split(' ').pop()) + '</small>' : '') + '</td>' + (p.G ? [s[3], s[4], DP.catFmt('GAA', s[5]), DP.catFmt('SV%', s[6])] : [s[3], s[4], s[5], s[6]]).map(function (v) { return '<td class="num">' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   }
 
   // what the bars leave out: his games, points, 2G+A and ice time. Only beside bars: in his season's numbers they are there already
