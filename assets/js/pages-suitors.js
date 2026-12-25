@@ -62,6 +62,9 @@
   };
 
   function legal(x) { return x.fit.mine.ok && x.fit.theirs.ok; }
+  // how far over the cap a deal leaves a side ($M), and that in words, as the list below has it: today, or once the injured are back
+  function short(c) { return c.ok ? 0 : c.space < -0.0005 ? -c.space : -c.low; }
+  function needs(x) { return [['you', x.fit.mine], ['they', x.fit.theirs]].filter(function (y) { return !y[1].ok; }).map(function (y, i) { var v = short(y[1]); return y[0] + ' need ' + U.m(v, v < 0.095 ? 2 : 1) + (i ? '' : ' cap space') + (y[1].space < -0.0005 ? '' : ' with IR back'); }).join(', '); }
   // deals: {team: [{mine, theirs, score, ...}]}, the returns the Trade Finder found, best for both first
   DP.suitors = function (p, me, o) {
     var E = DP.E, L = o.L, D = o.deals || {};
@@ -70,6 +73,8 @@
       // (what fits both caps first; one that doesn't says so on its button: a team short of room is still a team that wants him;
       // and first what they would send: somebody "hard to get" (built: pages-trade.js give) after the others, and his button says it, as in the list below)
       var at = function (x) { return (x.built ? 2 : 0) + (legal(x) ? 0 : 1); }; d = [0, 1, 2, 3].reduce(function (l, k) { return l.concat(d.filter(function (x) { return at(x) === k; })); }, []);
+      // (none that fits: beside the best one the one that comes closest to it, when that saves half. "$3.32M has to come back" stood over two $0 prospects)
+      if (d.length > 2 && at(d[0]) === 1) { var gap = function (x) { return short(x.fit.mine) + short(x.fit.theirs); }, near = d.filter(function (x) { return at(x) === 1; }).sort(function (a, b) { return gap(a) - gap(b); })[0]; if (near !== d[0] && gap(near) <= gap(d[0]) / 2) d = [d[0], near]; }
       // a team that wants him and has something that helps you; one that would take him; one that has little use for him
       var tier = u.total < DP.DEAL_MIN ? 'no' : d.length ? 'yes' : 'maybe';
       if (!d.length && tier !== 'no') f.con.push('Nothing of theirs of about his value helps you, too');
@@ -83,7 +88,7 @@
     var row = function (x) {
       return '<div class="su"><div class="su-h">' + U.teamChip(x.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(x.t, 1) + '<span class="su-g" title="What he is worth to them over all seasons, in category wins (use value)">' + ui.delta(x.u.total, 1) + ' <span class="muted small">for them</span></span></div>' +
         '<ul class="su-l small">' + x.pro.slice(0, 4).map(function (s) { return li(s, 'pro'); }).join('') + x.con.slice(0, 3).map(function (s) { return li(s, 'con'); }).join('') + '</ul>' +
-        (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (d.built || !legal(d) ? ' <span class="su-x">' + [d.built ? 'hard to get' : '', legal(d) ? '' : 'needs cap space'].filter(Boolean).join(', ') + '</span>' : '') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
+        (x.deals.length ? '<div class="su-d small"><span class="muted">Could send</span> ' + x.deals.map(function (d) { return '<a class="btn sm" href="' + o.link(d) + '">' + o.name(d) + (d.built || !legal(d) ? ' <span class="su-x">' + [d.built ? 'hard to get' : '', legal(d) ? '' : needs(d)].filter(Boolean).join(', ') + '</span>' : '') + '</a>'; }).join(' ') + '</div>' : '') + '</div>';
     };
     var first = yes.concat(may), more = first.slice(6);
     return '<div class="card su-c"><h2>Who could want ' + esc(p.n) + '</h2><p class="small muted">Every other team, by how much he would do for it' + (yes.length && may.length ? '; the ones with something that helps you come first' : '') + '. Reasons from the site\'s projections, contracts and cap; what a manager thinks of him you have to ask.</p>' +
