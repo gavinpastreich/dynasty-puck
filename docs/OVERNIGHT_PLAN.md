@@ -670,6 +670,9 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 20:50** (2:50 PM Central) *What the site does by itself while somebody uses it,* the way it will be used on a game night: eleven faults found and fixed, two of them by recording the film, the rest by trying it and by a second pair of eyes.
+  The Live Scoreboard stood still for the rest of the evening once somebody had looked at another week; with every new score the matchups and folded parts somebody had open fell shut; a phone's menu snapped shut; a page left open over midnight or the
+  lineup lock went on saying "locks in 4m"; an odd score file broke the scoreboard. A made-up evening with new scores every few seconds on seven pages: no error, nothing piles up. *Running:* GitHub's checks in three browsers.
 - **Dec 25, 19:00** (1 PM Central) *The tour after a second pair of eyes:* it fits low and narrow screens, points at the "More" button on a phone, says something else once the season is over, and doesn't pull anybody back who has gone on already. *Both films
   recorded again.* Doing that showed a fault of the site: new live scores shut a phone's open menu. Fixed. *All 156 checks passed* on the version for Saturday, in the widest letters. *Waiting for:* Latvia's final World Juniors roster; GitHub's own round of checks.
 - **Dec 25, 18:00** (noon Central) *Checked:* the site on the data of nine real and several made-up nights up to the end of January, so tomorrow's and next week's data can't surprise it. One fault on a page: Power Rankings, "Every
