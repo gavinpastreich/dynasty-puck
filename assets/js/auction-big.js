@@ -83,7 +83,7 @@
     }
     var ALL = { up: true, out: true, hour: true };
     box.addEventListener('change', function (e) { var k = e.target.dataset.bigw, c = B.on(pid); if (!k || !c) return; var x = { up: !!c.up, out: !!c.out, hour: !!c.hour }; x[k] = e.target.checked; send(x.up || x.out || x.hour ? x : null); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('[data-bigt]'), k = b && b.dataset.bigt; if (!k) return; if (k === 'ok') ui.closeModal(); else if (k === 'set') AU.alertsOpen(); else send(k === 'on' ? ALL : null); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-bigt]'), k = b && b.dataset.bigt; if (!k) return; if (k === 'ok') ui.closeModal(); else if (k === 'set') AU.alertsOpen('closed'); else send(k === 'on' ? ALL : null); });
     // the first press turns it on, all three; pressed again it only shows what is chosen
     (AU.al ? Promise.resolve(AU.al) : AU.alertsLoad()).then(function (a) {
       if (!here()) return; if (!a) { box.innerHTML = '<p class="bad">Couldn\'t reach the auction server. Try again in a moment.</p>'; return; }

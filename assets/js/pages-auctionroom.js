@@ -1631,7 +1631,7 @@
   }
   function drawTabs() { var n = U.qs('#aur-tabs'); if (n) paint(n, tabsHtml()); }
   AU.on(drawTabs);
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-alerts]')) notifySetup(); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-alerts]')) notifySetup(e.target.closest('[data-alerts]').dataset.alerts); });
   function shutCalls(v, now) { var set = v.settings; return set.callsWho === 'cm' || !!(set.callsBy && now >= set.callsBy); }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-nocall]'); if (b) { U.store.set('aur_nocall_' + b.dataset.nocall, true); b.closest('.callout').remove(); } });
   // an announcement stays at the top of every auction page until it's been read (it was one line in the chat, far down on a phone)
@@ -1720,7 +1720,7 @@
       var want = wantTold(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
       lost = lost.concat(sales.filter(function (e) { return e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
       var chats = es.filter(function (e) { return (e.k === 'chat' && e.t !== me) || e.k === 'note'; }).length;
-      var ownUp = opened.filter(function (e) { return e.t === me; }), li = [], nm = function (pid) { return '<b>' + esc(pn(pid)) + '</b>'; };
+      var ownUp = opened.filter(function (e) { return e.t === me; }), li = [], nm = function (pid) { return pl(pid); };   // (each name opens his card)
       var fix = es.filter(function (e) { return (e.k === 'undo' && (mineL[e.l] || maxes[e.p])) || ((e.k === 'unsold' || e.k === 'reopen') && e.t === me) || (e.k === 'void' && mineL[e.l]); });
       var ck = es.filter(function (e) { return e.k === 'set' && (e.ch || []).some(function (c) { return /^(openSecs|extSecs|extMode|extMax|sleep|sleepBids|nomSecs)$/.test(c[0]); }); });
       // what it cost or won you first, then what changed around it
@@ -1746,7 +1746,7 @@
       // with short clocks the sounds matter more: there it asks until one of them is on
       var fast = !!AU.shortClocks && AU.shortClocks(v), alNo = al && (al.web.avail || al.mail.avail) && !al.web.on && !al.mail.ok;
       paint(box, me && (fast ? !AU.soundsOn() : alNo) && !alOff && v.status !== 'done'
-        ? '<div class="callout aur-alnote">' + ui.icon('bell') + '<span>' + (fast ? '<b>Hear it when you\'re outbid</b>' + (narrow() && v.status === 'live' ? '' : ', when it\'s your turn and in the last 10 seconds.') : '<b>Get told when you\'re outbid,</b> even with the room closed.') + '</span><button type="button" class="btn sm" data-alerts="1">' + (fast ? 'Choose sounds' : 'Turn on alerts') + '</button><button type="button" class="btn sm ghost" data-act="alhintoff">Not now</button></div>' : '');
+        ? '<div class="callout aur-alnote">' + ui.icon('bell') + '<span>' + (fast ? '<b>Hear it when you\'re outbid</b>' + (narrow() && v.status === 'live' ? '' : ', when it\'s your turn and in the last 10 seconds.') : '<b>Get told when you\'re outbid,</b> even with the room closed.') + '</span><button type="button" class="btn sm" data-alerts="' + (fast ? 1 : 'closed') + '">' + (fast ? 'Choose sounds' : 'Turn on alerts') + '</button><button type="button" class="btn sm ghost" data-act="alhintoff">Not now</button></div>' : '');
     };
   };
   // turn-by-turn nominations: who's on the clock (and My plan's one line: pages-auctiongame.js)
@@ -2030,10 +2030,23 @@
     roomEvents(el, { draw: draw, filter: function (k, b) { var far = b.closest('.aur-since'); AU.filter = k; if (upf.p && far) upSet('p', ''); AU.lotSig = null; draw(); if (far) U.qs('#aur-filter', el).scrollIntoView({ block: 'start' }); } });
     if (hsh.q.nom) setTimeout(function () { var qi = U.qs('#aur-q', el); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } }, 50);
   }
+  // an alert about one player was tapped (?lot=, from the auction server's alerts.js): the room, with his card open on it. With thirty players up he had to be
+  // looked for. Only once the room is up to date, and not when that takes so long that a thumb is on something else by then. The address forgets it: a reload
+  // or Back doesn't open him again, and the next alert about him does
+  function fromAlert(el, id) {
+    var t0 = Date.now(); try { history.replaceState(U.entry(), '', '#/auction-room'); } catch (e) { /* (Safari: a hundred in ten seconds) */ }
+    var go = function () {
+      if (!document.contains(el) || Date.now() - t0 > 8000) return false;
+      if (!AU.v || !AU.me().t || !AU.current()) return;
+      var L = lotOf(id) || AU.v.done.filter(function (d) { return d.id === id; }).pop(); if (L && !U.qs('#modal-bg.open')) AU.card(L.pid);
+      return false;
+    };
+    setTimeout(function () { if (go() === undefined) AU.on(go); }, 0);
+  }
   DP.pages['auction-room'] = {
     title: 'Auction room',
     render: function (el, hsh) {
-      ensureStarted(); (narrow() ? phoneRoom : AU.wideRoom)(el, hsh);
+      ensureStarted(); (narrow() ? phoneRoom : AU.wideRoom)(el, hsh); if (hsh.q.lot) fromAlert(el, hsh.q.lot);
       // a phone turned on its side, a window made narrow: the other room
       if (MQ.addEventListener) { var mq = function () { MQ.removeEventListener('change', mq); if (document.contains(el)) DP.render(); }; MQ.addEventListener('change', mq); }
     }
@@ -2300,7 +2313,9 @@
     });
   };
   AU.alertsOpen = notifySetup;
-  function notifySetup() {
+  // at: 'closed' from "Turn on alerts": the window opens at what comes with the room closed. On a phone that was two and a half screens under the sounds,
+  // and a manager who switched those on thought it was done
+  function notifySetup(at) {
     var srv = AU.conn && AU.conn.mode === 'server' && AU.me().t;
     // this device's sounds first (they need no server), then what the server sends with the room closed
     ui.modal('<h2>' + ui.icon('bell') + ' Alerts</h2><div id="aur-alnow"></div><div id="aur-al"><p class="muted">' + (srv ? 'Asking the auction server…' : '') + '</p></div>');
@@ -2339,6 +2354,10 @@
     var gapTxt = function (ms) { var m = Math.round((ms || 6e5) / 6e4); return m >= 2 ? m + ' minutes' : m === 1 ? 'minute' : 'few seconds'; };
     function draw() {
       var v = st.v, h = '';
+    var t0 = Date.now(), goTo = function () {   // (once, and not under a thumb already on its way: the server's answer can take a while)
+      var x = U.qs('.aur-alh', box), bg = U.qs('#modal-bg'); if (at !== 'closed' || !st.v || !x) return; at = '';
+      if (Date.now() - t0 < 2500 && bg.scrollTop < 5) { x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'start' }); }   // (the keyboard too: a dialog without it gives it to its ✕, at the top)
+    };
       if (!srv) h += '<p class="small muted">' + (AU.conn && AU.conn.mode === 'practice' ? 'A practice room runs on this device only: nothing reaches you once it\'s closed.' : 'Sign in as your team to get alerts with the room closed.') + '</p>';
       else if (!v || !v.ok) h += '<p class="bad">' + esc((v && v.err) || 'Couldn\'t reach the auction server') + '</p>';
       else if (!v.web.avail && !v.mail.avail) h += '<h3 class="aur-alh">With the room closed or the phone locked</h3><p class="small muted">This auction server doesn\'t send notifications or emails: keep the room open to know when you\'re outbid.' + (AU.isCm() ? ' To turn them on: docs/AUCTION_ROOM.md, "Alerts".' : '') + '</p>';
@@ -2364,7 +2383,7 @@
       h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
       // (an address or a code half typed is still there after a tick under "What to send")
       var had = U.qsa('#aur-alm, #aur-alc', box).map(function (i) { return [i.id, i.value]; });
-      DP.keepFocus(box, function () { box.innerHTML = h; had.forEach(function (x) { var i = U.qs('#' + x[0], box); if (i) i.value = x[1]; }); });
+      DP.keepFocus(box, function () { box.innerHTML = h; had.forEach(function (x) { var i = U.qs('#' + x[0], box); if (i) i.value = x[1]; }); }); goTo();
     }
     var post = function (b, okMsg) {
       return api('POST', '/api/alerts', b).then(function (j) {

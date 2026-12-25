@@ -153,7 +153,7 @@
   AU.planStrip = function () {
     var m = mineNow(); if (!m || !m.P.L.length || m.c.v.status === 'setup') return '';
     var c = m.c, X = all(c, m.P), nx = next(X), t = lastTxt(c, X, true);
-    t = (t ? t + '. ' : '') + (nx ? 'Next: <b>' + esc(nx.n) + '</b>, ' + (nx.L ? 'up at ' + fm(nx.L.bid) : 'not put up yet') + (nx.t ? ', target ' + fm(nx.t) : '') : X.some(function (x) { return x.lead; }) ? 'You lead on everyone left' : 'Nobody on it is left to win') + '.';
+    t = (t ? t + '. ' : '') + (nx ? 'Next: ' + h.pl(nx.id, nx.n) + ', ' + (nx.L ? 'up at ' + fm(nx.L.bid) : 'not put up yet') + (nx.t ? ', target ' + fm(nx.t) : '') : X.some(function (x) { return x.lead; }) ? 'You lead on everyone left' : 'Nobody on it is left to win') + '.';
     return '<p class="small aur-gps">' + ui.icon('plan') + ' <span><a href="#/auction-plan">My plan</a> · ' + t + '</span></p>';
   };
   function next(X) { return X.filter(function (x) { return x.on && !x.lead; })[0] || null; }
@@ -335,7 +335,7 @@
         sumsNow = z;
         var open = X.filter(function (x) { return !x.over; }), shut = X.filter(function (x) { return x.over; }), o = '';
         if (open.length) o += '<p class="small muted">In $M, best first. The prices are yours alone; an empty one is fine.</p><ol class="aur-gpol">' + (open.filter(function (x) { return x.L && !x.lead && !x.past; }).slice(0, 1).forEach(function (x) { x.hot = 1; }), '') + open.map(function (x, i) { return row(c, x, i + 1, !i, i === open.length - 1); }).join('') + '</ol>';
-        else if (!X.length) o += '<p class="muted">List the players you want, best first, each with a target price and a price to stop at if you like.' + (DP.auctionQuiet() ? '' : ' On auction night both show on the player\'s card in the room, and a bid past your stop asks you once.') + '</p>';
+        else if (!X.length) o += '<p class="muted">List the players you want, best first, each with a target price and a price to stop at if you like.' + (DP.auctionQuiet() ? '' : ' In the auction both show on the player\'s card in the room, and a bid past your stop asks you once.') + '</p>';
         if (shut.length) o += '<h3 class="aur-h3">Settled</h3><ul class="aur-pl aur-gpz">' + shut.map(function (x) {
           var d = x.d, t = x.st !== 'won' && d && d.by === c.me ? 'Won for ' + fm(d.bid) + ', then traded to ' + esc(h.tname(d.to)) : x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up' + (x.t ? ' (your target was ' + fm(x.t) + ')' : '') : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';

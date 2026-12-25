@@ -254,6 +254,7 @@ async function stops() {
   await until(() => bodies('roo1', k0).some((b) => /Outbid/.test(b)));
   const ob = to('roo1', k0).find((x) => /Outbid/.test(x.msg.body));
   ok(r.ok && ob && /^⚠️ Outbid on Player 1: Team TommyG10 leads at \$1\.1M, ends \w{3} \d+:\d\d [AP]M E[SD]T$/.test(ob.msg.body), 'ROO is told it was outbid, by whom, the price and the end (league time): ' + (ob && ob.msg.body));
+  ok(ob && ob.msg.url === '#/auction-room?lot=' + L1, '... and a tap opens the room at him: ' + (ob && ob.msg.url));
   ok(ob && ob.msg.title === 'Alert test · Team ROO' && /^[0-9a-f]{24}$/.test(ob.msg.tag), 'titled with the auction and the team; tagged so a newer one on the same player replaces it');
   ok(bodies('roo2', k0).some((b) => /Outbid on Player 1/.test(b)), '... on both of ROO\'s devices');
   ok(!bodies('tommy', k0).length, 'the team that bid isn\'t told about its own bid');

@@ -176,6 +176,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log('    since:', since.replace(/\n+/g, ' / '));
   ok(/Since you were last here/.test(since), 'back in the room, B gets "Since you were last here"');
   ok(/You won/.test(since) && /Outbid on/.test(since) && /1 player put up/.test(since) && /message/.test(since), 'it lists the win, the outbid lot, the player put up and the chat');
+  // a name in it opens his card, and so does an alert's link (?lot=), once: with thirty players up a manager who tapped "Outbid on him" had to look for him
+  const onCard = (n) => b2.waitForFunction((x) => { const h = document.querySelector('#modal-bg.open .aur-pcard') && document.querySelector('#modal-body h2'); return !!h && h.textContent.indexOf(x) === 0; }, n, { timeout: 6000 }).then(() => true, () => false);
+  const shutCard = async () => { await b2.click('#modal-close'); await b2.waitForFunction(() => !document.querySelector('#modal-bg.open')); await b2.waitForTimeout(300); }, outN = await b2.innerText('.aur-since .bad .plink');
+  await b2.tap('.aur-since .bad .plink'); ok(await onCard(outN), 'the name in "Outbid on ..." opens his card: ' + outN); await shutCard();
+  await b2.evaluate((l) => { location.hash = '#/auction-room?lot=' + l; }, L1); const byLink = await onCard(outN), adr = await b2.evaluate(() => location.hash); await shutCard();
+  ok(byLink && adr === '#/auction-room', 'an alert about one player opens the room with his card on it, and the address forgets him: ' + adr);
+  // the line that stays on top: what he can bid leads to why
+  await b2.tap('#aur-bar .aur-me a[href*="s=team"]'); ok(await b2.waitForFunction(() => /[?&]s=team/.test(location.hash) && document.querySelector('#aur-mine').getClientRects().length > 0, null, { timeout: 5000 }).then(() => true, () => false), '"Can bid up to" in the line on top opens My team, where it is worked out');
+  // the names the search finds lie over that line, not under it (at the top and further down)
+  await b2.evaluate(() => { location.hash = '#/auction-room'; }); await b2.waitForSelector('.aur-since'); await b2.tap('#gsearch'); await b2.keyboard.type('mar'); await b2.waitForSelector('.search .results.open button');
+  const under = await b2.evaluate(() => [...document.querySelectorAll('.search .results button')].filter((x) => { const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom < innerHeight * .6 && !(h && x.contains(h)); }).map((x) => x.textContent));
+  ok(!under.length, 'what the search finds is over the money line: ' + (under.join(' | ') || 'every name can be tapped')); await b2.fill('#gsearch', ''); await b2.evaluate(() => document.activeElement.blur()); await b2.waitForTimeout(300);
   // the outbid player is told by his card too: a red edge and "Outbid" beside the price, found with one tap from the note
   await b2.tap('.aur-since [data-filter=mine]'); await b2.waitForTimeout(500);
   const mineCards = await b2.$$eval('.aur-lot', (xs) => xs.map((x) => [x.className, /Outbid/.test(x.innerText)]));
@@ -211,6 +223,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   else {
   await b2.waitForSelector('#aur-al [data-al=won]', { timeout: 8000 }).catch(async () => console.log('    alerts window:', await b2.evaluate(() => [(document.querySelector('#aur-al') || {}).innerText, window.isSecureContext, typeof window.PushManager, 'serviceWorker' in navigator, window.Notification && Notification.permission])));
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-alerts.png') });
+  // (it opened at the sounds, with this button two and a half screens further down)
+  const seesOn = await b2.evaluate(() => { const r = document.querySelector('#aur-al [data-al=won]').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; }); ok(seesOn[0] > 0 && seesOn[1] < seesOn[2], '"Turn on alerts" opens at the switch for this device: it stands at ' + seesOn.join(', '));
   await b2.click('#aur-al [data-al=won]');
   await b2.waitForSelector('#aur-al [data-al=wtest]', { timeout: 8000 }).catch(() => {});
   const on1 = await b2.evaluate(() => [document.querySelector('#aur-al').innerText, navigator.serviceWorker.getRegistration('assets/aupush/').then((r) => r && r.scope)]);
@@ -381,6 +395,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const qk = '.aur-lot:has(.plink:text-is("' + upn[1] + '")) .aur-quick'; await b2.waitForTimeout(1600); await b2.tap(qk); await b2.waitForFunction((n) => { const L = DP.AU.v.lots.find((l) => DP.AU.pool[l.pid].n === n); return L.by === DP.AU.me().t; }, upn[1], { timeout: 5000 }).catch(() => {});
   const asks = await b2.evaluate(() => { localStorage.removeItem(Object.keys(localStorage).find((k) => /aur_ask$/.test(k)) || ''); return window._asks; });
   ok(ask0 === false && asks.length === 1 && /^Bid \$1\.1M on .+\?/.test(asks[0]) && /1 year, through/.test(asks[0]), '"Always ask before a bid", off until it\'s switched on: one question, then the bid: ' + String(asks[0]).split('\n').slice(0, 3).join(' '));
+  // a max from his card says whether it leads, like one from the bid window ("only you can see it" was all it said)
+  await b2.evaluate((n) => { window._toasts = []; const L = DP.AU.v.lots.find((l) => DP.AU.pool[l.pid].n === n); DP.AU.h.maxModal(L.pid); }, upn[1]); await b2.fill('#aur-mx', '1.6'); await b2.tap('#aur-mxok'); await b2.waitForFunction(() => window._toasts.some((x) => /^Max saved/.test(x)), null, { timeout: 5000 }).catch(() => {});
+  ok(/Max saved: \$1\.6M\. You lead at \$1\.1M/.test(await toasts(b2)), 'a max saved on a player who is up says whether it leads: ' + await toasts(b2));
   // ---------------------------------------------------------------- nominations not used: the commissioner's own closed list, a button only with the setting on
   await cm.goto(URL0 + '/#/auction-admin'); await cm.waitForSelector('#aur-cfree:not([hidden])', { timeout: 5000 }).catch(() => {});
   const cf = await cm.evaluate(() => { const d = document.querySelector('#aur-cfree'); return [!d.hidden, d.open, d.textContent]; }), rs0 = await cm.evaluate(() => document.querySelector('#aur-set [name=remind]') && document.querySelector('#aur-set [name=remind]').checked);
