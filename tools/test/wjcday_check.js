@@ -15,6 +15,7 @@ const DAYS = {
   'dec25': ['2026-12-25T15:00:00Z', am('2026-12-25')],
   'dec26-morning': ['2026-12-26T15:00:00Z', am('2026-12-25')],
   'dec26-evening': ['2026-12-27T01:30:00Z', am('2026-12-25')],
+  'dec26-night': ['2026-12-27T04:20:00Z', am('2026-12-25')],
   'dec26-evening-run': ['2026-12-27T02:45:00Z', ['2026-12-27T02:40']],
   'dec27': ['2026-12-27T13:00:00Z', am('2026-12-27')],
   'dec28-failed-night': ['2026-12-28T13:00:00Z', am('2026-12-27')],
@@ -77,7 +78,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       ok(wide <= 0, `${day} ${vn}: no sideways scroll`, String(wide));
       ok(!/undefined|NaN|null/.test(t), `${day} ${vn}: no blanks`, t);
       if (vn === 'desk') {
-        said[day] = { card: t, asked: S.asked(), clock: await P.evaluate(() => { const c = document.querySelector('.countdown'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }), games: await P.$eval('#wj-games .hint', (x) => x.textContent) };
+        said[day] = { card: t, asked: S.asked(), clock: await P.evaluate(() => { const c = document.querySelector('.countdown'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }), games: await P.$eval('#wj-games .hint', (x) => x.textContent), rows: await P.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => !c.matches('.wjd-c, #wj-games')).map((c) => c.textContent.replace(/\s+/g, ' ')).join(' | ')) };
         // the changes shown are the log's, and the totals the page's own
         const bad = await P.evaluate(() => {
           const D = DP.wjcDay(), out = []; if (!D || !D.L) return out;
@@ -113,6 +114,9 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
   if (said['dec26-evening']) ok(!said['dec26-evening'].clock, 'no countdown once they are playing', said['dec26-evening'].clock);
   has('dec26-evening', /^The World Juniors are on\s+Their goals and assists come in overnight\.[\s\S]*Today's games/, 'opening night before the first update');
   note('dec26-evening', /^World Juniors today: /, 'today\'s games');
+  // (11:20 PM Eastern: the last game counts as played on the card, so nothing else says "Today 8:30" any more)
+  note('dec26-night', /^World Juniors today: (.*vs \S+ played \()+/, 'today\'s games are over'); if (said['dec26-night']) ok(!/p\.m\./.test(said['dec26-night'].note) && !/Today \d/.test(said['dec26-night'].rows) && /(Sun|Mon) \d/.test(said['dec26-night'].rows), 'dec26-night: each prospect\'s next game is the next one', said['dec26-night'].rows.slice(0, 500));
+  if (said['dec26-evening']) ok(/On now vs/.test(said['dec26-evening'].rows), 'dec26-evening: a game being played says so', said['dec26-evening'].rows.slice(0, 500));
   has('dec26-evening-run', /^Today so far at the World Juniors/, 'an update during the evening');
   has('dec27', /^Yesterday at the World Juniors\s+Day[\s‹]+Saturday, December 26[\s\S]*Your prospects[\s\S]*Today's games/, 'the first morning');
   note('dec27', /^World Juniors yesterday: .*Today: /, 'yesterday and today');

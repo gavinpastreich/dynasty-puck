@@ -479,6 +479,8 @@
   // the day the page is about: today when there are games, or else the next day with some (null after the last one)
   var etToday = function () { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(DP.E.now()); };
   var GAME = 3.5 * 36e5;   // (a game with overtime is over by then, as in pages-wjcday.js)
+  // a game with no score here yet: '' before it, 'on now', or 'played' (its goals come in overnight)
+  DP.wjcHow = function (g) { var st = DP.E.now() - etDate(g); return g.s ? 'played' : st < 0 ? '' : st < GAME - 36e5 ? 'on now' : 'played'; };
   var toPlay = function (W) { return W.games.concat(W.playoffs || []).filter(function (g) { return +etDate(g) + GAME > +DP.E.now(); }).sort(function (a, b) { return etDate(a) - etDate(b); }); };
   // ---- how the games ended (g.s = [a's goals, b's], g.x = 'OT' or 'SO', read from NHL.com each night: tools/research/wjc_results.py)
   var versus = function (g) {
@@ -532,8 +534,9 @@
   function nextGame(W) {
     var left = toPlay(W), today = etToday();
     return function (c) {
-      var g = left.filter(function (x) { return !x.s && (x.a === c || x.b === c); })[0]; if (!g) return esc((NATION[c] || c) + ' ' + DP.wjcOut(W, c)).replace(/^.* $/, '');   // (nothing: a playoff pairing that isn't known yet)
+      var g = left.filter(function (x) { return (x.a === c || x.b === c) && DP.wjcHow(x) !== 'played'; })[0]; if (!g) return esc((NATION[c] || c) + ' ' + DP.wjcOut(W, c)).replace(/^.* $/, '');   // (nothing: a playoff pairing that isn't known yet)
       var o = g.a === c ? g.b : g.a, d = dayName(g.d), far = Date.parse(g.d) - Date.parse(today) > 6 * 864e5;
+      if (DP.wjcHow(g)) return 'On now <span class="nw">vs ' + (FLAG[o] || '') + ' ' + esc(NATION[o] || o) + '</span>';
       return (g.d === today ? 'Today' : far ? d.replace(/^.*?, /, '') + ',' : d.replace(/,.*/, '')) + ' ' + esc(etTime(g)) + ' <span class="nw">vs ' + (FLAG[o] || '') + ' ' + esc(NATION[o] || o) + '</span>';
     };
   }
@@ -624,7 +627,7 @@
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
-      return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(etTime(x)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
+      return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(DP.wjcHow(x) || etTime(x)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);

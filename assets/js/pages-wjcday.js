@@ -144,7 +144,7 @@
       var S = g.a && g.b ? DP.wjcSides(g, D, me) : null, st = now - DP.wjcAt(g), who = '';
       if (S && S.mine.length) who = '<b>Yours:</b> ' + S.mine.map(function (r) { return esc(DP.wjcShort(r)); }).join(', ') + (S.other.length ? ' · ' + S.other.length + ' more from the league' : '');
       else if (S && S.other.length) who = pl(S.other.length, 'prospect') + ' from the league';
-      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (st < GAME - 36e5 ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
+      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (DP.wjcHow(g) === 'on now' ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' + (D.tonight.some(function (g) { return !g.a; }) ? '<p class="small muted u-mb0">The pairings aren\'t on this page yet.</p>' : '');
   }
   // yours with no line that day: his country was off, or it played and he has none
