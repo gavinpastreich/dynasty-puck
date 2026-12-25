@@ -115,7 +115,7 @@
           var buckets = [['≤21', 0, 21.99], ['22-24', 22, 24.99], ['25-27', 25, 27.99], ['28-30', 28, 30.99], ['31-33', 31, 33.99], ['34+', 34, 99]];
           var ageData = buckets.map(function (b) { return { label: b[0], value: ros.filter(function (p) { return p.age >= b[1] && p.age <= b[2]; }).length }; });
           var pipe = ros.filter(function (p) { return p.ct === 'MNR'; }).sort(U.by(function (p) { return p.DV; }, true));
-          U.qs('#t-age', el).innerHTML = C.hbars(ageData, { title: 'Players by age', labelW: 60, fmt: function (v) { return v + ' players'; }, rowH: 22 }) +
+          U.qs('#t-age', el).innerHTML = C.hbars(ageData, { title: 'Players by age', labelW: 60, fmt: function (v) { return v + (v === 1 ? ' player' : ' players'); }, rowH: 22 }) +
             '<h3 class="u-mt">Top MNR prospects</h3><ul class="list-plain">' + pipe.slice(0, 8).map(function (p) {
               var g = E.graduation(p);
               return '<li>' + ui.pcell(p, { pos: 1, more: (p.cgp || 0) + '/' + p.gradThr + ' GP · ' + (g.week !== null ? 'grad ~wk ' + (g.week + 1) : DP.gradSay(p, g)) }) + '<span class="u-right num">DV <b>' + U.fmt(p.DV, 1) + '</b></span></li>';
