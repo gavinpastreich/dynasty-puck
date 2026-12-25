@@ -2702,7 +2702,7 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 .needs .yw-todo li > a > span:last-child, .needs .yw-todo li.nd > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .needs .needs-n li:not(.nd) > a, .needs .needs-n li.nd { background: none; color: var(--ink2); font-size: var(--fs-sm); }
 /* a line with players in it: the line's link lies over the row, the names (links to their cards) over that */
-.yw-todo li.nd { position: relative; } .yw-todo .nd-go { position: absolute; inset: -1px; border-radius: var(--r-md); } .yw-todo .nd .plink { position: relative; font-weight: inherit; padding: 3px 0; } .yw-todo .nd .nw .plink { padding: 0; }
+.yw-todo li.nd { position: relative; } .yw-todo .nd-go { position: absolute; inset: -1px; border-radius: var(--r-md); } .yw-todo .nd .plink { position: relative; font-weight: inherit; padding: 4px 0; } .yw-todo .nd .nw .plink { padding: 0; } @media (pointer: coarse) { .yw-todo .nd .nw .plink { line-height: 24px; } }
 .needs > h3 { margin: var(--s-3) 0 6px; }
 /* player quick view: the site's dialog as a side panel, on phones a bottom sheet */
 .modal-bg.qv { justify-content: flex-end; align-items: stretch; padding: 0; overflow: hidden; background: color-mix(in srgb, var(--bg) 45%, transparent); }
