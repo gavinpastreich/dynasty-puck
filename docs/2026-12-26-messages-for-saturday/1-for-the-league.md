@@ -25,7 +25,8 @@ Dashboard and Team Hub: "Arrange this page" at the bottom moves the cards or hid
 Alerts: a reminder on your phone before lineups lock (with a free app), or an email every Monday. Sign up under Settings & Alerts
 Phone: add it to your home screen and it opens like an app
 
-Your team, favorites and watchlist are still there. Missing an old page? Search its old name.
+Still the old look? Close the page and open it again. Your team, favorites and watchlist are still there.
+Missing an old page? Search its old name.
 Values and odds are estimates. Something looks wrong? "Something wrong here?" at the bottom of every page writes a message for you to paste here.
 ```
 
