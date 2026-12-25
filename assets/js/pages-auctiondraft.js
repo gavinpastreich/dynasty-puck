@@ -77,7 +77,8 @@
   AU.miniCard = mini; AU.lotBtn = button; AU.lotClock = clock; AU.lotOut = isOut; AU.byTime = byTime;
   function byTime(L) { return L.slice().sort(function (a, b) { return a.ends - b.ends || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }); }
 
-  BLOCKS.lots = function (box) {
+  // o.all: a place without the filters (one line of cards, a TV: pages-auctionmine.js), so one chosen elsewhere doesn't leave players out there
+  BLOCKS.lots = function (box, o) {
     box.innerHTML = '<h2 class="sr-only">Up for bids</h2><div class="adr-f"><div id="aur-filter"></div><input type="search" id="adr-q" placeholder="Find a player up" aria-label="Find a player who is up" autocomplete="off"></div><div class="adr-scroll" id="aur-lots" tabindex="0" role="region" aria-label="Players up for bids, the least time left first"></div><div class="adr-more"></div>';
     var grid = U.qs('#aur-lots', box), more = U.qs('.adr-more', box), qi = U.qs('#adr-q', box), q = '', shown = [], hold = null, holdT = null, moved = 0, top0 = null;
     // while a mouse is over the players they keep their places: somebody sold stays as a card that says so, a new one goes to the end. It
@@ -97,7 +98,7 @@
     var sf = 0; grid.addEventListener('scroll', function () { if (!sf) sf = requestAnimationFrame(function () { sf = 0; if (AU.v) below(); }); }, { passive: true });
     more.addEventListener('click', function (e) { if (e.target.dataset.down) grid.scrollBy({ top: grid.clientHeight * 0.8, behavior: U.glide() }); });
     return function (c) {
-      var v = c.v, me = c.me, f = me || AU.filter === 'soon' ? AU.filter || 'all' : 'all', pos = AU.deskPos || '', ql = q.trim().toLowerCase(), hid = {};
+      var v = c.v, me = c.me, every = !!(o && o.all), f = !every && (me || AU.filter === 'soon') ? AU.filter || 'all' : 'all', pos = every ? '' : AU.deskPos || '', ql = q.trim().toLowerCase(), hid = {};
       if (f === 'mine') f = v.lots.some(function (L) { return AU.FILT.out(L, c); }) ? 'out' : 'lead';
       var cnt = function (k) { return v.lots.filter(function (L) { return AU.FILT[k](L, c); }).length; };
       h.paint(U.qs('#aur-filter', box), v.status === 'done' || !v.lots.length ? '' : '<div class="aur-chips" role="group" aria-label="Which players to show">' + [['all', 'All', v.lots.length]].concat(me ? [['lead', 'I\'m high', cnt('lead')], ['out', 'Outbid', cnt('out')]] : [], [['soon', 'Ending soon', cnt('soon')]], me ? [['none', 'No bid from me', cnt('none')], ['list', '★', cnt('list')]] : []).map(function (x) {
@@ -317,7 +318,7 @@
       if (d.board) openBoard(); else if (d.cmo) cmPanel(root); else if (d.show) show(d.show);
       // (links to parts of this very room)
       else if (/^#\/auction-room\?(nom=1|s=nom)$/.test(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); if (show('nominate')) { var q = U.qs('#aur-q', el); if (q) q.focus(); } }
-      else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.lotSig = null; draw(); }
+      else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.lotSig = null; if (!U.qs('#aur-lots', el)) show('lots'); draw(); }
     });
     h.roomEvents(el, { draw: draw, filter: function (k) { AU.filter = k; AU.lotSig = null; draw(); } });
   };

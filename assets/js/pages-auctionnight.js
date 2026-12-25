@@ -199,6 +199,8 @@
       if (!g) { g = document.createElement('div'); g.className = 'aur-go'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i></i><span></span>'; (U.qs('.aur-bmw', c) || U.qs('.aur-lh', c) || c).appendChild(g); }   // over a line that says nothing now: his position and closing time, or in the bid form the note on what a max is
       line(g, x, c.classList.contains('aur-big1'));
     });
+    // (one's own layout: he can stand in other pieces as well, and their clocks said a second more than his card's)
+    U.qsa('.amy [data-l]:not(.aur-lot, .aur-bidm)').forEach(function (c) { var x = live[c.dataset.l]; if (x) U.qsa('.aur-clk[data-ends]', c).forEach(function (el) { h.setTxt(el, h.left(x.ms)); }); });
     away(off);
     if (near && !fastT) fastT = setInterval(function () { going(); mark(); }, 200); else if (!near && fastT) { clearInterval(fastT); fastT = null; }
   }
@@ -209,9 +211,10 @@
   }
   // his card isn't on the screen (another part of the room, another auction page, scrolled away): one line at the foot
   // of the screen, over the page so that nothing moves, and a tap goes to him
+  function own() { return U.qs('.amy') && DP.myRoom; }   // (a layout from "Build your room" is on the screen: pages-auctionmine.js)
   function away(x) {
     var box = U.qs('#aur-goaway'); if (!box) return;
-    var m = U.qs('.aur-bidm'), hide = !x || onScreen(U.qs('.aur-lot[data-l="' + x.L.id + '"]')) || (m && m.dataset.l === x.L.id) || !!U.qs('#aur-bd');
+    var hide = !x || onScreen(U.qs('.aur-lot[data-l="' + x.L.id + '"]')) || U.qsa('.aur-bidm').some(function (m) { return m.dataset.l === x.L.id; }) || !!U.qs('#aur-bd') || (!!own() && own().sees(x.L.id));
     if (hide) { if (box.firstChild) box.textContent = ''; return; }
     if (!box.firstChild) box.innerHTML = '<button type="button" class="aur-goa"></button>';
     var b = box.firstChild, t = sign(x.s) + ' <span><b>' + esc(h.pn(x.L.pid)) + '</b>: ' + secs(x.ms) + ', ' + SAY[x.s][1] + '</span> <u>Show</u>';
@@ -220,8 +223,9 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.aur-goa'); if (!b) return;
     // (no card for him with the players on the screen: left out by a filter. On another part of the room, on a phone, that's known once they're drawn)
-    var sel = '.aur-lot[data-l="' + b.dataset.l + '"]', c = U.qs(sel), n = 0, go = function () { var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) { if (!x && n === 6) AU.reveal(); setTimeout(go, 60); } };
-    if (AU.bigShow && AU.bigShow(b.dataset.l)) { if (location.hash.indexOf('#/auction-room') !== 0) location.hash = '#/auction-room'; return; }
+    var id = b.dataset.l, sel = '.aur-lot[data-l="' + id + '"]', c = U.qs(sel), n = 0, go = function () { if (own() && own().go(id)) return; var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) { if (!x && n === 6) AU.reveal(); setTimeout(go, 60); } };
+    if (own()) { go(); return; }
+    if (AU.bigShow && AU.bigShow(id)) { if (location.hash.indexOf('#/auction-room') !== 0) location.hash = '#/auction-room'; return; }
     if (!c && U.qs('.aur[data-sec=bids]')) AU.reveal();
     if (!(c && c.getClientRects().length) && location.hash !== '#/auction-room') location.hash = '#/auction-room';
     go();

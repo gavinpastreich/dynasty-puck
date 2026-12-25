@@ -187,6 +187,8 @@
       if (f && layer.children[f]) layer.children[f].focus({ preventScroll: true });
     }
     B.fill = function () { P.leaves(B.shown()).forEach(function (l) { var e = El[l.i]; if (e && l.p !== EMPTY) o.paint(e.typed === undefined ? l : Object.assign({}, l, { t: e.typed }), e.b, e.w, e.h, e); }); };
+    // the tree with a name as it stands while it's typed (the tree itself has it once the box is left)
+    B.now = function () { var t = copy(B.tree); P.leaves(t).forEach(function (l) { var e = El[l.i]; if (e && e.typed !== undefined) l.t = e.typed; }); return t; };
     B.show = function () { B.O = lay(); lines(B.O); shelf(); B.fill(); };
     // a step: the tree is another one from now on, and undo takes it back
     B.to = function (t, what) { var a = P.code(B.tree) + names(B.tree), b = P.code(t) + names(t); if (a === b) { B.show(); return false; } back.push(B.tree); if (back.length > 100) back.shift(); fwd = []; B.tree = t; B.show(); if (what) say(what); if (o.change) o.change(B.tree); return true; };
@@ -277,7 +279,7 @@
     });
     host.addEventListener('dblclick', function (e) { var s = B.build && !arm && e.target.closest('.pz'); if (s && s.dataset.i && !s.classList.contains('pz-none') && !e.target.closest('input,select,.pz-t')) B.arm(P.find(B.tree, s.dataset.i).l, true); });
     host.addEventListener('change', function (e) { var k = e.target.dataset.pz, s = e.target.closest('.pz'); if (!B.build || !s || ['style', 'across', 'name'].indexOf(k) < 0) return; var t = copy(B.tree), l = P.find(t, s.dataset.i).l; if (k === 'style') { l.s = +e.target.value; if (P.across(K(l), l.s).indexOf(l.c) < 0) delete l.c; } else if (k === 'across') { if (e.target.value) l.c = +e.target.value; else delete l.c; } else { var E = El[l.i], was = name(l); l.t = e.target.value.trim(); delete E.typed; E.id = [l.p, l.s, l.c, l.t].join(); [E.el].concat(U.qsa('[aria-label]', E.bar)).forEach(function (x) { x.setAttribute('aria-label', x.getAttribute('aria-label').replace(was, name(l))); }); } B.to(t); });
-    host.addEventListener('input', function (e) { var s = e.target.dataset.pz === 'name' && e.target.closest('.pz'), E = s && El[s.dataset.i]; if (E) { E.typed = e.target.value.trim(); B.fill(); } });
+    host.addEventListener('input', function (e) { var s = e.target.dataset.pz === 'name' && e.target.closest('.pz'), E = s && El[s.dataset.i]; if (E) { E.typed = e.target.value.trim(); B.fill(); if (o.typing) o.typing(); } });
     // what is in a piece can be looked at with the wheel while it can't be pressed
     host.addEventListener('wheel', function (e) { var s = B.build && !B.flat() && e.target.closest('.pz'); if (!s) return; var b = s.lastChild, c = [b].concat(U.qsa('*', b)).filter(function (x) { return x.scrollHeight > x.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(x).overflowY); })[0]; if (c) c.scrollTop += e.deltaY; }, { passive: true });
     // the line between two parts

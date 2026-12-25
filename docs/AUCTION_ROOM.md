@@ -110,7 +110,7 @@ goes back to the draft room and to yours again. Same rules as everywhere:
 
 - With **One big player**, a **Bid box** or **Bids on him** in it, a click on a player is about him in those pieces; whoever is typing an amount keeps that player. Without a bid box the click opens his window.
 - When another player takes a place by himself (the one who closes next, a new line in a list), his button takes no bid for a second and a half.
-- What a layout leaves out opens from the top bar at the side: nominating, rosters, chat. Notices always have a line above it.
+- What a layout leaves out opens from the top bar at the side: the players up (with how many you were outbid on), nominating, rosters, chat. Notices always have a line above it.
 - A phone keeps the phone's room.
 
 (For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both. One's own layout is `assets/js/pages-auctionmine.js`.)
