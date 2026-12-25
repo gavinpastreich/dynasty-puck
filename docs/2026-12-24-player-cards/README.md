@@ -1,6 +1,6 @@
 # Player cards: every design, to mark up
 
-*December 24, 2026. This is what opens when somebody taps a player's name. Same four players in every picture: a forward, a defenseman, a goalie and a prospect in the minors. The numbers are the site's of that day.*
+*December 24, 2026. This is what opens when somebody taps a player's name. Same four players in every dark picture: a forward, a defenseman, a goalie and a prospect in the minors. The light ones show the forward and the goalie. The numbers are the site's of that day.*
 
 **How to mark them up:** the pencil at the top right of this page, write behind "Your notes:" under any picture, then "Commit changes". A word is enough ("smaller name", "no buttons", "love it"). Or tell me in the chat, with the letter.
 
@@ -38,11 +38,11 @@ Your pick, cleaned up. Everybody on staging sees this one first. Who he is at a 
 
 </details>
 
-What I cleaned up since you picked it, before and after:
+<details><summary>How it looked when you picked it, before I cleaned it up</summary>
 
-| Before | After |
-|---|---|
-| ![Before](B-before.png) | ![After](B-after.png) |
+![The hockey card before](B-before.png)
+
+</details>
 
 **Your notes:**
 
@@ -218,7 +218,7 @@ The page where they go together, on [staging](https://gavinpastreich.github.io/d
 
 ![Build your own](build-your-own.png)
 
-A screenshot of what you built is all I need. If a piece is missing, name it here.
+When you like it, press "Copy it" there and paste that in the chat: it names your pieces, with a link that opens the same card. A screenshot works too, but a card is often longer than the window. If a piece is missing, name it here.
 
 **Your notes:**
 
