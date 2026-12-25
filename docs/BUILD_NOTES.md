@@ -6048,3 +6048,6 @@ a note with a date (the live site's first nightly with it, in `model_breaks.json
 moves most, by a point or more. In `V.rules` and `R.rules`; the words are `DP.ruleNote`. The watchlist's table of NHL players keeps the value of the day of the star, so it says when the projections were updated since.
 - A new formula change goes there: a key, `on` (a pattern in engine.js that is there only with it), `off`, and the words. The four of December 26 in engine.js (3, 4, 5, 7) have none: that night's note names the build's changes only.
 - `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.
+
+- `E.weeksFor(rosters, teams)` (odds after a trade, Title Path) keeps `E.baseline`'s weeks up to `E.openFrom()`: a locked week can't be changed by a move. An independent recount of twelve deals (category wins, use
+  value, cap, IR) and a season simulation written from scratch agreed with the Trade Machine to the shown digit, the odds within the noise of 1,500 seasons.
