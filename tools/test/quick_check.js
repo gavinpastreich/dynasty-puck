@@ -140,7 +140,7 @@ PARTS.needs = async (open) => {
     const v = E._bsim; E._bsim = null; O.noOdds = at(36); E._bsim = v; E.RULES.tradeDeadline = null; O.noDate = DP.needs(t).items.filter((x) => /deadline|to sell/.test(x.html)).length; DP.state.team = was[0]; E.RULES.tradeDeadline = was[1]; O.t = t; return O;
   });
   if (SL) {
-    ok(SL.d36.length === 1 && SL.d36[0].slice(0, 4).join('|') === ['sell', '', SL.n + ' contracts end this season and the trade deadline is in 36 days: who to sell. Listed are the ones worth more to another team.', 'tj-strat'].join('|') && /view=strat/.test(SL.d36[0][4]), 'needs: out of the race, with contracts that end: who to sell, as something you could do', SL.d36);
+    ok(SL.d36.length === 1 && SL.d36[0].slice(0, 4).join('|') === ['sell', '', SL.n + ' contracts end this season, and the trade deadline is in 36 days. See who to sell: the ones worth more to another team.', 'tj-strat'].join('|') && /view=strat/.test(SL.d36[0][4]), 'needs: out of the race, with contracts that end: who to sell, as something you could do', SL.d36);
     ok(SL.d42.length === 1 && !SL.d43.length && SL.d15.length === 1 && !SL.d15[0][1] && !SL.past.length && !SL.noDate && !SL.noOdds.length, '... only in the last six weeks before the deadline, and once the odds are there', SL);
     ok([SL.d14, SL.d1].every((r) => r.length === 1 && r[0][0] === 'deadline' && r[0][1] === 'warn' && r[0][2].includes(SL.n + ' contracts end this season, see who to sell.')), '... in the last two weeks one line, the deadline\'s own', [SL.d14, SL.d1]);
     ok(!SL.race.length && !SL.race14.length, '... never for a team in the race', [SL.race, SL.race14]);

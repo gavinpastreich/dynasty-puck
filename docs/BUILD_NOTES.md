@@ -5081,7 +5081,7 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
   value. Each player is on the list once, alone or with the pick. Test: `tradepages_check.js` works every row out again with `E.tradeUse` from its Open button's link.
   "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
   resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
-  top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".
+  top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than trades pay" or "less than trades pay" (until 2026-12-25 "than usual here").
 - **One price for a player on every trade page (2026-12-24, after a dynasty veteran read the site).** Trade Values opened on the prices fitted to our own trades, on a scale of
   its own (100 = the most valuable), the Trade Machine and the Trade Finder on the site's model: Bedard was 9.7 on one page and -10.9 on the next. Now all three open on the
   model, the number on the player's own page. Trade Values has no menu any more: `DP.ourPrices()` (pages-dealkit.js) puts the prices our trades paid on the model's scale (the
@@ -5700,3 +5700,10 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - "What needs me" in the real room: `data-letgo` takes somebody you were outbid on off that list (`aur_gone` in the store, this device only; a new bid on him puts him back).
 - Suitors: `needs(deal)` writes how much cap space a deal is short, from the same `DP.tradeCap` the list below uses. Where nothing fits, the second offer is the one closest to fitting, if that at least halves the gap.
 - A box that should get the keyboard after `AU.redraw()` may not be there yet in a busy room (`h.live` waits up to twice the last drawing's time): look for it again (`toSearch` in pages-auctiondraft.js, `aim` and `land` in pages-auctionmine.js) instead of once.
+
+### A first visit as the owner (Dec 25, 2026)
+
+- "Change my layout" in the room's menu opens the builder with the layout on the screen when that one came with a link (`link` in `desk.mine`, or `?layout=mine&l=`); one's own opens as before. "Use it in the auction room" keeps an own layout first (`keep()` in rooms-build.js).
+- `DP.fitSay`: a team for which nothing else speaks, but whose gain is 70% or more in later seasons (`u.later`), gets "He would help them most from <next season> on": no card is without a reason (`check_suitors.js`). From 90% playoff odds it is "Likely to make the playoffs", below that "Fighting for a playoff spot".
+- "Who wins when?" is the players' own value whoever starts, so it can show a season as a gain for a team that loses category wins in it ("Impact by team"). The hint says so.
+- Names beside a team's badge in a sentence stand in the middle of the line (`vertical-align:middle` on `.rm-who`): on a phone a player's name is a 24 px box, and with `bottom` the team's name sat 4 px lower than the rest.
