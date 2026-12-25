@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-25T04:28+00:00",
+"fetched": "2026-12-25T12:17+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -6776,6 +6776,14 @@
 ],
 "n8486104": [
 {
+"d": "2026-12-25",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals prospect Maxim Schafer named to Germany’s roster for 2027 World Junior Championship",
+"u": "https://russianmachineneverbreaks.com/2026/12/24/capitals-prospect-maxim-schafer-germany-roster-2027-world-junior-championship/",
+"w": 1
+},
+{
 "d": "2026-12-21",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -7061,7 +7069,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7124,7 +7132,7 @@
 {
 "n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -7152,7 +7160,7 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "5 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7173,7 +7181,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -7220,7 +7228,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 13,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -7234,7 +7242,7 @@
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
-"n": 5,
+"n": 3,
 "name": "RotoWire NHL player news",
 "note": "0 new matches",
 "ok": true,
