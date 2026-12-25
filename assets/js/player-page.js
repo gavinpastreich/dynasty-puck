@@ -119,7 +119,7 @@
     h += '<div class="phead">' + DP.headshot(p) + '<div class="ph-tx"><' + (full ? 'h1' : 'h2') + '>' + esc(p.n) + ' ' + ui.pos(p) + '</' + (full ? 'h1' : 'h2') + '>' +
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
-      ui.pill(ui.ct(p)) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 && p.gm ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
+      ui.pill(ui.ct(p)) + ' ' + (p.gm ? U.sal(p.sal26) : '') + (p.act27 && p.gm ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
       DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       (DP.watch && DP.watchKey ? DP.watch.btn(DP.watchKey(p)) : '') + '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +

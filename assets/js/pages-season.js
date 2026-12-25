@@ -23,7 +23,7 @@
   DP.irBackWhen = function (x) { var E = DP.E; return x.p._ib ? 'projected back by week ' + E.weeks[x.w].n : 'not on the injury report, so he may be healthy now'; };
   DP.irBackNote = function (ir) {
     if (!ir || !ir.back.length) return '';
-    var tip = ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ', ' + DP.irBackWhen(x) + '): ' + U.m(x.after); }).join('; ');
+    var tip = ir.back.map(function (x) { return x.p.n + ' (' + U.sal(x.sal) + ', ' + DP.irBackWhen(x) + '): ' + U.m(x.after); }).join('; ');
     return '<br><span class="small ' + (ir.low < -0.0005 ? 'bad' : 'muted') + '" title="' + esc('Cap space as the IR players the projection has back this season are activated, earliest first. ' + tip) + '">' + U.m(ir.low) + '<span class="no-ph"> with IR back</span></span>';
   };
   DP.irCheck = function (team) {
@@ -74,7 +74,7 @@
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
     if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
-        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
+        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.sal(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
     var no = X.rows.filter(function (r) { return r.after < -0.0005 && r.st !== 'out'; })[0] || X.rows.filter(function (r) { return r.after < -0.0005; })[0];
     if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
@@ -88,7 +88,7 @@
       var often = function (x) { return x.use * 2 > x.of; }, down = function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot' + (often(x) ? ' too, but the best lineup wants him.' : ': that frees a spot and nobody has to be dropped.') + '</li>'; };
       h += hurtLines(X) + X.toMin.filter(function (x) { return !often(x); }).map(down).join('');
       X.low.forEach(function (o) {
-        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): ' + (o.minors ? 'a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; ' : '') + 'dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
+        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.sal(o.p.sal26) + starts(o) + '): ' + (o.minors ? 'a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; ' : '') + 'dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
       });
       h += X.toMin.filter(often).map(down).join('') + '</ul>';
     }

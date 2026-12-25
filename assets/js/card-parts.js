@@ -355,7 +355,7 @@
   // one glance: whose he is, and three facts
   function facts(p) {
     var r = DP.dvRank(p), n = lastSigned(p), g = nextGame(p), c = DP.clubNow(p), L = [r ? [U.ord(r.all), 'in dynasty value'] : [U.fmt(p.DV, 1), 'dynasty value']];
-    L.push(!p.gm ? [U.usd(DP.E.RULES.minSalary), 'and up, to sign him'] : [p.ct === 'MNR' ? '$0' : U.m(p.sal26), p.ct === 'MNR' ? (DP.E.graduation(p).status === 'graduated' ? 'until the summer' : 'until he graduates') : n > 0 ? 'to ' + DP.sy(n) : 'this season only']);
+    L.push(!p.gm ? [U.usd(DP.E.RULES.minSalary), 'and up, to sign him'] : [p.ct === 'MNR' ? '$0' : U.sal(p.sal26), p.ct === 'MNR' ? (DP.E.graduation(p).status === 'graduated' ? 'until the summer' : 'until he graduates') : n > 0 ? 'to ' + DP.sy(n) : 'this season only']);
     L.push(g ? [(g[2] ? 'vs ' : '@ ') + g[1], (DP.outNow(p) ? 'his club\'s next, on ' : 'next, on ') + wday(g[0])] : c && !p.ytd ? [p.G ? c[4] + ' W' : c[6] + ' P', 'in ' + many(c[3], c[1] + ' game')] : ['–', 'no NHL game ahead']);
     return '<p class="cp-own">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>') + '</p><ul class="cp-3">' + L.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></li>'; }).join('') + '</ul>';
   }

@@ -32,7 +32,7 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
   const P = await page.evaluate(() => { const E = DP.E, U = DP.U, seen = {}; E.P.forEach((p) => { seen[DP.jumpNorm(p.n)] = (seen[DP.jumpNorm(p.n)] || 0) + 1; }); const L = E.P.filter((p) => seen[DP.jumpNorm(p.n)] === 1), out = [];
     for (let i = 0; i < 150; i++) { const p = L[Math.floor(i * L.length / 150)], a = (q) => DP.answers(q).map((x) => x.label), who = a('who has ' + p.n), pay = a(p.n + "'s contract"), val = a(p.n + ' value'), inj = a('is ' + p.n + ' hurt');
       const bad = []; if (who.length !== 1 || !who[0].startsWith(p.n) || (p.gm ? !who[0].includes(U.teamName(p.gm)) : !/free agent|waivers/.test(who[0]))) bad.push(who);
-      if (pay.length !== 1 || (p.gm && !pay[0].includes((p.sal26 ? U.m(p.sal26) : '$0')))) bad.push(pay); if (val.length !== 1 || !val[0].includes(U.fmt(p.DV, 1))) bad.push(val); if (inj.length !== 1 || /not on the injury/.test(inj[0]) === !!p.inj) bad.push(inj); if (bad.length) out.push([p.n, bad]); }
+      if (pay.length !== 1 || (p.gm && !pay[0].includes((p.sal26 ? U.sal(p.sal26) : '$0')))) bad.push(pay); if (val.length !== 1 || !val[0].includes(U.fmt(p.DV, 1))) bad.push(val); if (inj.length !== 1 || /not on the injury/.test(inj[0]) === !!p.inj) bad.push(inj); if (bad.length) out.push([p.n, bad]); }
     return out; });
   ok(!P.length, '150 players: whose, contract, value and injury', P.slice(0, 3));
   ok((await say('hughes contract')).length > 1, 'a last name of several: a line each', await say('hughes contract'));

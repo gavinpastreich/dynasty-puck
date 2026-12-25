@@ -99,7 +99,7 @@ async function tryPage(browser, phone) {
           DP.U.store.set('cardLook', k); DP.quickView(id); const m = document.querySelector('#modal-bg .modal'), b = m.querySelector('.mbody') || m, p = DP.E.byId[id], t = b.innerText.replace(/\s+/g, ' ');
           const S = DP.seasonLine(p), num = (x) => String(x).replace(/<[^>]+>/g, '');
           return { t, name: p.n.split(' ').every((w) => t.includes(w)), over: Math.max(m.scrollWidth - m.clientWidth, ...[...b.querySelectorAll('*')].filter((e) => e.offsetParent && !e.closest('.sr-only')).map((e) => Math.round(e.getBoundingClientRect().right - m.getBoundingClientRect().right))), btns: [...b.querySelectorAll('.qv-b > *')].map((x) => x.textContent.trim()).join('|'), foot: !!b.querySelector('.qv-set [data-qset=look]'), h2: b.querySelectorAll('h2').length,
-            dv: p.DV.toFixed(1), rank: DP.dvRankText(p), sal: p.gm && p.ct !== 'MNR' ? DP.U.m(p.sal26) : '', S: S && S.map((x) => [x[0], num(x[1])]), team: p.gm ? DP.U.teamName(p.gm) : '', inj: !!b.querySelector('.pinj') === !!p.inj, bars: b.querySelectorAll('.cl-bars > div').length, gp: p.ytd ? p.ytd[0] : 0, slot: p.slot, min: p.fs === 'M' };
+            dv: p.DV.toFixed(1), rank: DP.dvRankText(p), sal: p.gm && p.ct !== 'MNR' ? DP.U.sal(p.sal26) : '', S: S && S.map((x) => [x[0], num(x[1])]), team: p.gm ? DP.U.teamName(p.gm) : '', inj: !!b.querySelector('.pinj') === !!p.inj, bars: b.querySelectorAll('.cl-bars > div').length, gp: p.ytd ? p.ytd[0] : 0, slot: p.slot, min: p.fs === 'M' };
         }, [id, k]);
         if (!base) base = r;
         ok(r.name && r.h2 === 1, at + ': his name, once, as the heading', r.t.slice(0, 80)); ok(!/NaN|undefined|null|\[object|Infinity/.test(r.t), at + ': no broken values', (/.{20}(NaN|undefined|null|\[object|Infinity).{20}/.exec(r.t) || [])[0]);
@@ -185,7 +185,7 @@ async function tryPage(browser, phone) {
       return { n, bad: bad.slice(0, 5), k: bad.length }; });
     ok(mine.n && !mine.bad.length, dev + ': "For my team" and the lineup to set agree', mine);
     // the same salary in every piece that has it, for everybody on a team
-    const pay = await page.evaluate(() => DP.E.P.filter((p) => p.gm && p.r).map((p) => { const d = document.createElement('div'); d.innerHTML = DP.cardPiece(p, 'cost'); const b = d.querySelector('b.num').textContent, w = p.sal26 ? DP.U.m(p.sal26) : '$0'; return b === w ? null : [p.n, b, w]; }).filter(Boolean));
+    const pay = await page.evaluate(() => DP.E.P.filter((p) => p.gm && p.r).map((p) => { const d = document.createElement('div'); d.innerHTML = DP.cardPiece(p, 'cost'); const b = d.querySelector('b.num').textContent, w = p.sal26 ? DP.U.sal(p.sal26) : '$0'; return b === w ? null : [p.n, b, w]; }).filter(Boolean));
     ok(!pay.length, dev + ': what he costs is his salary as the contract line has it', [pay.length].concat(pay.slice(0, 4)));
     // "What happens after": the years his team can keep him are the ones the engine offers (it left out the one-year extension of an entry-level deal)
     const yrs = await page.evaluate(() => { const bad = []; let n = 0; for (const p of DP.E.P) { const d = p.gm && p.ct !== 'MNR' && DP.E.nextDecision(p); if (!d || d.kind !== 'elcUp') continue; n++; const t = DP.cardPiece(p, 'terms').replace(/<[^>]+>/g, ' '), L = d.opts.map((o) => o.L); if (!t.includes(`keep him ${Math.min(...L)} to ${Math.max(...L)} years`)) bad.push([p.n, t]); } return { n, bad: bad.slice(0, 3) }; });

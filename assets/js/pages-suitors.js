@@ -72,7 +72,7 @@
     // 4. the contract
     var ends = !late && gets.filter(DP.pendingUFA)[0], next = gets.filter(function (p) { return p.cy && typeof p.cy[1] === 'number' && p.ct !== 'MNR'; })[0];
     if (ends && C.tier !== 'contender') con.push(gets.length > 1 ? esc(ends.n) + '\'s contract ends this season' : 'His contract ends this season');
-    else if (next && next === main && next.surplus > 1) pro.push('A good contract: ' + U.m(next.sal26) + ', and the market would pay ' + U.m(next.sal26 + next.surplus, 1));
+    else if (next && next === main && next.surplus > 1) pro.push('A good contract: ' + U.sal(next.sal26) + ', and the market would pay ' + U.m(next.sal26 + next.surplus, 1));
     // 5. the cap, this season and next
     // (what the rules ask for on the day, as the lists say beside a deal ("they $3.0M over cap"); what it takes once their injured are back after it: "No cap
     // room: $9.50M has to come back" stood over a team with $8.5M of room)
@@ -100,7 +100,7 @@
     else if (ends && C.tier === 'bubble') pro.push('His contract ends this season: after it he can go to anybody');
     var s1 = !y && E.YEARS[1] ? E.teamCap(t)[1].space : 0, next = p.cy && typeof p.cy[1] === 'number' ? p.cy[1] : 0;
     if (s1 < -0.0005 && next > 0.0005) pro.push('Over the ' + DP.sy(1) + ' cap by ' + U.m(-s1) + ' as it stands; he counts ' + U.m(next));
-    if (p.surplus < -1 && p.ct !== 'MNR') pro.push('He costs more than the market would pay: ' + U.m(p.sal26) + ' against ' + U.m(Math.max(0, p.sal26 + p.surplus), 1));
+    if (p.surplus < -1 && p.ct !== 'MNR') pro.push('He costs more than the market would pay: ' + U.sal(p.sal26) + ' against ' + U.m(Math.max(0, p.sal26 + p.surplus), 1));
     if (!late && C.tier === 'contender' && (n > S || !n) && u.g0 > -0.1) pro.push('In the title race, and he ' + (n ? 'isn\'t in ' + their + ' best lineup (' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots)' : 'doesn\'t help ' + them + ' this season'));
     else if (!late && n > S && u.g0 > -0.3) pro.push('He isn\'t in ' + their + ' best lineup: ' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots');
     else if (!core && !reg && u.total > -DP.DEAL_MIN) pro.push('He adds little to ' + their + ' lineups');
@@ -111,7 +111,7 @@
     else if (reg && C.tier === 'bubble' && u.g0 <= -1) con.push('In the playoff race, and he ' + (n <= Math.ceil(S / 2) ? 'is ' + their + ' No. ' + n + ' ' + POS[p.slot] : 'starts for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[p.slot] + ')'));
     else if (reg && n <= Math.ceil(S / 2)) con.push('He is ' + their + ' No. ' + n + ' ' + POS[p.slot]);
     if (!core && p.ct === 'MNR' && u.total <= -2) con.push('He counts $0 against ' + their + ' cap on his minors contract');
-    if (!core && p.surplus > 1 && p.ct !== 'MNR' && next > 0.0005) con.push('A good contract for ' + them + ': ' + U.m(p.sal26) + ', and the market would pay ' + U.m(p.sal26 + p.surplus, 1));
+    if (!core && p.surplus > 1 && p.ct !== 'MNR' && next > 0.0005) con.push('A good contract for ' + them + ': ' + U.sal(p.sal26) + ', and the market would pay ' + U.m(p.sal26 + p.surplus, 1));
     return { pro: pro, con: con };
   };
 

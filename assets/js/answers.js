@@ -93,7 +93,7 @@
   var where = function (p) { return p.gm ? team(p.gm) : p.wv ? 'on waivers' : 'free agent'; };
   var ABOUT = {
     who: function (p) { return p.n + (p.gm ? ' is on ' + team(p.gm) + (p.fs === 'IR' ? ', in an IR slot' : p.fs === 'M' ? ', in a Minors slot' : '') : p.wv ? ' is on waivers' : ' is a free agent'); },
-    pay: function (p) { return p.n + ': ' + (p.gm ? (p.sal26 ? U.m(p.sal26) : '$0') + (p.ct === 'MNR' ? '' : last(p)) + ' (' + p.ct + '), ' + team(p.gm) : where(p) + ', no contract'); },
+    pay: function (p) { return p.n + ': ' + (p.gm ? (p.sal26 ? U.sal(p.sal26) : '$0') + (p.ct === 'MNR' ? '' : last(p)) + ' (' + p.ct + '), ' + team(p.gm) : where(p) + ', no contract'); },
     inj: function (p) { return p.n + (p.inj ? ': ' + [p.inj[4] ? 'contract holdout' : p.inj[0], p.inj[1], p.inj[2]].filter(Boolean).join(' · ') + ' (Daily Faceoff, ' + U.date(new Date(p.inj[3] + 'T12:00:00Z')) + ')' : ' is not on the injury report'); },
     val: function (p) { return p.n + ': dynasty value ' + U.fmt(p.DV, 1) + (DP.dvRankText(p) ? ', ' + DP.dvRankText(p) : ''); },
     age: function (p) { return p.age ? p.n + ' is ' + U.fmt(U.ageNow(p), 1) + (p.dob ? ' (born ' + new Date(p.dob + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) + ')' : '') : null; },

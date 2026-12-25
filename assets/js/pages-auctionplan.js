@@ -304,7 +304,7 @@
     L.forEach(function (l, i) { if (l === 'Pt-D') l = 'P'; o.push([l, DP.catFmt(l, x[i])]); }); return DP.quickCells(o);
   }
   AU.playerHtml = function (p) {
-    var E = DP.E, me = p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (p.ct === 'MNR' ? '' : ' <b>' + U.m(p.sal26) + '</b>') : '<span class="badge info">On no team</span>', yrs = (p.cy || []).map(function (x) { return typeof x === 'number'; }).lastIndexOf(true);
+    var E = DP.E, me = p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (p.ct === 'MNR' ? '' : ' <b>' + U.sal(p.sal26) + '</b>') : '<span class="badge info">On no team</span>', yrs = (p.cy || []).map(function (x) { return typeof x === 'number'; }).lastIndexOf(true);
     var o = '<div class="phead">' + DP.headshot(p, 72) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.nt || p.t || 'No NHL team') + (p.age ? ' · age ' + Math.floor(U.ageNow(p)) : '') + (p.cgp ? ' · ' + plural(p.cgp, 'NHL game') : '') + '</div></div></div>' +
       '<p class="small">' + me + (p.gm && p.ct !== 'MNR' && yrs >= 0 ? ' through ' + DP.sy(yrs) : '') + '</p>' + DP.injLine(p);
     [[p.ytd, 0, ' so far'], [p.s25, -1, '']].forEach(function (x) { var s = season(p, x[0]); o += '<h3 class="lab">' + DP.sy(x[1]) + (s && x[1] === 0 && !E.seasonOver() ? x[2] : '') + '</h3>' + (s || '<p class="small muted">No NHL games.</p>'); });

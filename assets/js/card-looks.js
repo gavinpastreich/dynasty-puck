@@ -33,7 +33,7 @@
   function team(p) { return cell('Team', p.gm ? U.teamChip(p.gm, { b: 1 }) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>'); }
   function contract(p) {
     var E = DP.E, n = p.gm && p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1, g = p.ct === 'MNR' && p.gm ? E.graduation(p) : null;
-    var c = !p.gm ? '<b>' + U.usd(E.RULES.minSalary) + '</b> and up' : g ? '<b>$0</b> until ' + (g.status === 'graduated' ? 'the summer' : 'he graduates') : '<a class="hc-a" href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b> ' + (n > 0 ? 'to ' + DP.sy(n) : 'this season') + '</a>';
+    var c = !p.gm ? '<b>' + U.usd(E.RULES.minSalary) + '</b> and up' : g ? '<b>$0</b> until ' + (g.status === 'graduated' ? 'the summer' : 'he graduates') : '<a class="hc-a" href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.sal(p.sal26) + '</b> ' + (n > 0 ? 'to ' + DP.sy(n) : 'this season') + '</a>';
     return cell(p.gm ? 'Contract ' + ui.pill(p.ct) + (DP.fsTag ? DP.fsTag(p) : '') : 'To sign him', c);
   }
   function dynasty(p) { var r = DP.dvRank(p); return cell('Dynasty value', U.fmt(p.DV, 1), r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + one[p.slot] : esc(DP.dvAfter(p) || 'over 7 seasons'), 1); }
@@ -98,7 +98,7 @@
     return '<p class="cl-say">' + [hi.length ? 'Best at ' + names(hi) + '.' : '', lo.length ? 'Weakest: ' + names(lo) + '.' : hi.length ? 'No weak spot.' : ''].filter(Boolean).join(' ') + '</p>';
   }
   var end = function (C) { return C.form + C.games + C.btns + C.foot; };
-  function cost(p) { if (!p.gm) return p.wv ? 'On waivers' : 'Free agent'; var n = p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1; return p.ct === 'MNR' ? '$0' + (p.fs === 'M' ? ', in the minors' : ' (minors contract)') : U.m(p.sal26) + (n >= 0 ? ' through ' + DP.sy(n) : ''); }
+  function cost(p) { if (!p.gm) return p.wv ? 'On waivers' : 'Free agent'; var n = p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1; return p.ct === 'MNR' ? '$0' + (p.fs === 'M' ? ', in the minors' : ' (minors contract)') : U.sal(p.sal26) + (n >= 0 ? ' through ' + DP.sy(n) : ''); }
   function ask(q, a, more) { return '<div class="cl-q"><h3>' + q + '</h3>' + (a ? '<p class="cl-a">' + a + '</p>' : '') + (more || '') + '</div>'; }
   var small = function (t) { return t ? '<p class="small muted">' + t + '</p>' : ''; };
 

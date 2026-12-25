@@ -16,7 +16,7 @@
   // the last season of the current deal, from the same cap hits as the player page
   function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i > 0 ? ' through ' + DP.sy(i) : i === 0 ? ', last season of the deal' : ''; }
   function hurt(p) { var w = DP.ui.injWord(p); return w ? ' (' + w + ')' : ''; }
-  function deal(p) { return p.ct + (p.ct === 'MNR' ? '' : ' ' + U.m(p.sal26)) + thru(p); }
+  function deal(p) { return p.ct + (p.ct === 'MNR' ? '' : ' ' + U.sal(p.sal26)) + thru(p); }
 
   var K = DP.chat = { link: link, week: week, make: {} };
 

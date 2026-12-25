@@ -34,6 +34,8 @@
     var a = Math.abs(x).toFixed(d);
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
+  // a salary somebody signed for, to the cent he signed it: $10.85M stood as $10.8M (a hometown discount takes 10% off, so many have two decimals)
+  U.sal = function (x) { return U.m(x, Math.abs(x) >= 10 && Math.abs(x * 10 - Math.round(x * 10)) > 1e-6 ? 2 : undefined); };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.usd = function (x) { return '$' + +(+x).toFixed(2) + 'M'; };   // money in a sentence: $1M, $1.5M, $1.75M
   // the league's own numbers in a sentence, from its settings (config/league.json), so that a changed rule changes the words too.
