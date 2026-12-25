@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 25, 2026, 06:15 UTC.
+**Last updated:** Dec 25, 2026, 08:28 UTC.
 
 ## The live site, step by step
 
@@ -412,7 +412,7 @@ Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.m
   - "Roster next season" in the auction room, spot by spot and season by season;
   - team names in place of managers' names in the two draft sheets;
   - three messages to send on Saturday.
-- **A real-time test of the auction:** 31 hours with the league's own 24-hour clocks. 48 players were sold, and a second set of books kept beside it never differed.
+- **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
 - **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
 
 ## How each change was checked
@@ -3113,7 +3113,7 @@ Staging only, 863:
 
 ### Fri Dec 25, 2026
 
-Live site (`main`), 6:
+Live site (`main`), 8:
 
 - Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
 - Decisions, 16: managers' names in two league files; 14: what Acquire says now
@@ -3121,8 +3121,10 @@ Live site (`main`), 6:
 - The league's draft sheets say the team, not the manager's name (the owner's yes to decision 16); the decision page has the owner's answers of December 24
 - Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
 - For Friday's look: the new player card, the color schemes in pictures, the messages and today's copies of the guides
+- Friday morning's documents: the messages as tested, the commissioner's PDF with the live site's links, decisions, the morning report
+- World Juniors: Samu Alalauri replaces Juho Piiparinen on Finland's roster
 
-Staging only, 226:
+Staging only, 289:
 
 - One's own room: a practice auction that stopped while you were away has its "Go on" again
 - One's own room: the Rosters piece isn't bold and pushed to the side any more
@@ -3342,11 +3344,74 @@ Staging only, 226:
 - The league's guide without the auction room: the PDF in the menu still had it on two pages; pictures with the palette, Make it yours named Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
 - Auction room: "One player, big" shows whom you choose, a bell "Tell me about him", and the roster next season in the room that opens first
 - Plan: the night's log
+- My Page, report cards: drawn icons instead of emoji, the letters stand under each other, and names whole on a phone
+- Live: on a laptop the league's other matchups stand beside your own instead of an empty half; names stay with their numbers
 - One player, big: too large for its box, it starts under the buttons instead of climbing over them
 - Checks: the guide PDF has no way into the auction room, My plan's foot link, the phone line of Make it yours; what a hidden miniature cuts off in a wide font no longer counts
 - Message to the friend: play as any team
+- A prospect's value curve and development curve are drawn at the width of their card: readable at 1024
+- Make it yours: a full storage, another tab, a half-typed message, an unknown scheme and text at 200% on a phone
 - rooms_check: turns the page's colors over itself; the button it pressed opens the palette since tonight
+- Trade Machine: "nothing closes the gap" and "only he would" are said only when that is so
 - Safari: the last two weeks on a card stay inside it, an address changed a hundred times doesn't break a page; checks on a device that knows the auction room
 - The commissioner's PDF can be made with the live site's address before the switch
 - Commissioner PDF: the QR code with either address
+- Alerts name your bells on one player, each a press away from its own window; the check of a manager's side goes through it
+- Chances still open read <1% or >99%, never 0% or 100%: ties, categories, seeds, NHL careers, and the chance to play on player pages
 - links_check: the device keeps knowing the auction room while its buttons are pressed
+- Nightly check of the odds' noise: a deal that changes something (two equal players cancelled out, and three such nights are an email)
+- Make room: a set that is enough is found, and "no single move" is only said when there is none
+- The commissioner's PDF with today's room and the live site's address; 'what changed' says Saturday
+- Morning report: One player, big and the invitation
+- New decisions: row 15 is done
+- Plan: the night's log
+- Back to the list of players as it was, also when "Full page" is tapped before the new card's value history is there
+- Make it yours at twice the text size: the before and after pictures go under each other instead of off the side; headings nobody hears don't count
+- The folder's index says Saturday instead of asking for a yes; the switch takes that line out again
+- Stylesheet: a leftover of that merge taken out
+- Check of who could want a player: the reader's own team is "you", not "them" (red on December 26's data, green on the day before's)
+- A season simulation that breaks off half way ends the wait at once: the page says so (it stood 25 seconds), and a part that asked for the odds gets a plain line
+- Quick guide and film with today's room; words on won players' boxes a little stronger
+- World Juniors: a game that is over or being played says so in the list of your prospects and on the Dashboard too
+- Own-room check: the mouse leaves the card before the TV look is judged
+- Check of the reasons on What moved: passes on the day the new version goes live too (and 7, 30 and 88 days after it), and says what that night's page has
+- Live, its shared picture and My Page leave out the odds of a week that is over when the copy is older than its last days, and say through which day the score goes
+- Who is probably not for sale is worked out again after a lineup lock
+- go_live.sh prepare: when a document changed on both sides, says exactly what to type, and goes on from that merge (it refused the commit it had asked for)
+- Safari: the last two weeks' numbers wrap one by one; two checks wait for what Safari does a moment later
+- Histories scored with the engine as it is now (no number changed)
+- Counteroffer: when no single extra piece turns the deal, two together are offered, by the same rules about who may be named
+- Errand check: Roster's first player just below the buttons counts in Firefox too
+- Build notes: the review's rules for sentences that leave somebody out, counteroffers of two, odds of an old copy
+- Roster next season, narrow, in Safari: a team's long name no longer counts as something to scroll to
+- dash_check: holds on a day without a refresh too (the warning about old numbers pushed the cards it drags below the screen)
+- Roster next season: a prospect who graduated is no longer listed among the ones in the minors too
+- Nightly checks take tags out as a browser does: "<1% chance" is text, and a call-up with under 1% made the check red (three such nights are an email)
+- How the numbers are made: the counteroffers in short
+- Plan: the second round on GitHub and the last review
+- Small things left on the menu pages: names, numbers and flags no longer split over two lines, a prospect still there at a pick is >99% at most, one decimal for every GP, no status that begins with a dot
+- Build notes: the ten small leftovers
+- Nightly checks hold on a Monday before the lock (they took the projection's lineups, the page takes the ones to set), when both teams miss the goalie minimum, and while a finished week isn't in Fantrax's table yet
+- How the numbers are made: the counteroffers in short, shorter
+- Build notes: the ten small leftovers
+- GO_LIVE.md after the whole day was rehearsed again: measured times, the second refresh of the day, what prepare says about a document changed on both sides, the commissioner's PDF is done; notes for the nightly checks
+- Pictures of the pages in Safari's and Firefox's engines with every push to the preview
+- Copied notes about the cards without stars; what a free agent costs: usually $1.00M
+- Auction referee: a corrected sale keeps the team that put the player up, and the end of a folder says whether the last players were called
+- My Page: 'My lineup regrets' and 'Latest trades' read as sentences again (each word group stood in a column of its own, and the page was a third wider than a phone)
+- Live on a laptop: in the playoff final the goalie minimum watch is as wide as the one matchup (it stood under its right half)
+- Tale of the Tape and The Race: on a copy older than the end of its week, that week is over and not 'being played', and Tale of the Tape leaves out its odds (as Live does)
+- quick_check: the error it plants is recognized in Firefox too
+- Report: the real-time auction ran on a 4-hour clock, not 24-hour ones; last night's additions
+- Dropdowns in Safari take the site's own look; the card's four buttons fit the smallest phone
+- Report: wording
+- Auction room: one setting makes a layout from "Build your room" the room everybody starts in ("auctionLayout" in config/league.json, empty for now)
+- Plan: what comes after the switch (33), progress log
+- Plan: the time of the last entry
+- Auction, the second set of books: a player whose hometown team the commissioner took away, after a backup is put back
+- Standings and Free Agents: when the season simulation breaks off, the page says so there too (it threw an error instead)
+- Stylesheet: the rule for the picture of a built room names no piece of the page's own style (check_names)
+- My Page, 'Games this week': one game is '1 game'
+- The league's room: what the button says fits any manager; notes
+- A test picture that got in by mistake is out
+- Line charts: the shade under a line with a gap stays under the line (on some prospects' value charts it ran slantwise across the picture)
