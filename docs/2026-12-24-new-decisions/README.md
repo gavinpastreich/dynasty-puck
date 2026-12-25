@@ -2,7 +2,7 @@
 
 *Only what is new since your answers today. The ones you already answered are in [decisions for you](../2026-12-24-decisions-for-you), and I go on numbering from there.*
 
-**Answered on the evening of December 24, except 12.** Your answers stand under each number, with what I made of them. To add something: in the chat, or right here with the pencil at the top right, then "Commit changes".
+**Answered on the evening of December 24, except 12 and the new 16.** Your answers stand under each number, with what I made of them. To add something: in the chat, or right here with the pencil at the top right, then "Commit changes".
 
 | # | The decision | Where it stands | When |
 |---|---|---|---|
@@ -10,6 +10,7 @@
 | **13** | Which look for the player card? | **B**, with the photo, cleaned up | Done on staging. [Eleven designs to mark up](../2026-12-24-player-cards), and pieces for your own |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
 | **15** | Which auction room? | **None of the 13 as they are:** pieces to put a room together yourself | [On staging, ready for you](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). Send me a screenshot |
+| **16** | Managers' names in two league files on GitHub: swap them for team names? | **Open**, small. I'd say yes | Any time |
 
 ---
 
@@ -83,6 +84,7 @@ This is the card that opens when you tap a name. Same player, same numbers, five
 - *Different things should count, and why a deal could work.* Every idea says what speaks for it and what stands in the way, for both teams.
 - *A young player under team control isn't for sale.* He isn't blocked, but he ranks last, with the reason, under "Probably not a thing". The same goes for a player somebody paid a lot for: what was sent for him counts, and it would take at least that to get him.
 - *One player, one suitor.* A player now has every team that could want him: why, what they could send, and what stands in the way.
+- *Somebody you want.* Under "Acquire" the page now says whether his team might let him go, and what he would do for you, each with reasons for and against.
 
 ---
 
@@ -119,3 +121,14 @@ When the answers come back, paste them all at the bottom of the page with the 13
 6. **Send me a screenshot.** The line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
 
 It keeps what you built on that device. Once you're happy with it, I'd make it the room everybody starts with. If this way of putting things together works for you, the same can be done for other pages: the player card already has it.
+
+---
+
+## 16. Managers' names in two league files
+
+The repository is public, so anybody can read what's in it. Before Saturday I had everything searched for private details. No password, key or e-mail address of a manager is in it, but two of the league's own draft sheets (the first minors draft from 2025 and the rookie draft from 2026, in `raw/2026-27/league`) have the managers' real names next to their picks. They've been there since the site began. The website itself never shows them.
+
+- **a. Swap the names for the team names in both files.** Nothing on the site changes. The old versions stay in the project's history, where hardly anybody looks. *My suggestion.*
+- **b. Leave them.** Fine too, if nobody in the league minds.
+
+**Your answer:**
