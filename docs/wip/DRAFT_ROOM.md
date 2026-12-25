@@ -58,6 +58,11 @@ a practice draft played to the end on a phone; and a draft as the commissioner o
 and started again, and the results file. That file was compared with a count kept apart, straight from the league's list of picks: all 42 picks, their teams and players agree, and nobody was taken twice.
 The rehearsal with 15 browsers and 42 picks passed too (a change was on half of the other screens after 0.4 seconds and on the slowest after 1.6, all of them on one machine), and so did the auction's own checks: the server is shared.
 
+**The mega test, later that day.** 295 random drafts with every kind of move, legal and not, agree move by move with a second set of books written from the rules below. A draft without a time limit ran over four made-up days on the
+real server, with teams asleep, phones away, two restarts and a restored backup: every message came once, to the right team, and none in quiet hours. 14 managers drafted on bad lines, and a team tried to be another one.
+Found and repaired: a player who could be picked twice after the list of players was brought up to date, an ended draft a team could open again by taking its pick back, a queue that picked while it was being put in order, a pick on its way that
+nobody was told about, and tabs pushed off a phone's screen by a long pause reason. **Never tried:** a real host, a real phone, Safari.
+
 ## What is built
 
 | Part | Where |
@@ -180,7 +185,7 @@ One machine runs both rooms. **Nothing of this is online, and the parts marked b
 
 ## The tests
 
-`node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
+All of them: `node tools/test/all.js draft`. On staging GitHub runs them with every push that touches the room (`.github/workflows/draft-checks.yml`), as one mark on the commit, "Draft room". One alone: `node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
 
 | Check | What it does |
 | --- | --- |

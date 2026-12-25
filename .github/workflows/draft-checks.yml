@@ -1,0 +1,53 @@
+name: Draft room checks
+# Runs the draft room's tests (docs/wip/DRAFT_ROOM.md, "The tests") on every push to staging that touches the room or the server it
+# shares with the auction. As with the auction's checks a failure is a red mark on the commit, not a failed run: no email.
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'assets/js/draft-core.js'
+      - 'assets/js/pages-draftroom*.js'
+      - 'tools/auction-server/**'
+      - 'tools/app-server/webpush.js'
+      - 'tools/app-server/mail.js'
+      - 'tools/test/*draft*'
+      - '.github/workflows/draft-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: draft-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draft:
+    name: Rules, server, messages, 15 browsers
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright and Chromium
+        id: browser
+        continue-on-error: true
+        timeout-minutes: 6
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
+      - name: Playwright and Chromium, once more
+        if: steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      # (three minutes of random drafts, other ones with every push)
+      - run: node tools/test/all.js draft --jobs=2 --retry --minutes=18 --status=result.txt | tee out.txt || true
+        env:
+          RANDOM_SECS: 180
+          RANDOM_FROM: ${{ github.run_number }}0000
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: 'Draft room'

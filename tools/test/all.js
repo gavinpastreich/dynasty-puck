@@ -12,7 +12,7 @@
 //   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
 // Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
 // Not in any group, by name only: the ones that need Docker (check_auction_container, check_auction_https,
-// auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), the draft in 15 browsers (draft_drill), and the hidden fantasy app's (group "app").
+// auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
 'use strict';
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
@@ -30,7 +30,7 @@ const G = {
     ['check_warm', [], 3],
     'check_weekly',
     'check_proj',
-    'check_draft', 'check_draft_core', 'check_draft_server', 'check_draft_alerts',
+    'check_draft', 'check_draft_core',
     'check_radar',
     'check_deals',
     'check_suitors',
@@ -98,7 +98,7 @@ const G = {
     'switch_check',
     'parts_check', 'firstpage_check', 'moredata_check', 'offline_check',
     'wjcday_check', 'wjcscores_check',
-    'draftday_check', 'draftroom_check', 'commish_check', 'print_check',
+    'draftday_check', 'commish_check', 'print_check',
     'live_fx_check', 'shell_check',
     'days_check',
     'oldphone_check',
@@ -109,6 +109,8 @@ const G = {
     'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'check_auction_roundtrip', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', ['auction_monkey_check', [], 2]],
   room: [['auction_browser_check', [], 2], 'auction_layout_browser_check', 'auction_ownroom_browser_check', 'auction_onetap_browser_check', 'auction_clock_check', 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
     'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', 'check_auction_security'],
+  // the draft room (docs/wip/DRAFT_ROOM.md, "The tests"); draft_drill opens 15 browsers
+  draft: ['check_draft_core', 'check_draft_random', 'check_draft_server', 'check_draft_alerts', 'check_draft_days', 'check_draft_deploy', 'draftroom_check', 'draft_mischief_check', ['draft_network_check', [], 2], ['draft_drill', [], 3]],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
 // a check that walks a list of pages, in n parts (the check itself knows the pages)
@@ -119,7 +121,7 @@ function parts(check, n, what) {
 }
 const file = (n) => /\.py$/.test(n) ? n : !fs.existsSync(path.join(__dirname, n + '.js')) && fs.existsSync(path.join(__dirname, n + '.py')) ? n + '.py' : n + '.js';
 // what a changed file calls for
-const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+const FOR = [[/draft-core|draftroom|docker-compose\.draft|Caddyfile\.draft/, ['draft']], [/auction-server\/(server|alerts)|webpush|push-sw|app-server\/mail/, ['auction', 'draft']], [/auction/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
 function changed() {
   const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };
@@ -127,7 +129,7 @@ function changed() {
   f.forEach((x) => { const t = /^tools\/test\/([\w.]+)$/.exec(x), hit = FOR.find((y) => y[0].test(x)); if (t && fs.existsSync(path.join(ROOT, x)) && /check|_check|soak|rehearsal/.test(t[1])) want.add(t[1].replace(/\.js$/, '')); else if (hit) hit[1].forEach((y) => want.add(y)); });
   // (the auction's pages are pages too: opened once with the rest)
   if (f.some((x) => /^assets\//.test(x))) want.add('pages');
-  const o = ['numbers', 'auction', 'pages'], list = o.filter((x) => want.has(x)).concat([...want].filter((x) => !o.includes(x)));   // the quick ones first
+  const o = ['numbers', 'draft', 'auction', 'pages'], list = o.filter((x) => want.has(x)).concat([...want].filter((x) => !o.includes(x)));   // the quick ones first
   console.log(f.length + ' file' + (f.length === 1 ? '' : 's') + ' changed since the last push: ' + (list.join(', ') || 'nothing to check')); return list;
 }
 let names = arg.filter((a) => !a.startsWith('--')); if (!names.length) names = changed(); if (names.includes('all')) names = names.filter((x) => x !== 'all').concat('numbers', 'pages', 'auction');
