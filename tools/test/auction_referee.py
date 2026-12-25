@@ -1257,7 +1257,7 @@ class Referee:
         before = {t: books(t) for t in self.teams}
         old = self.calls
         # the discounts the commissioner set by hand: they stay, whatever list HQ now has the player on
-        hand = {i: p['htd'] for i, p in list(old.items()) + list(self.pool.items()) if p.get('hand')}
+        hand = {i: p.get('htd') for i, p in list(old.items()) + list(self.pool.items()) if p.get('hand')}
         self.calls = {}
         for c in a.get('calls') or []:
             c = json.loads(json.dumps(c))
