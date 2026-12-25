@@ -110,7 +110,7 @@
     mix: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + facts(p) + (barRows(p) || numbers(p, S)) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
     bars: function (p, C, S) { return C.grab + C.head + C.own + C.inj + best(p) + (bars(p, S) || C.season) + C.tiles + C.why + end(C); },
     plain: function (p, C, S) {
-      var r = DP.dvRankText(p), g = ui.ct(p) === 'MNR' ? DP.E.graduation(p) : null, n = p.slot === 'G' ? 4 : 3;
+      var r = DP.dvRankText(p), g = ui.ct(p) === 'MNR' ? DP.E.graduation(p) : null, n = p.slot === 'G' ? 4 : 1 + (S || []).findIndex(function (x) { return x[0] === 'A'; });   // (up to his assists: a defenseman's points come before his goals)
       return C.grab + C.head + C.inj + '<div class="cl-qs">' + ask('How good is he?', p.r ? U.ord(p.posRank) + ' among ' + DP.slotText(p) : r || 'No NHL projection', small(p.r ? 'This season. Over seven seasons: ' + (r || 'dynasty value ' + U.fmt(p.DV, 1)) : g ? (p.cgp || 0) + ' of ' + g.thr + ' NHL games before he graduates' : 'dynasty value ' + U.fmt(p.DV, 1)) + C.why) +
         ask('What does he cost?', esc(cost(p)), p.gm ? '<div class="qv-c">' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (DP.fsTag ? ' ' + DP.fsTag(p) : '') + '</div>' : '') + ask('How is he doing?', S ? S.slice(0, n).map(function (x) { return x[1] + ' ' + esc(x[0]); }).join(', ') : '', (S ? '' : C.season) + C.form) + (C.games ? ask('When does he play?', '', C.games) : '') + '</div>' + C.btns + C.foot;
     },
