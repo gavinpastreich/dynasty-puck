@@ -63,7 +63,7 @@
     if (o.toi14 !== null && o.gp14 >= 2) bits.push('last 14 days ' + DP.mmss(o.toi14) + ' ' + dcell(o.d14, 1) + ', PP ' + DP.mmss(o.pp14));
     if (o.last !== null) bits.push(U.season(DP.meta.seasonId - 10001) + ': ' + DP.mmss(o.last) + ' (PP ' + DP.mmss(o.lastPp) + ') ' + dcell(o.dS, 1));
     var s6 = DP.per60(p); if (s6) bits.push(U.fmt(s6.p60, 2) + ' points per 60 minutes');
-    return '<p class="u-mts small"><b>' + ui.icon('clock') + ' Ice time</b>: ' + bits.join(' · ') + ' <a href="#/lines?view=ice">Everyone\'s ice time →</a></p>';
+    return '<p class="u-mts small"><b>' + ui.icon('clock') + ' Ice time</b>: ' + bits.join(' · ') + ' <a href="#/lines?view=ice">Everyone\'s ice time\u00a0→</a></p>';
   };
 
   DP.usageData = function () {
