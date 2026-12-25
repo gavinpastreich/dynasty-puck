@@ -6195,3 +6195,8 @@ go live is their date, and the page has one block for them and one for December 
   27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
   weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
 - `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.
+
+## Leftovers put right (2026-12-25)
+- **Day-to-day, but out for weeks.** Daily Faceoff can list a player as DTD with "Week-to-week" as his return (Hampus Lindholm, December 20 to 22). The lineups count him out, and nothing said that an IR slot may be open to him. `DP.irCheck(t).irMay` has
+  those players now, for slots nobody who is OUT or on IR needs, and the card and "What needs me today" say it with an "if": Fantrax goes by its own list. In the 277 stored readings of our rosters from September 26 to December 25, 45 of the 104 players
+  put into an IR slot were DTD in Daily Faceoff's list that night, so it often works. A plain DTD gets no line: most of them play again within days.
