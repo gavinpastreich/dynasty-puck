@@ -14,6 +14,7 @@ import email.utils
 import imaplib
 import json
 import os
+import re
 import smtplib
 import sys
 from email.header import decode_header, make_header
@@ -85,7 +86,7 @@ def already_emailed(subject):
             except Exception:
                 pass
     except Exception as e:
-        print("email alerts: could not check the Sent folder:", e)
+        print("email alerts: could not check the Sent folder:", no_addresses(e))
         return None
 
 
@@ -99,6 +100,11 @@ def send(smtp, to_list, subject, text, html=None, bcc=True):
     if html:
         msg.add_alternative(html, subtype="html")
     smtp.send_message(msg, from_addr=ADDR, to_addrs=to_list if bcc else None)
+
+
+def no_addresses(e):
+    """An error as text for the job's log, which anybody can read: Gmail's answers quote the address they are about."""
+    return re.sub(r"[^\s<>()\[\]{}'\",;:]+@[^\s<>()\[\]{}'\",;:]+", "(an address)", str(e))
 
 
 def main():
@@ -153,5 +159,5 @@ if __name__ == "__main__":
         main()
     except Exception as e:   # Gmail not answering, or refusing the app password: this step is red, the job's other steps go
         # on, and the run fails (= an email to the commissioner) only after a day of nothing else (tools/run_watch.py)
-        print("email alerts failed:", e, file=sys.stderr)
+        print("email alerts failed:", no_addresses(e), file=sys.stderr)
         sys.exit(1)
