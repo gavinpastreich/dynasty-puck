@@ -42,7 +42,7 @@
       { l: 'Core strength ' + Y[1], a: A.ws[1], b: B.ws[1], better: 'hi', f: function (v) { return U.fmt(v, 1) + ' <span class="faint">WAR</span>'; } },
       { l: 'Core strength ' + Y[2], a: A.ws[2], b: B.ws[2], better: 'hi', f: function (v) { return U.fmt(v, 1) + ' <span class="faint">WAR</span>'; } },
       { l: 'Prospect pool', a: A.s.pros, b: B.s.pros, better: 'hi', f: function (v, X) { return U.fmt(v, 1) + ' <span class="faint">' + U.ord(X.s.prosRank) + ' · ' + X.s.nMnr + ' MNR</span>'; } },
-      { l: 'Draft picks', a: A.pickV, b: B.pickV, better: 'hi', f: function (v, X) { return X.picks + ' <span class="faint">(' + X.p1 + ' first' + (X.p1 === 1 ? '' : 's') + ') · value ' + U.fmt(v, 1) + '</span>'; } },
+      { l: 'Draft picks', a: A.pickV, b: B.pickV, better: 'hi', f: function (v, X) { return X.picks + ' <span class="faint">(' + X.p1 + ' first' + (X.p1 === 1 ? '' : 's') + ') <span class="nw">· value ' + U.fmt(v, 1) + '</span></span>'; } },
       { l: 'Avg starter age', a: A.s.age, b: B.s.age, better: null, f: function (v) { return U.fmt(v, 1); } },
       { g: 'Cap' },
       { l: 'Cap space ' + Y[0], a: A.s.cap[0].space, b: B.s.cap[0].space, better: 'hi', f: function (v) { return U.m(v); } },

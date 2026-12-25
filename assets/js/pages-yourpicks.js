@@ -28,7 +28,7 @@
     return P.pool.map(function (x) { var a = (P.by[x.key] || {}).at || [], n = 0; while (n < a.length && a[n] <= i) n++; return { x: x, s: 1 - n / P.N }; });
   };
 
-  function names(L) { return L.map(function (o) { return '<span class="nw"><a class="plink" href="' + esc(o.x.href) + '">' + esc(o.x.name) + '</a> <span class="faint">' + esc(o.x.pos) + '</span> ' + U.pct(o.s) + '</span>'; }).join(', '); }
+  function names(L) { return L.map(function (o) { return '<span class="nw"><a class="plink" href="' + esc(o.x.href) + '">' + esc(o.x.name) + '</a> <span class="faint">' + esc(o.x.pos) + '</span> ' + U.odds(o.s) + '</span>'; }).join(', '); }
   M.html = function (t) {
     var E = DP.E, L = M.list(t), own = t === DP.state.team, n = E.teams.length, late = E.picksOf(t).filter(function (k) { return k.year > E.Y0 + 1; }), ys = U.uniq(late.map(function (k) { return k.year; })).sort(), set = E.seasonOver(), open = L.length && !L[0].lo;   // (open: the auction is still to come, so nobody knows who finishes last)
     var from = function (k) { return k.orig === t ? '' : ' from ' + esc(U.teamName(k.orig)); }, gone = (DP.league.picks || []).filter(function (k) { return k.year === E.Y0 + 1 && k.orig === t && k.owner !== t; }).sort(function (a, b) { return a.round - b.round; });

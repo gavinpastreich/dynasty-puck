@@ -57,7 +57,7 @@
   }
   function nameHtml(row, plain) {
     var p = row.p, sub = [esc(p.t || ''), p.age ? Math.floor(U.ageNow(p)) + 'y' : ''].filter(Boolean).join(' · ');
-    return '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(p.n) + '</a>' + (row.x.inPool ? ui.injBadge(p) : '') + (plain ? '' : ' <span class="faint small">' + sub + '</span>');
+    return '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(p.n) + '</a>' + (row.x.inPool ? ui.injBadge(p) : '') + (plain ? '' : ' <span class="faint small nw">' + sub + '</span>');
   }
   // the line under a name in the lists: position, NHL team, age
   function metaHtml(row) { var p = row.p; return '<span class="muted">' + [esc(p.fd ? 'F/D' : p.pos), esc(p.t || ''), p.age ? Math.floor(U.ageNow(p)) + 'y' : ''].filter(Boolean).join(' · ') + '</span>'; }

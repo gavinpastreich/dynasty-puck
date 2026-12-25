@@ -129,6 +129,8 @@
     var E = DP.E;
     return g.cgp + '/' + g.thr + ' career GP' + (g.status === 'graduated' ? ', already past the threshold' : g.status === 'projected' ? ', projected to graduate week ' + E.weeks[g.week].n : g.status === 'stays MNR' ? (p && !E.seasonOver() && DP.gradCant(p, g) ? ', can\'t graduate this season' : ', not projected to graduate this season (' + DP.gradOdds(g) + ' chance)') : ', no NHL games projected');
   };
+  // the same words for a place where they stand in brackets themselves: "38/84 career GP, not projected to graduate this season, 29% chance"
+  DP.gradIn = function (g, p) { return DP.gradText(g, p).replace(/ \(([^()]*)\)$/, ', $1'); };
   // this season's dead cap in a stat tile: " · incl. $1.40M dead cap (Olivier)" (it was only a color in the cap chart. HQ usability test 10)
   DP.deadNote = function (team) {
     var E = DP.E, ps = E.penaltiesOf(team).filter(function (d) { return (d.amt[0] || 0) > 0.0005; }); if (!ps.length) return '';
@@ -200,7 +202,7 @@
     // a player already past the line stays on the active roster for good once moved up (tenth HQ usability test: the
     // note warned only about graduating later)
     var done = m.filter(function (p) { return p.ct === 'MNR' && DP.E.graduation(p).status === 'graduated'; });
-    return m.map(function (p) { return esc(p.n) + (p.ct === 'MNR' ? ' (' + DP.gradText(DP.E.graduation(p), p) + ')' : ''); }).join(', ') + (m.length > 1 ? ' are' : ' is') + ' in a Minors slot: move ' + (m.length > 1 ? 'them' : 'him') + ' up in Fantrax first.' +
+    return m.map(function (p) { return esc(p.n) + (p.ct === 'MNR' ? ' (' + DP.gradIn(DP.E.graduation(p), p) + ')' : ''); }).join(', ') + (m.length > 1 ? ' are' : ' is') + ' in a Minors slot: move ' + (m.length > 1 ? 'them' : 'him') + ' up in Fantrax first.' +
       (done.length ? ' ' + done.map(function (p) { return esc(p.n); }).join(' and ') + (done.length > 1 ? ' have' : ' has') + ' already graduated, so once moved up ' + (done.length > 1 ? 'they stay' : 'he stays') + ' on the active roster for good (no going back to the minors).' : '') +
       (could ? ' A player on the active roster when he graduates can\'t be moved back down to the minors.' : '');
   };
@@ -380,7 +382,7 @@
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has ' + U.an(U.odds(chk.gFailSet)) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP (optimal: ' + U.odds(chk.gFailOpt) + ').</p>';
     var capL = chk.irCap ? DP.callUpCap(team, chk) : 0;
     if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
-    if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradText(x.g, x.p) + ')'; }).join(', ') + '. A player on the active roster when he graduates can\'t be moved back down to the minors.</p>';
+    if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradIn(x.g, x.p) + ')'; }).join(', ') + '. A player on the active roster when he graduates can\'t be moved back down to the minors.</p>';
     if (chk.start.some(function (x) { return x.p.fs === 'M'; })) h += '<p class="small muted">Players in Minors slots have to be moved up in Fantrax first (Active + Bench max ' + DP.E.rosterLimit() + ').</p>';
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
     var own = team === DP.state.team, url = own && (DP.league.fantrax || {}).url;
@@ -407,7 +409,7 @@
   DP.tradeGot = function (tr, name, link) {
     return (link ? '<a href="' + DP.tradeHref(tr) + '" title="What it is worth today">Trade</a>: ' : '<b>Trade</b>: ') + tr.teams.map(function (t) {
       var got = tr.moves.filter(function (m) { return m.to === t; });
-      return name(t) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && DP.E.byId[m.id]; return p ? ui.plink(p) : m.kind === 'cap' ? U.m(m.amt) + ' of cap space' : esc(U.fxLabel(m.label)); }).join(', ') : 'nothing listed');
+      return name(t) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && DP.E.byId[m.id]; return p ? ui.plink(p) : m.kind === 'cap' ? U.m(m.amt) + ' of cap space' : esc(U.fxLabel(m.label)).replace(/^\d+ R\d+/, '<span class="nw">$&</span>'); }).join(', ') : 'nothing listed');
     }).join('; ');
   };
   // a trade's own address: its date and teams (a number behind them when the same teams traded twice that day)

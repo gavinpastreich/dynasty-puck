@@ -153,7 +153,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     await P.evaluate(() => { const W = DP.wjcRows().W, c = DP.wjcRows().rows.find((r) => r.p.gm === DP.state.team && r.named).named; W.playoffs[1].a = c; W.playoffs[1].b = c === 'FIN' ? 'SWE' : 'FIN'; location.hash = '#/wjc'; });
     await P.waitForSelector('.wjd-g'); t = await P.$eval('.wjd-g', (x) => x.innerText);
     ok(/1 p\.m\. ET\s+\S+ [\w ]+ vs \S+ [\w ]+\s+Yours: /.test(t) && /Quarterfinal 2/.test(t), 'a playoff game with its countries', t);
-    const wt = await P.evaluate(() => DP.wjcTodo(DP.state.team)[2]);
+    const wt = await P.evaluate(() => DP.wjcTodo(DP.state.team)[2].replace(/<[^>]+>/g, ''));
     ok(/^World Juniors today: \S+ vs \S+ 1 p\.m\. ET \(/.test(wt), '... and on the home page', wt);
     await S.close();
     // a team with nobody there
