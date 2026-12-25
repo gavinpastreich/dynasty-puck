@@ -112,7 +112,7 @@
       if (x.gp >= 5) rows.push(['Share of expected goals with him on, 5 on 5', '<b>' + U.pct(x.xgf) + '</b>', q(x.pc_xgf), 'His team\'s expected goals, as a share of both teams\', while he is on the ice']);
       if (x.ppxg >= 0.5) rows.push(['Expected goals on the power play', '<b>' + U.fmt(x.ppxg, 1) + '</b>', null]);
     }
-    return numTable('Shot quality', 'target', rows, 'Bars: among ' + (p.G ? 'goalies' : p.pos === 'D' ? 'defensemen' : 'forwards') + ' with ' + MIN_GP + '+ games' + asOf(DP.mp) + '. ' + CREDIT + ' <a href="#/luck?sig=all' + (p.G ? '&k=G' : '') + '">Next to everyone else →</a>');
+    return numTable('Shot quality', 'target', rows, 'Bars: among ' + (p.G ? 'goalies' : p.pos === 'D' ? 'defensemen' : 'forwards') + ' with ' + MIN_GP + '+ games' + asOf(DP.mp) + '. ' + CREDIT + ' · <a href="#/luck?sig=all' + (p.G ? '&k=G' : '') + '">Next to everyone else →</a>');
   };
   DP.fillShots = function (root) {
     if (!root) return;

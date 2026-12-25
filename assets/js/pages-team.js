@@ -309,7 +309,7 @@
     if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + DP.callNames(K.list) + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
     if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
-    h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
+    h += '<h3>Cap & contract notes</h3><ul class="u-ul">' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
     box.innerHTML = h;
     if (then) then();
   }

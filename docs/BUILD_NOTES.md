@@ -5744,6 +5744,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - A number that has something behind it (a rank and its value, a record with its place and move) gets a slot of its own in `em`/`ch`: `.rkhub .rk-v`, `.rkhub .gr`, `.st-pl`, `.st-mv` in assets/app.css. The widths fit the wide font too (`DP_WIDE=1`), and `look_check.js` measures them.
 - `.rk-n` is used twice: in the Prospect rankings on a phone (9rem wide) and in Power's "Every ranking side by side". The second one undoes the first one's width; a third use should take another name.
 - From 1000 px the side menu is 236 px wide, so a page has about 740 px on a tablet held sideways, less than one in portrait. `look_check.js` opens every page at 1024 for that reason.
+- In a `.lineup .slot` the opponent arrow is drawn before the games by `order` in app.css, though it comes after them in the markup, so the games of all rows end at the same place. A new mark in a slot goes in front of `.gms` or gets `order: 1` as well.
+- A `.list-plain li` is a flex row: text with links in it is broken into columns. A list of sentences needs `display: block` (as `.mvlist`, `.st-no`), or one `<span>` around each sentence. `look_check.js` looks for both.
+- "This week around the league" on the Dashboard has seven matchups: the visitor's own takes the empty place of a row (`@container` rules at `.mini-board`). With another number of teams in the league those rules do nothing.
 
 ## Sentences read team by team (December 25, 2026)
 What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
