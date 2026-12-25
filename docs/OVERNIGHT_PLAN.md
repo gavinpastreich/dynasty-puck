@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 11:50** (5:50 AM Central) *"What moved" explains Saturday:* from the first refresh after the switch, a note names the players whose value the new formulas change most, those on one's own roster, and all eight reasons. With the four formula changes
+  switched off, staging gives each of the 1,314 players exactly the live site's value (one differs by 0.005), so nothing else crept in. *Eight more whole auctions* with 14 managers on the real server, two of them by the league's own rules over 5.5 and 8 days:
+  107,301 comparisons, nothing wrong. Rules, setup line and setup form now follow every setting. *A rare fault in the auction found by the random tests on GitHub and fixed:* a plain bid made in the same thousandth of a second as another team's could stay behind
+  as a hidden maximum after the commissioner took the player down. 194 more random auctions agree with the second set of books. *A browser that blocks drawing, storage or notifications* still shows every page. In progress: old browsers meeting the new site on
+  Saturday, every guide read against tonight's screens, the version for after Saturday. Next: staging, Latvia's final roster, the freeze this evening.
 - **Dec 25, 11:20** (5:20 AM Central) *Trades, recounted:* twelve deals, 628 numbers, none wrong; a season simulation written from scratch agrees with our odds. One fault found and fixed: the odds after a trade put the new players into the week that is already
   locked (up to about one point of playoff odds). *A whole auction with 14 signed-in managers* on the real server: 86 sales, 9,312 comparisons, nothing wrong in money, spots, years, sheets or files. Fixed: times now say their time zone, the recap's shares add up to
   100%, and "Signed for next season" in My plan counts players just won. *World Juniors:* the job behind the live scoreboard on the live site already reads the day's scores from tomorrow's first game on, so the new page has them right after the switch. *For after
