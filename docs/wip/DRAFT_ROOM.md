@@ -19,6 +19,13 @@ It prints an address (port 8811 unless `--port` says otherwise) and a **setup ke
 choose the rules. You get a password for each team, shown once, and a link to send. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
 Everything is kept in the folder `draft-data` (`--dir` for another one).
 
+**With the auction's passwords.** Add `--passwords-from <the auction's folder>` to the line above (or set `AUCTION_PASSWORDS_FROM`). The setup form then offers
+"The ones the teams have in the auction". Only the scrambled form of each password (its hash) is copied, once, at that moment; nothing is printed or shown, and the auction's folder is only read.
+A team the auction doesn't have gets a new password, shown once.
+
+- **A password changed later** counts in the room it was changed in, and only there: the draft and the auction don't follow each other. The page says so where a password is changed.
+- Signing out, or a new password from the commissioner (menu **More**, "Teams and passwords"), never touches the other room either.
+
 **For the league**: the same as the auction's hosting (docs/AUCTION_ROOM.md "Hosting"), as a second service with its own folder, port and name, for example
 `draft.<domain>`, started with `--room draft`. The files in `tools/auction-server/deploy` don't have that second service yet.
 
@@ -28,12 +35,36 @@ Everything is kept in the folder `draft-data` (`--dir` for another one).
 | --- | --- |
 | The rules: order with traded picks, one pick at a time, skipped picks made later, undo, trades, pause, a clock or none, queues, the history | `assets/js/draft-core.js` (`window.DPD`; no clock or chance of its own, so the records rebuild a draft exactly) |
 | The server: sign-in, crash safety, backups, live updates | `tools/auction-server/server.js --room draft`; without the flag it is the auction, as before |
+| Messages with the page closed | `tools/auction-server/draft-alerts.js`: what is said and when. Sending it is the auction's `alerts.js` |
+| The bell: sound, notification, email, quiet hours | `assets/js/pages-draftbell.js` |
 | The page: practice, the league's draft, the board, the TV | `assets/js/pages-draftroom.js` |
-| Tests | `tools/test/check_draft_core.js`, `check_draft_server.js`, `draftroom_check.js` |
+| Tests | `tools/test/check_draft_core.js`, `check_draft_server.js`, `check_draft_alerts.js`, `draftroom_check.js`, and the rehearsal `draft_drill.js` (15 browsers, 3 rounds) |
 
 What a manager sees: who is on the clock and how many picks until theirs; the players with search, position and sorting; a queue; their picks; the history with a
 chat; the board. When it is their turn: "You're on the clock", a Pick button beside every player, and the first of the queue one press away. A pick asks once more.
 On other pages of the site a message says it is their turn, and the browser tab says "Your pick".
+
+**Your turn, with the page closed.** Behind the bell each manager switches on, for their own team, a notification on this device, an email (after a code), or both; and a sound for while the page is open
+(off until it is switched on, on that device only). What is sent:
+
+- one message when the team comes on the clock, and one when its pick was made by its queue, skipped, or changed by the commissioner;
+- one more if it is still up after an hour. The commissioner can change the hour or switch it off (More, "Time per pick and rules"), a manager can switch it off for their team;
+- when another team takes somebody from its queue, only if the team asks for that;
+- nothing at night, if the team sets hours. What still matters then comes in the morning.
+
+A newer message about the same pick takes the place of the older one on the phone. The commissioner sees under "Teams and passwords" who is here and who would hear it with the page closed, not where.
+The server sends email only with the mail settings the auction has (`AUCTION_SMTP`, docs/AUCTION_ROOM.md), and `--no-alerts` switches all of it off.
+
+**After an outage** the room says from when to when it was away and that nobody lost a turn. Without a clock the same team is simply still up. With a clock the draft is paused with the time
+that was left when it went away, and the commissioner lets it go on, as in the auction.
+
+**Refused moves** (More, for the commissioner): what somebody tried, when, and the reason they were given. Changes to a private queue are never on it.
+
+**Results** (More, or the end of the draft): round, pick, team and player, in the order somebody types them in on Fantrax, to copy or as a file; also as text for the chat, as a longer file, and the history.
+Nothing is sent to Fantrax. Who follows on the **Draft day** tab and is signed in to the room finds "Take over the picks from the draft room" there: the room's order, trades and picks take the place
+of what that device had, with Undo. Practice drafts are not offered.
+
+**A practice draft that is lost** (the browser's data was cleared, a private window) is said once at the way in, instead of starting over silently.
 
 **Facts only.** NHL draft slot (Tankathon's ranking for the coming class, the real pick for players already drafted), position, NHL club, team and league, birth month,
 size, country, this season's line. No value, grade or projection of ours in the room. A player's page on the site, which has them, is a link away.
@@ -59,14 +90,9 @@ size, country, this season's line. No value, grade or projection of ours in the 
 
 ## Not built yet
 
-- Telling somebody it is their turn while the site is closed (the auction does it by push and email). In a draft without a clock this matters most.
-- A sound when it is your turn.
-- The auction's passwords for the draft as well: for now the draft makes its own.
-- The second service in the hosting files, and a rehearsal over HTTPS as the auction had.
-- Results into the site's own Draft day tab, and into Fantrax.
-- The list of refused moves the auction's commissioner has (`/api/refused` answers with an empty list here).
-- After an outage the auction pauses its clocks. In a draft without a clock there is nothing to pause: it simply goes on.
-- Before the real one: an evening with the whole league as a try-out, a phone that sleeps for hours, a slow connection, and Safari.
+- The second service in the hosting files (`tools/auction-server/deploy`), and a rehearsal over HTTPS as the auction had. With it goes a real message to a real phone: so far everything was sent to stand-ins only.
+- Results straight into Fantrax. Somebody types them in.
+- Before the real one: an evening with the whole league as a try-out, a phone that sleeps for hours, and Safari (only Chromium was tried).
 
 # The first design (December 23, 2026), for a board that is only a copy
 
