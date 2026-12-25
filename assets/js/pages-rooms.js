@@ -116,7 +116,7 @@
     put: function (t, cls) { var why = A.canNominate(X.S, X.me, now()); return '<button type="button" class="btn sm ' + (cls || '') + '" data-put="1" data-k="put"' + (why ? ' aria-disabled="true" title="' + esc(why) + '"' : '') + '>' + (t || 'Put a player up') + '</button>'; },
     noms: function () { return Math.max(0, X.S.tok[X.me] || 0); },
     // a team's money: m left, s open spots, max the most it can bid on one player, won and leads (lists)
-    money: function (t) { var r = A.room(X.S, t), m = Math.max(0, r.money - Math.max(0, r.spotsLeft - 1) * X.S.settings.minBid); return { m: r.money, s: r.spotsLeft, max: r.spotsLeft < 1 ? 0 : m, won: X.S.done.filter(function (d) { return A.holder(d) === t && !d.ret; }), leads: X.S.lots.filter(function (l) { return l.by === t; }), budget: c.team(t).budget }; },
+    money: function (t) { var r = A.room(X.S, t); return { m: r.money, s: r.spotsLeft, max: A.capFor(X.S, t, ''), won: X.S.done.filter(function (d) { return A.holder(d) === t && !d.ret; }), leads: X.S.lots.filter(function (l) { return l.by === t; }), budget: c.team(t).budget }; },
     teams: function () { return X.S.teams.map(function (x) { return x.t; }); },
     term: function (bid) { var n = A.term(X.S, bid); return many(n, 'year'); },
     // what happened, newest first: {at, k, t, pid, html}

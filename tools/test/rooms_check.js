@@ -251,6 +251,7 @@ async function build() {
     await page.click('#rm-full'); await page.waitForTimeout(150); await page.evaluate(() => { location.hash = '#/standings'; }); await K.settle(page); await page.waitForTimeout(700); ok(await page.evaluate(() => !document.documentElement.classList.contains('rm-full') && getComputedStyle(document.querySelector('.top')).display !== 'none'), dev + ': another page has its bars');
     await page.evaluate(() => { location.hash = '#/try-rooms?r=draft&t=live'; }); await page.waitForSelector('.rk-draft .rm-clk'); await page.waitForTimeout(800); await page.evaluate(() => { location.hash = '#/standings'; }); await K.settle(page); await page.waitForTimeout(400); await page.evaluate(() => history.back()); await page.waitForSelector('.rk-draft .rm-clk'); await page.waitForTimeout(700);
     { const clk = () => page.evaluate(() => [...document.querySelectorAll('.rm-clk')].slice(0, 6).map((e) => e.textContent).join()), t0 = await clk(); await page.waitForTimeout(2300); ok(t0 !== await clk(), dev + ': Back: the clocks run', t0); }
+    { const m = await page.evaluate(() => { const c = DP.rooms.c, S = DP.rooms.state().S; return c.teams().map((t) => [t, c.money(t).max, window.DPA.capFor(S, t, '')]).filter((x) => x[1] !== x[2]); }); ok(!m.length, dev + ': the most a team can bid is what the rules let it bid', m); }
     ok(!errs.length, dev + ': no errors', errs.slice(0, 4)); await browser.close();
   }
   ok(discounts > 0, 'a sale with a hometown discount was there to look at'); done();
