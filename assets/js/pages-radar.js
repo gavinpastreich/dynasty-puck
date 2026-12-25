@@ -303,7 +303,7 @@
       dtile(row, '7', 'Last 7 days') + dtile(row, '30', 'Last 30 days') + dtile(row, 's', 'Since ' + (R ? day(R.dates[0]) : 'the start')) + '</div><div class="grid g2">';
     // value history
     h += '<div class="card"><h2>Prospect value over time</h2><div class="hint">Model value each night, every night scored with today\'s model.' + (R && R.dates.length > 2 ? ' Points are weekly before ' + esc(day(firstDaily(R.dates))) + ', nightly after.' : '') + '</div>' +
-      (row.h ? C.lines(R.dates.map(day), [{ name: 'Prospect value', values: row.h.v, area: true }], { height: 210, maxLabels: 6, title: p.n + ', prospect value over time' }) : '<p class="muted small">No history yet.</p>') + '</div>';
+      (row.h ? C.lines(R.dates.map(day), [{ name: 'Prospect value', values: row.h.v, area: true }], { height: 210, width: Math.min(560, C.half()), maxLabels: 6, title: p.n + ', prospect value over time' }) : '<p class="muted small">No history yet.</p>') + '</div>';
     // what the model sees
     var m = '<table class="t"><tbody>';
     if (!row.x.pros) {
