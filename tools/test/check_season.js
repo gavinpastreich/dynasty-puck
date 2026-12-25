@@ -2570,8 +2570,11 @@ if (!DP.liveRound()) {
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
     });
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
+    // the card says "the ones about to graduate" and the Dashboard's line about one leads here: down in the minors and in no lineup still to come, he is named too (Koivunen, 80 of 84, wasn't)
+    { const miss = before.filter((p) => p.ct === 'MNR' && p.r && p.fs === 'M' && E.graduation(p).status === 'projected' && !L.rows.some((r) => r.p === p)), s = M.noneText(L).replace(/<(?=[a-z/!])[^>]*>/gi, ''); ok(miss.length === L.none.length && miss.every((p) => s.includes(p.n)) && (miss.length ? s.endsWith(miss.length > 1 ? ' has them.' : ' has him.') : !s), `call him up, ${t}: who graduates in the minors, in no lineup (${s})`); }
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  { const x = (n) => ({ p: E.rosters[E.teams[0]][n], g: { cgp: 80, thr: 84, date: new Date('2027-01-03T17:00:00Z') } }), s = (a) => M.noneText({ none: a }).replace(/<(?=[a-z/!])[^>]*>/gi, ''); ok(s([]) === '' && / \(80 of 84 NHL games, should graduate about Jan 3\)\. .* has him\.$/.test(s([x(0)])) && /\) and .*\)\. .* has them\.$/.test(s([x(0), x(1)])), `call him up: one or two who graduate in the minors (${s([x(0)])})`); }
   // (tags are taken out as a browser sees them: "<1% chance" is text. A strip up to the next ">" ate it, and with it the sentence: red on December 27's data)
   // "won't graduate this season" stood next to 41%, and "he can go up and down all season" too. It is said for certain only of one whose club has too
   // few games left, a trade counted; for the others the chance stands beside it, one and the same on every page. More games than are left is no chance
