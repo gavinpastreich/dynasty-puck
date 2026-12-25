@@ -625,7 +625,7 @@
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
-    history.replaceState(U.entry(), '', U.hash(cur.route, cur.arg, nq));
+    try { history.replaceState(U.entry(), '', U.hash(cur.route, cur.arg, nq)); } catch (e) { /* Safari takes a hundred in ten seconds: the page goes on, its address follows with the next one */ }
     if (DP.ui && DP.ui.tablesTo) DP.ui.tablesTo(was);
   };
 })();

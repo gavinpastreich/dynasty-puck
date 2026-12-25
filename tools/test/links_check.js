@@ -39,7 +39,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
       document.addEventListener('focusin', () => hit('focus'));
     });
     for (const r of routes.concat(subs)) {
-      const stuck = await K.go(page, r); nPages++;
+      const stuck = await K.go(page, r).catch((e) => { throw new Error(r + who + ' (after ' + nPages + ' pages): ' + e.message); }); nPages++;
       S.errs.splice(0).forEach((e) => say('error', e, r + who)); if (stuck) say('stuck', stuck, r + who);
       // heard one after the other (a screen reader's list of links), "Open, Open, Open" says nothing: each needs its own name
       // (aria-label); and headings don't skip a level
