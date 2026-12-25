@@ -82,16 +82,23 @@
     return !DP.oddsReady() || !(E._osim && E._osim.v === v) && Object.keys(E.poWeeks()).length > 0;
   };
   DP.withOdds = function (fn) { if (DP.simDue()) DP.simFirst(fn); else fn(); };   // the same for a part of a page that comes a moment later
+  // one run of a kind at a time: whoever asks meanwhile waits for it (during a playoff round, each page opened while it was under way started
+  // the same run again). then() comes when it is there, or when the data has changed under it
+  var runs = {};
+  function oneRun(k, o, put, then) {
+    var E = DP.E, v = E.version, w = runs[k]; if (w && w.v === v) { w.asks.push(then); return; }
+    w = runs[k] = { v: v, asks: [then] }; var end = function () { if (runs[k] === w) delete runs[k]; w.asks.forEach(function (f) { f(); }); };
+    o.n = 1500; o.alive = function () { if (E.version === v) return true; end(); return false; }; o.then = function (r) { if (E.version === v) put(r); end(); }; E.simSeason(o);
+  }
   DP.simFirst = function (done) {
     var E = DP.E, v = E.version, over = false, again = function () { if (!over) { over = true; clearTimeout(late); setTimeout(function () { DP.simFirst(done); }, 0); } }, end = function () { if (over) return; over = true; clearTimeout(late); simTried = v; done(true); },
       late = setTimeout(end, DP.partWait),   // (a run that broke off never answers: the page is drawn without it, and says itself what is wrong)
-      run = function (o, put, then) { o.n = 1500; o.alive = function () { if (E.version === v) return true; again(); return false; }; o.then = function (r) { put(r); then(); }; E.simSeason(o); },
-      open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); run({ poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, end); };
+      open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); oneRun('open', { poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, open); };
     setTimeout(function () {
       try {
         if (DP.oddsReady()) open();
         else if (!DP.liveRound()) DP.getSim(open);   // (the run the newer rosters asked for, if it's under way)
-        else run({}, function (r) { E._bsim = { v: v, n: 1500, res: r }; }, open);
+        else oneRun('base', {}, function (r) { E._bsim = { v: v, n: 1500, res: r }; }, open);
       } catch (e) { end(); }
     }, 20);
   };

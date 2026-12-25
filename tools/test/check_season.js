@@ -2288,6 +2288,19 @@ if (!DP.liveRound()) {
   [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
 }
 
+// ---- pages opened one after the other that read the odds while they draw (DP.simFirst): one run for all of them during a playoff round too (each
+// started its own), one with the playoffs played out again once a round is over, and once more when the data changes under it
+{
+  const keep = [E._bsim, E._osim, global.setTimeout, E.simSeason, E.version, DP.liveRound, E.poWeeks, DP.partWait], q = [], kinds = []; let n = 0, turns = 0, midway = null;
+  DP.partWait = 9e5; global.setTimeout = (f, ms) => { if (ms !== DP.partWait) q.push(f); return 0; }; const go = () => { while (q.length) { q.shift()(); turns++; if (turns === midway) E.version++; } };
+  E.simSeason = (o) => { kinds.push(o.poOpen ? 'open' : 'base'); if (o.then) q.push(() => q.push(() => (o.alive() ? o.then([]) : 0))); return []; };
+  const ask = (k) => { n = turns = 0; kinds.length = 0; E.version++; for (let i = 0; i < k; i++) DP.simFirst(() => n++); go(); return n + ' ' + kinds.join(); };
+  DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.poWeeks = () => ({}); const a = ask(4), aD = DP.oddsReady(); E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); const b = ask(4), bD = !!E._osim && E._osim.v === E.version;
+  midway = 5; const c = ask(4), cD = DP.oddsReady() && E._osim.v === E.version;
+  ok(a === '4 base' && aD && b === '4 base,open' && bD, `the odds before a page is drawn, in a playoff round: one run for four pages (${a}; ${b})`); ok(/^4 base,(open,)?base,open$/.test(c) && cD, `...and again when the data changes under it (${c})`);
+  [E._bsim, E._osim, global.setTimeout, E.simSeason, E.version, DP.liveRound, E.poWeeks, DP.partWait] = keep;
+}
+
 // ---- the same during a playoff round, whose simulation starts from the live scores: a page left while it runs isn't kept for Back as finished
 {
   const keep = [DP.liveRound, DP.liveOdds, E.simSeason, global.setTimeout, U.page], q = [], got = [], pages = [{}, {}]; let end = null;
