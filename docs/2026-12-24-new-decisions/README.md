@@ -1,18 +1,18 @@
 # New decisions, December 24, 2026
 
-**Short on time? [What to look at first](../2026-12-25-what-to-look-at-first.md), seven points, about 45 minutes.**
+**All answered on the night of December 24.** What I'm building from your answers stands under each number.
 
 *Only what is new since your answers on December 24. The ones you already answered are in [decisions for you](../2026-12-24-decisions-for-you), and I go on numbering from there.*
 
-**Answered on the evening of December 24, except 12 and the new 16.** Your answers stand under each number, with what I made of them. To add something: in the chat, or right here with the pencil at the top right, then "Commit changes".
+To add something: in the chat, or right here with the pencil at the top right, then "Commit changes".
 
 | # | The decision | Where it stands | When |
 |---|---|---|---|
-| **12** | Put the new site live on Saturday? | **Open:** you want to test first. Nothing goes live without your yes | Your yes on Friday, or by 10:30 AM Central on Saturday, December 26 |
-| **13** | Which look for the player card? | **B**, with the photo, cleaned up | Done on staging. [Eleven designs to mark up](../2026-12-24-player-cards), and pieces for your own. One small question at its end |
+| **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
+| **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | Being built as a new card, "L" |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
-| **15** | Which auction room? | **None of the 13 as they are:** pieces to put a room together yourself | [On staging, ready for you](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). Send me a screenshot |
-| **16** | Managers' names in two league files on GitHub: swap them for team names? | **Open**, small. I'd say yes | Any time |
+| **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Both being built |
+| **16** | Managers' names in two league files on GitHub: swap them for team names? | **Yes** | Done |
 
 ---
 
@@ -34,7 +34,9 @@ New since you last looked, about 15 minutes to go through:
 - **If you say no, or nothing:** the live site stays as it is, and nothing breaks. The next good day is Wednesday, December 30.
 - **If you change your mind later:** going back to the old site is one command, and I've rehearsed it.
 
-**Your answer:** you'll test it later; this stays here as the reminder. The live site doesn't change until you say yes.
+**Your answer:** yes. "we're going to put everything live on saturday mid-morning before world juniors". With it comes a short message for the league: what each part is for and how to make the site your own, without a word about the auction. One for the commissioner and one for your friend with Claude have the auction in them.
+
+You hadn't seen the color schemes yet: the link is number 1 above. They get a page of their own and a button at the top of every page, so nobody else misses them. Team colors stay out of the menu for now: "can be a future addition".
 
 ---
 
@@ -66,9 +68,11 @@ Same player, same numbers, five looks. The pictures are the drafts of that day; 
 
 **Your answer:** B, "assuming the picture of the player will also be there". The lines and how the information fits need cleaning up, and you weren't sure whether clubs have colors. Later: you want possible cards here on GitHub, to work on them.
 
-**What I did with it:**
+**Your second look, that night:** "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and "my own card" then go from there." I'm building that card now: the bars from F, the club colors and the season's numbers from B, the bigger picture and the contract season by season from your own card. It comes to staging as "L", with pictures in the same folder.
 
-- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces. One question is open at the end of it: should everybody start with B, or with something you build?
+**What I did with your first answer:**
+
+- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces.
 - B is the card everybody sees first on staging now, with the photo, fewer lines and the numbers in one grid. Whoever liked another look can still pick it.
 - The colors on the card are the player's NHL club's.
 - The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). Under "Ask the league, and put the answers together" it has a message for the group chat, and a place to paste everybody's answers.
@@ -127,6 +131,11 @@ When the answers come back, paste them all at the bottom of the page with the 13
 
 **What I did with it:** [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms).
 
+**Your second look, that night:** a cool thing to have, but two pieces have to get better before it's a base to build on.
+
+- *"My contracts"* gets a picture of the roster you already carry into next season, spot by spot, with the open spots showing. How it would look with a player you might win can come after that.
+- *"One player, big"* becomes a choice (who closes next, or a player you pick), with a notification you can switch on for him, by email or on your phone.
+
 ### Build your room, step by step
 
 On a laptop, about ten minutes:
@@ -149,4 +158,6 @@ The repository is public, so anybody can read what's in it. Before Saturday I ha
 - **a. Swap the names for the team names in both files.** Nothing on the site changes. The old versions stay in the project's history, where hardly anybody looks. *My suggestion.*
 - **b. Leave them.** Fine too, if nobody in the league minds.
 
-**Your answer:**
+**Your answer:** yes, swap them.
+
+**What I did:** both draft sheets say the team now, and so do the site's own tools. The contract sheet had a manager's name in its file details; that is gone too. The names of the Fantrax teams stay as they are. What I can't take away that easily are the old versions in the project's history: that would mean rewriting the whole history, which can break the nightly update and every copy people have. I'd leave it. If you want it anyway, tell me, and it gets its own day.
