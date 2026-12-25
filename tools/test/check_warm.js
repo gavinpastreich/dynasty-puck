@@ -143,8 +143,8 @@ function fresh(o) {
   Object.assign(DP.scoreFeed, S.feed, { at: S.feed.at && new Date(S.feed.at) });
   DP.state = DP.state || {}; DP.state.team = S.me; E.init(); W.clock(S.clock);
   DP.PLANT = () => E.teams.map((t) => +E.teamCap(t)[0].space.toFixed(3));
-  const R = ask(W, S), D = {}; let n = 0;
-  for (const k of new Set(Object.keys(R).concat(Object.keys(S.R)))) { n++; const a = R[k], b = S.R[k]; if (a === b) continue; const f = k.split('|')[0]; if (!D[f]) { let i = 0; const x = String(a), y = String(b); while (i < x.length && x[i] === y[i]) i++; const cut = (s) => s.slice(Math.max(0, i - 80), i + 140).replace(/\s+/g, ' '); D[f] = { n: 0, k, open: cut(y), fresh: cut(x) }; } D[f].n++; }
+  const R = ask(W, S), D = {}, ids = (x) => (typeof x === 'string' ? x.replace(/\bfc\d+-/g, 'fc-') : x); let n = 0;   // (ids: a card's tabs are numbered as they are drawn)
+  for (const k of new Set(Object.keys(R).concat(Object.keys(S.R)))) { n++; const a = ids(R[k]), b = ids(S.R[k]); if (a === b) continue; const f = k.split('|')[0]; if (!D[f]) { let i = 0; const x = String(a), y = String(b); while (i < x.length && x[i] === y[i]) i++; const cut = (s) => s.slice(Math.max(0, i - 80), i + 140).replace(/\s+/g, ' '); D[f] = { n: 0, k, open: cut(y), fresh: cut(x) }; } D[f].n++; }
   process.send({ n, fns: new Set(Object.keys(R).map((k) => k.split('|')[0])).size, stopped: [...new Set(Object.keys(R).filter((k) => /^stops: /.test(R[k])).map((k) => k.split('|')[0]))], D });
 }
 

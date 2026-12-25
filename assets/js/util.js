@@ -587,7 +587,7 @@
   // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not
   var asked = {};
   U.dataFile = function (src, done) {
-    var a = asked[src]; if (a) { a.w.push(done); a.s._pg = U.page; return; }   // (_pg: the page that waits for it, app.js keepPage)
+    var a = asked[src]; if (a) { a.w.push(done); if (!document.querySelector('#modal-bg.open')) a.s._pg = U.page; return; }   // (_pg: the page that waits for it, app.js keepPage; a panel that asks twice isn't the page)
     a = asked[src] = { s: document.createElement('script'), w: [done] };
     a.s.src = src; a.s.onload = a.s.onerror = function () { delete asked[src]; a.w.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
     document.head.appendChild(a.s);
