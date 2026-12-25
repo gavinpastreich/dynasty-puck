@@ -199,8 +199,8 @@ are fine if they are in `oldTeamNames`. A mistake in the file is named in that r
 ## World Juniors (until January 5, 2027)
 
 Nothing to type during the tournament: scores, playoff pairings and the prospects' lines are read every night from NHL.com, and scores and
-pairings again during the day by the live scoreboard's job (about every 15 minutes once a game can be over). Only the
-last roster comes in by hand (Latvia, December 25): ask Claude, or edit `tools/research/wjc.json`:
+pairings again during the day by the live scoreboard's job (about every 15 minutes once a game can be over). All ten
+final rosters are in since December 25. If a country still changes a player: ask Claude, or edit `tools/research/wjc.json`:
 
 - `"rosters"`: the country and its players as listed, e.g. `"USA": ["First Last", "First Last"]`. Add the country to `"final"` once it's the
   tournament roster, and change its line under `"rosterNotes"`.
