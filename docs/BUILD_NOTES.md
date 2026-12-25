@@ -5737,7 +5737,7 @@ look for everybody who never chose one**. `classic` is the card from before; the
 ### Before the launch: what is private, and text from outside (Dec 25, 2026)
 - `tools/test/foreign_check.js`: every free text in data/ gets a tail that starts a script where a page doesn't escape it, and every page is opened with such values in all its address parameters. A page that shows a new field from a source needs `esc()`: a
   club's name from Tankathon had none in the Draft Center. `check_docs.js` looks for e-mail addresses, keys, folders of somebody's computer and names of people in the league in every file; it says the place, never the text (its output is public).
-- The people in the league's draft sheets are matched to teams by fingerprints (`PEOPLE`, `person_key()` in tools/build_data.py). The names themselves are still in the two sheets under raw/2026-27/league and in the repository's history.
+- The people in the league's draft sheets are matched to teams by fingerprints (`PEOPLE`, `person_key()` in tools/build_data.py). Since Dec 25, 2026 the two sheets under raw/2026-27/league say the team instead (the owner's answer to decision 16); the names are only in the repository's history. `person_team()` takes either. Two managers of the 2025 draft had left: their picks stand under the team that holds most of them today, as the build worked it out until then.
 - Errors that go to a job's log can hold a subscriber's address (Gmail quotes it): `no_addresses()` in tools/alerts_email.py.
 
 ### Columns that line up (Dec 25, 2026)

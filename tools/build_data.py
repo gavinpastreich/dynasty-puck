@@ -2563,8 +2563,8 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
 
 
 # ----------------------------------------------------------------------------- league (minor-league) drafts
-# The league draft sheets name people, not teams. Which person runs which team isn't for a public file, so only a fingerprint of
-# each name stands here. Another name: python3 -c "import sys; sys.path.insert(0, 'tools'); import build_data as B; print(B.person_key('First Last'))"
+# The league's two draft sheets had people's names in them until Dec 25, 2026; they say the team now. A sheet with a person's name still
+# works, but which person runs which team isn't for a public file, so only a fingerprint of each name stands here (check_docs.js looks for them). Another name: python3 -c "import sys; sys.path.insert(0, 'tools'); import build_data as B; print(B.person_key('First Last'))"
 PEOPLE = {  # person_key(name in a draft sheet) -> current GM code
     "0892e29e5fdc": "nebsnave", "0c8687d5d473": "btsay45", "11e7791cf45e": "BHHC", "15188a80c2b4": "TommyG10",
     "21f01ce32d69": "mertin", "343991dea994": "CGN", "42cf7b8e0340": "SPG", "44e973d40349": "ROO",
@@ -2578,7 +2578,8 @@ def person_key(name):
 
 
 def person_team(name):
-    return PEOPLE.get(person_key(name))
+    """The team a draft sheet means: by its name (as in the league's own sheets since Dec 25, 2026), or by the person's."""
+    return PEOPLE.get(person_key(name)) or team_code(str(name or ""))
 
 
 def load_drafts(players):
@@ -2618,7 +2619,7 @@ def load_drafts(players):
             for r in list(wb[tab].iter_rows(values_only=True))[1:]:
                 if not r[1]:
                     continue
-                picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": person_team(r[2]) or team_code(r[2]), "owner": person_team(r[3]) or team_code(r[3]),
+                picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": person_team(r[2]), "owner": person_team(r[3]),
                               "n": r[5], "id": pid_of(r[5], idmap)})
         elif f_c:
             with open(f_c, encoding="utf-8-sig") as f:
