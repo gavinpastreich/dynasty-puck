@@ -124,6 +124,13 @@
   function set(X) { return { parts: X, free: DP.E.sum(X.map(function (x) { return x.free; })), key: key(X) }; }
   var FEW = 2;   // (key[0] is in steps of 0.5)
   function twice(a, b) { return !!a.d && !!b.d && a.d.to === b.d.to; }   // two trades with one team: it was asked for the room (and the picks) of one
+  // the most these free together: one move a player, one trade a team (each player has one team to go to)
+  M.most = function (L) {
+    var by = {}, to = {}; L.forEach(function (x) { var o = by[x.p.id] = by[x.p.id] || {}, k = x.how === 'trade' ? 'tr' : 'own'; if (!o[k] || x.free > o[k].free) o[k] = x; });
+    var more = function (o) { return o.tr.free - (o.own ? o.own.free : 0); }, all = Object.keys(by).map(function (k) { return by[k]; });
+    all.forEach(function (o) { var u = o.tr && o.tr.d.to; if (u && more(o) > EPS && (!to[u] || more(o) > more(to[u]))) to[u] = o; });
+    return all.map(function (o) { return o.tr && to[o.tr.d.to] === o ? o.tr : o.own; }).filter(Boolean);
+  };
   M.pick = function (steps, short) {
     var enough = function (x) { return x.free >= short - EPS; }, one = steps.filter(enough).map(function (x) { return set([x]); }).sort(order), low = steps.filter(function (x) { return !enough(x); }), two = [], many = null;
     low.forEach(function (a, i) { low.slice(i + 1).forEach(function (b) { if (a.p !== b.p && !twice(a, b) && a.free + b.free >= short - EPS) two.push(set([a, b])); }); });
@@ -135,6 +142,8 @@
       // less: "trade Adam Fox for two first-round picks" was the way to $6M, and four players at the end of the roster free it as well)
       var got = [], have = {}, sum = 0;
       low.slice().sort(function (a, b) { return (cost(a) + 0.05) / a.free - (cost(b) + 0.05) / b.free; }).forEach(function (x) { if (sum < short - EPS && !have[x.p.id] && !got.some(function (g) { return twice(g, x); })) { have[x.p.id] = 1; got.push(x); sum += x.free; } });
+      // (not enough that way: with each player's bigger move. "Everybody else frees $11.9M together, -$0.38M too little" stood there)
+      if (sum < short - EPS) { got = M.most(low); sum = DP.E.sum(got.map(function (x) { return x.free; })); }
       if (sum >= short - EPS) { got.slice().sort(function (a, b) { return cost(b) - cost(a) || a.free - b.free; }).forEach(function (x) { if (sum - x.free >= short - EPS) { got.splice(got.indexOf(x), 1); sum -= x.free; } }); many = set(got); }
       if (many && top && (got.length > 5 || many.key[0] > top.key[0] - 2 * FEW)) many = null;
     }
@@ -224,7 +233,7 @@
       else if (!best) h += '<div class="callout">' + (steps.length ? 'Every contract ' + (own ? 'you have' : 'this team has') + ' together frees less than that.' : 'There is no salary to move in ' + DP.sy(y) + '.') + '</div>';
       else {
         if (R.many) h += '<h3>' + (R.one.length || R.two.length ? 'Cheapest: ' : '') + R.many.parts.length + ' moves together</h3><ul class="list-plain mr">' + sets([R.many]) + '</ul>';
-        if (R.two.length) h += '<h3>' + (R.one.length && !R.many ? 'Cheapest: two moves together' : 'Two moves together') + '</h3>' + (R.one.length ? '' : '<p class="small muted">No single move frees that much.</p>') + '<ul class="list-plain mr">' + sets(R.two.slice(0, R.one.length ? 1 : 3)) + '</ul>';
+        if (R.two.length) h += '<h3>' + (R.one.length && !R.many ? 'Cheapest: two moves together' : 'Two moves together') + '</h3>' + (R.one.length ? '' : '<p class="small muted">No single move frees that much' + (steps.concat(trades).some(function (x) { return x.free >= short - EPS; }) ? ' without letting somebody good go' : '') + '.</p>') + '<ul class="list-plain mr">' + sets(R.two.slice(0, R.one.length ? 1 : 3)) + '</ul>';
         if (L.length) h += '<h3>' + (R.two.length || R.many ? 'With one move' : 'The cheapest way') + '</h3><ul class="list-plain mr">' + li(L[0]) + '</ul>' + (L.length > 1 ? '<h3>' + (R.two.length ? 'Next' : 'Other ways with one move') + '</h3><ul class="list-plain mr">' + L.slice(1, 5).map(li).join('') + '</ul>' : '');
       }
       if (!done && cand.length) h += '<p class="muted small">Searching for trades…</p>';
@@ -242,8 +251,8 @@
     }
     // nothing is enough but letting somebody go whom nobody lets go: that is said, with who they are and where to find a trade for them
     function tooDear(D) {
-      var on = {}, sum = 0, sal = function (x) { return num(x.p.cy[y]) || x.free; }, gap; steps.concat(trades).forEach(function (x) { if (!M.dear(x)) on[x.p.id] = Math.max(on[x.p.id] || 0, x.free); });
-      Object.keys(on).forEach(function (k) { sum += on[k]; }); gap = short - sum;
+      var sal = function (x) { return num(x.p.cy[y]) || x.free; }, sum = E.sum(M.most(steps.concat(trades).filter(function (x) { return !M.dear(x); })).map(function (x) { return x.free; })), gap = short - sum;
+      if (E.sum(D.map(sal)) < gap - EPS) return '<div class="callout">Every contract ' + (own ? 'you have' : 'this team has') + ' together frees less than that.</div>';
       // (who earns enough, the one worth least first; nobody does: the highest salaries. "Gabe Perreault ($1.50M)" stood there for a gap of $16.3M.
       // Without the ones who are probably not for sale, if the others earn enough)
       var sale = D.filter(function (x) { return !DP.core(x.p); }); if (sale.length && E.sum(sale.map(sal)) >= gap) D = sale;
