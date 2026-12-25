@@ -135,9 +135,9 @@
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
     if (dl && !isNaN(dl) && dl > now) {
       var dd = Math.round((Date.parse(etDay(dl)) - Date.parse(etDay(now))) / DAY);
-      // a team out of the race, in the last weeks before it: its contracts that end this season leave for nothing in the summer. In the last two
+      // a team out of the race, in the last weeks before it: its pending free agents ("8 contracts end" left out the 3 it can re-sign) leave for nothing in the summer. In the last two
       // weeks that is part of the deadline's own line. Those marked Untouchable aren't counted, and when nobody left is worth a call there is no line
-      var is = 'the trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days'), at = ' (' + esc(E.deadlineText()) + ')', go = dd <= U.DEAL_SEASON ? toSell(team) : 0, who = '<b>' + pl(go, 'contract') + '</b> end' + (go === 1 ? 's' : '') + ' this season', T = 'T' + is.slice(1);
+      var is = 'the trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days'), at = ' (' + esc(E.deadlineText()) + ')', go = dd <= U.DEAL_SEASON ? toSell(team) : 0, who = '<b>' + pl(go, 'player') + '</b> ' + (go === 1 ? 'becomes a free agent' : 'become free agents') + ' after this season', T = 'T' + is.slice(1);
       if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', T + at + (go ? ': ' + who + ', see who to sell.' : '<span data-lean>' + esc(DP.leanText ? DP.leanText(team) : '') + '</span>.'), go ? hub('strat') : '#/deadline', go ? 'tj-strat' : null);
       else if (go) add(70, 'sell', '', 'trade', who + ', and ' + is + '. See who to sell: the ones worth more to another team.', hub('strat'), 'tj-strat');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
