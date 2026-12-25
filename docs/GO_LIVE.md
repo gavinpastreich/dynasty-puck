@@ -160,7 +160,7 @@ With the league's go the guide ([`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-
 
 On December 23, 2026, and again on December 24 with the shorter menu, all of it in copies of the repository: the switch, a push refused at each of the two pushes, the way back, and going live a
 second time. Once more on December 25, with that day's code and these steps word for word, the refreshes after it (that day, Sunday, and Monday, when lineups lock), `after`, the way back with its own
-refresh, and going live a second time. And that day again, two hours later, with about a hundred commits more: each of the three pushes refused once, a document changed on both
-sides, every command given twice or too early, a phone that had used the old site, and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
+refresh, and going live a second time. And that day again, with that morning's last changes: each of the three pushes refused once, a document changed on both sides, commands
+given twice or too early, a phone that had used the old site (open, closed, offline, on a slow line, and back to the old version), and 236 old links of every kind. Here `prepare`, `check`, `switch`, `after` and `back` took seconds each, scoring the histories 2 to 4 minutes. `node tools/test/switch_check.js` repeats the part on people's devices. Not rehearsed: GitHub itself (its queue, whether it starts the
 refresh by itself as its documentation says, the real address), the Fantrax key (the copy kept the last good rosters, as the site does when Fantrax says no), and real
 phones: the devices were Chrome with a profile the live site had filled.
