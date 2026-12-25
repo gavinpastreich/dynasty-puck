@@ -644,7 +644,9 @@
     U.qs('#dr-look', el).addEventListener('submit', function (e) { e.preventDefault(); find(U.qs('#dr-url', el).value); });
     box.addEventListener('submit', function (e) {
       e.preventDefault(); var t = U.qs('#dr-lt', box).value, p = U.qs('#dr-lp', box).value, er = U.qs('#dr-le', box); if (!t || !p) { er.textContent = t ? 'Type your password' : 'Pick your team'; return; } er.textContent = '';
-      api('POST', '/api/login', { team: t, password: p }, door.url, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } door.why = ''; U.store.set(UK, door.url); connect({ url: door.url, token: j.token, me: j.me }); DP.render(); });
+      api('POST', '/api/login', { team: t, password: p }, door.url, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } door.why = ''; U.store.set(UK, door.url);
+        if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); DP.teamBtn(); }   // (the rest of the site shows that team too, as after a sign-in to the auction)
+        connect({ url: door.url, token: j.token, me: j.me }); DP.render(); });
     });
     setupBox(U.qs('#dr-setb', el), function () { return cleanUrl(U.qs('#dr-url', el).value); });
     if (url) find(url); else if (/^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) find(location.origin, true);   // (the server can serve this site itself)
