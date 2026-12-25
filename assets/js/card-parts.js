@@ -65,9 +65,17 @@
   }
   DP.fillCard = function (root) {
     if (root) U.qsa('.fcs', root).forEach(function (x) { if (U.qs('[data-cpw], .qv-why.wait', x)) x.style.minHeight = x.getBoundingClientRect().height + 'px'; });   // (a card with faces keeps its height, also when there is nothing to fill in)
-    if (!root || !U.qs('[data-cpw]', root)) return;
-    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p], null, null, { faces: b.dataset.low, parts: [] }); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); DP.noValues = false; });   // (without a connection: nothing in its place, and the next card asks again)
+    if (!root) return; if (!U.qs('[data-cpw]', root)) { if (U.qs('.fcs-p .qv-why.wait', root)) DP.loadValues(function () { bare(root); }); return; }
+    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p], null, null, { faces: b.dataset.low, parts: [] }); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); DP.noValues = false; bare(root); });   // (without a connection: nothing in its place, and the next card asks again)
   };
+  // a face that was only waiting for his value, and nothing came (a free agent without a club: "Lately" opened on nothing): its tab goes, as on the card drawn later
+  function bare(root) {
+    U.qsa('.fcs-p[id]', root).forEach(function (x) {
+      var b = U.qs('[aria-controls="' + x.id + '"]', root), T = b && b.parentNode, f = front, had = b === document.activeElement; if (!b || x.textContent.trim() || U.qs('[data-cpw], .wait', x)) return;
+      var to = U.qsa('[data-face]', T).filter(function (y) { return y !== b; })[0]; if (to && x.classList.contains('on')) { turnTo(to); front = f; if (had) to.focus({ preventScroll: true }); }
+      x.remove(); b.remove();
+    });
+  }
 
   // ------------------------------------------------------------ the last two weeks beside his season, a game
   function lately(p) {
