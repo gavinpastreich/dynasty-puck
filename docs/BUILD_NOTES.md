@@ -5948,3 +5948,12 @@ other contract calls than the defaults, or with a lower cap.
   players keeps the value of the day of the star, so it says when the projections were updated since.
 - The next formula change: one entry in `RULES`, its words without a semicolon (the page splits there). `check_why.js` tries each switch.
 - `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.
+
+## The color schemes by eye (December 25, 2026)
+- All 90 schemes looked at on four pages, dark and light. `check_schemes.js` now also measures every pair of schemes (menu, page and accent): two that nobody could tell apart fail. Fifteen got another page tint or
+  accent for it (Lagoon, Fresh ice, Frozen pond, Red line, Overtime, Zamboni, The old barn, Blackhawks, Flames, Panthers, Canadiens, Devils, Red Wings, Rangers, Lightning); keys and names stayed.
+- **A club's row in `P.PRESETS`**: change only its light accent and how much page color it has. Its menu color and its dark accent are the player card's banner too.
+- **A bar in the middle** (`.meter` without good, warn or bad) is blue, and gray wherever "good" is blue (Blue and red, Red-green, Light and dark).
+- **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
+  Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
+- **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).

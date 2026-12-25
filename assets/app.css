@@ -435,7 +435,8 @@ table.heat th.hc { text-align: center; }   /* the heading over a centered column
 /* ---------- bars / meters */
 .meter { position: relative; height: 8px; border-radius: 4px; background: var(--card2); overflow: hidden; min-width: 60px; }
 .meter > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--s1); }
-.meter.good > span { background: var(--good); } .meter.warn > span { background: var(--warn); } .meter.bad > span { background: var(--bad); }
+:is([data-gb="b"], [data-scheme="rg"], [data-scheme="any"]) .meter > span { background: var(--muted); }   /* (where good is blue, a bar in the middle is gray) */
+html .meter.good > span { background: var(--good); } html .meter.warn > span { background: var(--warn); } html .meter.bad > span { background: var(--bad); }
 .pbar { display: flex; align-items: center; gap: 8px; }
 .pbar .meter { flex: 1; }
 @media (max-width: 600px) { .pbar.sh .meter { display: none; } }
@@ -714,7 +715,7 @@ details.card > summary { cursor: pointer; }
   /* the largest text: a word grows as far as its fifth of the screen has room for ("My team", and "Nominate" in the auction) */
   .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.45vw); }
   .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .tabbar a.on { color: var(--accent); }
+  .tabbar a.on { color: var(--accent); } .tabbar a.on::before { content: ""; position: absolute; top: 0; left: calc(50% - 17px); width: 34px; height: 3px; background: var(--accent); }   /* (in a colored bar the color alone doesn't show which one is open) */
   main { padding-bottom: 96px; }
   nav.side { height: calc(100vh - var(--top-h)); padding-bottom: 90px; }
   .toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }

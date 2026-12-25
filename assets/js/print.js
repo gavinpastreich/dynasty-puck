@@ -12,8 +12,8 @@
     m.insertBefore(d, m.firstChild);
     // a list folded on the screen that belongs on paper (<details data-prt>)
     folds = [].slice.call(m.querySelectorAll('details[data-prt]:not([open])')); folds.forEach(function (x) { x.open = true; });
-    // a chosen value reads as text: a dropdown on paper is only its value
-    opened = [].slice.call(m.querySelectorAll('select')).filter(function (s) { return s.offsetParent && s.selectedIndex >= 0; }).map(function (s) { var t = document.createElement('span'); t.className = 'prt-v'; t.textContent = s.options[s.selectedIndex].text; s.parentNode.insertBefore(t, s); return t; }).concat([d]);
+    // a chosen value reads as text: a dropdown on paper is only its value (one that only adds something, "+ Add player, pick, cap", has none)
+    opened = [].slice.call(m.querySelectorAll('select')).filter(function (s) { return s.offsetParent && s.selectedIndex >= 0 && !(s.value === '' && /^\s*[+＋]/.test(s.options[s.selectedIndex].text)); }).map(function (s) { var t = document.createElement('span'); t.className = 'prt-v'; t.textContent = s.options[s.selectedIndex].text; s.parentNode.insertBefore(t, s); return t; }).concat([d]);
   }
   function after() { if (was === null) return; root.dataset.theme = was; was = null; opened.forEach(function (e) { e.remove(); }); opened = []; folds.forEach(function (x) { x.open = false; }); folds = []; if (window.dpLook) window.dpLook(); }
   window.addEventListener('beforeprint', before); window.addEventListener('afterprint', after);

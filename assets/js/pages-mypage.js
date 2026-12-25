@@ -34,7 +34,7 @@
     var E = E0();
     return '<div class="mw-cats">' + od.cats.map(function (x, c) {
       var cat = E.CATS[c], lead = x.a === null || x.b === null || x.a === x.b ? 0 : ((cat.low ? x.a < x.b : x.a > x.b) ? 1 : -1);
-      return '<span class="mw-cat ' + (lead > 0 ? 'W' : lead < 0 ? 'L' : 'T') + '" title="' + esc(cat.name) + ': ' + (od.final ? '' : U.odds(x.pw, 0, DP.liveOver(od)) + ' to win it') + '">' + esc(cat.l) + '</span>';
+      return '<span class="mw-cat ' + (lead > 0 ? 'W' : lead < 0 ? 'L' : 'T') + '" title="' + esc(cat.name) + ': ' + (od.final ? '' : U.odds(x.pw, 0, DP.liveOver(od)) + ' to win it') + '">' + (lead ? '<span aria-hidden="true">' + (lead > 0 ? '▲' : '▼') + '</span>' : '') + esc(cat.l) + (lead ? '<span class="sr-only"> (' + (lead > 0 ? 'ahead' : 'behind') + ')</span>' : '') + '</span>';
     }).join('') + '</div>';
   }
   function chip(e) { var lab = function (x) { return x || (e.k === 'line' ? 'out' : e.k === 'pp' ? 'none' : '–'); }; return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(lab(e.from)) + ' → <b>' + esc(lab(e.to)) + '</b></span>'; }
