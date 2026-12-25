@@ -20,7 +20,12 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
     if (!cache) return fetch(req);   // the browser can't open its saved files (a full or broken disk): the site still works
     var net = fetch(req).then(function (res) {
-      if (res && res.ok && res.type === 'basic') cache.put(key, res.clone()).then(function () { return prune(cache, req.url); }).catch(function () {});
+      if (res && res.ok && res.type === 'basic') {
+        var kept = cache.put(key, res.clone()).then(function () { return prune(cache, req.url); }).catch(function () {});
+        // the browser waits until the file is saved: Safari stops this worker soon after the last page of the site is closed, and a file half saved by
+        // then was missing from the next visit without a connection. (Too late to ask once the page has its answer: then as before)
+        try { e.waitUntil(kept); } catch (x) {}
+      }
       // a versioned file that is gone from the site (it went a version back, and this page is still the newer one): the copy
       // on this device is exactly the one the page asks for
       if (res && res.status === 404 && /[?&]v=/.test(req.url)) return cache.match(key).then(function (r) { return r || res; });

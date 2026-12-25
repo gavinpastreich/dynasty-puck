@@ -43,7 +43,7 @@ const server = http.createServer((q, r) => {
     return { ctx, p };
   };
   const up = (p, ms) => p.waitForFunction(() => window.DP && DP.E && DP.E.P && !DP.oldShell && document.querySelector('#main .foot'), null, { timeout: ms || 20000 }).then(() => true, () => false);
-  const visit = async (p, h) => { await p.goto('about:blank'); await p.goto(AT + (h ? '#/' + h : '')).catch(() => {}); return up(p); };
+  let said = ''; const visit = async (p, h) => { await p.goto('about:blank'); said = ''; await p.goto(AT + (h ? '#/' + h : '')).catch((e) => { said = e.message.split('\n')[0]; }); return up(p); };
   const to = async (p, h) => { await p.evaluate((x) => { location.hash = '#/' + x; }, h); await p.waitForTimeout(450); return p.evaluate(() => document.querySelector('#main').innerText); };
   const broke = (t) => /Something went wrong|There is no page called/.test(t) || t.length < 60;
   const saved = async (p) => p.evaluate(async () => { const c = await caches.open('dp-v1'); return (await c.keys()).map((x) => x.url.split('/dynasty-puck/')[1]); });
@@ -97,7 +97,10 @@ const server = http.createServer((q, r) => {
   const c1 = await saved(p); ok(c1.filter((x) => /app\.min/.test(x)).length === 1 && !c1.some((x) => /^assets\/js\//.test(x)), 'the offline copy holds the code once', c1.filter((x) => /^assets/.test(x)));
 
   // ---- 3. offline
-  S.down = true; ok(await visit(p, 'matchup'), 'opens without a connection'); for (const r of ['home', 'team/SPG', 'trade']) ok(!broke(await to(p, r)), 'offline: #/' + r); S.down = false;
+  S.down = true; const off = await visit(p, 'matchup');
+  // what was missing, when it doesn't open: Safari's engine failed here every other time on GitHub, and nothing said why
+  const why = off ? '' : await p.evaluate(async () => { const c = await caches.open('dp-v1'), k = (await c.keys()).map((x) => x.url), need = [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((x) => x.src || x.href).filter((u) => u.indexOf(location.origin) === 0); return { at: location.href, worker: !!navigator.serviceWorker.controller, saved: k.length, page: k.some((u) => /\/dynasty-puck\/$/.test(u)), notSaved: need.filter((u) => !k.includes(u)).map((u) => u.split('/dynasty-puck/')[1]), app: !!window.DP, text: document.body.innerText.slice(0, 160) }; }).catch((e) => String(e).slice(0, 200));
+  ok(off, 'opens without a connection', off ? undefined : [said, why, c1.length]); for (const r of ['home', 'team/SPG', 'trade']) ok(!broke(await to(p, r)), 'offline: #/' + r); S.down = false;
   ok(!errs.length, 'no page errors on a second visit or offline', errs.splice(0)); await A.ctx.close();
 
   // ---- 4. the slow phone. Its offline copy has the older page; the new one takes longer than sw.js waits
