@@ -259,7 +259,7 @@
       if ((n - 1 - i) % every === 0) s += '<text class="axis" x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle">W' + r.n + '</text>';
     });
     s += '</svg>';
-    var chips = '<div class="wkchips">' + R.map(function (r) {
+    var chips = '<div class="wkchips all">' + R.map(function (r) {
       return '<a class="wkchip ' + r.res + '" href="' + U.hash('weekly', null, { w: r.n }) + '" title="' + esc('Week ' + r.n + ' recap') + '"><span class="wk">W' + r.n + '</span><b>' + r.res + '</b> <span class="num">' + r.W + '-' + r.L + '-' + r.T + '</span> ' + U.teamBadge(r.opp, 'sm') + '<span class="wkflow" data-wf="' + r.n + '|' + esc(t) + '|' + esc(r.opp) + '"></span></a>';
     }).join('') + '</div>';
     var w = R.filter(function (r) { return r.res === 'W'; }).length, l = R.filter(function (r) { return r.res === 'L'; }).length, tt = R.length - w - l;
@@ -332,8 +332,8 @@
         : (PR ? ' results · ' : ' preview · ') + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>' + (recap && !w.final ? '<p class="small muted">Provisional: stat corrections can still move a number for a day or two.</p>' : '');
       if (PR) {
         var rd = U.wk(wn, 'in'), ch = E.champion();
-        el.innerHTML = h + '<div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + PR.map(function (x) {
-          return '<li' + (x.w === me || x.l === me ? ' class="mine-li"' : '') + '>' + U.teamChip(x.w, { b: 1 }) + ' ' + (x.lv ? 'went through against' : 'beat') + ' ' + U.teamChip(x.l, { b: 1 }) + ' <span class="num">' + x.s[0] + '-' + x.s[1] + '</span>' + (x.lv ? ' <span class="small muted">level: the higher seed goes through, as the site assumes</span>' : '') + '</li>';
+        el.innerHTML = h + '<div class="card"><h2>Results</h2><ul class="list-plain wk-res">' + PR.map(function (x) {
+          return '<li' + (x.w === me || x.l === me ? ' class="mine-li"' : '') + '>' + U.teamChip(x.w, { b: 1 }) + ' ' + (x.lv ? 'went through against' : 'beat') + ' <i class="wk-br"></i>' + U.teamChip(x.l, { b: 1 }) + ' <span class="num">' + x.s[0] + '-' + x.s[1] + '</span>' + (x.lv ? ' <span class="small muted">level: the higher seed goes through, as the site assumes</span>' : '') + '</li>';
         }).join('') + '</ul>' + (ch && wn.n === E.NW ? '<p><b>' + esc(tn(ch)) + ' won the title.</b></p>' : '') + '<p class="small muted">Categories won that week, rebuilt from the locked lineups and NHL stats. Fantrax has the official result. <a href="' + U.hash('live', null, { w: n }) + '">Box scores</a> · <a href="#/playoffs">The bracket</a></p></div>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(['THE WEEKLY · Dynasty Puck, ' + rd + ' (' + day(wn.start) + '–' + day(wn.end) + ')', ''].concat(PR.map(function (x) { return tn(x.w) + (x.lv ? ' went through as the higher seed, level with ' : ' def. ') + tn(x.l) + ' ' + x.s[0] + '-' + x.s[1]; })).join('\n'), 'Results copied. Paste them in the league chat.'); };
         wire(); return;
@@ -347,9 +347,9 @@
         wire(); DP.weekPreview(el, n); return;
       }
       // results
-      h += '<div class="grid g2 tallr"><div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + D.sorted.map(function (x) {
+      h += '<div class="grid g2 tallr"><div class="card"><h2>Results</h2><ul class="list-plain wk-res">' + D.sorted.map(function (x) {
         var g = x.g, mine = g.a === me || g.b === me;
-        return '<li' + (mine ? ' class="mine-li"' : '') + '>' + U.teamChip(x.win || g.a, { b: 1 }) + ' ' + (x.win ? 'beat' : 'tied') + ' ' + U.teamChip(x.win ? x.lose : g.b, { b: 1 }) + ' <span class="num">' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) + '</span>' +
+        return '<li' + (mine ? ' class="mine-li"' : '') + '>' + U.teamChip(x.win || g.a, { b: 1 }) + ' ' + (x.win ? 'beat' : 'tied') + ' <i class="wk-br"></i>' + U.teamChip(x.win ? x.lose : g.b, { b: 1 }) + ' <span class="num">' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) + '</span>' +
           (x === D.blow && x.margin >= 5 ? ' <span class="badge info">blowout</span>' : '') + (x === D.close && x.margin <= 1 ? ' <span class="badge warn">nail-biter</span>' : '') + '</li>';
       }).join('') + '</ul></div>';
       // stories
@@ -367,7 +367,6 @@
       D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + esc(dealTxt(tr)) + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="' + DP.tradeHref(tr) + '">The trade →</a>'); });
       D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + pickTxt(x) + '.'); });
       if (M.length) h += '<div class="card"><h2>Moves</h2><ul class="u-ul small">' + M.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul></div>';
-      h += '</div><div id="wk-flow"></div>';
       var X = D.isLatest ? nowBits(n) : {};
       var W2 = [];
       if (X.hot) W2.push('<b>Sell-high alert:</b> ' + ui.plink(X.hot.p) + ' (' + esc(U.teamName(X.hot.p.gm)) + '): ' + esc(DP.luckWhy(X.hot)) + '. <a href="#/luck">Buy low, sell high →</a>');
@@ -379,7 +378,8 @@
         W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' best-placed pairing:</b> ' + esc(tn(mq.a)) + ' (' + U.ord(D.after.by[mq.a].rank) + ') vs ' + esc(tn(mq.b)) + ' (' + U.ord(D.after.by[mq.b].rank) + '; projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
           (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('weekly', null, { w: X.next.n }) + '">Preview →</a>'));
       }
-      if (W2.length) h += '<div class="u-mt card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From Prospects, the Draft Center, Buy or Sell and next week\'s projections, as of today.</p></div>';
+      if (W2.length) h += '<div class="card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From Prospects, the Draft Center, Buy or Sell and next week\'s projections, as of today.</p></div>';
+      h += '</div><div id="wk-flow"></div>';
       // standings table
       var mr = me && D.after.by[me], md = mr ? D.before.by[me].rank - mr.rank : 0;
       h += '<div class="u-mt card" data-fold="' + esc(tn(lead.t) + ' first at ' + lead.W + '-' + lead.L + '-' + lead.T + (mr && lead.t !== me ? '; you ' + U.ord(mr.rank) + (n > 1 && md ? ', ' + (md > 0 ? 'up ' : 'down ') + Math.abs(md) : '') : '')) + '"><h2>Standings after week ' + n + '</h2><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th><th class="num">Win %</th><th class="num">Move</th><th class="num">This week</th></tr></thead><tbody>' + D.after.list.map(function (r) {

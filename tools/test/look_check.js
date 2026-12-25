@@ -5,7 +5,7 @@
 //   a name or a button's words · leave one side of a card empty · draw a chart much larger or smaller than it was made for (its
 //   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways · hide some of a row
 //   of buttons without saying so (it fades, or has an arrow: ui.moreRow) · let the numbers of one column start at another place
-//   on every line (Power's ranks side by side, the standings with this week so far) · cut off a phone's table that has to fit
+//   on every line (Power's ranks side by side, the standings with this week so far; a lineup's games, a week's scores) · cut off a phone's table that has to fit
 //   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
 //   enough to read from the couch, nothing below the screen)
 //   node tools/test/look_check.js              the pages these were found on, a minute or two
@@ -54,6 +54,10 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
           if (T.matches('.heat')) { const row = T.querySelector('tbody tr:has(td.hc)'); if (row) [...T.querySelectorAll('thead th')].forEach((th, i) => { const c = row.children[i]; if (c && c.matches('.hc') && seen(c) && getComputedStyle(th).textAlign !== getComputedStyle(c).textAlign) say('the headings of ' + txt(T.querySelector('thead')).slice(0, 20) + '… aren\'t over their colored cells'); }); }
           const plain = T.querySelector('tr.mine td:not(.hot, .cold, .agd, .hc)'); if (plain) T.querySelectorAll('tr.mine td:is(.hot, .cold, .agd)').forEach((c) => { if (getComputedStyle(c).backgroundColor === getComputedStyle(plain).backgroundColor) say('"' + txt(c) + '" in your own row has lost its color'); });
         });
+        // lists: the games of a lineup and the scores of a week end under each other, and a sentence isn't set in columns
+        const ends = {}; document.querySelectorAll('#main .lineup .slot:not(:has(> .avtag)) > .gms, #main .wk-res .num').forEach((e) => { if (!seen(e)) return; const li = e.closest('.slot, li'), k = (li.matches('.slot') ? 'games of a lineup' : 'scores of the results') + ' at ' + Math.round(li.getBoundingClientRect().left); (ends[k] = ends[k] || new Set()).add(Math.round(e.getBoundingClientRect().right)); });
+        Object.keys(ends).forEach((k) => { const x = [...ends[k]]; if (Math.max(...x) - Math.min(...x) > 2) say('the ' + k + ' do not end under each other'); });
+        document.querySelectorAll('#main .list-plain > li').forEach((e) => { if (/flex/.test(getComputedStyle(e).display) && seen(e) && [...e.childNodes].filter((x) => x.nodeType === 3 && x.data.trim()).length > 1) say('a sentence of a list set in columns: "' + txt(e).slice(0, 50) + '"'); });
         document.querySelectorAll('#main :is(.tn, .scn-nm, .plink)').forEach((e) => { if (seen(e)) words(e, (word, R) => { if (!/[-.]/.test(word) && new Set([...R].map((r) => Math.round(r.top))).size > 1) say('"' + word + '" breaks in the middle'); }); });
         // cards: air between one and the next, and between the text and its own card's edge
         const box = '.card, .callout, .hero, .tile', nm = (e) => '"' + (txt(e.querySelector('h2, h3, summary, b') || e) || e.className).slice(0, 30) + '"', flows = (e) => !/absolute|fixed/.test(getComputedStyle(e).position);

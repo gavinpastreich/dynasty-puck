@@ -228,6 +228,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* .tallr: the second card is the long one, so the first and third stand above each other beside it */
 @media (min-width: 861px) { .g2.tallr { grid-template-rows: auto 1fr; } .g2.tallr > :nth-child(2):not(:last-child) { grid-column: 2; grid-row: 1 / span 2; }
+  .g2.tallr:has(> :nth-child(4)) { grid-template-rows: auto auto 1fr; } .g2.tallr:has(> :nth-child(4)) > :nth-child(2) { grid-row: 1 / span 3; }
   .g2.tall3 { grid-template-rows: auto auto 1fr; } .g2.tall3 > :nth-child(3) { grid-column: 2; grid-row: 1 / span 3; } }   /* the same for four cards with the long one third */
 .span2 { grid-column: span 2; }
 .g2 > .card + .p-career > .card:nth-child(2):last-child { grid-column: 1 / -1; }   /* a player's third history card takes the row: half of it stood empty */
@@ -525,6 +526,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .lineup .slot .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lineup .slot .gms { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opptag { font-size: var(--fs-micro); margin-left: 3px; cursor: help; }
+.lineup .slot > .opptag { margin-left: auto; } .lineup .slot > .gms, .lineup .slot > .gms ~ :not(.opptag) { order: 1; } .lineup .slot:has(> .opptag) > .gms { margin-left: 0; }   /* the arrow before the games, so these stand under each other */
 .avtag { font-size: var(--fs-micro); margin-left: 4px; color: var(--warn, #b7791f); cursor: help; font-variant-numeric: tabular-nums; }
 .avtag.injtag.bad { color: var(--bad); }
 .lineup .slot .xout { padding: 0 5px; min-height: 20px; }
@@ -750,7 +752,11 @@ select.plsel.chg { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn);
 
 /* Draft Center: rank-history chart labels */
 svg text.ax { font-size: 11px; fill: var(--muted); }
-.list-plain.mvlist li { display: block; }
+.list-plain.mvlist li { display: block; } .list-plain.st-no li { display: block; } .list-plain li:has(> .wkchip) { align-items: flex-start; }
+#cap-league td { vertical-align: top; }   /* the committed sums of a team on one line, whatever stands under them */
+/* The Weekly's results: the scores under each other at the end of the line; on a phone the winner above the loser */
+.wk-res li { gap: 2px 6px; flex-wrap: wrap; } .wk-res .num { order: 1; margin-left: auto; } .wk-br { display: none; } @media (max-width: 700px) { .wk-br { display: block; flex-basis: 100%; } }
+.wk-res li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
 .list-plain.mvlist li.mine-li { background: var(--mine); }
 
 /* team identity: color dot next to a team code, square badge with the team's letters, badge + name chip */
@@ -773,7 +779,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 /* headshot + name: the name wraps beside the picture, never under it */
 .pc:has(> .pct > .pmore) { align-items: flex-start; }
 .pc { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; vertical-align: middle; }
-.pc > span.av { margin: -3px 0; }
+.pc > span.av { margin: -3px 0; } .pc:has(> .pct > .pmore) > span.av { margin-top: -1px; }
 .pc > .pct { min-width: 0; }
 @media (min-width: 701px) { .t td .pct > .plink { white-space: nowrap; } }   /* a name on one line in a table: it broke over two, with team and age on a third */
 .ph-pos { display: none; }
@@ -781,12 +787,12 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 @media (max-width: 700px) {
   .pc > .pos { display: none; } .ph-pos { display: inline; }
   .pc > .pct > .plink { line-height: 1.25; } td .pc > .pct { min-width: 9.2em; } #tj-ir td .pc > .pct, .fxapp td .pc > .pct { min-width: 8.2em; }
-  .pc > .pct > .psub { display: block; font-size: var(--fs-xs); line-height: 1.35; }
+  .pc > .pct > .psub { display: block; font-size: var(--fs-xs); line-height: 1.35; } .pc:has(> .pct > .pmore) > span.av { margin-top: 4px; }   /* (beside the two lines of the name, as in the tables) */
 }
 @media (max-width: 374px) { td .pc > .pct { min-width: 8.2em; } }
 
 /* Team Hub header: the team's color, name and official record */
-.hero { --tc: var(--accent); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; margin-bottom: 10px; padding: 16px 18px;
+.hero { --tc: var(--accent); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; margin-bottom: var(--gap); padding: 16px 18px;
   border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--tc) 38%, var(--line2));
   background: linear-gradient(115deg, color-mix(in srgb, var(--tc) 24%, var(--card)) 0%, color-mix(in srgb, var(--tc) 7%, var(--card)) 55%, var(--card) 100%); }
 .hero-id { grid-row: span 2; display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -823,6 +829,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .stat .v .unit { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 /* week-by-week result chips */
 .wkchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wkchips.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.4rem), 1fr)); } .wkchips.all .wk { min-width: 2.1em; } .wkchips.all b { min-width: .8em; text-align: center; } .wkchips.all .num { min-width: 4.3em; text-align: left; } .wkchips.all .wkflow { margin-left: auto; }   /* a whole season of them: in columns */
 .wkchip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line2); border-radius: var(--r-md); padding: 3px 7px; font-size: var(--fs-sm); color: var(--ink); background: var(--card2); }
 .wkchip:hover { text-decoration: none; border-color: var(--accent); }
 .wkchip .wk { color: var(--muted); } #t-regret .wkchip { flex: none; min-width: 5rem; }
@@ -855,6 +862,10 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .mg { display: grid; align-content: start; gap: 3px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--card2); color: var(--ink); }
 .mg:hover { text-decoration: none; border-color: var(--accent); }
 .mg.mine { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+/* seven matchups: a row of four or two leaves one place empty, a row of three two. Yours takes them */
+.card:has(> .mini-board) { container-type: inline-size; } .mini-board { grid-auto-flow: dense; }
+@container (min-width: 468px) { .mini-board:has(> .mg:nth-child(7):last-child) > .mine { grid-column: span 2; } }
+@container (min-width: 706px) and (max-width: 943.9px) { .mini-board:has(> .mg:nth-child(7):last-child) > .mine { grid-column: span 3; } }
 .mg .mt { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); color: var(--ink2); }
 .mg .mt .tn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg .mt b { font-size: var(--fs-lg); }

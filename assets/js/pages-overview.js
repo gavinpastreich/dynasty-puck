@@ -451,7 +451,7 @@
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test
       // 10), the site news after the numbers
       var due = !!(DP.newLookDue && DP.newLookDue()), nudge = ''; if (DP.newsCard && !due && on('news')) C.news = DP.newsCard();   // due: "what's different" is on this page now (pages-tour.js)
-      if (me && !due && !U.store.get('tourSeen', false)) nudge = '<div class="callout info" id="tour-nudge">New to the site or to this team? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what each page is for, then <a href="#/rules">the league rules</a> (roster slots, contract types, the cap). <button type="button" class="btn sm ghost" data-tourhide>Hide</button></div>';
+      if (me && !due && !U.store.get('tourSeen', false)) nudge = '<div class="callout info pl-step" id="tour-nudge"><span>New to the site or to this team? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what each page is for, then <a href="#/rules">the league rules</a> (roster slots, contract types, the cap).</span> <button type="button" class="btn sm ghost" data-tourhide>Hide</button></div>';
       if (nudge && DP.newHere && DP.newHere()) { h = top + nudge + needs; nudge = ''; }   // the first visits on this device: before anything else (it stood three screens down on a phone)
       if (!me && !due) pin += '<div class="callout info">New here? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what the site does and when to use each page.</div>';
       var sc = DP.league.score, scGames = sc && sc.week && sc.teams ? DP.E.weekGames(sc.week) : [];
