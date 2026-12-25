@@ -6016,9 +6016,28 @@ A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th m
   1.00, the whole path 0.74, the rule 0.55 (x 0.55 of nothing's, 0.41 to 1.03 over players; x 0.75 of the whole path's, 0.58 to 0.87); goalies 1.45, 1.43, 1.12. A handful of stars (Kucherov 2020-21, Werenski 2022-23)
   make most of the difference to nothing, hence the wide range.
 - Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything. For goalies of 28 to 33 it is still a little high.
-- Left as it was: anybody who wasn't a regular last season, and one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
+- Left as it was: one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
+- **No jump at 20 games** (`E.SHORT.join`): with a hard edge one more projected game moved a value by up to 13.7 (298 owned players set to 19.9 and 20.1 games; 101 of them by more than 1). Three causes, all in
+  `E.nhlPath`: the share of the path, a goalie's games (his normal season under 20, less what he missed above) and this season (0 under 20). Now all three grow from 10 to 20 games, for everybody, also without a full
+  season before; the largest step is 0.2. Error against the hard edge: skaters x 1.00 (544 regulars) and x 1.00 (1,232 others), goalies 1.120 -> 1.126 (132) and 1.648 -> 1.575 (542) (`short_season.py --few`, `goalie_keep.js --short`).
+  A fourth: a regular under 25 with under 20 games was handed back to the prospect model (Will Smith 10.0 with 19 games, -3.7 with 21). Not any more while he has his whole NHL path (`stillProspect`). Nobody owned moves today.
 - `value26` (the auction's price line) takes such a player's normal season too, as its comment always said.
 - Effect on December 25: Shesterkin's later seasons 0.0 -> 1.8, 1.6, 1.3, 1.0. No owned player's value moves: at $12.2M he stays worth less than the dead cap of dropping him (-9.2). It counts for the next one to
   be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 8.9; Sidney Crosby (39) to nothing, as before.
 - `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 34 and up 0.0 now does mean something:
   "of the regulars of 34 and up who played this little, 96% were gone the season after".
+
+## Skaters of 34 and up with 20 to 41 games: tried, left out (2026-12-25)
+They looked valued far too high (real value 3-5% of the model's), so a fade for them was tried like the one under 20 games (`python tools/research/short_season.py --few`, ten seasons, regulars of the season before).
+- 40 of them, six with a model value over 0.5. Five gave nothing; Evgeni Malkin (41 games in 2021-22) gave 12.8 and 7.9 where the model said 5.5 and 4.0. The "3-5%" came from a line drawn at 40 games, which left Malkin out.
+- Nothing for them: 2.5 times the error of the whole path. Growing from nothing at 20 to all of it at 41 games: x 0.94 for 34 and up with 20 to 59 games (0.66 to 1.00), but with the end at 45 or 50 games
+  1.03 and 1.16: it hangs on where Malkin falls. Fitted on one half of the seasons and scored on the other: x 0.99, 1.00, 1.03, 0.99.
+- Goalies of 34 and up with 20 to 29 games (26) gave 0.05 next season, the model says 0.63; with 30 to 44 games (40) 0.88 against 0.94. Too few to fit, and small.
+- Little at stake: the six such skaters projected on December 25 are worth 0.4 at most.
+
+## A change of the formulas is named on What moved (2026-12-25)
+`tools/value_history.js` scores every night again when engine.js changes, so such a change is in nobody's move, and nothing said why Wallstedt suddenly stood at 23.3. `tools/model_breaks.js` now has a second list, `RULES`:
+a note with a date (the live site's first nightly with it, in `model_breaks.json` like the others) and no shift. `rulesNow()` scores tonight once more without it (`off`, code put behind engine.js) and names the four owned players it
+moves most, by a point or more. In `V.rules` and `R.rules`; the words are `DP.ruleNote`. The watchlist's table of NHL players keeps the value of the day of the star, so it says when the projections were updated since.
+- A new formula change goes there: a key, `on` (a pattern in engine.js that is there only with it), `off`, and the words. The four of December 26 in engine.js (3, 4, 5, 7) have none: that night's note names the build's changes only.
+- `tools/rescore_staging.sh` sets `DP_PREVIEW=1`: the preview shows the note with its own night, but writes no date down.
