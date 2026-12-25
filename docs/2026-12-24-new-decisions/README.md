@@ -9,7 +9,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 | # | The decision | Where it stands | When |
 |---|---|---|---|
 | **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, mid-morning Central, before the World Juniors | I do it. Nothing needed from you |
-| **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | Being built as a new card, "L" |
+| **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
 | **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Both being built |
 | **16** | Managers' names in two league files on GitHub: swap them for team names? | **Yes** | Done |
@@ -22,7 +22,7 @@ Staging is here: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 
 New since you last looked, about 15 minutes to go through:
 
-1. **Colors.** [Settings, "Color scheme"](https://gavinpastreich.github.io/dynasty-puck/staging/#/settings?at=set-scheme): 90 to pick from, with your NHL club's among them, and four that are easier to tell apart, for color-blind eyes.
+1. **Colors.** [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours): 90 to pick from, with your NHL club's among them, and four that are easier to tell apart, for color-blind eyes.
 2. **The menu your way.** "Change this menu", at the bottom of the menu.
 3. **[World Juniors](https://gavinpastreich.github.io/dynasty-puck/staging/#/wjc).** Prospects, then World Juniors: your prospects and their next game, everybody else's by team, the draft eligibles with their rank, and the drafted players nobody in our league has.
 4. **Player cards.** Tap any name in [Players](https://gavinpastreich.github.io/dynasty-puck/staging/#/players); at the bottom of the card, "Another look for this card".
@@ -68,14 +68,14 @@ Same player, same numbers, five looks. The pictures are the drafts of that day; 
 
 **Your answer:** B, "assuming the picture of the player will also be there". The lines and how the information fits need cleaning up, and you weren't sure whether clubs have colors. Later: you want possible cards here on GitHub, to work on them.
 
-**Your second look, that night:** "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and "my own card" then go from there." I'm building that card now: the bars from F, the club colors and the season's numbers from B, the bigger picture and the contract season by season from your own card. It comes to staging as "L", with pictures in the same folder.
+**Your second look, that night:** "Initial thought on player cards is F. Basically figure out how to utilize the card format/imagery of B, F, and "my own card" then go from there." [That card is "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick): the bars from F, the club colors and the season's numbers from B, the big picture and the contract season by season from your own card. Everybody starts with it; whoever chose another look keeps it.
 
 **What I did with your first answer:**
 
-- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces.
-- B is the card everybody sees first on staging now, with the photo, fewer lines and the numbers in one grid. Whoever liked another look can still pick it.
+- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Twelve of them, the new one first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 27 pieces.
+- B itself got the photo, fewer lines and the numbers in one grid. It is one of the looks to pick.
 - The colors on the card are the player's NHL club's.
-- The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). Under "Ask the league, and put the answers together" it has a message for the group chat, and a place to paste everybody's answers.
+- The 14 teams of our league have colors too, but the site picked them. A page where each manager chooses one is built and kept for later, as you said on December 25: it is in no menu.
 
 ---
 
@@ -143,7 +143,7 @@ On a laptop, about ten minutes:
 1. The page opens with a room already in it. Change that one, take a format at the top (one big part and a side, three columns, and so on), or press "Start empty".
 2. Drag pieces from the left into the room. There are 18, each with a number: players up, bid box, rosters, everybody's money, chat... Drag their edges to make them bigger or smaller. Some have a menu for how they look, for example cards or a list.
 3. "Try it" takes the building tools away and lets you play: a sample auction runs in your room. "Keep building" brings the tools back.
-4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It starts empty; after half a minute about six players are up. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
+4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It opens a few minutes in, with more than 30 players up. The practice team has two open spots there: once you've won two players, "Start a new one" beside "Roster full" gives you another auction. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
 5. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
 6. **Send me a screenshot,** taken while you're building, not in "Try it": the line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
 

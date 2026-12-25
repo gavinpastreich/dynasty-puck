@@ -17,10 +17,20 @@ A test is the real room with quick clocks. It says "Test auction. Nothing counts
 Keep the editor's page open until you're done. Closed by accident, or the laptop fell asleep? The room goes on for about half an hour: open the page again from
 <https://github.com/codespaces> (click its name), and it shows the link again. After 12 hours GitHub stops it, so start on the day itself.
 
-**B. On your own computer**, if you've used a command line before. You need [Node 22 or newer](https://nodejs.org), Cloudflare's free `cloudflared` (no account;
-Windows: `winget install --id Cloudflare.cloudflared`, Mac: `brew install cloudflared`) and [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/claude/happy-lamport-cxojhx.zip),
-unzipped. In its folder: `node tools/auction-server/test-night.js`. It shows the same link. Keep that window open and the computer awake.
-(Only a look around on this computer? Add `--no-tunnel`; no `cloudflared` needed.)
+**B. On your own computer** (Windows or Mac; about 10 minutes the first time, free)
+
+1. Install [Node](https://nodejs.org): the big **LTS** button, then keep pressing Next. (Have it? It has to be 22 or newer.)
+2. Download [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/claude/happy-lamport-cxojhx.zip) (about 45 MB) and unpack it.
+   Windows: right-click it, **Extract All**. Mac: double-click it.
+3. Open a command window **in the unpacked folder that has `tools` in it**.
+   Windows: open that folder, click the address line at the top of the window, type `cmd`, press Enter.
+   Mac: open Terminal, type `cd` and a space, drag the folder onto the window, press Enter.
+4. Type this and press Enter: `node tools/auction-server/test-night.js`
+   The first time it says that Cloudflare's free `cloudflared` is missing, with the one line that installs it on your computer (no account). Do that, then type the line above again (Windows: in a new window, opened as in step 3).
+5. It says "1. Open this link", with a long link under it. Hold Ctrl (on a Mac: Cmd) and click it, or copy it into your browser. You see a page called "Sign in & set up".
+
+Keep that window open, the lid up, the charger in and sleep switched off until you're done: this computer is the room.
+(Only a look around, for you alone? Add `--no-tunnel` to the line: nothing goes on the internet, and `cloudflared` isn't needed.)
 
 ## Set it up and invite people
 
@@ -49,7 +59,7 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid (then **Last
 **Everyone** has a **Things to try** list on the Room page (on a phone, a line above the players; tap it). It ticks itself. **Report a problem** (**Report** on a phone)
 is at the top of every auction page; the reports come to your Commissioner page. **Done** puts one away.
 
-**You**, on the **Commissioner** page (the row of pages at the top; on a phone, slide it sideways), from the top:
+**You**, on the **Commissioner** page (the row of pages at the top; on a phone **More** at the bottom), from the top:
 
 | To … | Press |
 | --- | --- |
@@ -62,16 +72,18 @@ is at the top of every auction page; the reports come to your Commissioner page.
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
 | help someone who lost their password | **New password**, next to the team (under Teams). Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
 | end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). It can also happen at a set time, without you. |
-| do it again | **Start the test over**: every player and budget is back, contract calls are open again, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
+| do it again | **Start the test over**, beside Problems reported (**Reports** at the top goes there): every player and budget is back, contract calls are open again, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
 
 With teams taking turns, a team that doesn't put a player up within 2 minutes loses that turn. Somebody who signs in to a team the computer was playing takes it over as it stands.
 
 ## At the end
 
 1. **Copy all** under "Problems reported" (Commissioner), and paste it to Claude. That's what the evening is for.
-2. **Results** has every sale if anybody wants to look back. Leave **Enter on Fantrax**, the contract sheet and **Keep this auction** alone: those are for the real one.
+2. **Results** has every sale, who won whom for how much and how many years; **Results CSV**, at its end, is a file for Excel. Leave **Enter on Fantrax**, the contract sheet and **Keep this auction** alone: those are for the real one.
 3. Close it. Way A: <https://github.com/codespaces>, the "…" next to it, **Delete** (forgotten, it stops by itself some hours after the last person
-   left, and GitHub deletes it a month later). Way B: Ctrl+C in the window.
+   left, and GitHub deletes it a month later). Way B: Ctrl+C in the window. The test stays in the folder `auction-test`, next to `tools`.
+
+**Again next week?** Way B: the same line, in the same folder. Send everyone the new link (the passwords stay the same) and press **Start the test over**. Way A: don't delete the codespace, open its page again. Deleted? Start from the top.
 
 The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_SUMMER.md).
 

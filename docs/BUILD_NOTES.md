@@ -25,7 +25,7 @@ dailyfaceoff.com (__NEXT_DATA__ JSON), thehockeywriters.com, lscluster.hockeytec
 EliteProspects returns 403 (bot protection) for both curl and WebFetch.
 
 Trade history (uploaded 2026-09-25): raw/2026-27/league/trades_*.csv -> 17 trades (Nov 2025 – Aug 2026).
-- Old team names: Cawlidge Hockey = ROO, Gavitron = M.M (commissioner's own team, confirmed), Lsleeves = BULLIES.
+- Old team names: Cawlidge Hockey = ROO, Gavitron = M.M, Lsleeves = BULLIES.
 - League draft: 3 rounds; picks exist through 2029; each year adds a new row. Ownership replayed from trades
   (each team starts with its own picks). 2026 picks assumed used (2026 draftees are on MNR rosters).
 - Told the commissioner M.M's picks: 2027 R1, R2, R2(ROO), R2(SPG), R3(BULLIES); 2028 R3; 2029 R1-R3.

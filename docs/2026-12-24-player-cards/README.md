@@ -1,17 +1,18 @@
 # Player cards: every design, to mark up
 
-*December 24, 2026. This is what opens when somebody taps a player's name. Same four players in every dark picture: a forward, a defenseman, a goalie and a prospect in the minors. The light ones show the forward and the goalie. The numbers are the site's of that day.*
+*December 24, 2026; L is from December 25. This is what opens when somebody taps a player's name. Same four players in every dark picture: a forward, a defenseman, a goalie and a prospect in the minors. The light ones show the forward and the goalie. The numbers are the site's of that day.*
 
 **How to mark them up:** the pencil at the top right of this page, write behind "Your notes:" under any picture, then "Commit changes". A word is enough ("smaller name", "no buttons", "love it"). Or tell me in the chat, with the letter.
 
 **To try them with any player:** [Player cards on staging](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards). All of them side by side, a thumb up or down and a note for each, and "Copy my notes" for the chat.
 
-**To put your own together:** the same page, "Build your own". [The 25 pieces are at the bottom](#build-your-own) of this one.
+**To put your own together:** the same page, "Build your own". [The 27 pieces are at the bottom](#build-your-own) of this one.
 
 On the site his real photo is on the card. The photos belong to the NHL, so in these pictures a drawn player stands in for him. The colors are his NHL club's.
 
 | | Design | What it's good at | What it gives up |
 |---|---|---|---|
+| **L** | [Hat trick](#l-hat-trick), new | The best of B, F and "My own card": his season, his contract and his last two weeks, one tap apart | Those three at one glance |
 | **B** | [Hockey card](#b-hockey-card) | Who he is at a glance, then his season in full lines | How he compares with others |
 | **A** | [Classic](#a-classic) | The facts from top to bottom | A big picture, and his club's colors |
 | **C** | [Strengths first](#c-strengths-first) | A bar for each category: what he is good at | A big picture |
@@ -26,9 +27,32 @@ On the site his real photo is on the card. The photos belong to the NHL, so in t
 
 ---
 
+## L. Hat trick
+
+New, from what you wrote about F, B and "My own card". Everybody on staging sees this one first now.
+
+![Hat trick, tab by tab](L-hat-trick-tabs.png)
+
+- **From F:** the bars. "Better than 90% of forwards", with his number beside each bar.
+- **From B:** his club's colors, the big name, and the plain numbers F gives up: games, points, 2G+A and ice time. What a bar already says isn't there twice.
+- **From "My own card":** the large picture in front of the club's stripes, and his contract season by season, with what he costs and what he is worth. It is made of the same pieces: "Build your own" starts from it, and everybody can change it piece by piece.
+- **The tabs:** all of it on one page was twice as long as a phone. So the top stays, the buttons stay at the bottom, and what's between them turns over: Season, Contract, Lately.
+
+![Hat trick, dark](L-hat-trick.png)
+
+<details><summary>The same in the light version</summary>
+
+![Hat trick, light](L-hat-trick-light.png)
+
+</details>
+
+**Your notes:**
+
+---
+
 ## B. Hockey card
 
-Your pick, cleaned up. Everybody on staging sees this one first. Who he is at a glance, then his season in full lines.
+Your first pick, cleaned up. Who he is at a glance, then his season in full lines.
 
 ![Hockey card, dark](B-hockey-card.png)
 
@@ -210,9 +234,9 @@ New. Whose he is, what he costs, who's next. Small enough to stay above your thu
 
 ## Build your own
 
-These are the pieces. Any of them, in any order, as many as you like; two half pieces share a row. You also pick the top, close or normal rows, and lines or none.
+These are the pieces. Any of them, in any order, as many as you like; two half pieces share a row. You also pick the top, close or normal rows, lines or none, and whether the larger pieces go behind tabs as on L.
 
-![The 25 pieces](build-your-own-pieces.png)
+![The 27 pieces](build-your-own-pieces.png)
 
 The page where they go together, on [staging](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards):
 
@@ -226,6 +250,6 @@ When you like it, press "Copy it" there and paste that in the chat: it names you
 
 ## One question
 
-Should everybody start with **B**, or with something you build? Everybody can change their own card either way.
+Should everybody start with **L**, or with something you build? Everybody can change their own card either way.
 
 **Your answer:**
