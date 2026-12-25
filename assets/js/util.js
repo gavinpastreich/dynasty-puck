@@ -31,7 +31,7 @@
   U.m = function (x, d) { // $M
     if (x === null || x === undefined || isNaN(x)) return '–';
     d = d === undefined ? (Math.abs(x) >= 10 ? 1 : 2) : d;
-    var a = (Math.abs(x) + 1e-9).toFixed(d);   // (half a cent goes up, as on the contract sheet and in the auction: 9.075 is held as 9.0749999, and the planner said $9.07M for the $9.08M there)
+    var a = Math.abs(x).toFixed(d);
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
