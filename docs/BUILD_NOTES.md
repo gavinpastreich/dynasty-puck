@@ -5764,3 +5764,8 @@ What each page says to all 14 managers was read once from start to end. What sta
 - No check reads a picture: the 40-second film showed "HQ estimate" for a day after the estimates left the room. After a change to what the room shows, rebuild all four: `build_auction_commissioner.py`, `build_auction_guide.py`, `build_video.js auction`, `build_news_card.py` (the picture for the chat; all in tools/guide), then the owner's dated folder on `main` (`docs/wip/worksum/folder.py`), which holds copies.
 - In `act()` (pages-auctionroom.js) a button pressed inside the dialog never hands the keyboard on by its name: every team has a "Save", and the page slid to the first one.
 - `test-night.js` prints only the way to get cloudflared that works on the computer it runs on, and uses a `cloudflared` lying in the project's folder first. `check_auction_testnight.js` plays Windows and both kinds of Mac.
+
+### The list of December 25, played through (Dec 25, 2026)
+- A practice auction keeps how it was started (`P.o` in `AU.practice`; null for "Try it as a manager"), so "Start a new one" can make another like it. The button stands in the money line once the roster is full or everybody is sold: Milwaukee has two open spots, and two wins were the end of the room.
+- `P.format` (pieces.js) puts the first piece of the fullest pile into a big place nobody else is at home in. `fit()` keeps the height of a piece that needs 80 pixels or less when a room is too small for all: the others give.
+- `.co-big` (a card with the big picture) centers with a fixed margin, not `auto`: the ✕ of the quick view floats, and a grid or a picture with `auto` keeps clear of it.
