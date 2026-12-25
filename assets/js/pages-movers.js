@@ -38,6 +38,13 @@
     return OFF.is && (id === undefined || off(id)) ? '<p class="small muted v-off">Saved with the live site\'s formulas; this preview\'s model changes move some values a little.</p>' : '';
   };
   // the formulas changed and the nightly ran out of time re-scoring the nights before (tools/value_history.js): they are missing for now
+  // a change of the formulas in the days compared (tools/model_breaks.js): in no change shown, since every night was scored again with it, but a value
+  // can stand somewhere else than remembered; top: the players it moves most, tonight's value without it and with it
+  DP.ruleNote = function (r, one) {
+    var top = (r.top || []).filter(function (x) { return DP.E.byId[x[0]]; });
+    return '<p class="small muted">' + esc(day(r.date)) + ': ' + esc(r.note) + '. Every night on file was scored again this way, so the changes here don\'t have it in them; ' + (one || 'a value') + ' can stand somewhere else than you remember.' +
+      (top.length ? ' Moved most, tonight\'s value without it and with it: ' + top.map(function (x) { return '<span class="nw">' + esc(DP.E.byId[x[0]].n) + ' ' + U.fmt(x[1], 1) + ' → ' + U.fmt(Math.abs(DP.E.byId[x[0]].DV - x[2]) < 0.0051 ? DP.E.byId[x[0]].DV : x[2], 1) + '</span>'; }).join(', ') + '.' : '') + '</p>';
+  };
   DP.valuesHalf = function () {
     var V = DP.values; return V && V.half ? '<div class="callout info small v-half">The formulas behind the values changed. The nights before ' + esc(day(V.dates[0])) + ' are being worked out again and come back with the next updates.</div>' : '';
   };
@@ -334,6 +341,7 @@
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
           hh += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
         });
+        (V.rules || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) { hh += DP.ruleNote(b); });
         hh += '<div class="controls"><label>Over <select id="mv-w">' + WIN.map(function (x) { return '<option value="' + x[0] + '"' + (x === wk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><label>Whose <select id="mv-o">' + WHOSE.filter(function (x) { return x[0] !== 'mine' || me; }).map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === who ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + (V.dates.length === 1 ? ' night' : ' nights') + ' on file since <span class="nw">' + esc(day(V.dates[0])) + '</span></span></div>';
         var li = function (r, i) {
           return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length && !r.parts ? ' · ' + esc(r.why.join('; ')) : '') + '</div>' + (r.parts ? '<div class="fmd small">' + esc(r.why.join('; ')) + '</div>' : '') + '</div><span class="fmr">' + DP.valueSpark(r.id, 70, 20, V.ref[j]) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';

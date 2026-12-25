@@ -145,6 +145,22 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
   ok(MB.dated(known, null).every((b) => /^\d{4}-\d\d-\d\d$/.test(b.date) && b.note.length > 40), 'every one has a date and words for the page');
 }
 
+// ---- a change of the formulas (engine.js): in nobody's change, since every night is scored again, but named, with the players it moves most
+{
+  const MB = require('../model_breaks.js'), src = VH.ENGINE, known = {}, first = MB.rules(known, '2030-01-03', src), day = String(DP.meta.built).slice(0, 10);
+  ok(first.length === 1 && first[0].date === '2030-01-03' && /^Projection update: a goalie's later seasons.*; a regular of last season who plays under 20/.test(first[0].note), 'two formula changes that go live on one night: one note, both said');
+  ok(MB.rules(known, '2030-01-09', src)[0].date === '2030-01-03' && MB.rules({ gkeep: '2030-01-03' }, '2030-01-05', src).map((r) => r.date).join() === '2030-01-03,2030-01-05', 'the date stays, a later change gets its own');
+  ok(!MB.rules({}, null, src).length && MB.rules({}, '2030-01-03', src.replace(/(E\.G_KEEP = \{[^}]*share: )0?\.\d+/, '$11')).every((r) => !/goalie/.test(r.note)) && MB.rules({}, '2030-01-03', src.replace(/E\.SHORT = \{[^}]*\}/, 'E.SHORT = null')).every((r) => !/under 20/.test(r.note)), 'left out in engine.js (docs/MODEL_CHANGES.md): no note about it');
+  const now = VH.score(league, prospects, false, 0), kept = MB.tonight.slice(); MB.tonight.length = 0; MB.tonight.push(Object.assign({}, first[0], { date: day }));
+  const R = VH.rulesNow(league, prospects, now); MB.tonight.length = 0; MB.tonight.push(...kept); const top = R[0].top;
+  ok(top.length === 4 && top.every((x, i) => near(x[2], now.rows[x[0]][0], 1e-9) && Math.abs(x[1] - x[2]) >= 1 && now.rows[x[0]][2] && (!i || Math.abs(top[i - 1][1] - top[i - 1][2]) >= Math.abs(x[1] - x[2]))), `the four it moves most, without it and with it: ${top.map((x) => W.P[x[0]].n + ' ' + x[1] + ' ' + x[2]).join(', ')}`);
+  const t = DP.ruleNote(R[0]).replace(/<[^>]*>/g, ''); ok(!HOLE.test(t) && t.includes(W.P[top[0][0]].n + ' ') && !HOLE.test(DP.ruleNote({ date: day, note: first[0].note }, 'a prospect\'s value')), `the words on What moved: ${t}`);
+  // re-scored on the preview: the live site's own first night is the date, so nothing is written down
+  const raw = path.join(ROOT, 'raw'), list = () => fs.readdirSync(raw).map((d) => path.join(raw, d, 'values', 'model_breaks.json')).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join(), was = list();
+  require('child_process').execFileSync(process.execPath, ['-e', 'require("./tools/model_breaks.js").keep()'], { cwd: ROOT, env: Object.assign({}, process.env, { DP_PREVIEW: '1' }) }); ok(list() === was, 'the preview writes no date');
+  ok(/DP_PREVIEW=1/.test(fs.readFileSync(path.join(ROOT, 'tools', 'rescore_staging.sh'), 'utf8')), 'and rescore_staging.sh says that it is the preview');
+}
+
 // ---- the file the pages read tonight, if it has reasons (live builds from the night this went in)
 {
   const w = {}; new Function('window', 'DP', fs.readFileSync(path.join(ROOT, 'data', 'values.js'), 'utf8').replace('window.DP=window.DP||{};', ''))(w, w); const V = w.values;

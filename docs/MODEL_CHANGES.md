@@ -20,6 +20,21 @@ The preview shows all eight: GitHub builds each night's data a second time with 
 **The first seven together** (data of December 24): 40 of the 622 players on our rosters move by more than 2 points of dynasty value, and the average move is 0.6. Most up: Solberg 9.0 → 21.8,
 Brandsegg-Nygard 19.4 → 31.8, Silayev 2.3 → 12.6. Most down: Martone 28.4 → 19.7, Edvinsson 5.8 → 0.8. Playoff odds: Wags8210 34% → 46%, Kalamazoo 90% → 84%, nobody else by more than 4 points.
 
+## Two more, after December 26: yes or no
+
+These came up on December 25, after your yes. **That yes was for the changes above and doesn't cover these two.** Right now they are neither on the site nor on the preview. They go
+to the preview first, once Saturday's switch is done, and this page will say so when they are there. Without a yes from you they stay off the site. Say "yes to 9 and 10", or name the one you want.
+
+| # | What changes | Why: the test | What you'd notice |
+|---|---|---|---|
+| 9 | **A goalie's later seasons come back toward an average starter.** The site took a goalie's big season and carried it on for years. In real life the best goalies fall back, and those just behind a replacement climb a little. This season's numbers don't change. | What 339 goalies gave one to six seasons later, over 21 NHL seasons: 20% less error, and about as much less on seasons it hadn't seen. Goalies worth 4 wins or more gave 3.7 three seasons later. The site said 5.8, now it says 4.0 | Goalies only: 22 on our rosters move, 13 by more than 2. Wallstedt 38.2 → 23.3 (from 5th in the league to 18th), Oettinger 17.0 → 6.1, Ullmark 7.6 → 3.3. Backups and young goalies gain: Commesso 3.1 → 7.1 |
+| 10 | **A regular who loses his season to an injury keeps a future.** Under 20 games in a season, the site gave a veteran nothing for all the years after. Now he keeps his later seasons up to age 28, then a smaller part with every year, and nothing from 34 on. | What 544 skaters and 132 goalies gave after such a season: about 40% less error than counting nothing for skaters, 22% less for goalies. A few stars make most of the difference, so it could also be close to none | Nobody on our rosters moves today. It counts for the next one who gets hurt early. With only 12 games this season, Boldy (17.3) would have dropped to -8.0, now to 5.2. Quinn Hughes (23.9) to -13.3, now 8.9. Makar (27.0) to -14.1, now 9.8 |
+
+**How to leave one out**, in `assets/js/engine.js`: 9 with `share: 1` in the line `E.G_KEEP = `, 10 with `E.SHORT = null;`. Then `bash tools/rescore_staging.sh`.
+On the night one of them goes live, Trade Values → What moved names it, with the players it moves most and their value without it and with it.
+
+**A fix that comes along, no yes needed:** the list of whom to drop first now counts that a young player may still turn out well, so a 22-year-old like Mateychuk no longer stands ahead of a player like Kartye. No value changes.
+
 ## Can you trust the rest?
 
 | Question | Checked on | Answer |
@@ -35,8 +50,9 @@ proof for our own league, which is why the tests lean on past NHL seasons.
 ## Tried and left out
 
 These sounded good and didn't help on games they hadn't seen: home ice, back-to-back games, hot and cold streaks, tougher or easier opponents for takeaways and penalties, a dip after an injury,
-goalie wins pulled toward the team's record, different goalie-start settings (34 of them), and new aging curves.
+goalie wins pulled toward the team's record, different goalie-start settings (34 of them), and new aging curves. On December 25 also less of a future for skaters of 34 and up with 20 to 41 games:
+in ten seasons there were 40 of them, only six had anything to lose, and one of the six (Malkin) then had a season worth more than the other five were expected to have together. On seasons it hadn't seen it was no better.
 
 Two have to wait for more games: shot quality and a better goals-against projection (February), and how sure the season odds should be (when the regular season is over).
 
-Every test with its numbers: [`wip/model-changes.md`](wip/model-changes.md). The second tester's: [`wip/model-audit.md`](wip/model-audit.md).
+Every test with its numbers: [`wip/model-changes.md`](wip/model-changes.md), for 9 and 10 the parts dated 2026-12-25 at the end of [`BUILD_NOTES.md`](BUILD_NOTES.md). The second tester's: [`wip/model-audit.md`](wip/model-audit.md).
