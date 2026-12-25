@@ -130,7 +130,7 @@
       if (tree) P.leaves(tree).forEach(function (l) { if (l.p === '_') tree = P.take(tree, l.i); });   // (an empty place is a place to build on, not a hole in the room)
       if (!tree) { tree = P.read('R316k062C308f066a0w626R250p050q022C256h044g0', R.PIECES); if (own.l) U.toast('That layout can\'t be read: this is the one to start from', 4000); }
       body.innerHTML = '<div class="amy">' + (has('e') ? '' : '<div class="amy-top" id="aur-bar"></div>') + '<div class="amy-bd"></div></div>';
-      var bd = U.qs('.amy-bd', body), top = U.qs('.amy-top', body), El = {}; if (top) put('notes', top); body.firstChild.classList.toggle('amy-nostrip', has('f') || !has('e'));   // (but a practice auction that stopped while nobody was here has its "Go on" in that line)
+      var bd = U.qs('.amy-bd', body), top = U.qs('.amy-top', body), El = {}, topH = 0; if (top) put('notes', top); body.firstChild.classList.toggle('amy-nostrip', has('f') || !has('e'));   // (but a practice auction that stopped while nobody was here has its "Go on" in that line)
       P.leaves(tree).forEach(function (l) {
         var K = R.PIECES[l.p], s = document.createElement('section'), name = l.t || K.name, bare = K.bare; s.className = 'amy-i amy-' + l.p + (l.s ? ' amy-s' + l.s : '') + (bare ? ' bare' : ''); s.dataset.p = l.p; s.setAttribute('aria-label', name);
         s.innerHTML = (bare ? '' : '<h2 class="amy-hd">' + esc(name) + '</h2>') + '<div class="adr-p' + (OLD[l.p] ? ' adr-p-' + OLD[l.p] : '') + '"></div>'; bd.appendChild(s); El[l.i] = s; var b = s.lastChild;
@@ -140,7 +140,11 @@
       });
       // (nobody else notices a price that changed when the players' cards aren't there)
       if (!has('a')) x.each(function (c) { h.guard(c.S, c.v.lots.map(function (l) { return [l, 0]; })); });
-      function lay() { var w = bd.clientWidth, hh = bd.clientHeight, O = P.place(tree, w, hh, 8, function (l) { var m = R.PIECES[l.p].min; return typeof m === 'function' ? m(l) : m; }); Object.keys(El).forEach(function (i) { var r = O.L[i]; El[i].style.cssText = (El[i].style.getPropertyValue('--n') ? '--n:' + El[i].style.getPropertyValue('--n') + ';' : '') + 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; }); }
+      // (a drawer begins under the top bar, which can be two lines high)
+      function barH() { var t = U.qs('.adr-top', body.parentNode).offsetHeight; if (t !== topH) { topH = t; body.parentNode.style.setProperty('--amy-top', t + 'px'); } }
+      function lay() {
+        barH(); var w = bd.clientWidth, hh = bd.clientHeight, O = P.place(tree, w, hh, 8, function (l) { var m = R.PIECES[l.p].min; return typeof m === 'function' ? m(l) : m; }); Object.keys(El).forEach(function (i) { var r = O.L[i]; El[i].style.cssText = (El[i].style.getPropertyValue('--n') ? '--n:' + El[i].style.getPropertyValue('--n') + ';' : '') + 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; });
+      }
       lay(); if (window.ResizeObserver) new ResizeObserver(function () { if (bd.isConnected) lay(); }).observe(bd); else window.addEventListener('resize', function f() { if (!bd.isConnected) window.removeEventListener('resize', f); else lay(); });
       // a click on a player is about him in the big card, the bid box and "Bids on him"; without them it opens his window, as in the draft room
       body.addEventListener('click', function (e) {
@@ -151,8 +155,15 @@
       }, true);
       // what the rest of the room asks for by name: the piece if it's here, a drawer with it if not
       x.areas.push({ names: ['chat'], on: function () { return has('p') || !!dr && dr.k === 'chat'; }, show: show });
-      x.each(function (c) { if (dr) dr.d(c); });
+      x.each(function (c) { barH(); if (dr) dr.d(c); });
+      // (a piece drawn now is up to a second ahead of one that didn't change: every clock of a player says the same)
+      x.each(function () { var n = AU.now(); U.qsa('.aur-clk[data-ends]', body).forEach(function (e) { h.setTxt(e, h.left(e.dataset.ends - n)); }); });
     },
+    // the line in the last ten seconds (pages-auctionnight.js): is he on the screen with a button of his own; and its "Show"
+    sees: function (id) {
+      return U.qsa('.amy-one, .amy-need li, .amy-cols .up', el).some(function (e) { if (e.dataset.l !== id) return false; var r = e.getBoundingClientRect(), w = e.closest('.adr-p').getBoundingClientRect(); return r.height > 0 && r.top >= w.top - 20 && r.bottom <= w.bottom + 20 && r.left >= w.left - 20 && r.right <= w.right + 20; });
+    },
+    go: function (id) { if (has('b') || has('c') || has('d')) choose(id); else if (has('a')) return false; else h.bidModal(id); return true; },
     // in the top bar: what this layout leaves out
     top: function (c) {
       if (!tree) return ''; return ASK.map(function (a) { if (has(a[1]) || (!c.me && a[0] === 'nominate')) return ''; var n = a[0] === 'chat' && !(dr && dr.k === 'chat') ? h.chatNew(c.v, '') : ''; return '<button type="button" class="btn sm" data-show="' + a[0] + '" aria-expanded="' + !!(dr && dr.k === a[0]) + '">' + a[2] + (n ? ' <b class="adr-n">' + n + '<span class="sr-only"> new</span></b>' : '') + '</button>'; }).join('');
@@ -193,7 +204,8 @@
       '.amy-j>.amy-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow:auto}.amy-j>.amy-cols[style]{grid-auto-columns:max(var(--min,84px),calc((100% - var(--gap,8px) * (var(--n) - 1)) / var(--n)))}.amy-cols section{container-type:inline-size;min-width:0;border:1px solid var(--line2);border-radius:var(--r-md);padding:5px 7px;align-self:start;overflow-wrap:anywhere}.amy-cols .me{border-color:var(--accent)}.amy .amy-cols h3{margin:0 0 2px;line-height:1.2}.amy .amy-w{margin:4px 0 0;padding:3px 6px;border-radius:var(--r-sm);background:var(--card2);line-height:1.2}.amy-w>span{display:block;text-align:left}@container (max-width:102px){.amy .amy-w .amy-t{display:none}.amy .amy-cols h3{font-size:var(--fs-sm);letter-spacing:-.02em}.amy .amy-cols p{font-size:var(--fs-xs);letter-spacing:-.02em}}.amy .amy-w.up{background:none;outline:1px dashed var(--line)}' +
       '.amy-day{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px}.amy-y{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}.amy-y :is(th,td){padding:3px 6px;border-bottom:1px solid var(--line2);white-space:nowrap;text-align:right}.amy-y th:first-child{text-align:left;font-weight:500;white-space:normal}.amy-y thead th{color:var(--muted);font-size:var(--fs-xs)}.amy-y .up{color:var(--ink2)}.amy-y .sum :is(th,td){font-weight:700}' +
       '.amy-nums{display:flex;flex-wrap:wrap;gap:4px 22px}.amy-nums b{display:block;font-size:var(--fs-xl);line-height:1.15;text-align:left}.amy-nums small{color:var(--muted);font-size:var(--fs-xs)}.amy .amy-idea{display:grid;place-items:center;height:100%;margin:0;text-align:center;font-weight:700;color:var(--muted);overflow-wrap:anywhere}.amy .adr-p-money .adr-mt{max-width:520px}' +
-      '.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}';
+      // (what the layout leaves out takes the place of the links to the other pages, which are in the menu then)
+      '@media (max-width:1535px){.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-links{display:none}.adr[data-layout=mine] .adr-top:has([data-show]+[data-show]) .adr-l2{display:block}}.adr[data-layout=mine]>.adr-cm{top:var(--amy-top,42px)}.adr-cm.amy-dr{width:min(380px,100%)}.amy-dr .adr-p{flex:1;min-height:0;height:auto}.amy-dr .adr-p>h2{display:none}';
     document.head.appendChild(s);
   }
 })();
