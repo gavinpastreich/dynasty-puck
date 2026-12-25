@@ -634,7 +634,7 @@
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
-      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + '</span> ' + esc(DP.wjcHow(x) || etTime(x)) + ' (' + who.map(function (r) { return '<span class="nw">' + nm(r) + '</span>'; }).join(', ') + ')' : '';
+      return who.length ? '<span class="nw">' + (FLAG[x.a] || '') + (x.s ? ' ' + x.s[0] + '–' + x.s[1] + ' ' : ' vs ') + (FLAG[x.b] || '') + '</span> ' + esc(x.s ? x.x || '' : DP.wjcHow(x) || etTime(x)).replace(/.$/, '$& ') + '(' + who.map(function (r) { return '<span class="nw">' + nm(r) + '</span>'; }).join(', ') + ')' : '';
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
