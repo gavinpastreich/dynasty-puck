@@ -610,6 +610,12 @@ PARTS.once = async (open) => {
     const t0 = Date.now(); while (!document.querySelector('#main .foot') && Date.now() - t0 < 8000 || location.hash !== '#/picks' || Date.now() - t0 < 500) await new Promise((f) => setTimeout(f, 50));
     const r = [Date.now() - t0, document.querySelector('#main').innerText.length]; E.simSeason = f; DP.partWait = was; E.version++; return r;
   }); ok(broke[0] < 4000 && broke[1] > 400, 'once: a season simulation that breaks off doesn\'t keep a page waiting for good', broke); await go('rules');
+  // one with an error in it half way: at once, with the sentence the page has for it (it waited its 25 seconds first)
+  const half = await p.evaluate(async () => {
+    const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; const r = (o || {}).round; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 900) throw new Error('broken on purpose'); return r; } })); }; E.version++; location.hash = '#/picks';
+    const t0 = Date.now(); while (!(document.querySelector('#main .foot') && location.hash === '#/picks' && Date.now() - t0 > 300) && Date.now() - t0 < 12000) await new Promise((f) => setTimeout(f, 50));
+    const r = [Date.now() - t0, document.querySelector('#main').innerText.slice(0, 80)]; E.simSeason = f; E.version++; return r;
+  }); ok(half[0] < 6000 && /Something went wrong/.test(half[1]), 'once: a season simulation with an error half way: the page says so at once', half); await go('rules');
   // My Page: a layout kept with the old blocks still has them, under names that say what they show
   await p.evaluate(() => localStorage.setItem('dp_mypage', JSON.stringify({ w: [{ k: 'market' }, { k: 'elo' }] }))); await go('mypage'); await p.reload(); await p.waitForSelector('#main .foot'); await idle(1000); const my = (await T('#main'))[0];
   ok(/Our ranks vs other leagues/.test(my) && /Team ratings from results/.test(my) && !/Market check|Elo ratings/.test(my) && /ADP #\d|nightly update/.test(my), 'once: the two old blocks of My Page', my.slice(0, 300));
@@ -743,8 +749,8 @@ PARTS.eyes = async (open) => {
     await ctx.addInitScript(([t, s]) => { try { if (!sessionStorage.getItem('qc')) { sessionStorage.setItem('qc', 1); if (t) localStorage.setItem('dp_team', JSON.stringify(t)); localStorage.setItem('dp_tourSeen', 'true'); Object.keys(s).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(s[k]))); } } catch (e) {} }, [team, more || {}]);
     await ctx.route(/^https?:/, (r) => r.abort());   // the build's own data only: no live rosters, no pictures
     const page = await ctx.newPage(); keepsStorage(page, () => { throw new Error('LOST'); });
-    page.on('pageerror', (e) => errs.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
+    page.on('pageerror', (e) => { if (e.message !== 'broken on purpose') errs.push(e.message); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|^Error: broken on purpose/.test(m.text())) errs.push(m.text()); });
     return page;
   };
   for (const k of Object.keys(PARTS)) {

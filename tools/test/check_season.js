@@ -2307,6 +2307,13 @@ if (!DP.liveRound()) {
   DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.poWeeks = () => ({}); const a = ask(4), aD = DP.oddsReady(); E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); const b = ask(4), bD = !!E._osim && E._osim.v === E.version;
   midway = 5; const c = ask(4), cD = DP.oddsReady() && E._osim.v === E.version;
   ok(a === '4 base' && aD && b === '4 base,open' && bD, `the odds before a page is drawn, in a playoff round: one run for four pages (${a}; ${b})`); ok(/^4 base,(open,)?base,open$/.test(c) && cD, `...and again when the data changes under it (${c})`);
+  // a run that breaks off half way: every page that waited is drawn at once, nothing is run again and again, and a part of a page that asked for the odds itself hears of it too
+  midway = null; const good = E.simSeason; E.simSeason = (o) => { kinds.push(o.poOpen ? 'open' : 'base'); q.push(() => o.fail()); }; const d = ask(4); DP.liveRound = () => null; E.poWeeks = () => ({}); const e = ask(4);
+  let no = 0, got = 0; E.version++; kinds.length = 0; DP.getSim(() => got++, () => no++); DP.getSim(() => got++, () => no++); go(); const f = [got, no, kinds.join()].join(' ');
+  E.poWeeks = () => ({ [E.REG_WEEKS]: 1 }); DP.liveRound = () => ({ wi: E.REG_WEEKS, key: 'check', pairs: [] }); E.simSeason = (o) => (o.poOpen ? (kinds.push('open'), q.push(() => o.fail())) : good(o)); const g = ask(2);
+  ok(d === '4 base' && e === '4 base' && f === '0 2 base' && g === '2 base,open', `a season simulation that breaks off half way is over for whoever waits, once (${[d, e, f, g].join('; ')})`);
+  E.simSeason = keep[3]; E.poWeeks = keep[6]; let calls = 0, fails = 0, thrown = 0; E.simSeason({ n: 40, step: 10, stakes: false, get round() { if (++calls > 100) throw new Error('half way'); return undefined; }, then: () => 0, fail: () => fails++ }); while (q.length) { try { q.shift()(); } catch (x) { thrown++; } }
+  ok(fails === 1 && thrown === 1, 'the engine says so when a later slice of a simulation breaks off');
   [E._bsim, E._osim, global.setTimeout, E.simSeason, E.version, DP.liveRound, E.poWeeks, DP.partWait] = keep;
 }
 
