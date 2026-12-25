@@ -262,7 +262,8 @@ if (PART) (async () => {
   const lv0 = await lvs();
   if (lv0[0] > 1 && lv0[2] && await q('[data-lvall]')) {
     ok(lv0[1] === (lv0[0] === 2 ? 2 : 1) && await page.evaluate(() => document.querySelector('.lv-card.mine-card .lv-body').offsetHeight > 0), 'live scoreboard: your matchup open, the others folded (' + lv0 + ')');
-    const low = await page.evaluate(() => [...document.querySelectorAll('.lv-fold > .lv-card:not(.mine-card, .lv-open)')].filter((c) => { const b = c.querySelector('.lv-tg').getBoundingClientRect(), t = c.querySelector('.lv-tag').getBoundingClientRect(); return b.top > t.bottom - 4 || t.right > b.left; }).map((c) => c.querySelector('h2').textContent));
+    // (while games are on a line between the two says who is on the ice: there the button does have its own row)
+    const low = await page.evaluate(() => [...document.querySelectorAll('.lv-fold > .lv-card:not(.mine-card, .lv-open)')].filter((c) => !c.querySelector(':scope > p')).filter((c) => { const b = c.querySelector('.lv-tg').getBoundingClientRect(), t = c.querySelector('.lv-tag').getBoundingClientRect(); return b.top > t.bottom - 4 || t.right > b.left; }).map((c) => c.querySelector('h2').textContent));
     ok(!low.length, 'live scoreboard: a folded matchup\'s button stands beside its odds, not on a row of its own ' + low.join(', '));
     { // a game night: "On the ice now: ..." ends beside that button, not under it
       const vp = page.viewportSize(), under = []; for (const w of [1000, 1366]) { await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(250);
