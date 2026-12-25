@@ -75,7 +75,7 @@
     if (hid && Date.now() - hid > 90000 && AU.conn && AU.conn.mode === 'server' && /^#\/auction-/.test(location.hash)) mark('sleep', true);
     hid = 0;
   });
-  document.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.try; if (k) mark(k, e.target.checked); });
+  document.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.try; if (k) { mark(k, e.target.checked); AU.redraw(); } });   // (the count too, not at the next bid)
   // (only what somebody chose: a card drawn open sends the same event as one that was opened)
   document.addEventListener('click', function (e) { var s = e.target.closest && e.target.closest('.aur-try > summary'); if (s) U.store.set('aur_tryopen', !s.parentNode.open); }, true);
 

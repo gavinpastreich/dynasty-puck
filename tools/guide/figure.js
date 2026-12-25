@@ -1,0 +1,12 @@
+// A drawn hockey player in a club's two colors, for pictures and films that are kept in the repository: the players' photos belong to the NHL.
+//   require('./figure.js')(['#hex', '#hex'], goalie)  ->  an SVG, 336 x 336
+'use strict';
+// a player nobody is: a white helmet or mask, and a sweater in the club's two colors
+module.exports = ([a, b], goalie) => {
+  const skin = '#c9ccd2', shade = '#a9aeb8', dark = '#1d232c', white = '#f1f3f6', body = 'M4 168c1-23 11-35 32-41l27-9h42l27 9c21 6 31 18 32 41z', p = (d, more) => `<path d="${d}" ${more}/>`, line = (d, w, more) => p(d, `fill="none" stroke="${dark}" stroke-width="${w}" ${more || ''}`);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 168" width="336" height="336">' + p(body, `fill="${a}"`) + p(body, `fill="${dark}" opacity=".24"`) + p('M35 127l28-9h42l28 9c-7 13-26 21-49 21s-42-8-49-21z', `fill="${white}"`) + p('M35 128c7 13 26 21 49 21s42-8 49-21', `fill="none" stroke="${b}" stroke-width="4"`) +
+    p('M22 168c0-10 2-18 6-24M146 168c0-10-2-18-6-24', `stroke="${white}" stroke-width="9" fill="none"`) + p('M22 168c0-10 2-18 6-24M146 168c0-10-2-18-6-24', `stroke="${b}" stroke-width="4" fill="none"`) + p('M69 98h30v21l-15 17-15-17z', `fill="${shade}"`) + p('M62 116l22 23 22-23 5 4-27 29-27-29z', `fill="${dark}"`) + (goalie
+    ? p('M84 20c-22 0-34 14-34 36v24c0 20 17 36 34 38 17-2 34-18 34-38V56c0-22-12-36-34-36z', `fill="${white}" stroke="${dark}" stroke-opacity=".3"`) + p('M76 21c5-1 11-1 16 0l3 37H73zM50 78l11 4c0 14 11 24 23 24s23-10 23-24l11-4v2c0 20-17 36-34 38-17-2-34-18-34-38z', `fill="${a}"`) + p('M61 64c7-4 14-6 23-6s16 2 23 6v18c0 14-11 24-23 24S61 96 61 82z', `fill="${skin}"`) + line('M61 64c7-4 14-6 23-6s16 2 23 6v18c0 14-11 24-23 24S61 96 61 82zM73 60v41M84 58v48M95 60v41M61 73h46M61 84h46M65 95h38', 2)
+    : p('M59 56h50v28c0 17-13 30-25 30S59 101 59 84z', `fill="${skin}"`) + p('M84 18c-22 0-35 14-35 35v24l10 5V63c6-5 15-7 25-7s19 2 25 7v19l10-5V53c0-21-13-35-35-35z', `fill="${white}" stroke="${dark}" stroke-opacity=".3"`) + p('M76 19c5-1 11-1 16 0l3 37c-7-1-15-1-22 0z', `fill="${a}"`) + line('M66 25c-4 8-5 17-5 27M102 25c4 8 5 17 5 27', 1.5, 'opacity=".3"') +
+      p('M58 63c6-5 15-7 26-7s20 2 26 7l-2 18c-6 4-14 5-24 5s-18-1-24-5z', 'fill="#9fb4c9" opacity=".45"') + p('M66 66l10-2-8 18-7-2z', 'fill="#fff" opacity=".45"') + line('M59 80c2 21 13 36 25 36s23-15 25-36', 2.5)) + '</svg>';
+};

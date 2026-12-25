@@ -38,7 +38,7 @@ const etDay = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_Y
 const addDays = (d, n) => iso(noon(d) + n * DAY);
 function loadData() {   // data/league.js in its own box, with the engine for the week-by-week results
   const box = vm.createContext({ console }); box.window = box; box.self = box;
-  box.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+  box.document = { addEventListener() {}, querySelector() { return null; }, getElementById() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
   ['data/league.js', 'data/prospects.js'].forEach((f) => vm.runInContext(read(f), box));
   return box;
 }

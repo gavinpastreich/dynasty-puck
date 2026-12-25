@@ -112,12 +112,13 @@ async function auction() {
 
 // ---------------------------------------------------------------- the site
 async function site() {
-  const kit = require('../test/page_kit'), photos = {}, { browser, open } = await phones(async (ctx) => {
-    await ctx.route(/^https?:/, (r) => r.abort());   // only the players' photos and the NHL teams' logos come from outside
-    await ctx.route('https://assets.nhle.com/**', (r) => { const u = r.request().url(); try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: /\.svg/.test(u) ? 'image/svg+xml' : 'image/png', body: photos[u] }); } catch (e) { r.abort(); } });
+  const kit = require('../test/page_kit'), figure = require('./figure.js'), photos = {}; let club = {}, inNet = {}; const { browser, open } = await phones(async (ctx) => {
+    await ctx.route(/^https?:/, (r) => r.abort());   // only the NHL teams' logos come from outside; a drawn figure stands in for a player's photo, as in card_pictures.js
+    await ctx.route('https://assets.nhle.com/**', (r) => { const u = r.request().url(), m = /\/mugs\/nhl\/\d+\/([A-Z]+)\/(\d+)\.png/.exec(u); if (m) return r.fulfill({ contentType: 'image/svg+xml', body: figure(club[m[1]] || ['#5b6675', '#8b96a5'], inNet[m[2]]) }); try { photos[u] = photos[u] || execFileSync('curl', ['-sSf', '--max-time', '20', u], { maxBuffer: 1e8 }); r.fulfill({ status: 200, contentType: /\.svg/.test(u) ? 'image/svg+xml' : 'image/png', body: photos[u] }); } catch (e) { r.abort(); } });
   });
   const p = await open(), ready = () => p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')), go = async (r) => { const stuck = await kit.go(p, r, 20000); if (stuck) throw new Error(r + ': ' + stuck); };
   await p.goto(kit.URL0 + '#/rules'); await ready();
+  [club, inNet] = await p.evaluate(() => { const c = {}, g = {}; DP.E.P.forEach((x) => { if (x.nhl && x.pos === 'G') g[x.nhl] = 1; }); Object.keys(window.PAINT.PRESETS).forEach((k) => { c[k.toUpperCase()] = window.PAINT.PRESETS[k].slice(1, 3); }); return [c, g]; });
   // whose phone it is: a team with a real team name (a space in it) and the closest week ahead, with one swap that helps. The trade: two
   // players of about the same value, his and another such team's, each the only one of his last name
   const W = await p.evaluate(() => {
@@ -154,7 +155,10 @@ async function site() {
   await snap(p, 'after', 'Your chance to win, before and after', { box: '.tl-bar' });
   await go('home'); await p.evaluate(() => scrollTo(0, 0)); await snap(p, 'more', 'Everything else is under More', { tap: '#tabbar [data-act=menu]' });
   await p.tap('#tabbar [data-act=menu]'); await p.waitForTimeout(600); await snap(p, 'menu', '', { s: 2 });
-  await go('settings'); await under(p, '#main .card:has(h2:text("Look"))', 8); await snap(p, 'settings', 'Dark or light, bigger text:\nthat\'s in Settings');
+  await go('players'); await p.evaluate(() => scrollTo(0, 0)); const name = '#main table a.plink'; await under(p, name, 200); await snap(p, 'name', 'Tap any player\'s name', { tap: name });
+  await p.tap(name); await p.waitForSelector('#modal-bg.open'); await p.waitForTimeout(900); await snap(p, 'card', 'His card has everything\nat a glance', { s: 3 }); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('#modal-bg.open'));
+  await go('settings'); await under(p, '#main .card:has(h2:text("Look"))', 8); const n = await p.evaluate(() => /\d+/.exec(document.querySelector('#sch-any').title)[0]), one = '.sch >> nth=4';
+  await snap(p, 'settings', n + ' color schemes,\nin Settings', { tap: one }); await p.tap(one); await p.waitForTimeout(500); await go('home'); await under(p, needs, 66); await snap(p, 'colors', 'Every page in your colors', { s: 2.4 });
   card('Same address as before', 'Your team, favorites and plans are still there. Old links still work.', 3.4);
   await browser.close();
 }
