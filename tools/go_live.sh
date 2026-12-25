@@ -68,8 +68,10 @@ prepare)
   if [ "$(git rev-parse -q --verify "refs/heads/$PREVIEW^1")" = "$(git rev-parse "origin/$PREVIEW")" ] && git rev-parse -q --verify "refs/heads/$PREVIEW^2" >/dev/null && git merge-base --is-ancestor "$PREVIEW^2" "origin/$LIVE"; then git switch --quiet "$PREVIEW"
   else on "$PREVIEW"; fi
   if ! git merge --no-edit "origin/$LIVE" >/dev/null 2>&1; then
-    # generated files: the live branch's are tonight's
-    git diff --name-only --diff-filter=U | while read -r f; do case "$f" in data/*|raw/*|tools/build_report.txt|tools/research/injuries.json|tools/research/depth.json) git checkout --quiet --theirs -- "$f"; git add -- "$f";; esac; done
+    # generated files: the live branch's are tonight's (the whole list first: while git diff still runs it holds the index, and the checkout beside it
+    # stopped with "index.lock: File exists" two times out of three)
+    both=$(git diff --name-only --diff-filter=U)
+    while read -r f; do case "$f" in data/*|raw/*|tools/build_report.txt|tools/research/injuries.json|tools/research/depth.json) git checkout --quiet --theirs -- "$f"; git add -- "$f";; esac; done <<< "$both"
     left=$(git diff --name-only --diff-filter=U); [ -z "$left" ] || die "these files changed on both sides:"$'\n'"$left"$'\n'"Put each together by hand (a PDF, or a document whose live copy is the newer one: git checkout --theirs -- FILE), then:"$'\n'"  git add -u && git commit --no-edit && bash tools/go_live.sh prepare"
     git commit --quiet --no-edit
   fi

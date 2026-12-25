@@ -16,10 +16,10 @@ scored() { grep -m1 -oE '"engine": "[0-9a-f]+"' "$1" | cut -d'"' -f4; }
 # every night's data file comes out of git: a shallow clone would leave a history of a few days
 if [ "$(git rev-parse --is-shallow-repository)" = true ]; then echo "Shallow clone: fetching the history (about 250 MB)"; git fetch --quiet --unshallow origin; fi
 
-taken=0
+taken=0 both=$(git diff --name-only --diff-filter=U)   # (the whole list first: git diff holds the index while it runs)
 while IFS= read -r f; do
   case "$f" in data/*|raw/*) git checkout --quiet --theirs -- "$f"; git add -- "$f"; taken=$((taken + 1));; esac
-done < <(git diff --name-only --diff-filter=U)
+done <<< "$both"
 [ $taken = 0 ] || echo "Merge: took main's side of $taken generated file(s)"
 
 echo "Engine $VER here; Market Movers' history was scored with $(scored "$RAW/values/history.json"), the Radar's with $(scored "$RAW/prospects/history.json")"
