@@ -379,7 +379,7 @@ if (PART) (async () => {
   await go('fa', 2500);
   ok(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => /Last 14 days/.test(t.innerText))), 'free agents: last 14 days column');
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
-  ok(await page.evaluate(() => !DP.values || new RegExp(DP.valueWin(3, 1) + '|steady').test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player (its real span)');
+  ok(await page.evaluate(() => !DP.values || new RegExp(' in ' + DP.valueWin(3) + '|steady').test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player (its real span)');
   await go('pickup?cat=7', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#pk-t th')].some((x) => /Hit win chance/.test(x.innerText) && /expected result in Hits/.test(x.title))), 'pickup planner: category focus column (its header says it is the expected result, a tie counting half)');
   await go('standings', 4000);

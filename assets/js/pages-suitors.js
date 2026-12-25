@@ -80,7 +80,7 @@
   // Would his team let him go: from the same facts as above. A reason to keep him that DP.core knows (young and theirs for years, or a haul paid) comes with its words
   DP.partSay = function (t, p, u) {
     var E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], age = p.age ? Math.floor(U.ageNow(p)) : 0, start = E.RULES.lineup || { F: 12, D: 6, G: 2 }, own = t === DP.state.team;
-    var they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', core = DP.core(p), came = DP.justGot(p), ends = !late && DP.pendingUFA(p), n = p.r && p.WAR > 0 ? place(t, p, []) : 0, S = start[p.slot] || 1, reg = !late && n && n <= S;   // (n 0: in the minors, or no better than a free agent)
+    var their = own ? 'your' : 'their', them = own ? 'you' : 'them', core = DP.core(p), came = DP.justGot(p), ends = !late && DP.pendingUFA(p), n = p.r && p.WAR > 0 ? place(t, p, []) : 0, S = start[p.slot] || 1, reg = !late && n && n <= S;   // (n 0: in the minors, or no better than a free agent)
     // for it
     if (C.tier === 'out' && !core) { if (ends) pro.push('Not contending, and his contract ends this season: after it he can go to anybody'); else if (age >= 28) pro.push('Not contending, and he is ' + age); }
     else if (ends && C.tier === 'bubble') pro.push('His contract ends this season: after it he can go to anybody');

@@ -289,20 +289,20 @@
     return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(lab(e.from)) + ' → <b>' + esc(lab(e.to)) + '</b></span>';
   }
   var WHY_BIG = 1;   // a change this big in a week gets its "why" next to the player in a trade
-  // fills <span data-vt="ID"> with the player's 30-day value change (Trade Machine): rising / falling flagged at 15%
+  // fills <span data-vt="ID"> with the player's 30-day value change (Trade Machine)
   DP.fillValueTrends = function (root) {
     if (!root || !U.qs('[data-vt]', root)) return;
     DP.loadValues(function (V) {
       if (!V) return;
-      var j = V.ref[3], ph = DP.C.phone(), mv = function (x) { return ph ? (x > 0 ? '▲' : '▼') + U.fmt(Math.abs(x), 1) : U.sgn(x, 1); };   // (a phone has no room for "rising": an arrow says it)
+      var j = V.ref[3], ph = DP.C.phone(), mv = function (x) { return ph ? (x > 0 ? '▲' : '▼') + U.fmt(Math.abs(x), 1) : U.sgn(x, 1); };   // (a phone: an arrow for the sign, so it fits the line)
       U.qsa('[data-vt]', root).forEach(function (b) {
         var o = V.p[b.dataset.vt], now = DP.valueNow(b.dataset.vt); if (!o || o.v[j] === null || now === null) return;
-        var d = now - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
+        var d = now - o.v[j];
         if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
-        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + (ph ? ' nw' : '') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + '">' + DP.valueWin(3, 1) + ' ' + mv(d) + (pct !== null && Math.abs(pct) >= 0.15 && !ph ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + (ph ? ' nw' : '') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + '">' + (ph ? '' : 'value ') + mv(d) + ' in ' + DP.valueWin(3, ph) + '</span>';   // ("31d -1.4" read like a minus on the days)
         // a big move this week: its reasons, one tap away
         var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = now - o.v[V.ref[2]];
-        if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw">' + DP.valueWin(2, 1) + ' <span class="' + (d7 > 0 ? 'good' : 'bad') + '">' + mv(d7) + '</span> <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';
+        if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw"><span class="' + (d7 > 0 ? 'good' : 'bad') + '">' + mv(d7) + '</span> in ' + DP.valueWin(2, ph) + ' <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';
       });
     });
   };
