@@ -190,7 +190,7 @@
   A.noG = function (e) { return e; };
   // a page's own copy of the history: what was taken back is marked in it
   // a stretch of time in words, for the history
-  function lasted(ms) { var m = Math.max(1, Math.round(ms / 6e4)); return m < 90 ? m + (m === 1 ? ' minute' : ' minutes') : m < 2880 ? 'about ' + Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
+  function lasted(ms) { var m = Math.max(1, Math.round(ms / 6e4)); return ms < 45e3 ? 'less than a minute' : m < 90 ? m + (m === 1 ? ' minute' : ' minutes') : m < 2880 ? 'about ' + Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
   A.markUndone = function (log, e) { if (!e.us) return; log.forEach(function (x) { if (e.us.indexOf(x.s) >= 0) x.u = 1; }); };
   // one line of it, as a sentence
   A.sayLog = function (S, e) {
