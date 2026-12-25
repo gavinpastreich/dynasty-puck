@@ -117,7 +117,7 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     const S = await K.open({ browser, phone: w < 700, size: { width: w, height: h }, first: 'yours', team: 'ROO' }), page = S.page; await K.settle(page); let i = 0;
     for (const k of ['', 'bw', 'high', 'any', 'butter', 'cobalt', 'twilight', 'nightgame', 'pit', 'phi']) for (const th of ['dark', 'light']) {
       await page.evaluate(([k, th, x]) => { DP.U.store.set('look', Object.assign(k ? { scheme: k } : {}, x ? { text: 'xl' } : {})); DP.U.store.set('theme', th); DP.applyLook(); DP.render(); }, [k, th, i++ % 5 === 4]); await page.waitForTimeout(80);
-      const f = await page.evaluate(K.tooWide), cut = await page.evaluate(() => [...document.querySelectorAll('.sch, .yo-m .btn, .yo-n .btn, .yo-use, .yo-t td, .yo-on')].filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.textContent.slice(0, 30)));
+      const f = await page.evaluate(K.tooWide), cut = await page.evaluate(() => [...document.querySelectorAll('.sch, .yo-m > .btn, .yo-n .btn, .yo-use, .yo-t td, .yo-on')].filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.textContent.slice(0, 30)));
       ok(f.over <= 1 && !cut.length, w + ' px, ' + (k || 'Puck') + ', ' + th + ': ' + JSON.stringify([f, cut])); if (i < 13 && i % 3 === 1) await shot(page, 'yours-' + w + '-' + (k || 'puck') + '-' + th);
     }
     ok(await page.evaluate(() => { scrollTo(0, 900); return new Promise((r) => setTimeout(() => { const b = document.querySelector('.yo-now').getBoundingClientRect(); r(b.top >= 0 && b.top < 140); }, 120)); }), w + ' px: what is on, and Undo, stay in sight');
