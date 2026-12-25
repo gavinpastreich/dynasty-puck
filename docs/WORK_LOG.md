@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 25, 2026, 11:52 UTC.
+**Last updated:** Dec 25, 2026, 16:56 UTC.
 
 ## The live site, step by step
 
@@ -3113,7 +3113,7 @@ Staging only, 863:
 
 ### Fri Dec 25, 2026
 
-Live site (`main`), 11:
+Live site (`main`), 15:
 
 - Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
 - Decisions, 16: managers' names in two league files; 14: what Acquire says now
@@ -3126,8 +3126,12 @@ Live site (`main`), 11:
 - Morning report, plan and the dated documents folder for December 25
 - Saturday's messages: the words the site uses, and what two people who followed them stumbled over
 - World Juniors: the live scoreboard's job reads the day's scores too, so that they are there from the first game on
+- Morning report of December 25
+- Papers for Saturday: new pictures (cards, colors, auction guides), read against tonight's screens
+- Color pictures with the fifteen changed schemes; the league's message says what to do when the old look stays
+- Pictures and guide with the numbers the league will see from Saturday on; a picture for the group chat next to the message
 
-Staging only, 368:
+Staging only, 448:
 
 - One's own room: a practice auction that stopped while you were away has its "Go on" again
 - One's own room: the Rosters piece isn't bold and pushed to the side any more
@@ -3497,3 +3501,83 @@ Staging only, 368:
 - Values and radar scored again: Saturday's projection update has its names; blocked_check names what it blocks
 - Auction invitation: contract calls close when it opens
 - Plan log and morning report
+- What moved: the update's names open the player card; plainer words
+- Going live: the way back works without the mark, should GitHub refuse it
+- The picture a chat shows under a link to the site: today's screens instead of November's
+- README: make it yours, the auction's server, where the documents are listed
+- Commissioner's auction guide: question 16 in the setup form's words, pictures with their time zone
+- Player cards: pictures as the cards look now, and Build your own as it opens
+- Colors: pictures as the league sees the site, without the auction room in the menu
+- New decisions: the formats' names and the open spots in Build your room
+- Auction quick guide: pictures with the time zone and a prospect's own line
+- What to look at first: plain punctuation
+- Test night picture for the chat: the closing time with its zone
+- The owner's folder: the two auction PDFs of this morning, the steps as in GO_LIVE.md
+- Color schemes: no two look the same any more (fifteen of them have a new page or accent), and a check that measures it
+- Auction film: the closing times with their zone
+- On a phone the open page's tab has a line above it, not only another color
+- Going live: who only looked at the auction room on the preview doesn't get it in the live site's menu
+- More than a color says it: who leads a category on My Page (an arrow), less is better for goalies on Schedule, and a bar in the middle is gray where good is blue
+- Colors of one's own: on a dark page the red stays red (it had gone nearly white), and it says when a page or an accent isn't what one would expect
+- Values, radar and odds of December 25 with the new formulas
+- Older page, newer scripts: when the new page doesn't come, it says so with "try again" instead of "Getting the new version" for good
+- Going live: what a page left open does, and what was tried on this afternoon
+- The league's message: what to do when the old look stays
+- Paper: a list to add something from isn't printed as a choice; the line over the open tab on a phone is its own small element; notes on the color schemes by eye
+- Work summary: about 20 lines
+- Pictures of the color schemes and the link's picture with the fifteen changed ones
+- Plan log
+- Season check: the noise of the deal odds is measured from 32 draws, not 8 (it failed by chance on one night in seven or so)
+- settings_check waits for the page to follow the device
+- Going live: how to tell a refused mark from new data, the note on What moved is there from the switch on, the last rehearsal
+- Going live: what exactly the last rehearsal covered
+- review_check: the trade that has moved most can be one made after the first night on file
+- Two checks no longer depend on who leads or wins in a made-up auction: rooms_check, auction_words_check
+- The deals check asks the page's own cap question
+- The season check's made-up week no longer meets a real one that is over
+- The deals check no longer counts on more than five of a rare kind of deal
+- The Weekly's check: an injured starter keeps a place nobody healthy is there for
+- The deals check: what "build for later" may bring and the plain list may not
+- The reasons check: a night whose table is behind already
+- The reasons check: weeks added wrongly can't switch their own test off
+- The alerts check: its made-up full bench has rosters read tonight
+- The season check on a refresh made while games are on
+- The source check on a refresh made while games are on
+- The IR card no longer names a player to drop whom the Pickup Planner sends to IR
+- Your own room: "Nominations left" stood 2 px too high, with an empty strip under its title
+- The season check: five players who won't graduate are enough
+- The reasons check: its made-up reason goes to somebody who hardly moved
+- The season check between a lineup lock and the next refresh
+- Hot and cold: what reads 0.0 has no colour
+- Plan log
+- Try-a-lineup check: its team has no injured starter and nobody healthy in an IR slot (made up)
+- The group chat's picture shows a player's card and the color schemes
+- Tiles check: a week that is final (Monday until the lock) is read as final
+- Guide, card pictures and the link's picture with the numbers the league will see from Saturday on; a picture for the group chat next to the message
+- World Juniors scores check: starts from the tournament before its first game, whatever the nightly has by then
+- Notes check: the player nobody wants any more is one the page shows
+- Commissioner check: 'all match' also on a night Fantrax wasn't reached
+- Quick check: the sentence for a broken simulation is looked for on the whole page
+- Year in Review check: a week Fantrax's table doesn't have yet stops it with a reason, not with a TypeError
+- World Juniors day check: the tournament as it was before its first game, the site as built by the day's last run
+- Agreement check: Fantrax's table a week behind is two facts, not 33 disagreements
+- Data moved ahead for tests: a week Fantrax's table lacks is added to it too
+- Deals check: the counts in a comment as they were measured
+- Deals check: also right after the trade deadline
+- Flows check, live scoreboard: a week that is final
+- Flows check: the note about old Fantrax data doesn't count against the Team Hub's first screen
+- Season check: the 'round being played' cases play 3,000 seasons, not 300
+- Agreement check: 'dropped Tyson Hinds (BID $1.00M)' is the contract he had, not the one he has
+- Season check: two cases that a night can be without are looked for further
+- Tried the new build with a changed league: four checks go by the pages' own rules, and what our trades paid for a pick is the typical pick's, not next year's
+- Live rosters check: the trade is looked for among the feed's trades, not in its newest day
+- Speed check: room for the card the Rules page gets with the first refresh after going live
+- Lineup for the chat, check: a team that is a forward short
+- Flows check, live scoreboard: while games are on the button may have its own row
+- Page checks: an empty page isn't one that has settled
+- Checks on a changed league: who leads in the Group chat room, and an untouchable who isn't named to drop at all
+- Checks on the new build's data: past seasons, the commissioner's list with a team over the roster limit
+- Trade Machine: the four biggest category changes always hold one the other way, if there is one
+- The site shows a newcomer around: a tour over the real pages, and the same as a video
+- The video of the tour for phones and for wide screens; the guide and the league's message name both
+- Line charts: the last label under the axis ends with the chart instead of running out of it
