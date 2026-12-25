@@ -952,7 +952,8 @@
   }
   DP.stuckError = stuckError;
   // (not an error in a data file that arrived cut off: the page that asked for it goes on, and says itself what is missing)
-  window.addEventListener('error', function (ev) { if (!/\/data\/[^?]*\.js/.test((ev && ev.filename) || '')) stuckError(ev && ev.message); });
+  // (nor one that isn't the site's own: a browser extension's, or the browser's note about a box that changed its size twice)
+  window.addEventListener('error', function (ev) { var f = (ev && ev.filename) || ''; if (f.indexOf(location.origin + '/') === 0 && !/\/data\/[^?]*\.js/.test(f) && !/^ResizeObserver/.test(ev.message || '')) stuckError(ev.message); });
   window.addEventListener('unhandledrejection', function (ev) { stuckError(ev && ev.reason && ev.reason.message); });
   DP.go = function (route, arg, q) { location.hash = U.hash(route, arg, q); };
 
