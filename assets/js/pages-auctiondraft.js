@@ -300,7 +300,7 @@
       L = []; areas = []; built = room ? size() : 'door'; AU.lotSig = null; cmDraw = null; document.body.classList.toggle('inroom', room);
       if (!room) { el.innerHTML = h.pageHead('🔨 Auction room'); return; }
       el.innerHTML = '<div class="adr" data-layout="' + esc(key) + '" data-size="' + built + '"><div class="adr-top"></div><div id="aur-off" class="aur-off" role="status" hidden></div><div class="adr-body"></div><div id="aur-goaway"></div><div id="aur-gosay" class="sr-only" role="status"></div></div>';
-      var root = U.qs('.adr', el); L.push(topBar(U.qs('.adr-top', el), key, lay, hsh.q));
+      L.push(topBar(U.qs('.adr-top', el), key, lay, hsh.q));
       if (lay.make) lay.make(U.qs('.adr-body', el), put, { areas: areas, each: function (d) { L.push(d); }, q: hsh.q, desk: desk }); else frame(U.qs('.adr-body', el));
       if (want) { show(want); if (want === 'nominate') setTimeout(toSearch, 50); want = ''; }
     }
