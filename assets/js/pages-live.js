@@ -163,7 +163,7 @@
     setTimeout(feed.tick, 1200);
     setInterval(feed.tick, 150000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && (!feed.at || Date.now() - feed.at > 120000)) feed.tick(); });
-    window.addEventListener('online', function () { if (feed.state === 'err') feed.tick(); });   // (it said "not reachable" for minutes after the signal was back)
+    if (window.addEventListener) window.addEventListener('online', function () { if (feed.state === 'err') feed.tick(); });   // (it said "not reachable" for minutes after the signal was back)
   }
 
   function ago(iso) {
