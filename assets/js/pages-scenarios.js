@@ -19,7 +19,8 @@
   // picks: { 'n|a|b': 1 (a wins) or -1 (b wins) }, in the link as n.a.b.r joined by '~' (team codes can contain dots, so
   // they are URI-encoded)
   DP.encodePicks = function (P) { return Object.keys(P).map(function (k) { var x = k.split('|'); return [x[0], encodeURIComponent(x[1]), encodeURIComponent(x[2]), P[k]].join('!'); }).join('~'); };
-  DP.decodePicks = function (s) { var P = {}; String(s || '').split('~').forEach(function (x) { var y = x.split('!'); if (y.length === 4 && (+y[3] === 1 || +y[3] === -1)) P[y[0] + '|' + decodeURIComponent(y[1]) + '|' + decodeURIComponent(y[2])] = +y[3]; }); return P; };
+  // (a pick a link has mangled on the way is left out: decodeURIComponent throws on it, and the card stayed empty)
+  DP.decodePicks = function (s) { var P = {}; String(s || '').split('~').forEach(function (x) { var y = x.split('!'); if (y.length === 4 && (+y[3] === 1 || +y[3] === -1)) try { P[y[0] + '|' + decodeURIComponent(y[1]) + '|' + decodeURIComponent(y[2])] = +y[3]; } catch (e) { /* the others count */ } }); return P; };
   // done(result) given: both seasons are simulated a slice at a time (in one go a phone-speed CPU froze for about five
   // seconds; the numbers are the same), and alive() false stops it. Without done it answers at once.
   DP.runScenario = function (P, n, done, alive) {
