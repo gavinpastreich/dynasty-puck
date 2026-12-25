@@ -88,7 +88,7 @@ const G = {
     'tradelate_check',
     'trylineup_check',
     'settings_check',
-    'yours_check',
+    'yours_check', 'blocked_check',
     'teamcolor_check',
     'rulewords_check',
     'moved_check', 'joined_check',

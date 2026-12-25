@@ -5928,3 +5928,4 @@ other contract calls than the defaults, or with a lower cap.
 - MoneyPuck's `d` and `gsax` (`DP.mpRows()`) are taken from the expected goals as shown, with one decimal, so the two numbers and their difference agree on every page.
 - `E.weeksFor(rosters, teams)` (odds after a trade, Title Path) keeps `E.baseline`'s weeks up to `E.openFrom()`: a locked week can't be changed by a move. An independent recount of twelve deals (category wins, use
   value, cap, IR) and a season simulation written from scratch agreed with the Trade Machine to the shown digit, the odds within the noise of 1,500 seasons.
+- **Browsers that hold something back** (`node tools/test/blocked_check.js [drawing|storage]`): some block the canvas, notifications, the clipboard or all storage. `getContext('2d')` can be null: ask before using it. Every page, the search, a card and an auction are opened that way.
