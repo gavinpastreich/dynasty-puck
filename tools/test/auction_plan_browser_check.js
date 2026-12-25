@@ -60,6 +60,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(a, 'auction-calls', '.aur-call'); await go(b, 'auction-calls', '.aur-call'); await go(cm, 'auction-calls', '[data-cx=paste]');
   ok(await a.locator('.aur-call').count() === cnt(T1).length && await b.locator('.aur-call').count() === cnt(T2).length, 'each team sees its own calls (' + cnt(T1).length + ' and ' + cnt(T2).length + ')');
   ok(await fits(b), 'the calls page fits a phone');
+  // who hasn't played his 84 NHL games (a goalie 42) yet isn't called a graduate, and the page says what happens if he doesn't get there
+  { const w = await cm.evaluate(() => { const g = DP.AU.v.calls.filter((c) => c.kind === 'grad' && DP.E.byId[c.id]), rows = [...document.querySelectorAll('#main table.t tr')]; return g.map((c) => { const p = DP.E.byId[c.id], r = rows.find((x) => x.querySelector('[data-pid="' + c.id + '"]')); return { n: c.n, few: p.ct === 'MNR' && p.cgp < p.gradThr, t: r ? r.textContent : null, want: 'Prospect, ' + p.cgp + ' of ' + p.gradThr + ' NHL games so far' }; }).filter((x) => x.t !== null); });
+    const bad = w.filter((x) => x.few ? !x.t.includes(x.want) || /Graduated/.test(x.t) : !x.t.includes('Graduated prospect')); ok(w.length > 0 && !bad.length, 'contract calls: a prospect still short of his games reads how many he has, the others "Graduated prospect" (' + w.filter((x) => x.few).length + ' of ' + w.length + ' still short)' + (bad.length ? ': ' + JSON.stringify(bad[0]) : '')); }
   const inMenu = (g) => g.evaluate(() => DP.inSeason('auction-calls') && !!document.querySelector('#famtabs a[href="#/auction-calls"]') && !!document.querySelector('#nav .hubp a[href="#/auction-calls"]'));
   ok(await inMenu(b) && await inMenu(cm), 'Contract calls are in the menu while they can be made');
 

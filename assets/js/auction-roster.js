@@ -48,7 +48,14 @@
     }
     o.any = open; ['F', 'D', 'G', 'B'].forEach(function (k) { o[k].sort(dear(SHOW)); }); return o;
   }
-  NR.data = data; NR.place = place;
+  // his names in the minors at $0, on nobody's roster count (HQ knows all of them, the auction's own sheet only those with a deal coming). Who graduated stands
+  // in a spot, or is still to decide, or was let go: not in the minors as well (the list beside this picture had 13 teams' kept graduates twice, December 25, 2026)
+  function minors(S, d) {
+    var there = {}; d.on.concat(d.off).forEach(function (x) { there[x.p || x.id] = 1; });
+    var hq = d.list ? ((DP.E.rosters || {})[d.T.t] || []).filter(function (p) { var c = A.call(S, String(p.id)); return p.ct === 'MNR' && !there[p.id] && (!c || c.pick === -1); }).map(function (p) { return p.n; }) : [];
+    return hq.length ? hq : d.farm.map(function (x) { return x.n; });
+  }
+  NR.data = data; NR.place = place; NR.minors = function (S, t) { return minors(S, data(S, t)); };
 
   // ------------------------------------------------------------------ the picture
   // each state has its own edge, ground, sign and word: none of it is told by its color alone
@@ -61,9 +68,7 @@
   function spots(S, d, o, mine) {
     var L = lineup(), P = place(d), free = function (n, w) { return new Array(n + 1).join('<li class="nr-s open" data-st="open"><span>' + w + '</span></li>'); }, any = function (st) { return d.on.filter(function (x) { return x.st === st; }).length; };
     var sec = function (k, name, X, open, of, w) { return X.length + open || k !== 'B' ? '<section class="nr-' + k + '"><h3>' + name + ' <span class="nr-c">' + X.length + ' of ' + Math.max(of, X.length) + '</span>' + (k !== 'B' && X.length + open < of ? ' <span class="nr-sh" title="No open spot is left for ' + (of - X.length - open === 1 ? 'him' : 'them') + '">' + (of - X.length - open) + ' short</span>' : '') + '</h3><ul>' + X.map(function (x) { return tile(S, x, o, mine, k === 'B'); }).join('') + free(open, w) + '</ul></section>' : ''; };
-    // (who graduated stands in a spot or under "still to decide", not in the minors as well)
-    var there = {}; d.on.concat(d.off).forEach(function (x) { there[x.p || x.id] = 1; });
-    var ir = DP.irSlots(), hq = d.list ? ((DP.E.rosters || {})[d.T.t] || []).filter(function (p) { return p.ct === 'MNR' && !there[p.id] && !A.call(S, String(p.id)); }).map(function (p) { return p.n; }) : [], farm = hq.length ? hq : d.farm.map(function (x) { return x.n; });
+    var ir = DP.irSlots(), farm = minors(S, d);
     // (the league's count is of everybody who isn't in the minors: an IR slot only helps once the season is on)
     var key = [['on', 'under contract'], ['won', words('won', mine)], ['lead', mine ? 'you lead right now' : 'leads right now'], ['call', 'deal not signed yet, at what the room counts'], ['if', 'if I win him'], ['open', 'open spot']].filter(function (x) { return x[0] === 'open' ? d.open : any(x[0]); });
     return '<div class="nr-pic">' + sec('F', POS.F[0], P.F, P.miss.F, L.F, 'Open') + sec('D', POS.D[0], P.D, P.miss.D, L.D, 'Open') + sec('G', POS.G[0], P.G, P.miss.G, L.G, 'Open') + sec('B', 'Bench', P.B, P.any, Math.max(L.bench || 0, P.B.length + P.any), 'Open') + '</div>' +
