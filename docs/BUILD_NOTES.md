@@ -5773,3 +5773,8 @@ All 112 deals of "Search every team" were read for the 14 teams and held against
 - `check_deals.js` works all of it out a second way for the 18 choices of "Looking for" and "Aim". A new rule in `rank` or `late` has to be written there too (`late`, `why`).
 - `DP.fitSay`: "Building for later" is the first reason of a team that isn't contending (a card shows two a side); a hurt player's place in the lineup is "once he is back", and nothing for one whose season is over; "comes too early" only when half of his projected value is in by the end of next season.
 - Team Hub, Buy targets: players who are probably not for sale stand at the end, two at most, and say so.
+
+### The list of December 25, played through (Dec 25, 2026)
+- A practice auction keeps how it was started (`P.o` in `AU.practice`; null for "Try it as a manager"), so "Start a new one" can make another like it. The button stands in the money line once the roster is full or everybody is sold: Milwaukee has two open spots, and two wins were the end of the room.
+- `P.format` (pieces.js) puts the first piece of the fullest pile into a big place nobody else is at home in. `fit()` keeps the height of a piece that needs 80 pixels or less when a room is too small for all: the others give.
+- `.co-big` (a card with the big picture) centers with a fixed margin, not `auto`: the ✕ of the quick view floats, and a grid or a picture with `auto` keeps clear of it.

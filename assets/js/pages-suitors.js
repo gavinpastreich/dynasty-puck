@@ -63,7 +63,7 @@
     // "too early": only when most of what they are projected to give comes this season and the next (it stood beside +20 category wins for them: Cale Makar, 28, signed for years)
     var give = function (n) { return E.sum(gets.map(function (p) { return E.sum((p.yVal || []).slice(y, n).map(function (v) { return Math.max(0, v); })); })); };
     var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }) && 2 * give(y + 2) >= give(), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
-    if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
+    if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); else if (y && gets.length && u.total >= DP.DEAL_MIN) pro.push('In the title race for ' + DP.sy(1) + ' as projected today, so that season counts most for ' + them); }
     else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) { var po = E.contention()[t].po; pro.push((po >= DP.PO_IN ? 'Likely to make the playoffs (' : 'Fighting for a playoff spot (') + DP.poPct(po, 0) + ')'); } }
     // (first: a deal's card shows two reasons a side, and "Ryan Hartman would start for them" hid the 20-year-old who came with him)
     else if (C.tier === 'out') { if (kid) pro.unshift('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
@@ -84,6 +84,8 @@
     }
     // (a team that wants somebody young for later only: "+2.7 for them" stood over an empty card)
     if (!pro.length && !y && E.YEARS[1] && u.total >= DP.DEAL_MIN && u.later >= 0.7 * u.total) pro.push((gets.length > 1 ? 'They' : 'He') + ' would help ' + them + ' most from ' + DP.sy(1) + ' on');
+    // (after the trade deadline and in the summer nothing about this season is said, and half the teams stood there without a word why)
+    if (y && !pro.length && gets.length && u.total >= DP.DEAL_MIN) pro.push(c.ok && !c.still ? 'Cap room for ' + (gets.length > 1 ? 'them' : 'him') + ' in ' + DP.sy(1) + ': ' + U.m(Math.max(0, c.space)) + ' left after it' : (gets.length > 1 ? 'They' : 'He') + ' would help ' + them + ' from ' + DP.sy(1) + ' on');
     return { pro: pro, con: con, cap: c };
   };
 

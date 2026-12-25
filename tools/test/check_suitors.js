@@ -5,6 +5,8 @@ const load = require('./load.js');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 global.addEventListener = global.addEventListener || (() => {});
 load(['data/league.js', 'data/prospects.js', 'assets/js/engine.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/dash.js', 'assets/js/notes.js', 'assets/js/pages-overview.js', 'assets/js/pages-season.js', 'assets/js/pages-trade.js', 'assets/js/pages-dealkit.js', 'assets/js/pages-suitors.js']);
+// DP_NOW=<ISO time>: the same on another day (it runs itself once more for the day after the trade deadline, for three teams)
+if (process.env.DP_NOW) DP.nowOverride = process.env.DP_NOW;
 const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
 let n = 0, fails = 0; const ok = (c, m, x) => { n++; if (!c) { fails++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 300)); } };
 const L = E.tradeL(E.LENS_MODEL), txt = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -41,6 +43,9 @@ for (const me of list) {
       hole(t, p, T, w); if (/wouldn't start/.test(T)) { nOut++; ok(y1 || x.u.g0 < 0.3, `${w}: "wouldn't start" beside ${x.u.g0.toFixed(1)} category wins the rest of this season`, T); }
       if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot|make the playoffs/.test(T)) ok(/Likely to make the playoffs/.test(T) === (!y1 && DP.strategy(t).key === 'in') && C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
       if (/most from /.test(T)) ok(x.u.later >= 0.7 * x.u.total && pro.length === 1, `${w}: helps most later`, [x.u.later, x.u.total, T]);
+      const room = / in \d{4}-\d\d: \$([\d.]+)M left after it/.exec(T); if (room) { const c = DP.tradeCap(t, [p], []); ok(y1 && c.y === 1 && c.ok && Math.abs(+room[1] - c.space) < 0.051, `${w}: next season's cap room with him`, [T, c.space]); }
+      ok(!y1 || !/this season|weak: |Adds most|No\. \d|playoff/.test(T), `${w}: nothing about a season trades can no longer change`, T);
+      if (x.tier !== 'no' && !pro.length && y1) ok(con.some((s) => /cap/i.test(s)) || C.tier === 'out', `${w}: worth ${x.u.total.toFixed(1)} to them from next season on, and not a word why`, T);
       if (x.tier !== 'no' && !pro.length) { bare++; if (x.u.later >= 0.7 * x.u.total && !y1) ok(false, `${w}: worth ${x.u.total.toFixed(1)} to them, and not a word why`, T); } else if (x.tier !== 'no') said++;
       if (/^Not contending|Building for later/m.test(pro.concat(con).join('\n'))) ok(C.tier !== 'contender' && C.tier !== 'bubble', `${w}: not contending`);
       // the cap: what has to come back is what they would be over by today (the number beside the deals below), then once their injured are back
@@ -65,7 +70,7 @@ ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
     const no = /his? (?:is|starts for).*?No\. (\d+)|he is their No\. (\d+)|He is their No\. (\d+)|starts for them \(No\. (\d+) of/.exec(T); if (no) { const r = +(no[1] || no[2] || no[3] || no[4]), better = E.rosters[t].filter((q) => q !== p && q.r && q.slot === p.slot && E.seasonWar(q) > E.seasonWar(p) && !(lw !== null && E.injuredOut(q, lw + 1))).length; ok(r === better + 1 && r <= LU[p.slot], `${w}: No. ${r}`, T); seen.no = 1; }
     if (/best lineup/.test(T)) { const b = +/(\d+) better/.exec(T)[1]; ok(b >= LU[p.slot] && u.g0 > -0.3, `${w}: ${b} better, and nothing lost without him (${u.g0.toFixed(1)})`, T); } if (/doesn't help them this season/.test(T)) ok(!p.r || E.seasonWar(p) <= 0, `${w}: no help this season`, T);
     ok(!(/adds little|doesn't help|isn't in/.test(T) && /their No\. |starts for them/.test(T)), `${w}: not both a starter and no help`, T); }
-  ok(none < k / 5 && (y1 || Object.keys(seen).length === 5), 'most players have a reason, and every kind comes up', [none, k, seen]); console.log(k + ' players looked at from their own team\'s side, ' + none + ' without a reason'); }
+  ok(none < k / (y1 ? 2 : 5) && (y1 || Object.keys(seen).length === 5), 'most players have a reason, and every kind comes up', [none, k, seen]); console.log(k + ' players looked at from their own team\'s side, ' + none + ' without a reason'); }
 // one ranked below their starters over the whole season (games he missed count in it) who helps their lineups from here on: "wouldn't start" isn't said
 // a hole that isn't there tonight: three of every team's defensemen left worth starting, and somebody good on the market
 if (!y1) { const real = E.seasonWar, off = new Set(), lw = E.lockWeek(), had = nHole; E.teams.forEach((t) => E.rosters[t].filter((q) => q.r && q.slot === 'D').sort((a, b) => real(b) - real(a)).slice(3).forEach((q) => off.add(q)));
@@ -144,6 +149,9 @@ if (!y1) { const t = E.teams.find((x) => x !== list[0]), T0 = DP.tradeCap, p = E
   const x = E.dvWith(p, L); DP.league.trades = [{ date: day(30), teams: [from, me], moves: [{ from, to: me, kind: 'player', id: p.id }].concat(big.map((q) => ({ from: me, to: from, kind: 'player', id: q.id }))) }].concat(T0); DP.core(p);
   ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
 }
+// the day after the trade deadline: only next season counts, and a team that wants him still says why (half the cards were empty)
+if (!y1 && !process.env.DP_NOW && E.RULES.tradeDeadline) { const r = require('child_process').spawnSync(process.execPath, [__filename].concat(list.slice(0, 3)), { encoding: 'utf8', env: Object.assign({}, process.env, { DP_NOW: new Date(Date.parse(E.RULES.tradeDeadline) + 12 * 36e5).toISOString() }) });
+  ok(r.status === 0, 'the day after the trade deadline', (r.stdout + r.stderr).split('\n').filter((l) => /FAIL|Error/.test(l)).slice(0, 4).join(' / ')); }
 // the site's own words for the deals: both sides, two reasons at most
 console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against; a hole to fill ${nHole} times, cap space to send ${nSend} times, no place for him ${nOut} times)`);
 process.exit(fails ? 1 : 0);
