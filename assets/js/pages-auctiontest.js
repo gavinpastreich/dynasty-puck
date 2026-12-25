@@ -125,7 +125,7 @@
     else if (b.dataset.test === 'reset') DP.ui.ask('Start the test over? Every ' + (AU.v.calls ? 'contract call, ' : '') + 'bid and sale so far is put aside (a backup is kept).', 'Start over', { careful: true }).then(function (y) {
       if (!y) return;
       b.disabled = true;
-      AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.err || 'That didn\'t work', 6000); if (j.ok) AU.start(); });
+      AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.err || 'That didn\'t work', 6000); if (j.ok) { AU.start(); window.scrollTo(0, 0); } });   // (Start is at the top)
     });
   });
   var REP = { n: -1, l: [], url: '' };
