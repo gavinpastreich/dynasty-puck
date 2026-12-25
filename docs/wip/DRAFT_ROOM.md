@@ -42,14 +42,27 @@ It takes effect with the next build of the data (a change on GitHub starts one).
 
 ## How to bring it in
 
-The room is kept apart from the site as a patch, `docs/wip/after-the-switch.patch`, together with the team badges (Team colors page), so that nothing
-half tested goes live on December 26. It is made against the staging commit named in the file's first line.
+Everything for after the switch of December 26 is one version, made on staging and kept off it until then: the draft room, team badges (Team colors page), a player's card as a picture, a better list of whom to drop first,
+and two changes of the value model, 9 and 10 in [MODEL_CHANGES.md](../MODEL_CHANGES.md). It goes to **staging** the hour after the switch, not to the live site.
+As a file it is `docs/wip/after-the-switch.patch`. Its first line names the staging commit it was made on.
 
-1. In a clean checkout of staging: `git apply --3way docs/wip/after-the-switch.patch`, then delete the patch. If staging has moved on, conflicts are most
-   likely in `assets/js/app.js` (the menu), `tools/auction-server/alerts.js` and at the end of `docs/BUILD_NOTES.md`. Staging's newer behavior stays, the
-   additions are kept.
-2. The data doesn't need a build first: without `draftRoom` in it the room is quiet, and no team has a badge until one is in the settings.
-3. Run the checks below, commit, and look at the menu of a device that has never opened the room: it isn't there.
+1. **Apply.** In a clean checkout of staging, with the new `main` merged into it: `git apply --3way docs/wip/after-the-switch.patch`, then `git rm docs/wip/after-the-switch.patch`. Where staging has moved on, its newer
+   behavior stays and the additions are kept. Conflicts are most likely in `assets/js/app.js` (the menu), `tools/value_history.js`, `tools/model_breaks.js` and at the end of `docs/BUILD_NOTES.md`.
+2. **Score the values again**: `bash tools/rescore_staging.sh` (four minutes), then commit the files it names. The patch has neither `data/` nor `raw/` in it, and 9 and 10 move values. The data needs no build: without
+   `draftRoom` in it the room is quiet, and no team has a badge until one is in the settings.
+3. **Check**: `node tools/test/all.js all draft`. On a quiet machine a bit over an hour, two or three portions are easier.
+4. **Commit and push to staging.** Look at the menu of a device that has never opened the room: on the live site it won't be there, on staging it is. Trade Values → What moved has one block for December 26 and one for tonight
+   (a single one for all six as long as the live site's first nightly hasn't written its date down).
+
+**What to tell the owner, once it is on staging:**
+
+- Two changes of the model need a yes before they go live. The yes for December 26 doesn't cover them. **9**: a goalie's later seasons come back toward an average starter. 22 goalies on our rosters move, 13 of them by more
+  than 2: Wallstedt 38.2 → 23.3, Oettinger 17.0 → 6.1, Commesso 3.1 → 7.1. **10**: a regular who loses his season to an injury keeps a part of his later seasons. Nobody on our rosters moves today.
+- To answer, "yes to 9 and 10" is enough, or the one that is wanted. The tests behind them are in MODEL_CHANGES.md.
+- The draft room stays quiet on the live site until `draftRoom` in `config/league.json` says `"menu"`, and the questions below are the league's to answer.
+
+**To leave one out**, in `assets/js/engine.js`: 9 with `share: 1` in the line `E.G_KEEP = `, 10 with `E.SHORT = null;`. Then step 2 once more. Its sentence on What moved goes with it by itself, each can be left out alone, and nothing else hangs on them
+(`node tools/test/check_switches.js`, `check_why.js`). If the answer isn't there when the rest is to go live, leave both out: everything else goes without them.
 
 ## What was tested (December 25, 2026)
 

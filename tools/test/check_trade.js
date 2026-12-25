@@ -140,13 +140,17 @@ if (vet) {
   // what 21 seasons gave (tools/research/goalie_keep.js), one and four seasons later: a 24-year-old worth 8.9 wins now (Jesper Wallstedt, fifth
   // in the league with 11.5 a season) is a good goalie later, not the best of all of them, and a backup is worth a little, not nothing
   const later = (w, a, k) => E.ageWar(g, w, a + k, E.ageMult('G', a));
-  ok(later(8.9, 24, 1) < 7.5 && later(8.9, 24, 4) < 8 && later(8.9, 24, 1) > 5, 'a young goalie after a big season comes back to the pack (' + later(8.9, 24, 1).toFixed(1) + ', ' + later(8.9, 24, 4).toFixed(1) + ')');
-  ok(later(7, 28, 1) < 5.5 && later(-1, 28, 1) > 0.5 && later(-1, 28, 1) < 2, 'a good goalie of 28 gives less next season than now, one just under a replacement a little');
+  if (E.G_KEEP.share === 1) console.log('  (change 9 of docs/MODEL_CHANGES.md is left out in engine.js)');
+  else ok(later(8.9, 24, 1) < 7.5 && later(8.9, 24, 4) < 8 && later(8.9, 24, 1) > 5, 'a young goalie after a big season comes back to the pack (' + later(8.9, 24, 1).toFixed(1) + ', ' + later(8.9, 24, 4).toFixed(1) + ')');
+  if (E.G_KEEP.share < 1) ok(later(7, 28, 1) < 5.5 && later(-1, 28, 1) > 0.5 && later(-1, 28, 1) < 2, 'a good goalie of 28 gives less next season than now, one just under a replacement a little');
   ok(E.ageWar({ slot: 'G', G: true }, 3, 40, E.ageMult('G', 34)) >= 0 && near(E.ageRatio('G', 30, 35), 1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1), 1e-12) && E.ageRatio('F', 30, 35) === E.ageMult('F', 35) / E.ageMult('F', 30), 'E.ageRatio: goalie decline doubled, never below 0; skaters as the curve');
 }
 // a regular of last season with under 20 games in this one (hurt since October): his later seasons are the normal path times what is left of it
 // at his age, not 0.0 for good (tools/research/short_season.py); from 10 games on everybody's grows into the path of the players with 20
-{
+if (!E.SHORT) {   // (the owner's no to it: as before, nothing later for anybody under 20 games)
+  console.log('  (change 10 of docs/MODEL_CHANGES.md is left out in engine.js)');
+  ok(E.P.every((p) => !(p.r && p.war && p.projGP < 20 && !p._pros) || p.yWar.slice(1).every((x) => x === 0)), 'without E.SHORT nobody under 20 games has a later season');
+} else {
   const S = E.SHORT, was = (p) => p.s25[0] >= (p.G ? S.was.G : S.was.S), left = (p) => Math.max(0, Math.min(1, (S.none - E.prosAge(p)) / (S.none - S.full)));
   const few = E.P.filter((p) => p.r && p.war && p.projGP < 20 && !p._pros), far = (p) => Math.max(0, Math.min(1, (p.projGP - S.join) / (S.gp - S.join))), share = (p) => { const l = was(p) ? left(p) : 0; return l + (1 - l) * far(p); }, old = few.filter((p) => share(p) > 0);
   ok(E.P.every((p) => { const l = (p.h || []).find((x) => x[0] === DP.meta.seasonId - 10001); return (l ? l[1] : 0) === (p.s25[0] || 0); }), 'last season\'s games are the same in both places the data has them (p.s25 is there from the first page on, p.h comes later)');

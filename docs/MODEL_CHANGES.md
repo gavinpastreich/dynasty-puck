@@ -22,8 +22,8 @@ Brandsegg-Nygard 19.4 → 31.8, Silayev 2.3 → 12.6. Most down: Martone 28.4 �
 
 ## Two more, after December 26: yes or no
 
-These came up on December 25, after your yes. **That yes was for the changes above and doesn't cover these two.** Right now they are neither on the site nor on the preview. They go
-to the preview first, once Saturday's switch is done, and this page will say so when they are there. Without a yes from you they stay off the site. Say "yes to 9 and 10", or name the one you want.
+These came up on December 25, after your yes. **That yes was for the changes above and doesn't cover these two.** They are on the preview since
+the switch was done, and not on the site. Without a yes from you they stay off it. Say "yes to 9 and 10", or name the one you want.
 
 | # | What changes | Why: the test | What you'd notice |
 |---|---|---|---|

@@ -22,7 +22,7 @@ if (process.argv[2] === 'one') {
   const s = { z: [], w: 0.08 }; let draws = 0; for (let k = 1; k < 200; k++) draws += E.shoDraw(s, 3, -3 + 6 * k / 200);
   console.log(JSON.stringify({ tie: tie / n, gain: E.W8.SHO, low: Math.min(...mnr.map((p) => p.DV)), neg: mnr.filter((p) => p.DV < -1e-9).length, goalies: g.reduce((a, p) => a + p.WAR, 0), sure: sim.reduce((a, r) => a + Math.abs((r.po === undefined ? r.playoff : r.po) - 0.5), 0) / sim.length,
     skaters: own.filter((p) => !p.G).reduce((a, p) => a + p.DV, 0), next: E.P.filter((p) => p.r && p.war && p.projGP < 20 && !p._pros && p.yWar[1] !== 0).length,
-    dv: Object.fromEntries(own.map((p) => [p.id, +p.DV.toFixed(6)])), bad: own.filter((p) => !isFinite(p.DV)).length, draws, keys: Object.keys(sim[0]) }));
+    dv: Object.fromEntries(own.map((p) => [p.id, +p.DV.toFixed(6)])), bad: own.filter((p) => !isFinite(p.DV)).length, draws, keys: Object.keys(sim[0]), out: [E.G_KEEP.share === 1 && 'goalies', !E.SHORT && 'short'].filter(Boolean) }));
   return;
 }
 let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
@@ -39,7 +39,8 @@ const run = (k) => new Promise((res, rej) => execFile(process.execPath, [__filen
   ok(s5.sure > on.sure, `without 5 the playoff odds are surer (${s5.sure} against ${on.sure})`);
   ok(moved(s5) < Object.keys(on.dv).length / 20 && Math.abs(s5.tie - on.tie) < 1e-9, 'without 5 values and matchups stay as they are');
   ok(moved(s7) > 50 && Math.abs(s7.tie - on.tie) < 1e-9, 'without 7 later seasons are counted the old way, this season isn\'t touched');
-  ok(gk.bad === 0 && moved(gk) >= 10 && Math.abs(gk.skaters - on.skaters) < 1e-6 && Math.abs(gk.tie - on.tie) < 1e-9 && gk.sure === on.sure, `without the goalies' pull toward the middle only goalies' values move (${moved(gk)})`);
-  ok(sh.bad === 0 && on.next > 0 && sh.next === 0 && Math.abs(sh.tie - on.tie) < 1e-9 && sh.sure === on.sure, `without E.SHORT a veteran with under 20 games has no later season again (${on.next} have one with it)`);
+  if (on.out.length) console.log('  (left out in engine.js already, so not tried: ' + on.out.join(', ') + ')');
+  if (!on.out.includes('goalies')) ok(gk.bad === 0 && moved(gk) >= 10 && Math.abs(gk.skaters - on.skaters) < 1e-6 && Math.abs(gk.tie - on.tie) < 1e-9 && gk.sure === on.sure, `without the goalies' pull toward the middle only goalies' values move (${moved(gk)})`);
+  if (!on.out.includes('short')) ok(sh.bad === 0 && on.next > 0 && sh.next === 0 && Math.abs(sh.tie - on.tie) < 1e-9 && sh.sure === on.sure, `without E.SHORT a veteran with under 20 games has no later season again (${on.next} have one with it)`);
   console.log(fails ? `❌ ${fails} of ${n} checks failed` : `✅ ${n}/${n}: each model change in engine.js can be left out by itself`); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('❌', e.message); process.exit(1); });
