@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 24, 2026, 23:08 UTC.
+**Last updated:** Dec 25, 2026, 06:15 UTC.
 
 ## The live site, step by step
 
@@ -397,6 +397,23 @@ Built for the summer 2027 auction, as you asked:
 Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render) was tested end to end on this machine,
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
 you" #2.
+
+### December 23 to 25: the overnight run up to the switch
+
+Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.md` on the staging branch. In short:
+
+- **Fewer pages:** the menu went from 69 pages to 31 in eight parts. What was merged opens at its old address, and the search knows the old names.
+- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md` on the staging branch).
+- **Your answers of December 24, during the day:** color schemes, a menu everybody can change, a World Juniors page around our prospects and the draft eligibles, reasons for and against every trade idea.
+- **The auction room, after your look at it:** a draft room for a laptop with six players across, nominations on the left and rosters on the right, no estimated prices, 13 rooms to compare, and "Build your room".
+- **Your message on the night of December 24:**
+  - the player card "Hat trick", made of B, F and your own card;
+  - the page "Make it yours", with the palette at the top right of every page;
+  - "Roster next season" in the auction room, spot by spot and season by season;
+  - team names in place of managers' names in the two draft sheets;
+  - three messages to send on Saturday.
+- **A real-time test of the auction:** 31 hours with the league's own 24-hour clocks. 48 players were sold, and a second set of books kept beside it never differed.
+- **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
 
 ## How each change was checked
 
@@ -2191,7 +2208,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 33:
+Live site (`main`), 34:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2226,8 +2243,9 @@ Live site (`main`), 33:
 - Staging's own numbers: how the NHL's lines have done, a file only the preview has so far
 - New decisions folder: Saturday's switch, five looks for the player card, five questions on the trade pages, the auction rooms to come
 - Decisions: the rooms, card looks and draft layout are on staging now; dated folder refreshed
+- Player cards to mark up, the answers to decisions 13 to 15 with what became of them, and the morning report for December 25
 
-Staging only, 828:
+Staging only, 863:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -3057,3 +3075,278 @@ Staging only, 828:
 - The auction room's "turn" buttons no longer set off the player card's flip (two parts used one name for a tap); a check for it
 - Plan: what is on staging, and the evening's log
 - The put-away app: its league server page fits a phone
+- Bid speed measured again on a quiet machine; the side-by-side PDF with today's screens
+- Contract calls: where a call not made lets the player go, the page says what the money counts until then
+- Team colors: a chat pasted as one line, one team's name inside another's and other languages give each team its own answer
+- Who could want him: "theirs for years" only for a player the team has past next season
+- Player cards: what he costs is his salary as the contract line has it ($3.55M stood beside $3.5M)
+- Player cards, "For my team": the lineup is the one the site says to set
+- Player cards: his value over time comes back on the next card after one failed load
+- Who could want him: "hard to get" on the button too, after what they would send; a retired player in a trade is named, not a pick
+- Trade Machine, "Balance it": the closest two players have to fit the cap as well
+- Who could want him: the salary that has to come back is today's number, as beside the deals
+- Trade Finder: the cap line over a list no longer says that nothing in it makes it worse
+- Trade Machine: a deal the Trade Finder calls probably not a thing isn't "the kind of deal that gets accepted"
+- Trade Machine, in short: what the salary is for reads one way, and seasons are named
+- Player cards: "Use this one" works for who has names open the full card or the page
+- Team colors: says that picking one changes nothing on the site by itself
+- Start Here says the full card can be had back; Weekly Matchup names the lineup before its number
+- Trade ideas: a player dropped since his trade and claimed again no longer came by that trade
+- The layout somebody builds, used in the real auction room; a hometown team set by hand stays
+- Own layout: its styles only inside its own frame
+- The layout check measures the board's own window in a tab: Firefox's test driver never came back from resizing a pop-up
+- Build your room: a new piece takes the size it needs, not half of its neighbor
+- Build your room: the name of your own piece can be typed the moment it lands
+- Build your room: a look for a TV, without buttons and with every team on the board
+- Build your room: the note grows with its text, so the screenshot has all of it
+- Build your room: small cards keep the bid and its "…" on one line, piece names aren't cut
+- Build your room: arrow keys go where they point, and the page says what a press does
+- Build your room: checks for what went wrong while building one by hand, and the notes
+- Own layout: the big card has room for its buttons in every browser's letters; two checks that depended on the hour and on a moving card
+- Player card: what the signs beside his next games mean stands under them (a phone can't hold a pointer over them)
+- "Use it in the auction room": the layout from "Build your room" opens the real room (or a practice auction) in it; the TV looks there show whole cards only
+- Notes and plan: the layout somebody built in the real room, tonight's log
+- Trade Finder: "about the same value" is the same range from both sides (Trade away took 30%, Acquire 20%: one manager saw a deal the other didn't), and it says from what to what
+- Player card: "nobody below him" instead of "better than 0%"; a player without a salary draws his bar
+- check_cardpage.js: every number on a player's card against his own page
+- Why a value moved: "other players getting better" instead of "the rest of the league"
+
+### Fri Dec 25, 2026
+
+Live site (`main`), 6:
+
+- Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
+- Decisions, 16: managers' names in two league files; 14: what Acquire says now
+- What to look at first: seven points for December 25; the decision pages and card pictures as staging is now
+- The league's draft sheets say the team, not the manager's name (the owner's yes to decision 16); the decision page has the owner's answers of December 24
+- Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
+- For Friday's look: the new player card, the color schemes in pictures, the messages and today's copies of the guides
+
+Staging only, 226:
+
+- One's own room: a practice auction that stopped while you were away has its "Go on" again
+- One's own room: the Rosters piece isn't bold and pushed to the side any more
+- One's own room: a drawer begins under the top bar; one clock per player; "Show" in the last ten seconds goes to him
+- Build your room: a press on "Use it in the auction room" right after naming a piece counts
+- Morning report: the room somebody built opens the real one
+- One's own room: an amount typed right after a click on a player can't land on the player before
+- One's own room: in the narrow list a slow auction's time ("23h 59m") stands inside its line
+- "Use it in the auction room" without an auction: the practice room opens a few minutes in, with 35 or so players up, so there is something to judge a layout by
+- One's own room: the list's time keeps its place with wider letters too
+- Who could want him: how much cap space a deal is short, and beside the best return the one that comes closest to fitting
+- Auction room: "Put a player up" in a busy room gives the search the keyboard as soon as it is there
+- One's own room: "Other amount" and "Let him go" under everybody who outbid you, as in the builder; team letters in the middle of their badges in the nomination list
+- A name nobody uses any more, gone
+- Trade reasons: a player who is out hurt is said to be, and a deal card says when next season's cap doesn't fit
+- Plan: one's own room played by a tester, trade reasons
+- Build your room: the cards' sizes go by how wide this device's letters are, so a bid and its "…" stay on one line everywhere
+- A team's letters stay on one line in their badge in narrow lists
+- Player card: a team can keep a player 1 to 6 years after an entry-level deal, not 2 to 6
+- Team colors: one press copies the letters just typed, the keyboard keeps its place, no second choice like the first
+- Player cards page: "Build it" goes on with the player picked, not the one the page opened with
+- Trade Finder: a player worth less than nothing gets a real price range, and names with an apostrophe read right in the reasons
+- Search every team: a deal found for "Win more this season" says what it adds this season
+- Build your room: names stand on their line on a phone, "Change my layout" opens the layout on the screen, folded notices read as sentences
+- Reasons beside a trade idea: a team at 97% is nearly sure of a playoff spot, not fighting for one
+- The top bar fits a window of 870 pixels with a long team name in a wide font; the layout check waits for a card to move instead of guessing how long it takes
+- Build notes: what the review of the trade, card and color pages left behind
+- Trade Finder: the offer it would take for a player who cost a haul names the haul
+- Numbers that stand under each other: the ranks side by side, the standings with this week so far, the lineup to beat and both starting lineups; the last line of a table reaches both ends
+- Trade pages: no suitor without a reason, clearer words for prices, odds and "Who wins when?", the odds rows fit a phone
+- Dashboard, Team Hub, Weekly Matchup, player page: four sentences that read wrong; build notes for the visit
+- A name opens a quarter faster on a slow phone: the page behind the box is switched off right after the first picture, not before it
+- Whose team is whose stands in no document or code any more: the draft sheets' names are fingerprints in the build
+- Two command histories from somebody's own computer leave the old apps' folder
+- Alerts job: no subscriber's address in its public log, and the typed mode is a value, not part of the command
+- check_docs: no e-mail address, key, home folder or league member's name in any file
+- The two command histories are back, without the folders of somebody's computer (nothing is removed before the launch)
+- Small repairs to the look: every column of a player's season on a phone, days of one width, the dates of the league activity in a column, rules and settings without half-empty columns, buttons as tall as the dropdowns beside them
+- check_nightly: typed text stays out of every job's commands, addresses out of the alert emails' log
+- Feature checklist: whose picks were checked isn't said
+- What if these teams win: a pick mangled in the link is left out, the card no longer stays empty
+- Trade reasons say when a player fills a hole and when cap space could go with him, as in the league's own trades
+- Build your room on a phone: the pieces are two rows to swipe, so the room starts on the first screen
+- Who could want him: "Could send" stands above the offers on every card
+- Trade Finder, Acquire: whether his team might let him go and what he would do for you, with reasons; when nothing helps both teams, the three deals that come closest
+- Trade Machine: how a value moved reads "value -1.4 in 31 days", not "31d -1.4"
+- Trade Finder, Acquire: in the order of Trade away: his worth, the reasons, then what you could offer
+- Plan: what the evening of December 24 brought, and what is under way
+- A tablet held sideways: Settings no longer goes off the side, playoff teams keep their names, results their lines, the auction room its badge; the look check opens every page at that size too
+- Draft Center, lineup slots, Power Rankings: a name from outside or a link can't become code; foreign_check.js tries it on every page
+- Build notes: what is private, and text from outside
+- The preview stays out of search engines; the Alerts page says plainly that a topic isn't locked; notes from the check for private details
+- Sentences read team by team: what each page says to all 14 managers
+- Notes on columns that line up; the check that compares pages reads the player's table with its short phone heading
+- A player's "More numbers" is two small tables with bars, not a paragraph
+- Notes on columns that line up
+- Another team's Team Hub speaks of that team, not to its manager; checks for all 14 teams
+- Planner and lineup usage: no "your" over another team's page
+- Room check: says what reaches past the edge
+- Notes: sentences read team by team
+- More numbers: the two kinds of "high-danger" say which is which in the row itself; no 0th or 100th percentile
+- Goalies' GAA and save % keep the NHL's five digits: rounded twice, 2.39 stood there as 2.40
+- Player cards: the club's games of somebody who is out are called that; a $0 player who adds no wins is no "bargain by $1.0M"
+- Trade reasons: a player's place on the depth chart goes by what he is worth when he plays, not by games he already missed
+- World Juniors: the list of drafted players nobody has says it covers only the players the site rates
+- Histories scored with the new site's formulas
+- Watchlist: "Since starred" goes by today's formulas on both nights, so a prospect starred on the old site no longer jumps by 10 on the new one Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Right after the switch: an older page that gets some scripts new and some old opens the new page instead of staying at "Loading" Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Dashboard: "8 contracts end this season" said how many become free agents; the pick tile says its places are averages
+- Cap tile: the part of the IR money that stays off all season is named, so today, IR and "with IR back" add up
+- go_live.sh after: once the new version is live, the auction's set-up files, the documents people use and GitHub's checks point at the live site; back undoes it
+- Trade Finder: "They sent Hagel and Broberg for him" says who else came, and the cap space that went along
+- Trade Finder: next season's cap saving says when it counts a contract that isn't signed yet
+- GO_LIVE.md: `after` in the first hour; GitHub starts the refresh by itself, and it takes no longer than usual
+- Checks: a point is measured once a piece stands still, and odds read out in one go count; the draft room's first version is kept as a patch
+- Trade Machine, in short: "more cap room" and "more salary" only where the cap room moves that way
+- Plan: the night before the review
+- Auction test night: a Windows PC and a Mac each read only their own way to get cloudflared, a Mac without Homebrew too
+- Auction, Commissioner page: it stays at the sale just corrected, a saved budget no longer looks unsaved, and starting over goes to Start
+- Auction on a laptop: the notices line names the next thing to try, and the keyboard is back at the player's name
+- Auction setup: the budgets say that contract calls not made yet are in them as HQ expects
+- go_live.sh after: docs/README.md goes on naming every document; check_docs and check_golive also pass on the live branch afterwards
+- My plan: the season after next says that expected re-signings are counted
+- Player pages: "More numbers" is a card of its own for everybody, with both tables side by side where there is room
+- Money rounds half a cent up everywhere: the planner's $9.07M for a five-year deal is the auction's and the sheet's $9.08M
+- Money: back to one rounding everywhere (a $10.85M salary read $10.9M in one place and $10.8M in another)
+- Trade Finder: a team that isn't contending hears last of deals that get it only players of 28 and up
+- Checks: whose next game it is and who is a bargain, on every card; notes for maintainers
+- Test night: starting it on a Windows PC or a Mac step by step, and how to go on next week; where a room of your own is used
+- Commissioner's PDF and quick guide with today's room: new pictures, where the 13 rooms are, 317 auctions counted twice, no hosting price
+- The way out for an older page can no longer stop the bundling; notes for the switch in BUILD_NOTES
+- Build your room: a room of many pieces inside each other can be read back (it was gone after a reload, its link said it can't be read)
+- Rooms to try: Back to a practice room or to the builder opens it again (it was put back with its clocks, bidders and keys stopped)
+- Offline copy: the browser waits until a file is saved (Safari may stop the worker halfway); the check says what was missing
+- Rehearsed review: the choice of card looks opens in sight, and two small things in the auction room
+- Draft Center: a team that has its league in its name isn't followed by the league again
+- The auction's 40-second film again, from today's room: the old one still showed an HQ estimate on every player
+- Player card: it keeps the look you chose after you used the search (every player had the classic card again until the next reload)
+- Test night check: after starting over, Start is in sight
+- Auction room: folding a bar in another open tab no longer throws away the layout sent from the builder
+- Rules & Methods read against the code: Trade Values' floor and ceiling, what moved a value, Draft Picks' lost card, Cor's own weights, prospects after 40 NHL games
+- Contracts & Cap and the auction prices: only deals from the 2025 auction can be re-signed by the sheet; the same warning once, not twice
+- Small texts that named a page, a scale or a section that isn't there: a player's page, Players, Draft Picks, Trade Values, Category Insights, dictionary, news
+- Injury report: where the return date comes from, in plain words (shows after the next nightly run)
+- Guide text: a player won at the auction goes back to it; only the 2025 auction's deals can be re-signed (the PDF is not rebuilt)
+- Ideas, Model changes, Staging review: a chapter by its name, 0.6 to 1.3 times as on the site, what is left of the Punt Planner
+- Notes: the auction's papers, film and pictures, rebuilt together
+- check_docs: a card, column or section that is gone can't stay in How the numbers are made
+- docs/README names the two folders with the owner's questions; COMMISSIONER: how long the new-season check takes
+- Notes: the numbers of the newest pages, checked against the raw files
+- Notes: the auction's papers, film and pictures belong together
+- Rooms to try: the most a team can bid comes from the auction's own rules (it was worked out a second time, up to $0.1M too high, and a bid of that much was refused)
+- Picture for the group chat: the World Juniors page instead of the cap tile, and today's screens
+- Build your room: the menu says what the page says, and the five formats have words beside their pictures
+- Player cards: Side by side and Build your own keep the player you were looking at
+- Free Agents: the Side by side link never puts a goalie next to skaters
+- Report cards and League Feed: a best pickup who left says whether he was dropped or traded, and when
+- First pages, tidier lines: Dashboard, Team Hub, Matchup, The Weekly, Contracts & Cap
+- Player cards: the switch between "Side by side" and "Build your own" looks like every other one
+- Search every team: ideas no manager would send are held back (a first for a first, an older player for a rebuilding team's young one, a contender selling, somebody else's untouchable), and no piece twice to one team or in every offer
+- Reasons beside a deal: what is for later first for a team that isn't contending, a hurt player's place from when he is back, "too early" only when it is
+- Team Hub, Buy targets: players who can be had first, two at most who are probably not for sale at the end, and it says so
+- Game logs: a day whose shot attempts never come in full doesn't hold up the days after it
+- Playoff round: pages opened one after the other share one run of the season simulation
+- docs/README names the review list
+- Morning report: starts with the review list; the commissioner's list instead of a question already answered
+- check_docs: its header says what it reads in Rules & Methods
+- Build notes: which trade ideas are held back, and where
+- Search: closed, the keyboard goes back to what had it, not to where it was before an earlier search
+- Contract prices are whole cents where they are worked out: the planner's $9.07M for a five-year deal is $9.08M, as in the auction and on the sheet
+- Auction referee: a player taken out of the pool and then sold by hand is in it again, as in the room; that auction stays as a case
+- moredata_check: its stand-in for a page answers getElementById too (the old-page script asks for it)
+- Who could want him: after the trade deadline and in the summer every team says why again (the title race or the cap room of next season; half the cards were empty)
+- Player pages, free agents, trade finder, looks: things that belong together stay together
+- Auction: of two equal bids the first one made leads, whatever the clock says
+- What GitHub's checks found: two auction texts without "HQ expects", the count of things to try right after a tick, the roster's team box in Safari; the film shows the hockey card and the color schemes
+- Auction server: the view-only link can't ask about moves
+- Plan: the evening's entry
+- Playoff odds with the live score: beside the others only where they differ, and named (Standings had "96%" over "96% live" in most rows); on a phone that table keeps both teams' names when moved sideways
+- Projections chapter: what an injury listing costs comes from the curves themselves; the My Page link says it carries your notes
+- How the numbers are made: the long chapters start with a plain "In short"
+- Enter a trade: the same cap space a second time is asked about first
+- Build your room: a format leaves no big hole beside a pile of pieces, and the money line isn't cut in half
+- Practice auction: a new one is one press away once your roster is full; how to get back to the pieces said plainly
+- Team picker shows the whole team name on a computer; "hard to get" in line with the name; the big picture stands over the name
+- Player cards: "Use it" says that the Prospects pages have a card of their own
+- A practice auction kept from before can start a new one too; notes; the steps for the room say how it opens now
+- Draft room, second round: kept beside the site as a patch, with its document; not on staging before the switch
+- The brief for a friend's Claude: how to start the server, what is practice, what isn't theirs to do
+- Report cards and My page: the season odds are there before the grades are worked out; two documents name the room builder as the menu does
+- Notes: when an equal bid counts as made
+- check_season: 80 days before the deadline are 80 days late in the evening too
+- Free agents on a phone, Draft Center: lines that start under the name, no letter alone on a line
+- Histories and season odds scored with the engine as it is now (whole cents)
+- Notes: when an equal bid counts as made
+- Checks: the whole team name in the team picker, the big picture over the name
+- The league's draft sheets say the team, not the manager's name (decision 16 a); no person's name left in the contract sheet's file details either
+- Build your room on a tablet: the pieces stand under each other instead of lying over the words below them; the row of pieces fades where it goes on, names and titles whole in narrow pieces
+- The auction room stays out of the live site's menu, search, news and texts until the league is told: a link opens it, one word in the settings gives it to everybody
+- World Juniors: once the group stage is over, the games card no longer says the pairings wait for its end
+- Two checks that failed for reasons of their own: firstpage_check.js on the built site (the line in front of every script), check_season.js between 11 PM and midnight ET
+- Dashboard: this week's opponent after the lock while no score is in, a score whose week is over is "last score seen" without odds, and "This week's matchup" on the Monday before the lock
+- Playoffs and summer: rounds by their name on player cards, Settings and the Team Hub, the final's lineup instead of Week 1's, contract calls "this summer" once the season is over
+- days_check.js: after the lock without a score, two nights without a refresh, and the names of the playoff rounds; notes
+- Commissioner page: "Before you start" and "Who's signed in" give one count at the same moment
+- Build your room: a piece's title goes on two lines before it is cut, the three sums of a roster under each other where they don't fit
+- Plan: the owner's review of December 24, what came of it
+- Plan: 31 hours
+- My Page: Quick links with the menu's line icons instead of emoji
+- check_season: the deadline 80 days off is 81 between 11 p.m. and midnight Eastern (the check failed in that hour)
+- Commissioner Checks: a player in an IR slot who isn't on the injury list is a question to his manager, and the page and COMMISSIONER.md say why
+- Dashboard: the seven matchups fill their rows also for somebody without a team
+- Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
+- Player cards: "Hat trick", the card everybody starts with
+- Live Scoreboard on a game night: "On the ice now" no longer ends under the Categories button (laptops up to 1360 wide)
+- Notes: the small things that were left
+- Checks of the site in parts and of the words: on a device that knows the auction room; GO_LIVE.md: the three messages, and the auction room stays out of sight
+- Player cards: pictures of L, and every text that names the card everybody starts with
+- Notes: the small things that were left
+- The palette at the top right opens the colors, and "Make it yours" shows everything that can be changed
+- Trade Machine and Trade Finder: Balance it, the counteroffer and the choices of the search name nobody a manager wouldn't add; build for later brings what is there later
+- Make room: nobody worth a first-round pick is dropped or left unsigned; Trade Deadline: nobody who is probably not for sale, cap fit with IR back
+- Rules & Methods and build notes: what the counteroffer, Make room and the one-player search leave out
+- Player cards: a season with two clubs says which is which; the new card's numbers are checked against his page
+- Auction room: the roster you carry into next season as a picture of its spots, with season by season and "what if I win him"
+- Team colors waits for later: the documents for the league don't lead there any more
+- Pictures of the color schemes for GitHub, and the script that makes them
+- Player cards: no "Lately" tab with nothing behind it (a free agent without a club, on the first card of a visit)
+- Contrast check: the initials on the new card stand on the slanted band
+- Morning report of December 25
+- Message to the league: the palette and the page Make it yours
+- What to look at first: the new pieces of the night, nothing needed for Saturday
+- Player cards: the accessibility check knows the new card's stripes; no line above the first block under them
+- Plan: where things stand on the evening of December 24
+- Offseason: the summer's next step no longer names the auction room to a device nobody sent a link to
+- Make it yours: the before and after stand beneath each other with very large text; the example has no heading of its own
+- Work log: December 23 to 25
+- Trade ideas: the reasons under a deal again leave out the race a team is in, and "They" is small after the colon
+- Make it yours: the example is a picture for keyboards too, and before and after stand under each other with very large text
+- rooms_check: light and dark change by the code, the button opens the colors now
+- The models' page as a PDF, as the page is now
+- A link in a player's card opens the next page at its top, not 700 px further down
+- Player cards page: the first card described without the design letters, and no word about GitHub
+- Make it yours leads to the alerts and the home screen too; "Something wrong here?" on My plan and named on Start Here
+- 31 pages in the menu, with Make it yours; the guide names the palette
+- Make it yours: the card in the small picture keeps its own buttons on a phone
+- Histories and season odds scored with the engine as it is now
+- League guide and before and after: today's screens, the palette, nothing about the auction
+- The short film and the picture for the group chat with today's screens
+- Back keeps the list again when a card is left while its value history is still loading
+- check_warm: a value right on the line of who is hardly for sale may move when the lineups lock
+- The commissioner's PDF that goes with the message is the current one, with the live site's links (the old copy's "rooms to try" link opened the builder) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Rooms to try: the answers go to whoever sent the link, not into the group chat (the league doesn't know about the auction) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- World Juniors, first evening: says what comes in overnight (goals and assists) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Messages for Saturday: where the card's button is, tools by the names the PDF has, each device has its own practice auction Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Documents: a practice team, not a manager's own
+- The league's guide without the auction room: the PDF in the menu still had it on two pages; pictures with the palette, Make it yours named Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Auction room: "One player, big" shows whom you choose, a bell "Tell me about him", and the roster next season in the room that opens first
+- Plan: the night's log
+- One player, big: too large for its box, it starts under the buttons instead of climbing over them
+- Checks: the guide PDF has no way into the auction room, My plan's foot link, the phone line of Make it yours; what a hidden miniature cuts off in a wide font no longer counts
+- Message to the friend: play as any team
+- rooms_check: turns the page's colors over itself; the button it pressed opens the palette since tonight
+- Safari: the last two weeks on a card stay inside it, an address changed a hundred times doesn't break a page; checks on a device that knows the auction room
+- The commissioner's PDF can be made with the live site's address before the switch
+- Commissioner PDF: the QR code with either address
+- links_check: the device keeps knowing the auction room while its buttons are pressed
