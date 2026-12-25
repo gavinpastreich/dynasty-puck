@@ -1045,7 +1045,7 @@ class Referee:
             raise No('over what it can bid')
         self.n += 1
         self.sales.append({'id': 'L%d' % self.n, 'pid': s['pid'], 'by': t, 'bid': amt, 'pay': self.pay(t, s['pid'], amt), 'term': self.years(amt),
-                           'at': now, 'off': False, 'tok': None})
+                           'at': now, 'off': False, 'tok': None, 'nom': s.get('nom'), 'spent': True})   # (the same team put him up: its max goes when he's reopened and taken down)
         if s['tok'] == s['by'] != t and self.set['nomMode'] == 'tokens' and self.set['tokenTo'] == 'winner' and self.tok[s['by']] > 0:
             self.tok[s['by']] -= 1          # the nomination the sale gave goes along
             self.give_tok(t)
@@ -1650,6 +1650,8 @@ def the_end(R, S, say):
     eq = lambda what, a, b: a == b or out.append('%s: referee %s, room %s' % (what, a, b))
     eq('the auction is', R.status, S['status'])
     eq('paused', bool(R.paused), bool(S.get('paused')))
+    eq('the last players called (1: it ends with them)', R.closing and R.closing['end'], S.get('last') and S['last']['end'])
+    eq('the last players at', R.closes and (say.when(R.closes['at']), R.closes['end']), S.get('lastAt') and (say.when(S['lastAt']['at']), S['lastAt']['end']))
     turn = S['turn'] and S['order'][S['turn']['i']]
     R.agree_turn(turn, S['log'][-1]['at'])
     eq('whose turn', R.turn and R.turn['t'], turn)
