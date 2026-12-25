@@ -124,6 +124,13 @@
     draw(box(), true); focus(d.tr === 'more' ? '[data-tr="c"][data-i="' + i + '"][data-j="' + (F.cap[i].length - 1) + '"]' : d.tr === 'x' ? '[data-tr="p"][data-i="' + i + '"]' : '[data-tr="t"]');
   });
   function anyway(err) { return 'Do it anyway? ' + err.replace(/\. (Change the trade|Leave the trade as it is), or do it anyway$/, '.'); }
+  // the same cap space between the same teams, entered already (in the commissioner's other window, say): a player can't go twice, cap space could
+  function twin(S, a) {
+    var key = function (L) { return L.map(function (x) { return x[0] + ':' + (x[1] || []).join().replace(/(^0|,0)+$/, ''); }).sort().join('|'); };
+    if (a.sides.some(function (s) { return s.pids.length; })) return null;
+    var k = key(a.sides.map(function (s) { return [s.t, s.cap]; }));
+    return A.tradesOn(S).filter(function (x) { return !x.mv[0].length && !x.mv[1].length && key([[x.t[0], x.cap[0]], [x.t[1], x.cap[1]]]) === k; }).pop() || null;
+  }
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'aur-trf') return; e.preventDefault();
     var q = ask(), S = AU.state(), b = U.qs('#aur-trk'); if (!S) return;
@@ -138,7 +145,8 @@
         else if (/isn't sure/.test(r.err || '')) { F.sent = sent; if (box()) draw(box()); }
       });
     };
-    if (L.short) h.sure(anyway(L.short + '.'), 'Do it anyway', function () { send(true); }, { careful: 'anyway' }); else send();
+    var go = function () { if (L.short) h.sure(anyway(L.short + '.'), 'Do it anyway', function () { send(true); }, { careful: 'anyway' }); else send(); }, was = twin(S, q.a);
+    if (was) h.sure('This is entered already (' + h.when(was.at) + '):\n\n' + A.tradeTxt(S, was) + '.\n\nMove the same cap space a second time?', 'Enter it again', go, { careful: true }); else go();
   });
   // what a team has left once a trade is undone, in every season it changes: "$26.45M in 2028-29"
   function moneyTxt(S, x) {
