@@ -140,10 +140,10 @@ When the answers come back, paste them all at the bottom of the page with the 13
 
 On a laptop, about ten minutes:
 
-1. The page opens with a room already in it. Change that one, take a format at the top (one big part and a side, three columns, and so on), or press "Start empty".
+1. The page opens with a room already in it. Change that one, take a format at the top ("3 columns", "TV wall" and so on), or press "Start empty".
 2. Drag pieces from the left into the room. There are 18, each with a number: players up, bid box, rosters, everybody's money, chat... Drag their edges to make them bigger or smaller. Some have a menu for how they look, for example cards or a list.
 3. "Try it" takes the building tools away and lets you play: a sample auction runs in your room. "Keep building" brings the tools back.
-4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It opens a few minutes in, with more than 30 players up. The practice team has two open spots there: once you've won two players, "Start a new one" beside "Roster full" gives you another auction. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
+4. **"Use it in the auction room"**, at the bottom, opens the real auction room in your layout, with a practice auction against the computer. It opens a few minutes in, with more than 30 players up. How many players you can win there depends on the team you play (on December 25: two with Milwaukee, eight with Kalamazoo). Once they're filled, "Start a new one" beside "Roster full" gives you another auction. The "Room menu" there has "Change my layout" to come back and move things; then press "Use it in the auction room" again. If the room says it was paused while you were away, press "Go on". It's your layout on your device; nobody else's room changes.
 5. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
 6. **Send me a screenshot,** taken while you're building, not in "Try it": the line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
 
