@@ -39,6 +39,8 @@ const inIt = (t) => { const c = E.contention()[t]; return c.tier === 'contender'
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
 (async () => {
   let deals = 0, nCat = 0, nCatLate = 0, nPk = 0; const nLate = {};
+  // the page's words about it name what the rule leaves alone (a list with six other ideas had Eberle and a first for a first, under "only when there are fewer than 5")
+  for (const f of ['pages-dealkit.js', 'pages-about.js']) ok(/a first-round pick for a first-round pick with nobody but prospects beside them,/i.test(require('fs').readFileSync(require('path').join(__dirname, '../../assets/js', f), 'utf8')), f + ': which firsts for firsts come last');
   const H = DP.tradesWithPick(); { let n1 = 0; for (const t of DP.league.trades) for (const m of t.moves) if (m.kind === 'pick') { n1++; break; } ok(H.n === n1 && H.of === DP.league.trades.length && H.usual === (H.of >= 10 && 2 * n1 > H.of), `trades with a draft pick in them: ${H.n} of ${H.of}`); }
   // how often two teams have dealt: every pair, counted by the pairs in each trade's moves
   { const w = {}, all = {}, bad = [], T = DP.league.trades; for (const t of T) { const ps = new Set(), ts = new Set(); for (const m of t.moves) { ps.add([m.from, m.to].sort().join()); ts.add(m.from).add(m.to); } ps.forEach((p) => { w[p] = (w[p] || 0) + 1; }); ts.forEach((x) => { all[x] = (all[x] || 0) + 1; }); }
