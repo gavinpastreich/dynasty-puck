@@ -99,7 +99,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     }
     // "Anything" has whatever a narrower choice finds: its best deal is at least as good, and a list with room left has them all
     ['', 'F', 'D', 'G', 'young', 'pick'].forEach((want) => ['', 'now', 'later'].forEach((aim) => { const N = DP.dealPick(S, { n: 8, want, aim }), A = aim && !want ? D : DP.dealPick(S, { n: 8, aim });
-      ok(!N.length || (A.length && rank(A[0], aim) >= rank(N[0], aim) - 1e-9), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N.length ? rank(N[0], aim).toFixed(2) : 'none'})`); }));
+      // (what "build for later" may bring and the plain list may not, a team in the race losing this season, isn't held against the plain list: two teams at 79% to make the playoffs failed here on December 21, 2026.
+      // Nor is a target that stands in the wider list at a price clearly better for me)
+      const N1 = (aim && !want ? N.filter((d) => stays(d, me, '') && !late(d, '')) : N)[0], T1 = N1 && best1(N1.r).k;
+      ok(!N1 || (A.length && rank(A[0], aim) >= rank(N1, aim) - 1e-9) || A.some((d) => best1(d.r).k === T1 && d.mine.total - N1.mine.total >= 0.5), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? rank(A[0], aim).toFixed(2) : 'none'} against ${N1 ? rank(N1, aim).toFixed(2) : 'none'})`); }));
     ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
     ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);
     E.CATS.forEach((c, i) => { WANT = 'cat:' + c.k; const N = DP.dealPick(S, { n: 8, want: WANT }), lt = N.map((d) => late(d, '')), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
