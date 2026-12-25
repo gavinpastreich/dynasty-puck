@@ -223,10 +223,11 @@
     el.innerHTML = h;
     var mine = function (p) { return p.gm && (!t || p.gm === t); };
 
-    // decisions
+    // decisions (grads: the graduates, in the table below. "No contract decisions next summer" stood over four ELCs to sign)
+    var grads = E.P.filter(function (p) { return mine(p) && p.ct === 'MNR'; }).map(function (p) { return { p: p, g: E.graduation(p) }; }).filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
     var dec = E.P.filter(function (p) { var d = E.nextDecision(p); return mine(p) && d && d.y === 1; });
     ui.table(U.qs('#os-dec', el), {
-      rows: dec, sort: 'war', csv: DP.yr(1) + '-decisions.csv', empty: 'No contract decisions next summer' + (t ? ' for this team' : '') + '.', search: function (p) { return p.n + ' ' + p.gm; },
+      rows: dec, sort: 'war', csv: DP.yr(1) + '-decisions.csv', empty: grads.length ? 'No ELC or RFA deal comes up next summer' + (t ? ' for this team' : '') + '. The prospects who graduate and need an ELC are in the next table.' : 'No contract decisions next summer' + (t ? ' for this team' : '') + '.', search: function (p) { return p.n + ' ' + p.gm; },
       cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'GM', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
         { k: 'now', l: 'Now', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
         { k: 'age', l: 'Age 6/30/' + DP.yr(1).slice(2), cls: 'num', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { var a = E.ageJune30(p, 1); return '<span class="' + (a >= U.rule('age') ? 'bad' : '') + '">' + U.fmt(a, 1) + '</span>'; } },
@@ -239,7 +240,6 @@
     });
 
     // graduations
-    var grads = E.P.filter(function (p) { return mine(p) && p.ct === 'MNR'; }).map(function (p) { return { p: p, g: E.graduation(p) }; }).filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
     ui.table(U.qs('#os-elc', el), {
       rows: grads, sort: 'wk', desc: false, page: 30, empty: 'Nobody has reached the limit, or is projected to this season.',
       cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p) + (x.p.fs === 'A' ? ' <span title="Active in Fantrax now: locked to the active roster once he graduates">' + ui.icon('lock') + ' </span>' : ''); } }, { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; }, f: function (x) { return U.teamLabel(x.p.gm); } },

@@ -240,7 +240,7 @@
     var E = DP.E, C = E.contention(), line = function (t, u, gets, gives) {
       var k = C[t], b = [], cw = d.punt && t === me ? 'wins in the categories you keep' : 'category wins';
       if (E.nextOnly()) b.push(u.later >= 0.3 ? 'better from ' + DP.sy(1) + ' on' : 'a small gain over the seasons ahead');   // a deal now can't help this season
-      else if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for a team in the title race' : '') + ')');
+      else if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for ' + (k.tier === 'contender' ? 'a team in the title race' : t === me ? 'you' : 'them') : '') + ')');
       else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', costs ' + (t === me ? 'you ' : 'them ') + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ', which matter little to ' + (t === me ? 'you' : 'them') : '') :
         u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : k.k[0] >= 1.15 ? ', about even this season' : ''));   // ("Win more this season" listed deals that said only what they do later; a team in the race asks about now)
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');

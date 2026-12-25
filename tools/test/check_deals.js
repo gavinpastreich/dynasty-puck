@@ -52,6 +52,7 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
         ok(c.space >= -0.0005, `${me} ${txt(d)}: ${t} under the cap on the day`); ok(c.low >= Math.min(0, was) - 0.001, `${me} ${txt(d)}: ${t} not worse off once its injured players are back (${was.toFixed(2)} to ${c.low.toFixed(2)})`); });
       nT[d.t] = (nT[d.t] || 0) + 1; const top = d.r.slice().sort((a, b) => b.v - a.v)[0].k; ok(!nR[top], `${me}: ${top} is the target once`); nR[top] = 1;
       const w = DP.dealWhy(d, me); ok(!/undefined|NaN|\+-|better now \([-−]/.test(w.mine + w.theirs), `${me} ${txt(d)}: readable reasons (${w.mine} / ${w.theirs})`);
+      ok([[me, w.mine], [d.t, w.theirs]].every((x) => !/title race/.test(x[1]) || E.contention()[x[0]].tier === 'contender'), `${me} ${txt(d)}: "a team in the title race" is said of a Contender only (${w.mine} / ${w.theirs})`);
     });
     ok(Object.keys(nT).every((t) => nT[t] <= 2), `${me}: at most two deals with one team`);
     { // as this league trades: when most of its trades have a draft pick in them, half of the list does, or every deal that could still be listed; the best deal stays first

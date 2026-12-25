@@ -458,7 +458,9 @@ if (lw !== null) E.teams.forEach((t) => {
 });
 { // the IR card names who can leave the roster in the order the lineup check and the Pickup Planner do: to IR, to the minors, a drop
   E.teams.forEach((t) => { const X = DP.irCheck(t), R = DP.roomMoves(t, X.wi).filter((x) => !X.noSlot.some((o) => o.p === x.p)), m = R.filter((x) => x.how === 'minors').map((x) => x.p.id).join(), h = DP.irCard(t); if (!X.full || !X.rows.length) return;
-    ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && h.indexOf(U.esc(x.p.n)) < h.indexOf('dropping him frees')), `${t}: the IR card says who can go to the minors before who to drop`);
+    const at = (x) => h.indexOf('>' + U.esc(x.p.n) + '<'), d0 = h.indexOf('dropping him frees'), often = (x) => x.use * 2 > x.of;
+    ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && at(x) > 0 && (often(x) ? at(x) > h.lastIndexOf('dropping him frees') && h.slice(at(x)).includes('the best lineup wants him') : at(x) < d0)), `${t}: the IR card says who can go to the minors before who to drop, and those the lineup wants last`);
+    X.low.forEach((o) => { const dc = E.deadCap(o.p).filter((v) => v > 0); if (o.dead) ok(h.slice(at(o)).split('</li>')[0].includes(`${U.m(o.dead)} dead cap this season${dc.length > 1 ? `, ${U.m(E.sum(dc))} over ${dc.length} seasons` : ''}).`), `${t}: ${o.p.n}: the seasons his dead cap counts in`); });
     ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
 }
 { // the Dashboard's tile with the picks of a team that is out of it: the two best, and how many more it has (two of three stood there as if they were all)
@@ -2431,7 +2433,7 @@ if (!DP.liveRound()) {
       c.tier = 'bubble'; c.po = po; c.champ = champ; c.at = (y) => Object.assign({}, was[3](y), y ? { odds: next } : {}); E.RULES.tradeDeadline = o.none ? null : new Date(+new Date(E.now()) + (o.days || 20) * 864e5).toISOString();
       E.rosters[t] = o.ends === undefined ? ros : ros.filter((p) => !DP.pendingUFA(p)).concat(ros.filter(DP.pendingUFA).slice(0, o.ends)); if (o.st) S0.stakes = Object.assign({ wk: E.lockWeek() || 0 }, st0, o.st); else if (o.st === null) S0.stakes = null;
       const s = DP.strategy(t), r = [s.lean, s.text, s.short, DP.laneText(t), DP.leanText(t), s.lead]; c.tier = was[0]; c.po = was[1]; c.champ = was[2]; c.at = was[3]; E.RULES.tradeDeadline = dl; E.rosters[t] = ros; S0.stakes = st0; return r;
-    }, y1 = E.YEARS[1], ends = ros.filter((p) => p.r && DP.pendingUFA(p)).length, buy = at(0.78, 0.093, 0.069), sell = at(0.42, 0.06, 0.022);
+    }, y1 = E.YEARS[1], ends = ros.filter(DP.pendingUFA).length /* as many as the Team Hub and the Offseason Planner list */, buy = at(0.78, 0.093, 0.069), sell = at(0.42, 0.06, 0.022);
     ok(buy[0] === 'buy' && buy[1] === `Lean: small upgrades now, no first-round pick, because the playoffs are likely (78%) and this year looks better than next: 9.3% title odds now, 6.9% projected for ${y1}.` && buy.slice(2, 5).join('|') === 'Leaning to small upgrades|small upgrades|: leaning to small upgrades', 'on the edge, likely in: small upgrades', buy);
     ok(sell[0] === 'sell' && sell[1] === `Lean: sell the contracts that end this season, keep the young ones, because the playoffs are less likely than not (42%) and those ${ends} players leave for nothing in the summer.` && sell.slice(2, 5).join('|') === 'Leaning to selling|leaning to selling|: leaning to selling', 'on the edge, likely out: sell what ends', sell);
     ok([buy, sell].every((x) => x[1].startsWith(x[5] + ',')), 'the lean itself is the first part of the sentence', [buy[5], sell[5]]);
@@ -2503,10 +2505,10 @@ if (!DP.liveRound()) {
   if (!E.seasonOver()) {
     let sure = 0, maybe = 0; const left = (p) => (DP.nhl.sched[p.nt26] || []).filter((g) => g[0] >= E.dataDay()).length, plain = (h) => h.replace(/<[^>]+>/g, '');
     E.teams.forEach((t) => { const L = M.list(t); (L ? L.rows : []).forEach((r) => {
-      const g = r.g; if (g.status !== 'stays MNR') return; const s = DP.gradSay(r.p, g), x = DP.gradText(g), pc = U.odds(g.prob, 0); r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); const row = plain(M.row(L, r));
+      const g = r.g; if (g.status !== 'stays MNR') return; const s = DP.gradSay(r.p, g), x = DP.gradText(g, r.p), pc = U.odds(g.prob, 0); r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); const row = plain(M.row(L, r));
       if (g.need > left(r.p) + 4) { sure++; ok(/^can't graduate this season$/.test(s) && !/chance/.test(row), `${r.p.n}: ${g.need} games to go, ${left(r.p)} left (${s})`); }
       else { maybe++; ok(s === `not projected to graduate this season (${pc} chance)` && !/up and down all season/.test(row) && (!/graduates, which/.test(row) || row.includes(`(${pc} chance)`)), `${r.p.n}: a chance of ${pc} is said (${s} | ${row})`); }
-      ok(x.endsWith(`not projected to graduate this season (${pc} chance)`), `${r.p.n}: the Dashboard's words (${x})`);
+      ok(x.endsWith(s), `${r.p.n}: the Dashboard's words (${x})`);
     }); });
     E.P.filter((p) => p.gm && p.ct === 'MNR' && p.r && p.nt26).forEach((p) => { const g = E.graduation(p); ok(!(g.need > left(p)) || g.prob === 0, `${p.n} needs ${g.need} games and has ${left(p)}: ${g.prob}`); });
     ok(sure + maybe > 5, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);

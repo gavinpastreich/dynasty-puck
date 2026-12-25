@@ -84,11 +84,13 @@
     if (X.full && X.rows.length) {
       var starts = function (x) { return x.use === null || !x.of ? '' : x.of === 1 ? ', ' + (x.use ? 'starts' : 'doesn\'t start') + ' in the one week left' : ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup'; };
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      h += hurtLines(X) + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
+      // (one the best lineups start more often than not stands last: Cole Hutson, 10 of the 11 weeks left, was the first of Wags8210's to go)
+      var often = function (x) { return x.use * 2 > x.of; }, down = function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + starts(x) + ') can go to a Minors slot' + (often(x) ? ' too, but the best lineup wants him.' : ': that frees a spot and nobody has to be dropped.') + '</li>'; };
+      h += hurtLines(X) + X.toMin.filter(function (x) { return !often(x); }).map(down).join('');
       X.low.forEach(function (o) {
-        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
+        h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + starts(o) + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + DP.deadText(o.p) + ')' : '') + '.</li>';
       });
-      h += '</ul>';
+      h += X.toMin.filter(often).map(down).join('') + '</ul>';
     }
     return h + '</div>';
   };

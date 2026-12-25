@@ -24,7 +24,7 @@
   // to anybody, before the auction and until the season's odds are there (odds() below draws the card again then)
   function toSell(team) {
     var E = DP.E, C = !DP.early(0) && DP.oddsReady && DP.oddsReady() && !E.nextOnly() ? E.contention()[team] : null;
-    var L = C && C.tier === 'out' ? E.rosters[team].filter(function (p) { return p.r && DP.pendingUFA(p) && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }) : [];
+    var L = C && C.tier === 'out' ? E.rosters[team].filter(function (p) { return DP.pendingUFA(p) && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }) : [];
     return L.some(function (p) { return p.yVal && p.yVal[0] > 0.5; }) ? L.length : 0;
   }
 

@@ -110,9 +110,10 @@
   };
   // a recommended starter in a Fantrax Minors slot has to be moved up first, and an MNR player on the active roster when
   // he graduates can't go back down (eighth HQ usability test: "start Gridin" with neither said on the Dashboard or Scouting)
-  DP.gradText = function (g) {
+  // (p: the player, for one whose club has too few games left: "not projected to graduate (<1% chance)" stood beside pages that say he can't)
+  DP.gradText = function (g, p) {
     var E = DP.E;
-    return g.cgp + '/' + g.thr + ' career GP' + (g.status === 'graduated' ? ', already past the threshold' : g.status === 'projected' ? ', projected to graduate week ' + E.weeks[g.week].n : g.status === 'stays MNR' ? ', not projected to graduate this season (' + DP.gradOdds(g) + ' chance)' : ', no NHL games projected');
+    return g.cgp + '/' + g.thr + ' career GP' + (g.status === 'graduated' ? ', already past the threshold' : g.status === 'projected' ? ', projected to graduate week ' + E.weeks[g.week].n : g.status === 'stays MNR' ? (p && !E.seasonOver() && DP.gradCant(p, g) ? ', can\'t graduate this season' : ', not projected to graduate this season (' + DP.gradOdds(g) + ' chance)') : ', no NHL games projected');
   };
   // this season's dead cap in a stat tile: " · incl. $1.40M dead cap (Olivier)" (it was only a color in the cap chart. HQ usability test 10)
   DP.deadNote = function (team) {
@@ -180,13 +181,13 @@
   };
   DP.minorsNote = function (ps) {
     var m = (ps || []).filter(function (p) { return p && p.fs === 'M'; }); if (!m.length) return '';
-    var mnr = m.filter(function (p) { return p.ct === 'MNR'; }).length;
+    var could = m.filter(function (p) { var g = p.ct === 'MNR' && DP.E.graduation(p); return g && g.status !== 'graduated' && !DP.gradCant(p, g); }).length;
     // a player already past the line stays on the active roster for good once moved up (tenth HQ usability test: the
     // note warned only about graduating later)
     var done = m.filter(function (p) { return p.ct === 'MNR' && DP.E.graduation(p).status === 'graduated'; });
-    return m.map(function (p) { return esc(p.n) + (p.ct === 'MNR' ? ' (' + DP.gradText(DP.E.graduation(p)) + ')' : ''); }).join(', ') + (m.length > 1 ? ' are' : ' is') + ' in a Minors slot: move ' + (m.length > 1 ? 'them' : 'him') + ' up in Fantrax first.' +
+    return m.map(function (p) { return esc(p.n) + (p.ct === 'MNR' ? ' (' + DP.gradText(DP.E.graduation(p), p) + ')' : ''); }).join(', ') + (m.length > 1 ? ' are' : ' is') + ' in a Minors slot: move ' + (m.length > 1 ? 'them' : 'him') + ' up in Fantrax first.' +
       (done.length ? ' ' + done.map(function (p) { return esc(p.n); }).join(' and ') + (done.length > 1 ? ' have' : ' has') + ' already graduated, so once moved up ' + (done.length > 1 ? 'they stay' : 'he stays') + ' on the active roster for good (no going back to the minors).' : '') +
-      (mnr > done.length ? ' A player on the active roster when he graduates can\'t be moved back down to the minors.' : '');
+      (could ? ' A player on the active roster when he graduates can\'t be moved back down to the minors.' : '');
   };
   // one way to free an Active/Bench spot (E.roomMoves), in words: "Lindholm to IR", "drop Norris ($1.40M dead cap, 1 season)"
   DP.roomMoveText = function (x, html) {
@@ -214,7 +215,7 @@
     var up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
     var after = DP.callUpCap(R.team || DP.state.team, chk);
     // no call-ups: the roster itself is over the limit
-    return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
+    return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on Active + Bench' : 'Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
       (up.length ? 'Without ' + (up.length > 2 ? 'those ' + up.length : up.map(function (p) { return esc(p.n); }).join(' and ')) + ', the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
@@ -363,8 +364,8 @@
     if (extra.length) h += '<p class="small warn">Active in Fantrax but not expected to play: ' + extra.map(function (p) { return ui.plink(p) + why(p); }).join(', ') + '.</p>';
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has ' + U.an(U.odds(chk.gFailSet)) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP (optimal: ' + U.odds(chk.gFailOpt) + ').</p>';
     var capL = chk.irCap ? DP.callUpCap(team, chk) : 0;
-    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on your ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
-    if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradText(x.g) + ')'; }).join(', ') + '. A player on your active roster when he graduates can\'t be moved back down to the minors.</p>';
+    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
+    if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradText(x.g, x.p) + ')'; }).join(', ') + '. A player on the active roster when he graduates can\'t be moved back down to the minors.</p>';
     if (chk.start.some(function (x) { return x.p.fs === 'M'; })) h += '<p class="small muted">Players in Minors slots have to be moved up in Fantrax first (Active + Bench max ' + DP.E.rosterLimit() + ').</p>';
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
     var own = team === DP.state.team, url = own && (DP.league.fantrax || {}).url;
