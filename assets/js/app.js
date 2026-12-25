@@ -531,8 +531,8 @@
   document.addEventListener('pointerdown', saw('down'), true); ['pointerup', 'pointercancel'].forEach(function (k) { document.addEventListener(k, function () { did.down = -1e9; }, true); });
   document.addEventListener('scroll', saw('roll'), { capture: true, passive: true });
   function hands(box, f) {
-    var s = window.getSelection && getSelection(), t = U.qs('#tip'), ago = function (k) { return performance.now() - did[k]; };   // (not the clock on the wall: that one can be set back)
-    var words = s && !s.isCollapsed && box.contains(s.anchorNode) ? String(s) : ''; if (words !== did.words) { did.words = words; did.mark = performance.now(); }   // (seen here, not told: Safari doesn't always say that a selection has changed)
+    var s = window.getSelection && getSelection(), r = s && s.rangeCount ? s.getRangeAt(0) : null, t = U.qs('#tip'), ago = function (k) { return performance.now() - did[k]; };   // (not the clock on the wall: that one can be set back)
+    var words = r && box.contains(r.startContainer) ? String(r) : ''; if (words !== did.words) { did.words = words; did.mark = performance.now(); }   // (seen here, not told: Safari doesn't always say that a selection has changed)
     if (ago('down') < 6e4 || ago('roll') < 400 || words && ago('mark') < 6e4 || ago('at') < 15e3 && t && t.style.display === 'block') return true;
     return !!f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && (OPEN && f.tagName === 'SELECT' ? f.matches(':open') || ago('at') < 5e3 : ago('at') < 12e4);
   }
