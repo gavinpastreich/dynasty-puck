@@ -2297,6 +2297,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
   #arc-sum .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } #arc-team .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .aur-nsl { list-style: none; margin: 0 0 var(--s-3); padding: 0; } .aur-nsl li { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line2); font-size: var(--fs-md); } .aur-nsl li:first-child { border-top: 0; } .aur-nsl li span { min-width: 0; overflow-wrap: anywhere; } .aur-nsl .gi { flex: none; margin-top: 2px; color: var(--good); } .aur-nsl .warn .gi { color: var(--warn); } .aur-nsl .warn span { color: var(--ink); }
 @media print { .yr.arc { display: block; } .yr.arc .yr-card { break-inside: auto; margin-bottom: 14px; } .yr.arc li { break-inside: avoid; } }
+.aur-first { display: flex; align-items: center; gap: var(--s-2) var(--s-3); } .aur-first .btn { flex: none; }
 .aur-door { max-width: 520px; margin: var(--s-4) auto; padding: var(--s-5); text-align: center; }
 .aur-door > .gi { width: 40px; height: 40px; color: var(--accent); }
 .aur-door h2 { justify-content: center; margin: var(--s-2) 0; font-size: var(--fs-xl); text-wrap: balance; }

@@ -1472,6 +1472,7 @@
       '<p class="small muted">The file reminds you a day and an hour before. If the commissioner moves a time, add it again: your calendar doesn\'t change by itself.</p>');
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cal]'); if (b) calModal(b.dataset.cal ? JSON.parse(b.dataset.cal) : null); });
+  var SHOWME = '<a class="btn ghost" href="#/auction-room?show=1">' + ui.icon('pointer') + 'Show me around</a>';   // (the tour: auction-tour.js)
   function doorHtml() {
     var c = AU.conn, url = (c && c.url) || U.store.get('aur_url', '') || '', j = door.url === url ? door.j : null, prac = !!c && c.mode === 'practice';
     if (url && !prac && (door.url !== url || Date.now() - door.at > 60000)) {
@@ -1483,7 +1484,7 @@
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again|ask the commissioner/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
-      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
+      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a>' + SHOWME + '</div>' +
       '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
   }
 
@@ -2745,7 +2746,7 @@
         paint(U.qs('#aur-bar', el), barHtml());
         paint(U.qs('#aur-rl0', el), AU.v ? 'The rules below come from this auction\'s settings, so they\'re always the ones in force.' : 'Bidding, budgets, nominations and contracts, in plain words.');
         var set = AU.v ? AU.v.settings : (plan = plan || hqSetup({ noPool: 1 }).settings), S = AU.state(), sl = set.sleep, noNom = A.noNoms(set);
-        var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + '</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
+        var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + ' New to it? <a href="#/auction-room?show=1">Show me around</a>: a tour of the room that lets you try things as you go, on a practice auction.</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
           '<li>A nomination opens a player at the nominator\'s opening bid (at least <b>' + fm(set.minBid) + '</b>). The nominator leads.</li>' +
           '<li>Each bid is at least <b>' + fm(set.step) + '</b> over the current one' + (set.stepTiers || []).map(function (r) { return ', from ' + fm(r[0]) + ' at least <b>' + fm(r[1]) + '</b>'; }).join('') + '. You can\'t outbid yourself.</li>' +
           (AU.conn && AU.conn.mode === 'practice' ? '' : '<li><b>A wrong bid?</b> Tap <b>Report</b> at the top at once and say so: only the commissioner can take a bid back.</li>') +
@@ -3722,7 +3723,7 @@
         paint(box, h);
       }
       function drawPractice() {
-        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p>';
+        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p><p class="aur-first">' + SHOWME + ' <span class="small muted">First time? A few short steps in a practice auction, and you bid in it as you go.</span></p>';
         h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === ((P && P.you) || DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn' + (hsh.q.practice && !P ? ' primary' : '') + '">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn' + (c.was ? '' : ' primary') + '" href="#/auction-room">Back to the practice auction</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
         paint(U.qs('#aur-pr0', el), h);
       }
