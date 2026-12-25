@@ -79,6 +79,7 @@
     var r = E.openSim().filter(function (x) { return x.t === t; })[0], s = r && r.stakes, wk = s && E.weeks[s.wk] ? U.wk(E.weeks[s.wk], 'in') : '', L = wk && s.poL < EVEN, W = wk && s.poW >= LIKELY;
     return o('even', 'No lean yet', 'No lean yet', ': the playoffs are close to a coin flip (' + P + '). ' + (L || W ? (L ? 'A loss in ' + wk + ' would tip it to selling (' + DP.poPct(s.poL) + ')' : '') + (L && W ? ', a win' : W ? 'A win in ' + wk + ' would tip it' : '') + (W ? ' to small upgrades (' + DP.poPct(s.poW) + ')' : '') + '.' : 'Under ' + U.pct(EVEN, 0) + ' it is time to sell, from ' + U.pct(LIKELY, 0) + ' on small upgrades fit.'));
   }
+  DP.PO_IN = 0.85;   // from here on a team is "in": the Team Hub's advice and the reasons beside a deal ("Fighting for a playoff spot (97%)" stood there)
   DP.strategy = function (t) {
     var E = DP.E, C = E.contention(), c = C[t], D = DP.early(c.y0);
     // before the auction nobody is a buyer or a seller: what a team has signed, and what is still to be won
@@ -92,7 +93,7 @@
     }
     if (c.tier === 'contender') return { key: 'buy', short: 'Buy for this season', text: 'A real title shot (' + DP.poPct(c.champ, 1) + ' title odds). Each ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so trading picks, prospects and later-year value for help this season makes sense.' };
     // nearly sure of the playoffs, but not among the title favorites: there is no lane to pick
-    if (c.tier === 'bubble' && c.po >= 0.85) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds. Small upgrades fit: they cost little and help the seed. A rental by itself isn\'t worth a first-round pick or one of your best prospects.' };
+    if (c.tier === 'bubble' && c.po >= DP.PO_IN) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds. Small upgrades fit: they cost little and help the seed. A rental by itself isn\'t worth a first-round pick or one of your best prospects.' };
     if (c.tier === 'bubble') return onTheEdge(t, c);
     // still well below average next season too: say so, since the sell list then includes young regulars whose value
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)

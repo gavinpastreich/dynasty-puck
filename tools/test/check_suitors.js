@@ -28,7 +28,7 @@ for (const me of list) {
       // where he stands on their depth chart: the players at his position with more WAR
       const no = /their No\. (\d+) |\(No\. (\d+) of (\d+) /.exec(T), better = E.rosters[t].filter((q) => q.r && q.slot === p.slot && q.WAR > p.WAR && !q._out).length + 1, LU = E.RULES.lineup || { F: 12, D: 6, G: 2 };
       if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
-      if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot/.test(T)) ok(C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
+      if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot/.test(T)) ok(/Nearly sure of/.test(T) === (!y1 && DP.strategy(t).key === 'in') && C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
       if (/^Not contending|Building for later/m.test(pro.concat(con).join('\n'))) ok(C.tier !== 'contender' && C.tier !== 'bubble', `${w}: not contending`);
       // the cap: what has to come back is what they would be over by today (the number beside the deals below), then once their injured are back
       const cap = DP.tradeCap(t, [p], []), near = (s, need) => Math.abs(+s - need) < (need < 9.995 ? 0.006 : 0.051), m = /No cap room: \$([\d.]+)M has to come back(?:, \$([\d.]+)M once their injured are back)?/.exec(T), r = /Cap room today, but \$([\d.]+)M over once their injured are back/.exec(T);

@@ -47,7 +47,7 @@
     // 3. what the team is playing for
     var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
     if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
-    else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) pro.push('Fighting for a playoff spot (' + DP.poPct(E.contention()[t].po, 0) + ')'); }
+    else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) { var po = E.contention()[t].po; pro.push((po >= DP.PO_IN ? 'Nearly sure of' : 'Fighting for') + ' a playoff spot (' + DP.poPct(po, 0) + ')'); } }
     else if (C.tier === 'out') { if (kid) pro.push('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
     // 4. the contract
     var ends = !late && gets.filter(DP.pendingUFA)[0], next = gets.filter(function (p) { return p.cy && typeof p.cy[1] === 'number' && p.ct !== 'MNR'; })[0];
