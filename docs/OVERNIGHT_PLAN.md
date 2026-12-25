@@ -588,6 +588,23 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.35 | Managers' names out of the league files (decision 16) | "switch the names on what I gave you to the team names" | Done, December 25: both draft sheets say the team, and the contract sheet's file details have no name. Old versions stay in the history |
 | 32.36 | Three messages for Saturday: the league (no word about the auction), the commissioner, the friend with Claude. The live site doesn't bring the auction room up either: a link opens it (`auctionRoom` in config/league.json) | "That message will keep all mention of the offseason auction out of it" | On GitHub. Played line by line by somebody who only had the message, and corrected (Dec 25): where the card's button is, tools by the names the PDF has, links of the live site in the commissioner's PDF |
 
+## 33. After the switch (added December 25, 2 AM Central)
+
+What comes once the new site is live, in this order. Nothing here holds Saturday up.
+
+| # | What | Why | State |
+|---|---|---|---|
+| 33.1 | The first hour, then the first day: the refresh that follows the switch, old links, the scoreboard during the afternoon's games | The live site has to be right before anything new | Saturday, steps in [GO_LIVE.md](GO_LIVE.md) |
+| 33.2 | The first World Juniors numbers: the refresh of the night after Saturday's games brings each prospect's line | First time the page has real games in it | Sunday |
+| 33.3 | Monday's lineup lock (December 28, 2 PM ET) on the new site: the reminder, the lineup check, the week that starts | The first lock with the new pages | Monday |
+| 33.4 | What managers write through "Something wrong here?" and in the chat | Fourteen people find what one tester doesn't | As it comes |
+| 33.5 | The draft room for the minor league draft goes to staging | "an actual draft room for our minor league draft, but that would need mega testing" | Built and tested apart; eight questions for the league in [DRAFT_ROOM.md](wip/DRAFT_ROOM.md) |
+| 33.6 | A badge each manager can design, with the color survey | "could send out a survey for people to decide team colors" | Being built apart |
+| 33.7 | The auction room the way the owner puts it together: the builder's code goes into one setting, and everybody starts with it | "then we can build up a base" | The setting is being built; the layout is the owner's |
+| 33.8 | Answers from the commissioner and the friend's Claude, then the test night | "a message for the commisioner"; "troubleshoot any issues that could be there before the summer" | Messages ready |
+| 33.9 | All shot attempts, for the forecast of shots on goal (32.9) | The one advanced number that clearly helped in the test | After the holidays, staging first |
+| 33.10 | The trade deadline, January 29: a look at the Trade Deadline page and the reminders a week before | The next date that matters to everybody | January |
+
 ## Ready for New Year's?
 
 **Decided on the night of December 24: everything goes live on Saturday, December 26, mid-morning Central.** The table is how it stood before that. What it still calls "a look from the owner" isn't waited for; what they find later is changed on the live site.
@@ -653,6 +670,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 25, 07:50** (1:50 AM Central) *Staging since 1:06 AM Central, looked at in three engines.* Ten of GitHub's twelve marks were green. The other two were the checks' own: the auction's second set of books forgot who had put a player up when a sale was
+  corrected and the player went back up (1 of 159 random auctions; all agree now), and Firefox names an error planted on purpose differently. *Pictures from Safari's and Firefox's engines* of 19 places on phones, a tablet and a laptop: all as in Chrome but for two small things, both
+  fixed: gray dropdowns in Safari, and "Full page" cut off on the smallest phone's player card. *Corrected:* the real-time auction ran on a 4-hour clock; the report had said 24-hour clocks. *The scoreboard's old and new code* gave the same file for a real night of 11 games.
+  *Running:* one setting that makes the owner's layout everybody's auction room, a fresh review of the night's changes. *Next:* staging once more, the night's refresh, Latvia's final roster.
 - **Dec 25, 06:50** (1 AM Central) *The second full round on GitHub, read to the end.* Seven of twelve marks were green on the version of 06:08. The other five came down to eight findings, all worked on since: a faint label
   in "Roster next season", three things only Safari does (a line of the player card past its edge, a picture that came out blank in the check, a team's long name that made a narrow roster scroll sideways) and four checks that asked for too
   much. *From the last review of the evening's pieces:* nothing that should stop Saturday. In "Roster next season" 45 prospects who graduated stood in a spot and were listed among the ones in the minors too; spots and money were right, the
