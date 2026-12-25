@@ -5707,3 +5707,11 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - `DP.fitSay`: a team for which nothing else speaks, but whose gain is 70% or more in later seasons (`u.later`), gets "He would help them most from <next season> on": no card is without a reason (`check_suitors.js`). From 90% playoff odds it is "Likely to make the playoffs", below that "Fighting for a playoff spot".
 - "Who wins when?" is the players' own value whoever starts, so it can show a season as a gain for a team that loses category wins in it ("Impact by team"). The hint says so.
 - Names beside a team's badge in a sentence stand in the middle of the line (`vertical-align:middle` on `.rm-who`): on a phone a player's name is a 24 px box, and with `bottom` the team's name sat 4 px lower than the rest.
+
+### The draft room (Dec 25, 2026)
+
+- `#/draft-room` (`pages-draftroom.js`, linked from the Draft day tab only, in no menu) runs `draft-core.js` (`window.DPD`): in the browser for practice, on `tools/auction-server/server.js --room draft` for the league. What it does and what is open: docs/wip/DRAFT_ROOM.md.
+- `draft-core.js` has the functions the server calls on `auction-core.js`, under the same names (`create`, `apply`, `tick`, `view`, `logAfter`, `leave`, ...): a new call in server.js needs both. `lots`, `done` and `maxes` in a draft's state are empty and only there for the server. `A.say` turns the server's sentences ("auction") into the draft's.
+- A server folder knows its room: one with an auction in it isn't opened with `--room draft`, nor the other way round.
+- Players are ordered by where they go in the NHL draft (`A.slot`), public numbers only: a Tankathon rank next to the same pick of the last draft. No model value is sent to the room or shown in it (the pool keeps a fixed list of facts, `check_draft_core.js`).
+- Tests: `node tools/test/check_draft_core.js` (rules, 200 random drafts, two moves at once), `check_draft_server.js` (14 teams, a crash in the middle), `draftroom_check.js` (Playwright: a practice draft on a laptop and a phone, then a real server with three browsers and a TV).

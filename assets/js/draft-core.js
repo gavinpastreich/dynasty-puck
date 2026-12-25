@@ -35,7 +35,6 @@
   // ------------------------------------------------------------------ small helpers
   var isInt = function (x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; };
   function intIn(x, lo, hi) { return isInt(x) && x >= lo && x <= hi; }
-  function str(x, n) { return typeof x === 'string' && x.length > 0 && x.length <= n; }
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   var TEAM_RE = /^[A-Za-z0-9_.-]{1,20}$/, PID_RE = /^[A-Za-z0-9_.*:-]{1,70}$/;
@@ -330,7 +329,7 @@
     S.v++; return { ok: true };
   };
   function act(S, at, t, cm, a) {
-    var i = a.i, x = isInt(i) ? S.order[i] : null, why, w, e, L, o;
+    var i = a.i, x = isInt(i) ? S.order[i] : null, why, w, e, L;
     switch (a.type) {
       // ---- a team's own
       case 'pick':

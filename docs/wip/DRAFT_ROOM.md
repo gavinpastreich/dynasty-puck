@@ -1,7 +1,79 @@
-# One shared draft board (design only, nothing built)
+# The draft room
+
+A live room for the league's prospect draft: the team on the clock picks, everybody sees it within a second. **A first working version
+is built (December 25, 2026) and is not on the live site.** It is a try-out until the league has answered the questions below.
+
+## Try it
+
+**Alone, without a server.** Draft Center, tab **Draft day**, button **Draft room (try it)** (`#/draft-room`). Pick your team and start: 13 computer
+teams draft against you, in today's order with its traded picks, from the players nobody has. It stays on this device, a reload
+goes on where you were, and "Skip to my pick" saves the waiting. In practice you can also do what the commissioner can (menu **More**).
+
+**With a server, on one computer.**
+
+```
+node tools/auction-server/server.js --room draft --site
+```
+
+It prints an address (port 8811 unless `--port` says otherwise) and a **setup key**. Open `<address>/#/draft-room`, then "For the commissioner: set the league's draft up": type the key and
+choose the rules. You get a password for each team, shown once, and a link to send. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
+Everything is kept in the folder `draft-data` (`--dir` for another one).
+
+**For the league**: the same as the auction's hosting (docs/AUCTION_ROOM.md "Hosting"), as a second service with its own folder, port and name, for example
+`draft.<domain>`, started with `--room draft`. The files in `tools/auction-server/deploy` don't have that second service yet.
+
+## What is built
+
+| Part | Where |
+| --- | --- |
+| The rules: order with traded picks, one pick at a time, skipped picks made later, undo, trades, pause, a clock or none, queues, the history | `assets/js/draft-core.js` (`window.DPD`; no clock or chance of its own, so the records rebuild a draft exactly) |
+| The server: sign-in, crash safety, backups, live updates | `tools/auction-server/server.js --room draft`; without the flag it is the auction, as before |
+| The page: practice, the league's draft, the board, the TV | `assets/js/pages-draftroom.js` |
+| Tests | `tools/test/check_draft_core.js`, `check_draft_server.js`, `draftroom_check.js` |
+
+What a manager sees: who is on the clock and how many picks until theirs; the players with search, position and sorting; a queue; their picks; the history with a
+chat; the board. When it is their turn: "You're on the clock", a Pick button beside every player, and the first of the queue one press away. A pick asks once more.
+On other pages of the site a message says it is their turn, and the browser tab says "Your pick".
+
+**Facts only.** NHL draft slot (Tankathon's ranking for the coming class, the real pick for players already drafted), position, NHL club, team and league, birth month,
+size, country, this season's line. No value, grade or projection of ours in the room. A player's page on the site, which has them, is a link away.
+
+**How it is set today** (each can be changed by the commissioner, before or during the draft):
+
+- No time limit. With a clock: when it runs out the room says so and nothing else happens; or the team is skipped and can pick later.
+- A team picks for itself. The commissioner can enter, change or take back any pick.
+- "Pick from my queue when I'm on the clock" is there and off; each team decides for itself. The commissioner can forbid it.
+- A team may take its own pick back until the next team has picked.
+- A team that isn't there can be skipped. It makes the pick whenever it is back, without holding anybody up.
+
+## Questions for the league
+
+1. **Is the draft held here or on Fantrax?** If here, somebody copies the results to Fantrax afterwards (they come as a list and a file).
+2. **Who picks?** Each team for itself, with a password of its own, and the commissioner for whoever can't come. Or only the commissioner, who types in what is said on the call?
+3. **A clock or none?** Today: none. If one: how long, and is a team skipped when it runs out?
+4. **May a team line up picks ahead** and let the room make them when its turn comes?
+5. **Who can be drafted?** Now: everybody in the coming NHL draft class on this site and every prospect nobody owns, also from earlier drafts. A name that isn't on the list can be typed in.
+6. **May a team take its own pick back** before the next one is made, or only the commissioner?
+7. **How many rounds, and does the order stay the same in each round?** Now: 3 rounds, the same order (as on the Draft day tab).
+8. **When is it**, and is the auction's server up by then? One machine can run both.
+
+## Not built yet
+
+- Telling somebody it is their turn while the site is closed (the auction does it by push and email). In a draft without a clock this matters most.
+- A sound when it is your turn.
+- The auction's passwords for the draft as well: for now the draft makes its own.
+- The second service in the hosting files, and a rehearsal over HTTPS as the auction had.
+- Results into the site's own Draft day tab, and into Fantrax.
+- The list of refused moves the auction's commissioner has (`/api/refused` answers with an empty list here).
+- After an outage the auction pauses its clocks. In a draft without a clock there is nothing to pause: it simply goes on.
+- Before the real one: an evening with the whole league as a try-out, a phone that sleeps for hours, a slow connection, and Safari.
+
+# The first design (December 23, 2026), for a board that is only a copy
+
+Kept for its reasons. What was built follows its recommendation (the same server, started a second time), but the picks are made in the room.
 
 Today the Draft Center's **Draft day** tab is each manager's own copy: 14 people enter the same 42 picks 14 times. This is how the
-same board could be shared through the auction server (`tools/auction-server`). Written December 23, 2026.
+same board could be shared through the auction server (`tools/auction-server`).
 
 ## What it would do
 

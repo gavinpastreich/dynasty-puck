@@ -161,6 +161,7 @@
   function siteP(p) { return DP.E.byId[p.id] || null; }
   function pos(p) { return '<span class="drr-pos drr-' + p.g + '" title="' + G1[p.g] + '">' + p.g + '</span>'; }
   function pName(p) { return '<button type="button" class="linkbtn drr-nm" data-dr="who:' + esc(p.id) + '">' + esc(p.n) + '</button>'; }
+  function posName(p) { return '<span class="drr-one">' + pos(p) + ' ' + pName(p) + '</span>'; }
   // the place a "Pick" button is for now: one the commissioner opened, mine on the clock, or one of mine that was skipped
   function place() {
     var v = R.v; if (v.status !== 'live') return -1; if (look.to !== null) return look.to; if (!R.me.t || v.paused) return -1;
@@ -187,13 +188,13 @@
     } else if (look.to !== null) { team = v.order[look.to].t; big = 'Pick ' + lab(look.to) + ' for ' + esc(tn(team)); sub = 'Press Pick beside the player this team takes.'; acts = b('back', 'Never mind', 'sm'); mine = true; }
     else {
       team = T.t; mine = team === me && !v.paused; var x = v.order[T.i];
-      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' + lab(T.i) + '</b>. Press <b>Pick</b> beside the player you want' : 'On the clock with pick <b>' + lab(T.i) + '</b>') + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(skipped earlier)</span>' : '') + clk();
+      big = mine ? 'You\'re on the clock' : esc(tn(team)); sub = (mine ? 'Pick <b>' + lab(T.i) + '</b>. Press <b>Pick</b> beside a player' : 'On the clock with pick <b>' + lab(T.i) + '</b>') + (x.t !== x.f ? ' <span class="muted">(from ' + esc(tn(x.f)) + ')</span>' : '') + (x.x === 1 ? ' <span class="muted">(skipped earlier)</span>' : '') + clk();
       if (!mine && M) {
         var nx = M.next[0], w = nx === undefined ? 0 : A.until(v, nx);
         acts = '<span class="drr-me">' + (M.late.length ? '<b>' + lab(M.late[0]) + ' is still yours to make.</b> Pick whenever you like.' : nx === undefined ? 'You have no more picks.' : w === 1 ? '<b>You\'re next</b>, at ' + lab(nx) : '<b>' + many(w, 'pick') + '</b> until yours, ' + lab(nx)) + '</span>';
         if (prac && !M.late.length && !v.paused) acts += b('hurry', nx === undefined ? 'Finish the draft' : 'Skip to my pick', 'sm');
       } else if (!mine && cm()) acts = b('for:' + T.i, 'Enter this pick', 'sm');
-      if (mine && v.order.some(function (y, i) { return i > T.i && !y.p && !y.x; })) acts = b('later', 'Let the others go first', 'sm ghost');
+      if (mine && v.order.some(function (y, i) { return i > T.i && !y.p && !y.x; })) acts = b('later', 'Let others go first', 'sm ghost');
       if (mine && v.my && v.my.l.length) acts = b('pick:' + v.my.l[0], 'Pick ' + esc(v.pool[v.my.l[0]].n), 'primary') + acts;   // (the first of the queue: one press away)
     }
     if (v.status === 'live' && v.paused) h = '<div class="callout warn drr-note">' + ui.icon('clock') + '<span><b>Paused.</b> ' + esc(v.paused.why || 'The commissioner lets it go on.') + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
@@ -235,11 +236,11 @@
     else if (page.wide) {
       var th = function (k, cls) { return '<th scope="col" class="' + (cls || '') + '" aria-sort="' + (look.sort === k ? look.desc ? 'descending' : 'ascending' : 'none') + '"><button type="button" data-dr="sort:' + k + '">' + sortName(k) + (look.sort === k ? look.desc ? ' ▼' : ' ▲' : '') + '</button></th>'; };
       h = '<table class="drr-t"><thead><tr>' + th('slot', 'num') + th('n') + th('dob') + th('club') + th('team') + th('s0', 'num') + th('s1', 'num') + th('s2', 'num') + th('s3', 'num') + '<th scope="col"><span class="sr-only">Queue and pick</span></th></tr></thead><tbody>' + shownL.map(function (p) {
-        return '<tr' + (inQ(p.id) ? ' class="inq"' : '') + '><td class="num drr-slot"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></td><td class="drr-pl">' + pos(p) + ' ' + pName(p) + '<span class="drr-bio">' + esc([p.ht, p.wt ? p.wt + ' lb' : '', p.nat].filter(Boolean).join(' · ')) + '</span></td><td>' + born(p) + '</td><td>' + esc(p.club || '') + '</td><td class="drr-tm">' + esc(from(p)) + (p.s && p.s.y ? ' <span class="faint">' + esc(p.s.y) + '</span>' : '') + '</td>' +
+        return '<tr' + (inQ(p.id) ? ' class="inq"' : '') + '><td class="num drr-slot"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></td><td class="drr-pl">' + posName(p) + '<span class="drr-bio">' + (p.club ? '<span class="drr-cl">' + esc(p.club) + ' · </span>' : '') + esc([p.ht, p.wt ? p.wt + ' lb' : '', p.nat].filter(Boolean).join(' · ')) + '</span></td><td>' + born(p) + '</td><td>' + esc(p.club || '') + '</td><td class="drr-tm">' + esc(from(p)) + (p.s && p.s.y ? ' <span class="faint">' + esc(p.s.y) + '</span>' : '') + '</td>' +
           (p.g === 'G' && p.s && look.pos !== 'G' ? cell(p, 0) + '<td class="num drr-s" colspan="3">' + p.s.l[1] + ' W · ' + p.s.l[2].toFixed(2) + ' · ' + pc(p.s.l[3]) + '</td>' : cell(p, 0) + cell(p, 1) + cell(p, 2) + cell(p, 3)) + '<td class="drr-do">' + starBtn(p) + pickBtn(p, to) + '</td></tr>';
       }).join('') + '</tbody></table>';
     } else h = '<ul class="drr-l">' + shownL.map(function (p) {
-      return '<li' + (inQ(p.id) ? ' class="inq"' : '') + '><div class="drr-slot num"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></div><div class="drr-pl"><div>' + pos(p) + ' ' + pName(p) + (p.club ? ' <span class="small muted">' + esc(p.club) + '</span>' : '') + '</div><div class="drr-bio">' + esc([born(p), from(p)].filter(Boolean).join(' · ')) + '</div>' + (p.s ? '<div class="drr-bio">' + (p.s.y ? esc(p.s.y) + ': ' : '') + statTxt(p) + '</div>' : '') + '</div><div class="drr-do">' + starBtn(p) + pickBtn(p, to) + '</div></li>';
+      return '<li' + (inQ(p.id) ? ' class="inq"' : '') + '><div class="drr-slot num"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></div><div class="drr-pl"><div>' + posName(p) + (p.club ? ' <span class="small muted">' + esc(p.club) + '</span>' : '') + '</div><div class="drr-bio">' + esc([born(p), from(p)].filter(Boolean).join(' · ')) + '</div>' + (p.s ? '<div class="drr-bio">' + (p.s.y ? esc(p.s.y) + ': ' : '') + statTxt(p) + '</div>' : '') + '</div><div class="drr-do">' + starBtn(p) + pickBtn(p, to) + '</div></li>';
     }).join('') + '</ul>';
     if (L.length > n) h += '<div class="tbl-more">' + b('more', 'Show more (' + (L.length - n) + ' left)', 'sm') + '</div>';
     // somebody who isn't on the list: any name can be picked
@@ -254,7 +255,7 @@
     var v = R.v, my = v.my, to = place(); if (!my) return '<p class="muted">' + (cm() ? 'You are signed in as the commissioner, without a team: a team\'s queue is its own.' : 'You are watching.') + '</p>';
     var L = my.l.map(function (id) { return v.pool[id]; }).filter(Boolean);
     return (L.length ? '<ol class="drr-q">' + L.map(function (p, i) {
-      return '<li><span class="num drr-qn">' + (i + 1) + '</span><div class="drr-pl">' + pos(p) + ' ' + pName(p) + '<span class="drr-bio">' + esc([p.rk ? '#' + p.rk : p.dr ? '#' + p.dr[2] + ' in ' + p.dr[0] : '', p.club, from(p)].filter(Boolean).join(' · ')) + '</span></div><div class="drr-qb">' + (!i && to >= 0 && look.to === null ? pickBtn(p, to, 1) : '') +
+      return '<li><span class="num drr-qn">' + (i + 1) + '</span><div class="drr-pl">' + posName(p) + '<span class="drr-bio">' + esc([p.rk ? '#' + p.rk : p.dr ? '#' + p.dr[2] + ' in ' + p.dr[0] : '', p.club, from(p)].filter(Boolean).join(' · ')) + '</span></div><div class="drr-qb">' + (!i && to >= 0 && look.to === null ? pickBtn(p, to, 1) : '') +
         '<button type="button" class="btn sm ghost" data-dr="up:' + esc(p.id) + '" aria-label="' + esc('Move up: ' + p.n) + '"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn sm ghost" data-dr="dn:' + esc(p.id) + '" aria-label="' + esc('Move down: ' + p.n) + '"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button><button type="button" class="btn sm ghost" data-dr="star:' + esc(p.id) + '" aria-label="' + esc('Take out of your queue: ' + p.n) + '">✕</button></div></li>';
     }).join('') + '</ol>' : '<p class="muted">Empty. Press ☆ beside a player to keep them here, in the order you want. Only you see it.</p>') +
       (v.settings.ahead && v.status !== 'done' ? '<label class="tog drr-auto"><input type="checkbox" data-dr="auto"' + (my.on ? ' checked' : '') + '><span>Pick from my queue when I\'m on the clock<span class="drr-bio">' + (my.on ? 'On: a few seconds after your turn starts, the first player still there is yours' + (R.mode === 'server' ? ', even with this page closed.' : '.') : 'Off: you make every pick yourself.') + '</span></span></label>' : '');
@@ -262,7 +263,7 @@
   function mineHtml() {
     var v = R.v, t = R.me.t; if (!t) return '<p class="muted">No team.</p>'; var L = []; v.order.forEach(function (x, i) { if (x.t === t) L.push(i); });
     return L.length ? '<ol class="drr-q">' + L.map(function (i) {
-      var x = v.order[i], p = v.pool[x.p]; return '<li><span class="num drr-qn">' + lab(i) + '</span><div class="drr-pl">' + (p ? pos(p) + ' ' + pName(p) + '<span class="drr-bio">' + esc([p.club, from(p)].filter(Boolean).join(' · ')) + '</span>' : x.x === 1 ? '<b>Skipped</b><span class="drr-bio">Still yours to make, whenever you like</span>' : x.x === 2 ? '<span class="muted">Given up</span>' : v.turn && v.turn.i === i ? '<b>On the clock now</b>' : '<span class="muted">' + (v.status === 'live' ? 'in ' + many(A.until(v, i), 'pick') : 'to come') + '</span>') + (x.t !== x.f ? '<span class="drr-bio">from ' + esc(tn(x.f)) + '</span>' : '') + '</div></li>';
+      var x = v.order[i], p = v.pool[x.p]; return '<li><span class="num drr-qn">' + lab(i) + '</span><div class="drr-pl">' + (p ? posName(p) + '<span class="drr-bio">' + esc([p.club, from(p)].filter(Boolean).join(' · ')) + '</span>' : x.x === 1 ? '<b>Skipped</b><span class="drr-bio">Still yours to make, whenever you like</span>' : x.x === 2 ? '<span class="muted">Given up</span>' : v.turn && v.turn.i === i ? '<b>On the clock now</b>' : '<span class="muted">' + (v.status === 'live' ? 'in ' + many(A.until(v, i), 'pick') : 'to come') + '</span>') + (x.t !== x.f ? '<span class="drr-bio">from ' + esc(tn(x.f)) + '</span>' : '') + '</div></li>';
     }).join('') + '</ol>' : '<p class="muted">Your team has no pick in this draft.</p>';
   }
   function logHtml() {
@@ -319,7 +320,7 @@
     var v = R.v, x = v.order[i]; if (!x) return; if (!cm()) { if (x.p) who(x.p); return; }
     var a = function (k, l, c) { return '<button type="button" class="btn' + (c || '') + '" data-a="' + k + '">' + l + '</button>'; }, live = v.status === 'live';
     var m = ui.modal('<h2>Pick ' + lab(i) + '</h2><p>' + U.teamChip(x.t, { b: 1 }) + (x.t !== x.f ? ' <span class="muted">from ' + esc(tn(x.f)) + '</span>' : '') + (x.p ? '<br>' + esc(x.n) + (x.how === 'q' ? ' <span class="muted">(from the team\'s queue)</span>' : x.how === 'cm' ? ' <span class="muted">(entered by the commissioner)</span>' : '') : x.x ? '<br><span class="muted">' + (x.x === 1 ? 'Skipped, still to pick' : 'Given up') + '</span>' : '') + '</p><div class="controls">' +
-      (x.p ? a('who', 'About him') + (live ? a('other', 'Change the player') : '') + a('clear', 'Take this pick off the board') : (live && x.x !== 2 ? a('for', 'Enter this pick', ' primary') : '') + (x.x ? a('open', x.x === 1 ? 'Not skipped after all' : 'Not given up after all') : live ? a('skip', 'Skip for now') : '') + (x.x !== 2 ? a('gone', 'Given up') : '')) + '</div>' + (!x.p && x.x !== 2 && v.status !== 'done' ? '<div class="controls u-mb0"><label>Traded to ' + teamPick('dr-own', x.t) + '</label></div>' : ''));
+      (x.p ? a('who', 'About this player') + (live ? a('other', 'Change the player') : '') + a('clear', 'Take this pick off the board') : (live && x.x !== 2 ? a('for', 'Enter this pick', ' primary') : '') + (x.x ? a('open', x.x === 1 ? 'Not skipped after all' : 'Not given up after all') : live ? a('skip', 'Skip for now') : '') + (x.x !== 2 ? a('gone', 'Given up') : '')) + '</div>' + (!x.p && x.x !== 2 && v.status !== 'done' ? '<div class="controls u-mb0"><label>Traded to ' + teamPick('dr-own', x.t) + '</label></div>' : ''));
     m.onchange = function (e) { if (e.target.id !== 'dr-own') return; ui.closeModal(); send({ type: 'cm.trade', picks: [[i, x.t, e.target.value]] }).then(function (ok) { if (ok) U.toast(lab(i) + ' belongs to ' + tn(e.target.value) + ' now'); }); };
     m.onclick = function (e) {
       var y = e.target.closest('[data-a]'); if (!y) return; y = y.dataset.a; ui.closeModal();
@@ -405,15 +406,16 @@
     function parts() {
       var v = R.v; if (!v) { put('dr-top', '<div class="drr-now"><p class="muted">Connecting to the draft…</p></div>'); return; }
       if (page.done !== v.status) { if (v.status === 'done') { look.mid = 'board'; look.ph = 'board'; } page.done = v.status; }
-      var qn = v.my ? v.my.l.length : 0, side = look.side, midv = wide ? look.mid || 'players' : look.ph; put('dr-top', topHtml()); put('dr-next', nextHtml());
+      var qn = v.my ? v.my.l.length : 0, own = function (x) { return R.me.t || x[0] !== 'queue' && x[0] !== 'mine'; }, side = own([look.side]) ? look.side : 'log', midv = wide ? look.mid || 'players' : own([look.ph]) ? look.ph : 'players';   // (the commissioner without a team has neither queue nor picks)
+      put('dr-top', topHtml()); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
-      put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History']], look.ph, 'What to show'));
+      put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History']].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
       $('dr-findrow').hidden = midv !== 'players';
       if (midv === 'players') put('dr-pos', seg('pos', [['', 'All'], ['F', 'F', 'Forwards'], ['D', 'D', 'Defense'], ['G', 'G', 'Goalies']], look.pos, 'Which players') + (wide ? '' : '<label class="drr-sort">Sort ' + '<select id="dr-sort">' + Object.keys(SORT).filter(function (k) { return k !== 'pg' || look.pos !== 'G'; }).map(function (k) { return '<option value="' + k + '"' + (k === look.sort ? ' selected' : '') + '>' + sortName(k) + '</option>'; }).join('') + '</select></label>'));
       if (put('dr-mid', midv === 'players' ? listHtml() : midv === 'board' ? '<div class="drr-bw">' + boardHtml() + '</div>' : midv === 'queue' ? '<section class="card"><h2>My queue</h2>' + queueHtml() + '</section><section class="card"><h2>My picks</h2>' + mineHtml() + '</section>' : '<section class="card"><h2>What happened</h2>' + logHtml() + '</section>') && page.midv !== midv) { $('dr-mid').scrollTop = 0; page.midv = midv; }
-      if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', R.mode === 'server' ? 'History & chat' : 'History']].map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
+      if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', R.mode === 'server' ? 'History & chat' : 'History']].filter(own).map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
     }
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
     page.draw();
@@ -440,20 +442,20 @@
     function sign() {
       if (!h) { box.innerHTML = ''; return; }
       box.innerHTML = !h.ok ? '<p class="bad" role="alert">' + esc(h.err) + '</p>' : !h.setup ? '<p>There is a draft server at this address, and no draft on it yet. The commissioner sets it up below.</p>' :
-        '<form id="dr-in" class="drr-form"><p><b>' + esc(h.name) + '</b>' + (h.test ? ' <span class="badge info">try-out</span>' : '') + '</p><label>I am <select id="dr-lt" autocomplete="username"><option value="">Pick your team</option>' + (Array.isArray(h.teams) ? h.teams : []).map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === me ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">The commissioner</option></select></label><label>Password <input type="password" id="dr-lp" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label><button class="btn primary">Sign in</button><p class="bad small" id="dr-le" role="alert"></p></form>';
+        '<form id="dr-in" class="drr-form"><p><b>' + esc(h.name) + '</b>' + (h.test ? ' <span class="badge info">try-out</span>' : '') + '<br><span class="small muted">at ' + esc(door.url.replace(/^https?:\/\//, '')) + '</span></p>' + (h.other ? '<p class="callout warn">This link is for another server than the one you signed in to last. Use it only if the commissioner sent it.</p>' : '') + '<label>I am <select id="dr-lt" autocomplete="username"><option value="">Pick your team</option>' + (Array.isArray(h.teams) ? h.teams : []).map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === me ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">The commissioner</option></select></label><label>Password <input type="password" id="dr-lp" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label><button class="btn primary">Sign in</button><p class="bad small" id="dr-le" role="alert"></p></form>';
     }
     function find(u, quiet) {
       u = cleanUrl(u); if (!u) { U.toast('Type the address the commissioner sent you'); return; } if (!quiet) box.innerHTML = '<p class="muted">Looking…</p>';
       api('GET', '/api/hello', undefined, u, null).then(function (j) {
         if (!el.isConnected || (quiet && !(j.ok && j.server === 'dynasty-puck-draft'))) return; door.url = u;
         h = j.ok && j.server === 'dynasty-puck-draft' ? j : { ok: false, err: j.ok && j.server === 'dynasty-puck-auction' ? 'That is the auction\'s address. The draft has one of its own' : j.ok ? 'That address answers, but it isn\'t a draft room' : j.err };
-        if (h.ok) { U.store.set(UK, u); U.qs('#dr-url', el).value = u; } sign(); if (h.ok && !h.setup) U.qs('#dr-set', el).open = true;
+        if (h.ok) { h.other = q.server && U.store.get(UK, u) !== u; U.qs('#dr-url', el).value = u; } sign(); if (h.ok && !h.setup) U.qs('#dr-set', el).open = true;
       });
     }
     U.qs('#dr-look', el).addEventListener('submit', function (e) { e.preventDefault(); find(U.qs('#dr-url', el).value); });
     box.addEventListener('submit', function (e) {
       e.preventDefault(); var t = U.qs('#dr-lt', box).value, p = U.qs('#dr-lp', box).value, er = U.qs('#dr-le', box); if (!t || !p) { er.textContent = t ? 'Type your password' : 'Pick your team'; return; } er.textContent = '';
-      api('POST', '/api/login', { team: t, password: p }, door.url, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } door.why = ''; connect({ url: door.url, token: j.token, me: j.me }); DP.render(); });
+      api('POST', '/api/login', { team: t, password: p }, door.url, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } door.why = ''; U.store.set(UK, door.url); connect({ url: door.url, token: j.token, me: j.me }); DP.render(); });
     });
     setupBox(U.qs('#dr-setb', el), function () { return cleanUrl(U.qs('#dr-url', el).value); });
     if (url) find(url); else if (/^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) find(location.origin, true);   // (the server can serve this site itself)
