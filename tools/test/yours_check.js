@@ -6,6 +6,8 @@
 //   wide     nothing goes sideways or is cut at 390, 1024 and 1366 px, in ten schemes, dark and light, with the largest text
 //   place    in the menu for everybody, in the search under many words, on Start Here and in Settings; the team colors survey in none of them
 //   odd      a scheme this version doesn't know; a full storage; another tab; something half typed on the page behind; text at 200%
+//   first    what the message to the league promises somebody who opens it the first time: "color" and "my team" in the search give the page that does
+//            it, a before and after with a good and a bad number for every team, whole names on the smallest phone
 //   node tools/test/yours_check.js [parts]          (about 60 s; exit 1 on a finding; --shots=DIR keeps pictures)
 'use strict';
 const path = require('path'), K = require('./page_kit.js');
@@ -137,6 +139,25 @@ let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; co
     await K.go(page, 'tour'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && !document.querySelector('#main a[href="#/team-colors"]')), 'on Start Here, and the survey isn\'t'); await K.go(page, 'settings'); ok(await page.evaluate(() => !!document.querySelector('#main a[href="#/yours"]') && ![...document.querySelectorAll('#famtabs a, #main a')].some((a) => /team-colors/.test(a.getAttribute('href')))), 'in Settings, and the survey isn\'t');
     await K.go(page, 'data'); await page.waitForTimeout(300); ok(await page.evaluate(() => DP.NEWS.some((n) => /^yours/.test(n[3])) && !DP.NEWS.some((n) => /team-colors/.test(n[3])) && !document.querySelector('#main a[href="#/team-colors"]')), 'under What\'s new, and the survey isn\'t');
     await K.go(page, 'team-colors'); ok(await page.evaluate(() => /Team colors/.test(document.querySelector('#main h1').textContent)), 'the survey still opens by its address');
+    errs.push(...S.errs); await S.ctx.close();
+  }
+
+  if (run('first')) {
+    const S = await K.open({ browser, phone: true, first: 'home' }), page = S.page; await page.setViewportSize({ width: 320, height: 640 });
+    const cut = (sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((b) => { const was = b.style.overflowWrap; b.style.overflowWrap = 'normal'; const r = document.createRange(); r.selectNodeContents(b); const w = r.getBoundingClientRect().right - b.parentNode.getBoundingClientRect().right; b.style.overflowWrap = was; return w > 0.5; }).map((b) => b.textContent), sel);
+    await page.waitForSelector('#picker-bg .teams button b'); if (!process.env.DP_WIDE) { const x = await cut('#picker-bg .teams button b'); ok(!x.length, '320 px: no team name is broken inside a word where one picks it: ' + x); }
+    await page.evaluate(() => DP.closePicker());
+    // [typed, what comes first]: neither the survey nor the style guide, which change nothing on the site
+    const T = [['color', 'Change the colors'], ['colors', 'Change the colors'], ['my colors', 'Change the colors'], ['team', 'Team Hub'], ['my team', 'Team Hub'], ['install app', 'Start Here'], ['home screen', 'Start Here'], ['change this menu', 'Change the menu'], ['another look', 'Make it yours'], ['who to keep', 'Offseason Planner'], ['who wants him', 'Trade Finder'], ['something wrong', 'Report a problem with this page'], ['style guide', 'Style guide'], ['team colors', 'Team colors']];
+    const F = await page.evaluate((T) => T.map((t) => [t[0], t[1], ((DP.jumpFind(t[0]) || [])[0] || {}).label]).filter((x) => x[1] !== x[2]).map((x) => x.join(' / ')), T); ok(!F.length, 'the search gives the page that does it first: ' + F.join('; '));
+    const V = await page.evaluate(() => { const L = DP.lookUi.facts, was = DP.state.team, out = DP.E.teams.filter((t) => { DP.state.team = t; const F = L(); return F && !(F.rows.some((x) => x.c === 'good') && F.rows.some((x) => x.c === 'bad')); }); DP.state.team = was; return out; }); ok(!V.length, 'the before and after has a good and a bad number, whoever looks: ' + V);
+    await K.go(page, 'yours'); const m = await page.evaluate(() => { const e = document.querySelector('.yo-menu .ye-m'), r = e.getBoundingClientRect(); return [...e.querySelectorAll('span')].filter((s) => { const g = document.createRange(); g.selectNodeContents(s); return g.getBoundingClientRect().right > r.right; }).map((s) => s.textContent.trim()); }); ok(!m.length, '320 px: the picture of the menu keeps its words inside: ' + m);
+    // a color of one's own goes with another scheme, "Your team's color" and "In color" stay with a plain one: what the line beside them says
+    await put(page, { look: { accent: 'team', menu: 's' } }); await again(page); const own = await page.evaluate(() => { DP.lookUi.set('scheme', 'harbor'); const a = DP.lookUi.now(), k = !!a.accent && !!a.menu; DP.lookUi.set('page', '#102030'); DP.lookUi.set('scheme', 'pine'); return [k, !DP.lookUi.now().page, /A color you mixed yourself goes off again when you choose another scheme/.test(document.querySelector('#yo-own').textContent)].join(); }); ok(own === 'true,true,true', 'own colors and another scheme: as the line says: ' + own);
+    // the hockey card with bars: the longest names at the size of the smallest phone
+    if (!process.env.DP_WIDE) { await put(page, { cardLook: 'mix' }); await again(page); const pic = await page.evaluate(() => { const h = document.querySelector('.yo-card .cl-top h2'); h.style.overflowWrap = 'normal'; return h.scrollWidth <= h.clientWidth + 0.5; }); ok(pic, '320 px: nor in the small picture of it'); const long = await page.evaluate(() => { const last = (p) => p.n.split(' ').slice(1).join(' ') || p.n; return DP.E.P.filter((p) => p.gm).sort((a, b) => Math.max(...last(b).split(/[ -]/).map((x) => x.length)) - Math.max(...last(a).split(/[ -]/).map((x) => x.length))).slice(0, 14).map((p) => p.id); }), B = [];
+      for (const id of long) { await page.evaluate((i) => { DP.quickOpen(i); }, id); await page.waitForSelector('.qv.open .cl-top h2'); B.push(...await page.evaluate(() => { const h = document.querySelector('.qv.open .cl-top h2'); h.style.overflowWrap = 'normal'; return h.scrollWidth > h.clientWidth + 0.5 ? [h.textContent] : []; })); await page.keyboard.press('Escape'); }
+      ok(long.length === 14 && !B.length, '320 px: no last name is broken on the hockey card with bars: ' + B.join(', ')); }
     errs.push(...S.errs); await S.ctx.close();
   }
 
