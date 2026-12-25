@@ -19,14 +19,14 @@ Rules & help: a short tour under Start Here, and our rules in one place
 
 MAKE IT YOURS (only you see it; all of it is on the page with that name, in the menu)
 Colors: tap the palette at the top right. 90 schemes, your NHL club's too, four for color-blind eyes, or mix your own
-Player cards: tap any name, then "Another look for this card", or build your own
+Player cards: tap any name, then "Another look for this card" at its bottom, or build your own
 Menu: "Change this menu" at its bottom hides what you never open and puts your favorites first
 Dashboard and Team Hub: move the boxes around or hide them
 Alerts: a reminder on your phone before lineups lock, or an email every Monday
 Phone: add it to your home screen and it opens like an app
 
 Your team, favorites and watchlist are still there. Missing an old page? Search its old name.
-Values and odds are estimates. Something looks wrong? "Something wrong here?" at the bottom of every page writes the message for you.
+Values and odds are estimates. Something looks wrong? "Something wrong here?" at the bottom of every page writes a message for you to paste here.
 ```
 
 **In four lines:**
