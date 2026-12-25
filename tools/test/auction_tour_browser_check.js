@@ -1,6 +1,6 @@
-// node tools/test/auction_tour_browser_check.js [phone small laptop tablet own ways real]   (needs Playwright; PORT=8877; about three minutes; SHOTS_DIR=folder keeps a picture of every step)
+// node tools/test/auction_tour_browser_check.js [phone small laptop tablet sideways zoomed own ways real]   (needs Playwright; PORT=8877; about three minutes; SHOTS_DIR=folder keeps a picture of every step)
 // "Show me around the auction room" (assets/js/auction-tour.js), by its link #/auction-room?show=1. On a phone with every task done by hand, on a
-// very small one without doing any, on a laptop with the keyboard alone, on a tablet, and in a room somebody put together. At every step: the box
+// very small one without doing any, on a laptop with the keyboard alone, on a tablet, a phone held sideways, a browser at 200%, and in a room somebody put together. At every step: the box
 // is whole on the screen, something is ringed and not under the box, the keyboard is in the box, no word about what a player would cost, and no
 // clock has moved. What the steps say comes from the auction's settings. Every way out leaves nothing behind and lets the clocks run. A kept
 // practice auction is only replaced after a question. Then a real server: somebody signed in is asked first, nothing is sent to it, and every end leads back.
@@ -47,6 +47,7 @@ async function walk(p, w, o) {
     if (k === 'bid') {
       const x = await p.evaluate(() => { const A = window.DPA, S = DP.AU.state(), id = (document.querySelector('.aur-lot[data-l], [data-l]') || { dataset: {} }).dataset.l, bs = DP.AU.v.lots.map((l) => [l.id, A.nextBid(S, l), A.fmtM(A.nextBid(S, l)), A.term(S, A.nextBid(S, l))]); return { id, bs }; });
       ok(x.bs.some((b) => s.t.includes(b[2] + ' is ' + b[3] + ' year')) && s.next === 'Skip', w + 'the next bid and its years, and a way on without it', s);
+      ok(!!(await p.evaluateHandle(ringed, '[data-quick]')).asElement(), w + 'with the button it is about in the ring', s);
       if (o.hand) { const b0 = await clocks(p); ok(await press(p, '[data-quick]'), w + 'the button is there to press'); ok(await until(p, () => document.querySelector('#shm-h').textContent === 'You lead'), w + 'a bid is noticed', await see(p)); const b1 = await clocks(p); ok(b1.now === b0.now, w + 'and time still stands', [b0, b1]); }
       if (o.keys) { ok(await tab('[data-quick]'), w + 'Tab reaches the button on his card'); await p.keyboard.press('Enter'); ok(await until(p, () => document.querySelector('#shm-h').textContent === 'You lead'), w + 'Enter bids'); }
       if (o.hand || o.keys) { s = await see(p); good(w + 'after the bid, ', s); ok(s.next === 'Next' && s.focus, w + 'the box says so, and Next', s); }
@@ -80,9 +81,9 @@ async function walk(p, w, o) {
 
 (async () => {
   const B = await K.chromium.launch(), dev = async (o) => { const S = await K.open(Object.assign({ browser: B, team: 'ROO', first: 'rules' }, o)); S.page.setDefaultTimeout(15000); errs.push([o.w || '', S.errs]); return S; };
-  // ---- the way through, on five screens
+  // ---- the way through, on every kind of screen
   const ONLY = process.argv.slice(2), want = (x) => !ONLY.length || ONLY.includes(x);
-  for (const o of [{ name: 'phone', phone: true, hand: 1 }, { name: 'small', phone: true, size2: { width: 320, height: 568 }, theme: 'light' }, { name: 'laptop', size: { width: 1280, height: 720 }, keys: 1 }, { name: 'tablet', size: { width: 768, height: 1024 }, theme: 'light' }, { name: 'own', size: { width: 1366, height: 768 }, own: '&layout=mine&l=R262C262b038d038C250c050n0', hand: 1 }].filter((o) => want(o.name))) {
+  for (const o of [{ name: 'phone', phone: true, hand: 1 }, { name: 'small', phone: true, size2: { width: 320, height: 568 }, theme: 'light' }, { name: 'laptop', size: { width: 1280, height: 720 }, keys: 1 }, { name: 'tablet', size: { width: 768, height: 1024 }, theme: 'light' }, { name: 'sideways', phone: true, size2: { width: 844, height: 390 } }, { name: 'zoomed', size: { width: 683, height: 384 } }, { name: 'own', size: { width: 1366, height: 768 }, own: '&layout=mine&l=R262C262b038d038C250c050n0', hand: 1 }].filter((o) => want(o.name))) {
     const S = await dev(Object.assign({ w: o.name }, o)), p = S.page; if (o.size2) await p.setViewportSize(o.size2);
     await p.evaluate((h) => { location.hash = h; }, LINK + (o.own || '')); await walk(p, o.name + ': ', o); ok(await p.evaluate((own) => !/show=/.test(location.hash) && (!own || /layout=mine/.test(location.hash)), !!o.own), o.name + ': the address no longer starts it');
 

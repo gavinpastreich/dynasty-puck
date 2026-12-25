@@ -228,7 +228,9 @@
       if (M.b + 6 + h <= V - 6) y = M.b + 6; else if (W - M.r >= 214) { b.style.width = Math.min(300, W - M.r - 24) + 'px'; x = M.r + 12; y = clamp(M.t + 60, H - b.offsetHeight - 10); } else if (M.t - h - 6 >= 6) y = M.t - h - 6; else seen = false;
       U.qs('svg', root).style.display = 'none'; U.qsa('.shm-r', root).forEach(function (r) { r.hidden = true; });
     } else {
-      w = b.offsetWidth; h = b.offsetHeight; var m = R[0], one = W <= 700, mid = (W - w) / 2, low = T.floor ? T.floor(H) : H, L = one ? [[mid, low - h - 8], [mid, H - h - 8], [mid, 8]]
+      var m = R[0], one = W <= 700, side = one && H <= 480 && m ? Math.max(m.l, W - m.r) - 24 : 0;
+      if (side >= 270) { b.style.maxWidth = side + 'px'; one = false; }   // (a low, narrow window, a browser at 200%: beside a card in the other column)
+      w = b.offsetWidth; h = b.offsetHeight; var mid = (W - w) / 2, low = T.floor ? T.floor(H) : H, L = one ? [[mid, low - h - 8], [mid, H - h - 8], [mid, 8]]
         : !m ? [[mid, clamp((H - h) * 0.4, H - h - 10)]] : [[m.r + 18, clamp(m.t, H - h - 12)], [clamp(m.l, W - w - 12), m.b + 14], [m.l - w - 18, clamp(m.t, H - h - 12)], [clamp(m.l, W - w - 12), m.t - h - 14], [W - w - 22, H - h - 22], [22, H - h - 22], [W - w - 22, 10], [22, 10]];
       var ok = L.filter(function (p) { return p[0] >= 4 && p[1] >= 6 && p[0] + w <= W - 4 && p[1] + h <= H - 4 && !R.some(function (r) { return p[0] < r.r + 6 && p[0] + w > r.l - 6 && p[1] < r.b + 6 && p[1] + h > r.t - 6; }); })[0];
       // no such place (a long list on a phone): the box at the bottom, and the ring ends where it begins
