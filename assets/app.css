@@ -1066,6 +1066,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .grrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
 .grcell .small { overflow-wrap: break-word; white-space: normal; text-align: left; }
+.grcell > .gr { margin-top: auto; }   /* a name on two lines ("Lineup calls"): the five letters stand on one line all the same */
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
 .grnotes li { margin-bottom: 4px; }
 .pmoves li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line2); }
@@ -1106,7 +1107,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .mwlist li.mine { background: var(--mine); }
 .mw-l { min-width: 0; overflow-wrap: anywhere; } .mw-why { display: block; line-height: 1.35; }
 .mw-r { margin-left: auto; text-align: right; color: var(--muted); }
-.mw-r .gr { margin-left: 2px; font-size: var(--fs-sm); padding: 0 4px; min-width: 1.8em; }
+.mw-r .gr { margin-left: 2px; font-size: var(--fs-sm); padding: 0 4px; min-width: 2.35em; }   /* (as wide as "B+": the six letters stand under each other) */ @media (max-width: 600px) { .mwlist > li:has(> .mw-r > .gr + .gr) { flex-wrap: wrap; row-gap: 2px; } .mwlist > li:has(> .mw-r > .gr + .gr) > .mw-l { flex: 1 0 100%; } }   /* on a phone they go under the name, which was cut into pieces beside them */
 .mw-rk { display: inline-block; flex: none; min-width: 1.6em; margin-right: 8px; } .mw-l:has(> .mw-rk + .teamchip) { display: flex; align-items: center; } .mw-l:has(> .mw-rk + .teamchip) ~ .mw-r { white-space: nowrap; } .mw-body > :last-child { margin-bottom: 0; }
 .mw-h { margin: 10px 0 4px; } .card ~ .mp-grid { margin-top: var(--gap); }
 .mw-score { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-2xl); }

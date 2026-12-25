@@ -213,7 +213,7 @@
       DP.loadValues(function () { DP.gmWeeks(finished().map(function (w) { return w.n; }), function (G) {
         if (!alive(box)) return;
         var r = G.by[t]; if (!r) return;
-        box.innerHTML = '<p>' + DP.gradeChip(r.overall) + ' <span class="small muted">' + U.ord(r.rank) + ' of ' + G.rows.length + '</span></p><div class="grrow">' + DP.GRADE_KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + k[2] + ' ' + esc(k[1]) + '</span>' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–') + '</div>'; }).join('') + '</div>' +
+        box.innerHTML = '<p>' + DP.gradeChip(r.overall) + ' <span class="small muted">' + U.ord(r.rank) + ' of ' + G.rows.length + '</span></p><div class="grrow">' + DP.GRADE_KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + ui.icon(k[2]) + ' ' + esc(k[1]) + '</span>' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–') + '</div>'; }).join('') + '</div>' +
           (r.notes.length ? '<ul class="small grnotes">' + r.notes.slice(0, 4).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '');
       }, function () { return alive(box); }); });
     } });

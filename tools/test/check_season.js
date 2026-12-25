@@ -1035,6 +1035,7 @@ if (DP.values) {
   const details = Object.values(DP.weekDetail || {}), G = DP.gmReport(details), LET = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
   ok(G.rows.every((r) => r.notes.every((x) => { const m = /^Got away: .*, up ([\d.]+) in value since\.$/.exec(x); return !m || +m[1] >= 0.5; })), 'report card: a drop that "got away" has gained half a point, as a trade must to be named', G.rows.map((r) => r.notes.filter((x) => /Got away/.test(x))[0]).filter(Boolean).slice(0, 3));
   ok(G.rows.length === E.teams.length && new Set(G.rows.map((r) => r.t)).size === E.teams.length, 'report cards: one per team');
+  ok(DP.GRADE_KEYS.every((k) => DP.ui.ICONS[k[2]]), 'report cards: each of the five has a drawn icon (emoji stood before their names on My Page)', DP.GRADE_KEYS.map((k) => k[2]));
   DP.GRADE_KEYS.forEach(([k]) => {
     const has = G.rows.filter((r) => r[k] !== null && r[k] !== undefined), low = k === 'lin';
     ok(has.every((r) => r.g[k] && LET.includes(r.g[k].l)) && G.rows.filter((r) => r[k] === null || r[k] === undefined).every((r) => !r.g[k]), `report cards ${k}: a letter for every team with a number, none without`);
