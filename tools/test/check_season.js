@@ -56,7 +56,7 @@ E.teams.forEach((t) => {
 }
 
 // ---- IR activation check
-const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23, tx0 = (h) => h.replace(/<[^>]+>/g, '');
+const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23, tx0 = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, '');
 E.teams.forEach((t) => {
   const X = DP.irCheck(t), ros = E.rosters[t], space = E.teamCap(t)[0].space;
   const ir = ros.filter((p) => p.fs === 'IR');
@@ -464,7 +464,7 @@ if (lw !== null) E.teams.forEach((t) => {
     ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
 }
 { // the Dashboard's tile with the picks of a team that is out of it: the two best, and how many more it has (two of three stood there as if they were all)
-  E.teams.forEach((t) => { const m = E.picksOf(t).filter((p) => p.year === E.Y0 + 1), h = DP.picksTile(t, 0).replace(/<[^>]+>/g, ' '), said = +((/and (\d+) more/.exec(h) || [])[1] || 0), shown = (h.match(/\b\d\.\d\d\b/g) || []).length;
+  E.teams.forEach((t) => { const m = E.picksOf(t).filter((p) => p.year === E.Y0 + 1), h = DP.picksTile(t, 0).replace(/<(?=[a-z/!])[^>]*>/gi, ' '), said = +((/and (\d+) more/.exec(h) || [])[1] || 0), shown = (h.match(/\b\d\.\d\d\b/g) || []).length;
     ok(m.length ? shown === Math.min(2, m.length) && said === Math.max(0, m.length - 2) : !h, `${t}: picks tile, ${shown} shown and ${said} more of ${m.length}`); });
 }
 { // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
@@ -763,7 +763,7 @@ if (V) {
   ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
   ok(DP.valueAt(id0, '2000-01-01') === (V.half ? null : V.p[id0].v[0]) && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date, nothing before the nights a re-score got done');
   // the player card's trend row and the Trade Machine's: the same value and change (4.345, kept as 4.35, read 4.4 there and 4.3 beside it)
-  const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<[^>]*>/g, ' ');
+  const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ' ');
   Object.keys(V.p).filter((id) => E.byId[id] && V.p[id].v[last] !== null).forEach((id) => {
     const a = { dataset: { trend: id }, classList: { toggle() {} } }, b = { dataset: { vt: id } }, dv = U.fmt(DP.valueNow(id), 1); DP.fillTrends(qa(a)); DP.fillValueTrends(qa(b));
     if (plain(a.innerHTML || '').indexOf('Value  ' + dv + ' ') < 0 || (/ → /.test(b.innerHTML || '') && b.innerHTML.indexOf(' → ' + dv + ' over ') < 0)) off.push(E.byId[id].n);
@@ -1927,7 +1927,7 @@ if (E.actual() && !E.actual().odd) {
     ok(dead.length ? dn.indexOf(U.m(E.sum(dead.map((x) => x.amt[0])))) >= 0 && /dead cap/.test(dn) : dn === '', t + ': dead cap named in the cap tile');
     // the cap tile: today's space, and what is left with the IR players back; under zero then, it opens Make room
     const ir = E.capWithIR(t), tile = DP.capTile(t), two = E.lockWeek() !== null && Math.abs(ir.low - ir.space) > 0.005;
-    ok(E.seasonOver() || tile.includes('>' + U.m(ir.space) + '<') && two === /with IR back/.test(tile) && (!two || tile.includes('>' + U.m(ir.low) + '</b> with IR back')) && /^<a class="stat go" href="#\/cap/.test(tile) && (two && ir.low < -0.0005) === /view=room/.test(tile), t + ': the cap tile, today and with IR back: ' + tile.replace(/<[^>]+>/g, ' ').slice(0, 90));
+    ok(E.seasonOver() || tile.includes('>' + U.m(ir.space) + '<') && two === /with IR back/.test(tile) && (!two || tile.includes('>' + U.m(ir.low) + '</b> with IR back')) && /^<a class="stat go" href="#\/cap/.test(tile) && (two && ir.low < -0.0005) === /view=room/.test(tile), t + ': the cap tile, today and with IR back: ' + tile.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').slice(0, 90));
   });
   ok(!/says all four/.test(E.gMinWhy()) || E.gMinLabel() === 'all four goalie categories', 'goalie minimum wording: what the site does first');
 }
@@ -2030,7 +2030,7 @@ if (E.actual() && !E.actual().odd) {
     if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
     if (want.length ? got && html.split('<a ').length - 1 === want.length && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
-    else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
+    else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<(?=[a-z/!])[^>]*>/gi, '').slice(0, 200));
   });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
   ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-about.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
@@ -2126,7 +2126,7 @@ if (E.actual() && !E.actual().odd) {
       DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
       { // the score under the Dashboard's title: the playoff final on its last night, and gone once the season is over
-        const wg = E.weekGames, wn = DP.weekName, no = DP.nowOverride, [x, y] = E.teams, l = E.weeks[E.weeks.length - 1], say = (at) => { DP.nowOverride = at; return DP.scoreLine(x).replace(/<[^>]*>/g, ''); };
+        const wg = E.weekGames, wn = DP.weekName, no = DP.nowOverride, [x, y] = E.teams, l = E.weeks[E.weeks.length - 1], say = (at) => { DP.nowOverride = at; return DP.scoreLine(x).replace(/<(?=[a-z/!])[^>]*>/gi, ''); };
         try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b);
           const est = (e) => { DP.league.score = mk({ week: l.n, est: e }); return /estimated lineups/.test(say(l.end + 'T23:00:00-04:00')); }; ok(est({ period: l.n - 1 }) && !est(), 'the score line says when the lineups are estimated, as the card under it does'); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
       }
@@ -2167,7 +2167,7 @@ if (E.actual() && !E.actual().odd) {
   const P = DP.poResults(R + 1), box = { addEventListener() {} }, el = { innerHTML: '', querySelector: () => box, querySelectorAll: () => [] };
   ok(P.map((x) => [x.w, x.l, x.s.join('-'), x.lv].join()).join(' ') === [[T[0], T[1], '9-5', false], [T[3], T[2], '10-4', false], [T[4], T[5], '7-7', true]].map((x) => x.join()).join(' '), 'playoff results: who went through, the winner\'s categories first, level = the higher seed');
   ok(DP.poResults(R) === null && DP.poResults(R + 2) === null, 'playoff results: none for a regular week or a round not played yet');
-  DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').replace(/\s+/g, ' ');
   ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
   // the search box and My Page say that round too, not the last regular week
   const H = E.history(), rnd = { n: R + 1, games: [], po: [{ a: T[0], b: T[1], sa: { W: 9, L: 5, T: 1 }, sb: { W: 5, L: 9, T: 1 }, win: T[0] }] }; put('history', () => Object.assign({}, H, { weeks: H.weeks.concat(rnd) }));
@@ -2175,7 +2175,7 @@ if (E.actual() && !E.actual().odd) {
   ok(/^Playoffs round 1: .* beat .*, 9-5-1$/.test(last(T[0])) && /^Playoffs round 1: .* lost to .*, 5-9-1$/.test(last(T[1])) && !/^Playoffs/.test(last(T[6])) && /Playoffs round 1.*9-5-1/.test(el.innerHTML), 'last week in the playoffs is the round just played (' + last(T[0]) + ')');
 
   // a level matchup is decided by an assumption: said in the text, which a phone shows, not only on hover
-  const said = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), lv = said(DP.levelNote(T[4]));
+  const said = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').replace(/\s+/g, ' '), lv = said(DP.levelNote(T[4]));
   ok(/as the site assumes/.test(t) && lv.indexOf(U.teamName(T[4])) > 0 && /higher seed/.test(lv) && /assumption/.test(lv) && DP.levelNote(null) === '', 'a level playoff matchup says that the higher seed going through is the site\'s assumption');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
@@ -2426,7 +2426,7 @@ if (!DP.liveRound()) {
 // ---- the doubtful reader (December 24): a day-to-day player to start is named as one everywhere, and the games beside him are
 // not two numbers for one question ("about 3.1 expected" on the lineup check, "~1.7" in the lineup below it)
 {
-  const wi = E.lockWeek(), tx = (h) => h.replace(/<[^>]+>/g, ''); let nInj = 0, nTwo = 0; const live0 = DP.live; DP.live = live0 || { state: '' };
+  const wi = E.lockWeek(), tx = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ''); let nInj = 0, nTwo = 0; const live0 = DP.live; DP.live = live0 || { state: '' };
   const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2), chk0 = DP.lineupChk;
   if (wi !== null) E.teams.filter((t) => !E.poOut(t)).forEach((t) => {
     // the next day-to-day player somewhere stands in where no team is told to start one tonight
@@ -2463,7 +2463,7 @@ if (!DP.liveRound()) {
 
 // ---- the reader's second round (December 24), one line per decision
 {
-  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), tx = (h) => String(h).replace(/<[^>]+>/g, ''), C = E.contention(), keep = {};
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), tx = (h) => String(h).replace(/<(?=[a-z/!])[^>]*>/gi, ''), C = E.contention(), keep = {};
   // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
   E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
@@ -2546,7 +2546,7 @@ if (!DP.liveRound()) {
       const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
       if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
       // his number and the Dashboard's answer two questions (+0.12 and +0.19 for one player, December 24): each says which
-      if (r.v.k === 'up' && r.wk >= 0.005) { const s = M.row(L, r).replace(/<[^>]+>/g, ''), dash = (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || {}).html, g1 = /([+-]?[\d.]+)( expected categories)? vs the lineup set now/.exec(s), g2 = /\(([+-]?[\d.]+) expected categories vs the lineup set now/.exec(dash); nTwo++; ok(g1 && g2 && g1[1] === g2[1] && (g1[1] === U.sgn(r.wk, 2) || s.includes(U.sgn(r.wk, 2) + ' expected categories vs the best lineup without him')), `call him up, ${r.p.n}: the Dashboard's number is on the card too, and each says what it is (${g1 && g1[1]}, ${g2 && g2[1]})`); }
+      if (r.v.k === 'up' && r.wk >= 0.005) { const s = M.row(L, r).replace(/<(?=[a-z/!])[^>]*>/gi, ''), dash = (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || {}).html, g1 = /([+-]?[\d.]+)( expected categories)? vs the lineup set now/.exec(s), g2 = /\(([+-]?[\d.]+) expected categories vs the lineup set now/.exec(dash); nTwo++; ok(g1 && g2 && g1[1] === g2[1] && (g1[1] === U.sgn(r.wk, 2) || s.includes(U.sgn(r.wk, 2) + ' expected categories vs the best lineup without him')), `call him up, ${r.p.n}: the Dashboard's number is on the card too, and each says what it is (${g1 && g1[1]}, ${g2 && g2[1]})`); }
       if (r.up) ok(g.week !== null && r.v.k === ((r.of ? r.use >= M.KEEP * r.of : r.inn) ? 'keep' : g.week < L.wi ? 'late' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
       if (r.v.k === 'late') { ok(g.week < L.wi, `call him up, ${r.p.n}: late only when he graduates before the next lock`); return; }
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
@@ -2554,10 +2554,11 @@ if (!DP.liveRound()) {
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  // (tags are taken out as a browser sees them: "<1% chance" is text. A strip up to the next ">" ate it, and with it the sentence: red on December 27's data)
   // "won't graduate this season" stood next to 41%, and "he can go up and down all season" too. It is said for certain only of one whose club has too
   // few games left, a trade counted; for the others the chance stands beside it, one and the same on every page. More games than are left is no chance
   if (!E.seasonOver()) {
-    let sure = 0, maybe = 0; const left = (p) => (DP.nhl.sched[p.nt26] || []).filter((g) => g[0] >= E.dataDay()).length, plain = (h) => h.replace(/<[^>]+>/g, '');
+    let sure = 0, maybe = 0; const left = (p) => (DP.nhl.sched[p.nt26] || []).filter((g) => g[0] >= E.dataDay()).length, plain = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, '');
     E.teams.forEach((t) => { const L = M.list(t); (L ? L.rows : []).forEach((r) => {
       const g = r.g; if (g.status !== 'stays MNR') return; const s = DP.gradSay(r.p, g), x = DP.gradText(g, r.p), pc = U.odds(g.prob, 0); r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); const row = plain(M.row(L, r));
       if (g.need > left(r.p) + 4) { sure++; ok(/^can't graduate this season$/.test(s) && !/chance/.test(row), `${r.p.n}: ${g.need} games to go, ${left(r.p)} left (${s})`); }
@@ -2576,18 +2577,18 @@ if (!DP.liveRound()) {
   v = M.verdict(L, r({ of: 0, use: 0, g: { week: 6, date: E.lockTime(7) } })); ok(v.k === 'send' && !/0 weeks/.test(v.why), `call him up: nothing of "the 0 weeks left" in the playoffs (${v.why})`);
   v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
   // before the last lineup of the regular season one week is left ("in none of the 1 weeks left", "starts 1 of 1 weeks"), here and on the IR card
-  for (const use of [0, 1]) for (const o of [{}, { g: { week: 6, date: E.lockTime(7) } }, { up: false, inn: true }]) { const x = r(Object.assign({ of: 1, use, rest: 0.1, wk: 0.1 }, o)); x.v = M.verdict(L, x); const s = M.row(L, x).replace(/<[^>]+>/g, ''); ok(!/\b1 weeks/.test(s) && / of 1 week\b/.test(s) && (/in the one week left/.test(x.v.why) || (x.v.k === 'up' && use)), `call him up, one week left: ${s}`); }
+  for (const use of [0, 1]) for (const o of [{}, { g: { week: 6, date: E.lockTime(7) } }, { up: false, inn: true }]) { const x = r(Object.assign({ of: 1, use, rest: 0.1, wk: 0.1 }, o)); x.v = M.verdict(L, x); const s = M.row(L, x).replace(/<(?=[a-z/!])[^>]*>/gi, ''); ok(!/\b1 weeks/.test(s) && / of 1 week\b/.test(s) && (/in the one week left/.test(x.v.why) || (x.v.k === 'up' && use)), `call him up, one week left: ${s}`); }
   { const wk = E.lockWeek, now = DP.nowOverride; DP.nowOverride = new Date(E.lockTime(E.REG_WEEKS - 1) - 864e5).toISOString(); let k = 0;
-    try { ok(E.lockWeek() === E.REG_WEEKS - 1, 'the last lineup of the regular season is next'); E.teams.forEach((t) => { const s = (DP.irCard(t) || '').replace(/<[^>]+>/g, ''); if (/in the one week left/.test(s)) k++; ok(!/\b1 weeks/.test(s), `IR card, one week left, ${t}: ${(/.{60}\b1 weeks.{20}/.exec(s) || [''])[0]}`); }); } finally { DP.nowOverride = now; }
+    try { ok(E.lockWeek() === E.REG_WEEKS - 1, 'the last lineup of the regular season is next'); E.teams.forEach((t) => { const s = (DP.irCard(t) || '').replace(/<(?=[a-z/!])[^>]*>/gi, ''); if (/in the one week left/.test(s)) k++; ok(!/\b1 weeks/.test(s), `IR card, one week left, ${t}: ${(/.{60}\b1 weeks.{20}/.exec(s) || [''])[0]}`); }); } finally { DP.nowOverride = now; }
     console.log(`     IR card with one week left: ${k} teams told who starts in it`); }
-  const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
+  const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<(?=[a-z/!])[^>]*>/gi, '');
   ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
   // What needs me today names the lock to act by, the one of the week he graduates in: before the next lock, in its week, a week later; on the roster and in the minors
   const wi = E.lockWeek(), t0 = E.teams.find((t) => E.rosters[t].some((p) => p.ct === 'MNR' && p.fs === 'M')), was = E.graduation;
   if (wi !== null && wi > 0 && wi + 1 < E.NW) {
     const x = E.rosters[t0].find((p) => p.ct === 'MNR' && p.fs === 'M'), line = (w, fs) => {
       E.graduation = (p) => (p === x ? { week: w, date: new Date(E.now().getTime() + 5 * 864e5), cgp: 82, thr: 84, status: 'projected' } : { week: null, date: null, status: 'stays MNR' });
-      x.fs = fs; try { return (DP.needs(t0).items.find((i) => i.k === 'grad') || { html: '' }).html.replace(/<[^>]+>/g, ''); } finally { x.fs = 'M'; E.graduation = was; }
+      x.fs = fs; try { return (DP.needs(t0).items.find((i) => i.k === 'grad') || { html: '' }).html.replace(/<(?=[a-z/!])[^>]*>/gi, ''); } finally { x.fs = 'M'; E.graduation = was; }
     };
     const T = [[wi - 1, 'A', /before lineups can change again, and can't go back/], [wi, 'A', /send him down by the next lock, DAY\./], [wi + 1, 'A', /send him down by the lock on DAY\./], [wi - 1, 'M', /before lineups can change again: a call-up is for good/], [wi, 'M', /a call-up at the next lock, DAY, is for good/], [wi + 1, 'M', /he can go back down until lineups lock on DAY, after that he is up for good/]];
     T.forEach(([w, fs, re]) => { const s = line(w, fs); ok(new RegExp(re.source.replace('DAY', day(w))).test(s) && (w >= wi || !/lock,? (on )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(s)), `what needs me today, a graduating player: ${s}`); });
@@ -2596,7 +2597,7 @@ if (!DP.liveRound()) {
 
 // ---- one of a thing is one: the counts in a card's heading, for a team with one veteran, one prospect, one trade, one player too many
 {
-  const t = E.teams[0], ros = E.rosters[t], me = DP.state.team, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), many = /\b1 (players|prospects|trades|headlines)\b/;
+  const t = E.teams[0], ros = E.rosters[t], me = DP.state.team, plain = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').replace(/\s+/g, ' '), many = /\b1 (players|prospects|trades|headlines)\b/;
   const old = ros.filter((p) => p.age >= 27), kid = ros.filter((p) => p.ct === 'MNR'), rv = DP.radarView, V = rv(), tp = DP.tradePairs, N = tp(), am = DP.auctionMoney, over = E.seasonOver;
   try {
     for (const k of [1, 2]) {
@@ -2612,7 +2613,7 @@ if (!DP.liveRound()) {
 // ---- a call-up from IR over the cap whose move to make room (an injured player into the slot that opens) brings the cap back under it: every
 // place that speaks of the cap there says the same, and one that is short after it says by how much
 {
-  const wi = E.lockWeek(), me = DP.state.team, tc = E.teamCap, lc = DP.lineupChk, live = DP.live, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const wi = E.lockWeek(), me = DP.state.team, tc = E.teamCap, lc = DP.lineupChk, live = DP.live, plain = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').replace(/\s+/g, ' ');
   const t = wi === null ? null : E.teams.find((x) => DP.lineupChk(x, wi)), own = t && E.rosters[t].filter((p) => p.fs === 'A' && !p.G && p.r), up = own && own[0], out = own && own[1];
   if (t) try {
     DP.state.team = t; DP.live = live || { state: 'nightly' }; const real = lc(t, wi), mv = { p: out, how: 'IR', free: 4, use: 0, dead: 0 }, inj = out.inj, fs = up.fs; up.fs = 'IR'; out.inj = ['OUT', 'Upper body', '', '2026-01-01', 0];
@@ -2629,7 +2630,7 @@ if (!DP.liveRound()) {
 
 // ---- after Week 1 of a season: "1 week", in Category Insights, Opponent Scouting and under the Power Rankings
 {
-  const el = DP.eloData, D = el(), H = E.history(), X = E.lockWeek() !== null ? DP.scoutData(E.teams[0], E.lockWeek()) : null, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), said = {};
+  const el = DP.eloData, D = el(), H = E.history(), X = E.lockWeek() !== null ? DP.scoutData(E.teams[0], E.lockWeek()) : null, plain = (h) => h.replace(/<(?=[a-z/!])[^>]*>/gi, ' ').replace(/\s+/g, ' '), said = {};
   try {
     for (const k of [1, 2]) {
       const h = Object.assign({}, H, { nReg: k }); DP.eloData = () => Object.assign({}, D, { weeks: D.weeks.slice(0, k) });
