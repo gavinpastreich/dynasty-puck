@@ -116,7 +116,7 @@
     $('rb-note').oninput = function (e) { tall(); var o = U.store.get(KEY, null) || {}; o.w = e.target.value; U.store.set(KEY, o); };
     $('rb-copy').onclick = function () { U.copy(all(), 'Copied. Paste it wherever you like'); };
     // everybody's room is a setting ("auctionLayout" in config/league.json, DP.leagueRoom): what to say to whoever changes it, with the layout in it
-    $('rb-all').onclick = function () { if (!some()) { say('Empty: put a piece in first'); return; } U.copy('Make this everybody\'s auction room: ' + location.href.split('#')[0] + hash(B.tree), 'Copied: send it to Claude, and every manager\'s auction room opens like this. Whoever has picked a layout keeps it'); };
+    $('rb-all').onclick = function () { if (!some()) { say('Empty: put a piece in first'); return; } U.copy('Make this everybody\'s auction room: ' + location.href.split('#')[0] + hash(B.tree), 'Copied. Send it to the commissioner: every manager\'s auction room can open like this. Whoever has picked a layout keeps it'); };
     // the real room in this layout (pages-auctionmine.js), on this device: with the auction there is, or else a practice one against the computer
     if ($('rb-use')) $('rb-use').onclick = function () {
       var AU = DP.AU; if (!AU || !AU.deskKeep) return; if (!some()) { say('Empty: put a piece in first'); return; }

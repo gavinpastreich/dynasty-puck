@@ -129,7 +129,7 @@ goes back to the draft room and to yours again. Same rules as everywhere:
 - What a layout leaves out opens from the top bar at the side: the players up (with how many you were outbid on), nominating, rosters, chat. Notices always have a line above it.
 - A phone keeps the phone's room.
 
-**The league's room.** One such layout can be everybody's: `auctionLayout` in `config/league.json` takes the code under "Build your room", or the whole link that **Copy it all** gives. Empty, as now, means the draft room. In the builder **For everybody** copies the sentence to send to Claude, with the layout in it.
+**The league's room.** One such layout can be everybody's: `auctionLayout` in `config/league.json` takes the code under "Build your room", or the whole link that **Copy it all** gives. Empty, as now, means the draft room. In the builder **For everybody** copies one sentence with the layout in it, to pass on to whoever changes the setting (or paste into Claude).
 
 - The room, the practice room too, then opens in it on every laptop, tablet or larger screen where nobody has picked a layout: managers, the commissioner and guests with the view-only link.
 - **Room menu → Layout** has "The league's room" and "Draft room", and "The one I built" for whoever built one. A pick stays on that device, and each of the others is one choice away. **Change it for yourself** opens the league's room in the builder; a layout somebody has built stays theirs.

@@ -5876,3 +5876,9 @@ A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an em
 `tools/test/eyes.js webkit <folder>` photographs 19 places on a phone, some of them again in light, on a small phone, a tablet and a laptop, from a small web server of its own. A check says
 whether something is cut off; only a look says whether a page is right. "Site checks" makes them on every push to the preview (the two `room` jobs) and keeps them for a week as
 `pictures-webkit` and `pictures-firefox` in the run's files. They fail nothing.
+
+### The league's room: one setting (Dec 25, 2026)
+- `auctionLayout` in config/league.json is read by `room()` in tools/league_notes.py (code, link, or the whole copied text) and becomes `DP.meta.auctionLayout = {l, n}`, only when there is a layout in it; `DP.leagueRoom()` in util.js gives it to the pages. `tree()` there knows the shape of a code, not the pieces; `P.read` does. `check_season.js` holds the two against each other.
+- Settings changed on the preview branch start no nightly run. So `own_numbers()` in tools/assemble_site.sh writes this one into /staging/'s data at every deploy (`league_notes.py --into`): the preview's own, or the live site's when it has none. That script runs from main, so it works from the day main has it; until then the preview gets the setting with the next nightly run.
+- `AU.LAYOUTS.league` (pages-auctiondraft.js) is `mine` with another tree. `layoutKey`: the address, then this device's pick, then the league's room, then the draft room. The code of "Build your room" is fetched before the first drawing only where it is needed (`ownRoom` in app.js): not when the setting is empty, not on a phone, not for who picked the draft room (`parts_check.js` counts it).
+- The checks open the draft room whatever is set: `ask_kit.js` takes `auctionLayout` out of the data as it arrives. A check of the league's room puts it back after the data (`auction_ownroom_browser_check.js`).
