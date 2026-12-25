@@ -14,7 +14,9 @@ const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path 
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const PORT = +arg('--port', 8810), DIR = path.resolve(arg('--dir', path.join(__dirname, '..', '..', 'auction-test')));
 const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/staging/').replace(/#.*$/, '').replace(/\/?$/, '/');
-const TUNNEL = argv.indexOf('--no-tunnel') < 0, CF = arg('--cloudflared', process.env.CLOUDFLARED || 'cloudflared');
+// cloudflared: the one named, one lying in the site's folder (a Mac without Homebrew: that's where the line below puts it), or the one installed
+const OWN = path.join(__dirname, '..', '..', process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+const TUNNEL = argv.indexOf('--no-tunnel') < 0, CF = arg('--cloudflared', process.env.CLOUDFLARED || (fs.existsSync(OWN) ? OWN : 'cloudflared'));
 const say = (x) => console.log(x), kids = [];
 // in a GitHub Codespace the terminal closes with this program: opening the page again is what starts it (.devcontainer, postAttachCommand)
 const SPACE = process.env.CODESPACES === 'true', AGAIN = SPACE ? 'reload this browser page' : 'run the same line again';
@@ -26,10 +28,11 @@ process.on('SIGTERM', () => stop(0)); process.on('SIGHUP', () => stop(0));   // 
 
 if (+process.versions.node.split('.')[0] < 22) { say('This needs Node 22 or newer (you have ' + process.versions.node + '): https://nodejs.org'); process.exit(1); }
 if (TUNNEL && spawnSync(CF, ['--version'], { stdio: 'ignore' }).error) {
-  say(SPACE ? 'One thing is missing: the download of Cloudflare\'s "cloudflared" program didn\'t work. Go to https://github.com/codespaces, delete this codespace ("…", Delete) and create it again.' : 'One thing is missing: Cloudflare\'s free "cloudflared" program, which gives this computer a public address (no account needed).\n\n' +
-    '  Windows:  winget install --id Cloudflare.cloudflared      (then open a new window)\n' +
-    '  Mac:      brew install cloudflared\n' +
-    '  Linux:    https://github.com/cloudflare/cloudflared/releases/latest\n\nThen run this again. (To look around on this computer only: add --no-tunnel.)');
+  // (only what works on this computer: a list of three systems left people guessing which line was theirs)
+  const GET = { win32: 'Type this line and press Enter (say yes with Y if it asks). Then close this window and open a new one in the same folder:\n\n  winget install --id Cloudflare.cloudflared',
+    darwin: 'Paste this line and press Enter; it puts the program into this folder:\n\n  curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-' + (process.arch === 'arm64' ? 'arm64' : 'amd64') + '.tgz | tar xz -C "' + path.dirname(OWN) + '"\n\n(With Homebrew:  brew install cloudflared)' }[process.platform] || 'Install it from https://github.com/cloudflare/cloudflared/releases/latest';
+  say(SPACE ? 'One thing is missing: the download of Cloudflare\'s "cloudflared" program didn\'t work. Go to https://github.com/codespaces, delete this codespace ("…", Delete) and create it again.' : 'One thing is missing: Cloudflare\'s free "cloudflared" program, which gives this computer a public address (no account needed).\n\n' + GET +
+    '\n\nThen run the same line as before again. (Only a look around on this computer? Add  --no-tunnel  to it.)');
   process.exit(1);
 }
 const status = async (u) => { try { const r = await fetch(u + '/api/hello', { signal: AbortSignal.timeout(8000) }); const j = await r.json(); return j && j.server === 'dynasty-puck-auction' ? j : null; } catch (e) { return null; } };
@@ -37,7 +40,7 @@ const until = async (f, ms, every) => { for (const t0 = Date.now(); Date.now() -
 // what to do next, with the link: printed at the start, and again by a second start while the first one runs
 function next(hello, base, at, held) {
   const q = '#/auction-setup?server=' + encodeURIComponent(at);
-  if (!hello.setup) say('1. Open this link: hold Ctrl (on a Mac: Cmd) and click it. It\'s only for you: it holds the setup key.\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n   Look at the settings and press "Create the auction".\n2. Press "Copy a message for the group chat" and send it. Then "Save them all to a file": it has your own password too.\n3. When people are in: Commissioner, "Start the auction now".');
+  if (!hello.setup) say('1. Open this link: hold Ctrl (on a Mac: Cmd) and click it, or copy it into your browser. It\'s only for you: it holds the setup key.\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n   Look at the settings and press "Create the auction".\n2. Press "Copy a message for the group chat" and send it. Then "Save them all to a file": it has your own password too.\n3. When people are in: Commissioner, "Start the auction now".');
   else say('Your test "' + hello.name + '" is still here (' + ({ setup: 'not started', live: held ? 'paused' : 'running', done: 'over' }[hello.status] || hello.status) + ').\nEverybody needs this link, you too: send it to the group chat. ' + (base === SITE ? 'Older links don\'t work any more; the' : 'The') + ' passwords are the same.\n\n   ' + base + q + (held ? '\n\nWhen people are back: Commissioner, "Resume".' : ''));
 }
 const pausedAt = (u) => fetch(u + '/api/status').then((r) => r.json()).then((j) => j.paused, () => false);
