@@ -75,7 +75,7 @@
   DP.askColors = function () { return 'Pick your team\'s color for the site, and design its badge: ' + location.href.replace(/#.*/, '') + '#/team-colors\nTap a color, a shape, a pattern, letters or a drawing, and a backup color in case somebody else has yours. Then tap "Copy my answer" and paste it here. No answer: your team keeps the square with its letters, in a color the site picks.'; };
   // the answers in a pasted chat: [{t, c, c2, a}], the first to answer first; a later one of the same team counts instead
   DP.readColors = function (text) {
-    // line by line, a name from there to the next team's name: a chat pasted as one long line gave a team the next one's color as its second choice.
+    // line by line, a name from there to the next team's name: a chat pasted as one long line gave a team the next one's color as its backup.
     // The longest name first: "Gavitron II" is no answer of a team called Gavitron. A phone's curly apostrophe is an apostrophe
     var by = {}, L = DP.E.teams.map(function (t) { var n = U.teamName(t).replace(/[\u2018\u2019]/g, "'").toLowerCase(); by[n] = t; return n; }).sort(function (a, b) { return b.length - a.length; }), last = {}, n = 0;
     var re = new RegExp(L.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'ig');
@@ -95,11 +95,11 @@
     var col = {}, ab = {}, bg = {}, note = {}, now = today(), clash = [];
     list.forEach(function (x) {
       var free = function (c) { return c && nearest(c, x.t, col)[1] >= SAME; }, c = deep(x.c), d = x.c2 && deep(x.c2);
-      if (free(c)) col[x.t] = c; else if (free(d)) { col[x.t] = d; note[x.t] = 'second choice: the first looks like ' + U.poss(U.teamName(nearest(c, x.t, col)[0])); } else { col[x.t] = c; note[x.t] = 'looks like ' + U.poss(U.teamName(nearest(c, x.t, col)[0])) + ', who answered first'; }
+      if (free(c)) col[x.t] = c; else if (free(d)) { col[x.t] = d; note[x.t] = 'the backup color: the first looks like ' + U.poss(U.teamName(nearest(c, x.t, col)[0])); } else { col[x.t] = c; note[x.t] = 'looks like ' + U.poss(U.teamName(nearest(c, x.t, col)[0])) + ', who answered first'; }
       if (col[x.t] !== x.c && col[x.t] !== x.c2) note[x.t] = (note[x.t] ? note[x.t] + '; ' : '') + 'a little darker, for the white letters';
       ab[x.t] = x.a || U.teamAbbr(x.t); bg[x.t] = x.b ? recolor(x.b, x.c, col[x.t]) : '';
     });
-// (no answer: today's color, unless it looks like one taken by now; then the plain color furthest from all of them)
+    // (no answer: today's color, unless it looks like one taken by now; then the plain color furthest from all of them)
     var pool = plain().map(function (x) { return x[1]; }), rest = DP.E.teams.filter(function (t) { return !col[t]; }); rest.forEach(function (t) { ab[t] = U.teamAbbr(t); if (nearest(now[t], t, col)[1] >= SAME) col[t] = now[t]; });
     rest.forEach(function (t) {
       if (col[t]) return; var n = nearest(now[t], t, col)[0], best = pool.map(function (c) { return [nearest(c, t, col)[1], c]; }).sort(function (a, b) { return b[0] - a[0]; })[0];
@@ -189,8 +189,10 @@
             (b && b.p !== 'plain' && !B().parts(b, true).pattern ? '<p class="small muted">In a table the badge is too small for this pattern behind the ' + (b.y ? 'drawing' : 'letters') + ', so it is left out there.</p>' : '');
         },
         mark: function () {
-          var o = parse(v.b, v.c); return '<div class="controls"><label>Letters <input id="tc-a" type="text" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" value="' + esc(v.a) + '"></label></div><p class="small muted">One to three letters or numbers. In narrow tables they stand for your team, also with a drawing on the badge.</p>' +
-            '<div class="tcl-ts tcl-t5" role="group" aria-label="Letters or a drawing">' + [['', 'Your letters']].concat(B().SYMBOLS).map(function (x) { return tile('sym', x[0], x[1], o.y === x[0], build(Object.assign({}, o, { y: x[0] }), v.c, v.a), 1); }).join('') + '</div>';
+          var o = parse(v.b, v.c); return '<div class="controls"><label>Letters <input id="tc-a" type="text" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" value="' + esc(v.a) + '"></label></div><p class="small muted">One to three letters or numbers. In narrow tables they stand for your team, also when the badge has a drawing.</p>' + (o.y ? '<button type="button" class="btn sm" data-sym="">Letters instead of the drawing</button>' : '');
+        },
+        draw: function () {
+          var o = parse(v.b, v.c); return '<div class="tcl-ts tcl-t5" role="group" aria-label="Drawing">' + [['', 'No drawing, your letters']].concat(B().SYMBOLS).map(function (x) { return tile('sym', x[0], x[1], o.y === x[0], build(Object.assign({}, o, { y: x[0] }), v.c, v.a), 1); }).join('') + '</div>';
         }
       };
       var fits = function (code) { return code + (/-$/.test(code) ? v.a : ''); };
@@ -200,7 +202,7 @@
           '<div class="tcl"><div class="card tcl-pick"><div class="controls"><label>Team <select id="tc-t">' + E.teams.slice().sort(function (a, b) { return U.teamName(a).toLowerCase() < U.teamName(b).toLowerCase() ? -1 : 1; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === t ? ' selected' : '') + '>' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select></label></div>' +
           '<div class="tcl-now">' + badge(v.c, v.a, 'tcl-xl', v.b) + '<div class="tcl-nt"><b>' + esc(U.teamName(t)) + '</b><span class="small muted">' + esc(words(v.b) || 'Square with its letters, as today') + '</span></div><div class="tcl-nb"><button type="button" class="btn sm" data-undo' + (past.length ? '' : ' disabled') + '>Undo</button><button type="button" class="btn sm" data-dice>' + ui.icon('dice') + 'Surprise me</button></div></div>' +
           '<p class="lab tcl-hd">Start from one of these</p><div class="tcl-rs" role="group" aria-label="Ready-made badges">' + READY.map(function (x, i) { var k = fits(x); return '<button type="button" class="tcl-t' + (v.b === k ? ' on' : '') + '" data-ready="' + i + '" aria-pressed="' + (v.b === k) + '" title="' + esc(words(k)) + '">' + badge('', v.a, 'tcl-md', k) + '<span class="sr-only">' + esc(words(k)) + '</span></button>'; }).join('') + '</div>' +
-          '<div class="seg tcl-parts" role="group" aria-label="What to change">' + [['color', 'Colors'], ['shape', 'Shape'], ['pattern', 'Pattern'], ['mark', 'Letters']].map(function (x) { return '<button type="button" data-part="' + x[0] + '" class="' + (part === x[0] ? 'on' : '') + '" aria-pressed="' + (part === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div class="tcl-in">' + PART[part]() + '</div>' +
+          '<div class="seg tcl-parts" role="group" aria-label="What to change">' + [['color', 'Colors'], ['shape', 'Shape'], ['pattern', 'Pattern'], ['mark', 'Letters'], ['draw', 'Drawing']].map(function (x) { return '<button type="button" data-part="' + x[0] + '" class="' + (part === x[0] ? 'on' : '') + '" aria-pressed="' + (part === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div class="tcl-in">' + PART[part]() + '</div>' +
           (w ? '<ul class="tcl-w small">' + w + '</ul>' : '') + (v.c !== cols[t] || v.b !== had || v.a !== U.teamAbbr(t) ? '<p class="u-mb0"><button type="button" class="btn sm" data-back>Back to today\'s</button></p>' : '') + '</div>' +
           '<div class="tcl-r"><div class="card tcl-send"><h2>Your answer</h2><button type="button" class="btn primary" id="tc-copy">' + ui.icon('copy') + 'Copy my answer</button><p class="small muted">The site keeps today\'s colors until the league has picked. Paste yours into the group chat: <span id="tc-line">' + esc(answer(t, v)) + '</span></p>' +
           '<label class="tcl-dev"><input type="checkbox" id="tc-dev"' + (onDev ? ' checked' : '') + (v.b ? '' : ' disabled') + '><span><b>Use it on my device</b><span class="small muted">' + (v.b ? 'Your badge on every page and in the pictures you share, from now on. Everybody else sees it once it is in the league\'s settings. Charts keep today\'s color until then.' : 'First give it a shape, a pattern, a second color or a drawing.') + '</span></span></label>' +
@@ -214,7 +216,7 @@
         var L = DP.readColors(U.qs('#tc-in', el).value), out = U.qs('#tc-out', el); if (!L.length) { out.innerHTML = U.qs('#tc-in', el).value.trim() ? '<p class="small muted">No answer in there yet: a team\'s name with a color like #1c8271 after it.</p>' : ''; return; }
         var R = DP.sortColors(L), miss = E.teams.filter(function (x) { return !L.some(function (y) { return y.t === x; }); });
         out.innerHTML = '<p><b>' + L.length + ' of ' + E.teams.length + ' teams answered.</b>' + (miss.length ? ' Still to come: ' + miss.map(function (x) { return esc(U.teamName(x)); }).join(', ') + '. They keep today\'s color, or get a free one when somebody took it.' : '') + '</p><ul class="tcl-res">' + E.teams.map(function (x) { return '<li>' + badge(R.color[x], R.abbr[x], 'lg', R.badge[x]) + '<span><b>' + esc(U.teamName(x)) + '</b>' + (R.note[x] ? '<span class="small muted">' + esc(R.note[x]) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' +
-          (R.clash.length ? '<div class="callout warn">Look alike: ' + R.clash.map(function (x) { return esc(U.teamName(x[0])) + ' and ' + esc(U.teamName(x[1])); }).join('; ') + '. Ask one of them for another color.</div>' : '') +
+          (R.clash.length ? '<div class="callout warn">Look alike: ' + R.clash.map(function (x) { return esc(U.teamName(x[0])) + ' and ' + esc(U.teamName(x[1])); }).join('; ') + '. Ask one of them to pick something else.</div>' : '') +
           '<div class="controls"><button type="button" class="btn" id="tc-json">' + ui.icon('copy') + 'Copy the lines for the settings file</button><a class="btn" href="' + FILE + '" target="_blank" rel="noopener">Open the settings file on GitHub</a></div><p class="small muted">In config/league.json they take the place of the block that starts with "teams": [. The site has the new colors and badges the next morning.</p>';
         U.qs('#tc-json', el).addEventListener('click', function () { U.copy(DP.colorLines(R), 'Copied: the lines for config/league.json'); });
       };
