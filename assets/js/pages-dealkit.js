@@ -249,7 +249,9 @@
       else b.push('a small gain over the seasons ahead' + (u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : ''));
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
       if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract' + (rent.length > 1 ? 's end' : ' ends') + ' this season');
-      if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap');
+      // (a contract that ends and that the site expects them to sign again: it isn't on the cap pages, which count what is signed)
+      var due = pls(gets).concat(pls(gives)).some(function (p) { return p.yCost && typeof p.yCost[1] === 'number' && p.yCost[1] > 0 && !(p.cy && typeof p.cy[1] === 'number'); });
+      if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap' + (due ? ', counting a next contract the site expects' : ''));
       return b.join('; ');
     };
     return { mine: line(me, d.mine, d.r, d.g), theirs: line(d.t, d.theirs, d.g, d.r) };
