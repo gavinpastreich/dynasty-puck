@@ -4384,7 +4384,7 @@ across pages; these were the problems and what changed:
   at what dropping him would cost, so an overpaid player's dynasty value is about minus his dead cap: the lowest on the
   team). `E.dropCost(p)` = dynasty value + the dead cap a drop leaves in each season, in wins at that season's price,
   discounted like the dynasty value; for those goalies it comes to about 0, so ties are common. Drops are ordered by
-  `E.dropKey`: drop cost in half-win steps, then total dead cap, then how often he starts, then dynasty value.
+  `E.dropKey`: drop cost (since 2026-12-25 with `E.dropUp`, see the end) in half-win steps, then total dead cap, then how often he starts, then dynasty value.
 - **The Trade Finder's cap check ignored injured players' return** while the Team Hub's sell list counted it, so the two
   disagreed on whether a buyer had room. Both now use the space once the IR players the projection brings back this
   season return; the badge says when a deal fits today but not then.
@@ -5984,3 +5984,11 @@ A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th m
   be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 8.9; Sidney Crosby (39) to nothing, as before.
 - `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 34 and up 0.0 now does mean something:
   "of the regulars of 34 and up who played this little, 96% were gone the season after".
+
+## The order to drop in counts what he may still become (2026-12-25)
+mcianfrani's list had Denton Mateychuk (22, $3.8M for three seasons, $5.7M of dead cap) before Tye Kartye (no dead cap). `E.dropCost` = dynasty value + dead cap, and a bad contract's value stops at its dead cap (he
+can always be dropped later), so for all of them it is about 0 whoever they are: the chance that he turns out well was nowhere. An average over the paths is worth more than the path of the average.
+- `E.dropUp(p, y)`: his value over the floor, expected and ceiling paths of `E.dvRange` at 0.3, 0.4 and 0.3 (the usual weights for a 10th, 50th and 90th percentile) less the expected path alone, never below 0.
+  `E.dropKey` puts it on top of the drop cost before the steps of 0.5; less dead cap, fewer starts and less dynasty value follow as before. Mateychuk 0.2 + 1.4, Kartye 0.9 + 0.
+- Only the order: `E.dropCost` and the "dynasty value lost" on the pages are what they were. Make Room says "more if he still turns out well" from 0.5 on.
+- It is 0 for anybody whose contract ends this season, and for the old: Sergei Bobrovsky (37, $19.2M of dead cap) stays near the top, because keeping him costs twice that.

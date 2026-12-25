@@ -488,9 +488,16 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
     eq(['BID', 'RFA1', 'ELC1', 'FA', 'MNR'].map((ct) => E.deadCap({ ct, cy: pad([10, 8, 'UFA']) }).slice(0, 3)), [[5, 4, 0], [5, 4, 0], [5, 4, 0], [0, 0, 0], [0, 0, 0]], 'dead cap: 50% of each season left on BID, RFA1 and ELC contracts only');
     E.RULES.deadCapContracts = ['FA']; eq(['BID', 'FA'].map((ct) => E.deadCap({ ct, cy: pad([10]) })[0]), [0, 5], '... or whichever contracts the league file lists'); E.RULES.deadCapContracts = ['BID', 'ELC1', 'RFA1'];
     {
-      const rem = E.remFrac(), want = 2 + E.LAMBDA * (5 / E.dpwY(0) * rem + E.DISCOUNT * 4 / E.dpwY(1)), p = { ct: 'BID', DV: 2, cy: pad([10, 8, 'UFA']) };
+      const rem = E.remFrac(), want = 2 + E.LAMBDA * (5 / E.dpwY(0) * rem + E.DISCOUNT * 4 / E.dpwY(1)), p = { ct: 'BID', DV: 2, cy: pad([10, 8, 'UFA']), yVal: [1, 1, 0, 0, 0, 0, 0] };
+      const way = (lo, hi) => { p._rng = { v: E.version, path: { lo: { yVal: lo }, hi: { yVal: hi } } }; return p; }, d = E.DISCOUNT; way(p.yVal, p.yVal);
       ok(near2(E.dropCost(p), want) && near2(E.dropCost({ ct: 'FA', DV: 2, cy: p.cy }), 2), 'the cost of a drop: his value plus the dead cap, this season\'s for the part left');
       eq(E.dropKey(p, 3), [Math.floor(want / 0.5), 900, 3, 2], '... and the order of the drops');
+      // what he may still become: 0.3 of the good path and of the bad one, 0.4 of the expected; the next season's list counts from there
+      ok(near2(E.dropUp(way([-1, -1, 0, 0, 0, 0, 0], [1, 3, 4, 0, 0, 0, 0])), 0.3 * ((2 + 0) * d - 2 * d + (0 - 2) * 1 + 4 * d * d)) && near2(E.dropUp(p, 1), 0.3 * 4 * d * d), 'the upside a drop gives away, from this season or a later one');
+      ok(E.dropUp(way([-3, -3, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0])) === 0 && E.dropUp(way([0, 0, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0])) < 1e-9, '... never below nothing, and none when he can go down as far as up');
+      const lost = { ct: 'RFA1', DV: -2.1, cy: pad([3.8, 3.8, 3.8, 'UFA']), yVal: [-0.2, -0.9, -0.8, 0, 0, 0, 0], _rng: { v: E.version, path: { lo: { yVal: [-0.2, -0.9, -0.8, 0, 0, 0, 0] }, hi: { yVal: [-0.2, 1.5, 2.6, 0, 0, 0, 0] } } } };
+      const none = Object.assign({}, lost, { _rng: { v: E.version, path: { lo: { yVal: lost.yVal }, hi: { yVal: lost.yVal } } } }), free = { ct: 'FA', DV: 0.9, cy: pad([1, 'UFA']), yVal: [0.9, 0, 0, 0, 0, 0, 0], _rng: { v: E.version, path: { lo: { yVal: [0.9] }, hi: { yVal: [0.9] } } } };
+      ok(E.cmpKeys(E.dropKey(lost, 7), E.dropKey(free, 9)) > 0 && E.cmpKeys(E.dropKey(none, 7), E.dropKey(free, 9)) < 0, 'a 22-year-old on a bad deal who may still turn out well goes after a man without dead cap (Mateychuk, Kartye); one who won\'t, before him');
     }
     // a team's cap: IR and Minors slots off this season only, dead cap and traded cap on
     {
@@ -638,7 +645,7 @@ ok(next.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), `every ${YN} pick
 {
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' (got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ')'), t0 = E.teams[0], t1 = E.teams[1], L = DP.league, M = DP.meta, R = E.REG_WEEKS;
   const kp = { ros: E.rosters[t0], bl: E.baseline, by: E.byId, io: E.injuredOut, gr: E.graduation, ga: E.games, fx: L.fantrax, mv: L.moves, pen: L.penalties, adj: L.capAdj, RU: E.RULES, now: DP.nowOverride, cap: M.capByYear };
-  const pad = (a) => a.concat(new Array(7).fill(null)).slice(0, 7), man = (id, fs, ct, cy, o) => Object.assign({ id, n: id, gm: t0, r: 1, fs, ct, cy: pad(cy), sal26: cy[0], DV: 1, yStatus: [] }, o);
+  const pad = (a) => a.concat(new Array(7).fill(null)).slice(0, 7), man = (id, fs, ct, cy, o) => Object.assign({ id, n: id, gm: t0, r: 1, fs, ct, cy: pad(cy), sal26: cy[0], DV: 1, yStatus: [], _rng: { v: E.version, path: { lo: {}, hi: {} } } }, o);   // (no upside: E.dropUp)
   try {
     E.RULES = Object.assign({}, E.RULES, { deadCapPct: 0.5, deadCapContracts: ['BID', 'ELC1', 'RFA1'], irCapExempt: true, minorsCapExempt: true, lineup: { F: 12, D: 6, G: 2, bench: 3 } });
     M.capByYear = [100, 110, 120, 120, 120, 120, 120]; L.penalties = []; L.capAdj = {}; DP.nowOverride = new Date(E.lockTime(4).getTime() + 1000).toISOString();

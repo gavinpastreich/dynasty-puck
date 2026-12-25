@@ -1717,7 +1717,7 @@
   E.dvRange = function (p) {
     if (p._rng && p._rng.v === E.version) return p._rng;
     var rem = E.remFrac(), out = { v: E.version, path: {} };
-    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status }; out[x[0]] = valueYears(p, w, cp, rem).dv; });
+    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w), v = valueYears(p, w, cp, rem); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status, yVal: v.yVal }; out[x[0]] = v.dv; });
     out.lo = Math.min(out.lo, p.DV); out.hi = Math.max(out.hi, p.DV);   // the expected value sits inside its own range
     out.pNhl = p._pros ? p._pros.p : null;
     return (p._rng = out);
@@ -2363,9 +2363,16 @@
     for (var y = 0; y < dc.length && y < 7; y++) lost += Math.pow(E.DISCOUNT, y) * E.LAMBDA * dc[y] / E.dpwY(y) * (y === 0 ? rem : 1);
     return (p.DV || 0) + lost;
   };
-  // the order to drop in: drop cost in steps of 0.5 (the dynasty value floors a bad contract at its dead cap, so many
-  // drops cost about nothing), then less dead cap, then the fewest starts in the weeks left, then dynasty value
-  E.dropKey = function (p, use) { return [Math.floor(E.dropCost(p) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
+  // What the drop gives away beyond that when he may still turn out well. A bad contract can always be dropped later, so its value stops at
+  // its dead cap and the line above says "costs nothing" for a 22-year-old with a slow start as for a 37-year-old: Denton Mateychuk
+  // ($5.7M of dead cap) was named before Tye Kartye (none). His value averaged over the bad, the expected and the good path (0.3, 0.4, 0.3, the
+  // usual weights for a 10th, 50th and 90th percentile: E.dvRange) less the expected path alone; from season y on, like the Make Room page
+  E.dropUp = function (p, y) {
+    var r = E.dvRange(p).path, at = function (v) { var s = 0; for (var k = y || 0; k < 7; k++) s += Math.pow(E.DISCOUNT, k) * ((v || [])[k] || 0); return s; };
+    return Math.max(0, 0.3 * (at(r.hi.yVal) + at(r.lo.yVal) - 2 * at(p.yVal)));
+  };
+  // the order to drop in: drop cost and that upside in steps of 0.5, then less dead cap, then the fewest starts in the weeks left, then dynasty value
+  E.dropKey = function (p, use) { return [Math.floor((E.dropCost(p) + E.dropUp(p)) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
   E.cmpKeys = function (a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   E.extPrices = function (sal, scale) {
     var s = scale || E.initFormula();

@@ -74,7 +74,7 @@
     // a roster spot, cheapest first: the Team Hub's list (E.roomMoves): an injured player to IR (the weekly injury rule,
     // E.injuredOut: this page had its own status-only test, so a day-to-day / week-to-week listing was a drop here and an
     // IR move there. Tenth data audit), an MNR player who hasn't graduated to a Minors slot, then the active-roster
-    // non-starter who costs least to lose: dynasty value plus the dead cap a drop leaves (E.dropKey). A graduated MNR
+    // non-starter who costs least to lose: dynasty value, the dead cap a drop leaves and what he may still become (E.dropKey). A graduated MNR
     // player can't go back down and dropping one gives away a prospect, so those are never suggested. How many spots, and
     // whose: DP.lineupRoom for the best lineup with him in it (on the bench when that has no place for him), as Try a lineup
     // opens: one for him when the roster is full, one for each player the lineup calls up from a Minors or IR slot, and one
