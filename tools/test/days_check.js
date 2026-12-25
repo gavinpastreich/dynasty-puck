@@ -13,7 +13,7 @@ const K = require('./day_kit.js'), { go, JUNK } = require('./page_kit.js');
 const args = process.argv.slice(2), ALL = args.includes('--all'), want = args.filter((a) => !/^--/.test(a)), SAVE = (args.find((a) => /^--save=/.test(a)) || '').slice(7);
 const D = K.loadData().DP, M = D.meta, W = M.weeks, H = 36e5, DAY = 24 * H, ME = 'ROO', SK = 'player/*04dwk*', GO = 'player/*02nom*';
 const built = Date.parse(M.built + ':00Z'), iso = (t) => new Date(t).toISOString(), Y1 = +M.season.slice(0, 4) + 1, L = (w) => Date.parse(w.lock), noon = (d) => Date.parse(d + 'T17:00:00Z');
-const reg = W.filter((w) => !w.po), po = W.filter((w) => w.po), next = W.find((w) => L(w) > built), dl = Date.parse(M.rules.tradeDeadline), end = Date.parse(K.addDays(W[W.length - 1].end, 1) + 'T04:00:00Z');
+const reg = W.filter((w) => !w.po), po = W.filter((w) => w.po), next = W.find((w) => L(w) > built), later = W.find((w) => L(w) - 3 * DAY > built) || next, dl = Date.parse(M.rules.tradeDeadline), end = Date.parse(K.addDays(W[W.length - 1].end, 1) + 'T04:00:00Z');
 // NHL game days: day numbers count from the first week's Monday or Tuesday (nhl.sched)
 const has = new Set(); Object.values(D.nhl.sched).forEach((g) => g.forEach((x) => has.add(K.addDays(W[0].start, x[0]))));
 const days = []; for (let d = K.addDays(K.etDay(built), 1); d <= reg[reg.length - 1].end; d = K.addDays(d, 1)) days.push(d);
@@ -28,15 +28,16 @@ const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /
 const EARLY = /Too early for odds or projected standings: the \d{4}-\d\d auction is still to come/, SOON = /Too early to buy or sell on title odds/;
 const ODDS = /(?<!\d)(?:[<>]?\d+(?:\.\d+)?%)\s+(?:to make the playoffs|playoffs?\b|title\b(?! share on this roster))|(?:Playoff|Title) odds\s*\n\s*[<>]?\d|title odds [<>]?\d|Projected finish\s*\n?\s*\d/i;
 const DEAL = (() => { const own = (t) => D.players.find((p) => p.gm === t && p.sal > 2e6), u = D.players.find((p) => p.gm && p.gm !== ME && own(p.gm)).gm; return 'trade?t=' + ME + ',' + u + '&a=p:' + own(ME).id + '>' + u + '|p:' + own(u).id + '>' + ME; })();
-const TAPE = (() => { const g = M.h2h.find((x) => x[0] === W.indexOf(next) && x.includes(ME)); return g ? 'tape?a=' + ME + '&b=' + (g[1] === ME ? g[2] : g[1]) : 'tape'; })();   // my opponent of the week the copy knows
+const TAPE = (() => { const g = M.h2h.find((x) => x[0] === W.indexOf(later) && x.includes(ME)); return g ? 'tape?a=' + ME + '&b=' + (g[1] === ME ? g[2] : g[1]) : 'tape'; })();   // my opponent of the week the copy knows
 const DAYS = {
   lock: [{ n: 'an hour before the lineups lock', at: L(next) - H, yes: { home: /locks .*\(in (1h 0m|59m)\)/ } },
     { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } },
     // the first score of the new week isn't there yet; and nothing came in at all since the day before the lock
     { n: 'the lineups have locked, no score yet', at: L(next) + H, pages: ['home', 'team', 'live'], yes: { home: /Week \d+ final[^]*Week \d+ vs [^\n]+ is under way, its scores aren't in yet/ } },
     { n: 'two nights without a refresh, over the lock', at: L(next) + 26 * H, opts: { build: iso(L(next) - 31 * H) }, pages: ['home', 'team', 'live', 'finder', 'finder?mode=give', 'trade'], yes: { home: /These numbers are from[^]*, last score seen[^]*is under way, its scores aren't in yet/, live: /Week \d+[^\n]* · last score seen/ }, no: { home: /Week \d+ so far|\d% to win/, live: /\d% to win|Tie odds|Up for grabs|wins cat|Games left this week|Goalie minimum watch/ } },
-    // a copy two weeks old: the week it knows is long over, so there are no odds for it
-    { n: 'a copy two weeks old', at: L(next) + 11 * DAY, opts: { build: iso(L(next) - 3 * DAY) }, pages: ['home', 'team', 'live', 'mypage', 'race', TAPE], yes: { race: /is over, but its last days aren't in here yet/, [TAPE]: /last score seen/, live: /The rest of the week isn't in here yet, so its odds are left out[^]*Score through/ }, no: { race: /in progress/, [TAPE]: /being played/, home: /Week \d+ so far|\d% to win/, team: /Week \d+ so far|\d% to win/, live: /\d% to win|Tie odds|Up for grabs|wins cat|Games left this week|Goalie minimum watch/ } }],
+    // a copy two weeks old: the week it knows is long over, so there are no odds for it. (Made three days before a lock that is still that far off: on a Monday
+    // morning the week this one's data know is final already, and a copy of the Friday before would know too much)
+    { n: 'a copy two weeks old', at: L(later) + 11 * DAY, opts: { build: iso(L(later) - 3 * DAY) }, pages: ['home', 'team', 'live', 'mypage', 'race', TAPE], yes: { race: /is over, but its last days aren't in here yet/, [TAPE]: /last score seen/, live: /The rest of the week isn't in here yet, so its odds are left out[^]*Score through/ }, no: { race: /in progress/, [TAPE]: /being played/, home: /Week \d+ so far|\d% to win/, team: /Week \d+ so far|\d% to win/, live: /\d% to win|Tie odds|Up for grabs|wins cat|Games left this week|Goalie minimum watch/ } }],
   nogames: [{ n: 'a day without NHL games', at: off[0] && noon(off[0]), no: { home: /Today: [1-9]\d* of your starting/ } }],
   newyear: [{ n: 'January 1', at: noon(Y1 + '-01-01') }],
   break: [{ n: 'the break in the NHL schedule', at: brk && noon(K.addDays(brk, 1)), no: { home: /Today: [1-9]\d* of your starting/ } }],
