@@ -222,7 +222,7 @@
 
   // ------------------------------------------------------------------ on the page
   function rows(F, L, me) {
-    var o = '', ul = false, LI = { item: 1, team: 1 }, bdg = function (t, cls) { var x = A.team(F.S, t); return x && x.color === U.teamColor(t) && U.badgeOf(t) ? U.teamBadge(t, cls) : x ? '<span class="tbadge ' + cls + '" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''; };
+    var o = '', ul = false, LI = { item: 1, team: 1 }, bdg = function (t, cls) { var x = A.team(F.S, t); return U.roomBadge(x, cls) || (x ? '<span class="tbadge ' + cls + '" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''); };
     L.forEach(function (r) {
       var mine = me && r.t === me ? ' class="mine-li"' : '';
       if (!LI[r.kind] && ul) { o += '</ul>'; ul = false; } else if (LI[r.kind] && !ul) { o += '<ul class="list-plain yr-list">'; ul = true; }

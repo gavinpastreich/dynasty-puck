@@ -332,6 +332,8 @@
   };
   // a drawn one in the same place: its letters stay underneath, unseen, so that it takes the room and stands on the line as the square does
   U.drawnBadge = function (b, size, under) { return '<span class="tbadge drawn' + (size ? ' ' + size : '') + '" aria-hidden="true"><i>' + esc(under || b.l || 'AA') + '</i>' + window.BADGE.svg(b, !/l/.test(size || '')) + '</span>'; };
+  // a team of an auction ({t, abbr, color}, as it stood when that was set up): its own badge only while it is the same team in the same color
+  U.roomBadge = function (x, size) { var b = x && x.t && x.color === U.teamColor(x.t) && U.badgeOf(x.t); return b ? U.drawnBadge(b, size, x.abbr) : ''; };
   U.teamLabel = function (code) {
     if (!code) return '<span class="muted">FA</span>';
     var n = U.teamName(code);

@@ -925,7 +925,7 @@
   // ================================================================== drawing helpers
   function T(t) { var v = AU.v; if (!v) return null; for (var i = 0; i < v.teams.length; i++) if (v.teams[i].t === t) return v.teams[i]; return null; }
   function tname(t) { var x = T(t); return x ? x.name : t || 'the commissioner'; }
-  function badge(t) { var x = T(t); return x ? '<span class="tbadge sm" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''; }
+  function badge(t) { var x = T(t); return U.roomBadge(x, 'sm') || (x ? '<span class="tbadge sm" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''); }
   function tm(t) { return t ? ' data-tm="' + esc(t) + '"' : ''; }   // a team's name in the room: on a wide screen a click shows its roster (pages-auctiondraft.js)
   function chip(t, b) {
     var x = T(t); if (!x) return '<span class="muted">' + (t ? esc(t) : 'Commissioner') + '</span>';
