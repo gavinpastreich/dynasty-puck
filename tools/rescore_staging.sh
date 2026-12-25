@@ -24,6 +24,7 @@ done <<< "$both"
 
 echo "Engine $VER here; Market Movers' history was scored with $(scored "$RAW/values/history.json"), the Radar's with $(scored "$RAW/prospects/history.json")"
 t0=$(date +%s); tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+export DP_PREVIEW=1   # tools/model_breaks.js: the night a change goes live is the live site's to write down
 # the two histories side by side (--backfill: every night again, also those main added since), then the simulation
 node tools/value_history.js --backfill > "$tmp/values" 2>&1 & v=$!
 node tools/prospect_radar.js --backfill > "$tmp/radar" 2>&1 & r=$!

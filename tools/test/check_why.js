@@ -145,6 +145,36 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
   ok(MB.dated(known, null).every((b) => /^\d{4}-\d\d-\d\d$/.test(b.date) && b.note.length > 40), 'every one has a date and words for the page');
 }
 
+// ---- a change of the formulas (engine.js): in nobody's change, since every night is scored again, but named, with the players it moves most
+{
+  const MB = require('../model_breaks.js'), src = VH.ENGINE, known = {}, first = MB.rules(known, '2030-01-03', src), keys = Object.keys(known), day = String(DP.meta.built).slice(0, 10), before = dates[dates.length - 2];
+  // each one's switch as docs/MODEL_CHANGES.md and GO_LIVE.md have it: left out that way there is no note about it, and the others keep theirs
+  const OUT = { sho: ['E.SHO_COUNT = true', 'E.SHO_COUNT = false', /shutout/], free: ['E.FREE_GRAD = true', 'E.FREE_GRAD = false', /nobody would keep/], noise: ['E.SEASON_NOISE = 0.06', 'E.SEASON_NOISE = 0.035', /playoff odds/], next: ['E.nextShare = function (p, better) {', 'E.nextShare = function (p, better) {\n    return null;', /one missed game/] };
+  ok(first.length === 1 && first[0].date === '2030-01-03' && Object.keys(OUT).every((k) => keys.includes(k)) && first[0].note.split('; ').length === keys.length, `the formula changes of one night: one note, all ${keys.length} said (${keys.join(', ')})`);
+  Object.keys(OUT).forEach((k) => { const [a, b, w] = OUT[k], L = src.includes(a) ? MB.rules({}, '2030-01-03', src.replace(a, b)) : []; ok(w.test(first[0].note) && L.length === 1 && !w.test(L[0].note) && L[0].note.split('; ').length === keys.length - 1, `${k} left out in engine.js: no note about it`); });
+  const some = { [keys[0]]: '2030-01-03' }; ok(MB.rules(known, '2030-01-09', src).map((r) => r.date).join() === '2030-01-03' && MB.rules(some, '2030-01-05', src).map((r) => r.date).join() === '2030-01-03,2030-01-05', 'the date stays, a later change gets its own');
+  ok(!MB.rules({}, null, src).length, 'no build: no date');
+  // whom they move most: on their own, tonight without them and with them; on a night the build's projections changed as well, the night before by the formulas of then and that night
+  const now = VH.score(league, prospects, false, 0), old = VH.score(league, prospects, false, 0, src + '\n' + first[0].off).rows, raw = { dates, p: {} }, r = [Object.assign({}, first[0], { date: day })];
+  ids.forEach((id) => { raw.p[id] = { v: H.p[id].v, o: dates.map((d, i) => (i === dates.length - 1 ? W.P[id].gm : (use[i].w.P[id] || {}).gm) || '') }; });
+  const [a] = VH.updates(raw, league, prospects, now, files(), r, []), [b] = VH.updates(raw, league, prospects, now, files(), r, [{ date: day }]), [c] = VH.updates(raw, league, prospects, now, files(before), r, [{ date: day }]), big = (L) => L.length > 4 && L.every((x, i) => Math.abs(x[1] - x[2]) >= 1 && W.P[x[0]].gm && (!i || Math.abs(L[i - 1][1] - L[i - 1][2]) >= Math.abs(x[1] - x[2])));
+  ok(big(a.moved) && !a.from && a.moved.every((x) => near(x[2], now.rows[x[0]][0], 1e-9) && near(x[1], old[x[0]][0], 1e-9)), `on their own: ${a.moved.length} owned players by a point or more, tonight without and with (${a.moved.slice(0, 3).map((x) => W.P[x[0]].n + ' ' + x[1] + ' ' + x[2]).join(', ')})`);
+  const was = VH.score(...use[use.length - 1].f, true, 0, src + '\n' + first[0].off).rows;
+  ok(big(b.moved) && b.from === before && b.moved.every((x) => near(x[1], was[x[0]][0], 1e-9) && near(x[2], H.p[x[0]].v[dates.length - 1], 1e-9)), `with the build's: from the night before (${b.from}) to that night, ${b.moved.length} owned players`);
+  ok(!c.from && JSON.stringify(c.moved) === JSON.stringify(a.moved), 'the night before can\'t be had: tonight without and with');
+  ok(!VH.updates(Object.assign({}, raw, { dates: ['2020-01-01'].concat(dates.slice(1)) }), league, prospects, now, files(), [Object.assign({}, r[0], { date: '2020-01-01' })], [])[0].moved.length, 'out of every window: no names worked out');
+  // the words: one block a night, the names in it, what is new folded; the window goes by the night
+  const strip = (h) => h.replace(/<[^>]*>/g, ''), V = { breaks: [{ date: day, note: MB.dated({}, { meta: { built: day + 'T10:20' }, league: { ros: { ice: { G: 0.7 }, kNew: [0.25, 120] } } }).pop().note }], rules: [b] }, t = DP.updateNotes(V, before, day), li = (t.match(/<li>/g) || []).length;
+  if (process.argv.includes('-v')) console.log(strip(t));
+  ok(!HOLE.test(strip(t)) && (t.match(/projection update/gi) || []).length === 1 && strip(t).includes(W.P[b.moved[0][0]].n + ' ') && li === keys.length + 2 && /<summary>What is new \(\d+\)/.test(t), `the words on What moved: ${strip(t).slice(0, 420)}`);
+  ok(DP.updateNotes(V, day, day) === '' && DP.updateNotes({ breaks: V.breaks }, before, day).includes('that night\'s games with it') && !DP.updateNotes({ rules: [a] }, before, day).includes('games') && /What moved<\/a>/.test(DP.updateNotes({ rules: [{ date: day, note: r[0].note }] }, before, day, true)), 'only inside the days compared; alone, with the build\'s, and on the Radar');
+  const team = W.P[(b.moved[6] || b.moved[4])[0]].gm, st = DP.state; DP.state = { team }; ok(/On your roster(?: also)?: /.test(strip(DP.updateNotes(V, before, day))), 'a manager reads who on the own roster moved'); DP.state = st;
+  // re-scored on the preview: the live site's own first night is the date, so nothing is written down
+  const rawD = path.join(ROOT, 'raw'), list = () => fs.readdirSync(rawD).map((d) => path.join(rawD, d, 'values', 'model_breaks.json')).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join(), had = list();
+  require('child_process').execFileSync(process.execPath, ['-e', 'require("./tools/model_breaks.js").keep()'], { cwd: ROOT, env: Object.assign({}, process.env, { DP_PREVIEW: '1' }) }); ok(list() === had, 'the preview writes no date');
+  ok(/DP_PREVIEW=1/.test(fs.readFileSync(path.join(ROOT, 'tools', 'rescore_staging.sh'), 'utf8')), 'and rescore_staging.sh says that it is the preview');
+}
+
 // ---- the file the pages read tonight, if it has reasons (live builds from the night this went in)
 {
   const w = {}; new Function('window', 'DP', fs.readFileSync(path.join(ROOT, 'data', 'values.js'), 'utf8').replace('window.DP=window.DP||{};', ''))(w, w); const V = w.values;
