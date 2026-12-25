@@ -138,7 +138,7 @@
     if (hair) rows.push({ kind: 'item', t: hair.x.win, top: 'The closest', text: [{ t: hair.x.win }, ' ' + score(hair.x.s) + ' over ', { t: hair.x.lose }], sub: [wk(hair.x.w.n), '. The narrowest category the winners took: ' + catWord(hair.c.c) + ', ' + catVal(hair.c.c, hair.c.vw, hair.c.vl) + ' to ' + catVal(hair.c.c, hair.c.vl, hair.c.vw) + '.'] });
     // only odds that were on the site then (m.re: a week whose call was worked out afterwards)
     var up = (DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.res === 0 && !m.re; }).sort(function (a, b) { return a.pd - b.pd; })[0];
-    if (up) rows.push({ kind: 'item', t: up.dog, top: 'Against the odds', text: [{ t: up.dog }, ' ' + score(up.sd) + ' over ', { t: up.fav }], sub: [wk(up.n), '. The site\'s last odds before the lineups locked gave the winners a chance of ' + U.pct(up.pd) + '.'] });
+    if (up) rows.push({ kind: 'item', t: up.dog, top: 'Against the odds', text: [{ t: up.dog }, ' ' + score(up.sd) + ' over ', { t: up.fav }], sub: [wk(up.n), '. The site\'s last odds before the lineups locked gave the winners a chance of ' + U.odds(up.pd) + '.'] });
     var big = games.slice().sort(function (a, b) { return b.m - a.m || b.s.W - a.s.W; })[0];
     if (big && big.m > 1) rows.push({ kind: 'item', t: big.win, top: 'The biggest win', text: [{ t: big.win }, ' ' + score(big.s) + ' over ', { t: big.lose }], sub: [wk(big.w.n), ', the widest margin of the season' + y.soFar + '.'] });
     var ap = E.teams.map(function (t) { return Object.assign({ t: t }, bestWeek(y, t)); }).sort(function (a, b) { return b.v - a.v || a.w.n - b.w.n; })[0];

@@ -1035,6 +1035,7 @@ if (DP.values) {
   const details = Object.values(DP.weekDetail || {}), G = DP.gmReport(details), LET = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
   ok(G.rows.every((r) => r.notes.every((x) => { const m = /^Got away: .*, up ([\d.]+) in value since\.$/.exec(x); return !m || +m[1] >= 0.5; })), 'report card: a drop that "got away" has gained half a point, as a trade must to be named', G.rows.map((r) => r.notes.filter((x) => /Got away/.test(x))[0]).filter(Boolean).slice(0, 3));
   ok(G.rows.length === E.teams.length && new Set(G.rows.map((r) => r.t)).size === E.teams.length, 'report cards: one per team');
+  ok(DP.GRADE_KEYS.every((k) => DP.ui.ICONS[k[2]]), 'report cards: each of the five has a drawn icon (emoji stood before their names on My Page)', DP.GRADE_KEYS.map((k) => k[2]));
   DP.GRADE_KEYS.forEach(([k]) => {
     const has = G.rows.filter((r) => r[k] !== null && r[k] !== undefined), low = k === 'lin';
     ok(has.every((r) => r.g[k] && LET.includes(r.g[k].l)) && G.rows.filter((r) => r[k] === null || r[k] === undefined).every((r) => !r.g[k]), `report cards ${k}: a letter for every team with a number, none without`);
@@ -2065,8 +2066,8 @@ if (E.actual() && !E.actual().odd) {
   ok(O(1, 0, true) === '100%' && O(0, 0, true) === '0%', 'U.odds: 100% and 0% once it is settled');
   E.nowWeek = () => 3; const mid = DP.poPct(1) + DP.poPct(0, 1); E.nowWeek = () => E.REG_WEEKS; const end = DP.poPct(1) + DP.poPct(0) + DP.poPct(.9999); E.nowWeek = now;
   ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
-  const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win)\b[^()]*\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
-  ok(!bad.length, 'no page writes playoff, title or win chances with U.pct (use DP.poPct, U.odds) ' + bad.join('; '));
+  const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share|^player|^quick|^card/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win|loss|tie|pw|pd|pNhl|gFail)\b[^()]*\)|U\.pct\((?:\w+\.)?(?:pr|pros|_pros)\.p\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
+  ok(!bad.length, 'no page writes a playoff, title, win, tie or career chance with U.pct (use DP.poPct, U.odds, DP.catPct) ' + bad.join('; '));
 }
 
 // ---- a season whose auction is still to come has no odds, projected standings or power ranking (E.auctionDue, DP.early): only

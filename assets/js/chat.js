@@ -41,7 +41,7 @@
   K.matchup = function (o) {
     var E = DP.E, na = U.teamName(o.a), nb = U.teamName(o.b), mine = [], close = [], theirs = [];
     o.pr.forEach(function (x, c) { var p = x.w + x.t / 2; (p >= 0.6 ? mine : p > 0.4 ? close : theirs).push(E.CATS[c].l); });
-    var out = [week(o.w - 1) + ': ' + na + ' vs ' + nb, na + ' ' + U.odds(o.mc.win) + ', ' + nb + ' ' + U.odds(o.mc.loss) + ', level ' + U.pct(o.mc.tie)];
+    var out = [week(o.w - 1) + ': ' + na + ' vs ' + nb, na + ' ' + U.odds(o.mc.win) + ', ' + nb + ' ' + U.odds(o.mc.loss) + ', level ' + U.odds(o.mc.tie)];
     if (mine.length) out.push(na + ' ahead: ' + mine.join(', '));
     if (close.length) out.push('Up for grabs: ' + close.join(', '));
     if (theirs.length) out.push(nb + ' ahead: ' + theirs.join(', '));

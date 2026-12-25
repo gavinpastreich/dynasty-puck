@@ -128,7 +128,7 @@
           var sd = mine.seed.map(function (x, k) { return [k, x]; }).filter(function (x) { return x[0] < (PO.teams || 8) && x[1] >= 0.005; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3);
           b += '<div class="u-mts callout small"><b class="path-h">' + U.teamBadge(me) + ' Your path</b>' +
             '<p style="margin:4px 0">' + DP.titleWhy(me, sim) + '</p>' +
-            (sd.length ? '<p style="margin:4px 0">Seed: ' + sd.map(function (x) { return U.ord(x[0] + 1) + ' ' + U.pct(x[1]); }).join(', ') + '.</p>' : '') +
+            (sd.length ? '<p style="margin:4px 0">Seed: ' + sd.map(function (x) { return U.ord(x[0] + 1) + ' ' + DP.poPct(x[1]); }).join(', ') + '.</p>' : '') +
             (mine.opp && mine.opp.length ? '<ul class="list-plain">' + mine.opp.map(function (o, k) {
               var tot = reach[k]; if (!o || !(tot >= 0.005)) return '';
               var top = Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, 3);
