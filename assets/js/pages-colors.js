@@ -135,22 +135,27 @@ var who = badge(cols[n[0]], U.teamAbbr(n[0]), 'sm') + ' ' + esc(U.poss(U.teamNam
       var all = function () {
         var L = DP.readColors(U.qs('#tc-in', el).value), out = U.qs('#tc-out', el); if (!L.length) { out.innerHTML = U.qs('#tc-in', el).value.trim() ? '<p class="small muted">No answer in there yet: a team\'s name with a color like #1c8271 after it.</p>' : ''; return; }
         var R = DP.sortColors(L), miss = E.teams.filter(function (x) { return !L.some(function (y) { return y.t === x; }); });
-        out.innerHTML = '<p><b>' + L.length + ' of ' + E.teams.length + ' teams answered.</b>' + (miss.length ? ' Still to come: ' + miss.map(function (x) { return esc(U.teamName(x)); }).join(', ') + '. They keep today\'s color.' : '') + '</p><ul class="tcl-res">' + E.teams.map(function (x) { return '<li>' + badge(R.color[x], R.abbr[x]) + '<span><b>' + esc(U.teamName(x)) + '</b>' + (R.note[x] ? '<span class="small muted">' + esc(R.note[x]) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' +
+        out.innerHTML = '<p><b>' + L.length + ' of ' + E.teams.length + ' teams answered.</b>' + (miss.length ? ' Still to come: ' + miss.map(function (x) { return esc(U.teamName(x)); }).join(', ') + '. They keep today\'s color, or get a free one when somebody took it.' : '') + '</p><ul class="tcl-res">' + E.teams.map(function (x) { return '<li>' + badge(R.color[x], R.abbr[x]) + '<span><b>' + esc(U.teamName(x)) + '</b>' + (R.note[x] ? '<span class="small muted">' + esc(R.note[x]) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' +
           (R.clash.length ? '<div class="callout warn">Look alike: ' + R.clash.map(function (x) { return esc(U.teamName(x[0])) + ' and ' + esc(U.teamName(x[1])); }).join('; ') + '. Ask one of them for another color.</div>' : '') +
           '<div class="controls"><button type="button" class="btn" id="tc-json">' + ui.icon('copy') + 'Copy the lines for the settings file</button><a class="btn" href="' + FILE + '" target="_blank" rel="noopener">Open the settings file on GitHub</a></div><p class="small muted">In config/league.json they take the place of the block that starts with "teams": [. The site has the new colors the next morning.</p>';
         U.qs('#tc-json', el).addEventListener('click', function () { U.copy(DP.colorLines(R), 'Copied: the lines for config/league.json'); });
       };
-      var set = function (c) { v[slot] = c.toLowerCase(); if (slot === 'c2' && v.c2 === v.c) v.c2 = ''; keep(t, v); redraw(); };
-      var redraw = function () { var a = document.activeElement, k = a && (a.id ? '#' + a.id : a.dataset && a.dataset.c ? '[data-c="' + a.dataset.c + '"]' : a.dataset && a.dataset.slot ? '[data-slot="' + a.dataset.slot + '"]' : ''), y = window.scrollY, txt = (U.qs('#tc-in', el) || {}).value, op = (U.qs('#tc-all', el) || {}).open; draw(); if (txt) { U.qs('#tc-in', el).value = txt; all(); } if (op) U.qs('#tc-all', el).open = true; var f = k && U.qs(k, el); if (f) f.focus({ preventScroll: true }); window.scrollTo(0, y); };
+      var set = function (c) { v[slot] = c.toLowerCase(); if (v.c2 === v.c) v.c2 = ''; keep(t, v); redraw(); };
+      var redraw = function () { var a = document.activeElement, k = a && (a.id ? '#' + a.id : a.dataset && a.dataset.c ? '[data-c="' + a.dataset.c + '"]' : a.dataset && a.dataset.slot ? '[data-slot="' + a.dataset.slot + '"]' : ''), y = window.scrollY, txt = (U.qs('#tc-in', el) || {}).value, op = (U.qs('#tc-all', el) || {}).open; draw(); if (txt) { U.qs('#tc-in', el).value = txt; all(); } if (op) U.qs('#tc-all', el).open = true; var f = a && a !== document.body && (k && U.qs(k, el) || U.qs('[data-slot="' + slot + '"]', el)); if (f) f.focus({ preventScroll: true }); window.scrollTo(0, y); };
       var wire = function () {
         U.qs('#tc-t', el).addEventListener('change', function () { location.hash = '#/team-colors/' + encodeURIComponent(this.value); });
-        U.qs('#tc-a', el).addEventListener('change', function () { v.a = letters(this.value) || U.teamAbbr(t); keep(t, v); redraw(); });
+        // the letters go in while they are typed: drawn again on leaving the field, the press that left it ("Copy my answer") hit a button that was gone
+        U.qs('#tc-a', el).addEventListener('input', function () {
+          v.a = letters(this.value) || U.teamAbbr(t); keep(t, v); U.qs('#tc-line', el).textContent = answer(t, v);
+          U.qsa('.tcl-h .tbadge, .tcl-row > span:first-child > .tbadge, .tcl-bar > span:first-child', el).forEach(function (b) { b.textContent = v.a; });
+        });
+        U.qs('#tc-a', el).addEventListener('change', function () { this.value = v.a; });
         U.qsa('[data-slot]', el).forEach(function (b) { b.addEventListener('click', function () { slot = b.dataset.slot; redraw(); }); });
         U.qsa('[data-c]', el).forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.c); }); });
         U.qs('#tc-own', el).addEventListener('change', function () { set(this.value); });
         U.qsa('[data-deep]', el).forEach(function (b) { b.addEventListener('click', function () { var k = b.dataset.deep === '2' ? 'c2' : 'c'; v[k] = deep(v[k]); keep(t, v); redraw(); }); });
         var no = U.qs('[data-no2]', el); if (no) no.addEventListener('click', function () { v.c2 = ''; keep(t, v); redraw(); });
-        var bk = U.qs('[data-back]', el); if (bk) bk.addEventListener('click', function () { v.c = cols[t]; v.c2 = ''; slot = 'c'; keep(t, {}); redraw(); });
+        var bk = U.qs('[data-back]', el); if (bk) bk.addEventListener('click', function () { v = { c: cols[t], c2: '', a: U.teamAbbr(t) }; slot = 'c'; keep(t, {}); redraw(); });
         U.qs('#tc-copy', el).addEventListener('click', function () { U.copy(answer(t, v), 'Copied. Paste it into the group chat.'); });
         U.qs('#tc-in', el).addEventListener('input', all);
         U.qs('#tc-ask', el).addEventListener('click', function () { U.copy(DP.askColors(), 'Copied. Paste it into the group chat.'); });

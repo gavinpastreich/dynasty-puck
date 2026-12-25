@@ -5707,3 +5707,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
 - `DP.fitSay`: a team for which nothing else speaks, but whose gain is 70% or more in later seasons (`u.later`), gets "He would help them most from <next season> on": no card is without a reason (`check_suitors.js`). From 90% playoff odds it is "Likely to make the playoffs", below that "Fighting for a playoff spot".
 - "Who wins when?" is the players' own value whoever starts, so it can show a season as a gain for a team that loses category wins in it ("Impact by team"). The hint says so.
 - Names beside a team's badge in a sentence stand in the middle of the line (`vertical-align:middle` on `.rm-who`): on a phone a player's name is a 24 px box, and with `bottom` the team's name sat 4 px lower than the rest.
+
+### A review of the week's new pages (Dec 25, 2026)
+- A text field whose `change` draws its part of the page again loses the press that left it: the button under the finger is a new one by the time the finger lifts, so "Copy my answer" on Team colors did nothing the first time. Take the value on `input`, and change only the texts that show it.
+- `DP.holdSay()` is HTML already (names are escaped in it): never through `U.esc` again, in a tooltip either.
+- `DP.PO_IN` (pages-trade.js): from which playoff odds a team is "in", for the Team Hub's advice and for the reasons beside a deal.
+- A player worth less than nothing has a range below zero (`DP.nearValue`): under Acquire nothing of yours has to match it, and the page says so instead of naming a range.

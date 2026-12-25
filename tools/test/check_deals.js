@@ -77,6 +77,8 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     E.CATS.forEach((c, i) => { const N = DP.dealPick(S, { n: 4, want: 'cat:' + c.k }), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
       nCat += N.length; ok(g.every((x, j) => x > 0.15 && (!j || x <= g[j - 1] + 1e-9)) && (!N.length || D.length > 0), `${me}: help in ${c.l}, the most first (${g.map((x) => x.toFixed(2)).join(', ')})`); });
     ok(DP.dealPick(S, { n: 5, aim: 'now' }).every((d) => d.mine.g0 >= 0.5), `${me}: "win more this season" gains category wins this season`);
+    // ... and its reason says so, whatever the rest is ("a small gain over the seasons ahead" stood alone over +1.0 category wins this season)
+    { const B = ['', 'D'].flatMap((want) => DP.dealPick(S, { n: 8, want, aim: 'now' })).map((d) => DP.dealWhy(d, me).mine).filter((w) => !/better now \(|category wins the rest of this season|about as good now/.test(w)); ok(!B.length, `${me}: "win more this season": the reason names this season (${B[0]})`); }
     ['F', 'D', 'G'].forEach((want) => ok(DP.dealPick(S, { n: 200, want, aim: 'now' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === want || (a.p.fd && want !== 'G')) && E.useValue(me, [a.p], [], S.L).g0 >= 0.2)), `${me}: a ${want} to win more this season is one who helps this season`));
     ok(DP.dealPick(S, { n: 5, aim: 'later' }).every((d) => d.mine.later >= 0.3), `${me}: "build for later" gains later`);
   }

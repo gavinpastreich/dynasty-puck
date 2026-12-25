@@ -69,7 +69,8 @@
     var more = 0; (ps || []).forEach(function (p) { var h = hold(p); if (h && h.paid) more += Math.max(0, h.paid.v - Math.max(0, DP.E.dvWith(p, CO.L))); });
     return v[1] >= Math.max((1 + DP.CORE_PAY) * v[0], v[0] + more) && (!l || l[1] >= l[0]) && gain >= 1;
   };
-  DP.noRefuseText = function () { return 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more trade value back, and a gain of at least one category win over the seasons'; };
+  // (p: one who cost his team a haul: that much at least)
+  DP.noRefuseText = function (p) { return 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more trade value back' + (p && DP.holdPaid(p) ? ' (and no less than what was sent for him)' : '') + ', and a gain of at least one category win over the seasons'; };
 
   // the pieces a team could move: its best players (and prospects) by trade value and its best picks
   function pieces(t, L, LL) {
@@ -243,7 +244,7 @@
       else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', costs ' + (t === me ? 'you ' : 'them ') + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ', which matter little to ' + (t === me ? 'you' : 'them') : '') :
         u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : k.k[0] >= 1.15 ? ', about even this season' : ''));   // ("Win more this season" listed deals that said only what they do later; a team in the race asks about now)
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
-      else b.push('a small gain over the seasons ahead');
+      else b.push('a small gain over the seasons ahead' + (u.g0 >= 0.3 ? ', and ' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' : ''));
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
       if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract' + (rent.length > 1 ? 's end' : ' ends') + ' this season');
       if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap');
