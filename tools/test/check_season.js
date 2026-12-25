@@ -2406,6 +2406,8 @@ if (!DP.liveRound()) {
   ok(/About even for .*: more category wins this season that hardly count for (you|them), little change after\./.test(say(u(1.7, 0.3, 0), 0.2)) && /fewer category wins this season that hardly count for (you|them), more long-term value; the later seasons count for more\./.test(say(u(-1.5, -0.3, 2), 0.2)) &&
     /: more category wins this season and more long-term value, for more salary\./.test(say(u(2, -1, 3), 1)) && /: fewer category wins this season and less long-term value, but more cap room\./.test(say(u(-2, 1, -3), 1)) &&
     /Helps .*: more category wins this season, little change after\./.test(say(u(1.7, 2, 0), 1.2)) && !/hardly/.test(say(u(1.7, 2, -0.6), 1.2)), 'trade, in short: category wins that hardly count are called that', [say(u(1.7, 0.3, 0), 0.2), say(u(-1.5, -0.3, 2), 0.2), say(u(1.7, 2, 0), 1.2)]);
+  // the money is named only when the cap room moves that way (room, the 5th argument)
+  { const m = (now, room) => tx(DP.tradeShort(E.teams[0], u(2, now, 3), 1, false, room)); ok(!/cap room|salary/.test(m(3, 0) + m(1, 5) + m(3, -2)) && /, with more cap room\./.test(m(3, 3.5)) && /, for more salary\./.test(m(1, -2)), 'trade, in short: more cap room only where there is more', [m(3, 0), m(1, 5), m(3, 3.5), m(1, -2)]); }
   // the preview's edges and its swing categories never name one category twice, and an edge is one the side leads in
   const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
   DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {

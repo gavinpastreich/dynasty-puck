@@ -558,7 +558,7 @@
   // drafted by an NHL club, on a roster there, and on no team of ours
   function freeCard(W, rows) {
     var L = rows.filter(function (r) { return r.named && !r.owned; }).sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }), next = nextGame(W); if (!L.length) return '';
-    return '<div class="card" id="wj-free"><h2>Drafted, but on no team of ours <span class="faint small">' + L.length + '</span></h2><div class="hint">The best by prospect value. A big tournament can change that.</div><ul class="list-plain">' + L.slice(0, 8).map(function (r) {
+    return '<div class="card" id="wj-free"><h2>Drafted, but on no team of ours <span class="faint small">' + L.length + '</span></h2><div class="hint">The best by prospect value, of the players this site rates. The countries also have drafted players it doesn\'t rate. A big tournament can change that.</div><ul class="list-plain">' + L.slice(0, 8).map(function (r) {
       var t = DP.wjcLine(r.p), n = next(r.named);
       return '<li>' + flagOf(r.named) + '<span class="wj-p"><b>' + wjcLink(r) + '</b> <span class="small faint">' + esc((r.p.pos || '') + (r.p.t ? ' · ' + r.p.t : '')) + '</span>' + (n ? '<br><span class="small muted">' + n + '</span>' : '') + '</span><span class="u-right small">' + (t ? '<span class="num nw">' + esc(wjcText(t)) + '</span>' : r.r ? '<span class="num">' + U.fmt(r.r.stock, 1) + '</span> <span class="faint">#' + r.r.rank + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' + (L.length > 8 ? '<p class="u-mts"><button type="button" class="btn sm" id="wj-un">All ' + L.length + ' in the table below</button></p>' : '') + '</div>';

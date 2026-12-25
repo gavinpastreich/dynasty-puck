@@ -1734,7 +1734,9 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
                     p["p26"] = [tg_, round(pre[1] / pre[0] * tg_, 2), round(pre[2] * g_gaa, 3), round(1 - (1 - sv0) * g_sv, 4), round(pre[4] / pre[0] * tg_, 2)]
                     g_rates.append((p, [pre[1] / pre[0], pre[2] * g_gaa, 1 - (1 - sv0) * g_sv, pre[4] / pre[0]], tg_, 0))
                 continue
-            ytd = [h["gp"], h["w"], round(h["gaa"] or 0, 3), round(h["sv"] or 0, 4), h["sho"]]
+            # (five digits, as the NHL sends them: the pages show two and three, and a number rounded twice is off by one now and then: 2.395 for
+            # 2.39497 stood there as 2.40, the NHL says 2.39)
+            ytd = [h["gp"], h["w"], round(h["gaa"] or 0, 5), round(h["sv"] or 0, 5), h["sho"]]
             gp0 = pre[0]
             b = [pre[1] / gp0, pre[2], pre[3] if pre[3] <= 1 else pre[3] / 1000, pre[4] / gp0] if gp0 else [0.4, 3.1, 0.895, 0.05]
             b[1], b[2] = b[1] * g_gaa, 1 - (1 - b[2]) * g_sv   # this season's goalie level (G_LEVEL_K)
@@ -1900,7 +1902,7 @@ def recent_form(players, cor_est, days=14):
             h = gk.get(nid)
             if not h or not h["gp"]:
                 continue
-            p["l14"] = [h["gp"], h["w"], round(h["gaa"] or 0, 3), round(h["sv"] or 0, 4), h["sho"], h["ga"], h["sa"]]
+            p["l14"] = [h["gp"], h["w"], round(h["gaa"] or 0, 5), round(h["sv"] or 0, 5), h["sho"], h["ga"], h["sa"]]   # (five digits: see p["ytd"])
         n += 1
     log(f"Recent form {start}..{end}: {n} players with games")
     return {"from": start.isoformat(), "to": end.isoformat(), "days": days, "n": n} if n else None

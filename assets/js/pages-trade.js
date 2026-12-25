@@ -112,9 +112,12 @@
   // this season's salary and cap space add to that or take off it (the rest of u.now), and the later seasons with the picks (u.later).
   // u = its part of E.tradeUse, f = what one category win this season is worth to it ("About even for Worcester Gators: more category wins
   // this season, little change after" said why only to who knows that a team out of the race gains little by them: the Trade Finder's words)
-  function inShort(t, u, f, late) {
+  // room: what the deal does to its cap room this season with the injured back ($M). The money is only named when that moves the same way: cap
+  // space and a salary of the same size aren't worth the same (Stamkos and the $3.5M he counts was "more cap room" for the team that got both)
+  function inShort(t, u, f, late, room) {
     var sg = function (x, m) { return x >= m ? 1 : x <= -m ? -1 : 0; }, this0 = !late && typeof u.g0 === 'number';
     var n = this0 ? sg(u.g0, 0.3) : 0, m = this0 ? sg(u.now - f * u.g0, 0.5) : 0, l = sg(u.later, 0.5), T = sg(u.total, 0.5), you = t === DP.state.team;
+    if (room !== undefined && m * room < 0.05) m = 0;
     // (the money last where both seasons go the same way: "more category wins this season for more salary and more long-term value" priced the value too)
     var w = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (n && f < 0.6 && T !== n ? ' that hardly count for ' + (you ? 'you' : 'them') : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value', a = w + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : '');
     var both = w + ' and ' + b + (m < 0 ? (n > 0 ? ', for' : ', with') + ' more salary' : m > 0 ? (n < 0 ? ', but' : ', with') + ' more cap room' : '');
@@ -467,7 +470,7 @@
       var capB = E.teamCap(t), capA = E.teamCap(t, rosters[t], null, capIn[t] || 0);
       capRows.push({ t: t, b: capB, a: capA });
       var irA = E.capWithIR(t, rosters[t], capIn[t] || 0);
-      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[y0].space, ir: y0 ? { back: [] } : irA, sp: DP.tradeSpots(t, adds, rems), out: rems });
+      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[y0].space, ir: y0 ? { back: [] } : irA, room: irA.low - E.capWithIR(t).low, sp: DP.tradeSpots(t, adds, rems), out: rems });
       var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }).slice(0, 4);
       h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[y0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[y0].space) + '</b> <span class="faint small">(was ' + U.m(capB[y0].space) + ')</span>' + (y0 ? '' : DP.irBackNote(irA)) + '</td>' +
         '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[y0].total) + ' <span class="faint small">(' + U.sm(capA[y0].total - capB[y0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
@@ -485,7 +488,7 @@
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short' + (teams.length > 2 ? ' many' : '') + '"><h2>In short</h2>' + (NOTE.bad || '') + '<ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + NOTE.li.join('') + SUM.map(crowd).join('') + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short' + (teams.length > 2 ? ' many' : '') + '"><h2>In short</h2>' + (NOTE.bad || '') + '<ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late, SUM.filter(function (x) { return x.t === t; })[0].room); }).join('') + NOTE.li.join('') + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? U.teamShort(t) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Trade value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (at the prices chosen above)') +
@@ -738,9 +741,9 @@
   }
   // the player a search names: when he came, if that was by a trade days ago (or this season, and one team is left out for it), and whether his team is built around him
   function cameLine(p) {
-    var h = DP.core(p), own = p.gm === DP.state.team, came = DP.cameText(p), say = h ? DP.holdSay(p) : '', pd = h && DP.holdPaid(p); if (came) say = say.replace(/ for him on [A-Z][a-z]+ \d+$/, ' for him');   // (the date stands in the line before)
-    var t = [came, !h ? '' : own ? '<b>Probably not a thing:</b> ' + esc(p.n) + ' is ' + say.replace(/^(you|they) sent/, 'on your team since $1 sent') + '. ' + (pd ? 'What you sent is worth about <b>' + U.fmt(pd.v, 1) + '</b> today, so it would take at least that to move him.' : 'Only an offer you can\'t refuse would do: ' + DP.noRefuseText() + '.') + ' The returns here are about even, a place to start from.' :
-      '<b>Hard to get:</b> ' + say + '. Expect to pay ' + (pd ? 'about what they did, <b>' + U.fmt(pd.v, 1) + '</b> by today\'s trade values' : 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more than his trade value') + '.'].filter(Boolean).join(' ');
+    var h = DP.core(p), own = p.gm === DP.state.team, came = DP.cameText(p), say = h ? DP.holdSay(p) : '', pd = h && DP.holdPaid(p); if (came) say = say.replace(/( for him\b.*) on [A-Z][a-z]+ \d+$/, '$1');   // (the date stands in the line before)
+    var t = [came, !h ? '' : own ? '<b>Probably not a thing:</b> ' + esc(p.n) + ' is ' + say.replace(/^(you|they) sent/, 'on your team since $1 sent') + '. ' + (pd ? 'What you sent' + (pd.too.length ? ', less what came with him,' : '') + ' is worth about <b>' + U.fmt(pd.v, 1) + '</b> today, so it would take at least that to move him.' : 'Only an offer you can\'t refuse would do: ' + DP.noRefuseText() + '.') + ' The returns here are about even, a place to start from.' :
+      '<b>Hard to get:</b> ' + say + '. Expect to pay ' + (pd ? 'about what they did' + (pd.too.length ? ', less what came with him' : '') + ', <b>' + U.fmt(pd.v, 1) + '</b> by today\'s trade values' : 'at least ' + Math.round(DP.CORE_PAY * 100) + '% more than his trade value') + '.'].filter(Boolean).join(' ');
     return t ? '<p class="small f-came">' + t + '</p>' : '';
   }
   // what counts as about the same trade value: within a quarter of the larger one, or 1.5. The same from both sides: a deal one manager finds under

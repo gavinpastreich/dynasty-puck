@@ -28,12 +28,14 @@
   function lastSigned(p) { var n = -1; if (p.gm) for (var y = 0; y < 7; y++) if (signed(p, y)) n = y; return n; }
 
   // ------------------------------------------------------------ halves
-  function next(p) { var g = nextGame(p), d; if (!g) return ''; d = DP.dayEase(p, g[0]); return cell('Next game', (g[2] ? 'vs ' : '@ ') + esc(g[1]), DP.E.dateOfDay(g[0]).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) + (d === null || Math.abs(d - 1) < 0.03 ? '' : d > 1 ? ', <span class="good">▲</span> easier than most' : ', <span class="bad">▼</span> harder than most'), 1); }
+  function next(p) { var g = nextGame(p), d, out = DP.outNow(p); if (!g) return ''; d = out ? null : DP.dayEase(p, g[0]); return cell(out ? 'His club\'s next' : 'Next game', (g[2] ? 'vs ' : '@ ') + esc(g[1]), DP.E.dateOfDay(g[0]).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) + (d === null || Math.abs(d - 1) < 0.03 ? '' : d > 1 ? ', <span class="good">▲</span> easier than most' : ', <span class="bad">▼</span> harder than most'), 1); }
   function hot(p) {
     var f = DP.formOf(p); if (!f || (f.kind === 'S' && f.pct === null)) return '';
     return cell('Last 14 days', f.kind === 'S' ? U.sgn(f.pct * 100, 0) + '%' : U.sgn(f.gsax, 1), (f.kind === 'S' ? 'vs projection' : 'goals saved vs projection') + ' ' + DP.formBadge(p), 1);
   }
-  function worthIt(p) { if (!p.r) return ''; var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, d = p.mkt - c; return cell('Worth this season', U.m(p.mkt, 1), Math.abs(d) < 0.5 ? 'about what he costs' : U.m(Math.abs(d), 1) + (d > 0 ? ' more' : ' less') + ' than he costs', 1); }
+  // (nobody is priced under the smallest salary, so somebody on $0 who adds no wins looked like "a bargain by $1.0M")
+  var none = function (p, d) { return !(p.WAR > 0) && d >= 0.5; };
+  function worthIt(p) { if (!p.r) return ''; var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, d = p.mkt - c; return cell('Worth this season', U.m(p.mkt, 1), none(p, d) ? 'the smallest price: no better than a free agent' : Math.abs(d) < 0.5 ? 'about what he costs' : U.m(Math.abs(d), 1) + (d > 0 ? ' more' : ' less') + ' than he costs', 1); }
   function drafted(p) { var d = p.dr || []; return d[0] && d[2] ? cell('Drafted', U.ord(d[2]), 'in ' + d[0] + (d[3] ? ' by ' + esc(d[3]) : ''), 1) : ''; }
 
   // ------------------------------------------------------------ rows
@@ -78,7 +80,7 @@
   function cost(p) {
     if (!p.r) return '';
     var c = (p.gm ? p.sal26 : DP.E.RULES.minSalary) || 0, w = p.mkt || 0, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.m(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here)
-    return '<section class="cp cp-cost"><h3 class="cp-h">' + (Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
+    return '<section class="cp cp-cost"><h3 class="cp-h">' + (none(p, d) ? 'No better than a free agent' : Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins' + (none(p, d) ? ', never under the smallest salary' : '') + '.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
   }
   function years(p) {
     var E = DP.E; if (!p.gm || !p.yCost) return '';
@@ -279,14 +281,14 @@
   function board(p, S) {
     var T = three(p, S), g = nextGame(p), r = DP.dvRank(p), rest = S && !p.G ? S.filter(function (x) { return ['G', 'A', 'P', 'GP', 'Pt-D'].indexOf(x[0]) < 0; }) : [];
     return '<div class="sb" style="' + B.club(p) + '"><div class="sb-t"><div class="cl-pic">' + DP.headshot(p, 104) + '</div><div>' + nameTwo(p) + '<p>' + under(p) + '</p></div></div>' + dl(T[1], 'sb-3') + '<p class="sb-n">' + esc(T[0]) + (S && p.G ? ', ' + many(p.ytd[4], 'shutout') : '') + '</p>' + (rest.length ? dl(rest, 'sb-r') : '') +
-      dl([['Value', U.fmt(p.DV, 1)], ['Rank', r ? U.ord(r.all) : '–'], g ? ['Next, ' + wday(g[0]), (g[2] ? 'vs ' : '@ ') + esc(g[1])] : ['Age', p.age ? U.fmt(U.ageNow(p), 1) : '–']], 'sb-f') + '</div>';
+      dl([['Value', U.fmt(p.DV, 1)], ['Rank', r ? U.ord(r.all) : '–'], g ? [(DP.outNow(p) ? 'Club, ' : 'Next, ') + wday(g[0]), (g[2] ? 'vs ' : '@ ') + esc(g[1])] : ['Age', p.age ? U.fmt(U.ageNow(p), 1) : '–']], 'sb-f') + '</div>';
   }
 
   // one glance: whose he is, and three facts
   function facts(p) {
     var r = DP.dvRank(p), n = lastSigned(p), g = nextGame(p), c = DP.clubNow(p), L = [r ? [U.ord(r.all), 'in dynasty value'] : [U.fmt(p.DV, 1), 'dynasty value']];
     L.push(!p.gm ? [U.usd(DP.E.RULES.minSalary), 'and up, to sign him'] : [p.ct === 'MNR' ? '$0' : U.m(p.sal26), p.ct === 'MNR' ? (DP.E.graduation(p).status === 'graduated' ? 'until the summer' : 'until he graduates') : n > 0 ? 'to ' + DP.sy(n) : 'this season only']);
-    L.push(g ? [(g[2] ? 'vs ' : '@ ') + g[1], 'next, on ' + wday(g[0])] : c && !p.ytd ? [p.G ? c[4] + ' W' : c[6] + ' P', 'in ' + many(c[3], c[1] + ' game')] : ['–', 'no NHL game ahead']);
+    L.push(g ? [(g[2] ? 'vs ' : '@ ') + g[1], (DP.outNow(p) ? 'his club\'s next, on ' : 'next, on ') + wday(g[0])] : c && !p.ytd ? [p.G ? c[4] + ' W' : c[6] + ' P', 'in ' + many(c[3], c[1] + ' game')] : ['–', 'no NHL game ahead']);
     return '<p class="cp-own">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>') + '</p><ul class="cp-3">' + L.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></li>'; }).join('') + '</ul>';
   }
 

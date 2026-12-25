@@ -107,6 +107,8 @@
     (p.car || []).forEach(function (s) { if (s[0] === sid && s[1] !== 'NHL' && !/Champions HL|WJC|Hlinka|Prospects|Olympic|Spengler/i.test(s[1])) c = s; });
     return c;
   };
+  // hurt or away too long to play this week: his club's games are then not his (a manager read "Next game vs CBJ, Saturday" on a player in an IR slot)
+  DP.outNow = function (p) { var E = DP.E; return !!(p.inj && !E.seasonOver() && E.injuredOut(p, Math.max(0, E.nowWeek()))); };
   // how easy that day's opponent is for him: 1 = as usual, more is easier; null without a game
   DP.dayEase = function (p, d) {
     var od = DP.E.omDay && DP.E.omDay[p.nt26], m = od && od[d]; if (!m) return null;
@@ -134,7 +136,7 @@
     return '<div class="pc-next small"><span class="pct-k">' + ui.icon('plan') + ' Next 7 days</span>' + (g.length ? g.map(function (r) {
       var o = DP.dayEase(p, r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
       return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + tag + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
-    }).join('') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>' + oppTxt;
+    }).join('') + (DP.outNow(p) ? '<span class="muted">(his club\'s games: he\'s out for now)</span>' : '') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>' + oppTxt;
   };
   // the fantasy week being planned (the next lock) can straddle "the next 7 days" (on a Sunday it starts tomorrow)
   function wkGames(sc) {
