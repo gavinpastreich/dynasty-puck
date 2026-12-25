@@ -1,7 +1,7 @@
 /* A second set of books for the draft room, kept by the tests beside the real rules (assets/js/draft-core.js) and written from the rules in
    docs/wip/DRAFT_ROOM.md, "The rules, exactly", not from that code: a list of places, a pile of copies for the way back, and for
    every move all the reasons there are to refuse it. Used by check_draft_random.js (thousands of random drafts), check_draft_days.js (a
-   draft over days on the real server) and check_draft_network.js.
+   draft over days on the real server).
 
    const B = Books(setup, at); B.tick(at); B.move(at, {t, c}, a) -> { ok } or { why: [kinds of reasons] };
    B.differs(A, S) -> '' or what the engine's draft says otherwise; Books.WHY: what a refusal of each kind has to say */
