@@ -3574,12 +3574,13 @@
           // no running counts here: one that ticks up when a player is put up would tell the commissioner who set a max on him
           (al.err ? '<br><span class="faint">Last problem sending' + (al.errAt ? ' (' + new Date(al.errAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '') + ': ' + esc(al.err) + '</span>' : '') + '</p>';
       };
-      api('GET', '/api/devices').then(function (j) {
-        if (!j.ok) { U.toast(j.err); return; }
+      var draw = function (j) {
         var inT = {}, ts = (AU.v && AU.v.teams) || []; j.devices.forEach(function (d) { if (d.t) inT[d.t] = 1; });
         var not = ts.filter(function (x) { return !inT[x.t]; });
         box.innerHTML = '<p class="small" id="aur-notin"><b>' + (ts.length - not.length) + ' of ' + ts.length + ' teams have signed in.</b>' + (not.length ? ' Not yet: ' + not.map(function (x) { return chip(x.t); }).join(' ') : '') + '</p>' + alertsLine(j.alerts) + '<div class="tbl-wrap"><table class="t"><thead><tr><th>Who</th><th>Signed in</th><th>Last used</th><th>Device</th></tr></thead><tbody>' + j.devices.map(function (d) { return '<tr><td>' + (d.w ? 'Watching' : d.c && !d.t ? 'Commissioner' : chip(d.t)) + (d.c && d.t ? ' + commissioner' : '') + '</td><td class="small">' + esc(when(d.at)) + '</td><td class="small">' + esc(when(d.used)) + '</td><td class="small faint" title="' + esc(d.ua || '') + '">' + esc(deviceName(d.ua)) + (d.me ? ' (this one)' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-      });
+      }, c = AU.conn;
+      AU.devList = function (j) { if (box.isConnected && U.qs('#aur-notin', box)) draw(j); };   // (while it is open: "Before you start" asks every 10 seconds)
+      api('GET', '/api/devices').then(function (j) { if (!j.ok) { U.toast(j.err); return; } draw(j); if (AU.sawDevices) AU.sawDevices(c, j); });
       return;
     }
     if (k === 'cmpw') {
