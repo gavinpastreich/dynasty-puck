@@ -2034,6 +2034,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .modal .mbody > h2:first-child, .modal .mbody .phead h2 { padding-right: 44px; }
 /* phone: the header search was about 54px wide while typing, with its results cut off at the right. While it has the
    focus it spreads across the header, results under it at full width (third HQ usability test) */
+/* what the search found lies over the auction's money line (and "not up to date"), which stay at the top under the header: they hid the first name */
+.top:has(.search .results.open) { z-index: 45; }
 @media (max-width: 520px) {
   :is(.search:focus-within, .search.on) { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
   :is(.search:focus-within, .search.on) input { background: var(--card); }
@@ -2562,9 +2564,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
   /* the room's small words that are tapped: his name, "5 bids", Leading in the money line. More to hit, nothing moves (and
      never over a Bid button) */
   .aur-chips .btn { min-height: 40px; }
-  :is(.aur-lot, .aur-pl, .aur-gpr, .arc) .plink, .aur-foot .linkbtn, .aur-me a:not(.btn), .aur-gps a, .wj-p .plink { position: relative; }
+  :is(.aur-lot, .aur-pl, .aur-gpr, .arc) .plink, .aur-foot .linkbtn, .aur-me a:not(.btn), :is(.aur-gps, .aur-since) :is(a, .plink), .wj-p .plink { position: relative; }
   :is(.aur-lot, .aur-pl, .aur-gpr, .arc) .plink::after, .aur-foot .linkbtn::after, .aur-me a:not(.btn)::after, .aur-gps a::after, .wj-p .plink::after { content: ''; position: absolute; inset: -11px 0; } .arc .small:has(.plink) { line-height: 24px; } .arc .small .plink::after { inset: -3px 0; }   /* (names in a sentence that wraps: a line each, 24 px high) */
-  .aur-foot .linkbtn::after { inset: -8px -8px -14px; } .aur-gps a::after { inset: -10px -4px -6px; }
+  .aur-foot .linkbtn::after { inset: -8px -8px -14px; } .aur-gps a::after { inset: -10px -4px -6px; } :is(.aur-gps, .aur-since) .plink::after { content: ''; position: absolute; inset: -6px 0; }
 }
 @media (max-width: 600px) {
   .aur-adm .controls { flex-wrap: nowrap; align-items: stretch; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
