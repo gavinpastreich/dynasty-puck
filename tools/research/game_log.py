@@ -155,7 +155,8 @@ def fetch(meta, nhl, today):
             except Exception as e:
                 print(f"  ! saves for {key}: {e}")
             try:
-                if len(att) < ATT_DAYS:
+                # (a day the NHL's report never completes is asked again each night: it must not take the turn of the ones after it)
+                if att.count(True) < ATT_DAYS and len(att) < 3 * ATT_DAYS:
                     att += [x for x in [patch_att(path, key)] if x is not None]
             except Exception as e:
                 print(f"  ! shot attempts for {key}: {e}")
