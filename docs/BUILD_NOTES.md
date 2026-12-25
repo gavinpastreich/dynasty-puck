@@ -5915,3 +5915,9 @@ The color-blind before and after takes your team's average week only when it has
 - `E.teamCats(weeks)` without a second argument counts from week 1. What a page shows as a category rank is over the weeks to come: `E.teamCats(weeks, E.openFrom())`, the words for it are `DP.catsOver()` (the Signing Sim had other ranks than the Team Hub).
 - `DP.callUp.list(t).none`: minor leaguers who graduate this season and are in no lineup still to come. They get no row and no verdict, only a line (`noneText`), because "What needs me today" names them and leads to that card.
 - A pickup shown as somebody's best needs `DP.pickupGone(a)` beside it: the value counts on after the team dropped him.
+
+**The auction room against the raw files, team by team (2026-12-25).** All 14 teams' next-season sheets, contract calls, pool, bid window and
+exports were worked out again from raw/ and config/ and compared with the text on screen. Who is in the minors is counted in one place,
+`DP.nextRoster.minors(S, team)` (auction-roster.js): a graduate with a contract call never counts there. With today's contracts no single bid can
+put a team over a later season's cap (each team has more room in every later season than next season's), so that warning is only seen after trades,
+several long deals or a lower cap.
