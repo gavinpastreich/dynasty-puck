@@ -8,6 +8,8 @@
 //    sign in, a pick on one is on the other within a second, only the team on the clock has a Pick button, the server gone and back,
 //    a view-only board for a TV; the bell and its messages, refused moves, teams and passwords, the Draft day tab taking over the picks
 // 3. a draft set up on the page with the passwords of an auction
+// 4. the league isn't told about the room (config/league.json "draftRoom": "link"): a device nobody sent a link to never reads of it, one
+//    that opened a link has it in the menu, "menu" shows it to everybody. ONLY=4 runs that part alone (ONLY=13: parts 1 and 3)
 // The rules: check_draft_core.js. The server: check_draft_server.js
 const K = require('./page_kit.js'), path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process'), FK = require('./auction_test_fakes.js');
 const PORT = +process.env.PORT || 8990 + Math.floor(Math.random() * 9), HERE = 'http://127.0.0.1:' + PORT, DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-droom-'));
@@ -17,10 +19,32 @@ const wide = (p) => p.evaluate(K.tooWide).then((x) => x.over > 1 ? x : null), te
 const st = (p) => p.evaluate(() => { const r = DP.draftRoom.now(), v = r && r.v; return v && { status: v.status, at: v.turn ? v.turn.i : -1, t: v.turn && v.turn.t, me: r.me.t, made: v.order.filter((x) => x.p).length, n: v.order.length, my: v.my && v.my.l.slice(), v: v.v, order: v.order.map((x) => [x.t, x.n || '', x.x || 0]) }; });
 const until = async (f, ms) => { for (let t = Date.now() + (ms || 5000); Date.now() < t;) { if (await Promise.resolve().then(f).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 40)); } return false; };
 
+async function quiet() {
+  for (const phone of [false, true]) {
+    const w = 'quiet, ' + (phone ? 'phone: ' : 'laptop: '), Q = await K.open({ phone, team: 'ROO', first: 'home', quiet: true, ask: (d) => d.accept() }), { page, errs, browser } = Q, said = [], RE = 'draft[ -]?room';
+    const menu = () => page.evaluate(() => [].concat.apply([], DP.NAV.map((g) => g[1].map((x) => x[0]))).indexOf('draft-room') >= 0);
+    ok(await page.evaluate(() => DP.draftQuiet()), w + 'nobody has sent this device a link');
+    for (const r of ['home', 'tour', 'data', 'settings', 'alerts', 'offseason', 'rules', 'rules?view=methods', 'commish', 'prospects', 'draft', 'draft?tab=day', 'draft?tab=mock', 'wjc', 'team']) {
+      await K.go(page, r); const x = await page.evaluate((re) => { document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); const t = [document.querySelector('#main').innerHTML, document.querySelector('#nav').innerHTML, document.querySelector('#famtabs').innerHTML].join(' '), m = new RegExp('.{0,60}(' + re + ').{0,30}', 'i').exec(t); return m ? m[0] : ''; }, RE); if (x) said.push(r + ': ' + x);
+    }
+    ok(!said.length, w + 'no page and no menu says a word about the draft room', said);
+    const f = await page.evaluate(() => { DP.NEWS.push(['2027-06-01', 'A test line', 'Never on the site', 'draft-room', 'The draft room']); const r = { news: DP.news().some((x) => x[1] === 'A test line'), jump: (DP.jumpFind ? JSON.stringify(DP.jumpFind('draft room')) || '' : '').indexOf('draft-room') >= 0 }; DP.NEWS.pop(); return r; });
+    ok(!(await menu()) && !f.news && !f.jump, w + 'nor do the menu, the search and the news', f);
+    await page.evaluate(() => { location.hash = '#/draft-room'; }); await page.waitForFunction(() => window.DP && DP.E && DP.E.P && !DP.draftQuiet() && document.querySelector('#dr-go'), null, { timeout: 20000 }).catch(() => {}); ok(!!(await page.$('#dr-go')) && !(await page.evaluate(() => DP.draftQuiet())), w + 'a link to it opens it');
+    await K.go(page, 'prospects'); await page.reload(); await page.waitForSelector('#main .page-head'); ok(await menu() && await page.evaluate(() => /draft-room/.test(document.querySelector('#nav').innerHTML)) && await page.evaluate(() => /draft-room/.test(JSON.stringify(DP.jumpFind ? DP.jumpFind('draft room') : 'draft-room'))), w + 'and from then on the menu and the search have it');
+    await K.go(page, 'draft?tab=day'); ok(/^Draft room \(try it\)$/.test(await text(page, '#dd-room')), w + '... and the Draft day tab');
+    ok(!errs.length, w + 'no errors', errs);
+    // the one setting that shows it to everybody (written into the data by the nightly build)
+    const C = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1366, height: 768 } }); await C.route(/^https?:/, (r) => r.abort()); await C.route(/\/data\/league\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'league.js'), 'utf8') + '\n;DP.meta.draftRoom = "menu";' }));
+    const p = await C.newPage(); await p.goto('file://' + path.join(__dirname, '..', '..', 'index.html') + '#/prospects'); await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
+    ok(await p.evaluate(() => DP.meta.draftRoom === 'menu' && !DP.draftQuiet() && /draft-room/.test(document.querySelector('#nav').innerHTML)), w + '"draftRoom": "menu" shows it to everybody'); await browser.close();
+  }
+}
+
 async function practice(phone) {
   const w = phone ? 'phone: ' : 'laptop: ', S = await K.open({ phone, team: 'BHHC', size: { width: 1366, height: 768 }, ask: (d) => d.accept() }), { page, errs, browser } = S;
   const press = async (sel) => { await (phone ? page.tap(sel) : page.click(sel)); await page.waitForTimeout(80); }, show = (x) => press(phone ? '[data-dr="ph:' + x + '"]' : x === 'queue' || x === 'mine' || x === 'log' ? '[data-dr="side:' + x + '"]' : '[data-dr="mid:' + (x === 'board' ? 'board' : '') + '"]');
-  await K.go(page, 'draft?tab=day', 20000); ok(/^Draft room \(try it\)$/.test(await text(page, '#dd-room')), w + 'the link on the Draft day tab'); await press('#dd-room'); await K.settle(page, 20000);
+  await page.evaluate(() => { location.hash = '#/draft-room'; }); await page.waitForFunction(() => window.DP && DP.E && DP.E.P && !DP.draftQuiet() && document.querySelector('#dr-go'), null, { timeout: 20000 }); await K.go(page, 'draft?tab=day', 20000); ok(/^Draft room \(try it\)$/.test(await text(page, '#dd-room')), w + 'the link on the Draft day tab'); await press('#dd-room'); await K.settle(page, 20000);
   ok(/Practice/.test(await text(page, '#main')) && await page.inputValue('#dr-me') === 'BHHC' && !(await wide(page)), w + 'the way in: practice, with your own team in it', await wide(page));
   await page.selectOption('#dr-bot', '1'); await press('#dr-go'); let s = await st(page);
   const truth = await page.evaluate(() => ({ o: DP._mock.order().map((x) => x.owner), n: DP.E.teams.length * DP.league.rounds })); ok(s.status === 'live' && s.n === truth.n && s.order.map((x) => x[0]).join() === truth.o.join(), w + 'the order, with its traded picks');
@@ -29,6 +53,7 @@ async function practice(phone) {
   // facts only
   const facts = await page.evaluate(() => { const R = DP.draftRoom.now(), keep = 'id n g pos club team lg nat ht dob css rk wt dr s x'.split(' '), L = Object.values(R.S.pool); return { n: L.length, odd: L.filter((p) => Object.keys(p).some((k) => keep.indexOf(k) < 0)).length, owned: L.filter((p) => { const q = DP.E.byId[p.id]; return q && DP.E.rosterOf && DP.E.rosterOf(q); }).length, words: /\b(value|worth|score|grade|projected points|comps?|NHLe|odds)\b/i.exec(document.querySelector('#main').innerText) }; });
   ok(facts.n > 100 && !facts.odd && !facts.words, w + facts.n + ' players with facts about them, no model value on the screen', facts);
+  const odd = await page.evaluate(() => Object.values(DP.draftRoom.now().S.pool).map((p) => p.nat).filter((x) => x && x !== 'USA' && !/^[A-Z][a-z]/.test(x))); ok(!odd.length, w + 'countries by their names, or a search by country misses players (LAND in pages-draftroom.js)', odd);
   const l0 = await page.evaluate(() => { const p = DPD.left(DP.draftRoom.now().v)[0], r = DP.draftView().rows.filter((x) => 'c:' + x.k === p.id)[0]; return { p: p, r: r && { rk: r.rk, dob: r.dob, gp: r.s && r.s.gp } }; }); ok(l0.r && l0.p.rk === l0.r.rk && l0.p.dob === l0.r.dob && (!l0.r.gp || l0.p.s.l[0] === l0.r.gp), w + 'the same facts as the Draft Center has', l0);
   // the queue
   const ids = await page.evaluate(() => DPD.left(DP.draftRoom.now().v).slice(30, 33).map((p) => [p.id, p.n])); for (const x of ids) { await page.fill('#dr-find', x[1]); await page.waitForTimeout(60); await press('[data-dr="star:' + x[0] + '"]'); } await page.fill('#dr-find', '');
@@ -119,6 +144,6 @@ async function same() {
     await p.click('#dr-in2'); await p.waitForSelector('[data-dr="start"]'); await p.click('#dr-menu summary'); await p.click('[data-dr="out"]'); await p.waitForSelector('dialog.ask'); await p.waitForTimeout(500); await p.click('dialog.ask .btn[value=ok]'); await p.waitForSelector('#dr-lt'); ok(/auction/.test(await text(p, '#dr-in')), 'same passwords: the sign-in says which password', await text(p, '#dr-in')); await p.selectOption('#dr-lt', codes[0]); await p.fill('#dr-lp', au1.passwords[codes[0]]); await p.click('#dr-in .btn'); await p.waitForSelector('#dr-top .drr-big'); ok((await st(p)).me === codes[0], 'same passwords: a team signs in with its own');
   } finally { au.kill('SIGKILL'); if (browser) await browser.close(); await stop('SIGKILL'); fs.rmSync(AD, { recursive: true, force: true }); fs.rmSync(D2, { recursive: true, force: true }); }
 }
-(async () => { for (const f of [() => practice(false), () => practice(true), league, same].filter((x, i) => !process.env.ONLY || process.env.ONLY.indexOf(String(i + 1)) >= 0)) await f(); })().catch((e) => { fails++; console.log('FAIL the check itself:', e.stack.slice(0, 900)); }).then(async () => {
+(async () => { for (const f of [() => practice(false), () => practice(true), league, same, quiet].filter((x, i) => !process.env.ONLY || process.env.ONLY.indexOf(String([1, 1, 2, 3, 4][i])) >= 0)) await f(); })().catch((e) => { fails++; console.log('FAIL the check itself:', e.stack.slice(0, 900)); }).then(async () => {
   await stop('SIGKILL'); PS.close(); MS.close(); fs.rmSync(DIR, { recursive: true, force: true }); console.log(fails ? '❌ ' + fails + ' of ' + n + ' failed' : '✅ draft room: ' + n + ' checks passed'); process.exit(fails ? 1 : 0);
 });

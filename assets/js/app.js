@@ -791,6 +791,7 @@
     if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
     // the first page of the auction room on this device: its section comes with the site's next start (no room to remember it: the page alone)
     if (DP.AUC_LINK.test(h.route) && DP.auctionQuiet() && U.store.set('aur_link', 1) && !DP.auctionQuiet()) { location.reload(); return; }
+    if (h.route === 'draft-room' && DP.draftQuiet() && U.store.set('dr_link', 1) && !DP.draftQuiet()) { location.reload(); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
