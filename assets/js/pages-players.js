@@ -15,7 +15,7 @@
         ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.', MONEY],
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
-      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Dynasty is the model\'s value of him, with his contract. What our own trades say he is worth, on another scale: <a href="' + U.hash('values') + '">Trade Values</a>.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Dynasty is the model\'s value of him, with his contract. What our own trades say he is worth: <a href="' + U.hash('values') + '">Trade Values</a>.</p></div>';
       // one list for what to look at: a tester after the best contracts needed three taps on a phone, as the orders were a second list behind Filters
       h += '<div class="controls">' + ui.choice('pl-view', 'Show', FIRST.map(function (x) { return [x[0], x[1]]; }).concat([['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']]), view === 'value' ? first[0] : view) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
