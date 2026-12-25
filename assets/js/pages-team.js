@@ -86,8 +86,8 @@
           var RR = DP.teamRegrets(t, rns).sort(function (a, b) { return b.n - a.n; });
           var flips = RR.filter(function (x) { return x.flip; }).length, cats = E.sum(RR.map(function (x) { return x.gain / 2; }));
           rbox.innerHTML = !nChk ? '<p class="small muted">After the first week.</p>' : !RR.length ? '<p class="small">No week where a bench swap would have helped. A clean sheet.</p>' :
-            '<p class="small"><b>' + RR.length + '</b> of ' + nChk + ' weeks had a better option on the bench or in the minors; one swap would have flipped <b>' + flips + '</b> matchup' + (flips === 1 ? '' : 's') + ' (about ' + U.fmt(cats, 1) + ' categories in all).</p>' + lines(RR.filter(function (x) { return x.flip; })) +
-            (flips < RR.length ? '<details class="small"><summary>' + (flips ? 'The other ' : '') + (RR.length - flips) + ' week' + (RR.length - flips === 1 ? '' : 's') + ', where a swap was worth categories but not the matchup</summary>' + lines(RR.filter(function (x) { return !x.flip; })) + '</details>' : '');
+            '<p class="small"><b>' + RR.length + '</b> of ' + nChk + ' weeks had a better option on the bench or in the minors; ' + (flips ? 'one swap would have flipped <b>' + flips + '</b> matchup' + (flips === 1 ? '' : 's') : 'no single swap would have flipped a matchup') + ' (about ' + U.fmt(cats, 1) + ' categories in all).</p>' + lines(RR.filter(function (x) { return x.flip; })) +
+            (flips < RR.length ? '<details class="small"><summary>' + (flips ? 'The other ' + (RR.length - flips) + ' week' + (RR.length - flips === 1 ? '' : 's') + ', where a swap was worth categories but not the matchup' : (RR.length > 1 ? 'Those ' + RR.length + ' weeks' : 'That week') + ', and what the swap was worth') + '</summary>' + lines(RR.filter(function (x) { return !x.flip; })) + '</details>' : '');
           function lines(L) { return !L.length ? '' : '<ul class="list-plain">' + L.map(function (x) { return '<li><span class="wkchip ' + (x.flip ? 'L' : 'T') + '"><span class="wk">W' + x.n + '</span>' + (x.flip ? '<b>flip</b>' : '+' + U.fmt(x.gain / 2, 1)) + '</span><span class="small">' + DP.regretText(x, { team: false }) + '</span></li>'; }).join('') + '</ul>'; }
         });
       };
@@ -133,7 +133,7 @@
           var part = usage.filter(function (p) { return starts[p.id] < E.REG_WEEKS; }), nm = part.slice(0, 6).map(function (p) { return ui.plink(p) + ' ' + starts[p.id]; });
           U.qs('#t-usage', el).innerHTML = '<p class="small"><b>' + (usage.length - part.length) + '</b> players start every week, <b>' + part.length + '</b> only in some' + (nm.length ? ': ' + nm.join(', ') + (part.length > nm.length ? ' and ' + (part.length - nm.length) + ' more' : '') + ' (weeks started)' : '') + '.</p><details class="small"><summary>Every player, and the weeks he sits</summary><div class="tbl-wrap" style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>Player</th><th class="num">Starts</th><th>Sits in weeks</th></tr></thead><tbody>' + usage.map(function (p) {
             var n = starts[p.id], bw = benchW[p.id] || [];
-            return '<tr><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td><td class="num">' + n + '/' + E.REG_WEEKS + '</td><td class="small muted">' + (n === E.REG_WEEKS ? 'every week' : bw.length > 10 ? bw.length + ' weeks' : bw.join(', ')) + '</td></tr>';
+            return '<tr><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td><td class="num">' + n + '/' + E.REG_WEEKS + '</td><td class="small muted">' + (n === E.REG_WEEKS ? 'none' : bw.length > 10 ? bw.length + ' weeks' : bw.join(', ')) + '</td></tr>';
           }).join('') + '</tbody></table></div></details>';
         }
       };

@@ -3382,7 +3382,7 @@
       if (ra <= strong && rb >= weak) give.push({ c: c, mine: ra, theirs: rb, w: v });
     });
     get.sort(function (x, y) { return y.w - x.w; }); give.sort(function (x, y) { return y.w - x.w; });
-    return { t: other, score: 10 * (Math.sqrt(gs * vs) + 0.0005 * (gs + vs)), getScore: 10 * gs, giveScore: 10 * vs, get: get, give: give };
+    return { t: other, score: 10 * (Math.sqrt(gs * vs) + 0.0005 * (gs + vs)), getScore: 10 * gs, giveScore: 10 * vs, get: get, give: give, strong: strong };
   };
   // a player's weekly contribution by category on the same scale as the team numbers (per 7-day week, rest of season)
   E.catContrib = function (p) {

@@ -69,7 +69,7 @@
   DP.leanRule = function () { return 'A team in the mix leans to small upgrades while the playoffs are likely (' + U.pct(LIKELY, 0) + ' or more) and to selling once they are less likely than not and the deadline is at most ' + U.DEAL_SEASON / 7 + ' weeks away; in between there is no lean yet.'; };
   function onTheEdge(t, c) {
     var E = DP.E, po = c.po, P = DP.poPct(po), n = E.YEARS.length > 1 ? c.at(1).odds : 0, yn = E.YEARS[1], better = n >= 1.5 * c.champ && n - c.champ >= 0.03, d = U.deadlineIn();
-    var ends = E.rosters[t].filter(function (p) { return p.r && DP.pendingUFA && DP.pendingUFA(p); }).length;
+    var ends = E.rosters[t].filter(function (p) { return DP.pendingUFA && DP.pendingUFA(p); }).length;
     var o = function (lean, short, lead, rest) { return { key: 'decide', lean: lean, short: short, lead: lead, text: lead + rest }; };
     if (po >= LIKELY && !better) return o('buy', 'Leaning to small upgrades', 'Lean: small upgrades now, no first-round pick', ', because the playoffs are likely (' + P + ')' + (!yn ? '.' : c.champ >= n ? ' and this year looks better than next: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '.' : ' and next year doesn\'t look clearly better: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '.'));
     if (po >= LIKELY) return o('even', 'No lean yet', 'No lean yet', ': the playoffs are likely (' + P + '), but next year looks better: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '. So buy only players signed past this season. If the playoffs drop under ' + U.pct(EVEN, 0) + ', sell the contracts that end this season.');

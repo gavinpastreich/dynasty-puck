@@ -9,7 +9,7 @@ const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || {};
 let n = 0, fails = 0; const ok = (c, m, x) => { n++; if (!c) { fails++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 300)); } };
 const L = E.tradeL(E.LENS_MODEL), txt = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const list = process.argv.slice(2).length ? process.argv.slice(2) : E.teams, y1 = E.nextOnly();
-let nPro = 0, nCon = 0, nHole = 0, nSend = 0, bare = 0, said = 0;
+let nPro = 0, nCon = 0, nHole = 0, nSend = 0, nOut = 0, bare = 0, said = 0;
 // "a hole": the healthy ones better than a free agent at his position, counted from the roster, are at least a sixth fewer than the spots (2 forwards, a
 // defenseman, a goalie), on a team with a 10% chance of the playoffs or more; and the sentence is there whenever that is so and he would start
 const SPOTS = E.RULES.lineup || { F: 12, D: 6, G: 2 }, NAMES = { F: 'forward', D: 'defense', G: 'goalie' };
@@ -38,7 +38,7 @@ for (const me of list) {
       // where he stands on their depth chart: the players at his position with more WAR
       const no = /their No\. (\d+) |\(No\. (\d+) of (\d+) /.exec(T), better = E.rosters[t].filter((q) => q.r && q.slot === p.slot && q.WAR > p.WAR && !q._out).length + 1, LU = E.RULES.lineup || { F: 12, D: 6, G: 2 };
       if (no && !y1) { const k = +(no[1] || no[2]); ok(k <= better && k <= LU[p.slot], `${w}: No. ${k}, at most ${better} by projected WAR`); if (no[3]) ok(+no[3] === LU[p.slot], `${w}: of ${no[3]} spots`); }
-      hole(t, p, T, w);
+      hole(t, p, T, w); if (/wouldn't start/.test(T)) { nOut++; ok(y1 || x.u.g0 < 0.3, `${w}: "wouldn't start" beside ${x.u.g0.toFixed(1)} category wins the rest of this season`, T); }
       if (/title race/.test(T)) ok(C.tier === 'contender', `${w}: in the title race`); if (/playoff spot|make the playoffs/.test(T)) ok(/Likely to make the playoffs/.test(T) === (!y1 && DP.strategy(t).key === 'in') && C.tier === 'bubble' && /\(\d+%\)|\(<1%\)|\(>99%\)/.test(T), `${w}: fighting for a playoff spot`, T);
       if (/most from /.test(T)) ok(x.u.later >= 0.7 * x.u.total && pro.length === 1, `${w}: helps most later`, [x.u.later, x.u.total, T]);
       if (x.tier !== 'no' && !pro.length) { bare++; if (x.u.later >= 0.7 * x.u.total && !y1) ok(false, `${w}: worth ${x.u.total.toFixed(1)} to them, and not a word why`, T); } else if (x.tier !== 'no') said++;
@@ -63,9 +63,13 @@ ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
     const m = /costs more than the market would pay: \$([\d.]+)M against \$([\d.]+)M/.exec(T); if (m) { ok(+m[1] > +m[2] + 0.9 && Math.abs(+m[1] - p.sal26) < 0.051, `${w}: dearer than the market`, T); seen.dear = 1; }
     ok(DP.core(p) === con.some((s) => s === txt(DP.holdSay(p)).replace(/^\d/, (c) => 'He is ' + c).replace(/^they /, 'They ')), `${w}: one they build around, said or not`, T);
     const no = /his? (?:is|starts for).*?No\. (\d+)|he is their No\. (\d+)|He is their No\. (\d+)|starts for them \(No\. (\d+) of/.exec(T); if (no) { const r = +(no[1] || no[2] || no[3] || no[4]), better = E.rosters[t].filter((q) => q !== p && q.r && q.slot === p.slot && q.WAR > p.WAR && !(lw !== null && E.injuredOut(q, lw + 1))).length; ok(r === better + 1 && r <= LU[p.slot], `${w}: No. ${r}`, T); seen.no = 1; }
-    if (/best lineup/.test(T)) { const b = +/(\d+) better/.exec(T)[1]; ok(b >= LU[p.slot], `${w}: ${b} better`, T); } if (/doesn't help them this season/.test(T)) ok(!p.r || p.WAR <= 0, `${w}: no help this season`, T);
+    if (/best lineup/.test(T)) { const b = +/(\d+) better/.exec(T)[1]; ok(b >= LU[p.slot] && u.g0 > -0.3, `${w}: ${b} better, and nothing lost without him (${u.g0.toFixed(1)})`, T); } if (/doesn't help them this season/.test(T)) ok(!p.r || p.WAR <= 0, `${w}: no help this season`, T);
     ok(!(/adds little|doesn't help|isn't in/.test(T) && /their No\. |starts for them/.test(T)), `${w}: not both a starter and no help`, T); }
   ok(none < k / 5 && (y1 || Object.keys(seen).length === 5), 'most players have a reason, and every kind comes up', [none, k, seen]); console.log(k + ' players looked at from their own team\'s side, ' + none + ' without a reason'); }
+// one ranked below their starters over the whole season (games he missed count in it) who helps their lineups from here on: "wouldn't start" isn't said
+if (!y1) { const lw = E.lockWeek(), S = (E.RULES.lineup || { F: 12 }).F; let k = 0; E.teams.forEach((t) => { const F = E.rosters[t].filter((q) => q.r && q.slot === 'F' && q.WAR > 0 && !(lw !== null && E.injuredOut(q, lw + 1))).sort((a, b) => b.WAR - a.WAR); if (F.length < S) return;
+    const p = E.P.find((q) => q.gm && q.gm !== t && q.r && q.slot === 'F' && q.WAR > 0 && q.WAR < F[S - 1].WAR && !(lw !== null && E.injuredOut(q, lw + 1))); if (!p) return; k++; const say = (g0) => txt(DP.fitSay(t, [p], [], { g0, total: 1 }).con.join(' | '));
+    ok(/^(?:.* \| )?He wouldn't start for them: \d+ better forwards, 12 spots/.test(say(0)) && !/wouldn't start/.test(say(2.3)), `${p.n} to ${t}: no place for him, unless he helps their lineups`, [say(0), say(2.3)]); }); ok(k > 0, 'a team with twelve better forwards'); }
 ok(bare < said / 10, 'a team that could use him nearly always comes with a reason', [bare, said]);
 // the hole, on made-up rosters: a team in the race left with fewer and fewer defensemen (none, one short, enough), said by the best of another team's and by a
 // lesser one; a team without a chance has none to fill; one for one of its own fills none
@@ -116,5 +120,5 @@ if (!y1) { const t = E.teams.find((x) => x !== list[0]), T0 = DP.tradeCap, p = E
   ok(!DP.noRefuse([x, x * 1.3], null, 2, [p]) && DP.noRefuse([x, v + 0.01], null, 2, [p]) && DP.noRefuse([x, x * 1.3], null, 2, []), 'and at least the haul has to come back for him'); DP.league.trades = T0; DP.core(p);
 }
 // the site's own words for the deals: both sides, two reasons at most
-console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against; a hole to fill ${nHole} times, cap space to send ${nSend} times)`);
+console.log(`${fails ? '✗' : '✓'} ${n - fails}/${n} checks passed: who could want a player (${nPro} reasons for, ${nCon} against; a hole to fill ${nHole} times, cap space to send ${nSend} times, no place for him ${nOut} times)`);
 process.exit(fails ? 1 : 0);

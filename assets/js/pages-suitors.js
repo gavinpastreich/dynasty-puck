@@ -45,7 +45,9 @@
       var good = '<span title="Healthy, and projected better than a free agent">worth starting</span>';
       if (n <= Math.ceil(S / 2)) pro.push(he + ' would be ' + their + ' No. ' + n + ' ' + POS[main.slot] + (!hole ? '' : fit ? ', with only ' + fit + ' ' + good + ' for ' + S + ' spots' : ', with none ' + good + ' now'));
       else if (n <= S) pro.push(hole ? he + ' would fill a hole: only ' + fit + ' ' + (fit === 1 ? POS : ALL)[main.slot] + ' ' + good + ' for ' + S + ' spots' : he + ' would start for ' + them + ' (No. ' + n + ' of ' + S + ' ' + ALL[main.slot] + ')');
-      else con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
+      // (place goes by the whole season, the games he missed in it too: Barkov, 13th of Book Hockey HC's forwards, was worth +2.3 category wins to its lineups
+      // from here on, and "he wouldn't start for you" stood under that)
+      else if (gets.length > 1 || u.g0 < 0.3) con.push(he + ' wouldn\'t start for ' + them + ': ' + (n - 1) + ' better ' + ALL[main.slot] + ', ' + S + ' spots');
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
     }
     // (who would come hurt: the cards beside the deal have his badge, the reasons said nothing about it)
@@ -88,7 +90,7 @@
     if (s1 < -0.0005 && next > 0.0005) pro.push('Over the ' + DP.sy(1) + ' cap by ' + U.m(-s1) + ' as it stands; he counts ' + U.m(next));
     if (p.surplus < -1 && p.ct !== 'MNR') pro.push('He costs more than the market would pay: ' + U.m(p.sal26) + ' against ' + U.m(Math.max(0, p.sal26 + p.surplus), 1));
     if (!late && C.tier === 'contender' && (n > S || !n) && u.g0 > -0.1) pro.push('In the title race, and he ' + (n ? 'isn\'t in ' + their + ' best lineup (' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots)' : 'doesn\'t help ' + them + ' this season'));
-    else if (!late && n > S) pro.push('He isn\'t in ' + their + ' best lineup: ' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots');
+    else if (!late && n > S && u.g0 > -0.3) pro.push('He isn\'t in ' + their + ' best lineup: ' + (n - 1) + ' better ' + ALL[p.slot] + ', ' + S + ' spots');
     else if (!core && !reg && u.total > -DP.DEAL_MIN) pro.push('He adds little to ' + their + ' lineups');
     // against it
     if (core) con.push(DP.holdSay(p).replace(/^\d/, function (x) { return 'He is ' + x; }).replace(/^[yt](?=ou |hey )/, function (x) { return x.toUpperCase(); }));

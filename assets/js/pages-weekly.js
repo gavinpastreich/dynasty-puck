@@ -265,7 +265,7 @@
     var w = R.filter(function (r) { return r.res === 'W'; }).length, l = R.filter(function (r) { return r.res === 'L'; }).length, tt = R.length - w - l;
     var streak = 1; for (var i = R.length - 2; i >= 0 && R[i].res === R[R.length - 1].res; i--) streak++;
     var aps = R.map(function (r) { return r.ap; }).filter(function (x) { return x !== null; }), apAvg = aps.length ? DP.E.sum(aps) / aps.length : null;
-    var head = '<p class="small">Matchups <b>' + w + '-' + l + '-' + tt + '</b> · ' + (R[R.length - 1].res === 'T' ? 'tied last week' : (R[R.length - 1].res === 'W' ? 'won ' : 'lost ') + streak + ' straight') +
+    var head = '<p class="small">Matchups <b>' + w + '-' + l + '-' + tt + '</b> · ' + (R[R.length - 1].res === 'T' ? 'tied last week' : (R[R.length - 1].res === 'W' ? 'won ' : 'lost ') + (streak > 1 ? streak + ' straight' : 'last week')) +
       (apAvg !== null ? ' · on average its weekly numbers beat <b>' + U.pct(apAvg) + '</b> of the league (all-play)' : '') + '.</p>';
     return head + '<div class="chart">' + s + '</div>' + chips;
   };
