@@ -660,7 +660,7 @@ PARTS.oneway = async (open) => {
     const E = DP.E, me = E.teams.find((x) => x !== t), bad = []; DP.state.team = me;
     for (const view of ['strat', 'season', 'week']) { const d = document.createElement('div'); document.body.appendChild(d); DP.pages.team.render(d, { route: 'team', q: { view }, arg: t });
       const box = () => d.querySelector('#t-strat'), t0 = Date.now(); while (view === 'strat' && !(box() && /Sell candidates|Buy targets|Help for this season/.test(box().textContent)) && Date.now() - t0 < 20000) await new Promise((f) => setTimeout(f, 60));
-      const tx = [...d.querySelectorAll('#tj-strat, #tj-season > .hint, #tj-cats > .hint, #t-lineup')].map(__tx).join(' '), m = /.{0,60}\b(to|for|of|than) you\b.{0,30}|.{0,40}\byour (best|lineups?|roster|active|Active|IR|window|chance|veterans|20\d\d).{0,30}/.exec(tx.replace(/IR and Minors slots.*?your choice/g, '')); if (m) bad.push(view + ': ' + m[0]);
+      const tx = [...d.querySelectorAll('#tj-strat, #tj-season > .hint, #tj-cats > .hint, #tj-usage > .hint, #t-lineup')].map(__tx).join(' '), m = /.{0,60}\b(to|for|of|than) you\b.{0,30}|.{0,40}\byour (best|lineups?|roster|active|Active|IR|window|chance|veterans|streaming|20\d\d).{0,30}/.exec(tx.replace(/IR and Minors slots.*?your choice/g, '')); if (m) bad.push(view + ': ' + m[0]);
       if (view === 'strat' && !/Sell candidates|Buy targets|Help for this season/.test(tx)) bad.push('no strategy read'); d.remove(); }
     return bad.join('; ');
   });

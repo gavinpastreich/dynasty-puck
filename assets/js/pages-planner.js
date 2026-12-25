@@ -188,7 +188,7 @@
       // no team in the address: your own, and on Decisions the whole league's (your own calls are on the roster planner)
       var own = tab === 'dec' ? '' : me || '', asked = q.team !== undefined && (E.rosters[q.team] || q.team === '') ? q.team : undefined, t = asked === undefined ? own : asked;
       var go = function (o) { DP.go('offseason', null, Object.assign({ tab: tab === 'plan' ? '' : tab, team: asked || undefined, s: q.s, mode: q.mode }, o || {})); };
-      var h = '<div class="page-head"><h1>' + ui.icon('offseason') + 'Offseason Planner</h1><p class="sub">Your summer in order: who you keep, the cap space that leaves, who to go after with it, then the auction.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('offseason') + 'Offseason Planner</h1><p class="sub">The summer in order: who to keep, the cap space that leaves, who to go after with it, then the auction.</p></div>';
       h += ui.moreRow('<div class="seg tviews" role="group" aria-label="Planner views">' + [['plan', 'Roster planner'], ['dec', 'Decisions'], ['auction', 'Auction plan'], ['try', 'Signing Sim'], ['league', 'League']].map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') +
         (tab !== 'league' ? '<div class="controls"><label>Team ' + ui.teamSelect('os-team', t, tab === 'dec' ? 'All teams' : 'Choose a team…') + '</label></div>' : '') + '<div id="os-step"></div><div id="os-body"></div>';
       el.innerHTML = h;

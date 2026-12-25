@@ -52,7 +52,7 @@
         age: function () { return DP.agingCard ? DP.agingCard(t) : ''; },   // pages-aging.js
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)
         radar: function () { return !DP.radarTeamCard ? '' : edit ? DP.radarTeamCard(t) : '<div id="t-radar" hidden></div>'; },
-        usage: function () { return '<div class="card span2" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the best weekly lineup over the ' + E.REG_WEEKS + ' regular-season weeks. Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>'; },
+        usage: function () { return '<div class="card span2" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the best weekly lineup over the ' + E.REG_WEEKS + ' regular-season weeks. Part-time starters are the streaming and trade chips.</div><div id="t-usage"></div></div>'; },
         roster: function () { return '<div class="card span2" id="tj-roster"><h2>Full roster <span class="faint small">' + ros.length + ' players</span> <a class="u-right btn sm" href="' + U.hash('cap', null, { view: 'cap', team: t === DP.state.team ? undefined : t }) + '">Cap by season →</a></h2><div class="hint">Contracts: ' + ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'].map(function (k) { return '<b>' + k + '</b> ' + esc(ui.CT_DESC[k]); }).join(' · ') + '. <b>Thru</b> = last season of the deal.</div><div id="t-roster"></div></div>'; }
       };
       // a box of a card just built, once: a card that is put in later finds its own, not the ones that are full already
