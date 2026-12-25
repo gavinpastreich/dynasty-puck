@@ -81,7 +81,8 @@ try {
   ok(/HTTPS is up: \{"ok":true/.test(out1), 'the script saw the server answer over HTTPS');
   const key = (/SETUP KEY: (\S+)/.exec(out1) || [])[1];
   ok(!!key && key.length >= 20, 'and printed the setup key');
-  ok(out1.indexOf('/dynasty-puck/staging/#/auction-setup?server=https%3A%2F%2Fauction.localhost&key=' + key) > 0, 'and the link that opens the setup form with the address and the key filled in');
+  const room = /^AUCTION_SITE_URL=(\S+)$/m.exec(fs.readFileSync(path.join(ROOT, 'tools', 'auction-server', 'deploy', 'env.example'), 'utf8'))[1];   // (the preview's address until the new version is live)
+  ok(out1.indexOf(room + '#/auction-setup?server=https%3A%2F%2Fauction.localhost&key=' + key) > 0, 'and the link that opens the setup form with the address and the key filled in');
   ok(/Update:\s+sudo bash .*setup-vps\.sh auction\.localhost/.test(out1), 'and how to update');
   const ps = compose('ps', '--format', '{{.Service}} {{.State}}');
   ok(/auction running/.test(ps) && /caddy running/.test(ps), 'both containers run: ' + ps.trim().replace(/\n/g, ', '));

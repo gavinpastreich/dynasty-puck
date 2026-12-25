@@ -159,7 +159,7 @@ async function starter() {
   const no = go(['--cloudflared', '/nowhere/cloudflared']); await new Promise((r) => no.once('exit', r)); ok(/winget install --id Cloudflare\.cloudflared/.test(no.out) && no.exitCode === 1, 'without cloudflared it says how to get it');
   const p = go(['--cloudflared', cf, '--every-ms', '1500', '--alone', '2']);
   const link = await until(() => (/(https:\/\/\S+#\/auction-setup\?server=\S+)/.exec(p.out) || [])[1], 25000); ok(!!link, 'it prints the setup link: ' + p.out.slice(-300)); if (!link) return;
-  const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith('https://gavinpastreich.github.io/dynasty-puck/staging/#'), 'with the public address, for a test, on the staging site');
+  const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith(/^AUCTION_SITE_URL=(\S+)$/m.exec(fs.readFileSync(path.join(SRV, 'deploy', 'env.example'), 'utf8'))[1] + '#'), 'with the public address, for a test, on the site the server\'s settings name (the preview until the new version is live)');
   // started twice (a Codespace does it each time its page is opened again): the link once more, not an error, and the first one goes on
   const dup = go(['--cloudflared', cf]); await new Promise((r) => dup.once('exit', r)); ok(dup.exitCode === 0 && /running already/.test(dup.out) && dup.out.includes(link), 'a second start shows the setup link again: ' + dup.out.slice(0, 200));
   const call = caller(port), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(true) }); ok(su.ok, 'the key in it sets the auction up');
