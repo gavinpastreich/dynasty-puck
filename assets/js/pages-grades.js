@@ -150,7 +150,7 @@
   // a few lines per GM, all from the numbers above
   function notes(r) {
     var out = [];
-    if (r.bestAdd) { var a = r.bestAdd; out.push('Best pickup: ' + ui.plink(a.p) + ' (' + U.moveDate(a.m) + ', value ' + U.fmt(a.v0, 1) + ' then and ' + U.fmt(a.v1, 1) + ' now' + (a.kept ? '' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
+    if (r.bestAdd) { var a = r.bestAdd; out.push('Best pickup: ' + ui.plink(a.p) + ' (' + U.moveDate(a.m) + ', value ' + U.fmt(a.v0, 1) + ' then and ' + U.fmt(a.v1, 1) + ' now' + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').' + (a.kept ? '' : DP.pickupGone(a).replace(/^./, function (c) { return ' ' + c.toUpperCase(); }) + '.')); }
     if (r.worstDrop && r.worstDrop.d >= 0.5) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + U.moveDate(r.worstDrop.m) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
     if (r.bestTr && r.bestTr.v >= 0.5) out.push('Best trade: ' + U.moveDate(r.bestTr.tr) + ' with ' + others(r.bestTr.tr, r.t) + ' (what came back is worth ' + U.fmt(r.bestTr.v, 1) + ' more today than what went out).');
     if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + U.moveDate(r.worstTr.tr) + ' with ' + others(r.worstTr.tr, r.t) + ' (what came back is worth ' + U.fmt(-r.worstTr.v, 1) + ' less today than what went out).');

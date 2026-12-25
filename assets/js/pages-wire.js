@@ -39,12 +39,12 @@
     var now = DP.valueNow;
     var left = function (m) {   // the first move that took him off m.to after this add (a drop or a trade)
       var i = M.indexOf(m), out = null;
-      M.forEach(function (x, j) { if (x.id === m.id && x.from === m.to && (x.d > m.d || (x.d === m.d && j > i)) && (!out || x.d < out)) out = x.d; });
+      M.forEach(function (x, j) { if (x.id === m.id && x.from === m.to && (x.d > m.d || (x.d === m.d && j > i)) && (!out || x.d < out.d)) out = x; });
       return out;
     };
     var adds = M.filter(function (m) { return m.type === 'add'; }).map(function (m) {
-      var p = E.byId[m.id], v0 = DP.valueAt(m.id, m.d), v1 = now(m.id), st = DP.startsFor(m.id, m.to, m.d, details, left(m));
-      return { m: m, p: p, v0: v0, v1: v1, d: v0 !== null && v1 !== null ? v1 - v0 : null, st: st, kept: p && p.gm === m.to };
+      var p = E.byId[m.id], v0 = DP.valueAt(m.id, m.d), v1 = now(m.id), gone = left(m), st = DP.startsFor(m.id, m.to, m.d, details, gone && gone.d);
+      return { gone: gone, m: m, p: p, v0: v0, v1: v1, d: v0 !== null && v1 !== null ? v1 - v0 : null, st: st, kept: p && p.gm === m.to };
     });
     var drops = M.filter(function (m) { return m.type === 'drop'; }).map(function (m) {
       var p = E.byId[m.id], v0 = DP.valueAt(m.id, m.d), v1 = now(m.id);
@@ -60,6 +60,9 @@
     E.teams.forEach(function (t) { act[t].trade = trades[t] || 0; act[t].total = act[t].add + act[t].drop + act[t].trade; });
     return { all: M, adds: adds, drops: drops, act: E.teams.map(function (t) { return act[t]; }) };
   };
+
+  // a pickup who isn't on that team any more: whether he was dropped or traded, and when ('' while he is there)
+  DP.pickupGone = function (a) { return a.kept ? '' : a.gone ? (a.gone.type === 'drop' ? 'dropped again ' : 'traded away ') + U.moveDate(a.gone) : 'not on the team any more'; };
 
   // the best pickups first: value gained since the add plus 0.6 for each week in the adding team's lineup. Only players worth
   // more now than on the night they were added (by what the page shows): "3.4 to 3.0" was called a best pickup until 2026-12-24
@@ -79,7 +82,7 @@
         var X = DP.transactions(details), hh = '';
         var best = DP.goodPickups(X.adds).slice(0, 10);
         var li = function (a) {
-          return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(U.moveDate(a.m)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · <span class="faint">since moved on</span>') + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
+          return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(U.moveDate(a.m)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · ' + esc(DP.pickupGone(a))) + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
             '<span class="fmr small">' + (a.v0 === null && a.v1 === null ? '–' : (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1)) + '</span></li>';
         };
         var gone = X.drops.filter(function (d) { return d.p && d.d !== null && d.d > 0.3; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
