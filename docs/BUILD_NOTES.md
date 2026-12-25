@@ -5749,3 +5749,13 @@ look for everybody who never chose one**. `classic` is the card from before; the
 What each page says to all 14 managers was read once from start to end. What stays checked: `quick_check.js oneway` (every team, also another team's Team Hub seen by a visitor), `check_season.js`, `check_suitors.js`, `check_deals.js`.
 - A player's place on a depth chart ("No. 13 of forwards", "their No. 2 defenseman", "worth starting") goes by `E.seasonWar()`: his season with the games he missed filled by a free agent. By `p.WAR`, which counts those games against him, a No. 2 defenseman back from a long injury was eighth, and one defense "with only 5 worth starting" had seven. "Wouldn't start" is still never written beside a gain for this season (`u.g0`).
 - `DP.strategy(t)` and the Team Hub's strategy card are read by other managers too: "you" only when `t` is the visitor's own team.
+
+### Numbers checked against the raw files (December 25)
+- `DP.outNow(p)` (player.js) says whose next game it is: a hurt player's club plays, he doesn't. Use it wherever games ahead are shown.
+- The Trade Machine's "In short" names the money only when the team's own cap room (IR back) moves the same way; the money part of the model
+  also moves when a salary and the cap space that pays for it change hands together.
+- The World Juniors page knows a drafted player only if he is in `DP.players`; a few who are playing aren't, so its list of drafted players nobody has is
+  "of those the site rates".
+- The cap space for the summer (planner, My plan, auction setup) has HQ's expected contract calls in it until a team makes them. In the room a one-year call
+  takes out what HQ expected for the seasons after it, so 2028-29 can differ from the planner by that one contract.
+- `U.m` has no nudge for half cents on purpose: with one, a $10.85M salary read $10.9M there and $10.8M where `toFixed` is used by itself.
