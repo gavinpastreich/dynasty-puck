@@ -5882,3 +5882,7 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - Settings changed on the preview branch start no nightly run. So `own_numbers()` in tools/assemble_site.sh writes this one into /staging/'s data at every deploy (`league_notes.py --into`): the preview's own, or the live site's when it has none. That script runs from main, so it works from the day main has it; until then the preview gets the setting with the next nightly run.
 - `AU.LAYOUTS.league` (pages-auctiondraft.js) is `mine` with another tree. `layoutKey`: the address, then this device's pick, then the league's room, then the draft room. The code of "Build your room" is fetched before the first drawing only where it is needed (`ownRoom` in app.js): not when the setting is empty, not on a phone, not for who picked the draft room (`parts_check.js` counts it).
 - The checks open the draft room whatever is set: `ask_kit.js` takes `auctionLayout` out of the data as it arrives. A check of the league's room puts it back after the data (`auction_ownroom_browser_check.js`).
+
+### What the message to the league promises (Dec 25, 2026)
+`node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
+The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).
