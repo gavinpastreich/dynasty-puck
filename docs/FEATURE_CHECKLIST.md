@@ -77,7 +77,7 @@ features below are now part of another page, and a few are put away. `docs/wip/s
 
 ## D. Built beyond the checklist (2026-09-26)
 - [x] League-implied valuation lens fitted to the league's 17 real trades; Trade History page scoring every deal.
-- [x] Draft-pick ownership replayed from the trade log (commissioner-confirmed for M.M); pick values from the real
+- [x] Draft-pick ownership replayed from the trade log (checked by hand for one team); pick values from the real
       2026 rookie draft; 2027 draft slots simulated with the league's draft-order rule.
 - [x] League drafts (2025 initial minors, 2026 rookie) with draft grades and steals/reaches.
 - [x] Dynasty Trade Value Chart (players + picks, tiers), Contention Windows, Weekly Preview generator (copy for chat).
