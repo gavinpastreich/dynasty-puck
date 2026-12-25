@@ -239,9 +239,8 @@ under `"final"` (e.g. `["CAN", "SWE"]`): the page marks everyone else's as a cam
 add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
 list and then withdrew, got hurt or was cut goes under `"out"` (and comes off the roster list):
 `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew`, `injured` or `cut`); the page keeps him
-under that country, marked out. As of 2026-12-23 all ten countries are in: Canada, Sweden, Norway, Czechia, Slovakia,
-Switzerland, Germany, the USA and Finland final, Latvia a camp list. Replace it with the final one when it's
-named (Dec 25). The nightly build copies the file into `data/research.js`.
+under that country, marked out. As of 2026-12-25 all ten countries are in with
+their final rosters (Latvia was the last, on Christmas Day). The nightly build copies the file into `data/research.js`.
 
 During the tournament there is nothing to add by hand. The nightly reads the scores and the playoff pairings from NHL.com's
 "schedule, results" story (`tools/research/wjc_results.py`, kept in `raw/<season>/wjc/results.json`) and the prospects'
