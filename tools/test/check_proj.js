@@ -73,6 +73,15 @@ P.forEach((p) => {
   ok(near(val(proj, 'GP', p), p.projGP), `${p.n}: projected games are the season's`);
 });
 ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
+// a veteran projected for a handful of games (out for the season): the model gives him no later seasons at all, and his page says that
+// the zeros mean unknown (Igor Shesterkin, 5 games and on IR: 0.0 through 2032-33 with nothing beside it. 2026-12-25)
+{
+  const says = (p) => /under 20 the model makes no forecast for the later seasons/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
+  const v = P.filter((p) => p.G && !p._pros && p.projGP >= 40 && p.yWar[1] > 1)[0], q = Object.assign(Object.create(v), { projGP: 5 }); q.yWar = E.projectYears(q).war;
+  ok(v && !says(v), `${v && v.n}: a full season projected, no such line`);
+  ok(says(q) === blank(q), `${q.n} with 5 games: later seasons ${q.yWar.slice(1, 4)}, the line ${says(q) ? 'stands' : 'is missing'}`);
+  P.forEach((p) => ok((DP.laterNote(p) !== '') === (p.projGP < 20 && blank(p)), `${p.n}: the line about later seasons where they are blank, and only there`));
+}
 E.P.filter((p) => p.s25[0] > 0).slice(0, 400).forEach((p) => (p.G ? GK : SK).forEach((l, i) => ok(val(last, l, p) === p.s25[i], `${p.n} ${l}: last season's total`)));
 
 // ---- Compare, four at a time: the players with the most to disagree about (furthest from a season at their rates), and goalies

@@ -101,6 +101,12 @@
     return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
       (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
   };
+  // under 20 projected NHL games (E.projectYears) the model has no later seasons for a player past the prospect model's age: Igor Shesterkin, 5 games and out
+  // for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
+  DP.laterNote = function (p) {
+    var E = DP.E, g = Math.round(p.projGP || 0); if (!p.r || p.projGP >= 20 || p._pros || !p.yWar || p.yWar.slice(1).some(function (w) { return w !== 0; })) return '';
+    return ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0) + ', and under 20 the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
+  };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -183,7 +189,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.laterNote(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };
