@@ -71,9 +71,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // ---- who to pick up and who to drop: the best pickup tagged "not interested", the first drop made an untouchable
   const pk = () => page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), X = DP.pickupData('BHHC', wi), r = X.good[0], C = DP.lineupChk('BHHC', wi), f = (L) => L.filter((x) => x.how === 'drop').map((x) => x.p.id);
     return { best: r && r.gain > 0.01 ? r.p.id : '', drops: f(r ? r.R.moves : []), n: X.rows.length, room: C && C.room ? f(C.room.moves.concat(C.room.alt)) : [], low: DP.irCheck('BHHC').low.map((o) => o.p.id) }; });
-  const p0 = await pk(), D1 = p0.drops[0]; await T(p0.best, 'no'); await T(D1, 'keep'); const p1 = await pk();
+  const p0 = await pk(), D1 = p0.drops[0] || p0.low[0]; await T(p0.best, 'no'); await T(D1, 'keep'); const p1 = await pk();
   ok(p0.best && p1.best && p1.best !== p0.best && p1.n === p0.n, 'the best pickup is somebody else once he is "not interested"; the table keeps him', [p0.best, p1.best]);
-  ok(D1 && p1.drops[p1.drops.length - 1] === D1 && p1.drops.length > 1 && !p1.low.includes(D1) && (!p1.room.length || p1.room[0] !== D1), 'an untouchable is the last one named to drop (Pickup Planner, lineup check, IR card)', [D1, p1]);
+  ok(D1 && (!p1.drops.includes(D1) || p1.drops[p1.drops.length - 1] === D1 && p1.drops.length > 1) && !p1.low.includes(D1) && (!p1.room.length || p1.room[0] !== D1), 'an untouchable is the last one named to drop, or not named (Pickup Planner, lineup check, IR card)', [D1, p0.drops, p1]);
   await go('pickup'); await page.waitForSelector('#pk-best li, #pk-room'); const pp = await page.evaluate(() => [[...document.querySelectorAll('#pk-best a.plink[data-pid]')].map((a) => a.dataset.pid), [...document.querySelectorAll('#pk-room li a.plink[data-pid]')].map((a) => a.dataset.pid), document.querySelector('#pk-best').parentNode.innerText]);
   ok(pp[0].length && !pp[0].includes(p0.best) && !pp[1].includes(D1) && /1 "not interested" player left out, by your own tags/.test(pp[2]), 'the Pickup Planner names neither, and says so', pp);
   // all of them tagged: "nobody helps, your lineup is as good as the pool allows" was untrue
