@@ -22,7 +22,7 @@ Staging is here: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 
 New since you last looked, about 15 minutes to go through:
 
-1. **Colors.** [Settings, "Color scheme"](https://gavinpastreich.github.io/dynasty-puck/staging/#/settings?at=set-scheme): 90 to pick from, with your NHL club's among them, and four that are easier to tell apart, for color-blind eyes.
+1. **Colors.** [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours): 90 to pick from, with your NHL club's among them, and four that are easier to tell apart, for color-blind eyes.
 2. **The menu your way.** "Change this menu", at the bottom of the menu.
 3. **[World Juniors](https://gavinpastreich.github.io/dynasty-puck/staging/#/wjc).** Prospects, then World Juniors: your prospects and their next game, everybody else's by team, the draft eligibles with their rank, and the drafted players nobody in our league has.
 4. **Player cards.** Tap any name in [Players](https://gavinpastreich.github.io/dynasty-puck/staging/#/players); at the bottom of the card, "Another look for this card".
@@ -75,7 +75,7 @@ Same player, same numbers, five looks. The pictures are the drafts of that day; 
 - **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Twelve of them, the new one first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 27 pieces.
 - B itself got the photo, fewer lines and the numbers in one grid. It is one of the looks to pick.
 - The colors on the card are the player's NHL club's.
-- The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). Under "Ask the league, and put the answers together" it has a message for the group chat, and a place to paste everybody's answers.
+- The 14 teams of our league have colors too, but the site picked them. A page where each manager chooses one is built and kept for later, as you said on December 25: it is in no menu.
 
 ---
 

@@ -764,9 +764,9 @@ if (PART) (async () => {
   await page.click('#picker-teams [data-team="CGN"]'); await page.waitForTimeout(1200);
   ok(await page.evaluate(() => DP.state.team === 'CGN'), 'picker: team switched');
   const th0 = await page.evaluate(() => document.documentElement.dataset.theme || '');
-  await page.click('#themebtn'); await page.waitForTimeout(300);
+  await page.click('#themebtn'); await page.click('.pal-b [data-set="theme"][data-v="' + (th0 === 'light' ? 'dark' : 'light') + '"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => document.documentElement.dataset.theme || '') !== th0, 'theme toggles');
-  await page.click('#themebtn');
+  await page.click('.pal-b [data-lk="undo"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 
   // ---- Commissioner Checks: upload a real Fantrax export, then reset
   await go('commish', 1500); await page.click('#cm-tools > summary');

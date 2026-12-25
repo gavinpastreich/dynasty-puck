@@ -157,8 +157,9 @@ async function site() {
   await p.tap('#tabbar [data-act=menu]'); await p.waitForTimeout(600); await snap(p, 'menu', '', { s: 2 });
   await go('players'); await p.evaluate(() => scrollTo(0, 0)); const name = '#main table a.plink'; await under(p, name, 200); await snap(p, 'name', 'Tap any player\'s name', { tap: name });
   await p.tap(name); await p.waitForSelector('#modal-bg.open'); await p.waitForTimeout(900); await snap(p, 'card', 'His card has everything\nat a glance', { s: 3 }); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('#modal-bg.open'));
-  await go('settings'); await under(p, '#main .card:has(h2:text("Look"))', 8); const n = await p.evaluate(() => /\d+/.exec(document.querySelector('#sch-any').title)[0]), one = '.sch >> nth=4';
-  await snap(p, 'settings', n + ' color schemes,\nin Settings', { tap: one }); await p.tap(one); await p.waitForTimeout(500); await go('home'); await under(p, needs, 66); await snap(p, 'colors', 'Every page in your colors', { s: 2.4 });
+  await go('home'); await p.evaluate(() => scrollTo(0, 0)); await snap(p, 'palette', 'The palette changes the colors', { tap: '#themebtn' });
+  await p.tap('#themebtn'); await p.waitForSelector('.pal-b'); await p.waitForTimeout(600); const n = /\d+/.exec(await p.textContent('.pal-e a'))[0], one = '.pal-b [data-set="scheme"][data-v="eggplant"]';
+  await snap(p, 'schemes', n + ' color schemes,\nor your own', { tap: one }); await p.tap(one); await p.waitForTimeout(500); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('#modal-bg.open')); await go('home'); await under(p, needs, 66); await snap(p, 'colors', 'Every page in your colors', { s: 2.4 });
   card('Same address as before', 'Your team, favorites and plans are still there. Old links still work.', 3.4);
   await browser.close();
 }

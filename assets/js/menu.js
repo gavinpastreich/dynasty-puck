@@ -12,13 +12,14 @@
   // a page of several buttons is one line in the menu, so one key: its first address
   DP.menuKey = function (r) { var J = joined(r); return J ? J.r[0] : r; };
   var hub = function (k) { return DP.HUBS.filter(function (h) { return h[0] === k; })[0]; }, uniq = function (x, i, a) { return x && a.indexOf(x) === i; };
-  // as it may be kept, or come in from outside (a setup taken along): only what the menu knows. Settings always stays: the way back is there
+  // as it may be kept, or come in from outside (a setup taken along): only what the menu knows. Settings and Make it yours always stay: the way back is there
+  var stays = function (k) { return k === 'yours' || k === DP.menuKey('settings'); };
   DP.menuClean = function (v) {
     var o = {}, str = function (x) { return typeof x === 'string' && x.length < 60; }; if (!v || typeof v !== 'object') return o;
     var hide = (Array.isArray(v.hide) ? v.hide : []).slice(0, 200).filter(str).map(function (x) {
       if (Object.prototype.hasOwnProperty.call(DP.MENU_MORE, x)) return x;
       if (/^h:/.test(x)) return hub(x.slice(2)) ? x : null;
-      x = DP.routeNow(x); return DP.pageInfo(x) && DP.menuKey(x) !== DP.menuKey('settings') ? DP.menuKey(x) : null;
+      x = DP.routeNow(x); return DP.pageInfo(x) && !stays(DP.menuKey(x)) ? DP.menuKey(x) : null;
     }).filter(uniq);
     var order = (Array.isArray(v.order) ? v.order : []).filter(str).filter(hub).filter(uniq);
     if (hide.length) o.hide = hide; if (order.length && order.join() !== DP.HUBS.map(function (h) { return h[0]; }).filter(function (k) { return order.indexOf(k) >= 0; }).join()) o.order = order;
@@ -56,11 +57,11 @@
         var hid = !!M.hide['h:' + h[0]], pages = DP.NAV[DP.HUBS.indexOf(h)][1];
         return row(ui.icon(h[0]), h[2], hid, arrows('h', h[0], h[2], i, M.hubs.length) + eye('h:' + h[0], h[2], hid), ' mn-hub') +
           (hid ? '' : '<div class="hubp">' + pages.filter(function (p) { return DP.inSeason(p[0]); }).map(function (p) {
-            var k = DP.menuKey(p[0]); if (k === last || k === DP.menuKey('settings')) return ''; last = k;   // (once, however many buttons it has)
+            var k = DP.menuKey(p[0]); if (k === last || stays(k)) return ''; last = k;   // (once, however many buttons it has)
             return row(ui.icon(k), DP.pageName(k), M.hide[k], eye(k, DP.pageName(k), M.hide[k]));
           }).join('') + '</div>');
       }).join('') +
-      '<div class="grp">Below them</div>' + Object.keys(DP.MENU_MORE).map(function (k) { var x = DP.MENU_MORE[k]; return row(ui.icon(x[0]), x[1], M.hide[k], eye(k, x[1], M.hide[k])); }).join('') + row(ui.icon('settings'), DP.pageName('settings'), false, '<span class="small muted">always there</span>') +
+      '<div class="grp">Below them</div>' + Object.keys(DP.MENU_MORE).map(function (k) { var x = DP.MENU_MORE[k]; return row(ui.icon(x[0]), x[1], M.hide[k], eye(k, x[1], M.hide[k])); }).join('') + ['yours', 'settings'].map(function (k) { return row(ui.icon(k), DP.pageName(k), false, '<span class="small muted">always there</span>'); }).join('') +
       '<div class="mn-end"><button type="button" class="btn sm primary" data-mn="done">Done</button>' + (M.own ? '<button type="button" class="btn sm ghost" data-mn="reset">Back to normal</button>' : '') + '</div></div>';
   };
   // the menu in its place, or out from the side on a phone
@@ -74,7 +75,7 @@
   var step = function (L, k, d) { var i = L.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= L.length) return L; L = L.slice(); L[i] = L[j]; L[j] = k; return L; };
   function act(b) {
     var a = b.dataset.mn, k = b.dataset.k, v = raw();
-    if (a === 'done') { DP.menuEdit(false); if (DP._navCur === 'settings') DP.render(); return; }
+    if (a === 'done') { DP.menuEdit(false); if (/^(settings|yours)$/.test(DP._navCur)) DP.render(); return; }
     if (a === 'reset') { put({}); again('eye', 'h:' + DP.HUBS[0][0]); U.undo('The menu is back to normal', function () { put(v); }); return; }
     if (a === 'back') { if (DP.menuHide(k, false)) { U.toast(nameOf(k) + ' is back in the menu'); var h = U.qs('#nav [data-hub="hidden"]') || U.qs('#nav [data-act="menu-edit"]'); if (h) h.focus({ preventScroll: true }); } return; }
     if (a === 'eye') DP.menuHide(k, b.getAttribute('aria-pressed') === 'true');

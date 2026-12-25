@@ -91,7 +91,7 @@ if (require.main === module) (async () => {
       else if (p < 0.86) did = await page.evaluate(new Function('a', 'return (' + act + ')(...a)'), ['menu', u, v, WORDS]);
       else if (p < 0.90) { const back = u < 0.7; did = back ? 'back' : 'forward'; await page.evaluate((b) => { if (b) history.back(); else history.forward(); }, back); await page.waitForTimeout(40); if (await page.evaluate(() => !location.hash || location.hash === '#/rules')) await page.evaluate((x) => { location.hash = '#/' + x; }, r); }
       else if (p < 0.94) { const w = scr === 'phone' ? 340 + Math.floor(u * 110) : 700 + Math.floor(u * 800); await small(page); await page.setViewportSize({ width: w, height: size.height }); did = 'resize to ' + w; }
-      else if (p < 0.96) { await page.evaluate(() => { const b = document.querySelector('#themebtn'); if (b) b.click(); }); did = 'switch theme'; }
+      else if (p < 0.96) { await page.evaluate(() => { DP.flipTheme(); }); did = 'switch theme'; }
       else { const a = ADDR(r.split(/[/?]/)[0], u, v); await page.evaluate((x) => { location.hash = '#/' + x; }, a); did = 'address #/' + a; }
       if (!did) continue; nSteps++; log.push(did);
       if (await check(did) && !REPLAY[0]) return done(true);   // one finding a run: what follows would only repeat it
