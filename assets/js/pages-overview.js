@@ -43,16 +43,20 @@
   // title odds during such a round start from its live score: the season simulation only knows last night's projection of the
   // whole week, so a team 1-10 down was still the title favorite, beside a bracket that gave it 22% to go through
   var RD = null, rdWait = null;
-  function roundSim(R, cb) {
+  // a run that breaks off half way (an error in it) tells whoever waits, at once: o.fail. A page's own part says so in a line at the foot
+  // of the screen; a page that was waiting to be drawn (DP.simFirst) is drawn, and says itself what is wrong
+  function run(o) { try { DP.E.simSeason(o); } catch (e) { o.fail(e); throw e; } }
+  function noSim() { U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
+  function roundSim(R, cb, no) {
     if (RD && RD.key === R.key) return cb(RD.res);
-    var over = U.hold(), ask = function (res) { over(); cb(res); };   // (the page isn't finished until then)
+    var over = U.hold(), ask = function (res) { over(); if (res) cb(res); else (no || noSim)(); };   // (the page isn't finished until then)
     if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
-    var w = rdWait = { key: R.key, cbs: [ask] }, E = DP.E, p = {};
+    var w = rdWait = { key: R.key, cbs: [ask] }, p = {};
     U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
-      E.simSeason({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
+      run({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
         RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
         w.cbs.forEach(function (f) { f(res); });
-      } });
+      }, fail: function () { if (rdWait === w) rdWait = null; w.cbs.splice(0).forEach(function (f) { f(null); }); } });
     });
   }
   // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
@@ -63,16 +67,17 @@
   var simWait = null;
   // the season sim's result is there already, so whatever reads it (E.contention, DP.strategy) answers at once
   DP.oddsReady = function () { var E = DP.E; return !!E._bsim && E._bsim.v === E.version; };
-  DP.getSim = function (cb) {
-    var E = DP.E, R = DP.liveRound(), v = E.version, w = simWait; if (R) return roundSim(R, cb);
+  // (no: called instead of cb when the run breaks off)
+  DP.getSim = function (cb, no) {
+    var E = DP.E, R = DP.liveRound(), v = E.version, w = simWait; if (R) return roundSim(R, cb, no);
     var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
-    var ask = { cb: cb, over: U.hold() };
+    var ask = { cb: cb, no: no || noSim, over: U.hold() };
     if (w && w.v === v) { w.asks.push(ask); return; }
     w = simWait = { v: v, asks: [ask] };
-    var end = function () { if (simWait === w) simWait = null; w.asks.forEach(function (a) { setTimeout(function () { a.over(); DP.getSim(a.cb); }, 0); }); };
+    var end = function (bad) { if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
     setTimeout(function () {
-      E.simSeason({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
-        then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); } });
+      run({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
+        then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); }, fail: function () { end(true); } });
     }, 20);
   };
 
@@ -85,22 +90,22 @@
   };
   DP.withOdds = function (fn) { if (DP.simDue()) DP.simFirst(fn); else fn(); };   // the same for a part of a page that comes a moment later
   // one run of a kind at a time: whoever asks meanwhile waits for it (during a playoff round, each page opened while it was under way started
-  // the same run again). then() comes when it is there, or when the data has changed under it
+  // the same run again). then() comes when it is there, or when the data has changed under it; no() when it breaks off
   var runs = {};
-  function oneRun(k, o, put, then) {
-    var E = DP.E, v = E.version, w = runs[k]; if (w && w.v === v) { w.asks.push(then); return; }
-    w = runs[k] = { v: v, asks: [then] }; var end = function () { if (runs[k] === w) delete runs[k]; w.asks.forEach(function (f) { f(); }); };
-    o.n = 1500; o.alive = function () { if (E.version === v) return true; end(); return false; }; o.then = function (r) { if (E.version === v) put(r); end(); }; E.simSeason(o);
+  function oneRun(k, o, put, then, no) {
+    var E = DP.E, v = E.version, w = runs[k], ask = [then, no]; if (w && w.v === v) { w.asks.push(ask); return; }
+    w = runs[k] = { v: v, asks: [ask] }; var end = function (bad) { if (runs[k] === w) delete runs[k]; w.asks.splice(0).forEach(function (a) { a[bad ? 1 : 0](); }); };
+    o.n = 1500; o.alive = function () { if (E.version === v) return true; end(); return false; }; o.then = function (r) { if (E.version === v) put(r); end(); }; o.fail = function () { end(true); }; run(o);
   }
   DP.simFirst = function (done) {
     var E = DP.E, v = E.version, over = false, again = function () { if (!over) { over = true; clearTimeout(late); setTimeout(function () { DP.simFirst(done); }, 0); } }, end = function () { if (over) return; over = true; clearTimeout(late); simTried = v; done(true); },
-      late = setTimeout(end, DP.partWait),   // (a run that broke off never answers: the page is drawn without it, and says itself what is wrong)
-      open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); oneRun('open', { poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, open); };
+      late = setTimeout(end, DP.partWait),   // (one that never answers; one that breaks off ends it at once. The page is drawn without it, and says itself what is wrong)
+      open = function () { if (E.version !== v) return again(); if (!Object.keys(E.poWeeks()).length || E._osim && E._osim.v === v) return end(); oneRun('open', { poOpen: true }, function (r) { E._osim = { v: v, res: r }; }, open, end); };
     setTimeout(function () {
       try {
         if (DP.oddsReady()) open();
-        else if (!DP.liveRound()) DP.getSim(open);   // (the run the newer rosters asked for, if it's under way)
-        else oneRun('base', {}, function (r) { E._bsim = { v: v, n: 1500, res: r }; }, open);
+        else if (!DP.liveRound()) DP.getSim(open, end);   // (the run the newer rosters asked for, if it's under way)
+        else oneRun('base', {}, function (r) { E._bsim = { v: v, n: 1500, res: r }; }, open, end);
       } catch (e) { end(); }
     }, 20);
   };

@@ -2966,14 +2966,18 @@
     // opts.then: run the seasons a slice at a time and hand the result to opts.then (a phone stays responsive; the
     // random stream, and so every number, is the same as the one-go form). opts.alive: return false to give up.
     // A slice is about 40 ms of seasons (a fixed 100 a slice was 0.13-0.18 s each on a phone-speed CPU: Draft Race's
-    // "What a win costs"); opts.step = a fixed number of seasons a slice instead.
+    // "What a win costs"); opts.step = a fixed number of seasons a slice instead. opts.fail: called when a later slice breaks off
+    // (an error in the first one comes back to the caller, as without opts.then), or whoever waits would never hear of it.
     if (opts.then) {
-      var s0 = 0, step = opts.step || 0;
+      var s0 = 0, step = opts.step || 0, later = false, whole = null;
       (function slice() {
         if (opts.alive && !opts.alive()) return;   // the page that asked has gone: stop
-        if (step) for (var e = Math.min(N, s0 + step); s0 < e; s0++) { sn = s0; season(); }
-        else for (var t0 = Date.now(); s0 < N;) { sn = s0; season(); s0++; if (Date.now() - t0 > 40) break; }
-        if (s0 < N) setTimeout(slice, 0); else opts.then(finish());
+        try {
+          if (step) for (var e = Math.min(N, s0 + step); s0 < e; s0++) { sn = s0; season(); }
+          else for (var t0 = Date.now(); s0 < N;) { sn = s0; season(); s0++; if (Date.now() - t0 > 40) break; }
+          if (s0 >= N) whole = finish();
+        } catch (err) { if (later && opts.fail) opts.fail(err); throw err; }
+        if (s0 < N) { later = true; setTimeout(slice, 0); } else opts.then(whole);
       })();
       return null;
     }
