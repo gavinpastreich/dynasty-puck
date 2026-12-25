@@ -33,7 +33,9 @@ const DAYS = {
     { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } },
     // the first score of the new week isn't there yet; and nothing came in at all since the day before the lock
     { n: 'the lineups have locked, no score yet', at: L(next) + H, pages: ['home', 'team', 'live'], yes: { home: /Week \d+ final[^]*Week \d+ vs [^\n]+ is under way, its scores aren't in yet/ } },
-    { n: 'two nights without a refresh, over the lock', at: L(next) + 26 * H, opts: { build: iso(L(next) - 31 * H) }, pages: ['home', 'team', 'live', 'finder', 'finder?mode=give', 'trade'], yes: { home: /These numbers are from[^]*, last score seen[^]*is under way, its scores aren't in yet/, live: /Week \d+[^\n]* · last score seen/ }, no: { home: /Week \d+ so far|\d% to win/ } }],
+    { n: 'two nights without a refresh, over the lock', at: L(next) + 26 * H, opts: { build: iso(L(next) - 31 * H) }, pages: ['home', 'team', 'live', 'finder', 'finder?mode=give', 'trade'], yes: { home: /These numbers are from[^]*, last score seen[^]*is under way, its scores aren't in yet/, live: /Week \d+[^\n]* · last score seen/ }, no: { home: /Week \d+ so far|\d% to win/, live: /\d% to win|Tie odds|Up for grabs|wins cat|Games left this week|Goalie minimum watch/ } },
+    // a copy two weeks old: the week it knows is long over, so there are no odds for it
+    { n: 'a copy two weeks old', at: L(next) + 11 * DAY, opts: { build: iso(L(next) - 3 * DAY) }, pages: ['home', 'team', 'live', 'mypage'], yes: { live: /The rest of the week isn't in here yet, so its odds are left out[^]*Score through/ }, no: { home: /Week \d+ so far|\d% to win/, team: /Week \d+ so far|\d% to win/, live: /\d% to win|Tie odds|Up for grabs|wins cat|Games left this week|Goalie minimum watch/ } }],
   nogames: [{ n: 'a day without NHL games', at: off[0] && noon(off[0]), no: { home: /Today: [1-9]\d* of your starting/ } }],
   newyear: [{ n: 'January 1', at: noon(Y1 + '-01-01') }],
   break: [{ n: 'the break in the NHL schedule', at: brk && noon(K.addDays(brk, 1)), no: { home: /Today: [1-9]\d* of your starting/ } }],

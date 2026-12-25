@@ -247,7 +247,7 @@
   // after "only X would do, and that is probably not a thing": the others of the same kind (it said "only" with four more left out unnamed)
   function noMore(L) { var l = L.slice(1).map(function (x) { return esc(x.a.orig ? DP.E.pickLabel(x.a) + ' pick' : x.a.n); }); return !l.length ? '' : ' The same goes for ' + (l.length > 3 ? l.length + ' others' : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]) + '.'; }
   // Counteroffer: when one side loses for its situation, the single extra piece from the other side that turns the deal
-  // into a gain for it while costing the giver the least (both sides scored on use value: roster fit x window).
+  // into a gain for it while costing the giver the least (both sides scored on use value: roster fit x window); two when no single one does.
   function counterFor(teams, UV) {   // who loses and who could add something; null when the deal needs no counteroffer
     var u = function (t) { return (UV[t] || { total: 0 }).total; }, loser = u(teams[0]) < u(teams[1]) ? teams[0] : teams[1], giver = loser === teams[0] ? teams[1] : teams[0];
     return u(loser) >= -0.3 || u(giver) <= 0 ? null : { loser: loser, giver: giver, gap: -u(loser) };
@@ -263,27 +263,41 @@
       .sort(function (x, y) { return x.v - y.v; }); // each check re-optimizes both lineups (~1-2 ms; a team has under 50
       // pieces worth trying). Only the 36 cheapest used to be tried, which missed real counteroffers and printed a false
       // "none" (eleventh data audit: Sergachev for M.M in a Gauthier deal)
-    var all = [], one = function (c) {
-      var mv2 = moves.concat([{ asset: c.a, from: giver, to: loser }]), U2 = E.tradeUse(mv2, L);
-      all.push({ c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0, a: c.a.p || c.a.pk, no: notAdd(c.a.p || c.a.pk, loser, moves) });
-    }, say = function () {
-    // not one that costs the giver more than the deal costs the loser now ("(+4.9 / -11.0)"), and beside one that is about even for the giver at
-    // least none that isn't ("Yegor Surin (+1.5 / +0.6), or Anton Frondell (+6.4 / -7.5)")
-    var does = all.filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }), fits2 = does.filter(function (x) { return x.g >= -gap; }), ok = fits2.filter(function (x) { return !x.no; }), held = fits2.filter(function (x) { return x.no; });
-    if (ok.length && ok[0].g > -0.5) ok = ok.filter(function (x) { return x.g > -0.5; }); ok = ok.slice(0, 3);
+    var use = function (l) { var U2 = E.tradeUse(moves.concat(l.map(function (c) { return { asset: c.a, from: giver, to: loser }; })), L); return { l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; };
+    var all = [], duo = [], one = function (c) { all.push(Object.assign({ c: [c], a: c.a.p || c.a.pk, no: notAdd(c.a.p || c.a.pk, loser, moves) }, use([c]))); };
+    // the pieces that turn the deal. Not one that costs the giver more than the deal costs the loser now ("(+4.9 / -11.0)"), and beside one that is about even
+    // for the giver at least none that isn't ("Yegor Surin (+1.5 / +0.6), or Anton Frondell (+6.4 / -7.5)")
+    var best = function (l) { l = l.filter(function (x) { return x.l >= 0.3 && x.g >= -gap; }).sort(function (a, b) { return b.g - a.g; }); return l.length && l[0].g > -0.5 ? l.filter(function (x) { return x.g > -0.5; }) : l; };
+    var free = function (x) { return !x.no; };
+    // no single one does it: two together, out of the ones that may be named and help the loser. What two do together is about what each does alone, so only
+    // the 40 that promise most to the giver are worked out in full
+    var pairs = function () {
+      if (best(all.filter(free)).length) return [];
+      var g0 = (UV[giver] || { total: 0 }).total, l = all.filter(function (x) { return free(x) && x.l < 0.3 && x.l + gap > 0.15 && x.g >= -gap; }), P = [];
+      l.forEach(function (x, i) { for (var j = i + 1; j < l.length; j++) { var y = l[j], g = x.g + y.g - g0; if (x.l + y.l + gap >= 0.3 && g >= -gap) P.push({ x: x.l < y.l ? y : x, y: x.l < y.l ? x : y, g: g }); } });
+      return P.sort(function (a, b) { return b.g - a.g; }).filter(function (q) { return fits([q.x.a, q.y.a].filter(function (z) { return !z.orig; }), giver, loser); }).slice(0, 40);
+    };
+    // (each of the two has to count: not a player who nearly does it alone, and somebody for show)
+    var two = function (q) { var u = use([q.x.c[0], q.y.c[0]]); if (u.l - q.x.l >= Math.max(0.15, (gap + 0.3) / 10)) duo.push(Object.assign({ c: [q.x.c[0], q.y.c[0]] }, u)); };
+    var say = function () {
+    var does = all.filter(function (x) { return x.l >= 0.3; }), ok = best(all.filter(free)).slice(0, 3), held = does.filter(function (x) { return x.no && x.g >= -gap; }).sort(function (a, b) { return b.g - a.g; }), seen = {};
+    var twos = best(duo).filter(function (x) { return !x.c.some(function (c) { return seen[c.k]; }) && x.c.every(function (c) { return (seen[c.k] = 1); }); }).slice(0, 2);   // (two pairs without a piece in common)
     // (named as left out: who would have stood among the three)
     var out = held.filter(function (x) { return ok.length && (ok.length < 3 || x.g > ok[ok.length - 1].g) && (ok[0].g <= -0.5 || x.g > -0.5); });
     var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = (nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '') + (nNew.length ? ' ' + DP.leftNew(nNew) : '') + notAdded(out, loser, nNew.length) + capOut(nCap);
-    var you = DP.state.team, L1 = loser === you ? 'you' : esc(U.teamName(loser)), G1 = giver === you ? 'you' : esc(U.teamName(giver));
-    var one1 = function (x) { return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint nw">(' + U.sgn(x.l, 1) + ' / ' + U.sgn(x.g, 1) + ')</span>'; };
-    if (!ok.length && held.length) return '<p class="small"><b>Counteroffer:</b> only ' + one1(held[0]) + ' would make this a gain for ' + L1 + ', and that is probably not a thing: ' + notAddSay(held[0].a, held[0].no, loser) + '.' + noMore(held) + ' In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' + off + '</p>';
-    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + G1 + ' makes this a gain for ' + L1 + (does.length ? ' without costing ' + G1 + ' more than the deal costs ' + L1 + ' now' : '') + '. It needs a bigger reshuffle.' + off + '</p>';
-    return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> ' + G1 + (giver === you ? ' add ' : ' adds ') + ok.map(one1).join(', or ') + '. In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.' +
+    var you = DP.state.team, L1 = loser === you ? 'you' : esc(U.teamName(loser)), G1 = giver === you ? 'you' : esc(U.teamName(giver)), adds = G1 + (giver === you ? ' add ' : ' adds ');
+    var one1 = function (x) { return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + x.c.map(function (c) { return '|' + c.k + '>' + loser; }).join(''), p: '' })) + '">' + x.c.map(function (c) { return esc(c.lab); }).join(' + ') + '</a> <span class="faint nw">(' + U.sgn(x.l, 1) + ' / ' + U.sgn(x.g, 1) + ')</span>'; };
+    var note = ' In brackets: what the whole deal is then worth to ' + L1 + ' / ' + G1 + '.', loss = function (l) { return l[0].g <= -0.05 ? ' <b>But ' + (l.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + G1 + '</b>' : ''; };
+    if (!ok.length && held.length) return '<p class="small"><b>Counteroffer:</b> only ' + one1(held[0]) + ' would make this a gain for ' + L1 + ', and that is probably not a thing: ' + notAddSay(held[0].a, held[0].no, loser) + '.' + noMore(held) +
+      (twos.length ? ' Two pieces together do it too: ' + adds + twos.map(one1).join(', or ') + '.' : '') + note + (twos.length && loss(twos) ? loss(twos) + '.' : '') + off + '</p>';
+    if (twos.length) return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> no single extra piece from ' + G1 + ' does it' + (does.length ? ' without costing ' + G1 + ' more than the deal costs ' + L1 + ' now' : '') + ', but two together do. ' + adds.charAt(0).toUpperCase() + adds.slice(1) + twos.map(one1).join(', or ') + '.' + note + (loss(twos) ? loss(twos) + '.' : '') + off + '</p>';
+    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + G1 + ' makes this a gain for ' + L1 + (does.length ? ' without costing ' + G1 + ' more than the deal costs ' + L1 + ' now' : '') + ', nor do two together. It needs a bigger reshuffle.' + off + '</p>';
+    return '<p class="small"><b>Counteroffer ' + L1 + ' could say yes to:</b> ' + adds + ok.map(one1).join(', or ') + '.' + note +
       // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
-      (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + G1 + '</b>: ' + (out.some(function (x) { return x.g > -0.05 && x.no !== 'first'; }) ? 'only somebody left out here would leave both teams better off.' : 'no single extra piece leaves both teams better off.') : '') + off + '</p>';
+      (loss(ok) ? loss(ok) + ': ' + (out.some(function (x) { return x.g > -0.05 && x.no !== 'first'; }) ? 'only somebody left out here would leave both teams better off.' : 'no single extra piece leaves both teams better off.') : '') + off + '</p>';
     };
-    if (!then) { cands.forEach(one); return say(); }
-    U.inTurns(cands, one, function () { then(say()); }, alive);
+    if (!then) { cands.forEach(one); pairs().forEach(two); return say(); }
+    U.inTurns(cands, one, function () { if (!alive || alive()) U.inTurns(pairs(), two, function () { then(say()); }, alive); }, alive);
   }
 
   // a piece the page adds by itself: nobody who came by trade days ago (kept in L, for the line that says so), and nothing back to the team it came from (notes.js)
