@@ -142,7 +142,9 @@
   // the weekly lines of the weeks ns, then the report card. It weighs every team's lineups, 0.13 s in one go on a phone-speed
   // CPU: a week at a time first (the Team Hub does the same)
   DP.gmWeeks = function (ns, cb, alive) {
-    DP.loadWeeks(ns, function (details) { U.inTurns(ns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () { cb(DP.gmReport(details)); }, alive); });
+    DP.loadWeeks(ns, function (details) { U.inTurns(ns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () {
+      DP.withOdds(function () { if (!alive || alive()) cb(DP.gmReport(details)); });   // (it prices picks by the season odds: with rosters newer than those it worked them out in one go, on the page opened meanwhile)
+    }, alive); });
   };
 
   function dt(d) { return U.date(new Date(d + 'T12:00:00Z')); }

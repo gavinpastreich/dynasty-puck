@@ -17,7 +17,7 @@ They need nothing else: no account, no password, and nothing to start on your si
 |---|---|
 | 1 | What it is, and what it works out by itself |
 | 2, 3 | Try it alone: first as a manager, then with the commissioner's tools |
-| 4 | What to look at, the other ways the room could look ("Rooms to try"), how a test evening with a few managers goes, what hasn't been tried yet |
+| 4 | What to look at, the other ways the room could look ("Build your room" and its examples), how a test evening with a few managers goes, what hasn't been tried yet |
 | 5 | The three questions only your league can answer, and four you answered on December 24, 2026, in case the league sees one differently |
 | 6 | Fifteen more, with the answer the room has now, some small ones that need no answer, and what happens if it breaks |
 

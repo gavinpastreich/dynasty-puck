@@ -62,7 +62,7 @@ first four lines were put away whole and come back quickly; one that became part
 
 It comes along in its own part of the menu, and nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
 players in the middle with the least time left first, any team's roster and money on the right, chat and activity below. No page of it shows what a player is projected to cost.
-"Rooms to try" opens with "Build your room": the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
+"Build your room" in the menu: the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
 ([what to send them](AUCTION_ROOMS_TO_TRY.md)).
 
 ## Two more that could go
