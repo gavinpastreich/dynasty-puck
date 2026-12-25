@@ -51,7 +51,7 @@
     i.addEventListener('input', function () { find(false); }); i.addEventListener('change', function () { find(true); });
     U.qs('.lk-kinds', el).addEventListener('click', function (e) { var b = e.target.closest('[data-who]'); if (b) go(DP.E.byId[b.dataset.who]); });
   }
-  function mark(el, p) { U.qsa('[data-who]', el).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === p.id)); }); U.setQuery({ p: p.id }); U.say(p.n); var n = U.qs('#lk-n', el); if (n) n.textContent = p.n; }
+  function mark(el, p) { U.qsa('[data-who]', el).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === p.id)); }); U.setQuery({ p: p.id }); U.say(p.n); var n = U.qs('#lk-n', el), b = U.qs('#lk-own a.btn', el); if (n) n.textContent = p.n; if (b) b.href = U.hash('try-cards', null, { view: 'build', p: p.id }); }
 
   // the look a tap opens, '' for who has names open something else (Settings: the full card in a window, or the page). "Use this one" said "Tap a player's
   // name anywhere: Stat sheet" to them, and the next tap opened the full card again
