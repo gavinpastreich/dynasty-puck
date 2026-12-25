@@ -1,6 +1,7 @@
 // The World Juniors card and its line in "What needs me today" on made-up tournament days, the clock moved, in a browser:
 //   PW_PATH=... node tools/test/wjcday_check.js            (about a minute)
 //   SHOTS=<folder> ...                                     also saves a picture of each day, phone and desktop
+//   ... wjcday_check.js scores                             only the scores of the day (wjc.json laid over the nightly's)
 // The days come from tools/test/wjc_fake.py: the real rosters, schedule and nightly publisher, invented games.
 const path = require('path'), cp = require('child_process'), fs = require('fs');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -18,6 +19,7 @@ const DAYS = {
   'dec26-night': ['2026-12-27T04:20:00Z', am('2026-12-25')],
   'dec26-evening-run': ['2026-12-27T02:45:00Z', ['2026-12-27T02:40']],
   'dec27': ['2026-12-27T13:00:00Z', am('2026-12-27')],
+  'dec27-evening': ['2026-12-28T02:00:00Z', am('2026-12-27')],
   'dec28-failed-night': ['2026-12-28T13:00:00Z', am('2026-12-27')],
   'dec29-after-missed-night': ['2026-12-29T13:00:00Z', am('2026-12-27', '2026-12-29')],
   'jan2': ['2027-01-02T13:00:00Z', upto('2027-01-02')],
@@ -32,6 +34,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
 (async () => {
   const py = cp.spawnSync('python3', [path.join(__dirname, 'wjc_fake.py'), JSON.stringify(Object.fromEntries(Object.entries(DAYS).map(([k, v]) => [k, v[1]])))], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (py.status !== 0) { console.log(py.stderr); process.exit(1); }
+  let feed, hold = null;
   const logs = JSON.parse(py.stdout), b = await chromium.launch(), said = {};
   const open = async (view, day, team, log, theme) => {
     const c = await b.newContext(Object.assign({ permissions: [] }, view)), page = await c.newPage(), errs = [];
@@ -39,7 +42,9 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load|net::/.test(m.text())) errs.push(m.text()); });
     await page.clock.setFixedTime(new Date(DAYS[day][0]));
     await page.route(/^https?:/, (r) => r.abort());
-    let asked = 0;
+    let asked = 0, wj = 0;
+    // wjc.json, the day's scores from the live scoreboard's job: `feed` = what the address answers (null = 404, nothing: no connection)
+    await page.route(/\/wjc\.json/, async (r) => { wj++; if (hold) await hold; if (feed === undefined) return r.abort(); return r.fulfill({ status: feed === null ? 404 : 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: feed === null ? 'not found' : typeof feed === 'string' ? feed : JSON.stringify(feed) }); });
     await page.route(/data\/wjclog\.js/, (r) => { asked++; return log === null ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: log || logs[day] }); });
     // the totals the build puts in league.js on the same nights (p.car), so the rest of the page is as it would be
     await page.addInitScript(([team, theme, log]) => {
@@ -56,7 +61,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       };
       DP.E.P.forEach(put); ((DP.prospects || {})['draft' + DP.E.Y0] || []).forEach(put); DP.E._pool = null;
     });
-    return { page, errs, asked: () => asked, close: () => c.close() };
+    return { page, errs, asked: () => asked, wj: () => wj, close: () => c.close() };
   };
   const card = (page) => page.evaluate(() => { const c = document.querySelector('.wjd-c'); if (!c) return '';
     // a dropdown reads as its chosen option (Chrome's innerText lists them all, Safari's and Firefox's none)
@@ -118,6 +123,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
   note('dec26-night', /^World Juniors today: (.*vs \S+ played \()+/, 'today\'s games are over'); if (said['dec26-night']) ok(!/p\.m\./.test(said['dec26-night'].note) && !/Today \d/.test(said['dec26-night'].rows) && /(Sun|Mon) \d/.test(said['dec26-night'].rows), 'dec26-night: each prospect\'s next game is the next one', said['dec26-night'].rows.slice(0, 500));
   if (said['dec26-evening']) ok(/On now vs/.test(said['dec26-evening'].rows), 'dec26-evening: a game being played says so', said['dec26-evening'].rows.slice(0, 500));
   has('dec26-evening-run', /^Today so far at the World Juniors/, 'an update during the evening');
+  has('dec27-evening', /^Yesterday at the World Juniors[\s\S]*Today's games(?![\s\S]*come in overnight)/, 'the second evening: yesterday\'s lines, and nothing said of today\'s goals while no score is in');
   has('dec27', /^Yesterday at the World Juniors\s+Day[\s‹]+Saturday, December 26[\s\S]*Your prospects[\s\S]*Today's games/, 'the first morning');
   note('dec27', /^World Juniors yesterday: .*Today: /, 'yesterday and today');
   has('dec28-failed-night', /^Saturday at the World Juniors[\s\S]*The lines from Dec 27 aren't in yet/, 'a failed night says so');
@@ -162,6 +168,70 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
     await S.close();
     // a team with nobody there
     if (info.none) { S = await open(DESK, 'dec27', info.none); P = S.page; await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c'); t = await card(P); ok(/None of yours has a line/.test(t), 'a team with nobody there', t); await S.close(); }
+  }
+  if (!only.length || only.includes('scores')) {
+    // ---------------------------------------------------------------- the scores of the day (wjc.json)
+    const W0 = await (async () => { S = await open(DESK, 'dec25', null); const w = await S.page.evaluate(() => JSON.parse(JSON.stringify(DP.wjcOf()))); await S.close(); return w; })();
+    // invented scores for the real schedule: all games started two hours before `at`
+    const file = (at, more) => { const R = { at, start: W0.start, src: 'x', games: {}, playoffs: {} }; W0.games.forEach((g, i) => { if (Date.parse(g.d + 'T' + g.t + ':00-05:00') + 72e5 <= Date.parse(at)) R.games[[g.d, g.a, g.b].join(' ')] = i % 3 === 1 ? { s: [3, 2], x: 'OT' } : { s: [i % 4, 5] }; }); return Object.assign(R, more); };
+    const words = (page) => page.evaluate(() => document.querySelector('#main').innerText.replace(/[\u00a0\s]+/g, ' '));
+    const wjc = async (day, f, o) => {
+      feed = f; const s = await open((o || {}).view || DESK, day, info.me); if ((o || {}).before) await s.page.evaluate(o.before);
+      await s.page.evaluate(() => { location.hash = '#/wjc'; }); await s.page.waitForSelector('#wj-t tbody tr', { state: 'attached' }); await s.page.waitForTimeout(500); return s;
+    };
+    const plain = {}; for (const d of ['dec26-evening', 'dec27-evening']) { S = await wjc(d); plain[d] = await words(S.page); ok(S.wj() === 1 && !S.errs.length, `${d}: no connection: asked once, no error`, [S.wj(), S.errs]); await S.close(); }
+    for (const [vn, view] of [['desk', DESK], ['phone', PHONE]]) {
+      S = await wjc('dec26-evening', file('2026-12-27T01:15:00Z'), { view }); P = S.page; let t = await card(P), all = await words(P);
+      if (process.env.SHOTS) await P.screenshot({ path: path.join(process.env.SHOTS, 'scores-dec26-' + vn + '.png'), fullPage: true });
+      ok(/^The World Juniors are on\s+Their goals and assists come in overnight\.[\s\S]*Today's games/.test(t) && (t.match(/\d–\d/g) || []).length === 3, `scores, first evening, ${vn}: three games with their score, the lines still to come`, t);
+      ok(/last new one: Dec 26, 8:15 PM ET/.test(await P.$eval('.wjd-c', (x) => x.textContent)), `scores, ${vn}: how fresh they are, in the small print`);
+      ok(/\(OT\)/.test(t) && !/undefined|NaN|null/.test(all) && /3 points? · 1 GP/.test(all), `scores, ${vn}: the group standings count them`, all.slice(0, 900));
+      ok(await P.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth) && S.wj() === 1 && !S.errs.length, `scores, ${vn}: no sideways scroll, one request, no error`, [S.wj(), S.errs]);
+      await S.close();
+      S = await wjc('dec27-evening', file('2026-12-28T01:40:00Z'), { view }); P = S.page; t = await card(P); all = await words(P);
+      if (process.env.SHOTS) await P.screenshot({ path: path.join(process.env.SHOTS, 'scores-dec27-' + vn + '.png'), fullPage: true });
+      const list = (await P.$$eval('.wjd-s li', (x) => x.length)), sh = await P.evaluate(() => DP.wjcShare(DP.wjcDay()).lines.join('\n'));
+      ok(/^Yesterday at the World Juniors/.test(t) && list === 4 && /Today's games[\s\S]*Today's goals and assists come in overnight\./.test(t) && (t.match(/\d–\d/g) || []).length === 7, `scores, second evening, ${vn}: yesterday's four, today's three under today, and its goals still to come`, t);
+      ok((sh.match(/^[A-Z][A-Za-z ]+ \d, [A-Z][A-Za-z ]+ \d/gm) || []).length === 4, `scores, ${vn}: the text for the chat has yesterday's only`, sh);
+      await P.evaluate(() => { location.hash = '#/home'; }); await P.waitForSelector('.needs'); await P.waitForTimeout(200);
+      const nt = await P.evaluate(() => { const a = document.querySelector('.needs [data-need="wjc"]'); return a ? a.innerText.replace(/\s+/g, ' ').trim() : ''; });
+      ok(/^World Juniors yesterday: /.test(nt), `scores, ${vn}: the home page's line is still about yesterday`, nt); await S.close();
+    }
+    // an update that ran during the evening: today's lines so far, and a later score doesn't make them look complete
+    S = await wjc('dec26-evening-run', file('2026-12-27T02:42:00Z')); let t = await card(S.page);
+    ok(/^Today so far at the World Juniors/.test(t) && /The rest of today's goals and assists come in overnight/.test(t) && (t.match(/\d–\d/g) || []).length === 3, 'scores: "today so far" stays that, each score once', t); await S.close();
+    // files that change nothing
+    const good = file('2026-12-27T01:15:00Z'), odd = (f) => { const x = JSON.parse(JSON.stringify(good)); f(x); return x; };
+    const NOTHING = { 'not there': null, 'half a file': JSON.stringify(good).slice(0, -20), 'a web page': '<!DOCTYPE html><p>503', 'empty': '', 'null': 'null', 'a list': [], 'last year\'s': odd((x) => { x.start = '2025-12-26'; }), 'older than the nightly': odd((x) => { x.at = '2026-12-25T03:00:00Z'; }),
+      'without a time': odd((x) => { delete x.at; }), 'without games': { at: good.at, start: good.start, games: null }, 'slips for scores': odd((x) => { Object.keys(x.games).forEach((k, i) => { x.games[k] = [{ s: [2, 2] }, { s: ['<b>3', 1] }, { s: [99, 1] }][i % 3]; }); x.playoffs = { 'Quarterfinal 1': { a: '<b>', b: 'CAN' }, 'Quarterfinal 2': 5 }; }) };
+    for (const k of Object.keys(NOTHING)) { S = await wjc('dec26-evening', NOTHING[k]); const w = await words(S.page); ok(w === plain['dec26-evening'] && S.wj() === 1 && !S.errs.length, `scores: a file ${k}: the page as the nightly has it`, [w.length, plain['dec26-evening'].length, S.errs]); await S.close(); }
+    // nothing it could have: not asked for. Nor by the other pages
+    feed = good;
+    for (const [d, m] of [['dec25', 'the day before'], ['dec26-morning', 'before the first game'], ['march', 'in March']]) { S = await wjc(d, good); ok(S.wj() === 0, `scores: ${m}: not asked for`); await S.close(); }
+    S = await wjc('dec27', good, { before: () => { DP.wjcOf().games.forEach((g) => { if (g.d === '2026-12-26') g.s = [1, 0]; }); } }); ok(S.wj() === 0 && (await words(S.page)).indexOf('5–') < 0, 'scores: the nightly has them all: not asked for'); await S.close();
+    S = await open(DESK, 'dec26-evening', info.me); for (const r of ['home', 'team', 'radar', 'live']) { await S.page.evaluate((x) => { location.hash = '#/' + x; }, r); await S.page.waitForTimeout(700); } ok(S.wj() === 0, 'scores: the other pages don\'t ask', String(S.wj())); await S.close();
+    // the page left open: a new score comes in by itself; a page opened meanwhile isn't touched, and Back has the scores
+    S = await wjc('dec26-evening', null); P = S.page; feed = good; await P.evaluate(() => { DP.wjcLive.asked = 0; document.dispatchEvent(new Event('visibilitychange')); }); await P.waitForTimeout(600);
+    ok(((await card(P)).match(/\d–\d/g) || []).length === 3 && S.wj() === 2, 'scores: the page left open shows them once they are there', await card(P)); await S.close();
+    let go; hold = new Promise((r) => { go = r; }); S = await wjc('dec26-evening', good); P = S.page; await P.evaluate(() => { location.hash = '#/rules'; document.querySelector('#main').innerHTML; }); await P.waitForTimeout(400); await P.evaluate(() => { document.querySelector('#main').dataset.same = '1'; }); go(); hold = null; await P.waitForTimeout(600);
+    const same = await P.evaluate(() => document.querySelector('#main').dataset.same); await P.goBack(); await P.waitForSelector('.wjd-g'); await P.waitForTimeout(300);
+    ok(same === '1' && ((await card(P)).match(/\d–\d/g) || []).length === 3, 'scores: they come in while another page is open: that one stays, Back has them', [same, await card(P)]); await S.close();
+    // newest wins; countries typed in by hand stay, the pairings NHL.com has come in
+    S = await open(DESK, 'jan2', info.me); const lay = await S.page.evaluate(([R0]) => {
+      const W = DP.wjcOf(), was = JSON.stringify(W), built = DP.meta.built, go = (set, R) => { const w = JSON.parse(was); set(w); DP.research.wjc = w; const c = DP.wjcLive.lay(Object.assign({ at: '2027-01-02T12:00Z', start: w.start }, R)); return [c, w]; }, k = [W.games[0].d, W.games[0].a, W.games[0].b].join(' '), q = (w) => w.playoffs.filter((g) => g.g === 'Quarterfinal 1')[0];
+      const out = {}, QF = (x) => ({ playoffs: { 'Quarterfinal 1': x } });
+      DP.meta.built = '2027-01-02T10:00';
+      out.newer = go((w) => { w.games[0].s = [1, 2]; w.games[0].x = 'SO'; }, { games: { [k]: { s: [1, 3] } } })[1].games[0];
+      out.older = go((w) => { w.games[0].s = [1, 2]; }, { at: '2027-01-02T09:00Z', games: { [k]: { s: [1, 3] } } })[1].games[0].s;
+      out.justBefore = go(() => {}, { at: '2027-01-02T09:45Z', games: { [k]: { s: [1, 3] } } })[1].games[0].s;
+      out.same = go((w) => { w.games[0].s = [1, 3]; }, { games: { [k]: { s: [1, 3] } } })[0];
+      out.pair = q(go(() => {}, QF({ a: 'SWE', b: 'LVA', t: '14:00' }))[1]);
+      out.typed = q(go((w) => { Object.assign(q(w), { a: 'CAN', b: 'CHE' }); }, QF({ a: 'SWE', b: 'LVA', s: [4, 1] }))[1]);
+      out.turned = q(go((w) => { Object.assign(q(w), { a: 'LVA', b: 'SWE' }); }, QF({ a: 'SWE', b: 'LVA', s: [4, 1], x: 'OT' }))[1]);
+      DP.meta.built = built; DP.research.wjc = W; return out;
+    }, [null]);
+    ok(lay.newer.s.join() === '1,3' && !lay.newer.x && lay.older.join() === '1,2' && lay.justBefore.join() === '1,3' && lay.same === false, 'scores: the newer one wins', lay);
+    ok(lay.pair.a === 'SWE' && lay.pair.b === 'LVA' && lay.pair.t === '14:00' && !lay.pair.s && lay.typed.a === 'CAN' && !lay.typed.s && lay.turned.a === 'LVA' && lay.turned.s.join() === '1,4' && lay.turned.x === 'OT', 'scores: pairings; countries typed in by hand win', lay); await S.close();
   }
   await b.close();
   if (!n) { console.log('FAIL nothing was checked: no such day (' + only.join(', ') + ')'); process.exit(1); }

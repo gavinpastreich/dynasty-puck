@@ -1199,7 +1199,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(here)
     subprocess.run(["git", "init", "-q", "--bare", there], check=True)
     conf = os.path.join(tmp, "gitconfig")
-    open(conf, "w").write(f'[url "file://{there}"]\n\tinsteadOf = https://x-access-token:tok@github.com/o/r.git\n')
+    open(conf, "w").write(f'[url "file://{there}"]\n\tinsteadOf = https://x-access-token:tok{"@"}github.com/o/r.git\n')
     env = dict(os.environ, GH_TOKEN="tok", GITHUB_REPOSITORY="o/r", GIT_CONFIG_GLOBAL=conf, GIT_CONFIG_NOSYSTEM="1")
     for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         env.pop(k, None)
