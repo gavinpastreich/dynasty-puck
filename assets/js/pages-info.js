@@ -264,8 +264,11 @@
     ['2026-12-23', 'Colors and pictures', 'Green and red look much the same to many color-blind people: under Settings, "Good and bad" can be blue and red, on every page. And the photos of players can be initials, or names only: less to load, and more room in a table on a phone.', 'settings'],
     ['2026-12-23', 'Compare in a tap or two', 'Players, Compare offers the players you looked at last and the ones you watch, then players like the first one. A last name is enough, and a list somebody sent you stays whole when you add to it.', 'compare']
   ];
-  // (the auction room's stay out while it is only there by a link: DP.auctionQuiet in util.js)
-  DP.news = function () { return DP.auctionQuiet() ? DP.NEWS.filter(function (x) { return !DP.AUC_LINK.test((x[3] || '').split(/[?\/]/)[0]) && !/auction room/i.test(x[1] + x[2]); }) : DP.NEWS; };
+  // (the auction room's stay out while it is only there by a link: DP.auctionQuiet in util.js; the draft room's the same way: DP.draftQuiet)
+  DP.news = function () {
+    var a = DP.auctionQuiet(), d = DP.draftQuiet(), to = function (x) { return (x[3] || '').split(/[?\/]/)[0]; };
+    return a || d ? DP.NEWS.filter(function (x) { return !(a && (DP.AUC_LINK.test(to(x)) || /auction room/i.test(x[1] + x[2]))) && !(d && to(x) === 'draft-room'); }) : DP.NEWS;
+  };
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
     var N = DP.news(); return N.slice(0, typeof since === 'number' ? since : N.length).slice(from || 0).slice(0, max || 99).map(function (x) {

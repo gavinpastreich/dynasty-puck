@@ -1,0 +1,85 @@
+'use strict';
+/* What the draft room tells a team with the room closed. How it gets there (notifications, email with a code, quiet hours, a stop
+   between a pick and its message) is alerts.js, the auction's; this file only says what and when, and alerts.js asks it (o.kit).
+
+     turn   the team is on the clock; and when that ends without it: skipped, its queue or the commissioner picked for it, the
+            commissioner changed its pick or took it back
+     still  once more when it is still its turn a while later (settings.still, an hour; the commissioner changes it or switches it
+            off). Once for each turn; the time counts from the turn's start, or from the end of a pause
+     gone   another team took somebody in its queue. Off until the team switches it on
+
+   Everything about one pick has one key, so on a phone the newer message takes the older one's place: "Your turn" doesn't stay there
+   after the queue has picked. A turn its queue is about to take (a few seconds later) isn't announced: the pick is. */
+const T0 = require(require('path').join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));   // (quiet hours are the auction's: asleep, hhmm)
+
+module.exports = (h) => {
+  const A = h.A, S = h.S;
+  const KINDS = { turn: 'Your turn to pick, and a pick made, skipped or changed for you', still: 'Once more if it\'s still your turn', gone: 'Another team takes somebody in your queue' };
+  const DEF = { turn: true, still: true, gone: false };
+  const runId = (X) => X.id + '.' + X.created + '.' + (X.rid || 0), turnKey = (X) => runId(X) + ':' + X.turn.i + ':' + X.turn.t;
+  const on = (X, i, t) => X.status === 'live' && !X.paused && !!X.turn && X.turn.i === i && X.turn.t === t;
+  const nth = (n) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3 ? 'third' : n + 'th') + ' in your queue';
+
+  function snap(X) { return { id: X.id, v: X.v, seq: X.seq, status: X.status, paused: !!X.paused, turn: X.turn ? X.turn.i + ':' + X.turn.t : '' }; }
+  // a turn as it stands when the message goes out
+  function turnText(X, i, still, back) {
+    const o = X.order[i], T = X.turn, q = X.nq[o.t], first = q && q.l.length ? X.pool[q.l[0]] : null;
+    return (still ? 'Still your turn since ' + h.when(T.at) + ': pick ' : back ? 'Your turn again, the commissioner took back ' + back + ': pick ' : 'Your turn: pick ') + A.lab(X, i) + (T.ends ? ', by ' + h.when(T.ends) : T.up ? ', and the time is up' : '') + (o.x === 1 ? ' (skipped before, still yours)' : '') + (first ? '. First in your queue: ' + first.n : '');
+  }
+  const goneText = (X, pid, n) => { const i = A.gone(X)[pid]; return X.order[i].n + ', ' + nth(n) + ', went to ' + A.name(X, X.order[i].t) + ' at ' + A.lab(X, i); };
+  const turnItem = (X, i, still, back) => ({ k: 'pick:' + i, form: still ? 'still' : 'turn', i, back, ic: '🎯', t: turnText(X, i, still, back) });
+
+  // what the change from P (the last look) to now means for whom: [[team, kind, alert], ...]
+  function events(P, cur, X) {
+    const ev = [], put = (t, kind, it) => ev.push([t, kind, it]), back = {};
+    for (const e of A.logAfter(X, P.seq, 5000)) {
+      if (e.u) continue;
+      const o = X.order[e.i], own = (form, ic, t) => put(e.t, 'turn', { k: 'pick:' + e.i, form, i: e.i, p: e.p, ic, t });
+      if (e.k === 'pick' && e.q) own('made', '📋', 'Your queue picked for you at ' + e.l + ': ' + e.n);
+      else if (e.k === 'pick' && e.cm) own('made', '✍️', 'The commissioner entered your pick ' + e.l + ': ' + e.n);
+      else if (e.k === 'swap') own('made', '✍️', 'The commissioner changed your pick ' + e.l + ': ' + e.n + ' instead of ' + e.o);
+      else if (e.k === 'skip' && (e.auto || e.cm) && o && o.x === 1) own('skip', '⏭️', (e.auto ? 'Your time ran out at ' : 'The commissioner skipped you at ') + e.l + '. The pick is still yours: make it whenever you like');
+      else if (e.k === 'clear' && o && !o.p) own('open', '↩️', 'The commissioner took your pick ' + e.l + ' (' + e.n + ') off the board. It is yours to make again, whenever you like');
+      else if (e.k === 'undo' && e.cm) {   // a pick the commissioner took back: on the clock again (said below), or a place that was skipped
+        const w = X.log.find((y) => y.s === (e.us || [])[0]), y = w && X.order[w.i];
+        if (w && y && w.k === 'pick' && !y.p) { if (X.turn && X.turn.i === w.i) back[w.i] = w.n; else put(y.t, 'turn', { k: 'pick:' + w.i, form: 'open', i: w.i, ic: '↩️', t: 'The commissioner took your pick ' + w.l + ' (' + w.n + ') back. It is yours to make again' }); }
+        else if (w && y && w.k === 'swap' && y.p) put(y.t, 'turn', { k: 'pick:' + w.i, form: 'made', i: w.i, p: y.p, ic: '✍️', t: 'The commissioner changed your pick ' + w.l + ' back: it is ' + y.n + ' again' });
+      }
+      // in whose queue the player was: the change's way back has the place each queue had them at
+      if (e.k === 'pick' || e.k === 'swap') {
+        const u = X.u.find((y) => y.s === e.s), q = (u && u.q0) || {};
+        Object.keys(q).forEach((t) => { if (t !== e.t) put(t, 'gone', { k: 'gone:' + e.p, form: 'gone', p: e.p, n: q[t] + 1, ic: '📋', t: goneText(X, e.p, q[t] + 1) }); });
+      }
+    }
+    // on the clock: a new place, or the draft goes on after a pause. Not when the team did it itself (it took its own pick back), nor
+    // when its queue picks in a moment
+    if (cur.turn !== P.turn && h.D.still) { delete h.D.still; h.save(); }
+    if (cur.turn && !cur.paused && (cur.turn !== P.turn || P.paused)) {
+      const T = X.turn, q = X.nq[T.t], last = X.log[X.log.length - 1];
+      if (!(X.settings.ahead && q && q.on && q.l.length) && !(last.k === 'undo' && last.t === T.t)) put(T.t, 'turn', turnItem(X, T.i, 0, back[T.i]));
+    }
+    return ev;
+  }
+  // an alert as it is when it goes out (an email waits for its batch, quiet hours for their end): null, there is nothing to say any more
+  function fresh(t, it, X) {
+    const o = X.order[it.i];
+    if (it.form === 'turn' || it.form === 'still') return on(X, it.i, t) ? Object.assign({}, it, { t: turnText(X, it.i, it.form === 'still', it.back) }) : null;
+    if (it.form === 'made') return o && o.p === it.p ? it : null;
+    if (it.form === 'skip' || it.form === 'open') return o && !o.p && o.x === 1 && o.t === t ? it : null;
+    if (it.form === 'gone') return A.gone(X)[it.p] === undefined ? null : Object.assign({}, it, { t: goneText(X, it.p, it.n) });
+    return it;
+  }
+  // the second message. h.D.still: the turn it went out for, kept, so a restart doesn't say it twice
+  function minute() {
+    const X = S(); if (!X || X.status !== 'live' || X.paused || !X.turn || !X.settings.still) return;
+    const T = X.turn, k = turnKey(X); if (Date.now() - T.at < X.settings.still * 1000 || h.D.still === k) return;
+    h.D.still = k; h.save(); h.deliver(T.t, 'still', turnItem(X, T.i, 1));
+  }
+  // the choices a team has in this draft, in its words
+  function offered(r) {
+    const s = (S() || {}).settings || {};
+    if (!s.still) delete r.still; else if (typeof r.still === 'string') r.still += ' after ' + A.secsTxt(s.still);
+    return r;
+  }
+  return { KINDS, DEF, ORDER: ['turn', 'still', 'gone'], url: '#/draft-room', snap, events, fresh, minute, offered, asleep: T0.asleep, hhmm: T0.hhmm };
+};

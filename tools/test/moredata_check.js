@@ -35,7 +35,7 @@ const same = (x, y) => { try { require('assert').deepStrictEqual(x, y); return t
   const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
   const device = async () => {
     const c = await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' }); await c.route((u) => /^http/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
-    await c.addInitScript(() => { localStorage.setItem('dp_team', '"SPG"'); localStorage.setItem('dp_newlook', '{"done":1}'); localStorage.setItem('dp_watch', '{"n8484801":{"n":"x"}}'); });
+    await c.addInitScript(() => { localStorage.setItem('dp_team', '"SPG"'); localStorage.setItem('dp_newlook', '{"done":1}'); localStorage.setItem('dp_dr_link', '1'); /* (or the draft room's first visit opens the site anew) */ localStorage.setItem('dp_watch', '{"n8484801":{"n":"x"}}'); });
     const p = await c.newPage(); kit(p, (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message.split('\n')[0])); return p;
   };
   const up = (p) => p.waitForFunction(() => document.querySelector('#main .foot:not(.was)'), null, { timeout: 20000, polling: 60 }).then(() => true, () => false);

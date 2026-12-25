@@ -12,7 +12,7 @@
 //   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
 // Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
 // Not in any group, by name only: the ones that need Docker (check_auction_container, check_auction_https,
-// auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
+// auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), the draft in 15 browsers (draft_drill), and the hidden fantasy app's (group "app").
 'use strict';
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
@@ -30,7 +30,7 @@ const G = {
     ['check_warm', [], 3],
     'check_weekly',
     'check_proj',
-    'check_draft',
+    'check_draft', 'check_draft_core', 'check_draft_server', 'check_draft_alerts',
     'check_radar',
     'check_deals',
     'check_suitors',
@@ -98,7 +98,7 @@ const G = {
     'switch_check',
     'parts_check', 'firstpage_check', 'moredata_check', 'offline_check',
     'wjcday_check', 'wjcscores_check',
-    'draftday_check', 'commish_check', 'print_check',
+    'draftday_check', 'draftroom_check', 'commish_check', 'print_check',
     'live_fx_check', 'shell_check',
     'days_check',
     'oldphone_check',

@@ -124,6 +124,8 @@
 
   "auctionRoom": "link",
   "auctionRoomNote": "Who sees the auction room on the live site. \"link\": only somebody who opens a link to it (nothing in the menu, the search or What's new). \"menu\": everybody. The owner, 2026-12-24: the league isn't told about it yet.",
+  "draftRoom": "link",
+  "draftRoomNote": "Who sees the draft room (the live prospect draft, docs/wip/DRAFT_ROOM.md) on the live site. \"link\": only somebody who opens a link to it (nothing in the menu, the search, What's new or on Draft day). \"menu\": everybody.",
 
   "auctionLayout": "",
   "auctionLayoutNote": "The arrangement the auction room opens in for everybody, from \"Build your room\": its code, or the whole link \"Copy it all\" gives. Empty: the draft room. Whoever has picked a layout keeps it; a phone has the phone's room either way.",
