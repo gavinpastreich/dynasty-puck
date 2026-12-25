@@ -16,7 +16,11 @@
   function on(p) { return B && B.has(p); }
   // n cards side by side in w pixels, 7 between them: how many it is, and the class for cards that small (t1 to t3) or that large (t0). When they
   // would be too small to read, as many as can be read. On a phone (flat) the cards keep a size a finger can hit
-  function fits(n, w, flat) { var W = w - 34, c = function (m) { return (W - 7 * (m - 1)) / m; }; if (!n || flat && c(n) < 104) return null; while (n > 1 && c(n) < 70) n--; var x = c(n); return { n: n, k: x < 90 ? ' t3 t2 t1' : x < 104 ? ' t2 t1' : x < 122 ? ' t1' : x > 225 ? ' t0' : '' }; }
+  // how much wider this device's letters are than the ones the sizes below were made for (1: those, or narrower): some systems' own font is a
+  // seventh wider, and the bid button's "…" fell to a line of its own there
+  var wd = 0;
+  function letters() { if (!wd) { var x = document.createElement('canvas').getContext('2d'); x.font = '600 100px ' + getComputedStyle(document.body).fontFamily; wd = Math.max(1, Math.min(1.3, x.measureText('Bid $4.3M').width / 493)); } return wd; }
+  function fits(n, w, flat) { var W = w - 34, c = function (m) { return (W - 7 * (m - 1)) / m; }; if (!n || flat && c(n) < 104) return null; while (n > 1 && c(n) < 70) n--; var x = c(n) / letters(); return { n: n, k: x < 90 ? ' t3 t2 t1' : x < 104 ? ' t2 t1' : x < 122 ? ' t1' : x > 225 ? ' t0' : '' }; }
   function wide(A, cls, inside) { return '<div class="' + cls + (A ? A.k + '" style="--n:' + A.n + '"' : '"') + '>' + inside + '</div>'; }
   var UP = [3, 4, 5, 6, 7, 8];
   var F = '<p class="muted small">Nobody is up right now.</p>';
