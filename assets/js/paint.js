@@ -111,5 +111,5 @@
     if (a === undefined) { a = (m[1] > 0.03 ? m[2] : b[2]) * 180 / Math.PI; c = m[1] < 0.03 && b[1] < 0.03 ? 0 : l ? 0.9 : 1.1; }
     var o = scheme(t, a, c, '#808080'); finish(o, t, own(acc, o, t)); words(o, t, a * Math.PI / 180, c); return quick ? o : mean(o, t, BASE[t]);
   }
-  return { polar: polar, of: of, rest: rest, menu: menu, menuBg: menuBg, PRESETS: PRESETS, CLUB: CLUB, preset: preset, rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
+  return { polar: polar, of: of, rest: rest, menu: menu, menuBg: menuBg, PRESETS: PRESETS, CLUB: CLUB, preset: preset, rgb: rgb, hex: hex, lab: lab, unlab: unlab, lum: lum, contrast: contrast, far: far, farAs: farAs, seen: seen, EYES: EYES, push: push, scheme: scheme, words: words, mean: mean, finish: finish, SURF: SURF, TEXT: TEXT, MEAN: MEAN, BASE: BASE, NEED: NEED };
 });

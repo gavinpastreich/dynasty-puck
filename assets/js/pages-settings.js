@@ -179,25 +179,8 @@
   }
 
   // ------------------------------------------------------------ the page
-  var seg = function (key, cur, L, label) { return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + L.map(function (x) { return '<button type="button" data-set="' + key + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"' + (x[0] === cur ? ' class="on"' : '') + (x[2] ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
-  // the schemes in small, each in its own colors (dark or light as the page is now)
-  // the ready-made schemes, each shown in its own colors; the ones that are easier to tell apart with their good, careful and bad
-  var schemes = function (list, cur, name, clear) {
-    var th = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    return '<div class="sch-g' + (clear ? ' four' : '') + '" role="group" aria-label="' + name + '">' + list.map(function (x) { var M = DP.lookPic(x[0], th); return '<button type="button" class="sch" data-set="scheme" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"><span class="sch-p' + (clear ? ' sch-c' : '') + (M && M['--m-bg'] ? ' sch-n' : '') + '" aria-hidden="true" data-theme="' + th + '"' + (M ? ' style="' + Object.keys(M).map(function (v) { return v + ':' + M[v]; }).join(';') + '"' : x[0] ? ' data-scheme="' + x[0] + '"' : '') + '><i></i><i></i><i></i></span>' + esc(x[1]) + '</button>'; }).join('') + '</div>';
-  };
-  // all of them in groups, one group on the screen: the one with the scheme that is on, or the one just opened
-  var schAt = null, inGroup = function (k) { var g = DP.LOOKS.filter(function (x) { return x[2].some(function (y) { return y[0] === k; }); })[0]; return g ? g[0] : ''; };
-  function looks(L) {
-    var cur = L.scheme || '', at = schAt === null ? inGroup(cur) : schAt, G = [['', 'Classic', DP.SCHEMES]].concat(DP.LOOKS), g = G.filter(function (x) { return x[0] === at; })[0] || G[0], n = G.reduce(function (a, x) { return a + x[2].length; }, DP.CLEAR.length);
-    return '<div class="sch-t"><div class="seg tviews" role="group" aria-label="Groups of color schemes">' + G.map(function (x) { return '<button type="button" data-schg="' + x[0] + '" aria-pressed="' + (x === g) + '"' + (x === g ? ' class="on"' : '') + '>' + x[1] + ' <span class="muted">' + x[2].length + '</span></button>'; }).join('') + '</div>' +
-      '<button type="button" class="btn" id="sch-any" title="One of all ' + n + '">Surprise me</button></div>' + schemes(g[2], cur, 'Color scheme: ' + g[1]);
-  }
-  // a part of the colors: as the scheme has it, or a color of your own (k: page, menu, accent)
-  var part = function (k, L, opts, name) {
-    var v = L[k] || '', own = /^#[0-9a-f]{6}$/i.test(v), css = getComputedStyle(document.documentElement), now = own ? v : css.getPropertyValue({ page: '--bg', menu: '--card2', accent: '--accent' }[k]).trim();
-    return '<div class="sch-m">' + seg(k, own ? '#' : v, opts, name) + '<label class="cpick' + (own ? ' on' : '') + '"><input type="color" data-own="' + k + '" value="' + esc(/^#[0-9a-f]{6}$/i.test(now) ? now : '#808080') + '" aria-label="' + name + ': a color of your own' + (own ? ', chosen' : '') + '">Your own</label></div>';
-  };
+  // (what a look is chosen with, and the choosing: DP.lookUi, pages-yours.js, which also has the page with all of it)
+  var LK = DP.lookUi, seg = LK.seg;
   var line = function (name, ctl, note, id) { return '<div class="set-l"' + (id ? ' id="' + id + '"' : '') + '><span class="set-n">' + name + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
   var back = function (g) { return '<button type="button" class="btn sm ghost u-right" data-reset="' + g + '" aria-label="Back to normal: ' + { you: 'You', look: 'Look', how: 'How it works' }[g] + '">Back to normal</button>'; };
   var pages = function (sel) { return DP.NAV_PICK.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
@@ -206,12 +189,12 @@
   var qrOpen = false;
 
   function you() {
-    var bar = ((U.qs('#tabbar') || {}).innerHTML || '').replace(/<span class="tab-n">.*?<\/span><\/span>/g, ''), me = DP.state.team;   // (without the number on My team: in the picture it landed at the top of the page)
+    var me = DP.state.team;
     return '<div class="card"><h2 aria-label="You">' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
       line('<label for="set-team">Your team</label>', ui.teamSelect('set-team', DP.state.team, 'None: just browsing'), DP.state.team ? 'Your lineup, needs, matchups and cap follow ' + U.teamChip(DP.state.team) : 'Pick one and the site shows its lineup, needs, matchups and cap.') +
       line('Your categories', DP.state.team ? DP.mycats.line(DP.state.team, { always: true, bare: true }) : '<span class="small muted">Pick a team first.</span>', 'Giving some up on purpose? Pickups and trade ideas then go by the others.') +
-      line('<label for="set-start">The site opens on</label>', '<select id="set-start">' + DP.tabOpts(DP.startStar()) + '</select>', 'When you open it without a link to a page. A view you starred can be the one.') +
-      line('Tabs on a phone', '<span class="set-tabs">' + DP.tabList().map(function (x, i) { return '<select data-bar="' + i + '" aria-label="Tab ' + (i + 1) + ' at the bottom of a phone">' + DP.tabOpts(x) + '</select>'; }).join('') + '</span>', '<span class="set-bar" aria-hidden="true">' + bar.replace(/<(a|button)\b[^>]*>/g, '<span>').replace(/<\/(a|button)>/g, '</span>') + '</span>') +
+      line('<label for="set-start">The site opens on</label>', '<select id="set-start">' + DP.tabOpts(DP.startStar()) + '</select>', 'When you open it without a link to a page. A view you starred can be the one.', 'set-first') +
+      line('Tabs on a phone', '<span class="set-tabs">' + DP.tabList().map(function (x, i) { return '<select data-bar="' + i + '" aria-label="Tab ' + (i + 1) + ' at the bottom of a phone">' + DP.tabOpts(x) + '</select>'; }).join('') + '</span>', LK.bar(), 'set-tabs') +
       DP.dash.pages.map(function (P) {
         var off = P.hiddenNames(me), hub = P.route === 'team';
         return line(P.name, (hub && !me ? '<span class="small muted">Pick a team first.</span>' : '<a class="btn" href="' + P.href + '">Arrange its cards</a>') + (P.arranged() ? ' <button type="button" class="btn ghost" data-dz="reset" data-p="' + P.route + '">Back to normal</button>' : ''),
@@ -222,18 +205,15 @@
       line('Favorites', DP.starRows() + '<select id="set-fav" aria-label="Add a page to favorites"><option value="">Add a page…</option>' + pages('') + '</select>', 'They stand at the top of the menu. The ☆ next to a page\'s title does the same, and on a tab or a filtered table it keeps that view, under a name of yours. A star can also go in the bar above.', 'set-favs') + '</div>';
   }
   function look() {
-    var E = DP.E, L = S.get('look', {}) || {}, th = S.get('theme', null), me = DP.state.team, ps = (me ? E.rosters[me] : E.P.filter(function (p) { return p.gm; })).filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 3);
+    var E = DP.E, L = LK.now(), me = DP.state.team, ps = (me ? E.rosters[me] : E.P.filter(function (p) { return p.gm; })).filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 3);
     var os = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, clear = DP.CLEAR.filter(function (x) { return x[0] === L.scheme; })[0];
     return '<div class="card"><h2 aria-label="Look">' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
-      line('Dark or light', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
-      line('Color scheme', looks(L), 'Each has a dark and a light side. Only you see it, on this device.', 'set-scheme') +
-      line('Easier to tell apart', schemes(DP.CLEAR, L.scheme || '', 'Schemes that are easier to tell apart', true), 'For color blindness: good, bad and careful, the contracts and the charts change too. Red-green is for both kinds (deutan and protan), Light and dark works without seeing color. High contrast has no grays that are hard to read.', 'set-clear') +
-      line('Accent', part('accent', L, [['', 'The scheme\'s'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green, red and yellow') + ', the categories and the teams keep their own colors.') +
-      line('Background and menu', '<details class="sch-w"' + (L.page || L.menu ? ' open' : '') + '><summary>' + (L.page || L.menu ? 'Your own colors' : 'Pick your own colors') + '</summary>' +
-        [['Background', part('page', L, [['', 'The scheme\'s']], 'Background')], ['Menu and bars', part('menu', L, [['', (DP.lookPic(L.scheme, 'dark') || {})['--m-bg'] ? 'The scheme\'s' : 'Like the page'], ['s', 'In color']], 'Menu and bars')]].map(function (x) { return '<p class="sch-l"><b>' + x[0] + '</b></p>' + x[1]; }).join('') +
-        '<p class="small muted">They go on top of the scheme. A color that would make words hard to read is made a little lighter or darker. Choosing another scheme takes your own colors off again.</p></details>', '', 'set-own') +
-      line('Good and bad', clear ? '<span class="small">' + esc(clear[1]) + ' has its own: <b class="good">+2.4</b> <b class="bad">-1.8</b></span>' : seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), clear ? '' : '<b class="good">+2.4</b> <b class="bad">-1.8</b> Hard to tell apart? The four schemes above that are easier to tell apart change more than these two.') +
-      line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
+      line('Dark or light', LK.themeSeg()) +
+      line('Color scheme', '<a class="set-sch" href="#/yours"><span class="sch-p" aria-hidden="true">' + LK.mini(L.scheme || '', 'dark') + LK.mini(L.scheme || '', 'light') + '</span><span><b>' + esc(LK.name(L.scheme)) + '</b><span class="small">All ' + LK.count() + ' schemes</span></span></a>', 'Each has a dark and a light side, and is shown in its own colors. The palette at the top right has a few of them on every page.', 'set-scheme') +
+      line('Easier to tell apart', LK.dots(L.scheme || ''), 'For color blindness and tired eyes: good, bad and careful, the contracts and the charts change too. <a href="#/yours?at=yo-clear">Before and after</a>' + (clear ? ' · <button type="button" class="linkbtn" data-set="scheme" data-v="">Back to Puck</button>' : ''), 'set-clear') +
+      line('Your own colors', '<a class="btn" href="#/yours?at=yo-own">' + (LK.own(L) ? 'Change them' : 'Pick them') + '</a>', LK.own(L) ? 'On top of the scheme: ' + esc([L.accent && 'accent', L.page && 'background', L.menu && 'menu'].filter(Boolean).join(', ')) + '.' : 'An accent, a background and a menu of your own, or your team\'s color.', 'set-own') +
+      line('Good and bad', LK.gb(L), clear ? '' : '<b class="good">+2.4</b> <b class="bad">-1.8</b> Hard to tell apart? The four above that are easier to tell apart change more than these two.') +
+      line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size'), '', 'set-text') +
       line('Rows', seg('rows', L.rows || '', [['c', 'Compact'], ['', 'Normal'], ['r', 'Roomy']], 'Row height in tables and lists')) +
       line('Player pictures', seg('pics', L.pics || '', [['', 'Photos'], ['i', 'Initials'], ['n', 'Names only']], 'Pictures of players'), 'The photos come from NHL.com. Without them a long list loads less; “Names only” also leaves more room in a table on a phone.') +
       line('Motion', '<label class="tog"><input type="checkbox" id="set-calm"' + (L.calm || os ? ' checked' : '') + (os ? ' disabled' : '') + '>Less motion</label>', os ? 'Your device asks for less motion, so the site does too.' : 'Panels and pages change without sliding or blinking.') +
@@ -268,7 +248,7 @@
     title: 'Settings',
     render: function (el, hsh) {
       var given = hsh.q.c; if (given) U.setQuery({ c: '' });   // out of the address bar at once: a reload doesn't ask again
-      el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('settings') + '</h1><p class="sub">Your team, your first page, the look and how things work. Every choice acts at once and is kept on this device' + (DP.STAGING ? ', for this preview only' : '') + '.</p><p class="small u-m0"><a href="#/settings?at=set-scheme">90 color schemes</a> · <a href="#/settings?at=set-move">Copy your setup to another device</a></p></div>' +
+      el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('settings') + '</h1><p class="sub">Your team, your first page, the look and how things work. Every choice acts at once and is kept on this device' + (DP.STAGING ? ', for this preview only' : '') + '.</p><p class="small u-m0"><a href="#/yours">Colors, the menu and the pages, with pictures</a> · <a href="#/settings?at=set-move">Copy your setup to another device</a></p></div>' +
         '<div class="grid g2 set-g"><div class="grid">' + you() + how() + moveCard() + '</div><div class="grid">' + look() + resetCard() + '</div></div>';
       var on = function (sel, ev, fn) { U.qsa(sel, el).forEach(function (x) { x.addEventListener(ev, function (e) { fn(x, e); if ((ev === 'change' || x.dataset.set) && !U.keeps()) U.notKept(); }); }); };   // (nothing is said to be so when the browser didn't take it)
       on('#set-team', 'change', function (x) { DP.setTeam(x.value || null); });
@@ -277,20 +257,11 @@
       on('#set-fav', 'change', function (x) { if (x.value && DP.favs().indexOf(x.value) < 0) DP.flipFav(x.value); else DP.render(); });
       DP.starWire(el); on('[data-dz=reset]', 'click', function (x) { DP.dash.pages.filter(function (P) { return P.route === x.dataset.p; })[0].reset(); });
       on('[data-set]', 'click', function (x) {
-        var k = x.dataset.set, v = x.dataset.v, L, old, own = false;
-        if (k === 'theme' || k === 'zone') S.set(k, v); else { L = Object.assign({}, S.get('look', {})); old = Object.assign({}, L); if (v) L[k] = v; else delete L[k];
-          if (k === 'scheme') ['page', 'menu', 'accent'].forEach(function (p) { if (/^#/.test(L[p] || '') || (L[p] && inGroup(v))) { delete L[p]; own = true; } });   // (a scheme is a whole look: a color of your own over it would hide it)
-          S.set('look', L); }
-        DP.applyLook(); DP.render(); if (own) U.undo('Your own colors are off', function () { S.set('look', old); DP.applyLook(); DP.render(); });
+        var k = x.dataset.set, v = x.dataset.v;
+        if (k === 'zone') { S.set(k, v); DP.render(); return; }
+        var at = LK.depth(), own = LK.set(k, v); DP.render(); if (own) U.undo('Your own colors are off', function () { LK.undo(at); DP.render(); });
       });
-      on('[data-schg]', 'click', function (x) { schAt = x.dataset.schg; DP.render(); var b = U.qs('[data-schg="' + schAt + '"]'); if (b) b.focus({ preventScroll: true }); });
-      on('#sch-any', 'click', function () {
-        var A = DP.LOOKS.reduce(function (a, g) { return a.concat(g[2]); }, DP.SCHEMES).filter(function (x) { return x[0] !== ((S.get('look', {}) || {}).scheme || ''); }), pick = A[Math.floor(Math.random() * A.length)], old = Object.assign({}, S.get('look', {})), L = Object.assign({}, old);
-        ['page', 'menu', 'accent', 'scheme'].forEach(function (p) { delete L[p]; }); if (pick[0]) L.scheme = pick[0]; schAt = null; S.set('look', L); DP.applyLook(); DP.render(); U.undo(pick[1], function () { schAt = null; S.set('look', old); DP.applyLook(); DP.render(); }); var b = U.qs('#sch-any'); if (b) b.focus({ preventScroll: true });
-      });
-      // a color of your own: seen at once while it is being picked, kept when the picker is closed
-      on('[data-own]', 'input', function (x) { var L = Object.assign({}, S.get('look', {})); L[x.dataset.own] = x.value; DP.applyLook(L); });
-      on('[data-own]', 'change', function (x) { var L = Object.assign({}, S.get('look', {})), k = x.dataset.own; L[k] = x.value; S.set('look', L); DP.applyLook(); DP.render(); var f = U.qs('[data-own="' + k + '"]'); if (f) f.focus({ preventScroll: true }); });
+      LK.fill(el);
       on('#set-calm', 'change', function (x) { var L = Object.assign({}, S.get('look', {})); if (x.checked) L.calm = 1; else delete L.calm; S.set('look', L); DP.applyLook(); });
       on('#set-live', 'change', function (x) { S.set('liveOff', !x.checked); if (DP.live && DP.live.start) DP.live.start(); });
       on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, menu, Dashboard, Team Hub and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes, kept deals and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });

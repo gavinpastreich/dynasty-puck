@@ -15,7 +15,7 @@
   // every other dialog goes through ui.modal: it drops the panel look first
   var base = ui.modal;
   ui.modal = function (html) { unpanel(); return base(html); };
-  function unpanel() { var b = bg(); if (b) b.classList.remove('qv'); var m = b && b.querySelector('.modal'); if (m) { m.style.transform = ''; m.style.transition = ''; } }
+  function unpanel() { var b = bg(); if (b) b.classList.remove('qv', 'pal'); var m = b && b.querySelector('.modal'); if (m) { m.style.transform = ''; m.style.transition = ''; } }
 
   // the watchlist key: a prospect on the Radar by the Radar's key (E.prospectPool's rule), anyone else by the site's id
   DP.radarKey = function (p) {
@@ -89,14 +89,14 @@
     else { if (!U.store.set('quickEnter', c.checked)) return U.notKept(); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
 
-  function show(html) {
+  function show(html, cls) {
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
-    unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
+    unpanel(); b.classList.add('qv'); if (cls) b.classList.add(cls); b.classList.toggle('qv-in', !was);
     swipe(m); base(html); m.scrollTop = 0;
     return m;
   }
-  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
-  DP.sidePanel = function (html) { show(html); return U.qs('#modal-body'); };
+  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body. cls: a look of its own ('pal': the colors)
+  DP.sidePanel = function (html, cls) { show(html, cls); return U.qs('#modal-body'); };
   var cur = null;   // whose card is open
   DP.quickView = function (id, k) {   // (k: another look than the one chosen, to see it: pages-trycards.js)
     cur = null; if (id.indexOf(':') > 0) return prosView(id);

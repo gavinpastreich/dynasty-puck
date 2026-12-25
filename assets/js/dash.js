@@ -19,7 +19,7 @@
     var P = { route: route, key: spec.key, name: spec.name, href: '#/' + route + '?arrange=1' }, plain = !spec.views, V = spec.views || [['', '', spec.cards]];
     var view = function (v) { return V.filter(function (x) { return x[0] === v; })[0] || V[0]; }, cards = function (v) { return view(v)[2]; };
     var card = function (k, v) { return cards(v).filter(function (c) { return c[0] === k; })[0]; }, name = function (k, v) { return card(k, v)[1]; }, known = function (v) { return function (k) { return !!card(k, v); }; };
-    P.views = V.map(function (x) { return [x[0], x[1]]; }); P.has = function (k, v) { return !!card(k, v); };
+    P.views = V.map(function (x) { return [x[0], x[1]]; }); P.has = function (k, v) { return !!card(k, v); }; P.cardName = name;
     P.clean = function (v) {
       if (plain) return one(v) || {};
       var out = {}; Object.keys(obj(v)).slice(0, 20).forEach(function (k) { var x = WORD.test(k) && one(v[k]); if (x) out[k] = x; }); return out;

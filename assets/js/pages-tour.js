@@ -9,6 +9,7 @@
   var STEPS = [
     ['Set up once', 'A minute, and the whole site is about your team.', [
       ['pick', 'Top right. Every page then shows your players, your matchup and your cap. Kept on this device only.'],
+      ['yours', 'Ninety color schemes with your NHL club\'s among them, four that are easier to tell apart for color-blind eyes, and the menu and pages the way you want them.'],
       ['install', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and works offline with the last numbers it loaded.'],
       ['alerts', 'A push before every lineup lock, the calendar for your phone, or a Monday email.', 1]
     ]],
@@ -53,7 +54,7 @@
   var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck', 0, 'The Elo ratings are a block for My Page, "Team ratings from results".'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
-  DP.WENT = WENT; DP.NEVER_OLD = /^(auction-.*|team-colors|race)$/;   // pages the old site had none of: they never moved
+  DP.WENT = WENT; DP.NEVER_OLD = /^(auction-.*|team-colors|race|yours)$/;   // pages the old site had none of: they never moved
   // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's, the team colors and the playoff race: the old site had none)
   // The names are the old site's: a page it had under the start of its new name (Settings) or not at all needs no line
   var OLD_SITE = { lines: 'Line & PP Changes' };
@@ -94,11 +95,11 @@
   // the five things such a manager notices: in the note, and on Start Here to read again (home: this is the Dashboard itself)
   function fiveThings(me, home) {
     return '<ul class="u-ul small five">' +
-      '<li><b>A shorter menu.</b> Pages that answered the same question are one page now. <a href="#/tour?at=went-list">Where did my page go?</a></li>' +
+      '<li><b>A shorter menu.</b> Pages that answered the same question are one page now. <a href="#/tour?at=went-list">Where did my page go?</a> The search box knows the old names too.</li>' +
+      '<li><b>Your colors.</b> The palette at the top right has 90 color schemes, four for color-blind eyes. <a href="#/yours">Make it yours</a> has the rest.</li>' +
       '<li><b>What needs me today</b> comes first on the ' + (home ? 'Dashboard' : '<a href="#/home">Dashboard</a>') + (me ? '' : ', once your team is picked') + ': your lineup, IR slots, prospects about to graduate.</li>' +
       '<li><b>Tap a player</b> and a small panel opens, with Full page for the rest. You can have <a href="#/settings?at=set-how">the full card</a> back.</li>' +
-      '<li><b>Tables</b> have buttons for filters and columns. On a phone the CSV download is behind the columns button.</li>' +
-      '<li><b>The search box</b> goes anywhere: a player, a team, a page by its old or new name.</li></ul>';
+      '<li><b>Tables</b> have buttons for filters and columns. On a phone the CSV download is behind the columns button.</li></ul>';
   }
   // the pages this device had starred, in the phone's bar or as its first page, that have another name now
   function movedOn() {

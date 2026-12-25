@@ -99,7 +99,8 @@ async function room(browser) {
   if (part === 'room') return end();
   const S = await site(browser, { first: 'home' }), { P, key, heard, quiet, at, twins } = S;
   // ---- the colors, from the button at the top
-  await P.focus('#themebtn'); await quiet(); await key('Enter'); ok(await heard(/^Light colors$/), 'the colors: the button says which ones it is now', await S.all()); await key('Enter'); ok(await heard(/^Dark colors$/), 'the colors: and back');
+  await P.focus('#themebtn'); await quiet(); await key('Enter'); await P.waitForSelector('.pal-b'); ok(await P.evaluate(() => { const d = document.querySelector('#modal-bg'), h = document.getElementById(d.getAttribute('aria-labelledby')); return h && h.textContent; }) === 'Colors', 'the colors: the panel says what it is');
+  const pick = async (s) => { await P.focus('.pal-b ' + s); await quiet(); await key('Enter'); }; await pick('[data-v="light"]'); ok(await heard(/^Light colors$/), 'the colors: a choice says which ones they are now', await S.all()); await pick('[data-v="dark"]'); ok(await heard(/^Dark colors$/), 'the colors: and back'); await pick('[data-v="midnight"]'); ok(await heard(/^Midnight$/), 'the colors: a scheme says its name', await S.all()); await pick('[data-set="scheme"][data-v=""]'); await key('Escape');
   await K.go(P, 'settings'); ok(await P.evaluate(() => [...document.querySelectorAll('#main h2')].filter((h) => h.querySelector('button') && !h.getAttribute('aria-label')).length) === 0, 'Settings: a heading is read without the button in it'); ok(!(await twins('#main [data-reset]')).length, 'Settings: every "Back to normal" says of what', await twins('#main [data-reset]'));
 
   // ---- a table: whose number it is, what is left after a search

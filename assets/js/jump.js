@@ -118,7 +118,8 @@
     var r = DP._navCur, pi = DP.pageInfo && DP.pageInfo(r), fav = pi && DP.favs().indexOf(r) >= 0, mode = DP.quickMode ? DP.quickMode() : null, url = (DP.league.fantrax || {}).url, A = [];
     var add = function (id, ic, label, more, run, sub) { A.push(item({ kind: 'act', key: 'act:' + id, icon: ui.icon(ic), label: label, run: run, sub: sub || '' }, label, more)); };
     add('team', 'jersey', DP.state.team ? 'Switch team' : 'Pick your team', 'switch change my team pick choose select other', function () { DP.openPicker(); }, DP.state.team ? 'now ' + U.teamName(DP.state.team) : '');
-    add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
+    add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { DP.flipTheme(); });
+    add('colors', 'palette', 'Change the colors', 'color scheme colour theme palette skin look design background accent club team color blind colorblind contrast dark light', function () { DP.colors(); });
     if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.clearCmp(); }, DP.cmp.length + ' in it');
     if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { DP.flipFav(r); }, pi[2]);
     if (pi && DP.viewNow && !DP.viewNow().plain && r !== 'home' && !/^(app|auction)(-|$)/.test(r)) add('favview', 'star', 'Star this view', 'pin star bookmark favorite save filters tab name keep', function () { DP.starPanel(); }, DP.starIdea());
