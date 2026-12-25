@@ -7,7 +7,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 *Last updated at {{NOWC}} Central. Merry Christmas!*
 
-**1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes; I've rehearsed both. Changed your mind? Say so before 10.
+**1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so before 10.
 
 **2. What you asked for last night, on staging** (ten minutes on your laptop):
 
@@ -21,7 +21,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
-**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. "Make room" used to suggest dropping a star in 62 of 212 questions I put to it; now in none. The auction ran for 31 hours on real 24-hour clocks: 48 players sold, and a second set of books never differed.
+**5. Also better since last night:** trade ideas, counteroffers and "Make room" no longer name a player nobody would move. When one extra piece can't even out a trade, the Trade Machine now tries two together. On a laptop, Live shows the other matchups beside yours. Every page passes its checks in the engines of Chrome, Safari and Firefox. One auction ran for 31 hours in real time, on a 4-hour clock (yesterday's report said 24-hour clocks; that was wrong): 48 players sold, and a second set of books never differed.
 
 ## In one minute
 
@@ -83,9 +83,9 @@ None of it is needed for Saturday. All of it is on staging and tested. Pick your
 - *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold. You can press it, or set a time for it
   ("no new players after 10 PM"), in the setup form or while it runs, and it happens by itself.
 - *If anybody ever doubts a result*, one command replays the whole auction by a second set of rules and says whether every price and winner is right.
-- *One auction is running in real time*, nights included, since the afternoon of the 23rd: 14 made-up managers and a 4-hour clock. On the first evening the machine under it
+- *One auction ran in real time*, nights included, for 31 hours from the afternoon of the 23rd: 14 made-up managers, a 4-hour clock, 48 players sold. On the first evening the machine under it
   really was switched off for 41 minutes. The room came back by itself, paused, with all 24 players, prices and leaders as they were and the clocks stopped at the second it
-  went down. So far a separate count agrees with it at every step.
+  went down. A separate count agreed with it at every step to the end.
 - *New:* phones and emails say when you set a time for the last players, move it or take it back, and once more 15 minutes before.
 - *A commissioner who knew nothing but the PDF* tried the room alone, and one ran a test evening. What they tripped over is fixed: "Bid for a team" had the first team filled in, so one tap
   was a real bid for the wrong one, and the start time was hard to find.
