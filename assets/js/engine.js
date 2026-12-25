@@ -1251,6 +1251,13 @@
   // their value one, two and three seasons later where the curve said 0.99 / 0.95 / 0.89; at 35-36, 0.70 / 0.34 / 0.20
   // against 0.85 / 0.70 / 0.54. (Moving the start of the decline to 28-30 did no better held out.)
   E.G_DECLINE = 2;
+  // ... and a goalie's later seasons start closer to the middle than this one does (tools/research/goalie_keep.js, 2026-12-25): 21 NHL
+  // seasons, the value the site would have given him against what he gave 1 to 6 seasons later. Goalies worth 4 wins or more a season
+  // gave 5.1 / 4.4 / 3.7 / 3.0 one to four seasons later where the age curve alone said 6.7 / 6.3 / 5.8 / 5.0, a 22-25-year-old after his
+  // first big season like the rest; those just under a replacement gave 1.0 where it said nothing. So of what sets him apart from a goalie
+  // worth `to`, `share` is left: 20% less squared error (15 to 24%), and as much less on seasons it wasn't fitted on. (goalie_aging.js
+  // let a factor of its own take up the level, so it saw the shape of the curve only.) Skaters come out level without it (age_war.py).
+  E.G_KEEP = { to: 3, share: 0.45 };
   // the model's value ratio from one age to another (the curve, with the goalie decline doubled)
   E.ageRatio = function (slot, from, to) {
     var r = Math.min(1.8, E.ageMult(slot, to) / Math.max(0.2, E.ageMult(slot, from)));
@@ -1258,6 +1265,7 @@
   };
   E.ageWar = function (p, war, age, m0, part) {
     var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+    if (p.G) war = E.G_KEEP.to + E.G_KEEP.share * (war - E.G_KEEP.to);
     if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
@@ -1727,7 +1735,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 13;   // 13 (2026-12-18): Sweden's renamed junior leagues (U20 Nationell, U18 Region) count
+  E.PROSPECT_MODEL = 14;   // 14 (2026-12-25): goalies already playing in the NHL come back to the pack (E.G_KEEP); 13: Sweden's renamed junior leagues
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the

@@ -113,7 +113,7 @@ if (vet) {
   ok(hurtG.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'an injured goalie\'s filled season WAR is never below his season ranking WAR');
 }
 // future seasons age part of the production (E.AGE_PROD, tools/research/age_war.py): year y = (w + th) x ratio - th,
-// th = share x the replacement's season against nothing; goalies age the WAR alone
+// th = share x the replacement's season against nothing; goalies age the WAR alone, from a value pulled toward the middle (E.G_KEEP)
 {
   ok(E.repl.F.val > 8 && E.repl.D.val > 8, `replacement skaters' production against nothing is positive (F ${E.repl.F.val.toFixed(1)}, D ${E.repl.D.val.toFixed(1)})`);
   ok(E.AGE_PROD.S > 0 && E.AGE_PROD.S < 1 && E.AGE_PROD.G === 0, 'skaters age part of the production, goalies none');
@@ -124,7 +124,7 @@ if (vet) {
     for (let y = 1; y < 7; y++) {
       let ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
       if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));   // goalies decline twice as fast
-      worst = Math.max(worst, Math.abs(p.yWar[y] - ((wF + th) * ratio - th)));
+      worst = Math.max(worst, Math.abs(p.yWar[y] - (((p.G ? E.G_KEEP.to + E.G_KEEP.share * (wF - E.G_KEEP.to) : wF) + th) * ratio - th)));
       n++;
     }
   });
@@ -134,8 +134,14 @@ if (vet) {
   ok(E.ageWar(young, -1, 25, m20) > 0, 'a 20-year-old forward at -1 WAR is above replacement at 25');
   ok(E.ageWar(young, 5, 34, E.ageMult('F', 33)) < 5 * E.ageMult('F', 34) / E.ageMult('F', 33), 'a 33-year-old forward falls by more than his surplus x the curve');
   ok(near(E.ageWar(young, 3.7, 25, m25), 3.7, 1e-12), 'no change at the same point of the curve');
-  ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * (1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1)), 1e-12), 'goalies: WAR x the curve, its decline doubled');
-  ok(near(E.ageWar({ slot: 'G', G: true }, 2, 26, E.ageMult('G', 24)), 2 * E.ageMult('G', 26) / E.ageMult('G', 24), 1e-12), 'goalies: growth as the curve');
+  const g = { slot: 'G', G: true }, pull = (w) => E.G_KEEP.to + E.G_KEEP.share * (w - E.G_KEEP.to);
+  ok(near(E.ageWar(g, 4, 35, E.ageMult('G', 30)), pull(4) * (1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1)), 1e-12), 'goalies: the pulled WAR x the curve, its decline doubled');
+  ok(near(E.ageWar(g, 2, 26, E.ageMult('G', 24)), pull(2) * E.ageMult('G', 26) / E.ageMult('G', 24), 1e-12), 'goalies: growth as the curve');
+  // what 21 seasons gave (tools/research/goalie_keep.js), one and four seasons later: a 24-year-old worth 8.9 wins now (Jesper Wallstedt, fifth
+  // in the league with 11.5 a season) is a good goalie later, not the best of all of them, and a backup is worth a little, not nothing
+  const later = (w, a, k) => E.ageWar(g, w, a + k, E.ageMult('G', a));
+  ok(later(8.9, 24, 1) < 7.5 && later(8.9, 24, 4) < 8 && later(8.9, 24, 1) > 5, 'a young goalie after a big season comes back to the pack (' + later(8.9, 24, 1).toFixed(1) + ', ' + later(8.9, 24, 4).toFixed(1) + ')');
+  ok(later(7, 28, 1) < 5.5 && later(-1, 28, 1) > 0.5 && later(-1, 28, 1) < 2, 'a good goalie of 28 gives less next season than now, one just under a replacement a little');
   ok(E.ageWar({ slot: 'G', G: true }, 3, 40, E.ageMult('G', 34)) >= 0 && near(E.ageRatio('G', 30, 35), 1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1), 1e-12) && E.ageRatio('F', 30, 35) === E.ageMult('F', 35) / E.ageMult('F', 30), 'E.ageRatio: goalie decline doubled, never below 0; skaters as the curve');
 }
 // dynasty range (floor / ceiling): additive width per season ahead, one z for every season (tools/research/age_war.py)

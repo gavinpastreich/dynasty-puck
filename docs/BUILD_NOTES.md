@@ -2050,6 +2050,9 @@ Market Check is put away).**
   (too high for those in under half the games: 0.60 against 0.46 played); no weight at all for the last weeks (level on the value, 1.2% worse on the games, some 8% worse for players back from an injury).
 
 ## Goalie aging, backtested (2026-12-12)
+
+**Added to on 2026-12-25: see "Goalies come back to the pack (2026-12-25)".** The factor c_k below was fitted here and never carried into the engine.
+
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
   nhl_api.py; the bios for 2005-2021 fetched for this). Each goalie season valued with E.warOf against that season's
   replacement (goalies ranked 29-42 by value against the league average; counts scaled to 82-game seasons). Established
@@ -5934,3 +5937,27 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 ### What the message to the league promises (Dec 25, 2026)
 `node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
 The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).
+
+## Goalies come back to the pack (2026-12-25)
+A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th most valuable asset of the league, above Cale Makar.
+- `node tools/research/goalie_keep.js`: 21 NHL seasons, 339 goalies; the value the site would have given at the end of a season (the build's own mix of preseason and season) against what the goalie
+  gave 1 to 6 seasons later (0 if he left the NHL). `goalie_aging.js` had fitted a factor per horizon before comparing curves, so it never saw that the level was too high.
+
+| Goalies with 20+ games | +1 | +2 | +3 | +4 | +6 |
+| --- | --- | --- | --- | --- | --- |
+| Worth 4+ now (268): real | 5.1 | 4.4 | 3.7 | 3.0 | 1.9 |
+| ... the age curve alone, until now | 6.7 | 6.3 | 5.8 | 5.0 | 3.6 |
+| ... with `E.G_KEEP` | 4.6 | 4.3 | 4.0 | 3.5 | 2.5 |
+| 22-25, first season of 4+ (24): real | 3.8 | 5.8 | 4.9 | 4.9 | 3.0 |
+| ... until now / with `E.G_KEEP` | 6.7 / 4.8 | 7.2 / 5.2 | 7.5 / 5.4 | 8.0 / 5.7 | 8.2 / 5.7 |
+| Under a replacement (381): real | 1.0 | 1.0 | 1.1 | 1.1 | 0.7 |
+| ... until now / with `E.G_KEEP` | 0 / 0.9 | 0 / 0.8 | 0 / 0.8 | 0 / 0.7 | 0 / 0.6 |
+
+- The rule: a goalie's later seasons start from 3 + 0.45 x (his WAR now - 3) (`E.G_KEEP`, in `E.ageWar`), then the age ratio as before. Squared error 11.12 -> 8.94 (x 0.80, 0.76 to 0.85 over goalies);
+  fitted before 2015 and scored after 10.73 -> 8.78, back 11.68 -> 9.71, odd and even years the same. Looked at from the middle of a season (`--mid`, game logs of four seasons, 188 looks): x 0.79 (0.70 to 0.88).
+- All goalies, not only the young ones: 26-28 and 29-31 were as far off (4+ now: real 6.1 and 5.0 next season, the curve said 7.2 and 7.0). A plain cut (x 0.7) gets 58% of the gain: it leaves the backups at nothing.
+- The spread (`E.RANGE`) stays. Around the old values 27% of the goalies worth 4+ ended under their floor and 2% over their ceiling, now 14% and 14% (72% inside; all goalies 83%, 80% wanted).
+- It agrees with money, too: the 2026 auction's goalie prices are $0.89M off the price line on average, $1.03M before (8 signings), and the league's own trades fit a little better (`E.fitLeagueLens` error 2.29 -> 2.21).
+- Not changed: this season (WAR, rankings, odds), a goalie prospect's value if he makes it (`E.gPeak` is an average already), skaters (level without a pull in `age_war.py`).
+- Effect on December 25: 22 owned goalies move, 13 by more than 2. Wallstedt 38.2 -> 23.3 (5th -> 18th), Oettinger 17.0 -> 6.1, Hellebuyck -3.3 -> -7.7, Ullmark 7.6 -> 3.3; up Commesso 3.1 -> 7.1, Murashov 2.5 -> 6.3.
+- `share: 1` leaves it out. E.PROSPECT_MODEL 14 (goalie prospects already in the NHL move): `check_radar.js` fails until the histories are scored again (tools/rescore_staging.sh).
