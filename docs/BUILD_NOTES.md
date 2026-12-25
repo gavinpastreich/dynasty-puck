@@ -5910,3 +5910,8 @@ The color-blind before and after takes your team's average week only when it has
 - `E.projectYears` has a floor of 20 projected NHL games: a veteran under it (past the prospect model's age) gets 0.0 WAR for every later season, not a low number. Tonight that is one star, Igor Shesterkin (5 games, out for the season). Without the floor he stands at 3.0 next season; his dynasty value is -9.2 both ways, because at $12.2M dropping him is the cheaper path either way. `DP.laterNote` says it on his page. A later model change should let such a player use `E.futureWar`.
 - `M.deal` (Make room) holds its price against two lists: dynasty value, and what our own trades paid (`DP.ourPrices`). A star on a big contract is close to nothing on the first (Cole Caufield 1.1) and not on the second (8.9).
 - The IR card on the Team Hub offers a Minors slot only under the graduation limit (`minors: 0` otherwise), as Make room does.
+
+### Seven managers' pages against the raw files (Dec 25, 2026)
+- `E.teamCats(weeks)` without a second argument counts from week 1. What a page shows as a category rank is over the weeks to come: `E.teamCats(weeks, E.openFrom())`, the words for it are `DP.catsOver()` (the Signing Sim had other ranks than the Team Hub).
+- `DP.callUp.list(t).none`: minor leaguers who graduate this season and are in no lineup still to come. They get no row and no verdict, only a line (`noneText`), because "What needs me today" names them and leads to that card.
+- A pickup shown as somebody's best needs `DP.pickupGone(a)` beside it: the value counts on after the team dropped him.
