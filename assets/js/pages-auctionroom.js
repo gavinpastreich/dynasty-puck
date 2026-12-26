@@ -101,7 +101,7 @@
   }
   function offPractice() {
     var c = AU.conn; if (!c || !c.was) return false;
-    if (saveT) flushPractice();
+    if (saveT) flushPractice(); runNot();
     AU.conn = c.was; saveConn(); AU.v = null; AU.start(); return true;
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-auback]') && offPractice()) location.hash = '#/auction-room'; });
@@ -409,7 +409,7 @@
     var c = AU.conn;
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
     if (c.mode === 'practice') {
-      var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
+      runHere(); var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
       var r = A.apply(P, { at: pNow(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
@@ -747,7 +747,7 @@
     if (P && P.fmt !== A.FORMAT) P = null;
     AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0; stood = 0;
     if (!P) { AU.v = null; emit(); return; }
-    practiceAway(15000); syncPractice(); emit();
+    if (!elsewhere()) practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
@@ -757,19 +757,35 @@
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
   function savePractice() {
-    clearTimeout(saveT);
+    clearTimeout(saveT); if (Date.now() - U.store.get(ALSO, 0) < 3000) { flushPractice(); return; }
     saveT = setTimeout(flushPractice, 800);
   }
   // writes the practice auction now: after a pause, and whenever the page is hidden, closed or reloaded
   // (a bot's move a moment before a reload was lost when the only save was the timer)
   function flushPractice() {
-    clearTimeout(saveT); saveT = null; if (newP) return;
+    clearTimeout(saveT); saveT = null; if (newP || elsewhere()) return;
     if (AU.P && AU.conn && AU.conn.mode === 'practice' && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it');
   }
   // the same practice auction in a second tab: one that nobody looks at takes over what the other one has saved, once somebody comes back to it.
   // (it went on from its own, older one and wrote that over the newer: bids and players won in the other tab were gone)
   var newP = 0;
-  window.addEventListener('storage', function (e) { if (/(^|_)aur_practice$/.test(e.key || '') && e.newValue && AU.P && (outP() || !AU.conn || AU.conn.mode !== 'practice')) newP = 1; });
+  window.addEventListener('storage', function (e) {
+    if (!/(^|_)aur_practice$/.test(e.key || '') || !e.newValue || !AU.P) return; var away = outP() || !AU.conn || AU.conn.mode !== 'practice';
+    if (away || elsewhere()) newP = 1; if (!away && takeP()) { syncPractice(); emit(); }
+  });
+  // Two windows side by side, both in sight: one runs the auction (its clocks, the computer's teams) and says so every second (RUN); the other
+  // shows what that one saves, at once while somebody follows (ALSO). A move made in the other one, or the first one shut or out of sight, and
+  // it's the other one's to run. (Each ran a copy of its own and saved it over the other's: a player won in one was gone after a reload)
+  var RUN = 'aur_run', ALSO = 'aur_also', win = rid();
+  function elsewhere() {
+    var x = U.store.get(RUN, null), at = Date.now(); if (!x || x.w === win || !(Math.abs(at - x.at) < 3000)) return false;
+    if (Math.abs(at - U.store.get(ALSO, 0)) > 1000) U.store.set(ALSO, at); return true;
+  }
+  function runHere() {
+    if (elsewhere()) newP = 1; takeP();
+    var x = U.store.get(RUN, null), at = Date.now(); if (!x || x.w !== win || Math.abs(at - x.at) > 1000) U.store.set(RUN, { w: win, at: at });
+  }
+  function runNot() { if ((U.store.get(RUN, null) || {}).w === win) U.store.del(RUN); }
   function takeP() {
     if (!newP) return false; newP = 0; var x = U.store.get(PK, null); if (!x || x.fmt !== A.FORMAT) return false;
     if (AU.P && AU.P.created !== x.created && x.you && AU.conn && AU.conn.mode === 'practice') AU.conn.me = { t: x.you, c: true };
@@ -794,22 +810,22 @@
   function pNow() { return stood && AU.conn && AU.conn.mode === 'practice' ? stood : Date.now(); }
   AU.hold = function (on, minSecs) {
     var P = AU.P, by = { t: null, c: 1 }, h0 = stood; if (!P || !AU.conn || AU.conn.mode !== 'practice') { stood = 0; return false; }
-    if (on) { if (!stood) { practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
-    stood = 0; if (!h0 || outP() || P.status !== 'live' || P.paused) return false;
+    if (on) { if (!stood) { runHere(); P = AU.P; practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
+    stood = 0; if (!h0 || outP() || elsewhere() || P.status !== 'live' || P.paused) return false;
     if (A.apply(P, { at: h0, by: by, a: { type: 'cm.pause', why: 'the clocks waited for the tour', auto: 1 } }).ok) A.apply(P, { at: Date.now(), by: by, a: { type: 'cm.resume', minSecs: minSecs || 0 } });
     practiceSeen(); savePractice(); syncPractice(); emit(); return true;
   };
   // ... and a team does what the tour is about to talk about: one of the computer's bids more
-  AU.put = function (t, a) { var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
+  AU.put = function (t, a) { runHere(); var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
   AU.toPractice = toPractice; AU.offPractice = offPractice;
-  window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
+  window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); runNot(); } });
   // (another page of the site is somewhere else too: a few minutes on Players were a few minutes of auction)
   function outP() { return document.visibilityState === 'hidden' || !/^#\/auction-/.test(location.hash); }
   function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
-    if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
+    if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); runNot(); } return; }
     var other = takeP(); if (other) AU.v = null;   // (as opened anew: no toast for what the other tab has said already)
-    if (!stood && practiceAway(4000) || other) { syncPractice(); emit(); }
+    if (!stood && !elsewhere() && practiceAway(4000) || other) { syncPractice(); emit(); }
     hidP = 0;
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
@@ -817,7 +833,7 @@
   // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o !== null) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you || AU.conn.me.t, AU.P.o || { each: 3, openSecs: 300, ahead: 270 }); if (AU.P.status === 'setup') location.hash = '#/auction-calls'; } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
-    var P = AU.P; if (!P || stood) return;
+    var P = AU.P; if (!P) return; if (elsewhere()) { practiceSeen(); return; } if (!hidP) runHere(); if (stood) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
     if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
@@ -855,7 +871,7 @@
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
     P.o = opts.from ? null : { all: opts.all, calls: opts.calls, each: opts.each, openSecs: opts.openSecs, extSecs: opts.extSecs, ahead: opts.ahead };   // for another one like it (null: the commissioner's own rules, tried from the setup; none: from before December 25, 2026)
-    newP = 0; AU.P = P; U.store.set(PK, P); toPractice(t0);
+    runHere(); newP = 0; AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
   // ------------------------------------------------------------------ an auction set up from HQ's data
