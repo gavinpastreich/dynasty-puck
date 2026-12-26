@@ -16,6 +16,8 @@
 //   mixed   another team signs in on the same computer while a move is still being sent; an old tab whose sign-in ended, and a newer one in
 //           another tab; a question about a pick that is made meanwhile; the commissioner puts another player at a pick; the answer to the
 //           setup is lost; a practice draft in two tabs
+//   late    the queue's switch pressed where nothing gets through; "on", lost and sent again, after "off"; an answer from before a backup was put
+//           back that comes after it; a second message being written while the first one fails; a new password whose answer is lost
 'use strict';
 const K = require('./page_kit.js'), http = require('http'), path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process'), A = require('../../assets/js/draft-core.js');
 const PORT = +process.env.PORT || 8860, SERVER = path.join(__dirname, '..', 'auction-server', 'server.js'), ONLY = (process.env.ONLY || '').split(',').filter(Boolean), J = JSON.stringify, T0 = Date.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -44,7 +46,7 @@ async function server(set) {
 // under which key the server keeps a move in its records: made of the sign-in and the move's own id (moveKey() in server.js)
 const sha = (x) => require('crypto').createHash('sha256').update(String(x)).digest('hex'), keyOf = (q, mid) => sha(sha(String(q.headers.authorization || '').replace(/^Bearer /, '')) + ':' + mid.slice(0, 64)).slice(0, 24);
 function line(port) {
-  const L = { port, url: 'http://localhost:' + port, bad: 0, streams: 'ok', silent: false, down: false, page: 0, lose: 0, drop: '', never: 0, socks: new Set(), sent: {}, asked: [], hits: {} }, hit = (k) => { L.hits[k] = (L.hits[k] || 0) + 1; };
+  const L = { port, url: 'http://localhost:' + port, bad: 0, streams: 'ok', silent: false, down: false, page: 0, lose: 0, drop: '', never: 0, turned: 0, held: null, socks: new Set(), sent: {}, asked: [], hits: {} }, hit = (k) => { L.hits[k] = (L.hits[k] || 0) + 1; };
   const gate = (r) => { hit('page'); r.writeHead(502, { 'Content-Type': 'text/html' }); r.end('<!DOCTYPE html><h1>502 Bad Gateway</h1>'); };
   const ask = (q, body) => new Promise((yes) => { const u = http.request({ host: '127.0.0.1', port: PORT, path: q.url, method: q.method, headers: q.headers }, (a) => yes(a)); u.on('error', () => yes(null)); u.end(body); q._u = u; });
   const read = (a) => new Promise((yes) => { const b = []; a.on('data', (d) => b.push(d)); a.on('end', () => yes(Buffer.concat(b))); a.on('error', () => yes(null)); });
@@ -52,7 +54,8 @@ function line(port) {
     const parts = []; q.on('data', (d) => parts.push(d)); q.on('error', () => {}); r.on('error', () => {});
     q.on('end', async () => {
       const body = Buffer.concat(parts), api = q.url.startsWith('/api/'), act = q.url === '/api/act', x = act ? JSON.parse(body) : null, dice = Math.random(); if (act) (L.sent[x.mid] = L.sent[x.mid] || { a: x.a, n: 0, ans: null }).n++;
-      if (L.silent) return; if (api && L.page) return gate(r); if (act && L.never > 0) { L.never--; return q.socket.destroy(); }
+      if (L.silent) return; if (api && L.page) return gate(r); if (act && L.never > 0) { L.never--; return q.socket.destroy(); } if (act && L.turned > 0) { L.turned--; return gate(r); }   // (turned away on the way there; a line that only breaks is tried again by the browser itself)
+     
       if (api && L.bad) { if (dice < 0.1 * L.bad) { hit('never arrived'); return q.socket.destroy(); } if (dice < 0.14 * L.bad) return gate(r); await sleep(Math.random() < 0.1 ? rnd(1500, 4000) : rnd(0, 500)); }
       const a = await ask(q, body); if (!a) return L.down ? gate(r) : q.socket.destroy();
       if (/event-stream/.test(a.headers['content-type'] || '')) {
@@ -64,6 +67,7 @@ function line(port) {
       if (act && b) try { const y = JSON.parse(b); if (a.statusCode === 200 || a.statusCode === 409) Object.assign(L.sent[x.mid], { k: keyOf(q, x.mid), ok: y.ok }); } catch (e) { /* not an answer */ }
       if (L.drop && q.url.split('?')[0] === L.drop) { L.drop = ''; return gate(r); }   // (an error page: a line that breaks once is tried again by the browser itself)
       if (act && L.lose > 0) { L.lose--; return q.socket.destroy(); } if (api && L.bad) { if (Math.random() < 0.1 * L.bad) { hit('answer lost'); return q.socket.destroy(); } await sleep(Math.random() < 0.15 ? rnd(1500, 5000) : rnd(0, 700)); }
+      if (act && L.held) await new Promise((go) => { L.held.push(go); });   // (held = []: the answers to moves wait until the check lets them go)
       if (!b || L.silent) return; const h = Object.assign({}, a.headers); delete h['transfer-encoding']; h['content-length'] = b.length; if (act) L.sent[x.mid].ans = 1; r.writeHead(a.statusCode, h); r.end(b);
     });
   });
@@ -221,6 +225,25 @@ const PARTS = {
     const made = (p) => p.evaluate(() => { const r = DP.draftRoom.now(); return r && r.v ? r.v.order.filter((x) => x.p).length : -1; }), D = await B.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }); await D.route(/^https?:/, (r) => (r.request().url().indexOf(e.url) === 0 ? r.fallback() : r.abort())); const [X, Y] = [await D.newPage(), await D.newPage()]; for (const p of [X, Y]) p.is = (f, ms, x) => until(() => p.evaluate(f, x), ms);
     await X.goto(e.url + '/#/draft-room'); await X.waitForSelector('#dr-go', { timeout: 60000 }); await X.selectOption('#dr-me', O[4]); await X.click('#dr-go'); await X.waitForSelector('.drr-big'); await X.evaluate(() => { location.hash = '#/prospects'; }); await X.is(() => !document.querySelector('#dr-top')); await Y.goto(e.url + '/#/draft-room'); await Y.waitForSelector('.drr-big', { timeout: 60000 }); await Y.evaluate(() => { DP.draftRoom.hurry(); }); await sleep(300); const m = await made(Y); ok(m === 4, 'mixed: practice goes on in a second tab', m);
     await X.bringToFront(); await X.evaluate(() => { location.hash = '#/draft-room'; }); await X.waitForSelector('.drr-big'); await sleep(1500); const got = [await made(X), await made(Y)]; ok(got[0] === m && got[1] === m, 'mixed: and the first one shows it, not what it had', got); await D.close(); await c.close(); await e.stop();
+  },
+  // what a page shows when something comes too late, or not at all
+  async late() {
+    const s = await server(), O = SETUP.order.map((x) => x.t), a = O[0], b = T.find((t) => t !== a && t !== O[1]), P = await phone(s, b, { wide: true }), on = () => ((s.state().nq || {})[b] || {}).on ? 1 : 0, box = '#dr-side [data-dr="auto"]', same = async () => (await P.isChecked(box)) === !!on(); await s.act(null, { type: 'cm.start' });
+    await s.act(b, { type: 'queue', op: 'add', pid: A.left(s.state())[30].id }); await P.click('[data-dr="side:queue"]'); await P.waitForSelector(box);
+    P.line.turned = 4; await P.click(box); ok(await P.is(() => /it never reached the draft, so it didn't count/.test(window.__said.join('\n')), 20000), 'late: the queue is switched on and nothing gets through: said', await P.said()); await sleep(300); ok(!on() && await same(), 'late: ... and the switch is off, as it is in the draft', [on(), await P.isChecked(box)]);
+    await P.click(box); ok(await until(on, 3000), 'late: pressed again: on'); await s.act(b, { type: 'queue', op: 'on', on: 0 }); await P.is(() => !DP.draftRoom.now().v.my.on);
+    P.line.turned = 1; await P.click(box); await sleep(100); await P.click(box); await sleep(3500); ok(!on() && await same(), 'late: on, then off at once, and the "on" was lost and sent again: it is off', [on(), await P.isChecked(box)]);
+    // a second message is being written while the first one doesn't get through
+    P.line.turned = 4; await P.click('[data-dr="side:log"]'); await P.fill('#dr-chat', 'The first message'); await P.keyboard.press('Enter'); await sleep(300); await P.fill('#dr-chat', 'The second one'); await P.is(() => /it never reached the draft/.test((window.__said.filter((x) => /[Mm]essage/.test(x)).pop() || '')), 20000); const w = await P.inputValue('#dr-chat'); ok(/The second one/.test(w), 'late: what is being written stays', w);
+    // a new password, and the answer to it is lost
+    const pw = async (x, y) => { if (!(await P.$('#dr-p0'))) { await P.click('#dr-menu summary'); await P.click('#dr-menu [data-dr="mypw"]'); await P.waitForSelector('#dr-p0'); } await P.fill('#dr-p0', x); await P.fill('#dr-p1', y); await P.click('#dr-pf .btn.primary'); }; let cut = 1; await P.route('**/api/password', async (r) => { if (!cut) return r.fallback(); cut = 0; await r.fetch(); return r.abort(); });
+    await pw(s.pw[b], 'a-new-one-77'); ok(await P.is(() => /may be changed already/.test(document.querySelector('#dr-pe').textContent), 6000), 'late: a new password whose answer is lost: the page doesn\'t say that nothing happened', await P.txt('#dr-pe')); ok((await s.call('POST', '/api/login', null, { team: b, password: 'a-new-one-77' })).ok, 'late: (it was changed)'); await P.evaluate(() => DP.ui.closeModal());
+    // the commissioner puts a backup back; the answer to a move from before it comes after it
+    const f = (await s.call('POST', '/api/backup-now', s.cm)).file; ok(!!f, 'late: a backup'); await s.act(a, { type: 'pick', i: 0, pid: A.left(s.state())[0].id }); await P.is(() => !!DP.draftRoom.now().v.order[0].p); P.line.held = []; await P.click('#dr-mid tr:nth-child(6) .drr-star'); ok(await until(() => P.line.held.length === 1, 5000), 'late: an answer on its way');
+    ok((await s.call('POST', '/api/restore', s.cm, { file: f })).ok && await P.is(() => { const v = DP.draftRoom.now().v; return v.paused && !v.order[0].p; }, 5000), 'late: the backup is put back, and the page shows it'); const go = P.line.held; P.line.held = null; go.forEach((x) => x()); await sleep(1200); const v = await P.evaluate(() => { const y = DP.draftRoom.now().v; return [y.order[0].p || '', !!y.paused]; }); ok(!v[0] && v[1], 'late: the old answer doesn\'t bring the old board back', v); ok(await P.is(() => /it didn't count\. The commissioner put the draft back/.test(window.__said.join('\n')), 5000), 'late: ... and what became of that press is said', (await P.said()).slice(-2));
+    // the same with the lines of the history: asked for before the backup, there after it (no stream here, as in some offices)
+    P.line.streams = 'hold'; P.line.cut(); await s.act(null, { type: 'cm.resume' }); let wait = [], held = 1; await P.is(() => { const r = DP.draftRoom.now(); return !r.on && !r.v.paused; }, 9000); await P.route('**/api/log?*', async (r) => { if (!held) return r.fallback(); const x = await r.fetch(); await new Promise((y) => wait.push(y)); return r.fulfill({ response: x }); }); await P.fill('#dr-chat', 'Before the backup'); await P.keyboard.press('Enter'); ok(await until(() => wait.length === 1, 5000), 'late: the history is asked for');
+    await s.call('POST', '/api/restore', s.cm, { file: f }); await P.is(() => DP.draftRoom.now().v.paused, 9000); held = 0; wait.forEach((x) => x()); await sleep(1500); await s.act(a, { type: 'chat', text: 'After the backup' }); const h = () => P.evaluate(() => DP.draftRoom.now().log.map((e) => e.s + ' ' + e.k + ' ' + (e.x || '')).join('\n')), h0 = s.state().log.map((e) => e.s + ' ' + e.k + ' ' + (e.x || '')).join('\n'); ok(await until(async () => await h() === h0, 9000), 'late: the history is the one after the backup, whole', [await h(), h0]); await P.ctx.close(); await s.stop();
   }
 };
 

@@ -163,10 +163,13 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (R && R.v && R.was === null && shown()) U.store.set(VK, Object.assign({}, U.store.get(VK, {}), { at: Date.now() })); } else if (R && R.mode === 'server' && R.was === null) { R.was = undefined; visitAt = 0; visited(); } });
   function wake() { if (R && R.mode === 'server' && !document.hidden) { R.next = 0; if (R.es && Date.now() - R.heard > 7000) fail(R); if (!R.es) listen(); } }
   document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
-  // news: the draft as it is now, and the lines of its history since
+  // news: the draft as it is now, and the lines of its history since. False: it is from before the draft was put back from a backup, or started over,
+  // and comes after the news of that (an answer that was long on its way): it brought the old board back, until somebody's next move
+  function born0(v) { return Math.max(v.created || 0, v.rid || 0); }
   function take(r, j) {
     var v = j.view, c = r.v; if (!v || v.room !== A.ROOM || !Array.isArray(v.order) || !Array.isArray(v.teams)) return;
     var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [];
+    if (k !== r.key && c && v.v < c.v && born0(v) < born0(c)) return false;
     if (k !== r.key) { r.key = k; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && (v.my && c.my && v.my.n < c.my.n || (v.cn || 0) < (c.cn || 0))))) v = c;
     if (v !== c) { r.skew = v.now - Date.now(); r.v = v; v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
     var gap = L.length && L[0].s > last(r) + 1; if (!gap) L.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } });
@@ -174,9 +177,9 @@
     if (r.pv !== v.pv && !r.pooling) { r.pooling = 1; call('GET', '/api/pool').then(function (p) { r.pooling = 0; if (R !== r) return; if (!p.pool) return more(r); r.pool = p.pool; r.pv = p.pv; r.v.pool = p.pool; changed(); if (r.pv !== r.v.pv) take(r, { view: r.v }); }); }
     changed();
   }
-  // (the list of players or the history didn't come: asked for again. Until the next pick, which can be a day, the room stood there without them)
+  // (the list of players or the history didn't come: asked for again. Until the next pick, which can be a day, the room stood there without them. Lines from before a backup was put back, or a try-out started over, aren't this history's)
   function more(r) { r.again = Date.now() + 3000; }
-  function lines(r) { if (r.lining) return; r.lining = 1; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r) return; if (!Array.isArray(j.log)) return more(r); j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); else if (last(r) < r.v.seq) more(r); changed(); }); }
+  function lines(r) { if (r.lining) return; r.lining = 1; var k = r.key; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r) return; if (k !== r.key) return last(r) < r.v.seq ? lines(r) : 0; if (!Array.isArray(j.log)) return more(r); j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); else if (last(r) < r.v.seq) more(r); changed(); }); }
 
   // ------------------------------------------------------------------ a move. What went wrong is said here; answers true when it counted
   // A pick on its way is said on the page until the server has it: it stands on the board only then. A move that got no answer is asked
@@ -201,7 +204,12 @@
       U.toast(r.notes[r.notes.length - 1][0], 7000); changed();
     });
   }
+  // the queue's own go one after the other: an "on" that was lost and sent again came in after the "off" pressed since, and the queue picked by itself
   function send(a) {
+    if (a.type !== 'queue' || R.mode === 'practice') return send1(a); var r = R, go = function () { return R === r ? send1(a) : false; };
+    return r.qs = (r.qs || Promise.resolve()).then(go, go);
+  }
+  function send1(a) {
     if (R.mode === 'practice') {
       var c = /^cm\./.test(a.type), x = A.apply(R.S, { at: Date.now(), by: { t: c ? null : R.me.t, c: c ? 1 : 0 }, a: a });
       if (x.ok) { practiceView(); keep(); } else U.toast(x.err, 6000); changed(); return Promise.resolve(x.ok);
@@ -216,7 +224,8 @@
     return go().then(function (j) {
       clearInterval(slow); if (big(a)) r.out = null; if (R !== r) return false; if (j.http === 401) { signedOut(j.err); return false; }
       if (j.http === 0) { r.unsure.push({ mid: mid, a: a, w: w }); U.toast(cap1(w) + ': no answer from the draft yet. This page says whether it counted as soon as it knows', 7000); changed(); return false; }
-      r.got = Date.now(); if (j.view) take(r, j); if (!j.ok) { U.toast(j.err || 'The server had a problem. Look at the board before you try again', 7000); changed(); } return !!j.ok;
+      r.got = Date.now(); if (j.view && take(r, j) === false) { r.unsure.push({ mid: mid, a: a, w: w }); changed(); return false; }   // (what became of the move is the server's to say)
+      if (!j.ok) { U.toast(j.err || 'The server had a problem. Look at the board before you try again', 7000); changed(); } return !!j.ok;
     });
   }
 
@@ -475,7 +484,7 @@
   }
   function upNow() { var v = R.v, T = v.turn; return !!(T && v.status === 'live' && !v.paused && T.t === R.me.t); }
   function auto(box) {
-    var v = R.v, on = box.checked, p = v.my && v.pool[v.my.l[0]], go = function (y) { if (y) send({ type: 'queue', op: 'on', on: on ? 1 : 0 }); else box.checked = !on; };
+    var v = R.v, on = box.checked, p = v.my && v.pool[v.my.l[0]], go = function (y) { if (y) send({ type: 'queue', op: 'on', on: on ? 1 : 0 }).then(function (ok) { if (!ok && R && R.v && R.v.my) box.checked = !!R.v.my.on; }); else box.checked = !on; };   // (it stood there as it was pressed, whatever the draft said)
     if (on && p && upNow()) ui.ask('Take ' + p.n + ' at ' + lab(v.turn.i) + '? You\'re on the clock: with this on, the first player of your queue is your pick in a few seconds.', 'Take ' + brief(p.n)).then(go); else go(1);
   }
   // a pick on the board, for whoever runs the draft
@@ -749,7 +758,7 @@
   }
   function pwBox() {
     var c = !R.me.t, m = ui.modal('<h2>Change ' + (c ? 'the commissioner' : 'my') + ' password</h2>' + (R.v.same ? '<p class="small muted">It changes for this draft only: the auction keeps the password it has.</p>' : '') + '<form class="drr-form" id="dr-pf"><label>The one you have now <input type="password" id="dr-p0" autocomplete="current-password"></label><label>The new one <input type="password" id="dr-p1" autocomplete="new-password" minlength="' + (c ? 8 : 6) + '"><span class="small muted">' + (c ? 8 : 6) + ' characters or more</span></label><button class="btn primary">Change it</button><p class="small muted">Your other devices are signed out of the draft.</p><p class="bad small" id="dr-pe" role="alert"></p></form>');
-    U.qs('#dr-pf', m).addEventListener('submit', function (e) { e.preventDefault(); call('POST', c ? '/api/commish-password' : '/api/password', { old: U.qs('#dr-p0', m).value, password: U.qs('#dr-p1', m).value, others: true }).then(function (j) { if (!j.ok) { var x = U.qs('#dr-pe', m); if (x) x.textContent = j.err; return; } ui.closeModal(); U.toast('Your password is changed' + (j.mailOff ? '. Set your email up again with the bell' : ''), 6000); }); });
+    U.qs('#dr-pf', m).addEventListener('submit', function (e) { e.preventDefault(); call('POST', c ? '/api/commish-password' : '/api/password', { old: U.qs('#dr-p0', m).value, password: U.qs('#dr-p1', m).value, others: true }).then(function (j) { if (!j.ok) { var x = U.qs('#dr-pe', m); if (x) x.textContent = j.http === 0 ? 'No answer from the draft. The password may be changed already: if the old one is refused now, it is' : j.err; return; } ui.closeModal(); U.toast('Your password is changed' + (j.mailOff ? '. Set your email up again with the bell' : ''), 6000); }); });
   }
   function text() { return A.resultsRows(R.v).slice(1).filter(function (x) { return x[5]; }).map(function (x) { return x[0] + ' ' + x[3] + ': ' + x[5] + ' (' + x[6] + (x[7] ? ', ' + x[7] : '') + ')'; }).join('\n'); }
 
@@ -844,7 +853,7 @@
     el.addEventListener('click', function (e) { var y = e.target.closest('[data-dr]'), d = $('dr-menu'); if (d && d.open && !e.target.closest('summary')) { d.open = false; if (R && R.v) put('dr-menu', menuHtml()); } if (!y || y.type === 'checkbox' || !R) return; var k = y.dataset.dr, c = k.indexOf(':'); act(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); });
     el.addEventListener('change', function (e) { if (e.target.dataset.dr === 'auto') auto(e.target); else if (e.target.id === 'dr-sort') { look.sort = e.target.value; look.desc = SORT[look.sort][1]; if (look.pos === 'G' && look.sort === 's2') look.desc = 0; page.draw(); } });
     el.addEventListener('input', function (e) { if (e.target.id === 'dr-find') { look.q = e.target.value; look.n = 40; page.draw(); } });
-    el.addEventListener('submit', function (e) { if (e.target.dataset.drchat === undefined) return; e.preventDefault(); var i = U.qs('input', e.target), t = i.value.trim(); if (!t) return; i.value = ''; send({ type: 'chat', text: t }).then(function (ok) { if (!ok && i.isConnected) i.value = t; }); });
+    el.addEventListener('submit', function (e) { if (e.target.dataset.drchat === undefined) return; e.preventDefault(); var i = U.qs('input', e.target), t = i.value.trim(); if (!t) return; i.value = ''; send({ type: 'chat', text: t }).then(function (ok) { if (!ok && i.isConnected && !i.value) i.value = t; }); });
     // (a phone: the field goes up under the line that says who is on the clock, or the keyboard covers everything it finds)
     if (!wide && !tv) $('dr-find').addEventListener('focus', function () { var f = this; setTimeout(function () { var k = U.qs('.drr-stick', el); if (!k || document.activeElement !== f) return; window.scrollBy({ top: f.getBoundingClientRect().top - k.offsetHeight - (parseFloat(getComputedStyle(k).top) || 0) - 6 }); }, 300); });
     var fi = $('dr-find'); if (fi) { fi.value = look.q; fi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = U.qs('.drr-go, [data-dr^="add:"]', el); if (f && look.q) { e.preventDefault(); f.focus(); } } }); }
