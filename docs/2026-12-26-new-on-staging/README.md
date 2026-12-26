@@ -4,7 +4,7 @@
 
 Staging: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 
-**The shortest answer:** "yes to 17 to 21" in the chat, or only the numbers you want. You can also write under "Your notes:" with the pencil at the top right, then "Commit changes".
+**The shortest answer:** "yes to 17 to 22" in the chat, or only the numbers you want. You can also write under "Your notes:" with the pencil at the top right, then "Commit changes".
 
 | # | What | What I need | What I'd do |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Staging: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 | **19** | A draft room for our minor league draft | Have a look; the commissioner has the last word | Show it to the commissioner in the spring |
 | **20** | A badge for each team | Do you want the league to design them? | Send the survey when the chat is quiet |
 | **21** | Two tours of the auction room, a card as a picture, and smaller things | Yes, or name what you don't want | Yes |
+| **22** | Tonight's listed goalie counts before he is confirmed | Yes or no | Yes: it was right 47 of 48 times |
 
 ---
 
@@ -38,7 +39,14 @@ Under 20 games in a season, the site gave a veteran nothing for all the years af
 
 <img src="draft-room.png" alt="The draft room: You're on the clock, pick 1.08, the players with a Pick button each, your queue on the right" width="820">
 
-It needs the same kind of computer the auction needs, and eight answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
+Two things came in on Saturday morning:
+
+- **Compare** puts two or three players side by side: age, size, club, rankings, this season and last. From the list, your queue or a player's card.
+- **Offer a trade**: pick a team, tick the picks each side gives, send it. Only that team sees it. After a yes the commissioner enters it with one press. It covers this draft's picks; players and later picks still go through Fantrax. In a practice draft the computer always says no.
+
+<img src="draft-room-compare.png" alt="Three players side by side, with a Pick button for each" width="820">
+
+It needs the same kind of computer the auction needs, and ten answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
 
 **Your notes:**
 
@@ -65,6 +73,16 @@ It needs the same kind of computer the auction needs, and eight answers from the
 - **Small repairs:** a tab left open reads the rosters again, a page stays where you were reading when new games come in, and the smallest phones with the largest text fit everywhere.
 
 <img src="auction-tour.png" alt="The auction room's tour on a phone: Bid with one tap" width="260"> <img src="card-as-a-picture.png" alt="A player's card as a picture" width="240">
+
+**Your notes:**
+
+## 22. Tonight's starting goalie
+
+*(Came on Saturday morning.)* Daily Faceoff names a starter for every club and marks him "Confirmed", "Likely" or not at all. The live odds only listened to "Confirmed" and until then went by how often a goalie usually starts.
+
+I counted the nine game nights on file since December 12. "Likely" was right for 47 of 48 clubs, even for backups who rarely play. A name without a mark was right 101 of 141 times. So with this change "Likely" counts as 95% of a start and an unmarked name as 70%.
+
+**What you'd notice:** only on game days, in a week's win odds and in the goalie minimum ("about 1.0 more projected"). This morning no matchup would have moved by more than 3 points. No player's value changes. It's row 11 in [MODEL_CHANGES.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md).
 
 **Your notes:**
 
