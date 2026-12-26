@@ -110,7 +110,7 @@ const G = {
   room: [['auction_browser_check', [], 2], 'auction_layout_browser_check', 'auction_ownroom_browser_check', 'auction_onetap_browser_check', 'auction_clock_check', 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
     'auction_guard_browser_check', 'auction_people_browser_check', 'auction_once_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_tour_browser_check', 'auction_tour_admin_browser_check', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', 'check_auction_security'],
   // the draft room (docs/wip/DRAFT_ROOM.md, "The tests"); draft_drill opens 15 browsers
-  draft: ['check_draft_core', 'check_draft_random', 'check_draft_server', 'check_draft_alerts', 'check_draft_days', 'check_draft_deploy', 'draftroom_check', 'draft_trade_check', 'draft_mischief_check', ['draft_network_check', [], 2], ['draft_drill', [], 3]],
+  draft: ['check_draft_core', 'check_draft_random', 'check_draft_server', 'check_draft_alerts', 'check_draft_days', 'check_draft_home', 'check_draft_deploy', 'draftroom_check', 'draft_trade_check', 'draft_mischief_check', ['draft_network_check', [], 2], ['draft_drill', [], 3]],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
 // a check that walks a list of pages, in n parts (the check itself knows the pages)
@@ -121,7 +121,7 @@ function parts(check, n, what) {
 }
 const file = (n) => /\.py$/.test(n) ? n : !fs.existsSync(path.join(__dirname, n + '.js')) && fs.existsSync(path.join(__dirname, n + '.py')) ? n + '.py' : n + '.js';
 // what a changed file calls for
-const FOR = [[/draft-core|draftroom|docker-compose\.draft|Caddyfile\.draft/, ['draft']], [/auction-server\/(server|alerts)|webpush|push-sw|app-server\/mail/, ['auction', 'draft']], [/auction/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+const FOR = [[/draft-core|draftroom|start-draft-at-home|docker-compose\.draft|Caddyfile\.draft/, ['draft']], [/auction-server\/(server|alerts|home)|webpush|push-sw|app-server\/mail/, ['auction', 'draft']], [/auction/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
 function changed() {
   const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };

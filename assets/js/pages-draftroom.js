@@ -21,6 +21,8 @@
   function now() { return Date.now() + (R && R.skew || 0); }
   function cm() { return !!(R && R.me.c); }
   function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date(now()).toDateString()) o.weekday = 'short'; if (now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return U.tie(d.toLocaleString([], o)); }
+  // a copy's file name says when it was made: that is what it means for the reader, not the name
+  function backT(x) { return String(x).replace(/Restored from a backup \([^)]*?(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)[^)]*\)/, function (_, d, h, m, sec) { return 'Put back to how it stood ' + clockT(Date.parse(d + 'T' + h + ':' + m + ':' + sec + 'Z')) + ' (a copy)'; }); }
   function spanT(a, b) { return clockT(a) === clockT(b) ? 'for a moment at ' + clockT(a) : 'from ' + clockT(a) + ' to ' + clockT(b); }
   function wideNow() { return window.matchMedia('(min-width: 861px)').matches; }
 
@@ -307,7 +309,7 @@
   // what everybody has to know about the draft itself, under the top line: away (the server was down): since when, and that it cost nobody anything. With a clock the draft is paused, without one it just goes on
   function stateHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, T = v.turn, h = '';
-    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why || (cm() ? 'Nobody can pick until you let it go on.' : 'The commissioner lets it go on.'))) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
+    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why ? backT(v.paused.why) + (!/^Restored/.test(v.paused.why) ? '' : cm() ? '. Tell the league which pick was the last one, then let it go on.' : '. Check your picks and your queue.') : (cm() ? 'Nobody can pick until you let it go on.' : 'The commissioner lets it go on.'))) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
     if (v.status === 'live' && v.away && !v.paused) h += '<div class="callout drr-note">' + ui.icon('clock') + '<span><b>The room was away ' + spanT(v.away.from, v.away.to) + '.</b> Nobody lost a turn' + (T ? ': ' + (T.t === me ? 'it is still yours' : esc(tn(T.t)) + ' is still up') : '') + '.</span></div>';
     // to the commissioner: a team that hasn't picked for a day (settings.tell), whether or not they have alerts
     if (cm() && !page.tv && T && R.mode === 'server' && look.to === null && T.t !== me && A.silent(v, now())) h += '<div class="callout drr-note drr-late" id="dr-late">' + ui.icon('clock') + '<span><b>' + esc(tn(T.t)) + ' has been up since ' + clockT(A.since(v)) + ':</b> pick for them, or ' + (v.order[T.i].x === 1 ? 'give ' + lab(T.i) + ' up' : 'skip') + '.</span>' + (me ? b('for:' + T.i, 'Enter this pick', 'sm') : '') + (v.order[T.i].x === 1 ? b('cell:' + T.i, 'This pick', 'sm') : b('skip', 'Skip them', 'sm')) + '</div>';
@@ -406,7 +408,7 @@
   function logHtml() {
     var L = R.log.slice(-150).reverse(), can = R.me.t || cm();
     return (R.mode === 'server' && can ? '<form class="drr-chat" data-drchat><input type="text" maxlength="300" placeholder="Message the league" aria-label="Message to the league" autocomplete="off" id="dr-chat"><button class="btn sm">Send</button></form>' : '') +
-      '<ol class="drr-log">' + L.map(function (e) { return '<li class="k-' + esc(e.k) + (e.u ? ' undone' : '') + '"><span class="faint num">' + clockT(e.at) + '</span> <span>' + esc(A.sayLog(R.v, e)) + (e.u ? ' <span class="faint">(taken back)</span>' : '') + '</span></li>'; }).join('') + '</ol>';
+      '<ol class="drr-log">' + L.map(function (e) { return '<li class="k-' + esc(e.k) + (e.u ? ' undone' : '') + '"><span class="faint num">' + clockT(e.at) + '</span> <span>' + esc(backT(A.sayLog(R.v, e))) + (e.u ? ' <span class="faint">(taken back)</span>' : '') + '</span></li>'; }).join('') + '</ol>';
   }
 
   // ------------------------------------------------------------------ the board: a line for each team, a column for each round
@@ -784,7 +786,7 @@
       default:
     }
   }
-  function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? A.sayLog(R.v, e) + '.' : ''; }
+  function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? backT(A.sayLog(R.v, e)) + '.' : ''; }
   function menuHtml() {
     var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice', out = '<a href="#/draft?tab=day">To the Draft Center</a>';
     return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') + (R.me.t && v.status !== 'done' ? i('mkoffer', 'Offer a trade of picks') : '') +
@@ -850,18 +852,19 @@
   }
 
   // ------------------------------------------------------------------ the way in: practice, or the league's draft
-  var door = { why: '', url: '', hello: null, me: '' };   // (me: the team of the practice that was just ended)
+  var door = { why: '', url: '', hello: null, me: '', key: '' };   // (me: the team of the practice that was just ended; key: the setup key that came with the link)
   function doorPage(el, q) {
     page = { el: el, draw: function () {} }; var me = DP.state.team, y = DP.draftDay.year(), url = cleanUrl(q.server) || door.url || U.store.get(UK, '') || '';
     var B = DP.draftDay.board(), L = B.o, gone = B.live && DP.draftDay.moved(), rounds = L.reduce(function (m, x) { return Math.max(m, x.r); }, 0), day = DP.leagueDay('draft');
     var practice = '<section class="card"><h2>' + ui.icon('mock') + 'Practice</h2><p>The ' + y + ' draft against ' + (DP.E.teams.length - 1) + ' computer teams: ' + many(rounds, 'round') + ', in ' + (gone ? 'no real order (the site no longer has last season\'s finish; set one on <a href="#/draft?tab=day">Draft day</a>)' : 'the order it would have today') + ', with every player nobody has. It stays on this device.</p><div class="drr-form"><label>My team ' + ui.teamSelect('dr-me', door.me || me, door.me || me ? '' : 'Pick your team') + '</label><label>The others pick after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], 3) + '</label><label>Time per pick ' + sel('dr-mytime', CLOCKS.slice(0, 5), 0) + '</label></div><p class="u-mb0"><button type="button" class="btn primary" id="dr-go">Start a practice draft</button></p></section>';
     // (first for whoever comes by the commissioner's link, or was signed in before: on a phone the way in stood below the fold, under "Start a practice draft")
     var league = '<section class="card"><h2>' + ui.icon('users') + 'The league\'s draft</h2><p>' + (day ? 'The draft is ' + esc(day) + '. ' : '') + 'The commissioner sends you a link and your team\'s password.</p><form id="dr-look" class="drr-form"><label>Address of the room <input type="text" id="dr-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="draft.example.com" value="' + esc(url) + '"></label><button class="btn">Find it</button></form><div id="dr-sign"></div></section>';
+    // (the link the server's own window prints for the commissioner opens on the form, with the key in it; everybody else signs in or practices first)
+    var keyed = !!door.key, set = '<details class="fine" id="dr-set"' + (keyed ? ' open' : '') + '><summary>For the commissioner: set the league\'s draft up</summary><div id="dr-setb"></div></details>';
     el.innerHTML = '<div class="page-head"><h1>' + ui.icon('target') + 'Draft room</h1><p class="sub">The prospect draft, live: whoever is on the clock picks, and every open room sees it at once.</p></div>' +
       (door.why ? '<div class="callout warn">' + ui.icon('alert') + ' ' + esc(door.why) + '</div>' : '') +
-      '<div class="grid g2">' + (url ? league + practice : practice + league) + '</div>' +
-      '<details class="fine" id="dr-set"><summary>For the commissioner: set the league\'s draft up</summary><div id="dr-setb"></div></details>';
-    U.qs('#dr-go', el).onclick = function () { var t = U.qs('#dr-me', el).value; if (!t) { U.toast('Pick your team first'); U.qs('#dr-me', el).focus(); return; } door.why = ''; startPractice(t, { botSecs: +U.qs('#dr-bot', el).value, clock: +U.qs('#dr-mytime', el).value }); look.side = 'queue'; look.ph = 'players'; look.mid = ''; DP.render(); window.scrollTo(0, 0); };
+      (keyed ? set : '') + '<div class="grid g2">' + (url ? league + practice : practice + league) + '</div>' + (keyed ? '' : set);
+    U.qs('#dr-go', el).onclick = function () { var t = U.qs('#dr-me', el).value; if (!t) { U.toast('Pick your team first'); U.qs('#dr-me', el).focus(); return; } door.why = ''; startPractice(t, { botSecs: +U.qs('#dr-bot', el).value, clock: +U.qs('#dr-mytime', el).value }); look.side = 'queue'; look.ph = 'players'; look.mid = ''; if (q.server) DP.go('draft-room'); else DP.render(); window.scrollTo(0, 0); };   // (with a server in the address that one's door came again, and the practice was gone)
     var box = U.qs('#dr-sign', el), h = null;
     function sign() {
       U.qs('#dr-look', el).hidden = !!(h && h.ok && h.setup);   // (found: who you are comes next. It stood above that, with a button, as if it were still to be done)
@@ -875,6 +878,7 @@
         if (!el.isConnected || (quiet && !(j.ok && j.server === 'dynasty-puck-draft'))) return; door.url = u;
         h = j.ok && j.server === 'dynasty-puck-draft' ? j : { ok: false, err: j.ok && j.server === 'dynasty-puck-auction' ? 'That is the auction\'s address. The draft has one of its own' : j.ok ? 'That address answers, but it isn\'t a draft room' : j.err };
         if (h.ok) { h.other = q.server && U.store.get(UK, u) !== u; U.qs('#dr-url', el).value = u; } sign(); U.qs('#dr-samel', el).hidden = !(h.ok && h.from); if (U.qs('#dr-same', el).onchange) U.qs('#dr-same', el).onchange(); if (h.ok && !h.setup) U.qs('#dr-set', el).open = true;
+        var no = !!(h.ok && h.setup && !boss(u)); U.qs('#dr-new', el).hidden = no; U.qs('#dr-first', el).hidden = !no;   // (one is set up already: only its commissioner can put another in its place)
       });
     }
     box.addEventListener('click', function (e) { if (!e.target.closest('#dr-else')) return; h = null; sign(); var i = U.qs('#dr-url', el); i.focus(); i.select(); });
@@ -888,17 +892,22 @@
     setupBox(U.qs('#dr-setb', el), function () { return cleanUrl(U.qs('#dr-url', el).value); });
     if (url) find(url); else if (/^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) find(location.origin, true);   // (the server can serve this site itself)
   }
+  function boss(u) { var c = linked(); return c && c.url === u && c.me && c.me.c ? c.token : null; }   // signed in to that server as the commissioner
   function setupBox(box, urlNow) {
     var L = DP.draftDay.board(), d = A.defaults(), rounds = L.o.reduce(function (m, x) { return Math.max(m, x.r); }, 0);
-    box.innerHTML = '<p>Start the server once (docs/wip/DRAFT_ROOM.md), put its address above, then fill this in. The draft has ' + many(rounds, 'round') + ' and ' + many(L.o.length, 'pick') + '. It gets ' + (L.live && DP.draftDay.moved() ? '<b>the teams in no real order</b> (the site is on the new season and no longer has last season\'s finish: set the order on <a href="#/draft?tab=day">Draft day</a> first, or on the board before the first pick)' : L.live ? 'the order this site projects today' : 'the order that is on this device\'s Draft day tab') + ' and the players nobody has. The order can be changed until the first pick, a trade entered and the list of players brought up to date at any time.</p><form class="drr-form" id="dr-sf"><label>Setup key <input type="text" id="dr-key" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="small muted">The server prints it when it starts</span></label><label id="dr-samel" hidden>Passwords <select id="dr-same"><option value="same">The ones the teams have in the auction</option><option value="">New ones, only for this draft</option></select><span class="small muted">Taken over once, now. Whoever changes a password later changes it in that room only: the draft and the auction don\'t follow each other</span></label><label>Your commissioner password <input type="text" id="dr-cpw" autocomplete="off" minlength="8" placeholder="Leave it empty and one is made"><span class="small muted">8 characters or more</span></label>' + rulesHtml(d) + '<label class="tog"><input type="checkbox" id="dr-test">A try-out: the computer picks for teams nobody is signed in to, and it can be started over</label><button class="btn primary">Set it up</button><p class="bad small" id="dr-se" role="alert"></p></form>';
+    box.innerHTML = '<p id="dr-first" hidden>There is a draft on this server already. ' + (door.key ? 'To put a new one in its place, sign in as the commissioner first, below.' : 'Its commissioner can put a new one in its place, with the link that has a new setup key in it.') + '</p><div id="dr-new"><p>' + (door.key ? 'The address and the setup key came with your link.' : 'Start the server once (docs/DRAFT_AT_HOME.md), put its address above, then fill this in.') + ' The draft has ' + many(rounds, 'round') + ' and ' + many(L.o.length, 'pick') + '. It gets ' + (L.live && DP.draftDay.moved() ? '<b>the teams in no real order</b> (the site is on the new season and no longer has last season\'s finish: set the order on <a href="#/draft?tab=day">Draft day</a> first, or on the board before the first pick)' : L.live ? 'the order this site projects today' : 'the order that is on this device\'s Draft day tab') + ' and the players nobody has. The order can be changed until the first pick, a trade entered and the list of players brought up to date at any time.</p><form class="drr-form" id="dr-sf"><label>Setup key <input type="text" id="dr-key" value="' + esc(door.key) + '" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="small muted">The server prints it when it starts</span></label><label id="dr-samel" hidden>Passwords <select id="dr-same"><option value="same">The ones the teams have in the auction</option><option value="">New ones, only for this draft</option></select><span class="small muted">Taken over once, now. Whoever changes a password later changes it in that room only: the draft and the auction don\'t follow each other</span></label><label>Your commissioner password <input type="text" id="dr-cpw" autocomplete="off" minlength="8" placeholder="Leave it empty and one is made"><span class="small muted">8 characters or more</span></label>' + rulesHtml(d) + '<label class="tog"><input type="checkbox" id="dr-test">A try-out: the computer picks for teams nobody is signed in to, and it can be started over</label><button class="btn primary">Set it up</button><p class="bad small" id="dr-se" role="alert"></p></form></div>';
     U.qs('#dr-same', box).onchange = function () { U.qs('#dr-cpw', box).placeholder = !U.qs('#dr-samel', box).hidden && this.value ? 'Leave it empty for the auction\'s' : 'Leave it empty and one is made'; };
-    var sent = { k: '', mid: '' }; rulesLive(box); U.qs('#dr-sf', box).addEventListener('submit', function (e) {
-      e.preventDefault(); var er = U.qs('#dr-se', box), u = urlNow(), key = U.qs('#dr-key', box).value.trim(), pw = U.qs('#dr-cpw', box).value.trim(), test = U.qs('#dr-test', box).checked; er.textContent = !u ? 'The address of the server goes in the box above' : !key ? 'Type the setup key' : pw && pw.length < 8 ? 'The password needs 8 characters or more' : ''; if (er.textContent) return;
+    var sent = { k: '', mid: '' }, over = ''; rulesLive(box); U.qs('#dr-sf', box).addEventListener('submit', function (e) {
+      e.preventDefault(); create(); });
+    function create() {
+      var er = U.qs('#dr-se', box), u = urlNow(), key = U.qs('#dr-key', box).value.trim(), pw = U.qs('#dr-cpw', box).value.trim(), test = U.qs('#dr-test', box).checked; er.textContent = !u ? 'The address of the server goes in the box above' : !key ? 'Type the setup key' : pw && pw.length < 8 ? 'The password needs 8 characters or more' : ''; if (er.textContent) return;
       var s = setupOf(Object.assign(rulesFrom(box), { test: test, bots: test }), (test ? 'try-' : 'draft-') + DP.draftDay.year());
       // (pressed again after an answer that was lost: under the same number, so the server gives that answer, passwords and all. Under a new one it said "already set up", and nobody had the passwords)
-      var doc = { key: key, setup: s, commishPassword: pw || undefined, signIn: !U.qs('#dr-samel', box).hidden && U.qs('#dr-same', box).value || undefined }, k = u + JSON.stringify(doc); if (sent.k !== k) sent = { k: k, mid: rid() }; doc.mid = sent.mid;
-      api('POST', '/api/setup', doc, u, null).then(function (j) {
-        if (!box.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } U.store.set(UK, u); var up = U.qs('#dr-sign'); if (up) up.innerHTML = '<p>The draft is set up at this address.</p>';   // ("no draft on it yet" stood there on)
+      var doc = { key: key, setup: s, commishPassword: pw || undefined, confirm: over || undefined, signIn: !U.qs('#dr-samel', box).hidden && U.qs('#dr-same', box).value || undefined }, k = u + JSON.stringify(doc); if (sent.k !== k) sent = { k: k, mid: rid() }; doc.mid = sent.mid;
+      api('POST', '/api/setup', doc, u, boss(u)).then(function (j) {
+        if (!box.isConnected) return; over = '';
+        if (j.http === 409 && /START OVER/.test(j.err)) return void ui.ask('Put a new draft in the place of the one on this server? That one is kept in the backups. Everybody is signed out, and passwords made for it stop working.', 'Replace it', { input: '', label: 'Type START OVER', careful: true }).then(function (y) { if (y === null || !box.isConnected) return; if (y.trim().toUpperCase() !== 'START OVER') { er.textContent = 'Nothing was changed: type START OVER to replace it'; return; } over = 'START OVER'; create(); });
+        if (!j.ok) { er.textContent = j.err; return; } door.key = ''; U.store.set(UK, u); var up = U.qs('#dr-sign'); if (up) up.innerHTML = '<p>The draft is set up at this address.</p>';   // ("no draft on it yet" stood there on)
         var link = location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: u }), kept = j.kept || [], fresh = s.teams.filter(function (x) { return j.passwords[x.t]; }), cpw = pw || j.commishPassword;
         var txt = s.settings.name + '\n' + link + '\n\n' + (kept.length ? (fresh.length ? many(kept.length, 'team') + ' sign' + (kept.length === 1 ? 's' : '') : 'Every team signs') + ' in with the password it has in the auction.\n' : '') + (cpw ? 'Commissioner: ' + cpw + '\n' : kept.length ? 'Commissioner: the auction\'s password too.\n' : '') + fresh.map(function (x) { return x.name + ': ' + j.passwords[x.t]; }).join('\n');
         box.innerHTML = '<div class="callout">' + ui.icon('key') + ' <b>It is set up. ' + (fresh.length || cpw ? 'Keep these passwords now: they are shown this once.</b> Send each team its own, with the link.' : 'Send everybody the link:</b> they sign in as in the auction.') + '</div><pre class="drr-pw">' + esc(txt) + '</pre><div class="controls"><button type="button" class="btn primary" id="dr-cp">' + (fresh.length ? 'Copy the whole list' : 'Copy') + '</button><button type="button" class="btn" id="dr-dl">Save as a file</button></div>' +
@@ -909,7 +918,7 @@
         if (fresh.length) U.qs('#dr-each', box).onclick = function (e) { var c = e.target.closest('[data-c]'), x = c && fresh.filter(function (y) { return y.t === c.dataset.c; })[0]; if (!x) return; U.copy(invite(u, s.settings.name, x.name, j.passwords[x.t]), 'Copied, to send to ' + x.name); if (!/^✓/.test(c.textContent)) c.textContent = '✓ ' + c.textContent; };
         top.tabIndex = -1; top.focus({ preventScroll: true }); top.scrollIntoView({ block: 'center' });   // (a phone stayed at the end of the form, and "keep these passwords now" was above it)
       });
-    });
+    }
   }
 
   // the league's draft as this device can see it, for the Draft day tab: from the room when it's open, else asked for once. null: not signed in to one
@@ -921,6 +930,9 @@
   DP.draftRoom = { now: function () { return R; }, draw: function () { if (shown()) page.draw(); }, name: tn, linked: linked, picks: picks, players: players, setup: setupOf, hurry: hurry, who: who };   // (for the tests)
   DP.pages['draft-room'] = { title: 'Draft room', render: function (el, hsh) {
     var q = hsh.q || {}, c = U.store.get(CK, null), srv = cleanUrl(q.server); if (!(c && c.url && c.token && c.me)) c = null;
+    // the setup key goes into the form and out of the address, which gets copied, shared and kept in the history (as in the auction)
+    if (q.key) { door.key = String(q.key); history.replaceState(history.state, '', location.href.replace(/([?&])key=[^&]*&?/, '$1').replace(/[?&]$/, '')); } else if (!srv) door.key = '';
+    if (door.key && srv) { close(); return doorPage(el, q); }
     // (the link to watch opens the board for a TV. On a phone that is 14 teams on 390 pixels with half the names cut off: there it is the room, at its board)
     var tv = q.v === 'tv' && !(q.watch && !wideNow());
     if (q.watch && srv && !(c && c.url === srv)) {   // a view-only link: straight in

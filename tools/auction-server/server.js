@@ -39,7 +39,8 @@
    --room draft makes it the server of the draft room instead (docs/wip/DRAFT_ROOM.md): the rules of draft-core.js, its own
    folder (draft-data) and port (8811), its own alerts (draft-alerts.js); everything else is the same.
    --passwords-from <folder of an auction, or of last year's draft>: the draft's setup can then let every team sign in with the password it
-   has there. They are read once, at that setup, as the hashes they are kept as; nothing is ever written there. A folder holds one of the two, never both.
+   has there. They are read once, at that setup, as the hashes they are kept as; nothing is ever written there (the copy home.js makes of an auction
+   will do too). A folder holds one of the two, never both.
 
    Alerts with the room closed (alerts.js; kept in alerts.json): Web Push to the managers' phones and computers needs a
    sender address for the push services (--vapid-subject mailto:you@example.com or https://..., AUCTION_VAPID_SUBJECT;
@@ -208,7 +209,7 @@ function sortMoves() { moved.forEach((r) => { if (r.l) { r.ok = counts(r); r.err
 const PW_FROM = DRAFT ? arg('--passwords-from', process.env.AUCTION_PASSWORDS_FROM || '') : '';
 const hashed = (x) => !!(x && typeof x.salt === 'string' && x.salt && /^[0-9a-f]{64}$/.test(x.hash));
 function otherKeys() {
-  if (!PW_FROM) return null; const d = path.resolve(PW_FROM), x = [path.join(d, 'access.json'), path.join(d, 'backups', 'access-copy.json')].map((f) => readJson(f, null)).find(okAcc);
+  if (!PW_FROM) return null; const d = path.resolve(PW_FROM), x = [path.join(d, 'access.json'), path.join(d, 'backups', 'access-copy.json'), path.join(d, 'access-copy.json')].map((f) => readJson(f, null)).find(okAcc);
   const o = { teams: {}, commish: x && hashed(x.commish) ? x.commish : null }; if (x) Object.keys(x.teams).forEach((t) => { if (hashed(x.teams[t])) o.teams[t] = { salt: x.teams[t].salt, hash: x.teams[t].hash, at: x.teams[t].at || 0 }; });
   return Object.keys(o.teams).length ? o : null;
 }
@@ -282,7 +283,7 @@ function load() {
   }
   for (const f of backupsByTime().reverse()) {
     const B = readJson(path.join(DIR, 'backups', f), null); if (!good(B)) continue;
-    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was bid after it is gone: tell the league before you resume');
+    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was ' + (DRAFT ? 'picked' : 'bid') + ' after it is gone: tell the league before you ' + (DRAFT ? 'let it go on' : 'resume'));
     restoreTo(B, f); return S;
   }
   return null;
@@ -312,7 +313,7 @@ function newCommish() {
   S.teams.forEach((x) => { if (!acc.teams[x.t]) acc.teams[x.t] = { at: 0 }; });
   Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (x.c && x.t) x.c = false; else if (x.c) delete acc.sessions[k]; });   // a manager who also had the tools stays signed in as the team
   saveAcc();
-  console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  the Commissioner page, Teams)\n');
+  console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  ' + (DRAFT ? 'the room\'s menu More, "Teams and passwords"' : 'the Commissioner page, Teams') + ')\n');
 }
 function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
 let disk = null;   // { since, err }: writing the records has failed since then
@@ -469,15 +470,15 @@ const answers = (x) => new Promise((ok, no) => { const i = x.lastIndexOf(':'), s
 async function look() {
   if (looking) return; looking = true; const at = lookedAt = nowMs(), n = ++asks;
   const [room, world] = await Promise.all([
-    fetch(CHECK + '/api/hello?self=' + BOOT + '.' + n, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => (knocked === n ? 1 : j && j.server ? 2 : 0)).catch(() => 0),
+    fetch(CHECK + '/api/hello?self=' + BOOT + '.' + n, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => (knocked === n ? 1 : j && j.server ? (/draft$/.test(j.server) === DRAFT ? 2 : 3) : 0)).catch(() => 0),
     OUTSIDE.length ? Promise.any(OUTSIDE.map(answers)).catch(() => 0) : 1]);
   looking = false;
   if (room === 1 && world) return contact(at);
   if (sure >= at) return;   // a visitor got through meanwhile
   if (!out) out = { since: Math.max(sure, lastAct, S && S.log.length ? S.log[S.log.length - 1].at : 0) };
   if (!out.kept) { out.kept = 1; try { fs.writeFileSync(F_AWAY, String(out.since)); } catch (e) { /* only for a restart meanwhile */ } }
-  const why = !world ? 'this computer has no internet' : room === 2 ? CHECK + ' leads to another computer that runs an auction room: stop that one, or give this one its own address' : 'the internet is there, but ' + CHECK + ' doesn\'t lead here: is the program that makes that address (Tailscale, a tunnel) running and signed in?';
-  if (out.why !== why && asks > 1) console.error('NOBODY CAN REACH THE ROOM since ' + clockOf(out.since) + ': ' + why + (/\?$/.test(why) ? '' : '.') + ' Until it\'s back nobody can bid and nobody is sold.');
+  const why = !world ? 'this computer has no internet' : room === 3 ? CHECK + ' leads to the ' + (DRAFT ? 'other room, the one for free agents' : 'draft room') + ': each of the two needs an address of its own' : room === 2 ? CHECK + ' leads to another computer that runs an auction room: stop that one, or give this one its own address' : 'the internet is there, but ' + CHECK + ' doesn\'t lead here: is the program that makes that address (Tailscale, a tunnel) running and signed in?';
+  if (out.why !== why && asks > 1) console.error('NOBODY CAN REACH THE ROOM since ' + clockOf(out.since) + ': ' + why + (/\?$/.test(why) ? '' : '.') + (DRAFT ? ' Until it\'s back nobody can pick, and nobody loses a turn.' : ' Until it\'s back nobody can bid and nobody is sold.'));
   if (asks > 1) out.why = why;   // (the first look can be too early for an address that is just starting)
 }
 function contact(at) {
@@ -622,7 +623,7 @@ function durably(fn) {
     S = JSON.parse(snap);
     if (e && e.syscall) {
       e.disk = 1;
-      if (!disk) { disk = { since: nowMs(), err: e.code || e.message }; console.error('CAN\'T SAVE (' + disk.err + ', ' + DIR + '): every change is refused, and nobody is sold, until it can. ' + (/ENOSPC|EDQUOT/.test(disk.err) ? 'The disk is full: free some space, and it goes on by itself.' : 'Look whether the disk is full or that folder is locked; it goes on by itself once it can.')); try { broadcast(); } catch (e3) { /* told on the next view */ } }
+      if (!disk) { disk = { since: nowMs(), err: e.code || e.message }; console.error('CAN\'T SAVE (' + disk.err + ', ' + DIR + '): every change is refused, and nobody ' + (DRAFT ? 'loses a turn' : 'is sold') + ', until it can. ' + (/ENOSPC|EDQUOT/.test(disk.err) ? 'The disk is full: free some space, and it goes on by itself.' : 'Look whether the disk is full or that folder is locked; it goes on by itself once it can.')); try { broadcast(); } catch (e3) { /* told on the next view */ } }
       else disk.err = e.code || e.message;
     }
     throw e;

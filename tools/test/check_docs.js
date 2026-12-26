@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_AT_HOME', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
+const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_AT_HOME', 'DRAFT_AT_HOME', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
 const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
@@ -109,19 +109,24 @@ GUIDES.forEach((f) => {
 // ---- the summer's papers (rehearsed 2026-12-26): what the auction runs from is the live site and its branch, never the preview (its own sign-ins, a banner);
 // the way into the room for a manager who comes from the menu is on the list; and the server isn't switched off before the last thing that needs it
 {
-  const run = walk('tools/auction-server', /\.(js|sh|bat|yml|example)$|Caddyfile|Dockerfile/).concat(['docs/AUCTION_AT_HOME.md', 'docs/AUCTION_SUMMER.md']), prev = run.filter((f) => /happy-lamport|\/staging\//.test(read(f)));
+  const run = walk('tools/auction-server', /\.(js|sh|bat|yml|example)$|Caddyfile|Dockerfile/).concat(['docs/AUCTION_AT_HOME.md', 'docs/DRAFT_AT_HOME.md', 'docs/AUCTION_SUMMER.md']), prev = run.filter((f) => /happy-lamport|\/staging\//.test(read(f)));
   ok(run.length > 8 && !prev.length, 'the auction runs from the live site and main, not from the preview: ' + prev.join(', '));
   const sum = read('docs/AUCTION_SUMMER.md'), row = (re) => sum.split('\n').findIndex((l) => /^\|/.test(l) && re.test(l)), menu = row(/`auctionRoom` to `"menu"`/), calls = row(/Until the calls close/), check = row(/It now checks every player/), off = row(/Switch the server off/), home = read('docs/AUCTION_AT_HOME.md');
   ok(menu > 0 && menu < calls, 'docs/AUCTION_SUMMER.md: the room is shown to everybody ("auctionRoom") before the calls'); ok(check > 0 && off > check && sum.toLowerCase().split('switch the server off').length === 2, 'docs/AUCTION_SUMMER.md: the server goes off after the last check of "Enter on Fantrax", and only there');
   ok(home.indexOf('needed until September') > 0 && home.indexOf('needed until September') < home.indexOf('`tailscale funnel reset`'), 'docs/AUCTION_AT_HOME.md: the address goes after the last check too');
 }
 
-// ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to
+// ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to. For the draft (--draft) it names docs/DRAFT_AT_HOME.md with the
+// same numbers, and that paper sends its reader to steps of the auction's
 {
-  const d = read('docs/AUCTION_AT_HOME.md'), step = (n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat');
-  const said = [...src.matchAll(/([Ss]teps? [\d, and]+\d|[Ss]tep \d) (?:of docs\/AUCTION_AT_HOME|there)/g)].map((m) => m[1].toLowerCase());
-  ok(/address/.test(step(2)) && /copies/.test(step(3)) && /Start the room/.test(step(4)), 'docs/AUCTION_AT_HOME.md: step 2 is the address, 3 the copies, 4 the start: ' + [2, 3, 4].map(step).join(' / '));
+  const step = (d, n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat') + read('tools/auction-server/start-draft-at-home.bat');
+  const said = [...src.matchAll(/([Ss]teps? [\d, and]+\d|[Ss]tep \d) (?:of docs\/AUCTION_AT_HOME|of ' \+ PAPER|there)/g)].map((m) => m[1].toLowerCase()), papers = ['AUCTION_AT_HOME', 'DRAFT_AT_HOME'].map((f) => read('docs/' + f + '.md'));
+  papers.forEach((d, i) => ok(/address/.test(step(d, 2)) && /copies/.test(step(d, 3)) && /Start the room/.test(step(d, 4)), 'docs/' + ['AUCTION', 'DRAFT'][i] + '_AT_HOME.md: step 2 is the address, 3 the copies, 4 the start: ' + [2, 3, 4].map((n) => step(d, n)).join(' / ')));
   ok(said.length > 5 && said.every((x) => ['step 2', 'steps 3 and 4', 'step 4'].includes(x)), 'tools/auction-server/home.js names steps of docs/AUCTION_AT_HOME.md: ' + said.join(', '));
+  ok(/programs and the code/.test(step(papers[0], 1)) && /Keep the computer on/.test(step(papers[0], 5)) && /Keep the computer on/.test(step(papers[1], 5)), 'the steps 1 and 5 docs/DRAFT_AT_HOME.md points to are what it says');
+  // the draft's port and its public one are in the paper as the program has them, and switching it off never takes the auction's address along
+  const home = read('tools/auction-server/home.js'), port = (/DRAFT \? (\d+) : 8810/.exec(home) || [])[1], pub = (/au\.address \+ ':(\d+)'/.exec(home) || [])[1];
+  ok(port && pub && papers[1].includes('\n   tailscale funnel --bg --https=' + pub + ' ' + port + '\n') && papers[1].includes('`tailscale funnel --bg --https=' + pub + ' ' + port + ' off`') && papers[0].includes('tailscale funnel --bg 8810 off'), 'docs/DRAFT_AT_HOME.md: the line for the address has the ports of home.js (' + pub + ' to ' + port + '), and only that one goes off');
 }
 
 // ---- "How the numbers are made" (pages-about.js): what it calls by a name in quotes is on a page of the site (2026-12-25: a card of Draft Picks,
