@@ -6244,3 +6244,11 @@ Three days of a slow auction played by touch, on a real server with the other te
 - The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
 - The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
 - Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
+
+## Show the commissioner around (2026-12-26)
+- `#/auction-admin?show=1`: the steps are in `assets/js/auction-tour-admin.js`; starting, holding the clocks, ending and the way back to a real auction are `auction-tour.js`'s, handed over as `KIT`. The box is `showme.js`'s. A third tour of the room would be one more list of steps.
+- Pausing is the reader's own act on an auction whose clocks the tour already holds. Whoever leaves the step or the tour in between gets the auction going again (`goOn()`), so a practice auction is never left paused by the tour.
+- "Undo last bid" can be answered with a no, or be undone at once by somebody's max. `undoable()` tries it on a copy and picks a player with whom it works.
+- What is ringed may be a button itself: `inRing()` in showme.js only looked inside, and Tab never reached it.
+- A name in “quotes” in these steps has to stand on the page: `auction_tour_admin_browser_check.js` looks for each, on the real commissioner's page for what practice hasn't got. Rename a button and it fails.
+- In a check, `cm.nominate` takes `amt`, not `bid`: the managers' tour's check had nobody up in its real auction and didn't notice. Both share `tools/test/tour_kit.js`.

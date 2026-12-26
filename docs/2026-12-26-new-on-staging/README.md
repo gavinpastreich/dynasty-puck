@@ -12,7 +12,7 @@ Staging: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 | **18** | A regular who is hurt early keeps a future | Yes or no | Yes, but the proof is thinner |
 | **19** | A draft room for our minor league draft | Have a look; the commissioner has the last word | Show it to the commissioner in the spring |
 | **20** | A badge for each team | Do you want the league to design them? | Send the survey when the chat is quiet |
-| **21** | A tour of the auction room, a card as a picture, and smaller things | Yes, or name what you don't want | Yes |
+| **21** | Two tours of the auction room, a card as a picture, and smaller things | Yes, or name what you don't want | Yes |
 
 ---
 
@@ -52,7 +52,8 @@ It needs the same kind of computer the auction needs, and eight answers from the
 
 ## 21. The smaller things
 
-- **The auction room explains itself.** [Start the tour](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-room?show=1): ten steps in a practice auction whose clocks wait for you. You bid, get outbid, set a max and put a player up as you go. If the commissioner tests only one thing, this is the one to send.
+- **The auction room explains itself.** [Start the tour](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-room?show=1): ten steps in a practice auction whose clocks wait for you. You bid, get outbid, set a max and put a player up as you go. If somebody tests only one thing, this is the one to send.
+- **The commissioner gets a tour too.** [Start it](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-admin?show=1): nine steps through the tools for running the auction. Pausing, giving a player more time and taking back a wrong bid are tried on the spot, in practice.
 - **The auction by phone alone.** Three days of a slow auction were played on phones, and what made people stumble is fixed: a tapped alert opens that player's card, a saved max says whether you lead, and the commissioner's box for more time starts with the time a player has left.
 - **A player's card as a picture** for the chat: "Save as a picture", at the bottom of any card.
 - **Who to drop first** counts what a young player on a bad deal may still become. Salaries stand to the cent they were signed for: $10.85M no longer reads $10.8M.
