@@ -3834,6 +3834,17 @@
       var hello = null, asking = 0, opened = false, lastIn = U.store.get('aur_in', ''), devs = 0;
       // (on a new device the Commissioner page isn't in the menu until its password was typed there, and nothing said so)
       var cmPage = '<a href="#/auction-admin">Commissioner page</a>', cmNext = AU.cmNext;   // cmNext: that page comes right after signing in (its box ticked, or it was where they wanted to go)
+      // what is typed or picked in it stays when it's drawn again: the auction opened, or the number of devices came, and the team, the password and
+      // "Show it" were empty again, and "Sign out my other devices" ticked again (only the box with the keyboard was kept). The address has its own button
+      function picked(t) {
+        if (t.id === 'aur-lcm') cmNext = t.checked;
+        else if (t.id === 'aur-lshow') U.qs('#aur-lp', el).type = t.checked ? 'text' : 'password';
+        else if (t.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = t.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
+      }
+      function keep1(box, h) {
+        var was = U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
+        paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
+      }
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>', mine = !!(c && c.mode === 'server' && c.token && !AU.watching());
         var moved = mine && url0 && url0 !== c.url;   // signed in to one server, and the link is for another (each test evening has its own address)
@@ -3845,7 +3856,7 @@
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           h += '<p class="small muted">' + esc(c.url) + '</p>';
-          paint(box, h); return;
+          keep1(box, h); return;
         }
         if (c && c.was && !(hsh.q.server && c.was.url !== url0)) {
           var wm = c.was.me || {};
@@ -3866,7 +3877,7 @@
         var addr = '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
         if (!url0 && !hello) h += '<p>Open the link the commissioner sent you: it brings you straight to your team\'s sign-in. Or type the address from it here.</p>' + addr;
         else if (hello) h += '<details class="aur-addr"' + (ok ? '' : ' open') + '><summary class="small">A different address?</summary>' + addr + '</details>';
-        paint(box, h); var nx = U.qs('#aur-lcm', box); if (nx) nx.checked = !!cmNext;
+        keep1(box, h); var nx = U.qs('#aur-lcm', box); if (nx) nx.checked = !!cmNext;
       }
       function drawPractice() {
         var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p><p class="aur-first">' + SHOWME + ' <span class="small muted">First time? A few short steps in a practice auction, and you bid in it as you go.</span></p>';
@@ -4009,11 +4020,7 @@
       else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; door = { url: url0, at: Date.now(), j: j }; menuNow(); drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       opened = true;
       if (hsh.q.practice && !prac) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
-      el.addEventListener('change', function (e) {
-        if (e.target.id === 'aur-lcm') cmNext = e.target.checked;
-        else if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password';
-        else if (e.target.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = e.target.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
-      });
+      el.addEventListener('change', function (e) { picked(e.target); });
       el.addEventListener('submit', function (e) {
         var f = e.target; e.preventDefault();
         if (f.id === 'aur-cf') check(U.qs('#aur-url', f).value);
