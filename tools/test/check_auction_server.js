@@ -413,9 +413,10 @@ function setupDoc() {
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
   await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' }); for (let i = 0; i < 4; i++) await act(tok.Wags8210, { type: 'chat', text: 'more ' + i });
   { const no1 = await act(tok.SPG, offA), no2 = await act(tok.Wags8210, offA), no3 = await call('POST', '/api/act', null, { a: offA }), st = stream(tok.ROO); for (let i = 0; i < 30 && !st.views; i++) await sleep(100);
-    const from = (await call('GET', '/api/state', CM)).view.seq, r = await act(CM, offA), heard = () => st.log.filter((e) => e.k === 'msg').pop(); for (let i = 0; i < 80 && !heard(); i++) await sleep(100); await sleep(200); st.ctl.abort();
+    const from = (await call('GET', '/api/state', CM)).view.seq, had = st.log.length, r = await act(CM, offA),   // (had: what the open page was sent while the message was still in the chat, its text too)
+      heard = () => st.log.filter((e) => e.k === 'msg').pop(); for (let i = 0; i < 80 && !heard(); i++) await sleep(100); await sleep(200); st.ctl.abort();
     ok(/Only the commissioner/.test(no1.err) && /Only the commissioner/.test(no2.err) && no3.status === 401 && r.ok, 'a message is taken off by the commissioner only, not by its writer or anybody else ' + JSON.stringify([no1.err, no2.err, no3.status, r.err]));
-    const got = heard(), news = (await call('GET', '/api/log?after=' + from, tok.ROO)).log.filter((e) => e.k === 'msg'), ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text()), all = JSON.stringify([await logOf(CM), await logOf(tok.SPG), news, st.log, st.last]) + ex;
+    const got = heard(), news = (await call('GET', '/api/log?after=' + from, tok.ROO)).log.filter((e) => e.k === 'msg'), ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text()), all = JSON.stringify([await logOf(CM), await logOf(tok.SPG), news, st.log.slice(had), st.last]) + ex;
     ok(!all.includes(RUDE) && !all.includes('"_o"'), 'its text is in no log, stream or download, the commissioner\'s included');
     ok(got && got.now.s === rude.s && got.now.rm && news.length === 1 && news[0].now.x === got.now.x, 'an open page hears which one it was ' + JSON.stringify([got, news])); }
   const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
