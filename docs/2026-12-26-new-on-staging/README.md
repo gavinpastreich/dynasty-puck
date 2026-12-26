@@ -1,0 +1,68 @@
+# New on staging, December 26, 2026
+
+*This came to the test version after the new site went live. None of it is on the live site, and nothing breaks if it waits. About ten minutes to look through; I go on numbering from the [last list](../2026-12-24-new-decisions).*
+
+Staging: **https://gavinpastreich.github.io/dynasty-puck/staging/**
+
+**The shortest answer:** "yes to 17 to 21" in the chat, or only the numbers you want. You can also write under "Your notes:" with the pencil at the top right, then "Commit changes".
+
+| # | What | What I need | What I'd do |
+|---|---|---|---|
+| **17** | Goalies' later seasons come back toward an average starter | Yes or no | Yes: the test is clear |
+| **18** | A regular who is hurt early keeps a future | Yes or no | Yes, but the proof is thinner |
+| **19** | A draft room for our minor league draft | Have a look; the commissioner has the last word | Show it to the commissioner in the spring |
+| **20** | A badge for each team | Do you want the league to design them? | Send the survey when the chat is quiet |
+| **21** | A tour of the auction room, a card as a picture, and smaller things | Yes, or name what you don't want | Yes |
+
+---
+
+## 17. Goalies' later seasons
+
+The site took a goalie's big season and carried it on for years. Over 21 NHL seasons the best goalies fell back: those worth 4 wins or more gave 3.7 three seasons later. The site said 5.8, with this change it says 4.0. This season's numbers stay the same.
+
+**What you'd notice:** 22 goalies on our rosters move, 13 of them by more than 2. Jesper Wallstedt goes from 38.2 to 23.3 (from 5th in the league to 18th), Jake Oettinger from 17.0 to 6.1. Some young goalies gain.
+
+**Your notes:**
+
+## 18. A regular who is hurt early
+
+Under 20 games in a season, the site gave a veteran nothing for all the years after. With this change he keeps his later seasons up to age 26, then a fifth less with every year, and nothing from 31 on.
+
+**What you'd notice:** nothing today, nobody on our rosters is in that spot. It counts for the next star who gets hurt in October. The proof is thin: three players make most of the gain in the test. The numbers behind both changes are rows 9 and 10 in [MODEL_CHANGES.md](../MODEL_CHANGES.md).
+
+**Your notes:**
+
+## 19. The draft room
+
+[Try it](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft-room): pick your team, press "Start a practice draft", and 13 computer teams draft against you, in today's order with its traded picks. No time limit, as you said, unless you set one. For the real draft every team signs in with a password, like in the auction.
+
+<img src="draft-room.png" alt="The draft room: You're on the clock, pick 1.08, the players with a Pick button each, your queue on the right" width="820">
+
+It needs the same kind of computer the auction needs, and eight answers from the league: [the questions](../wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
+
+**Your notes:**
+
+## 20. Team badges
+
+[Design one](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors): twelve to start from, "Surprise me", or your own shape, pattern, colors, letters and drawing. "Copy my answer" gives a line for the group chat; I put the fourteen lines into one file, and every page shows the badges. Until then nothing changes.
+
+<img src="team-badges.png" alt="Twelve ready-made badges for a team" width="430">
+
+**Your notes:**
+
+## 21. The smaller things
+
+- **The auction room explains itself.** [Start the tour](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-room?show=1): ten steps in a practice auction whose clocks wait for you. You bid, get outbid, set a max and put a player up as you go. If the commissioner tests only one thing, this is the one to send.
+- **The auction by phone alone.** Three days of a slow auction were played on phones, and what made people stumble is fixed: a tapped alert opens that player's card, a saved max says whether you lead, and the commissioner's box for more time starts with the time a player has left.
+- **A player's card as a picture** for the chat: "Save as a picture", at the bottom of any card.
+- **Who to drop first** counts what a young player on a bad deal may still become. Salaries stand to the cent they were signed for: $10.85M no longer reads $10.8M.
+- **"Your team's colors"** on [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours), in one tap.
+- **Small repairs:** a tab left open reads the rosters again, a page stays where you were reading when new games come in, and the smallest phones with the largest text fit everywhere.
+
+<img src="auction-tour.png" alt="The auction room's tour on a phone: Bid with one tap" width="260"> <img src="card-as-a-picture.png" alt="A player's card as a picture" width="240">
+
+**Your notes:**
+
+---
+
+**Still with you, no hurry:** a screenshot of the auction room you put together in ["Build your room"](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). It becomes the room everybody starts with.

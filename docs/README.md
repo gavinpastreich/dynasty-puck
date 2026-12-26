@@ -19,6 +19,7 @@
 
 | Decision | Where | By when |
 | --- | --- | --- |
+| **New on staging since the switch** | [2026-12-26-new-on-staging](2026-12-26-new-on-staging/README.md): 17 to 21, two model changes among them, ten minutes | Any time |
 | **What to look at first** | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | December 25 |
 | The colors, and what each manager can change, in pictures | [2026-12-25-colors-and-your-own-look](2026-12-25-colors-and-your-own-look/README.md): two minutes, on the phone too | Any time |
 | Does the new site go live? | [STAGING_REVIEW.md](STAGING_REVIEW.md) (what was kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side) | The owner's plan: Saturday, December 26, before noon Central, after a last look at staging |
