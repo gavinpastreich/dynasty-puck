@@ -117,6 +117,8 @@
     }
     el.addEventListener('click', function (e) {
       var k = e.target.closest('[data-b]'); if (!k || st.busy) return; k = k.dataset.b;
+      // (an address or a code typed and "Done": it closed, nothing was set up and nothing said so)
+      var f = k === 'close' && U.qs('[data-f]', el), i = f && U.qs('input', f); if (i && i.value.trim()) { f.requestSubmit(); return; }
       if (k === 'close') ui.closeModal(); else if (k === 'cm') { ui.closeModal(); box(true); } else if (k === 'on') turnOn(); else if (k === 'test') { say('Sending…'); post({ test: 'web' }, 'Sent: it shows up on this device in a few seconds'); } else if (k === 'mtest') { say('Sending…'); post({ test: 'mail' }); } else if (k === 'moff') post({ email: '' }); else if (k === 'zone') post({ quiet: { tz: here } });
       else if (k === 'off' && st.v.web.also) post({ off: 'web' }, 'Off for this');   // (this browser's address goes on for the other one)
       else if (k === 'off') sub().then(function (s) { return s && s.unsubscribe(); }).catch(function () { /* gone already */ }).then(function () { st.sub = null; post({ off: 'web' }, 'Off for this device'); });
