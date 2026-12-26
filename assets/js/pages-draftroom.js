@@ -272,7 +272,7 @@
   function brief(n) { return page.wide || n.length < 17 ? n : n.replace(/^(\S)\S+ /, '$1. '); }   // (both buttons on one line of a phone)
   function topHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, M = me ? A.mine(v, me) : null, T = v.turn, sub = '', acts = '', big, team = null, mine = false, prac = R.mode === 'practice';
-    if (v.status === 'setup') { big = 'The draft hasn\'t started'; sub = cm() ? 'Check the order on the board, then start it.' : 'The commissioner starts it. Until then: look around, and put players in your queue with ☆.'; acts = cm() ? b('start', 'Start the draft', 'primary') : ''; }
+    if (v.status === 'setup') { big = 'The draft hasn\'t started'; sub = cm() ? 'Check the order on the board, then start it.' : 'The commissioner starts it. Until then: look around' + (R.me.t ? ', and put players in your queue with ☆.' : '.'); acts = cm() ? b('start', 'Start the draft', 'primary') : ''; }
     else if (v.status === 'done') {
       big = 'The draft is over'; sub = M && M.made.length ? 'You took ' + esc(M.made.map(function (i) { return v.order[i].n; }).join(', ')) + '.' : 'All picks are on the board.'; var z = lastBack(); if (z && (z.t !== me || page.tv)) sub += ' ' + esc(tn(z.t)) + ' can take ' + lab(z.i) + ' back until ' + clockT(z.till) + '.'; acts = b('results', ui.icon('download') + 'Results', 'sm') + (prac ? b('again', 'Practice again', 'sm primary') : myBack());
     } else if (look.to !== null) { team = v.order[look.to].t; big = 'Pick ' + lab(look.to) + ' for ' + esc(tn(team)); sub = 'Press Pick beside the player this team takes.'; acts = b('back', 'Never mind', 'sm'); mine = true; }
@@ -699,11 +699,13 @@
   DP.pages['draft-room'] = { title: 'Draft room', render: function (el, hsh) {
     var q = hsh.q || {}, c = U.store.get(CK, null), srv = cleanUrl(q.server); if (!(c && c.url && c.token && c.me)) c = null;
     if (q.watch && srv && !(c && c.url === srv)) {   // a view-only link: straight in
-      el.innerHTML = '<p class="muted">Opening the draft…</p>'; var go = function () { api('POST', '/api/watch', { key: q.watch }, srv, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { door.why = j.err; DP.go('draft-room'); return; } connect({ url: srv, token: j.token, me: j.me }); DP.go('draft-room', null, { v: q.v === 'tv' ? 'tv' : undefined }); }); };
+      el.innerHTML = '<p class="muted">Opening the draft…</p>'; var go = function () { api('POST', '/api/watch', { key: q.watch }, srv, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { door.why = j.err; DP.go('draft-room'); return; } connect({ url: srv, token: j.token, me: j.me }); if (!tv) look.ph = 'board'; DP.go('draft-room', null, { v: tv ? 'tv' : undefined }); }); };
       if (c) ui.ask('Watch another draft?\nIt signs this device out of ' + c.url + '.', 'Watch it', { careful: true }).then(function (y) { if (y) go(); else DP.go('draft-room'); }); else go(); return;
     }
-    if (c && (!srv || srv === c.url)) { if (!(R && R.mode === 'server' && R.conn.token === c.token)) connect(c); return room(el, q); }
+    if (c && (!srv || srv === c.url)) { if (!(R && R.mode === 'server' && R.conn.token === c.token)) { connect(c); if (q.watch && !tv) look.ph = 'board'; } return room(el, tv === (q.v === 'tv') ? q : Object.assign({}, q, { v: '' })); }
     if (!srv) { var x = R && R.mode === 'practice' && q.v !== 'tv' ? { t: R.me.t, S: R.S, at: R.seen } : readPractice(); if (x) { openPractice(x); return room(el, q); } }
     close(); var gone = lost(); if (gone) door.why = gone; doorPage(el, q);
   } };
 })();
+    // (the link to watch opens the board for a TV. On a phone that is 14 teams on 390 pixels with half the names cut off: there it is the room, at its board)
+    var tv = q.v === 'tv' && !(q.watch && !wideNow());
