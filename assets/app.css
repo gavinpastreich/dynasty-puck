@@ -1301,7 +1301,7 @@ nav.side .navi .fav.put { opacity: 1; color: var(--muted); } nav.side .navi .fav
 @media (max-width: 520px) { .uslist .us-o { display: none; } }
 /* a small phone (320 to 380) with the site's largest text: what stood side by side goes under each other. Checked in look_check.js */
 @media (max-width: 380px) {
-  :root[data-text="xl"] .uslist .us-v > .faint { display: block; } :root[data-text="xl"] .card > h2:has(> .u-right.btn:last-child) { flex-wrap: wrap; } :root[data-text="xl"] .ly a { white-space: normal; }
+  :root[data-text="xl"] .uslist .us-v > .faint { display: block; } :root[data-text="xl"] .card > h2:has(> .u-right.btn:last-child) { flex-wrap: wrap; } :root[data-text="xl"] .ly a { white-space: normal; } :root[data-text="xl"] .wj-gr li { flex-wrap: wrap; }
   :root[data-text="xl"] .mwlist > li:has(> .mw-l > .mw-rk) { flex-wrap: wrap; row-gap: 2px; } :root[data-text="xl"] .mwlist > li > .mw-l:has(> .mw-rk) { flex: 1 0 100%; }
   :root[data-text="xl"] .tp-head { grid-template-columns: repeat(2, minmax(0, 1fr)); } :root[data-text="xl"] .tp-vs { grid-column: 1 / -1; grid-row: 1; } :root[data-text="xl"] .rec { column-gap: 6px; padding-inline: 0; }
   :root[data-text="xl"] .tcl-row > span { flex-wrap: wrap; } :root[data-text="xl"] .tcl-row .tn { min-width: 6.2em; } :root[data-text="xl"] .tcl-row .num:last-child { margin-left: auto; } :root[data-text="xl"] .tcl-s .mg .tn, :root[data-text="xl"] #dc-mine .nw { white-space: normal; }
