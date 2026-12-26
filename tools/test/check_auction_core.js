@@ -1161,8 +1161,8 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs'];
-  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'constructor', '__proto__'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs', 's', 'off'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'cm.msg', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
     const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
@@ -2127,6 +2127,27 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   { const box = { has: null }, d = A.fromServer(J({ view: A.view(S, 'A') }), box); ok(J(d.view) === wholeOf(S) && !box.miss && box.has === null, 'a server from before: its answer as it is'); }
   { const v = A.view(S, 'A'), x = A.leave(v, A.haveOf('caps:')); ok(!Object.keys(x.left).length && Object.keys(x.have).join() === 'caps', 'a page that knows only cap sheets is left without nothing else'); const w = A.view(S, 'A'); eq(Object.keys(A.leave(w, x.have).left), ['caps'], '... and then without those'); ok(w.calls.length === 1 && Array.isArray(w.done), '... the rest is there'); }
   ok(A.partHash('ab') !== A.partHash('ba') && A.partHash('') !== A.partHash(' ') && A.partHash('é') === A.partHash('é'), 'hashes tell texts apart');
+})();
+
+// ------------------------------------------------------------------ a message in the chat taken off by the commissioner, and put back
+(function () {
+  const w = 'message off: ', S = mk({}), recs = [], RUDE = 'a rude word', kept = (e) => JSON.parse(JSON.stringify(e));
+  const run = (at, t, a, c) => { const r = { at, by: { t, c: c ? 1 : 0 }, a }; recs.push(r); return A.apply(S, r); }, txt = (seq) => JSON.stringify(A.logAfter(S, seq || 0));
+  must(run(T0, null, { type: 'cm.start' }, 1), w + 'start'); must(run(T0 + 1, 'B', { type: 'chat', text: RUDE }), w + 'B writes'); must(run(T0 + 2, null, { type: 'chat', text: 'by mistake' }, 1), w + 'so does the commissioner'); must(run(T0 + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), w + 'p1 up');
+  const [m, c] = S.log.filter((e) => e.k === 'chat'), was = kept(m), wasC = kept(c), v0 = S.v, off = { type: 'cm.msg', s: m.s, at: m.at, off: 1 }, back = Object.assign({}, off, { off: 0 }), state = JSON.stringify(S);
+  no(go(S, T0 + 4, 'B', off), w + 'not by the team that wrote it', /Only the commissioner/); no(go(S, T0 + 4, null, off), w + 'nor by a guest', /Only the commissioner/); no(go(S, T0 + 4, null, back, 1), w + 'nothing to put back', /is in the chat already/);
+  [{ s: m.s, at: m.at + 1 }, { s: m.s + 50, at: m.at }, { s: S.log.find((e) => e.k === 'open').s, at: T0 + 3 }, { at: m.at }, {}].forEach((x) => no(go(S, T0 + 4, null, Object.assign({ type: 'cm.msg', off: 1 }, x), 1), w + 'only a message, and the one it was meant for ' + JSON.stringify(x), /isn't in the chat any more/)); eq(JSON.stringify(S), state, w + 'nothing moved');
+  must(run(T0 + 5, null, off, 1), w + 'taken off'); no(go(S, T0 + 6, null, off, 1), w + 'once', /off already/); eq(S.v, v0 + 1, w + 'every room hears of it');
+  const out = A.logAfter(S, 0), line = out.find((e) => e.s === was.s), news = A.logAfter(S, was.s + 2);
+  eq(line, { k: 'chat', t: '', x: 'The commissioner took a message off', s: was.s, at: was.at, rm: 1 }, w + 'a line in its place, with neither name nor text'); ok(!txt().includes(RUDE) && !txt().includes('_o') && !A.historyCsv(S).includes(RUDE) && !JSON.stringify(A.view(S, 'A')).includes(RUDE) && !JSON.stringify(A.record(A.view(S, 'A'), S.pool, S.log)).includes(RUDE) && !JSON.stringify(S.log.map(A.noG)).includes(RUDE), w + 'nowhere in what leaves the server');
+  ok(news.length === 1 && news[0].k === 'msg' && JSON.stringify(news[0].now) === JSON.stringify(line) && !('t' in news[0]), w + 'a page that has it already is told which one, and what stands there now'); ok(A.shownLog(S.log).length === S.log.length - 1 && !A.historyRows(S).some((r) => /message/.test(r.join())), w + 'that line isn\'t shown itself');
+  { const R = JSON.parse(JSON.stringify(S)); must(go(R, T0 + 7, null, back, 1), w + 'put back after a restart'); eq(R.log.find((e) => e.s === was.s), was, w + 'as it was'); ok(A.logAfter(R, was.s + 2).every((e) => e.now.x === RUDE), w + 'and every page gets it again'); }
+  must(run(T0 + 8, null, back, 1), w + 'put back'); eq(JSON.stringify(S.log.find((e) => e.s === was.s)), JSON.stringify(was), w + 'to the letter'); must(run(T0 + 9, null, { type: 'cm.msg', s: c.s, at: c.at, off: 1 }, 1), w + 'the commissioner\'s own'); must(run(T0 + 10, null, { type: 'cm.msg', s: c.s, at: c.at, off: 0 }, 1), w + 'and back'); eq(JSON.stringify(S.log.find((e) => e.s === c.s)), JSON.stringify(wasC), w + 'that one too'); must(run(T0 + 11, null, off, 1), w + 'off again');
+  const Z = mk({}); recs.forEach((r) => A.apply(Z, JSON.parse(JSON.stringify(r)))); eq(JSON.stringify(Z), JSON.stringify(S), w + 'the record played again gives the same');
+  // a backup from before: what was taken off since stays off. One from an auction that went another way isn't touched
+  { const B = mk({}); recs.slice(0, 4).forEach((r) => A.apply(B, JSON.parse(JSON.stringify(r)))); ok(JSON.stringify(A.logAfter(B, 0)).includes(RUDE), w + 'a backup has it'); const n0 = B.log.length; A.keepOff(B, S); ok(!JSON.stringify(A.logAfter(B, 0)).includes(RUDE) && B.log.length === n0, w + 'put back, it stays off'); must(go(B, T0 + 20, null, back, 1), w + 'and can be put back there');
+    const D = mk({}); go(D, T0, null, { type: 'cm.start' }, 1); go(D, T0 + 2, 'C', { type: 'chat', text: 'another one' }); const d0 = JSON.stringify(D); A.keepOff(D, S); eq(JSON.stringify(D), d0, w + 'a message with the same number in another auction stays'); }
+  { const X = JSON.parse(JSON.stringify(S)); X.log = X.log.map(A.noG); no(go(X, T0 + 30, null, back, 1), w + 'an auction started from a download has no text to put back', /isn't kept here/); }
 })();
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');

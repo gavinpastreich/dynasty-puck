@@ -202,7 +202,10 @@
     if (!all && list.length && list[0].s > AU.seq + 1) return;   // lines missing before these: catchUp gets them all, in order
     list.forEach(function (e) {
       if (e.s <= AU.seq) return;
-      AU.log.push(e); AU.seq = e.s;
+      AU.seq = e.s;
+      // (the commissioner took a message off, or put one back: the one that's here already changes)
+      if (e.k === 'msg') { for (var i = AU.log.length - 1; e.now && i >= 0 && AU.log[i].s >= e.now.s; i--) if (AU.log[i].s === e.now.s) AU.log[i] = e.now; return; }
+      AU.log.push(e);
       if (e.us) A.markUndone(AU.log, e);
     });
   }
@@ -753,7 +756,7 @@
   function syncPractice() {
     var P = AU.P, me = AU.conn.me, v = A.view(P, me.t);
     v.now = pNow(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
-    var pv = AU.v; AU.v = v; if (AU.pv !== v.pv || !pv || pv.id !== v.id) AU.pool = A.poolFor(P); AU.pv = v.pv; AU.log = P.log; AU.seq = P.seq; AU.off = 0;
+    var pv = AU.v; AU.v = v; if (AU.pv !== v.pv || !pv || pv.id !== v.id) AU.pool = A.poolFor(P); AU.pv = v.pv; AU.log = A.shownLog(P.log); AU.seq = P.seq; AU.off = 0;
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
   function savePractice() {
@@ -1691,7 +1694,7 @@
   // messages since the chat was last on this device's screen (on a phone it's behind its own button)
   function chatNew(v, cur) {
     var k = 'aur_chat_' + v.id, seen = U.store.get(k, null), onScreen = /^#\/auction-room/.test(location.hash) && (narrow() ? cur === 'chat' : !AU.chatOn || AU.chatOn()) && document.visibilityState !== 'hidden';
-    var t = AU.me().t, n = 0; for (var i = AU.log.length - 1; i >= 0 && !(AU.log[i].s <= seen); i--) { var e = AU.log[i]; if (e.k === 'note' || (e.k === 'chat' && e.t !== t)) n++; }
+    var t = AU.me().t, n = 0; for (var i = AU.log.length - 1; i >= 0 && !(AU.log[i].s <= seen); i--) { var e = AU.log[i]; if (e.k === 'note' || (e.k === 'chat' && e.t !== t && !e.rm)) n++; }
     if (seen == null || seen > AU.seq || onScreen) { if ((seen == null || seen > AU.seq || n) && AU.seq) U.store.set(k, AU.seq); return ''; }   // (kept when there's something in it: not with each bid)
     return n || '';
   }
@@ -1785,7 +1788,7 @@
       var opened = es.filter(function (e) { return e.k === 'open'; }), home = opened.filter(function (e) { return (AU.pool[e.p] || {}).htd === me && A.openLot(S, e.p); });
       var want = wantTold(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
       lost = lost.concat(sales.filter(function (e) { return e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
-      var chats = es.filter(function (e) { return (e.k === 'chat' && e.t !== me) || e.k === 'note'; }).length;
+      var chats = es.filter(function (e) { return (e.k === 'chat' && e.t !== me && !e.rm) || e.k === 'note'; }).length;
       var ownUp = opened.filter(function (e) { return e.t === me; }), li = [], nm = function (pid) { return pl(pid); };   // (each name opens his card)
       var fix = es.filter(function (e) { return (e.k === 'undo' && (mineL[e.l] || maxes[e.p])) || ((e.k === 'unsold' || e.k === 'reopen') && e.t === me) || (e.k === 'void' && mineL[e.l]); });
       var ck = es.filter(function (e) { return e.k === 'set' && (e.ch || []).some(function (c) { return /^(openSecs|extSecs|extMode|extMax|sleep|sleepBids|nomSecs)$/.test(c[0]); }); });
@@ -1993,7 +1996,7 @@
         var ci = U.qs('[data-keep=chat]', box); if (ci) { ci.addEventListener('input', function () { draft = { of: drafter(), x: ci.value }; }); if (draft.x && draft.of === drafter()) ci.value = draft.x; }
       }
       // (it scrolls, so a keyboard can reach it)
-      paintRows(U.qs('.aur-feedp', box), 'ol', '<ol class="aur-feed"' + (which === 'chat' ? '' : ' id="aur-feedl"') + ' tabindex="0" aria-label="' + (which === 'chat' ? 'Messages' : 'Latest activity') + ', newest first">', rows.map(function (e) { return [e.s, feedRow(e)]; }), '</ol>' + (which === 'chat' ? rows.length ? '' : '<p class="small muted">No messages yet.</p>' : '<a href="#/auction-log" class="small">Every bid</a>'));
+      paintRows(U.qs('.aur-feedp', box), 'ol', '<ol class="aur-feed"' + (which === 'chat' ? '' : ' id="aur-feedl"') + ' tabindex="0" aria-label="' + (which === 'chat' ? 'Messages' : 'Latest activity') + ', newest first">', rows.map(function (e) { return [e.s, feedRow(e, false, true)]; }), '</ol>' + (which === 'chat' ? rows.length ? '' : '<p class="small muted">No messages yet.</p>' : '<a href="#/auction-log" class="small">Every bid</a>'));
     };
   }
   BLOCKS.feed = function (box) { return feedBlock(box, '', 60); };
@@ -2268,11 +2271,11 @@
     return h + '</div></div>';
   }
   var KIND = { open: 'put him up', bid: 'bid', auto: 'bid (max)', cm: 'bid (entered by the commissioner)', sold: 'won', unsold: 'sale given back', reopen: 'put back up', undo: 'leads again: the commissioner undid the last bid', void: 'taken down by the commissioner' };
-  function feedRow(e, sec) {   // sec: the time to the second (Results, Every bid; the room's own list keeps it short)
+  function feedRow(e, sec, btn) {   // sec: the time to the second (Results, Every bid; the room's own list keeps it short). btn: with the commissioner's button on a message
     var who = e.t ? badge(e.t) + '<b' + tm(e.t) + '>' + esc(tname(e.t)) + '</b> ' : e.cm ? '<b>Commissioner</b> ' : '';
     var u = e.u ? ' undone' : '', t = '<span class="faint small">' + esc(sec === true ? clockS(e.at) : clock(e.at)) + '</span> ', x = '';
     switch (e.k) {
-      case 'chat': x = who + '<span class="aur-msg">' + esc(e.x) + '</span>'; break;
+      case 'chat': x = (e.rm ? '<span class="faint">' + esc(e.x) + '</span>' : who + '<span class="aur-msg">' + esc(e.x) + '</span>') + (btn ? msgBtn(e) : ''); break;
       case 'note': x = ui.icon('speaker') + ' <b>Commissioner:</b> ' + esc(myTime(e.x)); break;
       case 'open': x = who + 'nominated <b>' + esc(pn(e.p)) + '</b> at ' + fm(e.a); break;
       case 'bid': case 'auto': case 'cm': x = who + 'bid ' + fm(e.a) + ' on <b>' + esc(pn(e.p)) + '</b>' + (e.k === 'auto' ? ' <span class="faint small">(max bid)</span>' : e.k === 'cm' ? ' <span class="faint small">(by the commissioner)</span>' : ''); break;
@@ -2304,6 +2307,17 @@
     }
     return '<li class="k-' + esc(e.k) + u + '">' + t + x + (e.u ? ' <span class="badge">undone</span>' : '') + '</li>';
   }
+  // the commissioner's button on a message in the chat, wherever one is shown: take it off, or put it back
+  function msgBtn(e) {
+    if (!AU.isCm()) return '';
+    return ' <button type="button" class="linkbtn small aur-moff" data-msg="' + e.s + '" data-at="' + e.at + '"' + (e.rm ? ' data-back="1">Put it back' : ' aria-label="' + esc('Take off the message ' + (e.t ? 'from ' + tname(e.t) : 'from the commissioner') + ', ' + clock(e.at)) + '">Take off') + '</button>';
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button[data-msg]'); if (!b || !AU.v) return;
+    var s = +b.dataset.msg, at = +b.dataset.at, e = AU.log.filter(function (x) { return x.s === s && x.at === at; })[0]; if (!e) return;
+    if (b.dataset.back) { act({ type: 'cm.msg', s: s, at: at, off: 0 }, 'The message is back in the chat', b); return; }
+    sure('Take this message off the chat?\n\n' + (e.t ? tname(e.t) : 'Commissioner') + ': ' + (e.x.length > 160 ? e.x.slice(0, 160) + '…' : e.x) + '\n\nIt goes from every page, open ones too. In its place everybody sees "The commissioner took a message off", without the name. You can put it back.', 'Take it off', function () { act({ type: 'cm.msg', s: s, at: at, off: 1 }, 'Taken off the chat', b); });
+  });
   // the clocks in one line: "24h 00m for a new player, and a new high bid adds 2h 00m (up to 24h 00m)"
   function clocksTxt(set) {
     var t = A.secsTxt;
@@ -2599,13 +2613,13 @@
           if (f.kind === 'bids') return BIDS[e.k];
           if (f.kind === 'sales') return e.k === 'sold' || e.k === 'unsold';
           if (f.kind === 'calls') return e.k === 'call';
-          if (f.kind === 'cm') return e.cm;
+          if (f.kind === 'cm') return e.cm || e.rm;
           if (f.kind === 'chat') return e.k === 'chat' || e.k === 'note';
           return true;
         }).reverse();
         // the commissioner's changes that aren't bids (rosters brought in again, settings, the order) are in their own view: say so
-        var hid = f.kind === 'bids' && !ql ? AU.log.filter(function (e) { return e.cm && !BIDS[e.k] && e.k !== 'call' && (!f.team || e.t === f.team); }).length : 0;   // (contract calls: the list has a view for them)
-        paint(U.qs('#aur-lt', el), '<p class="small muted">' + (rows.length === 1 ? '1 entry' : rows.length + ' entries, newest first') + (rows.length ? ', the times in ' + esc(zone(rows[0].at)) : '') + '.' + (hid ? ' ' + plural(hid, 'commissioner change') + (hid === 1 ? ' isn\'t' : ' aren\'t') + ' in this view (rosters, settings, order). <button type="button" class="btn sm" data-kind="cm">Show commissioner changes</button>' : '') + '</p><ol class="aur-feed aur-feed-l">' + rows.slice(0, f.n).map(function (e) { return feedRow(e, true); }).join('') + '</ol>' + (rows.length > f.n ? '<p class="tbl-more"><button class="btn sm" data-more="1">Show ' + Math.min(500, rows.length - f.n) + ' more</button></p>' : ''));
+        var hid = f.kind === 'bids' && !ql ? AU.log.filter(function (e) { return (e.cm || e.rm) && !BIDS[e.k] && e.k !== 'call' && (!f.team || e.t === f.team); }).length : 0;   // (contract calls: the list has a view for them)
+        paint(U.qs('#aur-lt', el), '<p class="small muted">' + (rows.length === 1 ? '1 entry' : rows.length + ' entries, newest first') + (rows.length ? ', the times in ' + esc(zone(rows[0].at)) : '') + '.' + (hid ? ' ' + plural(hid, 'commissioner change') + (hid === 1 ? ' isn\'t' : ' aren\'t') + ' in this view (rosters, settings, order). <button type="button" class="btn sm" data-kind="cm">Show commissioner changes</button>' : '') + '</p><ol class="aur-feed aur-feed-l">' + rows.slice(0, f.n).map(function (e) { return feedRow(e, true, true); }).join('') + '</ol>' + (rows.length > f.n ? '<p class="tbl-more"><button class="btn sm" data-more="1">Show ' + Math.min(500, rows.length - f.n) + ' more</button></p>' : ''));
       }
       draw(); live(el, function () { inPlace(el, '#aur-lt p, #aur-lt li', draw); });
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-ft') { f.team = e.target.value; f.n = 300; draw(); } if (e.target.id === 'aur-fk') { f.kind = e.target.value; f.n = 300; draw(); } });
@@ -3164,11 +3178,11 @@
   // what the managers wrote in the last half hour, next to the buttons it's usually about ("can you undo my bid?"): the chat
   // is on the room's page, and the commissioner is on this one
   function saidHtml() {
-    var m = AU.log.filter(function (e) { return e.k === 'chat' && e.t && e.at > AU.now() - 18e5; }).slice(-3).reverse(), n = AU.isCm() && AU.v.reports || 0;
+    var m = AU.log.filter(function (e) { return e.k === 'chat' && (e.t || e.rm) && e.at > AU.now() - 18e5; }).slice(-3).reverse(), n = AU.isCm() && AU.v.reports || 0;
     // (a report from a manager was a message of five seconds: looking away, nothing near the top said there was one)
     var rep = n ? '<p class="callout warn small aur-repn"><b>' + plural(n, 'problem') + ' reported</b> by the managers, not ticked off yet. ' + (U.qs('#aur-crep') ? '<button type="button" class="btn sm" data-cjump="aur-crep">Read ' + (n === 1 ? 'it' : 'them') + '</button>' : '<a href="#/auction-admin">On the Commissioner page</a>') + '</p>' : '';
     if (!m.length) return rep;
-    return rep + '<div class="aur-said"><p class="small muted">Latest in the chat (<a href="#/auction-log?show=chat">all of it</a>)</p><ul class="small">' + m.map(function (e) { return '<li><b>' + esc(tname(e.t)) + '</b> <span class="faint">' + esc(clock(e.at)) + '</span><br>' + esc(e.x || '') + '</li>'; }).join('') + '</ul></div>';
+    return rep + '<div class="aur-said"><p class="small muted">Latest in the chat (<a href="#/auction-log?show=chat">all of it</a>)</p><ul class="small">' + m.map(function (e) { return '<li>' + (e.rm ? '' : '<b>' + esc(tname(e.t)) + '</b> ') + '<span class="faint">' + esc(clock(e.at)) + '</span><br>' + (e.rm ? '<span class="faint">' + esc(e.x) + '</span>' : esc(e.x || '')) + msgBtn(e) + '</li>'; }).join('') + '</ul></div>';
   }
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">Nobody is up right now' + (v.status === 'setup' ? ': the auction isn\'t open yet' : '') + '.</p>';

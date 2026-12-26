@@ -28,7 +28,7 @@
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
      (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid or
      nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
-     history. */
+     history. A message in the chat can be taken off: its line then says only that. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.DPA = factory();
@@ -703,11 +703,31 @@
   A.logAfter = function (S, seq, max) {
     var L = S.log, lo = 0, hi = L.length;   // binary search: the log is in seq order
     while (lo < hi) { var mid = (lo + hi) >> 1; if (L[mid].s <= seq) lo = mid + 1; else hi = mid; }
-    // without g, the number of the change: private ones (a max, a queue) take one too, so a gap would tell of them
-    return L.slice(lo, lo + (max || 5000)).map(noG);
+    // without g, the number of the change: private ones (a max, a queue) take one too, so a gap would tell of them.
+    // (a line that says a message was taken off, or put back, brings that message as it is now: a page that has it already changes its own)
+    return L.slice(lo, lo + (max || 5000)).map(function (e) { var m = e.k === 'msg' && msgAt(S, e.m); return m ? Object.assign({}, e, { now: noG(m) }) : noG(e); });
   };
-  function noG(e) { if (e.g === undefined) return e; var o = {}; for (var k in e) if (k !== 'g') o[k] = e[k]; return o; }
+  // (_o: the text of a message that was taken off. It stays in the server's own files)
+  function noG(e) { if (e.g === undefined && e._o === undefined) return e; var o = {}; for (var k in e) if (k !== 'g' && k !== '_o') o[k] = e[k]; return o; }
   A.noG = noG;
+  // the log as a page shows it, from one that has everything (the practice room's): without the lines that only bring a message's change
+  A.shownLog = function (log) { return log.some(function (e) { return e.k === 'msg'; }) ? log.filter(function (e) { return e.k !== 'msg'; }) : log; };
+
+  // ------------------------------------------------------------------ a chat message the commissioner took off
+  // Its line stays where it was, with neither name nor text; what it said is kept beside it (_o, which leaves the server with nobody: noG)
+  function msgIx(S, s) { for (var i = S.log.length - 1; i >= 0 && S.log[i].s >= s; i--) if (S.log[i].s === s) return S.log[i].k === 'chat' ? i : -1; return -1; }
+  function msgAt(S, s) { var i = msgIx(S, s); return i < 0 ? null : S.log[i]; }
+  // (the keys in the order they are written in: the saved state and the replayed one are compared to the letter)
+  function msgLine(e, off) {
+    var o = { k: 'chat' }, w = off ? { t: e.t, x: e.x } : e._o; if (off && e.cm) w.cm = e.cm;
+    o.t = off ? '' : w.t; o.x = off ? 'The commissioner took a message off' : w.x; if (!off && w.cm) o.cm = w.cm;
+    o.s = e.s; o.at = e.at; if (off) { o.rm = 1; o._o = w; }
+    return o;
+  }
+  // a backup put back has the messages as they were then: one taken off since stays off (and one put back stays there)
+  A.keepOff = function (R, S) {
+    S.log.forEach(function (e) { var i = e.k === 'chat' ? msgIx(R, e.s) : -1, o = R.log[i]; if (o && o.at === e.at && !o.rm !== !e.rm && (e.rm || o._o)) R.log[i] = JSON.parse(JSON.stringify(e)); });
+  };
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
   function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { o[x.t] = sameMx(S.maxes[x.t][pid]); }); return o; }
@@ -1456,6 +1476,16 @@
           delete S.lastAt; logE(S, at, { k: 'lastat', cm: 1, off: 1, to: LA.at, x: 'the last players at ' + utc(LA.at) + ': taken back' }); return '';
         }
         return A.lastAtErr(S, a.to, at) || setLastAt(S, a, at);
+      }
+      case 'cm.msg': {
+        // a message in the chat is taken off (off: 1), or put back (off: 0). s and at: which one (after a backup is put back the numbers begin again from there)
+        var mi = isInt(a.s) ? msgIx(S, a.s) : -1, ms = S.log[mi];
+        if (!ms || ms.at !== a.at) return 'That message isn\'t in the chat any more';
+        if (!a.off === !ms.rm) return a.off ? 'That message is off already' : 'That message is in the chat already';
+        if (!a.off && !ms._o) return 'What it said isn\'t kept here, so it can\'t be put back';
+        S.log[mi] = msgLine(ms, !!a.off);
+        logE(S, at, { k: 'msg', cm: 1, m: ms.s, x: a.off ? 'the commissioner took a message off the chat' : 'the commissioner put a message back in the chat' });
+        return '';
       }
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
@@ -2264,7 +2294,7 @@
   A.historyRows = function (S) {
     var rows = [['#', 'Time (UTC)', 'What', 'Player', 'Fantasy team', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
-      if (e.k === 'chat') return;
+      if (e.k === 'chat' || e.k === 'msg') return;
       var p = e.p && (S.pool[e.p] || callOf(S, e.p));   // (one kept in a contract call since isn't in the pool any more)
       rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k === 'last' && e.off ? 'Teams can nominate again' : e.k === 'unsold' && e.fix ? 'Sale corrected' : DID[e.k] || e.k,
         p ? p.n : e.n && typeof e.n === 'string' ? e.n : '', e.t ? nameOf(S, e.t) : '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm || e.k === 'cm' ? 'yes' : '',

@@ -377,6 +377,10 @@ the box they reported it in. The reports aren't part of the auction's public his
   back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
   nominations and sales after it don't count.
 - Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing (his hometown team comes with him, if HQ knows one; one who is on a team's roster stays on its books, and it says so first), change the hometown discount.
+- **Take a message off the chat** (a rude one, or one posted by mistake): **Take off** next to it, in the chat, under **Every bid** or in "Latest in the chat"
+  on the Commissioner page. It goes from every page, also the ones that are open, from the counts of new messages and from what can be downloaded; in its place it says
+  "The commissioner took a message off", without the name. **Put it back** brings it back. A backup from before doesn't bring it back. What it said stays
+  only in the server's own folder (`records.jsonl`, `state.json`, the backups), which nobody can read from the site. (On a new server started from an old backup file it has to be taken off again.)
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
 

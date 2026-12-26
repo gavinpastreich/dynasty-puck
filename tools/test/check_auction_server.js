@@ -398,11 +398,18 @@ function setupDoc() {
   const [rich, next] = (await call('GET', '/api/state', CM)).view.teams.slice().sort((x, y) => y.money - x.money).map((x) => x.t);
   const two = async () => { const v = (await call('GET', '/api/state', CM)).view; return JSON.stringify([(v.trades || []).filter((x) => !x.u).map((x) => x.id), [rich, next].map((t) => v.teams.find((x) => x.t === t).money)]); }, swap = (n) => act(CM, { type: 'cm.trade', sides: [{ t: rich, cap: [n] }, { t: next }] });
   const tr0 = await two(), trd = await swap(100), tr1 = await two();
+  // (a message in the backup, taken off after it: it's nowhere in what anybody can fetch, and doesn't come back with the backup)
+  const RUDE = 'words nobody should read'; await act(tok.SPG, { type: 'chat', text: RUDE }); const logOf = async (k) => (await call('GET', '/api/log?after=0', k)).log, rude = (await logOf(CM)).find((e) => e.x === RUDE), offA = { type: 'cm.msg', s: rude.s, at: rude.at, off: 1 };
   const bn = await call('POST', '/api/backup-now', CM);
   ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
   const bl = await call('GET', '/api/backups', CM);
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
   await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' }); for (let i = 0; i < 4; i++) await act(tok.Wags8210, { type: 'chat', text: 'more ' + i });
+  { const no1 = await act(tok.SPG, offA), no2 = await act(tok.Wags8210, offA), no3 = await call('POST', '/api/act', null, { a: offA }), st = stream(tok.ROO); for (let i = 0; i < 30 && !st.views; i++) await sleep(100);
+    const from = (await call('GET', '/api/state', CM)).view.seq, r = await act(CM, offA); await sleep(300); st.ctl.abort();
+    ok(/Only the commissioner/.test(no1.err) && /Only the commissioner/.test(no2.err) && no3.status === 401 && r.ok, 'a message is taken off by the commissioner only, not by its writer or anybody else ' + JSON.stringify([no1.err, no2.err, no3.status, r.err]));
+    const got = st.log.filter((e) => e.k === 'msg').pop(), news = (await call('GET', '/api/log?after=' + from, tok.ROO)).log, ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text()), all = JSON.stringify([await logOf(CM), await logOf(tok.SPG), news, st.log, st.last]) + ex;
+    ok(got && got.now.s === rude.s && got.now.rm && news.length === 1 && news[0].now.x === got.now.x && !all.includes(RUDE) && !all.includes('"_o"'), 'an open page hears which one, and its text is in no log, stream or download, the commissioner\'s included'); }
   const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
   const und = await act(CM, { type: 'cm.undo', trade: 'T1' }), tr2 = await two(), vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
@@ -412,6 +419,7 @@ function setupDoc() {
   ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
   const rlog = (await call('GET', '/api/log?after=0', CM)).log;
   ok(!rlog.some((e) => e.x === 'after the backup'), 'the restore took the auction back');
+  ok(rlog.some((e) => e.s === rude.s && e.rm) && !JSON.stringify(rlog).includes(RUDE) && (await act(CM, Object.assign({}, offA, { off: 0 }))).ok && (await logOf(tok.ROO)).some((e) => e.s === rude.s && e.x === RUDE && e.t === 'SPG') && (await act(CM, offA)).ok, 'the message taken off since stays off after the restore, and can be put back');
   // the same two moves sent again (their answers were lost): only the one the backup has still counts
   const resent = await call('POST', '/api/act', tok.ROO, sentA), asked = await call('POST', '/api/moved', tok.ROO, { mid: sentA.mid }), mine = (await call('GET', '/api/state', tok.ROO)).view.my;
   ok(!((mine || {}).maxes || {})[sentA.a.pid], 'the max bid from after the backup is gone'); ok(!resent.ok && resent.status === 409 && /put the auction back/.test(resent.err), 'and sent again, the answer says so (' + JSON.stringify([resent.ok, resent.err]) + ')');
