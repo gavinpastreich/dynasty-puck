@@ -49,6 +49,7 @@ function net(port) {
       if (q.url === '/api/since') n.asks++; if (q.url === '/api/ticket') n.tickets++;
       if (n.silent) return;                                   // nothing ever comes back, and nobody is told
       if (api && n.page && how !== 'page') return gate(r);    // an error page (or a sign-in page) in the server's place
+      if (n.drop && q.url.split('?')[0] === n.drop) { n.drop = ''; n.page = 502; gate(r); n.page = 0; return; }   // (one errand of the page answered with an error page)
       if (n.noSince && q.url === '/api/since') { r.writeHead(404, { 'Content-Type': 'application/json' }); return r.end('{"ok":false,"err":"No such call"}'); }
       if (n.noHave) { q.url = q.url.replace(/&have=[^&]*/, ''); if (/"have":/.test(body)) { const y = JSON.parse(body); delete y.have; body = Buffer.from(JSON.stringify(y)); q.headers['content-length'] = String(body.length); } }   // (a server from before: it doesn't look at it)
       if (n.delay) await sleep(n.delay);
@@ -299,6 +300,14 @@ function net(port) {
   if (!ONLY.length) ok(!lg.wrong && lg.same > 100 && lg.alone < lg.same / 10 && sales > 20, 'every auction every phone took over is the one the server meant, letter for letter, with ' + sales + ' sales meanwhile: ' + JSON.stringify(Object.assign({ phones: Object.keys(lg.who).length }, lg, { who: undefined })));
   else ok(!lg.wrong, 'every auction every phone took over is the one the server meant: ' + JSON.stringify(lg));
   console.log('  ' + lg.same + ' auctions taken over by ' + Object.keys(lg.who).length + ' phones held against the whole ones: ' + lg.wrong + ' wrong, ' + lg.alone + ' with no whole one to compare; ' + sales + ' players sold meanwhile');
+
+  // ================================================================ one errand of the page not answered, in a quiet hour
+  await part('errand', async () => {   // (nothing else changes meanwhile) the list of players, or the history lines in between, asked for and not got: until the next change nothing asked again
+    const g = await phone('T13', {}); ok(await g.is(() => DP.AU.live === 'live', 8000), 'live'); g.net.drop = '/api/pool';
+    await act(null, { type: 'cm.pool', add: { id: 'late1', n: 'Late Comer', pos: 'C', nhl: 'BOS' } }); ok(await until(() => !g.net.drop) && await g.is(() => !!DP.AU.pool.late1, 9000), 'a player added while the list didn\'t come is there seconds later');
+    g.net.swallow = /in between/; g.net.drop = '/api/log'; await act('T1', { type: 'chat', text: 'in between' }); await act('T1', { type: 'chat', text: 'and after' });
+    ok(await until(() => !g.net.drop) && await g.is(() => ['in between', 'and after'].every((x) => DP.AU.log.some((e) => e.x === x)), 9000), '...and so are the history lines'); await g.ctx.close();
+  });
 
   // ================================================================ fourteen rooms asking, all from one address
   await part('cost', async () => {

@@ -6304,5 +6304,5 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **A link with `watch` and `v=tv`** is drawn as the room when the screen is under 861 px, whatever the address says. "Board for a TV" in the menu stays the board on any screen.
 - **"To the room" after the setup asks** while the list of passwords wasn't copied or saved: a check that sets a draft up on the page presses `#dr-cp` first.
 - **The view a device gets after "I run this draft too" brings the server's time** (`r.skew`): a check that has put the page's clock on has to do it again after it.
-- **The page's own errands (`/api/pool`, `/api/log`) are repeated until they are answered** (`more()`, every 3 s): in a draft over days the next change, which used to bring what was missing, can be a day away. A check that wants one answer
+- **The page's own errands (`/api/pool`, `/api/log`) are repeated until they are answered** (`more()`, every 3 s; in the auction room `lack` in `fill()` and `beat()`, part "errand" of auction_network_check.js): in a draft over days the next change, which used to bring what was missing, can be a day away. A check that wants one answer
   lost puts an error page there (`L.drop` in draft_network_check.js): a GET whose line breaks is sent again by the browser itself. Two tabs of one phone share its line.

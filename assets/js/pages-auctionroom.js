@@ -227,11 +227,14 @@
     });
   }
   // the pool and the history lines a copy of the auction needs, if this page doesn't have them yet
+  // (one that didn't come is asked for again: until the next change, hours in a slow auction, the room stood there without a
+  // new player's name, or without the lines in between)
+  var lack = null;
   function fill(my, v) {
-    var steps = [];
+    var steps = []; lack = null;
     if (AU.pv !== v.pv) steps.push(loadPool(my));
     if (AU.seq < v.seq) steps.push(catchUp(my));
-    return Promise.all(steps).then(function (r) { if (my === gen) emit(); return r; });
+    return Promise.all(steps).then(function (r) { if (my === gen) { if (!r.every(Boolean)) lack = mark(); emit(); } return r; });
   }
   // news from the server, on the live stream or in answer to "anything new?"
   function take(my, d) {
@@ -322,6 +325,7 @@
     // (after 10 s without a look the page itself stood still: no fault of the stream's)
     if (es && (es.readyState === 2 || (es._ok ? quiet(es) : ago(es._last) > FIRST))) dropStream(my, still > 10000);
     if (!AU.es && !fails && ago(AU.heard) < 12000) openStream(my);
+    if (lack && AU.v && ago(lack) > 3000) fill(my, AU.v);
     if (ago(askedAt) >= (streamOk() ? (silent(AU.es) ? EVERY : 60000) : document.visibilityState === 'hidden' ? HIDDEN() : fails ? Math.min(8000, 1000 * Math.pow(2, fails)) : EVERY)) ask(my);
     label();
   }
