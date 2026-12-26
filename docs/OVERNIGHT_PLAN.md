@@ -670,6 +670,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 17:10** (12:10 PM Eastern) *The failed-run email of 11:47 AM Eastern* wasn't about the site: GitHub had no Mac free for a test of the test version, dropped the job after 15 minutes and called the whole run failed. Tests that need a Mac start by hand only now, and stop themselves
+  before that point. *The draft room* has offers by a press on the board, an offer can be changed and sent back, and the commissioner has a paper of four pages for it. A reader from outside found nine faults at its edges (mostly on a bad connection, no wrong pick); all are fixed. *Somebody's own computer:* the program that runs both rooms passed on a
+  real Windows and a real Mac that GitHub lends. On Windows the plug was pulled three times in the middle of bids and every confirmed bid was there again. *iPhone:* every page draws in the iPhone's own Safari (Apple's simulator), nothing cut off; a held button no longer selects its text. *At work:* whether the auction room has the
+  draft room's nine faults too. *Next:* the first World Juniors scores at 18:00.
 - **Dec 26, 15:05** (10:05 AM Eastern) *Staging has its second version since the switch.* In the draft room two or three players can be put side by side, and a team can offer another one a trade of this draft's picks; the commissioner enters it with one press. GitHub's first round on
   staging found one real fault there: whoever used "I run this draft too" lost the commissioner's buttons again with the next news. Fixed. *The summer of 2027 was rehearsed a second time,* April to September with the clock set forward: a week's auction with 116 sales, 13 hometown discounts, a ten-hour
   power cut and a second computer. A second count agrees on every price, contract length, discount, cap space and roster spot. The papers had three gaps, now closed: when to show the room to everybody (June), that its server is needed until the September check against Fantrax, and links that led to

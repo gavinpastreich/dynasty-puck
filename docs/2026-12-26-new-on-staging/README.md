@@ -42,11 +42,13 @@ Under 20 games in a season, the site gave a veteran nothing for all the years af
 Two things came in on Saturday morning:
 
 - **Compare** puts two or three players side by side: age, size, club, rankings, this season and last. From the list, your queue or a player's card.
-- **Offer a trade**: pick a team, tick the picks each side gives, send it. Only that team sees it. After a yes the commissioner enters it with one press. It covers this draft's picks; players and later picks still go through Fantrax. In a practice draft the computer always says no.
+- **Offer a trade**: press a pick on the board, or "Offer a trade", tick what each side gives, send it. Only that team sees it, and it can say yes, no, or change the offer and send it back. After a yes the commissioner enters it with one press. It covers this draft's picks; players and later picks still go through Fantrax. In a practice draft the computer always says no.
 
 <img src="draft-room-compare.png" alt="Three players side by side, with a Pick button for each" width="820">
 
-It needs the same kind of computer the auction needs, and ten answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
+**For the commissioner there is [a paper of four pages](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/DRAFT_FOR_THE_COMMISSIONER.pdf)** with pictures: five minutes to try it alone, what a manager and the commissioner do, a list to try with two or three others, and the ten questions the league has to answer. "Download raw file" at the top right gives you the PDF to send.
+
+It can run on the same home computer as the auction, beside it, with the passwords the teams have already: [the steps](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/DRAFT_AT_HOME.md). The program passed on a Windows PC and a Mac that GitHub lends; nobody has set it up at home yet. And it needs ten answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
 
 **Your notes:**
 
@@ -66,7 +68,7 @@ It needs the same kind of computer the auction needs, and ten answers from the l
 - **Five careful reads of the code** took out more than forty faults, each with a check so that it can't come back. The worst: a double click on a high bid answered its own "Are you sure?", and a bid window left open in one tab could bid for the team that signed in on another.
 - **A commissioner's whole auction night** was played by a tester who had never seen the room, from the set-up to the list for Fantrax. No sale and no price went wrong, and the thirteen places where they got stuck are fixed.
 - **Three more tools for the commissioner:** taking a rude message off the chat, entering a max bid for a manager who phones in, and, after the end, putting a player back up for bids in one step.
-- **The real auction can run on your own computer:** one program, and [every step from the first install to next summer](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_AT_HOME.md). While your internet is gone nobody is sold, and with a copy in a shared folder somebody else can go on if the computer breaks. It hasn't been tried on a real Windows PC yet: that takes about an hour, best in spring.
+- **The real auction can run on your own computer:** one program, and [every step from the first install to next summer](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_AT_HOME.md). While your internet is gone nobody is sold, and with a copy in a shared folder somebody else can go on if the computer breaks. On a Windows PC that GitHub lends the plug was pulled three times in the middle of bids, and no bid was lost. Setting it up at home takes about an hour, best tried in spring.
 - **A player's card as a picture** for the chat: "Save as a picture", at the bottom of any card.
 - **Who to drop first** counts what a young player on a bad deal may still become. Salaries stand to the cent they were signed for: $10.85M no longer reads $10.8M.
 - **"Your team's colors"** on [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours), in one tap.

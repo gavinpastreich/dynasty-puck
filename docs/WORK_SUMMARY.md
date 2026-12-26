@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 26, 2026, 13:59 UTC. **Commits:** 3917 on the live site and 269 more only on
+**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 26, 2026, 17:10 UTC. **Commits:** 3926 on the live site and 322 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Report: Saturday, December 26
 
-*Last updated at 8:59 AM Eastern.*
+*Last updated at 12:10 PM Eastern.*
 
 **1. The new site is live** since 8:02 AM Eastern: [gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/). In its first hour I opened 71 pages of it on a phone's screen and eight pages for each of the 14 teams, and every link in your messages and PDFs. No errors. A device that knew the old site kept its team, favorites and watchlist, and old links lead to where a page is now. Two small things turned up and are fixed: the tour's Start button ran off the edge on the smallest phones, and the commissioner's trade form showed 19 contracts as longer than they are.
 
@@ -18,21 +18,21 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **4. The auction room** is on the live site, but only a link opens it: it's not in the menu, the search or the news. When you want everybody to see it, say "show everybody the auction room".
 
-**5. If something is wrong:** tell me, or send a screenshot. Going back to the old site is one command and keeps the data of the nights since. GitHub didn't take the bookmark I wanted to put on the old version. It isn't needed: the old version is in the project's history as `9f44a60f`.
+**5. If something is wrong:** tell me, or send a screenshot. (The "At-home checks" email from 11:47 AM Eastern was a test on GitHub that found no free Mac, not the site. That test starts by hand only now.) Going back to the old site is one command and keeps the data of the nights since. GitHub didn't take the bookmark I wanted to put on the old version. It isn't needed: the old version is in the project's history as `9f44a60f`.
 
-**6. On staging now, when you have ten minutes:** [17 to 21](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). A draft room for the minor league draft, a tour of the auction room, team badges, and two model changes that need your yes. None of it is on the live site.
+**6. On staging now, when you have ten minutes:** [17 to 22](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). A draft room for the minor league draft (with trade offers, a [paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/DRAFT_FOR_THE_COMMISSIONER.pdf), and it can run on a computer at home), a tour of the auction room, team badges, and three model changes that need your yes. None of it is on the live site.
 
 ## In one minute
 
 - **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)) is the new version since December 26: 31 pages in
   eight sections, faster, and everybody can arrange it. It rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard every 15 minutes during games.
 - **The auction room that replaces CouchManagers**, due for the summer 2027 auction, is in it, but only a link opens it for now.
-- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) has what comes after that, on the same data: 17 to 21 above. It goes live
+- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) has what comes after that, on the same data: 17 to 22 above. It goes live
   only with your yes.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.
 - **Everything is tested before it's pushed:** more than 100 automated checks, page by page on a computer and a phone, in the engines of Chrome, Safari and
-  Firefox, plus usability tests, data audits and security reviews. No real phone and no real group of managers yet: that's the test night.
+  Firefox and in Apple's iPhone simulator, plus usability tests, data audits and security reviews. No real phone and no real group of managers yet: that's the test night.
 - **Nothing depends on Claude running.** The nightly refresh, the live scoreboard and the alerts go on by themselves. What is finished and what is open is in
   [the plan](OVERNIGHT_PLAN.md).
 

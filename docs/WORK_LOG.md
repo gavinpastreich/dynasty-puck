@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 26, 2026, 13:59 UTC.
+**Last updated:** Dec 26, 2026, 17:10 UTC.
 
 ## The live site, step by step
 
@@ -415,7 +415,7 @@ Every step, with its time and its result, is in the plan, `docs/OVERNIGHT_PLAN.m
 - **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
 - **Your message on Christmas morning:** a tutorial in the menu, twice: "Show me around", a live tour over the real pages, and "Watch the video".
 - **The switch, December 26, 8 AM Eastern:** the new site is live since 8:02, with that morning's data. Then its first refresh with the new formulas, and an hour of looking at it on the real address.
-- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 21): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, the auction on your own computer, and two model changes that wait for your yes.
+- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 22): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, trade offers in the draft room, the auction and the draft on your own computer, and three model changes that wait for your yes.
 
 ## How each change was checked
 
@@ -4566,7 +4566,7 @@ Staging only, 127:
 
 ### Sat Dec 26, 2026
 
-Live site (`main`), 16:
+Live site (`main`), 25:
 
 - Auction: a player's card counts a forward's points (it said 0 P beside his goals and assists)
 - Plan: the evening's log
@@ -4584,8 +4584,17 @@ Live site (`main`), 16:
 - The new site goes live
 - What pointed at the preview points at the live site
 - Live fixes: the years of a contract when the commissioner enters a trade, and the tour's Start button on the smallest phones
+- Saturday's report, and what is new on staging (17 to 21)
+- The check of the rooms to try: a computer team may bid on the new player before the look
+- A practice auction open in two tabs is one auction: neither writes its older copy over the other's
+- The check of a release on known devices: a test browser that forgets the whole offline copy fills it once more
+- Trade Finder counts everyone your tags leave out; the TV view of rooms to try keeps its cards whole
+- The page about 17 to 21: comparing prospects and offering a trade in the draft room; this morning's log; the speed check waits out a card that has just moved
+- New on staging, 22: tonight's listed starting goalie counts before he is confirmed; the speed check waits for the bidder's own answer
+- Live scores: a team by its name in "In net tonight", not by its code
+- Tests on a Mac and in an iPhone's Safari, started by hand only (they belong to the test version; GitHub offers the button only for what is on main)
 
-Staging only, 142:
+Staging only, 195:
 
 - Notes: the auction room's tour
 - Auction: who stands on a laptop's big card and a phone's Big buttons no longer share one setting
@@ -4728,4 +4737,57 @@ Staging only, 142:
 - Two tabs, one signing in as another team: no old bid window stays, no sign-in is lost
 - The page for the owner: five careful reads
 - Histories scored with staging's formulas
+- Draft room: two teams can agree on a trade of picks (rules, server, alerts, checks)
+- Draft room: two or three players side by side, and "Offer a trade" on the page
 - Three checks no longer depend on the day's rosters or the time of day
+- Draft room: the new windows tidied, their check in the list, instructions
+- Quiet hours that start where they ended: the end moves along
+- Auction at home: links to the live site, PAUSED said at once after a stop, the copy's own time in the message
+- Auction server: an outage's end has its day when it is another one, days instead of 1,321 hours, no double punctuation
+- Auction room: an outage's end has its day; a player dropped during the auction: how much comes off the cap sheet
+- Summer papers: the room shown to everybody in June, the server on until the September check, links to the live site; what was rehearsed
+- Draft room: no forecast of a goalie in the comparison
+- Draft room: checks for the commissioner's no and for trades without the OK
+- Checks for the outage's words, and notes from the summer's second rehearsal
+- Draft room: room between "With" and the team in an offer
+- Auction: one question instead of two, a report from every page, lists of choices in Safari
+- Notes: the draft room's offers
+- Draft room: "I run this draft too" stays on; Trade Finder counts everyone your tags leave out; the TV view keeps its cards whole; sturdier checks
+- The server's check: 733 inside a time isn't a max that got out
+- Draft room: its pages are checked in Safari's and Firefox's engines too
+- The speed check waits out a card that has just moved
+- Before you start: says whether the room is in everybody's menu; where to get the home program until it is live
+- The draft room from somebody's own computer: home.js --draft, beside the auction on the same one; the setup link opens the draft page on its form, and a try-out can be replaced by the real draft
+- Draft at home: the paper (docs/DRAFT_AT_HOME.md), its check in the draft group, a practice draft can be started from the page a server's link opened
+- Draft room: an offer can be sent back changed, in one move (rules, server, alerts, checks)
+- The check of the rooms to try deals a fresh auction until somebody can be overpaid for
+- Draft room: a press on the board offers a trade, an offer can be changed and sent back; what its first users stumbled over
+- Live odds: tonight's listed starting goalie counts before he is confirmed (model change 11); the speed check waits for the bidder's own answer
+- Draft room: put back from a copy, it says when the copy is from and what to do, not the name of a file; browser cases for the setup link
+- Draft room: checks for the press on the board, the offer sent back and the commissioner's messages; a server without messages says what to do instead
+- Draft room check: the history after a copy is put back comes a moment later, the case waits for it (the commit before went in with that case red)
+- Live scores: a team by its name in "In net tonight"; auction room: Escape in the commissioner's sales search keeps the search in Firefox too
+- Draft at home: its check says so when a start doesn't end instead of waiting for ever; the notes for whoever changes it
+- The checks of a broken-off simulation and of the color pictures hold in Firefox and with GitHub's wide letters
+- The draft room's browser checks run through in Safari's and Firefox's engines
+- Papers of the draft room: a press on the board, an offer sent back changed, the start that asks, and what was learned
+- The home programs' checks on a real Windows and a real Mac, on GitHub
+- A check of the home program as its host uses it, on a real Windows and a real Mac: start files, Ctrl+C, the plug pulled in the middle of bids, a file held by another program, the copy
+- A check of the site in the real Safari of an iPhone (Apple's simulator, on a Mac GitHub lends): every page, with a picture of the whole phone
+- Site checks: the iPhone's and the home computer's checks have runs of their own and don't start this one
+- iPhone check: a bid in the practice auction and a pick in the practice draft by touch, with the phone's keyboard open; a stand-in to try its steps without a Mac
+- Going on with a copy: the server keeps the sign-ins it took from there and says so without a fright, once
+- iPhone check: the phone is started first and Safari opened once, then Apple's driver connects
+- Auction server check: a taken port, taken the way a second server would (a Mac allows two addresses on one port)
+- Draft room: a typed-in player's position is F, D or G and nothing else; a commissioner with a team isn't told that others' agreed trade was an answer to an earlier offer
+- Draft room on a bad line: what comes too late, or not at all, is no longer shown as done
+- Draft room: a player whose name has æ, ß, đ or the like is one player however it is typed
+- Notes: what the outside look at the draft room found, and why it is the way it is now
+- On a phone a button is pressed, not selected, when it is held a moment too long (seen in an iPhone's Safari); three checks that stood on Chrome's or an hour's habits; the runner can stop a check on Windows
+- Draft room: the results show the players' names whole on a narrow phone
+- The refresh's numbers worked out with staging's formulas
+- Draft room: a server whose folder was put back to an older one: open pages go with it
+- Draft room results: they fit a phone 360 wide in the wider font too
+- A paper for the commissioner to try the draft room, four pages
+- The iPhone check writes down what each tap sets off, next to a bare button's; its touch part is a job of its own. Notes from the draft room's outside look
+- The home programs' checks do the real thing on Windows: a console window, Ctrl+C in it, a frozen program, its own shell; the draft room's check doesn't look at a phone it has just signed out

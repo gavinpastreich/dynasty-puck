@@ -29,4 +29,4 @@ Everything about the new version of the site (staging) and the 2027 auction room
 - [WORK_SUMMARY.pdf](../WORK_SUMMARY.pdf): the latest report, on its first page.
 - [WORK_LOG.md](../WORK_LOG.md): every change since September, by date (the newest at the end of each list).
 
-*Copies made Dec 26, 2026, 7:59 AM Central.*
+*Copies made Dec 26, 2026, 11:10 AM Central.*

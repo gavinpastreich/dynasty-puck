@@ -18,7 +18,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 
 ## 12. Put the new site live on Saturday?
 
-**Done on December 26 at 8:02 AM Eastern.** The rest of this part is how it stood before. What came after it: [new on staging, 17 to 21](../2026-12-26-new-on-staging).
+**Done on December 26 at 8:02 AM Eastern.** The rest of this part is how it stood before. What came after it: [new on staging, 17 to 22](../2026-12-26-new-on-staging).
 
 The site: **https://gavinpastreich.github.io/dynasty-puck/**
 
