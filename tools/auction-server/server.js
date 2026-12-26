@@ -401,7 +401,9 @@ function restoreTo(B, name) {
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
-function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours'; }
+function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : mins < 2880 ? Math.round(mins / 60) + ' hours' : Math.round(mins / 1440) + ' days'; }
+// "2027-07-27 03:07 to 13:30 UTC", with the end's day too when it is another one (off all night, or since April)
+function spanUtc(a, b) { const [x, y] = [a, b].map((t) => new Date(t).toISOString().slice(0, 16).split('T')); return x.join(' ') + ' to ' + (x[0] === y[0] ? '' : y[0] + ' ') + y[1] + ' UTC'; }
 // when the server last ran: the `alive` file, written every 10 seconds (every 2 with short clocks), or the last thing that happened
 const lastRan = () => { let a = 0; try { a = parseFloat(fs.readFileSync(F_ALIVE, 'utf8')) || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
 const RAN = lastRan();
@@ -428,9 +430,9 @@ function clocksBack() {
   console.log(p.a.why);
 }
 function pauseAt() {
-  const h = halt, at = nowMs(), utc = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' '), how = howLong(Math.abs(at - h.from));
-  const why = h.jump ? 'The auction server\'s clock ' + (h.jump > 0 ? 'jumped ahead' : 'went back') + ' ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it did. Check the machine\'s time, then resume the auction.'
-    : 'The auction server ' + (h.net ? 'had no internet for ' : 'was down for ') + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
+  const h = halt, at = nowMs(), how = howLong(Math.abs(at - h.from)), span = spanUtc(h.from, at);
+  const why = h.jump ? 'The auction server\'s clock ' + (h.jump > 0 ? 'jumped ahead' : 'went back') + ' ' + how + ' (' + span + '). Clocks stopped when it did. Check the machine\'s time, then resume the auction.'
+    : 'The auction server ' + (h.net ? 'had no internet for ' : 'was down for ') + how + ' (' + span + '). Clocks stopped when it went down; the commissioner resumes the auction.';
   if (S.status === 'setup') {   // an opening at a set time doesn't happen because the clock jumped over it
     if (h.jump > 0 && S.settings.startAt > h.from && S.settings.startAt <= at) [{ type: 'cm.settings', patch: { startAt: 0 } }, { type: 'chat', note: 1, text: why.replace(/Clocks.*/, 'The automatic start is off: the commissioner starts the auction.') }].forEach((a) => { const r = { at, by: { c: 1 }, a }; if (A.apply(S, r).ok) record(r); });
   } else if (S.status === 'live' && !S.paused) {
@@ -474,7 +476,7 @@ async function look() {
   if (!out) out = { since: Math.max(sure, lastAct, S && S.log.length ? S.log[S.log.length - 1].at : 0) };
   if (!out.kept) { out.kept = 1; try { fs.writeFileSync(F_AWAY, String(out.since)); } catch (e) { /* only for a restart meanwhile */ } }
   const why = !world ? 'this computer has no internet' : room === 2 ? CHECK + ' leads to another computer that runs an auction room: stop that one, or give this one its own address' : 'the internet is there, but ' + CHECK + ' doesn\'t lead here: is the program that makes that address (Tailscale, a tunnel) running and signed in?';
-  if (out.why !== why && asks > 1) console.error('NOBODY CAN REACH THE ROOM since ' + clockOf(out.since) + ': ' + why + '. Until it\'s back nobody can bid and nobody is sold.');
+  if (out.why !== why && asks > 1) console.error('NOBODY CAN REACH THE ROOM since ' + clockOf(out.since) + ': ' + why + (/\?$/.test(why) ? '' : '.') + ' Until it\'s back nobody can bid and nobody is sold.');
   if (asks > 1) out.why = why;   // (the first look can be too early for an address that is just starting)
 }
 function contact(at) {
@@ -599,7 +601,7 @@ function tickNow() {
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
   if (d && S.status === 'live' && !S.paused && at - d.since > DOWN_PAUSE) {
     if (A.tick(S, d.since)) record({ at: d.since, tick: 1 });
-    const why = 'The auction server couldn\'t save to its disk for ' + howLong(at - d.since) + ' (' + new Date(d.since).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date(at).toISOString().slice(11, 16) + ' UTC). Clocks stopped when it began; the commissioner resumes the auction';
+    const why = 'The auction server couldn\'t save to its disk for ' + howLong(at - d.since) + ' (' + spanUtc(d.since, at) + '). Clocks stopped when it began; the commissioner resumes the auction';
     const r = { at: d.since, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: at } };
     if (A.apply(S, r).ok) record(r);
     ch = true;
