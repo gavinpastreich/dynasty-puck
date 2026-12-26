@@ -106,6 +106,14 @@ GUIDES.forEach((f) => {
   fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
 }
 
+// ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to
+{
+  const d = read('docs/AUCTION_AT_HOME.md'), step = (n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat');
+  const said = [...src.matchAll(/([Ss]teps? [\d, and]+\d|[Ss]tep \d) (?:of docs\/AUCTION_AT_HOME|there)/g)].map((m) => m[1].toLowerCase());
+  ok(/address/.test(step(2)) && /copies/.test(step(3)) && /Start the room/.test(step(4)), 'docs/AUCTION_AT_HOME.md: step 2 is the address, 3 the copies, 4 the start: ' + [2, 3, 4].map(step).join(' / '));
+  ok(said.length > 5 && said.every((x) => ['step 2', 'steps 3 and 4', 'step 4'].includes(x)), 'tools/auction-server/home.js names steps of docs/AUCTION_AT_HOME.md: ' + said.join(', '));
+}
+
 // ---- "How the numbers are made" (pages-about.js): what it calls by a name in quotes is on a page of the site (2026-12-25: a card of Draft Picks,
 // two columns of What moved and a scale of Trade Values had gone and were still explained), a "section N" is one of its chapters, and
 // nobody outside it is sent to a number: the chapters show names, not numbers

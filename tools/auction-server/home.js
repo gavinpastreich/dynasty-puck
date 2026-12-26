@@ -17,9 +17,9 @@ const { spawn, spawnSync } = require('child_process'), fs = require('fs'), os = 
 // ("D:\copy\" in a Windows window: the last \" arrives as part of the folder's name)
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] && !/^--/.test(argv[i + 1]) ? argv[i + 1].replace(/"+$/, '') : d; }, has = (k) => argv.includes(k);
 const KNOWN = '--address --copy-to --from --port --dir --site-url --new-setup-key --new-commish-password --restore --verify --every-ms --copy-ms --check-outside --tick-ms --down-pause-secs'.split(' ');
-const say = (x) => { console.log(x); try { fs.appendFileSync(path.join(DIR, 'host.log'), x.replace(/^/gm, day(Date.now()) + '  ') + '\n'); } catch (e) { /* the window has it */ } };
+const say = (x) => { console.log(x); try { fs.appendFileSync(path.join(DIR, 'host.log'), x.replace(/&key=\S+/g, '&key=...').replace(/^/gm, day(Date.now()) + '  ') + '\n'); } catch (e) { /* the window has it */ } };
 const day = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, isAuction = (x) => !!(x && x.settings && Array.isArray(x.teams) && Array.isArray(x.log));
+const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, isAuction = (x) => !!(x && x.settings && Array.isArray(x.teams) && Array.isArray(x.log)), lastMove = (s) => (s.log.length ? s.log[s.log.length - 1].at : s.created || 0);
 const bad = (x) => { console.log(x); process.exit(1); };
 if (has('--help') || has('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim()); process.exit(0); }
 { const x = argv.find((y, i) => /^--/.test(y) && !KNOWN.includes(y)); if (x) bad('Not started: there is no option ' + x + '. What there is: node tools/auction-server/home.js --help'); }
@@ -30,7 +30,7 @@ const HOME = path.join(os.homedir(), 'DynastyPuck'), YEAR = 1 + parseInt(readJso
 const DIR = path.resolve(arg('--dir', (() => {
   const own = path.join(HOME, 'auction-' + YEAR); if (fs.existsSync(path.join(own, 'state.json'))) return own;
   let l = []; try { l = fs.readdirSync(HOME).filter((x) => /^auction-\d{4}$/.test(x)).map((x) => path.join(HOME, x)); } catch (e) { /* none yet */ }
-  return l.reverse().find((d) => { const s = readJson(path.join(d, 'state.json')); return isAuction(s) && s.status === 'live'; }) || own;
+  return l.reverse().find((d) => { const s = readJson(path.join(d, 'state.json')); return isAuction(s) && s.status === 'live' && Date.now() - lastMove(s) < 60 * 864e5; }) || own;   // (one that last summer nobody ended doesn't count)
 })())), BK = path.join(DIR, 'backups'), F_HOME = path.join(DIR, 'home.json'), SERVER = path.join(__dirname, 'server.js');
 const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/staging/').replace(/#.*$/, '').replace(/\/?$/, '/');
 
@@ -44,8 +44,8 @@ if (has('--address')) { const x = arg('--address', '').trim(); set.address = (/^
 if (has('--copy-to')) { const c = arg('--copy-to', ''); if (!c) bad('--copy-to needs a folder after it, in quotes: --copy-to "D:\\auction copy"'); set.copyTo = c === 'off' ? '' : path.resolve(c); }
 if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i.test(set.address || '') && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(set.address || ''))
   bad((set.address ? '"' + set.address + '" isn\'t an address that works here: it starts with https:// and has no blanks.' : 'One thing is missing: the address at which the league reaches this computer.') +
-    ' Step 3 of docs/AUCTION_AT_HOME.md makes it. Then type, with yours:\n\n   node tools/auction-server/home.js --address https://dynasty-auction.tail1234.ts.net');
-if (/\.trycloudflare\.com$/i.test(set.address)) bad('An address that ends in trycloudflare.com is gone at the next restart, and everybody would have to sign in again: fine for a test night, not for the real auction. Step 3 of docs/AUCTION_AT_HOME.md makes one that stays.');
+    ' Step 2 of docs/AUCTION_AT_HOME.md makes it. Then type, with yours:\n\n   node tools/auction-server/home.js --address https://dynasty-auction.tail1234.ts.net');
+if (/\.trycloudflare\.com$/i.test(set.address)) bad('An address that ends in trycloudflare.com is gone at the next restart, and everybody would have to sign in again: fine for a test night, not for the real auction. Step 2 of docs/AUCTION_AT_HOME.md makes one that stays.');
 if (set.copyTo && (set.copyTo === DIR || set.copyTo.startsWith(DIR + path.sep))) bad('--copy-to is the auction\'s own folder: pick one on another drive or in a cloud folder (OneDrive, Google Drive, Dropbox), so it\'s there when this computer isn\'t.');
 const PORT = +arg('--port', set.port || 8810), LOCAL = 'http://127.0.0.1:' + PORT; if (has('--port')) set.port = PORT;
 set.me = set.me || require('crypto').randomBytes(6).toString('hex');   // this computer, in the copy's folder: whose copy it is
@@ -57,7 +57,6 @@ const link = (q) => SITE + '#/auction-setup?server=' + encodeURIComponent(set.ad
 // ---- going on with a copy, on another computer (or on this one, repaired)
 const stampOf = (f) => { const m = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(f); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; };
 const copiesIn = (d) => { try { return fs.readdirSync(d).filter((f) => /^auction-.*\.json$/.test(f)).sort(); } catch (e) { return []; } };
-const lastMove = (s) => (s.log.length ? s.log[s.log.length - 1].at : s.created || 0);
 let took = '';
 if (has('--from')) {
   let from = path.resolve(arg('--from', '')), l = []; try { l = fs.readdirSync(from).filter((x) => /^auction-\d{4}$/.test(x)).sort().reverse(); } catch (e) { /* no such folder */ }
@@ -146,14 +145,15 @@ async function clockCheck() {
   if (!h) { if (!stopping) say('The auction\'s server didn\'t start. Restart the computer and type the line again; if that doesn\'t help, give Claude these lines:\n' + tail.join('\n')); return stop(1); }
   const ready = await until(() => hello(set.address), +arg('--every-ms', 0) ? 3000 : 20000), s = await status() || {}, key = (readJson(path.join(DIR, 'access.json')) || {}).setupKey;
   const line = '─'.repeat(72), out = ['', line];
-  if (!ready) out.push('NOBODY CAN REACH ' + set.address + ' YET. A new address can take ten minutes to work. Longer? Look at step 3 of docs/AUCTION_AT_HOME.md again. This window goes on trying and says when it works.', '');
-  if (key) out.push((h.setup ? 'To set the auction up from the start' + (h.test ? ' (the real one, after the test)' : '') + ': sign in as the commissioner, then open this link' : 'Nothing is set up yet. Open this link') + '. It\'s only for you: it holds the setup key.', '', '   ' + link('&key=' + encodeURIComponent(key)), '');
+  if (!ready) out.push('NOBODY CAN REACH ' + set.address + ' YET. A new address can take ten minutes to work. Longer? Look at step 2 of docs/AUCTION_AT_HOME.md again. This window goes on trying and says when it works.', '');
+  if (key) out.push((h.setup ? 'To set the auction up from the start' + (h.test ? ' (the real one, after the test)' : '') + ': sign in as the commissioner, then open this link' : 'Nothing is set up yet. Open this link') + '. It\'s only for you: it holds the setup key.', '', '   ' + link('&key=' + encodeURIComponent(key)));
+  if (key && h.setup) out.push('');
   if (h.setup) {
     out.push((h.test ? 'The test "' : 'The auction "') + h.name + '" is ' + ({ setup: 'set up and not open yet', done: 'over: Results has everything' }[h.status] || (s.paused ? 'PAUSED. When people are back: Commissioner page, "Resume".' : 'running')) + (h.status === 'live' ? '' : '.'));
     if (took || (was && was !== set.address)) out.push('', 'Is ' + set.address + ' the address the league had before? Then nobody has to do anything. If it\'s a new one, send this to the group chat:', '', '   The auction room has moved. Open this link, pick your team and sign in with the same password as before: ' + link() + (took ? '\n   It is back to how it stood ' + day(lastMove(readJson(path.join(DIR, 'state.json')) || { log: [] })) + ': check the players you lead and your max bids.' : ''));
     else out.push('', 'The link for everybody, the same as always (whoever was signed in still is):', '', '   ' + link());
   }
-  out.push('', 'Keep this window open and the computer awake: without them the room stops for everyone. Ctrl+C stops it.', 'The auction is in  ' + DIR + (set.copyTo ? '\nand is copied to   ' + set.copyTo : '\nNO COPY IS MADE ELSEWHERE: if this computer breaks, the auction is lost. Step 5 of docs/AUCTION_AT_HOME.md.'), line);
+  out.push('', 'Keep this window open and the computer awake: without them the room stops for everyone. Ctrl+C stops it.', 'The auction is in  ' + DIR + (set.copyTo ? '\nand is copied to   ' + set.copyTo : '\nNO COPY IS MADE ELSEWHERE: if this computer breaks, the auction is lost. Steps 3 and 4 of docs/AUCTION_AT_HOME.md.'), line);
   if (stopping) return;
   say(out.join('\n')); quiet = false;
   copyNow(); clockCheck(); setInterval(copyNow, +arg('--copy-ms', 60000)); setInterval(clockCheck, 6 * 36e5);
