@@ -5,34 +5,9 @@
 // clock has moved. What the steps say comes from the auction's settings. Every way out leaves nothing behind and lets the clocks run. A kept
 // practice auction is only replaced after a question. Then a real server: somebody signed in is asked first, nothing is sent to it, and every end leads back.
 'use strict';
-const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), K = require('./page_kit.js'), onAsk = require('./ask_kit');
-const PORT = +process.env.PORT || 8877, REPO = path.resolve(__dirname, '../..'), T0 = Date.now(), LINK = '#/auction-room?show=1', errs = [];
-let n = 0, bad = 0, proc = null; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('✗ ' + m + (x === undefined ? '' : ' → ' + JSON.stringify(x).slice(0, 700))); } };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), step = (p) => p.evaluate(() => (window.DP && DP.showStep ? DP.showStep() : null));
-const until = (p, f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 12000 }).then(() => true, () => false);
-const on = (p, k) => until(p, (k) => window.DP && DP.showStep && (k ? DP.showStep() === k : DP.showStep()) && document.querySelector('#shm-h'), k || '');
+const path = require('path'), K = require('./page_kit.js'), TK = require('./tour_kit.js')('Show me around the auction room');
+const PORT = +process.env.PORT || 8877, LINK = '#/auction-room?show=1', { ok, errs, sleep, step, until, on, see, good, clocks, runs, clean, ringed, free, press } = TK;
 const start = async (p) => { await p.evaluate((h) => { location.hash = h; }, LINK); return on(p, 'up'); };
-// the box, the rings (once they stand still), and what it says
-const see = (p) => p.evaluate(async () => {
-  const now = () => [...document.querySelectorAll('.shm-r, #showme section, .modal')].map((x) => Object.values(x.getBoundingClientRect().toJSON()).join()).join('|'); let a = now(), same = 0;
-  for (let i = 0; i < 40 && same < 3; i++) { await new Promise((r) => setTimeout(r, 60)); const b = now(); same = a === b ? same + 1 : 0; a = b; }
-  const s = document.querySelector('#showme section'), b = s.getBoundingClientRect(), R = [...document.querySelectorAll('#showme .shm-r')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()), W = document.documentElement.clientWidth;
-  const f = document.activeElement, t = document.querySelector('#toast'), tr = t && getComputedStyle(t).display !== 'none' && t.classList.contains('show') ? t.getBoundingClientRect() : null;
-  return { k: DP.showStep(), whole: b.left >= 0 && b.top >= 0 && b.right <= W + 0.5 && b.bottom <= innerHeight + 0.5, rings: R.length, hit: R.some((r) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top), small: R.some((r) => r.width < 20 || r.height < 20), focus: !!(f && f.closest('#showme section')) || !!(f && f.closest('.modal')),
-    toast: tr && tr.left < b.right && tr.right > b.left && tr.top < b.bottom && tr.bottom > b.top, box: [b.left, b.top, b.right, b.bottom].map(Math.round), ring: R.map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round)), h: document.querySelector('#shm-h').textContent, t: document.querySelector('#shm-t').innerText, next: (document.querySelector('.shm-f [data-a=next], .shm-f [data-a=done]') || {}).textContent, mini: s.classList.contains('mini') ? document.querySelector('.shm-m').textContent : '', side: document.documentElement.scrollWidth - W };
-});
-const BAN = /project(ed|ion)|estimat|\bworth\b|likely|HQ expects|suggest|bargain|overpa|undefined|NaN|\bnull\b|!|—/i;
-const good = (w, s, noRing) => {
-  ok(s.whole && !s.hit && !s.small && s.side <= 0 && !s.toast, w + s.k + ': the box is whole and beside what is ringed', s); ok(s.focus, w + s.k + ': the keyboard is in the box', s);
-  ok(noRing || s.rings > 0, w + s.k + ': something is ringed', s); ok(!BAN.test(s.h + ' ' + s.t + ' ' + s.mini), w + s.k + ': its words', s.h + ' / ' + s.t); ok(s.t.length < 380, w + s.k + ': short', s.t.length);
-};
-const clocks = (p) => p.evaluate(() => { const v = DP.AU.v; return { now: DP.AU.now(), left: v ? Math.min(...v.lots.map((l) => l.ends)) - DP.AU.now() : 0, n: v ? v.lots.length : 0, paused: !!(v && v.paused) }; });
-const runs = async (p) => { const a = await clocks(p); await sleep(700); const b = await clocks(p); return b.now - a.now > 400 && !b.paused; };
-const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !document.body.classList.contains('showing'), !document.querySelector('[inert]'), !document.querySelector('.modal-bg.open')].every(Boolean));
-const ringed = (sel) => { const z = [...document.querySelectorAll('#showme .shm-r')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()); return [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return r.width && z.some((q) => x > q.left && x < q.right && y > q.top && y < q.bottom); })[0]; };
-// (the room doesn't take a press for a moment after a card has moved: .aur-wait)
-const free = (p) => until(p, () => ![...document.querySelectorAll('.aur-wait')].some((e) => e.getClientRects().length), null, 4000);
-const press = async (p, sel) => { await free(p); const h = await p.evaluateHandle(ringed, sel), e = h.asElement(); if (!e) return false; await e.click(); return true; };
 const shot = async (p, name) => { if (process.env.SHOTS_DIR) await p.screenshot({ path: path.join(process.env.SHOTS_DIR, 'tour-' + name + '.png') }); };
 const STEPS = 'up,bid,out,max,money,roster,nom,home,feed,bell';
 
@@ -122,30 +97,20 @@ async function walk(p, w, o) {
 
   // ---- signed in to a real auction
   if (want('real')) {
-  const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-tour-')), URL0 = 'http://localhost:' + PORT; let out = '';
-  proc = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] }); proc.stdout.on('data', (d) => { out += d; }); proc.stderr.on('data', (d) => { out += d; });
-  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
-  const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1]; if (!key) throw new Error('the auction server did not start: ' + out.slice(-400));
-  const sent = [], asked = []; let yes = false;
-  const mk = async (size, phone) => { const c = await B.newContext({ viewport: size, isMobile: !!phone, hasTouch: !!phone, serviceWorkers: 'block' }), p = await c.newPage(), E = []; errs.push(['server', E]); p.setDefaultTimeout(15000); p.on('pageerror', (e) => E.push(e.message)); p.on('request', (r) => { if (r.method() === 'POST' && /\/api\//.test(r.url())) sent.push(r.url().replace(URL0, '')); }); onAsk(p, (d) => { asked.push(d.message()); return yes ? d.accept() : d.dismiss(); }); return p; };
-  const cm = await mk({ width: 1280, height: 900 }); yes = true; await cm.goto(URL0 + '/#/auction-setup?setup=1'); await cm.waitForSelector('#aur-scalls'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value); await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
-  const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()])); await cm.click('text=Done'); const act = (a) => cm.evaluate((x) => DP.AU.act(x).then((r) => (r.ok ? '' : r.err)), a);
-  await act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } }); ok((await act({ type: 'cm.start', force: true })) === '', 'the real auction is open'); const T = await cm.evaluate(() => DP.AU.v.teams.filter((x) => x.money > 1500).map((x) => [x.t, x.name]));
-  ok((await cm.evaluate((t) => { const x = Object.values(DP.AU.pool)[0]; return DP.AU.act({ type: 'cm.nominate', pid: x.id, team: t, bid: 100 }).then((r) => r.ok || r.err); }, T[1][0])) !== undefined, 'somebody is up in it');
+  const R = await TK.server(B, PORT), { cm, sent, asked } = R;
+  ok((await cm.evaluate((t) => { const x = Object.values(DP.AU.pool)[0]; return DP.AU.act({ type: 'cm.nominate', pid: x.id, team: t, amt: 100 }).then((r) => r.ok || r.err); }, R.teams[1][0])) === true, 'somebody is up in it');
   for (const phone of [false, true]) {
-    const w = 'signed in, ' + (phone ? 'phone: ' : 'laptop: '), p = await mk(phone ? { width: 390, height: 844 } : { width: 1366, height: 768 }, phone), t = T[0]; yes = false; await p.goto(URL0 + '/#/auction-setup'); await p.waitForSelector('#aur-lt'); await p.selectOption('#aur-lt', t[0]); await p.fill('#aur-lp', pws.find((x) => x[0] === t[1])[1]); await p.click('#aur-lf2 button'); await p.waitForFunction(() => DP.AU.live === 'live');
-    const who = () => p.evaluate(() => { const c = DP.AU.conn; return [c.mode, c.token || '', c.me && c.me.t, DP.AU.live].join(); }), was = await who(), log = await cm.evaluate(() => DP.AU.seq); asked.length = 0;
+    const w = 'signed in, ' + (phone ? 'phone: ' : 'laptop: '), p = await R.manager(phone, R.teams[0]);
+    const who = () => R.who(p), was = await who(), log = await cm.evaluate(() => DP.AU.seq); asked.length = 0;
     await p.evaluate((h) => { location.hash = h; }, LINK); for (let i = 0; i < 80 && !asked.length; i++) await sleep(100); await sleep(700); ok(/practice auction/.test(asked[0] || '') && asked.length === 1, w + 'asked first', asked); ok(!(await step(p)) && await who() === was, w + '"Not now" leaves everything as it was', [was, await who()]);
-    yes = true; sent.length = 0; await p.evaluate(() => { location.hash = '#/auction-rules'; }); await sleep(300); ok(await start(p), w + 'yes: it starts'); ok(/^practice/.test(await who()), w + 'in the practice room', await who()); await p.click('#showme [data-a=next]'); await on(p, 'bid'); await sleep(300); ok(await press(p, '[data-quick]') && await until(p, () => document.querySelector('#shm-h').textContent === 'You lead'), w + 'a bid counts there');
+    R.yes(true); sent.length = 0; await p.evaluate(() => { location.hash = '#/auction-rules'; }); await sleep(300); ok(await start(p), w + 'yes: it starts'); ok(/^practice/.test(await who()), w + 'in the practice room', await who()); await p.click('#showme [data-a=next]'); await on(p, 'bid'); await sleep(300); ok(await press(p, '[data-quick]') && await until(p, () => document.querySelector('#shm-h').textContent === 'You lead'), w + 'a bid counts there');
     while (await step(p) !== 'bell') { const k = await step(p); await p.click('#showme [data-a=next]'); await until(p, (k) => DP.showStep() !== k, k); } const s = await see(p); ok(/back to the real auction/.test(s.t) && s.whole && !s.hit, w + 'the last step says where Done leads', s); await shot(p, 'real-' + (phone ? 'phone' : 'laptop')); await p.click('#showme [data-a=done]');
     ok(await until(p, () => DP.AU.live === 'live') && await who() === was && await clean(p), w + 'Done: back, signed in as before', [was, await who()]); await p.evaluate(() => { location.hash = '#/auction-rules'; }); await sleep(300); await start(p); await p.keyboard.press('Escape'); ok(await until(p, () => DP.AU.live === 'live') && await who() === was, w + 'Escape as well');
     await p.evaluate(() => { location.hash = '#/auction-rules'; }); await sleep(300); await start(p); await p.evaluate(() => { location.hash = '#/standings'; }); ok(await until(p, () => !document.querySelector('#showme')) && await until(p, () => DP.AU.conn.mode === 'server'), w + 'and leaving by a link', await who());
     ok(!sent.some((x) => /\/api\/act/.test(x)) && await cm.evaluate(() => DP.AU.seq) === log, w + 'nothing pressed in the tour went to the real auction', sent);
     await start(p); await p.selectOption('#showme select', '9'); await on(p, 'bell'); await sleep(300); await p.click('#showme [data-a=stay]'); await sleep(500); ok(await clean(p) && /^practice/.test(await who()) && await runs(p), w + '"Go on practicing" stays'); await p.locator('[data-auback]').first().click(); ok(await until(p, () => DP.AU.live === 'live') && await who() === was, w + 'with the way back at the top'); await p.context().close();
   }
-  await new Promise((r) => { proc.once('exit', r); proc.kill(); }); fs.rmSync(DIR, { recursive: true, force: true });   // (it saves once more as it goes)
+  await R.stop();
   }
-  const E = errs.filter((x) => x[1].length); ok(!E.length, 'no errors in the console', E);
-  await B.close();
-  console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks: Show me around the auction room (' + Math.round((Date.now() - T0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
-})().catch((e) => { if (proc) proc.kill(); console.log('✗ it stopped: ' + (e.stack || e)); process.exit(1); });
+  await TK.end(B);
+})().catch(TK.stopped);

@@ -1483,7 +1483,7 @@
       '<p class="small muted">The file reminds you a day and an hour before. If the commissioner moves a time, add it again: your calendar doesn\'t change by itself.</p>');
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cal]'); if (b) calModal(b.dataset.cal ? JSON.parse(b.dataset.cal) : null); });
-  var SHOWME = '<a class="btn ghost" href="#/auction-room?show=1">' + ui.icon('pointer') + 'Show me around</a>';   // (the tour: auction-tour.js)
+  var SHOWME = '<a class="btn ghost" href="#/auction-room?show=1">' + ui.icon('pointer') + 'Show me around</a>', SHOWCM = SHOWME.replace('auction-room', 'auction-admin');   // (the tours: auction-tour.js, auction-tour-admin.js)
   function doorHtml() {
     var c = AU.conn, url = (c && c.url) || U.store.get('aur_url', '') || '', j = door.url === url ? door.j : null, prac = !!c && c.mode === 'practice';
     if (url && !prac && (door.url !== url || Date.now() - door.at > 60000)) {
@@ -1495,8 +1495,8 @@
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again|ask the commissioner/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
-      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a>' + SHOWME + '</div>' +
-      '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
+      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a>' + (here === DOOR.admin ? SHOWCM : SHOWME) + '</div>' +
+      '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.' + (here === DOOR.room ? ' Do you run the auction? <a href="#/auction-admin?show=1">Show the commissioner around</a>.' : '') + '</p></section>';
   }
 
   // the bar at the top of every auction page: connection, the auction's state, your team's numbers
@@ -2072,15 +2072,19 @@
     setTimeout(function () { if (go() === undefined) AU.on(go); }, 0);
   }
   // the tour's code comes with its first start, like the site's own tour (pages-tour.js)
-  DP.showRoom = function (k) {
+  DP.showRoom = function (k, admin) {   // admin: the commissioner's
     var late = setTimeout(function () { U.toast('One moment: the tour is on its way', 4000); }, 600);
-    DP.loadPart('show', function (ok) { clearTimeout(late); if (!ok || !DP.auctionTour) U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); else if (/^#\/auction-room/.test(location.hash)) DP.auctionTour(k); });
+    DP.loadPart('show', function (ok) { clearTimeout(late); if (!ok || !DP.auctionTour) U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); else if (location.hash.indexOf('#/auction-' + (admin ? 'admin' : 'room')) === 0) DP.auctionTour(k, admin); });
   };
+  // ... started by its link, ?show=1, which the address then forgets
+  function tourLink(hsh, admin) {
+    if (!hsh || hsh.q.show !== '1') return;
+    delete hsh.q.show; try { history.replaceState(history.state, '', location.hash.replace(/([?&])show=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* it opens all the same */ } setTimeout(function () { DP.showRoom(0, admin); }, 0);
+  }
   DP.pages['auction-room'] = {
     title: 'Auction room',
     render: function (el, hsh) {
-      // "Show me around the auction room" (auction-tour.js), by its link
-      if (hsh.q.show === '1') { delete hsh.q.show; try { history.replaceState(history.state, '', location.hash.replace(/([?&])show=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* it opens all the same */ } setTimeout(function () { DP.showRoom(); }, 0); }
+      tourLink(hsh);
       ensureStarted(); (narrow() ? phoneRoom : AU.wideRoom)(el, hsh); if (hsh.q.lot) fromAlert(el, hsh.q.lot);
       // a phone turned on its side, a window made narrow: the other room
       if (MQ.addEventListener) { var mq = function () { MQ.removeEventListener('change', mq); if (document.contains(el)) DP.render(); }; MQ.addEventListener('change', mq); }
@@ -2819,19 +2823,20 @@
   // ================================================================== Commissioner tools
   DP.pages['auction-admin'] = {
     title: 'Auction commissioner',
-    render: function (el) {
-      ensureStarted();
+    render: function (el, hsh) {
+      tourLink(hsh, true); ensureStarted();
       el.innerHTML = pageHead('🧑‍⚖️ Commissioner', 'Run the auction: start, pause, fix mistakes, change settings, manage teams, passwords and backups. Every change is logged for the league to see.') + '<div id="aur-cm"></div>';
       var formsDrawn = false, mode0 = '';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
-        var box = U.qs('#aur-cm', el), v = AU.v, c = AU.conn;
+        var box = U.qs('#aur-cm', el), v = AU.v, c = AU.conn, sb = U.qs('.page-head .btn', el);
+        if (!!sb !== !!(v && c && AU.isCm())) { if (sb) sb.remove(); else U.qs('.page-head h1', el).insertAdjacentHTML('afterend', SHOWCM.replace('btn', 'btn sm')); }
         if (!v || !c) { box.innerHTML = ''; formsDrawn = false; return; }
         if (!AU.isCm()) {
           if (formsDrawn || !U.qs('#aur-elev', box)) { formsDrawn = false; box.innerHTML = '<div class="card"><h2>Commissioner sign-in</h2><p class="small muted">You\'re signed in as ' + esc(tname(AU.me().t)) + '. The commissioner password unlocks these tools on this device.</p><form id="aur-elev" class="aur-form"><label>Commissioner password <input type="password" id="aur-cpw" autocomplete="current-password"></label><p><button class="btn primary">Unlock</button></p></form></div>'; }
           return;
         }
-        if (!formsDrawn) { box.innerHTML = adminHtml(); formsDrawn = true; fillSettings(); }
+        if (formsDrawn !== c.mode) { box.innerHTML = adminHtml(); formsDrawn = c.mode; mode0 = ''; fillSettings(); }   // (from a real auction to practice, or back: the other one's cards and rules)
         jumpRow();
         paint(U.qs('#aur-cs', box), controlsHtml()); paint(U.qs('#aur-csaid', box), saidHtml());
         freeDraw(box);

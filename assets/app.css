@@ -2202,7 +2202,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-sold li { padding: 4px 0; border-top: 1px solid var(--line2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; } .aur-sold .num { margin-left: auto; }
 .aur-sold li:first-child, .aur-pl li:first-child { border-top: 0; }
 .aur-chat { display: flex; gap: 6px; margin: 8px 0; }
-.aur-chat input { flex: 1; min-width: 0; }
+.aur-chat input { flex: 1; min-width: 0; } #aur-cdq input { max-width: 100%; }
 .aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form[hidden] { display: none; } .aur-form > *, .aur-setg > * { min-width: 0; }
 .aur-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }

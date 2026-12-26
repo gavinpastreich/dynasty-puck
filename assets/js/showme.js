@@ -217,7 +217,7 @@
   function inRoom() {
     var s = S[at], W = document.documentElement.clientWidth, H = window.innerHeight, b = U.qs('section', root), win = U.qs('#modal-bg.open .modal'), M = win && rect(win, W, H), VV = window.visualViewport, V = VV ? Math.min(H, VV.offsetTop + VV.height) : H;
     if (s.done && !s.did && s.done()) { s.did = land = true; draw(); drawn = ''; if (T.did) T.did(s); }
-    else if (said !== say(s, 'h') + say(s, 't')) draw();   // (what it says about a price, or who leads, isn't so any more)
+    else if (said !== say(s, 'h') + say(s, 't')) { draw(); if (inRing().indexOf(document.activeElement) < 0) focus(); }   // (what it says about a price, or who leads, isn't so any more; the button that was pressed may be gone)
     if (land && !M) { land = false; focus(true); }
     var R = M ? [] : (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), key = JSON.stringify([at, s.did, W, H, V, R, M, b.offsetHeight]); if (key === drawn) return;
     if (M && !b.classList.contains('mini')) { var old = U.qs('#toast'); if (old) old.style.display = 'none'; }   // (a message from before lay over his window)
@@ -243,7 +243,7 @@
   // what can be pressed in the ringed part, for the keyboard
   function inRing() {
     var s = S[at]; if (!T.room || !s.live || !s.at) return [];
-    return [].concat.apply([], s.at().map(function (e) { return Array.isArray(e) ? e : [e]; })).filter(Boolean).reduce(function (o, e) { return o.concat(U.qsa(FOCUS, e)); }, []).filter(function (e) { var r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return r.width && ringed.some(function (z) { return x > z.l && x < z.r && y > z.t && y < z.b; }); });
+    return [].concat.apply([], s.at().map(function (e) { return Array.isArray(e) ? e : [e]; })).filter(Boolean).reduce(function (o, e) { return o.concat(e.matches(FOCUS) ? e : U.qsa(FOCUS, e)); }, []).filter(function (e) { var r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return r.width && ringed.some(function (z) { return x > z.l && x < z.r && y > z.t && y < z.b; }); });
   }
   function place() {
     if (!root) return;
