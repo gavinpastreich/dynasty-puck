@@ -3269,21 +3269,22 @@
     });
   }
   // the commissioner acts for a team: what each can bid (on this player), beside its name in the list
-  function teamLimits(sel, pid) {
+  // by: the team that leads on him, which can't be picked while it does
+  function teamLimits(sel, pid, by) {
     var S = AU.state(); if (!sel || !S) return;
-    U.qsa('option', sel).forEach(function (o) { var x = o.value && T(o.value), c = x ? A.capFor(S, x.t, pid || '') : 0, t = x ? x.name + (c >= S.settings.minBid ? ' · up to ' + fm(c) : ' · can\'t bid') : ''; if (x && o.textContent !== t) o.textContent = t; });
+    U.qsa('option', sel).forEach(function (o) { var x = o.value && T(o.value), c = x ? A.capFor(S, x.t, pid || '') : 0, ld = x && x.t === by, t = x ? x.name + (ld ? ' · leads' : c >= S.settings.minBid ? ' · up to ' + fm(c) : ' · can\'t bid') : ''; if (x && o.textContent !== t) o.textContent = t; if (x && o.disabled !== !!ld) o.disabled = !!ld; });
   }
   // a bid the room turns down whatever the answer: said at once by the room itself, not after "are you sure?"
   function turnedDown(t, pid, amt) { var S = AU.state(), L = S && A.openLot(S, pid); return !!S && (amt > A.capFor(S, t, pid) || amt < (L ? A.nextBid(S, L) : S.settings.minBid) || amt % (S.settings.unit || 1) > 0); }
   function bidForModal(lid) {
     var v = AU.v, L = v.lots.filter(function (x) { return x.id === lid; })[0]; if (!L) return;
-    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. It goes in the history as entered by the commissioner.</p><p id="aur-bfn"></p><form id="aur-bff" class="aur-form"><label>Team <select id="aur-bft"><option value="">Pick the team</option>' + v.teams.filter(function (x) { return x.t !== L.by; }).map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label><label>Bid ($M) <input type="text" id="aur-bfa" inputmode="decimal" value="' + inM(A.nextBid(AU.state(), L)) + '"></label><p><button class="btn primary" id="aur-bfok">Bid</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
+    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. It goes in the history as entered by the commissioner.</p><p id="aur-bfn"></p><form id="aur-bff" class="aur-form"><label>Team <select id="aur-bft"><option value="">Pick the team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label><label>Bid ($M) <input type="text" id="aur-bfa" inputmode="decimal" value="' + inM(A.nextBid(AU.state(), L)) + '"></label><p><button class="btn primary" id="aur-bfok">Bid</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var bf = U.qs('#aur-bff'), ba = U.qs('#aur-bfa'), own = false;
     var nowTxt = function () {
       var S = AU.state(), x = lotOf(lid, L.pid); if (!S || !AU.v) return;
       paint(U.qs('#aur-bfn'), x ? 'Now <b>' + fm(x.bid) + '</b>, ' + chip(x.by) + ' · ' + clk(x.ends, AU.v.paused, A.asleep(AU.v.settings, AU.now()) && A.wakeAt(AU.v.settings, AU.now())) : '<b>He isn\'t up any more.</b>'); U.qs('#aur-bfok').disabled = !x;
       if (x && !own) ba.value = inM(A.nextBid(S, x));
-      teamLimits(U.qs('#aur-bft'), L.pid);
+      teamLimits(U.qs('#aur-bft'), L.pid, x && x.by);
     };
     ba.addEventListener('input', function () { own = true; }); nowTxt();
     follow(bf, nowTxt);
@@ -3292,6 +3293,7 @@
       // (no team picked for them: with the first one filled in, a tap on Bid was a real bid for the wrong team)
       var bt = U.qs('#aur-bft').value; if (!bt) { U.toast('Pick the team first'); U.qs('#aur-bft').focus(); return; }
       var a = parseM(U.qs('#aur-bfa').value); if (!(a > 0)) { U.toast('Type a bid in $M'); return; }
+      var ld = lotOf(lid, L.pid); if (ld && ld.by === bt) { U.toast(tname(bt) + ' leads on him already, at ' + fm(ld.bid), 5000); return; }   // (picked before its own bid came in)
       var bk = U.qs('#aur-bfok'), go = function () { act({ type: 'cm.bid', team: bt, lot: lid, pid: L.pid, amt: a }, afterBid(lid, 'Bid entered for ' + tname(bt) + ': ' + fm(a), bt), bk).then(function (r) { if (r.ok) shut(bk); }); };
       if (turnedDown(bt, L.pid, a)) go(); else sureBid(L.pid, a, 'Bid', go);
     });
