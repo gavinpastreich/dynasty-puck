@@ -453,7 +453,7 @@
     mine = S.of.filter(function (y) { return y.a === t && y.st === 'open'; }); if (mine.some(function (y) { return key(y) === key(o); })) return 'You have made this offer already, and it is still open';
     if (mine.length >= OFFERS_MAX) return 'You have ' + OFFERS_MAX + ' offers open: take one back first';
     o.id = t + ':' + z + ':' + at.toString(36); while (offerOf(S, o.id)) o.id += '0';
-    if (old) { o.re = 1; old.ctr = 1; endOffer(S, at, old, 'no', t); }
+    if (old) { o.re = old.id; old.ctr = 1; endOffer(S, at, old, 'no', t); }
     S.of.push(o); touch(S, o); return '';
   }
   // the answers. Whoever has nothing to do with it is told the same as about one that never was

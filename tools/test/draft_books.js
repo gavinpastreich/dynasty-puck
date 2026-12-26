@@ -69,7 +69,7 @@ function Books(setup, at) {
       const side = (L, owner) => (Array.isArray(L) ? L : []).map((y) => { const i = Array.isArray(y) ? y[0] : null, x = int(i) ? B.places[i] : null; all.push(1); if (!x || seen.has(i)) { w.push('noplace'); return null; } seen.add(i); if (x.from !== y[1]) w.push('since'); if (x.state === 'made' || x.state === 'given up') w.push('made', 'givenup'); if (x.owner !== owner) w.push('notyours'); return note(i); });
       const give = side(a.give, t), get = side(a.want, to); if (!all.length) w.push('tick'); if (all.length > 60) w.push('offer60'); if (give.some((y) => y && pledged(y.k))) w.push('promised');
       const mine = B.deals.filter((y) => y.from === t && y.state === 'asked'), set = (L) => L.map((y) => y && y.k).sort().join(); if (mine.some((y) => y.to === to && set(y.give) === set(give) && set(y.get) === set(get))) w.push('offered'); if (reply && set(reply.get) === set(give) && set(reply.give) === set(get)) w.push('theirs'); if (mine.length >= 20) w.push('offers20');
-      if (w.length) return { why: w }; if (reply) { over(reply, 'refused', [], t); reply.answered = true; } B.deals.push({ at: now, from: t, to, give, get, line: typeof a.text === 'string' ? a.text.trim() : '', state: 'asked', reply: !!reply }); return { ok: true };
+      if (w.length) return { why: w }; if (reply) { over(reply, 'refused', [], t); reply.answered = true; } B.deals.push({ at: now, from: t, to, give, get, line: typeof a.text === 'string' ? a.text.trim() : '', state: 'asked', reply: reply ? reply.id : '' }); return { ok: true };
   }
   function deal(now, t, cm, a) {
     if (a.type === 'offer') return fresh(now, t, a, null); const w = [], id = (d) => typeof a.id === 'string' && d.id === a.id, d = B.deals.find(id);
@@ -211,7 +211,7 @@ function Books(setup, at) {
       const o = L.find((y) => y.id === d.id), l = (y) => y.map((q) => q.l).slice().sort().join(); if (!o) return who + ' doesn\'t see ' + d.id;
       if (o.a !== d.from || o.z !== d.to || l(o.g) !== l(d.give) || l(o.w) !== l(d.get) || o.x !== d.line || o.st !== HOW[d.state] || !!o.un !== !!d.undone) return 'the offer ' + JSON.stringify(o) + ' is ' + JSON.stringify(d) + ' in the books';
       if (d.state === 'ended') { const y = A.offerWhy(o), z = d.secret && t !== d.from ? ['it is no longer open'] : d.whys; if (z.indexOf(y) < 0) return who + ' is told "' + y + '", the books say ' + z.join(' / '); }
-      if (!!o.re !== !!(t && d.reply) || !!o.ctr !== !!(t && d.answered) || t && d.answered && !/answered with another offer/.test(A.offerWhy(o))) return who + ' is told of ' + d.id + ' as an answer, or answered: ' + JSON.stringify(o);   // (the commissioner isn't)
+      if ((o.re || '') !== (t && d.reply || '') || !!o.ctr !== !!(t && d.answered) || t && d.answered && !/answered with another offer/.test(A.offerWhy(o))) return who + ' is told of ' + d.id + ' as an answer, or answered: ' + JSON.stringify(o);   // (the commissioner isn't)
       if (!!o.me !== (!!t && d.self === t) || 'by' in o) return 'who ended ' + d.id + ': ' + JSON.stringify(o) + ', the books say ' + (d.self || 'nobody of the two');
     }
     return '';
