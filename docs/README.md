@@ -20,7 +20,7 @@
 
 | Decision | Where | By when |
 | --- | --- | --- |
-| **New on staging since the switch** | [2026-12-26-new-on-staging](2026-12-26-new-on-staging/README.md): 17 to 21, two model changes among them, ten minutes | Any time |
+| **New on staging since the switch** | [2026-12-26-new-on-staging](2026-12-26-new-on-staging/README.md): 17 to 22, three model changes among them, ten minutes | Any time |
 | What to look at first | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | Any time |
 | The colors, and what each manager can change, in pictures | [2026-12-25-colors-and-your-own-look](2026-12-25-colors-and-your-own-look/README.md): two minutes, on the phone too | Any time |
 | What was asked on December 24, your answers, and what is still open | [2026-12-24-decisions-for-you](2026-12-24-decisions-for-you/README.md) (1 to 11), [2026-12-24-new-decisions](2026-12-24-new-decisions/README.md) (12 to 16) | Each says by when |

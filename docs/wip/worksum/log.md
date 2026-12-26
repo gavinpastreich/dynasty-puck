@@ -403,7 +403,7 @@ Every step, with its time and its result, is in the plan, `docs/OVERNIGHT_PLAN.m
 - **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
 - **Your message on Christmas morning:** a tutorial in the menu, twice: "Show me around", a live tour over the real pages, and "Watch the video".
 - **The switch, December 26, 8 AM Eastern:** the new site is live since 8:02, with that morning's data. Then its first refresh with the new formulas, and an hour of looking at it on the real address.
-- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 21): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, the auction on your own computer, and two model changes that wait for your yes.
+- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 22): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, trade offers in the draft room, the auction and the draft on your own computer, and three model changes that wait for your yes.
 
 ## How each change was checked
 
