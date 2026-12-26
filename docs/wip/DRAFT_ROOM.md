@@ -277,7 +277,7 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
 | `draft_trade_check.js` | browser: players side by side, offers of picks from the form and from the board, one changed and sent back, on a laptop and on phones 390 and 320 wide, by keyboard, then on a real server with two teams, a third one, the commissioner and a TV |
 | `draft_drill.js` | browser: 15 of them draft all 3 rounds |
-| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser |
+| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser, answers that come too late or never |
 | `draft_mischief_check.js` | a team that tries to be another one or the commissioner, odd and endless texts |
 
 ## Questions for the league

@@ -6406,3 +6406,11 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **Without a time per pick a draft that was away isn't paused**, however long: only one with a clock running, or put back from a copy, waits for "Go on". The program's texts ask `ticking()` before they promise either.
 - The page takes the setup key from the link (`&key=`), puts it into the form and out of the address. A second draft on the same server needs its commissioner signed in, a new key and START OVER (the server's 409).
 - **An open room empties its history when a copy is put back** and fetches the other one a moment later (up to 0.7 seconds): a check that looks at once sees none.
+
+## The draft room, read by an outsider (December 26, 2026)
+- **An answer can be older than the draft on the screen.** After a backup was put back (or a try-out started over) a view with another key and a lower `v` is from before it: `take()` in pages-draftroom.js answers false and `send()` asks the
+  server what became of the move. `/api/log` has no key of its own, so `lines()` remembers for which draft it asked. Anything new that fetches something and keeps it needs one of the two.
+- **The queue's moves of one page go one after the other** (`send()`): each says "on" or "off", not "the other one", so two in the wrong order leave the wrong one standing. Picks, skips and undos name what they are about and don't need that.
+- **A checkbox keeps what was pressed**: the page is only drawn again when its HTML changes, and a refused move changes nothing. Whoever adds one has to put it back when `send()` says false.
+- **`{ F: ..., D: ..., G: ... }[x]` is true for "constructor".** What comes from a request is looked up with `own()`.
+- In draft_network_check.js `L.turned` is a move that never arrives (an error page on the way): one whose line only breaks (`L.never = 1`) is sent again by the browser itself, and the page never knows.
