@@ -6433,3 +6433,14 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **A computer that wasn't ours to look at** says little: `check_home_pc.js` runs by itself in its own step, ends after six minutes whatever hangs, and prints what every window said.
 - **Changes that can't be read any more pause the room.** With `state.json` lost and a line of `records.jsonl` damaged, the server goes back to just before that line (`isTorn`, `tornStop` in server.js). It used to go on by itself, with bids or picks
   gone that somebody had been told count. Now it is treated like a restore to that moment: paused with the reason, a new `rid` so that every open room starts over, and a move sent again from after it is refused with a word. The clocks stand where they stood at that line.
+
+## The auction room, tried for the draft room's nine faults (December 26, 2026)
+- **An answer can be older than the auction on the screen** here too. `setView()` answers `'late'` for a view of another stretch with a lower `v` and an earlier `now` (from before a backup was put back or a test was started over), and nothing of it is
+  used; `act1()` then asks the server what became of the move. `/api/log` and `/api/pool` say nothing about which auction they are from: `stretch` counts the resets, and an answer asked for in an earlier one is thrown away and asked for again.
+- **After a reset the page has no history and no names until its one question is answered.** If that gets lost, `lack` has `beat()` ask again in seconds; it was the next change before, hours away in a slow auction.
+- **Moves that set the same thing go one after the other** (`about()`, `inTurn()`): a max of $90M lost on the way and sent again stood in the place of "take it off". A new kind of move that says what something is to be needs a key in `about()`; one before
+  it that got no answer at all is crossed out first (`/api/moved`). Everything about a team's alerts goes through `alPost()` for the same reason.
+- **No answer isn't "nothing was changed".** `api()` gives `http: 0` then. Alerts are asked for again and shown as they stand; for a password, signing out everywhere and the like the page says that it isn't sure.
+- **`{}[x]` as a store of what was looked up before is true for "constructor".** It passed as a time zone of the overnight pause, and from then on every move and clock was a server error. Such stores are `Object.create(null)`.
+- **Names are compared with `A.plain()`** (auction-core.js; `DP.jumpNorm` on the page): `normalize('NFD')` alone leaves ø, ł, đ, æ and ß as they are.
+- In auction_network_check.js the part `turn` loses or holds one of two moves, and `stale` holds answers over a restore. `stale` puts backups back, so it runs alone, and leaves the auction running.
