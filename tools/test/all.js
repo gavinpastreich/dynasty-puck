@@ -15,6 +15,8 @@
 // auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
 'use strict';
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+// a check and everything it started (Windows has no process groups to signal: until 2026-12-26 one that hung there was never stopped)
+const killAll = (pid) => { if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: 20000 }); else try { process.kill(-pid, 'SIGKILL'); } catch (e) { /* gone */ } };
 const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 // [name, arguments, how much of the machine it takes]
 const G = {
@@ -166,7 +168,7 @@ let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notR
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 // --minutes=30: the whole run ends then, whatever hangs. What is running is stopped, and that and what never got its turn count as failed, by name (on
 // GitHub the job itself has a limit too, and one cut off by it says nothing at all: on 2026-12-24 a mark stayed away for 45 minutes)
-let over = false; if (+opt('minutes', 0)) setTimeout(() => { over = true; live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); if (!busy) next(); }, +opt('minutes') * 60e3).unref();
+let over = false; if (+opt('minutes', 0)) setTimeout(() => { over = true; live.forEach((x) => { killAll(x); }); if (!busy) next(); }, +opt('minutes') * 60e3).unref();
 function next() {
   if (over && !busy) { const L = jobs.slice(at).concat(again || []); again = null; at = jobs.length; if (L.length) { bad += L.length; console.log('✗ no time left after ' + opt('minutes') + ' minutes: ' + L.map((j) => j.say).join(', ')); } }
   else if (over) return;
@@ -178,7 +180,7 @@ function run(j) {
   busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name), c = claim(started), port = c.port; started = c.i + 1;
   // (its own process group: a check that hangs is stopped with the browsers and servers it started)
   const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
-  let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
+  let slow = false; const tm = setTimeout(() => { slow = true; killAll(p.pid); }, 10 * 60e3);
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); if (c.f) try { fs.unlinkSync(c.f); } catch (e) { /* gone */ } fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
     if (code === 77) { notRun++; console.log('– ' + j.say + ' (' + secs(t) + ')  ' + last); } else if (code !== 0) {   // (77: this machine can't run it; null: killed, by the ten minutes or for memory)
@@ -186,5 +188,5 @@ function run(j) {
     next();
   });
 }
-['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); process.exit(130); }));
+['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { live.forEach((x) => { killAll(x); }); process.exit(130); }));
 next();

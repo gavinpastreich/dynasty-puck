@@ -13,7 +13,7 @@ let pass = 0, fail = 0; const kids = [];
 const ok = (c, m, more) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m + (more === undefined ? '' : '  → ' + (typeof more === 'string' ? more : JSON.stringify(more)).slice(0, 1500))); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { let x; try { x = await f(); } catch (e) { x = null; } if (x) return x; await sleep(100); } return null; };
 const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } }, gone = (pid) => { try { process.kill(pid, 0); return false; } catch (e) { return e.code === 'ESRCH'; } };
-const kill = (pid, how) => { if (WIN) cp.spawnSync('taskkill', ['/PID', String(pid), '/T'].concat(how === 'close' ? [] : ['/F']), { stdio: 'ignore' }); else try { process.kill(pid, how === 'close' ? 'SIGHUP' : 'SIGKILL'); } catch (e) { /* gone */ } };
+const kill = (pid, how) => { if (WIN) cp.spawnSync('taskkill', ['/PID', String(pid), '/T'].concat(how === 'close' ? [] : ['/F']), { stdio: 'ignore', timeout: 20000 }); else try { process.kill(pid, how === 'close' ? 'SIGHUP' : 'SIGKILL'); } catch (e) { /* gone */ } };
 
 // ---- the address: a front on this computer, and the outside world the program looks for
 const F = [PORT + 2, PORT + 3], to = { [F[0]]: PORT, [F[1]]: PORT + 1 }, OUT = PORT + 4, NAME = 'https://dynasty-auction.tail1234.ts.net';
@@ -29,7 +29,7 @@ function open(n, args, file) {
   const log = path.join(TMP, 'window-' + (++nth) + '.txt'), w = { log, out: () => read(log) };
   if (WIN) {
     const run = path.join(TMP, 'run-' + nth + '.cmd'), what = file ? 'call "' + path.join(SRV, file) + '" <nul' : '"' + process.execPath + '" "' + path.join(SRV, 'home.js') + '" ' + args.concat(QUICK).map((x) => /[\s:]/.test(x) ? '"' + x + '"' : x).join(' ');
-    fs.writeFileSync(run, '@chcp 65001 >nul\r\n@' + what + ' > "' + log + '" 2>&1\r\n'); cp.spawnSync('cmd.exe', ['/d', '/s', '/c', 'start "dp" /min cmd /d /c "' + run + '"'], { env: env(n), stdio: 'ignore', windowsVerbatimArguments: true });
+    fs.writeFileSync(run, '@chcp 65001 >nul\r\n@' + what + ' > "' + log + '" 2>&1\r\n'); cp.spawnSync('cmd.exe', ['/d', '/s', '/c', 'start "dp" /min cmd /d /c "' + run + '"'], { env: env(n), stdio: 'ignore', windowsVerbatimArguments: true, timeout: 20000 });
   } else { const fd = fs.openSync(log, 'w'), p = cp.spawn(process.execPath, [path.join(SRV, 'home.js')].concat(args, QUICK), { env: env(n), stdio: ['ignore', fd, fd], detached: true }); w.pid = p.pid; kids.push(-p.pid); }
   WINDOWS.push(w); return w;
 }
@@ -38,7 +38,7 @@ const parent = (pid) => +(cp.spawnSync('powershell', ['-NoProfile', '-Command', 
 // Ctrl+C in that window: Windows tells every program of the console, a terminal the whole group
 async function ctrlC(n, w, room) {
   const s = server(n, room), h = WIN ? parent(s) : w.pid;
-  if (WIN) { const r = cp.spawnSync('powershell', ['-NoProfile', '-Command', "$k = Add-Type -Name K -Namespace W -PassThru -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern bool FreeConsole(); [DllImport(\"kernel32.dll\")] public static extern bool AttachConsole(uint p); [DllImport(\"kernel32.dll\")] public static extern bool SetConsoleCtrlHandler(IntPtr h, bool a); [DllImport(\"kernel32.dll\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g);'; [void]$k::FreeConsole(); if (-not $k::AttachConsole(" + h + ")) { exit 7 }; [void]$k::SetConsoleCtrlHandler([IntPtr]::Zero, $true); [void]$k::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300; exit 0"], { encoding: 'utf8' }); if (r.status) console.log('  (Ctrl+C: ' + r.status + ' ' + String(r.stderr).slice(0, 300) + ')'); } else process.kill(-h, 'SIGINT');
+  if (WIN) { const r = cp.spawnSync('powershell', ['-NoProfile', '-Command', "$k = Add-Type -Name K -Namespace W -PassThru -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern bool FreeConsole(); [DllImport(\"kernel32.dll\")] public static extern bool AttachConsole(uint p); [DllImport(\"kernel32.dll\")] public static extern bool SetConsoleCtrlHandler(IntPtr h, bool a); [DllImport(\"kernel32.dll\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g);'; [void]$k::FreeConsole(); if (-not $k::AttachConsole(" + h + ")) { exit 7 }; [void]$k::SetConsoleCtrlHandler([IntPtr]::Zero, $true); [void]$k::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300; exit 0"], { encoding: 'utf8', timeout: 60000 }); if (r.status) console.log('  (Ctrl+C: ' + r.status + ' ' + String(r.stderr).slice(0, 300) + ')'); } else process.kill(-h, 'SIGINT');
   return !!await until(() => gone(h) && gone(s), 15000);
 }
 // the plug: all of that window's programs at one moment
@@ -54,6 +54,8 @@ async function bidOn(stop) { const L = (await view()).lots; let yes = 0, no = 0;
 const kept = async () => { const v = await until(() => view(), 20000), low = v && Object.keys(sure).filter((p) => { const l = v.lots.find((x) => x.pid === p); return !l || l.bid < sure[p]; }); return v ? (low.length ? low.map((p) => p + ' was ' + sure[p] + ', is ' + ((v.lots.find((x) => x.pid === p) || {}).bid)) : null) : 'no answer'; };
 const q = (l) => new URLSearchParams(l.split('?')[1]), linkIn = (o) => (/(http\S+#\/\S+\?server=\S+)/.exec(o) || [])[1] || '';
 
+// (nothing here may hang without a word: after six minutes it says what the windows said, and ends)
+setTimeout(() => { console.log('  ✗ not done after six minutes'); WINDOWS.forEach((w) => console.log('---- ' + path.basename(w.log) + '\n' + w.out().slice(-1500))); console.log('❌ at home: stopped after ' + pass + ' passed, ' + fail + ' failed'); process.exit(1); }, 360e3).unref();
 (async function main() {
   console.log('on ' + os.type() + ' ' + os.release() + ', Node ' + process.version); const fr = F.map(front), out = http.createServer((x, s) => s.end()).listen(OUT, '127.0.0.1');
   // ---- the first start, typed with the address and the folder for the copies

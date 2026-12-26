@@ -125,8 +125,8 @@ r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out
 r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
 
 // planted faults: a room that gets one thing wrong, once
-const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change) => {
-  const X = lines(mock), mid = X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3), at = mid[Math.floor(mid.length / 2)]; change(at.s, X[X.length - 1]);
+const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change, of) => {
+  const X = lines(of || mock), mid = X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3), at = mid[Math.floor(mid.length / 2)]; change(at.s, X[X.length - 1]);
   const y = referee(put(path.join(DIR, 'planted.jsonl'), X)); ok(!y.ok && !/Traceback/.test(y.out), 'planted, not noticed: ' + what + '\n' + y.out.slice(0, 500));
 };
 planted('a price one step up', (s) => { s.lots[0].bid += 10; });
@@ -135,7 +135,8 @@ planted('a clock a minute long', (s) => { s.lots[0].ends += 60000; });
 planted('a team can bid $0.1M more', (s) => { s.teams[3].most += 10; });
 planted('a nomination too many', (s) => { s.tok[s.teams[2].t]++; });
 planted('a contract a year longer', (s) => { s.done[1].term++; });
-planted('the discount left out of the results export', (s, end) => { end.results = end.results.replace(/,yes,[\d.]+,/, ',,9.99,'); });
+const HTD = /,yes,[\d.]+,/, withOne = files.find((f) => { const X = lines(f); return HTD.test(X[X.length - 1].results || '') && X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3).length; });   // (an auction where somebody took a discount: at some hours of the day the first one has none)
+ok(!!withOne, 'no auction with a hometown discount to plant in'); planted('the discount left out of the results export', (s, end) => { end.results = end.results.replace(HTD, ',,9.99,'); }, withOne);
 const missed = (y, what) => ok(!y.ok && !/Traceback/.test(y.out), 'planted, not noticed: ' + what + '\n' + y.out.slice(0, 500));
 // (lines picked by what they are, not by their number. sale: one the clock made, of a player whose bids the commissioner never touched)
 const autos = (S, passing) => { const L = S.log.filter((e) => /^(open|bid|cm|auto|undo|reopen)$/.test(e.k)), on = (e) => L.some((x) => x.s > e.s && x.l === e.l && x.at === e.at), A = L.filter((e) => e.k === 'auto' && on(e) === passing); return A[A.length >> 1]; };

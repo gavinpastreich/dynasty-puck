@@ -41,9 +41,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'   # (what the button on nodejs.org gives)
-      - run: |
-          node tools/test/all.js check_home_pc check_auction_server check_draft_server check_auction_crash check_auction_testnight check_draft_home --jobs=1 --retry --minutes=18 --status=result.txt | tee out.txt || true
-          mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* "$RUNNER_TEMP/all/" || true
+      # (by itself and in the open: when a system does something unexpected, the log shows how far it came)
+      - name: The program as its host uses it
+        timeout-minutes: 8
+        continue-on-error: true
+        run: node tools/test/check_home_pc.js 2>&1 | tee pc.txt
+      - name: The servers and the test night
+        if: always()
+        run: |
+          node tools/test/all.js check_auction_testnight check_draft_home check_auction_server check_draft_server check_auction_crash --jobs=1 --retry --minutes=14 --status=result.txt | tee out.txt || true
+          mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* pc.txt "$RUNNER_TEMP/all/" || true
+          if ! tail -1 pc.txt | grep -q '^✅'; then echo failure > result.txt; { grep '✗' pc.txt | head -5 || true; echo "❌ $(tail -1 pc.txt | tr -d '✅❌') / $(tail -1 out.txt | sed 's/ (output.*//')"; } >> out.txt; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

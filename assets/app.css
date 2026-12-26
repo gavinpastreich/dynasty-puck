@@ -97,6 +97,9 @@ body { background: var(--bg); color: var(--ink); font: var(--fs-md)/1.45 var(--f
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button, select, input, textarea { font: inherit; color: inherit; }
+/* On a phone a button is pressed, its words aren't selected: held a moment too long, an iPhone selected them (blue handles, a magnifier) and nothing was pressed. And a
+   second quick tap is a second press, not a zoom. Only by touch: with a mouse a table is still copied with the names in it, which are buttons. */
+@media (pointer: coarse) { button, .btn, summary, [role="tab"] { -webkit-user-select: none; user-select: none; touch-action: manipulation; } }
 h1, h2, h3, h4 { margin: 0 0 .5em; line-height: 1.2; } h3.lab, .card > h3.lab:not(:first-child) { font-size: var(--fs-micro); margin-bottom: 8px; }
 h1 { font-size: var(--fs-2xl); letter-spacing: -.015em; text-wrap: balance; }
 h2 { font-size: var(--fs-xl); }
