@@ -12,6 +12,7 @@ A draft without a time limit takes days, and the computer needn't be on for all 
 ## Set it up
 
 1. **Two free programs and the code**: step 1 of the auction's paper. Is the auction on this computer? They are there.
+   (No file `start-draft-at-home.bat` in the project's folder `tools/auction-server`? Then the draft's part is still on staging only, waiting for the owner's yes. Ask Claude for that version.)
 2. **An address of its own.** Open the window for typing as in step 2 of the auction's paper (Windows: the "Command Prompt" as administrator). No auction on this computer? Then first do the rest of that step 2: the line with
    the name, and the two settings under it. Now this line, Enter after it:
    ```

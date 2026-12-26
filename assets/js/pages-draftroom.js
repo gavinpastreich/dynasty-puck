@@ -21,6 +21,8 @@
   function now() { return Date.now() + (R && R.skew || 0); }
   function cm() { return !!(R && R.me.c); }
   function clockT(ms) { var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' }; if (d.toDateString() !== new Date(now()).toDateString()) o.weekday = 'short'; if (now() - ms > 6 * 864e5) { o.month = 'short'; o.day = 'numeric'; } return U.tie(d.toLocaleString([], o)); }
+  // a copy's file name says when it was made: that is what it means for the reader, not the name
+  function backT(x) { return String(x).replace(/Restored from a backup \([^)]*?(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)[^)]*\)/, function (_, d, h, m, sec) { return 'Put back to how it stood ' + clockT(Date.parse(d + 'T' + h + ':' + m + ':' + sec + 'Z')) + ' (a copy)'; }); }
   function spanT(a, b) { return clockT(a) === clockT(b) ? 'for a moment at ' + clockT(a) : 'from ' + clockT(a) + ' to ' + clockT(b); }
   function wideNow() { return window.matchMedia('(min-width: 861px)').matches; }
 
@@ -305,7 +307,7 @@
   // what everybody has to know about the draft itself, under the top line: away (the server was down): since when, and that it cost nobody anything. With a clock the draft is paused, without one it just goes on
   function stateHtml() {
     var v = R.v, me = page.tv ? null : R.me.t, T = v.turn, h = '';
-    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why || (cm() ? 'Nobody can pick until you let it go on.' : 'The commissioner lets it go on.'))) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
+    if (v.status === 'live' && v.paused) h += '<div class="callout warn drr-note">' + ui.icon('clock') + '<span>' + (v.paused.back ? '<b>The room was away ' + spanT(v.paused.at, v.paused.back) + '.</b> Nobody lost a turn: the clock stood still' + (T && T.left !== undefined ? ', ' + dur(T.left) + ' left for ' + (T.t === me ? 'you' : esc(tn(T.t))) : '') + '. ' + (cm() ? 'Let it go on when everybody is back.' : 'The commissioner lets it go on.') : '<b>Paused.</b> ' + esc(v.paused.why ? backT(v.paused.why) + (!/^Restored/.test(v.paused.why) ? '' : cm() ? '. Tell the league which pick was the last one, then let it go on.' : '. Check your picks and your queue.') : (cm() ? 'Nobody can pick until you let it go on.' : 'The commissioner lets it go on.'))) + '</span>' + (cm() ? b('resume', 'Go on', 'sm primary') : '') + '</div>';
     if (v.status === 'live' && v.away && !v.paused) h += '<div class="callout drr-note">' + ui.icon('clock') + '<span><b>The room was away ' + spanT(v.away.from, v.away.to) + '.</b> Nobody lost a turn' + (T ? ': ' + (T.t === me ? 'it is still yours' : esc(tn(T.t)) + ' is still up') : '') + '.</span></div>';
     // to the commissioner: a team that hasn't picked for a day (settings.tell), whether or not they have alerts
     if (cm() && !page.tv && T && R.mode === 'server' && look.to === null && T.t !== me && A.silent(v, now())) h += '<div class="callout drr-note drr-late" id="dr-late">' + ui.icon('clock') + '<span><b>' + esc(tn(T.t)) + ' has been up since ' + clockT(A.since(v)) + ':</b> pick for them, or ' + (v.order[T.i].x === 1 ? 'give ' + lab(T.i) + ' up' : 'skip') + '.</span>' + (me ? b('for:' + T.i, 'Enter this pick', 'sm') : '') + (v.order[T.i].x === 1 ? b('cell:' + T.i, 'This pick', 'sm') : b('skip', 'Skip them', 'sm')) + '</div>';
@@ -404,7 +406,7 @@
   function logHtml() {
     var L = R.log.slice(-150).reverse(), can = R.me.t || cm();
     return (R.mode === 'server' && can ? '<form class="drr-chat" data-drchat><input type="text" maxlength="300" placeholder="Message the league" aria-label="Message to the league" autocomplete="off" id="dr-chat"><button class="btn sm">Send</button></form>' : '') +
-      '<ol class="drr-log">' + L.map(function (e) { return '<li class="k-' + esc(e.k) + (e.u ? ' undone' : '') + '"><span class="faint num">' + clockT(e.at) + '</span> <span>' + esc(A.sayLog(R.v, e)) + (e.u ? ' <span class="faint">(taken back)</span>' : '') + '</span></li>'; }).join('') + '</ol>';
+      '<ol class="drr-log">' + L.map(function (e) { return '<li class="k-' + esc(e.k) + (e.u ? ' undone' : '') + '"><span class="faint num">' + clockT(e.at) + '</span> <span>' + esc(backT(A.sayLog(R.v, e))) + (e.u ? ' <span class="faint">(taken back)</span>' : '') + '</span></li>'; }).join('') + '</ol>';
   }
 
   // ------------------------------------------------------------------ the board: a line for each team, a column for each round
@@ -762,7 +764,7 @@
       default:
     }
   }
-  function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? A.sayLog(R.v, e) + '.' : ''; }
+  function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? backT(A.sayLog(R.v, e)) + '.' : ''; }
   function menuHtml() {
     var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice', out = '<a href="#/draft?tab=day">To the Draft Center</a>';
     return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') + (R.me.t && v.status !== 'done' ? i('mkoffer', 'Offer a trade of picks') : '') +
