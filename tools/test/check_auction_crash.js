@@ -14,7 +14,7 @@
    Usage: node tools/test/check_auction_crash.js   (ten ports from PORT, 8941 by default; ONLY=disk runs one part) */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
-const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js')), W = require('./windows.js');
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js'), FAULT = path.join(__dirname, 'auction_fault.js');
 const PORT = +(process.env.PORT || 8941), ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-crash-'));
 const ONLY = process.env.ONLY || '';
@@ -308,8 +308,8 @@ const parts = {
     await until(async () => !(await away()), 9000); mode = 'other'; await clock('L4', 1); ok(!!await until(() => /leads to another computer that runs an auction room/.test(s.out), 9000) && !!await lot('L4'), 'the address leads to another computer\'s room: it says so, and sells nobody');
     mode = ''; await until(async () => (await s.view(s.cm)).paused || !(await lot('L4')), 9000); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said); F.closeAllConnections(); F.close(); w.close();
     // a Windows PC: a file another program has open for a moment, and no `sh` for the copy command
-    const log = path.join(ROOT, 'contact', 'cmd.txt'), shell = path.join(ROOT, 'contact', 'cmd'); fs.writeFileSync(shell, '#!/bin/sh\necho "$@" "$AUCTION_BACKUP" >> "' + log + '"\n', { mode: 0o755 });
-    await s.start({ fault: { win: 1 }, args: ['--backup-cmd', 'copy it'], env: { comspec: shell } }); await s.act('cm', { type: 'cm.resume' }); await s.msg({ busy: 4 }); await s.act('T1', { type: 'max', pid: 'p44', amt: 200 }); const pw = await s.call('POST', '/api/team-password', s.cm, { team: 'T4' });
+    const log = path.join(ROOT, 'contact', 'cmd.txt'), shell = path.join(ROOT, 'contact', 'cmd'); if (!W.WIN) fs.writeFileSync(shell, '#!/bin/sh\necho "$@" "$AUCTION_BACKUP" >> "' + log + '"\n', { mode: 0o755 });   // (its stand-in; on Windows its own)
+    await s.start({ fault: { win: 1 }, args: ['--backup-cmd', W.WIN ? 'echo copy it %AUCTION_BACKUP%>> "' + log + '"' : 'copy it'], env: W.WIN ? {} : { comspec: shell } }); await s.act('cm', { type: 'cm.resume' }); await s.msg({ busy: 4 }); await s.act('T1', { type: 'max', pid: 'p44', amt: 200 }); const pw = await s.call('POST', '/api/team-password', s.cm, { team: 'T4' });
     ok(pw.ok && !/not saved/.test(s.out), 'a file that is busy for a moment is saved a moment later: ' + (s.out.match(/.*not saved.*/) || ['no complaint'])[0]);
     const bk = (await s.call('POST', '/api/backup-now', s.cm)).file; ok(!!await until(() => fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes(bk), 4000) && /copy it/.test(fs.readFileSync(log, 'utf8')), 'the copy command runs in the PC\'s own shell'); await s.kill();
   },
@@ -396,6 +396,7 @@ const parts = {
   },
   // ---------------------------------------------------------------- the machine's clock, a frozen machine
   async clock() {
+    const ice = await W.freezer();   // (ready before the clocks are short)
     const s = await auction('clock', null, { pause: 5 }); const T0 = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 1800 }); await sleep(250);
     const left = (v) => Math.round((v.lots.find((l) => l.id === 'L1').ends - (v.paused ? v.paused.at : v.now)) / 1000);
     // what a 30-minute clock has left by now: 1800 s less, at most, the real seconds since (a busy machine takes its time)
@@ -415,14 +416,14 @@ const parts = {
     // would be sold, rightly, before anything is frozen (2026-12-23)
     const quick = async (secs) => { let t; for (let i = 0; i < 5; i++) { t = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L2', secs }); if (Date.now() - t < secs * 300) break; await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 }); } return t; };
     // frozen (a laptop asleep, a machine moved by its host): as after an outage
-    const f0 = await quick(10), f1 = Date.now(); s.p.kill('SIGSTOP'); await sleep(6500); s.p.kill('SIGCONT'); const f2 = Date.now(); await sleep(400); v = await s.view(s.cm);
+    const f0 = await quick(10), f1 = Date.now(); await ice.stop(s.p); await sleep(6500); await ice.go(s.p); const f2 = Date.now(); await sleep(400); v = await s.view(s.cm);
     const sold = v.done[0] ? ', sold ' + (v.done[0].soldAt - f0) + ' ms after the clock was set; frozen from ' + (f1 - f0) + ' to ' + (f2 - f0) : '';
     ok(v.paused && v.paused.back && v.done.length === 0, 'frozen for 6.5 s with a 5 s limit: paused at the moment it froze (' + (v.paused && v.paused.why) + ')' + sold);
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // seconds, not minutes, with a live evening's clocks (a rented machine moved by its host, its clock set right): nobody could
     // bid meanwhile, so nobody is sold in it. As after a restart: the clocks go straight on, at least 15 s on each
     await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' });
-    for (const [what, go, says] of [['frozen for 6 s', async () => { s.p.kill('SIGSTOP'); await sleep(6000); s.p.kill('SIGCONT'); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
+    for (const [what, go, says] of [['frozen for 6 s', async () => { await ice.stop(s.p); await sleep(6000); await ice.go(s.p); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
       ['the clock 20 s ahead at once', () => s.msg({ skew: 20e3 }), /'s clock jumped ahead \d+ seconds: the clocks stood still meanwhile$/]]) {
       const n0 = (await s.view(s.cm)).done.length; await quick(5); await go(); await sleep(400); v = await s.view(s.cm);
       const L = v.lots.find((l) => l.id === 'L2'), lg = (await s.call('GET', '/api/log?after=0', s.cm)).log, e = lg.filter((x) => x.k === 'pause').pop(), back = lg.filter((x) => x.k === 'resume').pop();
@@ -431,7 +432,7 @@ const parts = {
     }
     // the same for a turn: long clocks on the players up, seconds on the team whose turn it is to put one up
     { const tr = async (t) => (await s.act('cm', { type: 'cm.turn', team: t })).ok, n0 = Date.now(), set = (await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 10 }, force: true })).ok && await tr('T3');
-      s.p.kill('SIGSTOP'); await sleep(11e3); s.p.kill('SIGCONT'); await sleep(400); v = await s.view(s.cm); const back = (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((x) => x.k === 'resume').pop();
+      await ice.stop(s.p); await sleep(11e3); await ice.go(s.p); ice.end(); await sleep(400); v = await s.view(s.cm); const back = (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((x) => x.k === 'resume').pop();
       ok(set && v.turn && v.order[v.turn.i] === 'T3' && back.at > n0 && v.turn.ends - back.at > 9900, 'frozen for 11 s with 10 s on a turn: the team still has it, all of it: ' + JSON.stringify([set, v.turn && v.order[v.turn.i], v.turn && Math.round((v.turn.ends - back.at) / 1000)]));
       await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'tokens', nomSecs: 0 }, force: true }); }
     await s.msg({ skew: 0 }); await sleep(300); await s.kill(); ok(s.verify(), 'the records rebuild it after those: ' + s.said);

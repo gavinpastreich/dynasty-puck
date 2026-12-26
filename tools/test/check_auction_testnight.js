@@ -5,8 +5,8 @@
    with a stand-in for cloudflared (the real one isn't run here). And the real auction at somebody's home, tools/auction-server/home.js, with a
    stand-in for the program that makes its address: the first start, stops, the copies, another computer going on with one. Usage: node tools/test/check_auction_testnight.js */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
-const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const path = require('path'), fs = require('fs'), os = require('os');
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js')), W = require('./windows.js');
 require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));
 const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-testnight-'));
 const PORT = +process.env.PORT || 9000 + Math.floor(Math.random() * 60) * 10;   // ten ports from here
@@ -19,7 +19,7 @@ const TEAMS = ['AA', 'BB', 'CC', 'DD', 'EE', 'FF'];
 const doc = (test) => ({ id: 'tn', settings: { name: 'Test auction', openSecs: 180, extSecs: 45, nomPerTeam: 1, test, bots: test, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
   teams: TEAMS.map((t, i) => ({ t, name: 'Team ' + t, budget: 3000 + i * 100, spots: 5 })), pool: Array.from({ length: 60 }, (_, i) => ({ id: 'p' + i, n: 'Player ' + i, pos: 'C', nhl: 'TOR', age: 27, v: 100 + (i * 53) % 900 })) });
 function run(port, dir) {
-  const p = cp.spawn(process.execPath, [path.join(SRV, 'server.js'), '--port', String(port), '--dir', dir, '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p);
+  const p = W.spawn([path.join(SRV, 'server.js'), '--port', String(port), '--dir', dir, '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p);
   p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p;
 }
 const caller = (port) => async (m, p, tok, b) => { const r = await fetch('http://127.0.0.1:' + port + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: b ? JSON.stringify(b) : undefined }); const j = await r.json(); if (j.status !== undefined) j.astatus = j.status; j.http = r.status; return j; };
@@ -156,7 +156,7 @@ async function starter() {
   const port = PORT + 2, cf = path.join(TMP, 'cloudflared'), hook = path.join(TMP, 'hook.js');
   fs.writeFileSync(cf, '#!/usr/bin/env node\nif (process.argv[2] === "--version") { console.log("cloudflared version test"); process.exit(0); }\nconsole.error("INF Requesting new quick Tunnel on trycloudflare.com... https://api.trycloudflare.com/tunnel");\nsetTimeout(() => console.error("INF |  https://some-plain-words-here.trycloudflare.com  |"), 400);\nsetInterval(() => {}, 1000);\n', { mode: 0o755 });
   fs.writeFileSync(hook, 'const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace("https://some-plain-words-here.trycloudflare.com", "http://localhost:' + port + '"), o);');
-  const go = (extra, env) => { const p = cp.spawn(process.execPath, ['--require', hook, path.join(SRV, 'test-night.js')].concat(extra, ['--port', String(port), '--dir', path.join(TMP, 'c')]), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, env) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
+  const go = (extra, env) => { const p = W.spawn(['--require', hook, path.join(SRV, 'test-night.js')].concat(extra, ['--port', String(port), '--dir', path.join(TMP, 'c')]), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, env) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
   // without cloudflared each computer is told what works on it, and only that (a Mac without Homebrew too)
   const says = async (os, arch) => { const f = path.join(TMP, 'as-' + os + arch + '.js'); fs.writeFileSync(f, 'Object.defineProperty(process, "platform", { value: "' + os + '" }); Object.defineProperty(process, "arch", { value: "' + arch + '" });'); const no = go(['--cloudflared', '/nowhere/cloudflared'], { NODE_OPTIONS: '--require ' + f }); await new Promise((r) => no.once('exit', r)); return no.exitCode === 1 && no.out; };
   const win = await says('win32', 'x64') || '', mac = await says('darwin', 'arm64') || '', old = await says('darwin', 'x64') || '';
@@ -189,7 +189,7 @@ async function atHome() {
   const YEAR = 1 + parseInt(JSON.parse(fs.readFileSync(path.join(SRV, '..', '..', 'config', 'league.json'), 'utf8')).season, 10); let late = 0;
   const pass1 = (a, b) => http.createServer((q, r) => { const o = http.request({ host: '127.0.0.1', port: b, path: q.url, method: q.method, headers: Object.assign({}, q.headers, { 'x-forwarded-for': '203.0.113.' + (a % 200) }) }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); o.on('error', () => { r.writeHead(502); r.end(); }); q.pipe(o); }).listen(a, '127.0.0.1');
   const fr = [pass1(front, port), pass1(front2, port2), http.createServer((q, r) => { r.setHeader('Date', new Date(Date.now() - late).toUTCString()); r.end(); }).listen(site, '127.0.0.1')];   // (the third: the league's site, whose clock is right)
-  const go = (n, ...x) => { const p = cp.spawn(process.execPath, [path.join(SRV, 'home.js')].concat(x, ['--check-outside', '127.0.0.1:' + site, '--every-ms', '1500', '--copy-ms', '500', '--tick-ms', '200']), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { HOME: pc(n), USERPROFILE: pc(n) }) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); p.end = new Promise((r) => p.once('exit', r)); return p; };
+  const go = (n, ...x) => { const p = W.spawn([path.join(SRV, 'home.js')].concat(x, ['--check-outside', '127.0.0.1:' + site, '--every-ms', '1500', '--copy-ms', '500', '--tick-ms', '200']), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { HOME: pc(n), USERPROFILE: pc(n) }) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); p.end = new Promise((r) => p.once('exit', r)); return p; };
   const says = async (n, ...x) => { const p = go(n, ...x); await p.end; return p.exitCode + ' ' + p.out; }, addr = (p) => 'http://127.0.0.1:' + p, ready = (p) => until(() => /Ctrl\+C stops it/.test(p.out) && p.out, 25000);
   [1, 2].forEach((n) => fs.mkdirSync(pc(n)));
   ok(/^1 One thing is missing: the address[^]*AUCTION_AT_HOME/.test(await says(1)), 'at home, without an address: it says what is missing and where it is made');
@@ -210,7 +210,7 @@ async function atHome() {
   ok(!!await until(async () => { try { return (await call('GET', '/api/state', aa)).view.paused; } catch (e) { return 0; } }, 15000), '... and it is'); await act(call, su.token, { type: 'cm.resume' });
   // the computer breaks: another one goes on with the copy, the last bid in it
   const old = path.join(TMP, 'oldcopy'); fs.cpSync(cloud, old, { recursive: true }); await act(call, aa, { type: 'max', pid: 'p5', amt: 400 }); await act(call, su.token, { type: 'cm.bid', team: 'BB', lot: 'L1', amt: 250 }); await sleep(1500);
-  ok(fs.readdirSync(path.join(cloud, 'auction-' + YEAR)).filter((f) => /-now\.json$/.test(f)).length === 2, 'the copy folder doesn\'t fill up'); p.kill('SIGKILL'); await p.end; process.kill(+/ (\d+)@/.exec(fs.readFileSync(path.join(of(1), 'alive'), 'utf8'))[1], 'SIGKILL');
+  ok(fs.readdirSync(path.join(cloud, 'auction-' + YEAR)).filter((f) => /-now\.json$/.test(f)).length === 2, 'the copy folder doesn\'t fill up'); p.kill('SIGKILL'); await p.end; try { process.kill(+/ (\d+)@/.exec(fs.readFileSync(path.join(of(1), 'alive'), 'utf8'))[1], 'SIGKILL'); } catch (e) { if (!W.WIN) throw e; }   // (Windows ends it with the program that started it)
   ok(/^1 No copy of an auction in/.test(await says(2, '--from', path.join(TMP, 'nothing'), '--address', addr(front2))), 'a folder without a copy: it says what to look for');
   // a copy of three hours ago: the message for the group chat says how old it is, not when the room was started again
   { const e = path.join(TMP, 'early'), d = path.join(e, 'auction-' + YEAR); fs.cpSync(cloud, e, { recursive: true }); fs.readdirSync(d).filter((f) => /^auction-.*\.json$/.test(f)).forEach((f) => { const m = /^auction-(.{10})T(..)-(..)-(..)-(...)Z(.*)$/.exec(f); fs.renameSync(path.join(d, f), path.join(d, 'auction-' + new Date(Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') - 108e5).toISOString().replace(/[:.]/g, '-') + m[6])); });
@@ -225,7 +225,7 @@ async function atHome() {
   p = go(1, '--from', cloud); out = await ready(p) || p.out; ok(/The older auction that was on this computer is kept in/.test(out) && !!await until(async () => { try { return (await call('GET', '/api/log?after=0', su.token)).log.some((e) => e.x === 'on the second one'); } catch (e) { return 0; } }, 5000), 'and it can take the auction back, with everything since: ' + out.slice(0, 300)); p.kill('SIGINT'); await p.end;
   const nw = await says(1, '--new-commish-password'); ok(/^0 [^]*NEW COMMISSIONER PASSWORD: \S+/.test(nw), 'a lost commissioner password: one line, the folder found by itself: ' + nw.slice(0, 200));
   // a real auction set up in the test night's program is told where it belongs, and can be brought along whole
-  const t = cp.spawn(process.execPath, [path.join(SRV, 'test-night.js'), '--no-tunnel', '--port', String(port), '--dir', of(1)], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(t); t.out = ''; t.stdout.on('data', (d) => { t.out += d; }); ok(!!await until(() => /is set up as THE REAL AUCTION[^]*home\.js --address \S+ --from "/.test(t.out), 15000), 'the test night\'s program says that a real auction doesn\'t belong there: ' + t.out.slice(0, 200)); t.kill('SIGINT'); await new Promise((r) => t.once('exit', r));
+  const t = W.spawn([path.join(SRV, 'test-night.js'), '--no-tunnel', '--port', String(port), '--dir', of(1)], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(t); t.out = ''; t.stdout.on('data', (d) => { t.out += d; }); ok(!!await until(() => /is set up as THE REAL AUCTION[^]*home\.js --address \S+ --from "/.test(t.out), 15000), 'the test night\'s program says that a real auction doesn\'t belong there: ' + t.out.slice(0, 200)); t.kill('SIGINT'); await new Promise((r) => t.once('exit', r));
   fs.mkdirSync(pc(3)); p = go(3, '--address', addr(front), '--port', String(port), '--from', of(1)); await ready(p); ok(!!await until(async () => { try { return (await call('GET', '/api/state', aa)).view.lots.length === 1; } catch (e) { return 0; } }, 5000), 'the whole folder, brought along, goes on too: ' + p.out.slice(0, 200)); p.kill('SIGINT'); await p.end;
   fr.forEach((f) => { f.closeAllConnections(); f.close(); });
 }

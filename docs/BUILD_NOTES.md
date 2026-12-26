@@ -6421,3 +6421,11 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **A checkbox keeps what was pressed**: the page is only drawn again when its HTML changes, and a refused move changes nothing. Whoever adds one has to put it back when `send()` says false.
 - **`{ F: ..., D: ..., G: ... }[x]` is true for "constructor".** What comes from a request is looked up with `own()`.
 - In draft_network_check.js `L.turned` is a move that never arrives (an error page on the way): one whose line only breaks (`L.never = 1`) is sent again by the browser itself, and the page never knows.
+
+### The home programs on GitHub's real Windows and Mac (Dec 26, 2026)
+`.github/workflows/home-checks.yml`, `tools/test/check_home_pc.js`, `tools/test/windows.js`.
+- **Windows has no signals.** `kill('SIGINT')` there ends a program at once, so what it does at Ctrl+C was never tried by it. `windows.js` opens a console window as a double click does and presses Ctrl+C in it; a program without a window of its own
+  gets it as a message (`W.spawn`). `SIGSTOP` is NtSuspendProcess there.
+- **Whoever is started by a program that ignores Ctrl+C ignores it too.** GitHub's steps do; the helper takes that off before it opens a window. The first run hung on it: the check went on bidding until the server stopped, and it never did.
+- **On Windows a program's children end with it** (Node puts them in one job): a home program that is killed takes its server along, elsewhere the server lives on and the next start finds it.
+- **A computer that wasn't ours to look at** says little: `check_home_pc.js` runs by itself in its own step, ends after six minutes whatever hangs, and prints what every window said.

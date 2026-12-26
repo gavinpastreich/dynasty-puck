@@ -7,6 +7,7 @@
    Usage: node tools/test/check_home_pc.js (about two minutes; PORT= for the first of ten ports) */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
+const W = require('./windows.js');
 const WIN = process.platform === 'win32', ROOT = path.join(__dirname, '..', '..'), SRV = path.join(ROOT, 'tools', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-homepc-')), PORT = +process.env.PORT || 9660;
 const YEAR = 1 + parseInt(JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8')).season, 10);
 let pass = 0, fail = 0; const kids = [];
@@ -29,16 +30,16 @@ function open(n, args, file) {
   const log = path.join(TMP, 'window-' + (++nth) + '.txt'), w = { log, out: () => read(log) };
   if (WIN) {
     const run = path.join(TMP, 'run-' + nth + '.cmd'), what = file ? 'call "' + path.join(SRV, file) + '" <nul' : '"' + process.execPath + '" "' + path.join(SRV, 'home.js') + '" ' + args.concat(QUICK).map((x) => /[\s:]/.test(x) ? '"' + x + '"' : x).join(' ');
-    fs.writeFileSync(run, '@chcp 65001 >nul\r\n@' + what + ' > "' + log + '" 2>&1\r\n'); cp.spawnSync('cmd.exe', ['/d', '/s', '/c', 'start "dp" /min cmd /d /c "' + run + '"'], { env: env(n), stdio: 'ignore', windowsVerbatimArguments: true, timeout: 20000 });
+    fs.writeFileSync(run, '@chcp 65001 >nul\r\n@' + what + ' > "' + log + '" 2>&1\r\n'); W.open(run, env(n));
   } else { const fd = fs.openSync(log, 'w'), p = cp.spawn(process.execPath, [path.join(SRV, 'home.js')].concat(args, QUICK), { env: env(n), stdio: ['ignore', fd, fd], detached: true }); w.pid = p.pid; kids.push(-p.pid); }
   WINDOWS.push(w); return w;
 }
 const server = (n, room) => +(/ (\d+)@/.exec(read(path.join(dir(n, room), 'alive'))) || [])[1] || 0, ready = (w) => until(() => /Ctrl\+C stops it/.test(w.out()) && w.out(), 45000);
-const parent = (pid) => +(cp.spawnSync('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '").ParentProcessId'], { encoding: 'utf8' }).stdout || '').trim() || 0;
+const parent = W.parent;
 // Ctrl+C in that window: Windows tells every program of the console, a terminal the whole group
 async function ctrlC(n, w, room) {
   const s = server(n, room), h = WIN ? parent(s) : w.pid;
-  if (WIN) { const r = cp.spawnSync('powershell', ['-NoProfile', '-Command', "$k = Add-Type -Name K -Namespace W -PassThru -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern bool FreeConsole(); [DllImport(\"kernel32.dll\")] public static extern bool AttachConsole(uint p); [DllImport(\"kernel32.dll\")] public static extern bool SetConsoleCtrlHandler(IntPtr h, bool a); [DllImport(\"kernel32.dll\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g);'; [void]$k::FreeConsole(); if (-not $k::AttachConsole(" + h + ")) { exit 7 }; [void]$k::SetConsoleCtrlHandler([IntPtr]::Zero, $true); [void]$k::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300; exit 0"], { encoding: 'utf8', timeout: 60000 }); if (r.status) console.log('  (Ctrl+C: ' + r.status + ' ' + String(r.stderr).slice(0, 300) + ')'); } else process.kill(-h, 'SIGINT');
+  if (WIN) W.ctrlC(h); else process.kill(-h, 'SIGINT');
   return !!await until(() => gone(h) && gone(s), 15000);
 }
 // the plug: all of that window's programs at one moment
@@ -65,7 +66,7 @@ setTimeout(() => { console.log('  ✗ not done after six minutes'); WINDOWS.forE
 
   // ---- the plug is pulled in the middle of bids; then the start file, as somebody would double-click it
   for (let k = 0; k < 3; k++) {
-    const stop = {}, b = bidOn(stop); await sleep(1500 + 400 * k); stop.dead = true; const off = await plug(1, w), r = await b; ok(off && r[0] > 5, 'the plug is pulled in the middle of bids (' + r[0] + ' confirmed)', r);
+    const stop = {}, b = bidOn(stop); await sleep(1500 + 400 * k); stop.dead = true; const off = await plug(1, w); stop.now = !off; const r = await b; ok(off && r[0] > 5, 'the plug is pulled in the middle of bids (' + r[0] + ' confirmed)', r);
     w = open(1, [], WIN && 'start-at-home.bat'); o = await ready(w); const bad = o ? await kept() : 'not started'; ok(!bad, '... started again' + (WIN ? ' with start-at-home.bat' : '') + ', every confirmed bid is there', [bad, w.out().slice(-900)]); if (!o) return;
     const v = await view(); if (v.paused) await act('cm', { type: 'cm.resume' });
   }
@@ -75,7 +76,7 @@ setTimeout(() => { console.log('  ✗ not done after six minutes'); WINDOWS.forE
   { const x = open(1, [], WIN && 'start-at-home.bat'); ok(!!await until(() => /is running already, in another window/.test(x.out()), 20000), 'started twice: the second window says so', x.out()); ok(!await kept(), '... and the first goes on'); }
 
   // ---- Ctrl+C, in the middle of bids
-  { const stop = {}, b = bidOn(stop); await sleep(1200); stop.dead = true; const off = await ctrlC(1, w), r = await b; ok(off, 'Ctrl+C ends the program and its server (' + r[0] + ' bids confirmed before it)', w.out().slice(-400)); ok(/Stopped\. Nobody can bid now; everything is kept/.test(w.out()), '... with a word about it', w.out().slice(-400)); ok(!/stopped by itself/.test(w.out()), '... and isn\'t started again');
+  { const stop = {}, b = bidOn(stop); await sleep(1200); stop.dead = true; const off = await ctrlC(1, w); stop.now = !off; const r = await b; ok(off, 'Ctrl+C ends the program and its server (' + r[0] + ' bids confirmed before it)', w.out().slice(-400)); ok(/Stopped\. Nobody can bid now; everything is kept/.test(w.out()), '... with a word about it', w.out().slice(-400)); ok(!/stopped by itself/.test(w.out()), '... and isn\'t started again');
     w = open(1, [], WIN && 'start-at-home.bat'); o = await ready(w); const bad = o ? await kept() : 'not started'; ok(!bad, '... and with the next start every bid is there', [bad, w.out().slice(-900)]); if (!o) return; }
 
   // ---- the window closed with its cross

@@ -12,6 +12,8 @@ on:
       - 'tools/test/check_home_pc.js'
       - 'tools/test/check_draft_home.js'
       - 'tools/test/check_auction_testnight.js'
+      - 'tools/test/check_auction_crash.js'
+      - 'tools/test/windows.js'
       - '.github/workflows/home-checks.yml'
   workflow_dispatch:
 permissions:

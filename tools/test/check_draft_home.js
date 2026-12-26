@@ -6,8 +6,8 @@
    for Tailscale: a small front on this machine that both addresses lead to; nothing goes to the internet. The auction's own: check_auction_testnight.js.
    Usage: node tools/test/check_draft_home.js (about a minute; PORT= for the first of ten ports) */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
-const D = require(path.join(__dirname, '..', '..', 'assets', 'js', 'draft-core.js'));
+const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
+const D = require(path.join(__dirname, '..', '..', 'assets', 'js', 'draft-core.js')), W = require('./windows.js');
 const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-drafthome-')), PORT = +process.env.PORT || 9640;
 const YEAR = 1 + parseInt(JSON.parse(fs.readFileSync(path.join(SRV, '..', '..', 'config', 'league.json'), 'utf8')).season, 10);
 let pass = 0, fail = 0; const kids = [];
@@ -24,7 +24,7 @@ let outside = null; const world = (on) => new Promise((r) => { if (on) { outside
 
 const pc = (n) => { const d = path.join(TMP, 'pc' + n); fs.mkdirSync(d, { recursive: true }); return d; }, folder = (n, room) => path.join(pc(n), 'DynastyPuck', room + '-' + YEAR), cloud = path.join(TMP, 'auction copy');
 function go(n, ...x) {
-  const p = cp.spawn(process.execPath, [path.join(SRV, 'home.js')].concat(x, ['--check-outside', '127.0.0.1:' + OUT, '--every-ms', '1000', '--copy-ms', '400', '--tick-ms', '200', '--down-pause-secs', '5']), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { HOME: pc(n), USERPROFILE: pc(n), NODE_OPTIONS: '--require ' + hook }) });
+  const p = W.spawn([path.join(SRV, 'home.js')].concat(x, ['--check-outside', '127.0.0.1:' + OUT, '--every-ms', '1000', '--copy-ms', '400', '--tick-ms', '200', '--down-pause-secs', '5']), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { HOME: pc(n), USERPROFILE: pc(n), NODE_OPTIONS: '--require ' + hook }) });
   kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); p.end = new Promise((r) => p.once('exit', r)); return p;
 }
 const says = async (n, ...x) => { const p = go(n, ...x), over = await Promise.race([p.end.then(() => 1), sleep(25000)]); if (!over) { p.kill('SIGINT'); await p.end; return 'It went on running: ' + p.out; } return p.exitCode + ' ' + p.out; }, ready = (p) => until(() => /Ctrl\+C stops it/.test(p.out) && p.out, 30000), stop = async (p) => { p.kill('SIGINT'); await p.end; };
