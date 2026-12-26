@@ -6227,3 +6227,10 @@ go live is their date, and the page has one block for them and one for December 
 - Search box: "how do I bid" and the like are in `SAID` (jump.js), only where the room is known (`DP.auctionQuiet()`). The site's own tour is found by its name there as well, else "show me around" would only have found this one.
 - A film of it: `build_video.js` has no kind for it yet. It would open the link, press what `#showme` asks for and take a picture at each step, as its kind `tour-phone` does.
 - Check: `auction_tour_browser_check.js` (names of screens after it run only those).
+
+## The auction from three phones (2026-12-25)
+Three days of a slow auction played by touch, on a real server with the other teams bidding. What a later change should know:
+- **`Pt-D` in a skater's line is points by defensemen**, so 0 for a forward. The auction's player card printed it as "P": 0 points beside 14 goals. Points are goals plus assists there (`season()` in pages-auctionplan.js, `lastLine()` in pages-auctionroom.js).
+- **One mark, two listeners**: "Copy a reminder for the group" and the button that sends the commissioner's reminder were both `data-remind`, and `check_names.js` had that down as meant. The copy is `data-remindcopy` now.
+- An alert about one player links to `#/auction-room?lot=L12` (`tools/auction-server/alerts.js`); the room opens his card once it is up to date, at most 8 seconds later, and takes `?lot=` out of the address (`fromAlert()`).
+- `ui.modal` gives the keyboard to its ✕ 30 ms after opening, which scrolls the window back to its top. Whoever wants it to open further down moves the focus there first (`goTo()` in the Alerts window).
