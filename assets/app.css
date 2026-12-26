@@ -2207,6 +2207,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-feed-l { max-height: none; }
 .aur-feed li { padding: 4px 0; border-top: 1px solid var(--line2); overflow-wrap: anywhere; }
 .aur-feed li.k-chat { background: var(--card2); padding: 6px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); }   /* what people say stands out from the bids */
+.aur-moff { position: relative; color: var(--muted); } .aur-moff::after { content: ''; position: absolute; inset: -10px -8px; }   /* the commissioner's "Take off" on a message: quiet, and big enough for a thumb */
 .aur-feed li.k-note { background: var(--info-bg); padding: 6px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); }
 .aur-feed li.k-sold { font-weight: 600; }
 .aur-feed li.undone, tr.aur-undone td { text-decoration: line-through; opacity: .6; }

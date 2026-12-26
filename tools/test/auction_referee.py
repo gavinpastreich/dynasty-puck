@@ -764,6 +764,15 @@ class Referee:
             return                  # (a max no higher than the bid it already made is just that bid: an undo of the bid takes it back)
         self.set_max(t, pid, amt, now)
 
+    def do_cm_max(self, a, by, now):
+        """the commissioner enters a max for a team whose manager phones in: on a player who is up, by the rules of that team's own"""
+        l = self.lot(a['lot'])
+        if a.get('pid') not in (None, l.pid):
+            raise No('meant for somebody else')
+        if a['team'] not in self.teams:
+            raise No('no such team')
+        self.do_max({'pid': l.pid, 'amt': a['amt']}, {'t': a['team']}, now)
+
     def do_nominate(self, a, by, now, cm=False):
         t, pid, amt, mx = a['team'] if cm else by['t'], a['pid'], a['amt'], a.get('max') or None
         self.open_now(now)
@@ -998,6 +1007,9 @@ class Referee:
         if holder(s) != s['by']:
             raise No('traded away: the trade is taken back first')
         if a.get('how') == 'reopen':
+            was = self.keep() if self.status == 'done' and a.get('open') else None
+            if was:                 # (after the end, with open: the auction opens again in the same move. Refused, neither happens)
+                self.do_cm_reopenAuction(a, by, now)
             if self.status != 'live':
                 raise No('not running')
             l = s.get('lot')
@@ -1011,6 +1023,8 @@ class Referee:
             if self.worse(l.by, rooms) and not a.get('force'):      # (the discount or the years were changed since: he would cost more than he was sold for. OPEN: "anyway", which no page offers)
                 self.lots.remove(l)
                 self.sales.insert(k, s)
+                if was:
+                    self.back_to(was)
                 raise No('it would cost the team more than it has')
             self.fresh_clock(l, now)
             self.empty = 0
@@ -1596,7 +1610,7 @@ def referee_folder(d):
     R, say, out, mine = Referee(base), Say(S), [], {}
     refused = sorted(L('refused.jsonl'), key=lambda r: r['at'])
     moments = {r['at'] for r in recs if not r.get('tick')}       # (one in the same millisecond as a move that counted: which came first isn't written down)
-    refused = [r for r in refused if recs and r['at'] > recs[0]['at'] and r['at'] not in moments and r['a'].get('type') in ('bid', 'max', 'nominate') and 'start' not in r['a']]
+    refused = [r for r in refused if recs and r['at'] > recs[0]['at'] and r['at'] not in moments and r['a'].get('type') in ('bid', 'max', 'nominate', 'cm.max') and 'start' not in r['a']]
     way = {}
     turned, turns = 0, {e['at']: e['t'] for e in S['log'] if e['k'] == 'turn'}
     said = {}

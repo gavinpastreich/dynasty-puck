@@ -688,10 +688,14 @@ async function stops() {
   ok(/paused: Dinner/.test(e5) && !/Your turn/.test(e5), 'a turn that has passed when the email goes is left out: ' + e5.split('\n').slice(2, 6).join(' / '));
   // the end: said once. (By email: a time set for the last players is no news once it's over)
   await act(su3.token, { type: 'cm.resume' }); for (const L of (await call('GET', '/api/state', su3.token)).view.lots) await act(su3.token, { type: 'cm.void', lot: L.id });
+  const sx = (await call('GET', '/api/pool', su3.token)).pool, sq = await call('GET', '/api/state', su3.token), sp = Object.keys(sx).find((p) => !sq.view.done.some((d) => d.pid === p)); r = await act(su3.token, { type: 'cm.assign', pid: sp, team: 'TommyG10', amt: 100, force: true }); if (!r.ok) console.log('a sale before the end: ' + r.err);
   await act(su3.token, { type: 'cm.lastat', to: Date.now() + 5 * 864e5 }); await sleep(200); k0 = got.length; r = await act(su3.token, { type: 'cm.end' }); await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
   ok(r.ok && both.every((n) => bodies(n, k0).join(' | ') === '🏁 The auction is over'), 'the auction is over: every team hears, once: ' + (r.err || bodies('calls', k0).join(' | ')));
   await until(() => mails.slice(m0).some((m) => /is over/.test(textOf(m))), 5000); const e6 = mails.slice(m0).map((m) => textOf(m)).find((x) => /is over/.test(x)) || '';
   ok(/The auction is over/.test(e6) && !/[Ll]ast players/.test(e6), '... by email too, without the time for the last players: ' + e6.split('\n').slice(2, 8).join(' / '));
+  // (opened again for a sale put back up: whoever left at the end hears of it, once)
+  { const id = (await call('GET', '/api/state', su3.token)).view.done.filter((d) => d.pid === sp && !d.ret).pop().id; k0 = got.length; r = await act(su3.token, { type: 'cm.unsell', lot: id, how: 'reopen', open: 1 }); await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
+    ok(r.ok && both.every((n) => bodies(n, k0).filter((b) => new RegExp('^🔨 The commissioner opened the auction again: ' + sx[sp].n + ' is back up for bids at \\$1\\.0M, ends ').test(b)).length === 1), 'opened again after the end, with a player back up: every team hears: ' + (r.err || bodies('calls', k0).join(' | '))); await act(su3.token, { type: 'cm.void', lot: id }); await act(su3.token, { type: 'cm.end' }); await sleep(200); }
   // ---- an alerts.json that can't be read: kept aside, never written over; the copy in backups/ takes its place
   await kill();
   const AF = path.join(DIR, 'alerts.json'), CP = path.join(DIR, 'backups', 'alerts-copy.json'), teams0 = JSON.stringify(JSON.parse(fs.readFileSync(AF, 'utf8')).teams);

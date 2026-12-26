@@ -195,6 +195,13 @@ function setupDoc() {
     ok(n2.view && n2.view.my.maxes.p90 === 300 && n3.same === 1, 'a private max bid is news to that team\'s other devices and to nobody else'); await act(tok[by2], { type: 'max', pid: 'p90', amt: 0 });
     await act(tok[other], { type: 'chat', text: 'anything new?' }); const n4 = await since(by2, n2.view.tag, n2.view.seq);
     ok(n4.view && n4.log.length === 1 && n4.log[0].k === 'chat' && !n4.more && n4.view.tag !== n2.view.tag, 'something new: the auction as it stands and only the history lines after the last one seen');
+    // the commissioner enters a max for the team that leads: that team alone hears of it, on its page and its stream; not even the commissioner's own page moves
+    { const st = async (k) => (await call('GET', '/api/state', k)).view, Lx = (await st(CM)).lots.find((l) => l.by !== 'ROO' && l.by !== by2 && l.pid !== 'p1' && l.pid !== 'p2'), led = Lx.by, a0 = { type: 'cm.max', team: led, lot: Lx.id, pid: Lx.pid, amt: 733 }, o2 = TEAMS.find((t) => t !== led && t !== 'ROO'), T5 = stream(tok[led]), T6 = stream(tok[o2]), T7 = stream(CM);
+      for (let i = 0; i < 40 && !(T5.views && T6.views && T7.views); i++) await sleep(100); const all = async () => JSON.stringify([await st(tok[o2]), await st(CM), (await call('GET', '/api/log?after=0', CM)).log, (await call('GET', '/api/backups', CM)).backups, (await call('GET', '/api/status')).v]).replace(/"now":\d+/g, ''), w0 = await all(), n5 = T5.views, n6 = T6.bytes, n7 = T7.bytes;
+      const x1 = await act(tok[o2], a0), x2 = await act(tok[led], a0), x3 = await call('POST', '/api/act', null, { a: a0 }), x4 = await act(CM, a0), rf = (await call('GET', '/api/refused', CM)).refused; await sleep(400); const w1 = await all(), my = (await st(tok[led])).my;
+      ok([x1, x2].every((x) => !x.ok && /Only the commissioner/.test(x.err)) && x3.status === 401 && x4.ok, 'a max for a team is entered by the commissioner only: ' + JSON.stringify([x1.err, x2.err, x3.status, x4.err]));
+      ok(my.maxes[Lx.pid] === 733 && my.mc.includes(Lx.pid) && T5.views === n5 + 1 && T5.last.my.maxes[Lx.pid] === 733, 'the team has it on its page at once, marked as the commissioner\'s'); ok(w1 === w0 && T6.bytes === n6 && T7.bytes === n7 && !JSON.stringify(x4).includes('733') && !rf.some((x) => /max/.test(x.type)), 'nobody else hears of it: no message, version, history line or count, the commissioner\'s own page included');
+      const y = await act(tok[o2], { type: 'bid', lot: Lx.id, amt: 300 }), e = (await call('GET', '/api/log?after=0', tok[o2])).log.pop(); ok(y.ok && e.k === 'auto' && e.t === led && e.cm === 1 && e.a === 310, 'when it bids, the history says a max bid, entered by the commissioner ' + JSON.stringify(e)); await act(CM, { type: 'cm.undo', lot: Lx.id }); await act(CM, Object.assign({}, a0, { amt: 0 })); ok(!(Lx.pid in (await st(tok[led])).my.maxes), 'and it comes off again'); [T5, T6, T7].forEach((x) => x.ctl.abort()); }
     ok((await since(by2, 'junk', 1e9)).view && (await since(by2, null, -5)).log.length > 0 && (await call('POST', '/api/since', null, {})).status === 401, 'odd questions answered, none without a sign-in');
     const dv = (await call('GET', '/api/devices', CM)).devices, n0 = (await call('GET', '/api/status')); const lone = (await call('POST', '/api/login', null, { team: by2, password: su.passwords[by2] })).token;
     await call('POST', '/api/since', lone, {}); const dv2 = (await call('GET', '/api/devices', CM)).devices, n9 = await call('GET', '/api/status');
@@ -398,11 +405,18 @@ function setupDoc() {
   const [rich, next] = (await call('GET', '/api/state', CM)).view.teams.slice().sort((x, y) => y.money - x.money).map((x) => x.t);
   const two = async () => { const v = (await call('GET', '/api/state', CM)).view; return JSON.stringify([(v.trades || []).filter((x) => !x.u).map((x) => x.id), [rich, next].map((t) => v.teams.find((x) => x.t === t).money)]); }, swap = (n) => act(CM, { type: 'cm.trade', sides: [{ t: rich, cap: [n] }, { t: next }] });
   const tr0 = await two(), trd = await swap(100), tr1 = await two();
+  // (a message in the backup, taken off after it: it's nowhere in what anybody can fetch, and doesn't come back with the backup)
+  const RUDE = 'words nobody should read'; await act(tok.SPG, { type: 'chat', text: RUDE }); const logOf = async (k) => (await call('GET', '/api/log?after=0', k)).log, rude = (await logOf(CM)).find((e) => e.x === RUDE), offA = { type: 'cm.msg', s: rude.s, at: rude.at, off: 1 };
   const bn = await call('POST', '/api/backup-now', CM);
   ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
   const bl = await call('GET', '/api/backups', CM);
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
   await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' }); for (let i = 0; i < 4; i++) await act(tok.Wags8210, { type: 'chat', text: 'more ' + i });
+  { const no1 = await act(tok.SPG, offA), no2 = await act(tok.Wags8210, offA), no3 = await call('POST', '/api/act', null, { a: offA }), st = stream(tok.ROO); for (let i = 0; i < 30 && !st.views; i++) await sleep(100);
+    const from = (await call('GET', '/api/state', CM)).view.seq, r = await act(CM, offA); await sleep(300); st.ctl.abort();
+    ok(/Only the commissioner/.test(no1.err) && /Only the commissioner/.test(no2.err) && no3.status === 401 && r.ok, 'a message is taken off by the commissioner only, not by its writer or anybody else ' + JSON.stringify([no1.err, no2.err, no3.status, r.err]));
+    const got = st.log.filter((e) => e.k === 'msg').pop(), news = (await call('GET', '/api/log?after=' + from, tok.ROO)).log, ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text()), all = JSON.stringify([await logOf(CM), await logOf(tok.SPG), news, st.log, st.last]) + ex;
+    ok(got && got.now.s === rude.s && got.now.rm && news.length === 1 && news[0].now.x === got.now.x && !all.includes(RUDE) && !all.includes('"_o"'), 'an open page hears which one, and its text is in no log, stream or download, the commissioner\'s included'); }
   const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
   const und = await act(CM, { type: 'cm.undo', trade: 'T1' }), tr2 = await two(), vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
@@ -412,6 +426,7 @@ function setupDoc() {
   ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
   const rlog = (await call('GET', '/api/log?after=0', CM)).log;
   ok(!rlog.some((e) => e.x === 'after the backup'), 'the restore took the auction back');
+  ok(rlog.some((e) => e.s === rude.s && e.rm) && !JSON.stringify(rlog).includes(RUDE) && (await act(CM, Object.assign({}, offA, { off: 0 }))).ok && (await logOf(tok.ROO)).some((e) => e.s === rude.s && e.x === RUDE && e.t === 'SPG') && (await act(CM, offA)).ok, 'the message taken off since stays off after the restore, and can be put back');
   // the same two moves sent again (their answers were lost): only the one the backup has still counts
   const resent = await call('POST', '/api/act', tok.ROO, sentA), asked = await call('POST', '/api/moved', tok.ROO, { mid: sentA.mid }), mine = (await call('GET', '/api/state', tok.ROO)).view.my;
   ok(!((mine || {}).maxes || {})[sentA.a.pid], 'the max bid from after the backup is gone'); ok(!resent.ok && resent.status === 409 && /put the auction back/.test(resent.err), 'and sent again, the answer says so (' + JSON.stringify([resent.ok, resent.err]) + ')');

@@ -34,7 +34,8 @@ The quick guide has what they need. This is how each thing works, for when someb
      and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
      a ★, brings him back. While he's hidden you get no alerts about him either.
      A ★ or a "hide him" tapped with no signal is kept on the phone and sent when the server answers (up to a day later).
-   - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
+   - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner
+     (except one the commissioner enters for a team that phones in: that one says so on the team's page).
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
    - **Can bid up to** (the bar at the top) is the most you can bid on one player: your money left, less the minimum bid for each other open spot. The
@@ -347,6 +348,8 @@ the box they reported it in. The reports aren't part of the auction's public his
   when it closes again). A sale that gave none because the team had more players up than a new, lower number per team counts as one of
   its players up again too: a nomination the team has free goes, and comes back when he's sold. If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
+- After the end, **Back up for bids** does both in one step: one question, then the auction is open again and he's up at his winning bid. If he can't go
+  back up (at that bid he'd cost more than his team has, since you changed a discount), nothing happens and the auction stays over. End the auction again once it's put right.
 - When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
   says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
 - Enter a sale made outside the room. It asks first (who, to whom, the price and the years): he's sold at once, without bidding. Opening the bidding for a team asks when the price is far over the minimum, like a bid.
@@ -354,6 +357,11 @@ the box they reported it in. The reports aren't part of the auction's public his
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
   leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
   down at once.
+  - **Up to a max**, in the same window, saves the manager a call at every rival bid. It's a max bid like any other: it bids only as far as it must, no further than the
+    team's money and spots, a high one is asked about, and with bids closed overnight it can't be set. No other team is told there is one. The bids it makes say in the history
+    "max bid, entered by the commissioner". It replaces a max the team set itself, and 0 takes the team's max off: whether it had one, the room doesn't say. The team sees it on its
+    page, marked as set by the commissioner, and can change it or take it off; once it types another number it's the team's own.
+  - The commissioner who typed it knows it. With a team of their own in the auction, the window says so before it's sent. It isn't shown to them again afterwards.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down, the commissioner's own for a team too (marked): the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
@@ -377,6 +385,10 @@ the box they reported it in. The reports aren't part of the auction's public his
   back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
   nominations and sales after it don't count.
 - Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing (his hometown team comes with him, if HQ knows one; one who is on a team's roster stays on its books, and it says so first), change the hometown discount.
+- **Take a message off the chat** (a rude one, or one posted by mistake): **Take off** next to it, in the chat, under **Every bid** or in "Latest in the chat"
+  on the Commissioner page. It goes from every page, also the ones that are open, from the counts of new messages and from what can be downloaded; in its place it says
+  "The commissioner took a message off", without the name. **Put it back** brings it back. A backup from before doesn't bring it back. What it said stays
+  only in the server's own folder (`records.jsonl`, `state.json`, the backups), which nobody can read from the site. (On a new server started from an old backup file it has to be taken off again.)
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
 
@@ -506,7 +518,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A player taken out of the pool and then sold outside the room** is in the pool again from that sale on, as he was: given back later, he can be put up, with the hometown team the pool had for him.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up. The maxes answer in the morning: first on the players the commissioner bid on
+- **Nights with no bids** (that setting): the commissioner can still bid for a team (once, not up to a max) or put a player up. The maxes answer in the morning: first on the players the commissioner bid on
   that night, in the order each was first bid on, as they would have by day; then on the others, the clock that ends first going first. (With the setting that gives the money to the clock that ends
   first, that decides here too.) Nobody can pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.

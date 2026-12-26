@@ -1161,8 +1161,8 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs'];
-  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'constructor', '__proto__'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs', 's', 'off', 'open'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.max', 'cm.nominate', 'cm.pool', 'cm.entered', 'cm.msg', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
     const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
@@ -1636,6 +1636,19 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   cm(T0, { type: 'cm.settings', patch: { nomMode: 'turns' } }); cm(T0, { type: 'cm.settings', patch: { nomMode: 'tokens', nomPerTeam: 2 } }); eq(S.tok, { A: 1, B: 2, C: 2, D: 2 }, 'odd: back to tokens, two each: A has one out'); A.tick(S, T0 + H); eq([S.done.length, S.tok.A], [2, 2], 'odd: both sold, A has its two');
   S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C'].forEach((t) => must(go(S, T0 + 1, t, { type: 'pass' }), 'odd: ' + t + ' passes')); cm(T0 + 2, { type: 'cm.end' }); cm(T0 + H, { type: 'cm.reopenAuction' });
   ['A', 'B', 'C'].forEach((t) => { must(go(S, T0 + H, t, { type: 'pass' }), 'odd: reopened, ' + t + ' passes'); ok(!S.paused, 'odd: ... and it goes on'); }); must(go(S, T0 + H, 'D', { type: 'pass' }), 'odd: D too'); ok(!!S.paused, 'odd: everybody passed: paused');
+})();
+
+// after the end, a sale put back up opens the auction again in the same move: the same as Reopen and then the sale, or nothing at all
+(function () {
+  [{}, { nomMode: 'turns', nomSecs: 600 }].forEach((set) => [0, 1].forEach((last) => {
+    const w = 'after the end' + (set.nomMode ? ', turns' : '') + (last ? ', last players: ' : ': '), S = mk({ budget: 1000, spots: 1, settings: Object.assign({ openSecs: 600, extSecs: 60 }, set) }), cm = (at, a) => go(S, at, null, a, 1), back = { type: 'cm.unsell', lot: 'L1', how: 'reopen' };
+    must(cm(T0, { type: 'cm.start' }), w + 'start'); must(cm(T0 + 1, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 300 }), w + 'p1 up for A'); if (last) must(cm(T0 + 2, { type: 'cm.last' }), w + 'the last one'); A.tick(S, T0 + 11 * M); if (!last) must(cm(T0 + 11 * M, { type: 'cm.end' }), w + 'ended'); eq([S.status, S.done.length], ['done', 1], w + 'over');
+    const was = JSON.stringify(S), two = JSON.parse(was); no(cm(T0 + 12 * M, back), w + 'without saying so it\'s still refused', /^Reopen the auction first$/); no(go(S, T0 + 12 * M, 'A', Object.assign({ open: 1 }, back)), w + 'not by a team', /Only the commissioner/);
+    must(cm(T0 + 12 * M, Object.assign({ open: 1 }, back)), w + 'both in one'); must(go(two, T0 + 12 * M, null, { type: 'cm.reopenAuction' }, 1), w + 'or one'); must(go(two, T0 + 12 * M, null, back, 1), w + 'and the other'); two.v = S.v; eq(S, two, w + 'the same auction either way');
+    const L = S.lots[0]; eq([S.status, S.lots.length, L.pid, L.by, L.bid, L.ends, S.log.slice(-3).map((e) => e.k).join().replace(/^.*start/, 'start').replace('turn,', '')], ['live', 1, 'p1', 'A', 300, T0 + 13 * M, 'start,reopen'], w + 'he is up at his winning bid, for as long as a bid leaves'); eq(A.audit(S), [], w + 'sums fine'); A.tick(S, T0 + 14 * M); eq([S.status, A.sale(S, 'p1').by], ['live', 'A'], w + 'sold again, and it stays open');
+  }));
+  const S = mk({ budget: 1000, spots: 2, htd: { 1: 'A' }, settings: { openSecs: 600 } }), cm = (at, a) => go(S, at, null, a, 1); cm(T0, { type: 'cm.start' }); cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 1000 }); cm(T0, { type: 'cm.assign', pid: 'p2', team: 'A', amt: 100 }); must(cm(T0 + 1, { type: 'cm.settings', patch: { htdPct: 0 } }), 'after the end: the discount off'); must(cm(T0 + 2, { type: 'cm.end' }), 'after the end: over');
+  const was = JSON.stringify(S); no(cm(T0 + 3, { type: 'cm.unsell', lot: 'L1', how: 'reopen', open: 1 }), 'after the end: he can\'t go back up at that bid', /over its cap/); eq(JSON.stringify(S), was, 'after the end: so the auction stays over'); no(cm(T0 + 3, { type: 'cm.unsell', lot: 'L9', how: 'reopen', open: 1 }), 'after the end: no such sale', /No sale/); eq(JSON.stringify(S), was, 'after the end: nothing moved');
 })();
 
 // put up, taken down, then kept after all: the exported history still says who the bids were on
@@ -2127,6 +2140,53 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   { const box = { has: null }, d = A.fromServer(J({ view: A.view(S, 'A') }), box); ok(J(d.view) === wholeOf(S) && !box.miss && box.has === null, 'a server from before: its answer as it is'); }
   { const v = A.view(S, 'A'), x = A.leave(v, A.haveOf('caps:')); ok(!Object.keys(x.left).length && Object.keys(x.have).join() === 'caps', 'a page that knows only cap sheets is left without nothing else'); const w = A.view(S, 'A'); eq(Object.keys(A.leave(w, x.have).left), ['caps'], '... and then without those'); ok(w.calls.length === 1 && Array.isArray(w.done), '... the rest is there'); }
   ok(A.partHash('ab') !== A.partHash('ba') && A.partHash('') !== A.partHash(' ') && A.partHash('é') === A.partHash('é'), 'hashes tell texts apart');
+})();
+
+// ------------------------------------------------------------------ a message in the chat taken off by the commissioner, and put back
+(function () {
+  const w = 'message off: ', S = mk({}), recs = [], RUDE = 'a rude word', kept = (e) => JSON.parse(JSON.stringify(e));
+  const run = (at, t, a, c) => { const r = { at, by: { t, c: c ? 1 : 0 }, a }; recs.push(r); return A.apply(S, r); }, txt = (seq) => JSON.stringify(A.logAfter(S, seq || 0));
+  must(run(T0, null, { type: 'cm.start' }, 1), w + 'start'); must(run(T0 + 1, 'B', { type: 'chat', text: RUDE }), w + 'B writes'); must(run(T0 + 2, null, { type: 'chat', text: 'by mistake' }, 1), w + 'so does the commissioner'); must(run(T0 + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), w + 'p1 up');
+  const [m, c] = S.log.filter((e) => e.k === 'chat'), was = kept(m), wasC = kept(c), v0 = S.v, off = { type: 'cm.msg', s: m.s, at: m.at, off: 1 }, back = Object.assign({}, off, { off: 0 }), state = JSON.stringify(S);
+  no(go(S, T0 + 4, 'B', off), w + 'not by the team that wrote it', /Only the commissioner/); no(go(S, T0 + 4, null, off), w + 'nor by a guest', /Only the commissioner/); no(go(S, T0 + 4, null, back, 1), w + 'nothing to put back', /is in the chat already/);
+  [{ s: m.s, at: m.at + 1 }, { s: m.s + 50, at: m.at }, { s: S.log.find((e) => e.k === 'open').s, at: T0 + 3 }, { at: m.at }, {}].forEach((x) => no(go(S, T0 + 4, null, Object.assign({ type: 'cm.msg', off: 1 }, x), 1), w + 'only a message, and the one it was meant for ' + JSON.stringify(x), /isn't in the chat any more/)); eq(JSON.stringify(S), state, w + 'nothing moved');
+  must(run(T0 + 5, null, off, 1), w + 'taken off'); no(go(S, T0 + 6, null, off, 1), w + 'once', /off already/); eq(S.v, v0 + 1, w + 'every room hears of it');
+  const out = A.logAfter(S, 0), line = out.find((e) => e.s === was.s), news = A.logAfter(S, was.s + 2);
+  eq(line, { k: 'chat', t: '', x: 'The commissioner took a message off', s: was.s, at: was.at, rm: 1 }, w + 'a line in its place, with neither name nor text'); ok(!txt().includes(RUDE) && !txt().includes('_o') && !A.historyCsv(S).includes(RUDE) && !JSON.stringify(A.view(S, 'A')).includes(RUDE) && !JSON.stringify(A.record(A.view(S, 'A'), S.pool, S.log)).includes(RUDE) && !JSON.stringify(S.log.map(A.noG)).includes(RUDE), w + 'nowhere in what leaves the server');
+  ok(news.length === 1 && news[0].k === 'msg' && JSON.stringify(news[0].now) === JSON.stringify(line) && !('t' in news[0]), w + 'a page that has it already is told which one, and what stands there now'); ok(A.shownLog(S.log).length === S.log.length - 1 && !A.historyRows(S).some((r) => /message/.test(r.join())), w + 'that line isn\'t shown itself');
+  { const R = JSON.parse(JSON.stringify(S)); must(go(R, T0 + 7, null, back, 1), w + 'put back after a restart'); eq(R.log.find((e) => e.s === was.s), was, w + 'as it was'); ok(A.logAfter(R, was.s + 2).every((e) => e.now.x === RUDE), w + 'and every page gets it again'); }
+  must(run(T0 + 8, null, back, 1), w + 'put back'); eq(JSON.stringify(S.log.find((e) => e.s === was.s)), JSON.stringify(was), w + 'to the letter'); must(run(T0 + 9, null, { type: 'cm.msg', s: c.s, at: c.at, off: 1 }, 1), w + 'the commissioner\'s own'); must(run(T0 + 10, null, { type: 'cm.msg', s: c.s, at: c.at, off: 0 }, 1), w + 'and back'); eq(JSON.stringify(S.log.find((e) => e.s === c.s)), JSON.stringify(wasC), w + 'that one too'); must(run(T0 + 11, null, off, 1), w + 'off again');
+  const Z = mk({}); recs.forEach((r) => A.apply(Z, JSON.parse(JSON.stringify(r)))); eq(JSON.stringify(Z), JSON.stringify(S), w + 'the record played again gives the same');
+  // a backup from before: what was taken off since stays off. One from an auction that went another way isn't touched
+  { const B = mk({}); recs.slice(0, 4).forEach((r) => A.apply(B, JSON.parse(JSON.stringify(r)))); ok(JSON.stringify(A.logAfter(B, 0)).includes(RUDE), w + 'a backup has it'); const n0 = B.log.length; A.keepOff(B, S); ok(!JSON.stringify(A.logAfter(B, 0)).includes(RUDE) && B.log.length === n0, w + 'put back, it stays off'); must(go(B, T0 + 20, null, back, 1), w + 'and can be put back there');
+    const D = mk({}); go(D, T0, null, { type: 'cm.start' }, 1); go(D, T0 + 2, 'C', { type: 'chat', text: 'another one' }); const d0 = JSON.stringify(D); A.keepOff(D, S); eq(JSON.stringify(D), d0, w + 'a message with the same number in another auction stays'); }
+  { const X = JSON.parse(JSON.stringify(S)); X.log = X.log.map(A.noG); no(go(X, T0 + 30, null, back, 1), w + 'an auction started from a download has no text to put back', /isn't kept here/); }
+})();
+
+// "up to a max" for a team whose manager phones in: the same rules as the team's own, and as private; the bids it makes say who entered it
+(function () {
+  const w = 'a max for a team: ', S = mk({ budget: 1000, spots: 3 }), recs = [], run = (at, t, a, c) => { const r = { at, by: { t, c: c ? 1 : 0 }, a }; recs.push(r); return A.apply(S, r); };
+  const mx = (team, amt, more) => Object.assign({ type: 'cm.max', team, lot: 'L1', pid: 'p1', amt }, more), pub = () => JSON.stringify([S.v, S.seq, S.ng, A.logAfter(S, 0), A.historyCsv(S), ['B', 'D', null].map((t) => A.view(S, t))]), last = () => S.log[S.log.length - 1];
+  must(run(T0, null, { type: 'cm.start' }, 1), w + 'start'); must(run(T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), w + 'p1 up');
+  no(go(S, T0 + 2, 'B', mx('A', 500)), w + 'not by another team', /Only the commissioner/); no(go(S, T0 + 2, 'A', mx('A', 500)), w + 'nor by the team itself this way', /Only the commissioner/); no(go(S, T0 + 2, null, mx('A', 500)), w + 'nor by a guest', /Only the commissioner/);
+  no(go(S, T0 + 2, null, mx('X', 500), 1), w + 'a team', /Pick a team/); no(go(S, T0 + 2, null, mx('A', 500, { lot: 'L9' }), 1), w + 'a player who is up', /isn't up for bids/); no(go(S, T0 + 2, null, mx('A', 500, { pid: 'p2' }), 1), w + 'the one it was meant for', /isn't up for bids/);
+  no(go(S, T0 + 2, null, mx('A', 90), 1), w + 'under its own bid, in words about the team', /^Team A leads at \$1\.0M: a max can't be under that$/); no(go(S, T0 + 2, null, mx('B', 100), 1), w + 'under the next bid', /at least \$1\.1M/); no(go(S, T0 + 2, null, mx('B', 'x'), 1), w + 'a number', /Type a max/);
+  // the team that leads: nobody else learns there is one
+  const was = pub(), r1 = run(T0 + 3, null, mx('A', 500), 1); must(r1, w + 'for A, who leads'); eq([r1.own, r1.t], [1, 'A'], w + 'it\'s news for A alone'); eq(pub(), was, w + 'no version, count, history line or view of another team moves');
+  eq([A.view(S, 'A').my.maxes, A.view(S, 'A').my.mc], [{ p1: 500 }, ['p1']], w + 'A sees it, and that the commissioner set it');
+  // it bids: said in the history as a max, entered by the commissioner
+  must(run(T0 + 4, 'B', { type: 'bid', lot: 'L1', amt: 200 }), w + 'B bids'); eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid, last().k, last().t, last().cm], ['A', 210, 'auto', 'A', 1], w + 'it answers for A, and the history says who entered it');
+  ok(/,yes,?/.test(A.historyCsv(S).trim().split('\n').pop()), w + 'in the file too'); must(run(T0 + 5, 'B', { type: 'max', pid: 'p1', amt: 300 }), w + 'B sets one itself'); eq(S.log.slice(-2).map((e) => [e.t, e.k, e.cm]), [['B', 'auto', undefined], ['A', 'auto', 1]], w + 'a team\'s own max isn\'t said to be the commissioner\'s');
+  // the bid it made can be undone like another, and a restart keeps whose it was
+  { const R = JSON.parse(JSON.stringify(S)); must(go(R, T0 + 6, 'B', { type: 'max', pid: 'p1', amt: 400 }), w + 'after a restart'); eq(R.log[R.log.length - 1].cm, 1, w + 'still said'); must(go(R, T0 + 7, null, { type: 'cm.undo', lot: 'L1' }, 1), w + 'undone'); eq([A.view(R, 'A').my.mc, lotFor(R, 'p1').bid], [['p1'], 310], w + 'the max stands as before'); }
+  // the team is back: the same number leaves it be, another one makes it its own; 0 takes it off
+  { const R = JSON.parse(JSON.stringify(S)); must(go(R, T0 + 6, 'A', { type: 'max', pid: 'p1', amt: 600 }), w + 'A changes it'); eq([A.view(R, 'A').my.maxes.p1, 'mc' in A.view(R, 'A').my], [600, false], w + 'then it\'s A\'s own'); must(go(R, T0 + 7, 'B', { type: 'bid', lot: 'L1', amt: 400 }), w + 'B bids'); ok(R.log[R.log.length - 1].t === 'A' && !('cm' in R.log[R.log.length - 1]), w + 'and its bids too'); }
+  { const p0 = pub(); must(run(T0 + 8, null, mx('A', 0), 1), w + 'taken off'); eq([pub() === p0, A.view(S, 'A').my.maxes], [true, {}], w + 'as quietly'); must(run(T0 + 9, null, mx('A', 0), 1), w + 'with none there the answer is the same (whether A had one stays with A)'); eq(pub(), p0, w + 'and nothing moves'); }
+  // no further than the team's money and spots, and it takes the place of the team's own
+  must(run(T0 + 10, 'C', { type: 'max', pid: 'p1', amt: 330 }), w + 'C has one'); must(run(T0 + 11, null, mx('C', 5000), 1), w + 'the commissioner sets 50 for C'); must(run(T0 + 12, 'D', { type: 'max', pid: 'p1', amt: 900 }), w + 'D goes to 9'); eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['C', 800], w + 'C\'s stops at the 8.0 it can bid, and leads: D can\'t go higher either');
+  eq(S.log.filter((e) => e.t === 'C').pop().cm, 1, w + 'and that bid is the commissioner\'s max\'s'); must(run(T0 + 13, null, { type: 'cm.pause' }, 1), w + 'pause'); no(go(S, T0 + 14, null, mx('A', 900), 1), w + 'not in a pause', /paused/);
+  { const Z = mk({ budget: 1000, spots: 3 }); recs.forEach((r) => A.apply(Z, JSON.parse(JSON.stringify(r)))); eq(JSON.stringify(Z), JSON.stringify(S), w + 'the record played again gives the same'); }
+  { const N = mk({ settings: { sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: false } }), nt = Date.UTC(2027, 6, 14, 5); go(N, T0, null, { type: 'cm.start' }, 1); go(N, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }); no(go(N, nt, null, mx('B', 500), 1), w + 'nor overnight with bids closed', /./); }
 })();
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
