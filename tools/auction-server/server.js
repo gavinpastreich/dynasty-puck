@@ -270,6 +270,19 @@ if (RESTORE) {
 // paused. records.jsonl behind state.json (a power cut, a folder copied while the server ran), or from another auction (a
 // stop part way through a setup or a restore): state.json is right, and the records start again from it
 [DIR, path.join(DIR, 'backups')].forEach((d) => fs.readdirSync(d).filter((x) => /\.tmp$/.test(x)).forEach((x) => { try { fs.unlinkSync(path.join(d, x)); } catch (e) { /* left */ } }));   // files a stop cut off
+// changes that can't be read any more (torn: how many) were bids or picks somebody was told count. As with a restore to the moment before them (tornAt):
+// paused, saying why, and every open room starts over. It used to go on by itself, with nobody told
+let torn = 0, tornAt = 0;
+function isTorn(R, lines, n) {
+  torn = lines.length - n; try { tornAt = JSON.parse(lines[n - 1]).at; } catch (e) { tornAt = R.log.length ? R.log[R.log.length - 1].at : 0; }
+  mend = 'record ' + ((R._rn || 0) + 1) + ' of ' + ((R._rn || 0) + torn) + ' can\'t be read: the auction is as it was just before it';
+}
+function tornStop() {
+  const was = stretch(S), at = Math.max(tornAt, S.log.length ? S.log[S.log.length - 1].at : 0), n = torn === 1 ? 'the last change' : 'the last ' + torn + ' changes';
+  const why = 'A damaged file cost ' + n + ' (' + (DRAFT ? 'picks' : 'bids') + ' or messages). Look at the board and tell the league, then ' + (DRAFT ? 'let it go on' : 'resume'); torn = 0;
+  if (S.status !== 'live' || S.paused || !A.apply(S, { at, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1 } }).ok) A.apply(S, { at, by: { c: 1 }, a: { type: 'chat', text: why, note: 1 } });
+  S.v += 1e3; S.rid = Math.max(Date.now(), (S.rid || 0) + 1); cameFrom[stretch(S)] = [was, tornAt]; console.log('Paused: ' + why);
+}
 function play(R, lines) {   // the records on top of R; how many could be read
   let i = 0; for (; i < lines.length; i++) { let r; try { r = JSON.parse(lines[i]); } catch (e) { break; } if (r.tick) A.tick(R, r.at); else A.apply(R, r); }
   return i;
@@ -279,7 +292,7 @@ function load() {
   const was = fs.existsSync(F_STATE) ? 'could not be read (kept as ' + aside(F_STATE) + ')' : 'is missing', base = readJson(F_BASE, null);
   if (good(base)) {
     const lines = recLines(true), n = play(base, lines); base._rn = n;
-    if (n < lines.length) mend = 'record ' + (n + 1) + ' of ' + lines.length + ' can\'t be read: the auction is as it was just before it';
+    if (n < lines.length) isTorn(base, lines, n);
     console.error('state.json ' + was + ': made again from base.json and ' + n + ' records'); return base;
   }
   for (const f of backupsByTime().reverse()) {
@@ -296,9 +309,10 @@ function settle() {
   if (!mend) mend = !good(base) ? 'base.json ' + (fs.existsSync(F_BASE) ? 'can\'t be read' : 'is missing') : base.id !== S.id || base.created !== S.created || base.v > S.v ? 'base.json is from another setup or restore, stopped part way' : lines.length < rn ? 'records.jsonl has ' + lines.length + ' of the ' + rn + ' changes state.json counts' : '';
   if (!mend && lines.length > rn) {   // finish what a crash cut off: records written after the last state save
     const n = play(S, lines.slice(rn)); S._rn = rn + n;
-    if (S._rn < lines.length) mend = 'record ' + (S._rn + 1) + ' of ' + lines.length + ' can\'t be read: the auction is as it was just before it';
+    if (S._rn < lines.length) isTorn(S, lines, S._rn);
     console.log('Played ' + n + ' records the last save missed');
   } else if (!mend && fs.existsSync(F_STATE)) return;
+  if (torn) tornStop();
   try { if (mend) startRecords(); else saveState(); } catch (e) { console.error('Not saved yet (' + (e.code || e.message) + ')'); }
 }
 // the records start again from the auction as it is; the old ones are kept beside

@@ -342,6 +342,8 @@ const parts = {
     // state.json gone and a record in the middle damaged: as it was just before that one, and the records start again from there
     await each('state.json gone, a record damaged', (d) => { fs.unlinkSync(st(d)); const l = fs.readFileSync(rc(d), 'utf8').trim().split('\n'); l[l.length - 2] = l[l.length - 2].slice(0, 40); fs.writeFileSync(rc(d), l.join('\n') + '\n'); }, async (r) => {
       const v = await r.view(s.cm), log = (await r.call('GET', '/api/log?after=0', s.cm)).log; ok(v && v.lots.find((l) => l.id === 'L1').bid === 150 && !log.some((e) => e.x === 'since the backup'), 'state.json gone and a record damaged: the auction as it was just before that record');
+      ok(v && v.paused && /^A damaged file cost the last 2 changes/.test(v.paused.why) && v.v > want.v && v.rid !== want.rid, '...paused, saying what is gone, and every open room starts over: ' + JSON.stringify(v && [v.paused, v.v, want.v, v.rid]));
+      { const x = await r.call('POST', '/api/act', s.cm, { a: { type: 'cm.resume', minSecs: 60 } }), w = await r.view(s.cm); ok(x.ok && !w.paused, '...until the commissioner resumes: ' + x.err); }
       ok((await r.call('POST', '/api/act', s.tok.T1, { a: { type: 'chat', text: 'on we go' } })).ok, '...and it goes on'); await r.kill(); ok(r.verify(), '...and verifies: ' + r.said);
     });
     await each('alive empty', (d) => fs.writeFileSync(path.join(d, 'alive'), ''), (r) => same(r, 'alive empty'));
