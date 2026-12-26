@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 25, 2026, 22:46 UTC.
+**Last updated:** Dec 26, 2026, 13:59 UTC.
 
 ## The live site, step by step
 
@@ -398,12 +398,12 @@ Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
 you" #2.
 
-### December 23 to 25: the overnight run up to the switch
+### December 23 to 26: the overnight run and the switch
 
-Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.md` on the staging branch. In short:
+Every step, with its time and its result, is in the plan, `docs/OVERNIGHT_PLAN.md`. In short:
 
 - **Fewer pages:** the menu went from 69 pages to 31 in eight parts. What was merged opens at its old address, and the search knows the old names.
-- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md` on the staging branch).
+- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md`).
 - **Your answers of December 24, during the day:** color schemes, a menu everybody can change, a World Juniors page around our prospects and the draft eligibles, reasons for and against every trade idea.
 - **The auction room, after your look at it:** a draft room for a laptop with six players across, nominations on the left and rosters on the right, no estimated prices, 13 rooms to compare, and "Build your room".
 - **Your message on the night of December 24:**
@@ -413,7 +413,9 @@ Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.m
   - team names in place of managers' names in the two draft sheets;
   - three messages to send on Saturday.
 - **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
-- **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
+- **Your message on Christmas morning:** a tutorial in the menu, twice: "Show me around", a live tour over the real pages, and "Watch the video".
+- **The switch, December 26, 8 AM Eastern:** the new site is live since 8:02, with that morning's data. Then its first refresh with the new formulas, and an hour of looking at it on the real address.
+- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 21): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, the auction on your own computer, and two model changes that wait for your yes.
 
 ## How each change was checked
 
@@ -592,38 +594,30 @@ Live site (`main`), 1:
 
 ### Fri Dec 11, 2026
 
-Live site (`main`), 19:
+Live site (`main`), 43:
 
 - Preview site at /staging/ for reviewing changes; nightly: count tonight's game once
+- Preview: nine-hub menu, tab rows, and shorter pages
 - Test: the scorecard check counts rows behind "Show more"
+- Preview: views for Category Insights and Leaderboards, phone-friendly lists
 - Accessibility: readable LIVE badge, named logo link on phones
+- Preview: view switch styled as section pills; accessibility fixes
+- Preview: long page intros clamp to three lines on phones
 - Faster first load all day: precompute the season sim for the next two days too
 - Deploy: the preview at /staging/ loads the app as one minified file
 - Nightly source check: tonight's numbers against Fantrax and the NHL
+- Preview: shorter phone pages, round 3; source check on Data & Updates
 - Offline copy: a versioned file replaces its older copies
 - interact_check: DP_PHONE=1 runs it at phone width
+- Preview: shorter phone pages, round 4 (player pages, Scorecard, Record Book)
 - Lighter first load: old career lines load only when a page shows them
 - Source check card on Data & Updates; commissioner guide catches up
+- Preview: "More about this page" button at least 26px tall (tap target)
 - Accessibility sweep: keyboard access to scrolling tables, MNR tag contrast
 - Data refresh right after each game night; one retry for refused web requests
 - Prospect news: try refused feeds again one at a time
-- Revert the prospect-news feed retry: the refusals depend on the runner
-- Fix the Offseason Planner's season columns stacking on top of each other
-- browser_check flags table cells that stopped being table cells
-- Live scoreboard keeps watch between game nights (live.waitHours 14 -> 20)
-- browser_check flags internal links that lead nowhere
-- Player pages: the percentile numbers are back in view on desktop
-
-Staging only, 24:
-
-- Preview: nine-hub menu, tab rows, and shorter pages
-- Preview: views for Category Insights and Leaderboards, phone-friendly lists
-- Preview: view switch styled as section pills; accessibility fixes
-- Preview: long page intros clamp to three lines on phones
-- Preview: shorter phone pages, round 3; source check on Data & Updates
-- Preview: shorter phone pages, round 4 (player pages, Scorecard, Record Book)
-- Preview: "More about this page" button at least 26px tall (tap target)
 - Preview: shorter phone dashboard
+- Revert the prospect-news feed retry: the refusals depend on the runner
 - Preview: phone news wires start at 20 headlines; text columns keep rows short
 - Preview: shorter rows on the Offseason Planner, Pickup Planner and injury report
 - Preview: news wires start at 50 headlines on desktop too
@@ -633,119 +627,65 @@ Staging only, 24:
 - Preview: a player's week-by-week log shows the last five weeks on a phone
 - Preview: folded scoreboard matchups sit two to a row on wide screens
 - Preview: Models and Players tab rows get shorter
+- Fix the Offseason Planner's season columns stacking on top of each other
 - Preview: no empty Central Scouting column on the Draft Center
 - Preview: long scouting notes show three lines with a "more" button
+- browser_check flags table cells that stopped being table cells
+- Live scoreboard keeps watch between game nights (live.waitHours 14 -> 20)
 - Preview: what's-new entry mentions the three-line scouting notes
 - Preview: the contention badge's column is "Title window"
 - Preview: summer decisions' pricing rules fold under "How each option is priced"
+- browser_check flags internal links that lead nowhere
 - Preview: a note cut off after the window narrows gets its "more" button
 - Preview: text-column minimum widths stop at 1300 px
+- Player pages: the percentile numbers are back in view on desktop
 
 ### Sat Dec 12, 2026
 
-Live site (`main`), 77:
+Live site (`main`), 145:
 
 - Rest-of-season blend: weights fitted on this season's games; fill a .000 projected SV%
+- Preview: a fantasy app prototype ("Potential fantasy app replacement")
+- Preview app: player cards, notifications, league activity, phone tab bar
+- Preview app: auction targets and a report card
+- Preview app: trade deadline, league-vote review, goalie minimum
 - Weekly matchup odds: calibrated spreads and categories that move together
+- Preview app: next season's roster after the offseason
+- Preview app: accessibility fixes in the auction and draft rooms
 - Goal projections lean on shots: rest-of-season goals blend 0.3 x goals + 0.7 x shots x normal SH%
 - Nightly shot-quality file from MoneyPuck.com's public season summaries (data/mp.js)
+- Preview: Shot Quality page (expected goals, chances, goalie GSAx from MoneyPuck.com)
+- Preview app: play out the rest of the season to a champion
+- Preview app: trade picks on draft day
 - Weekly projections account for the opponent: per-game factors from NHL team game logs
+- Preview: Opponents tab in Schedule Tools and soft/tough matchup marks on player pages; sidebar prototype badge fits
+- Preview app: rules test (check_app.js) and fixes it found: rolling waiver priority carries over, stale trades fail instead of executing, pickups take the dropped starter's slot; back-to-back goalie note in the Goalie planner
+- Preview app: News page (injuries, line/PP moves, headlines, form, value swings, MNR watch, lineup check), compact app header on phones
 - Checks for the opponent factors: plausible ranges, season-average multipliers exactly 1, weekly and rest-of-week averaging, skater and goalie use, no-data fallback
+- Preview: soft/tough opponent marks next to weekly games in lineups (team page, Matchup, Scouting, Pickup Planner, app team and players)
 - Availability from recent weeks and tonight's lineup; NHL roster moves nightly
 - Takeaway projections on today's scale (the NHL's 2024-25 tracking change)
+- Preview: availability tags in lineups; NHL roster moves and part-time starter warnings on the app's News page
 - Cor projections pulled toward the average; source check compares next week's rosters
 - Shots and blocks scaled to how the preseason projections have done this season
 - Goalie SV% and GAA moved to this season's level before the blend
 - Fix the nightly build on Python 3.11 (no nested quotes inside an f-string)
 - Rest-of-season rates pulled toward each category's average; model breaks in Market Movers
 - Contention test checks what must hold; notes on the variance re-check
+- Preview: app matchup lists every locked starter with games left this week
 - Player pages say how the rest-of-season projection is pulled toward the average
+- Preview: app player card shows every league category and the player's role
+- Preview: "Tonight in the NHL" on the app's league home
 - Game logs on player pages, from the NHL's per-game reports, nightly
+- Preview: last five games on the app's player card
+- Preview: lineup slot pills move and swap players (works at phone width)
 - Streaks and goalie quality starts from the game logs
+- Preview: app player card shows his streak or quality starts
 - Splits on player pages: home/road, back-to-back, last 10, by month
 - NHL Standings page: standings, team stats and each club's fantasy schedule
 - Player game logs show his NHL club's record and team numbers; streak lists use the phone show-all
-- Hot & Cold tests whether streaks carry on, against projections and season rates
-- flows_check: measure phone sideways scroll against clientWidth
-- Goalie starts: a team's two main goalies split back-to-backs
-- Goalie back-to-back split: tried and left out again; engine restored
-- Season totals: NHL per-game totals through yesterday, like the 14-day form
-- Dynasty values: this season's missed games carry into future seasons only in part
-- Future seasons: normal season from preseason games, not tonight's availability
-- Rest-of-season games: injury listings, then the long-run share
-- MNR graduation tracker: the build's games left, injury absence first
-- Injuries week by week: the chance he is back by each game
-- Injuries page: drop the preseason wording
-- Injuries in the weekly model: what managers know before the list does
-- Injury badges and player pages: this week's games by the list and locked in
-- IDEAS.md: mark what has been built since
-- Trade Finder: punt lens
-- Dynasty model: long absences are filled at replacement level
-- Research: power-play role vs the scoring rates (tried, left out)
-- Dynasty model: this season's missed games are filled too
-- IDEAS.md: the title-odds search is Title Path
-- Dynasty model: an injured goalie's missed games are an injury, not a smaller role
-- Dynasty model: the age curve scales part of the production, not only the WAR
-- Dynasty floor and ceiling: calibrated to real outcomes
-- Prospect model: draft-slot odds and peak prior measured on 12 real drafts
-- Prospect model: scoring evidence backtested on 12 real drafts
-- Goalie prospects: career odds measured on 261 real draft picks
-- Prospects: career odds by age, and past prospects like him
-- Build: real career games for players who've only played this season
-- Goalie prospects: age in the career odds, and past goalies like him
-- Goalie prospects: when the ones who make it really play
-- Veteran goalies: a steeper decline, measured on twenty NHL seasons
-- Data: NHL EDGE tracking numbers, nightly (data/edge.js)
-- Research: arena scorer bias and home ice, measured and left out
-- Normal shooting %: 300 shots of league weight (was 120), fitted on four seasons
-- Weekly odds: goalie wins scale with the opponent (W factor)
-- Research: back-to-back effects measured (left out of the projection)
-- Matchup odds: set lineups place F/D players right; goalie minimum in the final live score
-- World Juniors rosters, the league guide rebuilt, past-prospect comps fix
-- Live week odds: keep whole-week samples; season sim ties go to more wins
-- Corsi projection: weight older seasons far less (backtested); takeaways unchanged
-- BUILD_NOTES: the new Corsi prior in the rest-of-season blend (checked, settings kept)
-- Research: recent form and recent ice time don't beat the season blend (left out)
-- IDEAS: iihf.com blocks automated reads (live World Juniors stats stay out)
-- Team picker A-Z, "1 row"/"1 player", sturdier planner test
-- Traded players use their new NHL team's schedule; Daily Faceoff starting goalies in the live odds
-- Signed numbers that round to zero show 0.0, not -0.0
-- Draft pick curve without cliffs; "Clear search and filters" in empty tables
-- Market Movers rebuilt after the merge with tonight's refresh
-- Game-log check: count today's teams when an afternoon build ran before puck drop
-- Live odds: goalie totals drawn per start, goals against with the shots
-- Market Movers rebuilt with the new engine after tonight's refresh
-- Mid-week odds replay: calibration slopes with matchup resampling (whole matchup 0.98, no tempering)
-- Auction prices backtested on the 2026 auction: the straight-line price model stays
-- Numbers that round to zero show 0.0 and $0.00M, not -0.0 or -$0.00M
-- Goalie minimum: lose GAA and SV% only, as Fantrax scores it
-- Weekly matchup scores are Fantrax's official ones
-- Data: the official weekly scores in league.js; Market Movers re-scored with the new engine
-- U.store.set says whether the browser saved it (true/false)
-
-Staging only, 66:
-
-- Preview: a fantasy app prototype ("Potential fantasy app replacement")
-- Preview app: player cards, notifications, league activity, phone tab bar
-- Preview app: auction targets and a report card
-- Preview app: trade deadline, league-vote review, goalie minimum
-- Preview app: next season's roster after the offseason
-- Preview app: accessibility fixes in the auction and draft rooms
-- Preview: Shot Quality page (expected goals, chances, goalie GSAx from MoneyPuck.com)
-- Preview app: play out the rest of the season to a champion
-- Preview app: trade picks on draft day
-- Preview: Opponents tab in Schedule Tools and soft/tough matchup marks on player pages; sidebar prototype badge fits
-- Preview app: rules test (check_app.js) and fixes it found: rolling waiver priority carries over, stale trades fail instead of executing, pickups take the dropped starter's slot; back-to-back goalie note in the Goalie planner
-- Preview app: News page (injuries, line/PP moves, headlines, form, value swings, MNR watch, lineup check), compact app header on phones
-- Preview: soft/tough opponent marks next to weekly games in lineups (team page, Matchup, Scouting, Pickup Planner, app team and players)
-- Preview: availability tags in lineups; NHL roster moves and part-time starter warnings on the app's News page
-- Preview: app matchup lists every locked starter with games left this week
-- Preview: app player card shows every league category and the player's role
-- Preview: "Tonight in the NHL" on the app's league home
-- Preview: last five games on the app's player card
-- Preview: lineup slot pills move and swap players (works at phone width)
-- Preview: app player card shows his streak or quality starts
 - Preview: app free-agent list puts the watch and add buttons in the player cell (phone-friendly)
+- Hot & Cold tests whether streaks carry on, against projections and season rates
 - Preview: fix the matchup category table on phones (class clash with the card strip); tonight sub-line on its own line
 - Preview: offseason decisions stack as cards on phones; bracket shows team abbreviations on phones
 - Preview: roster health check stacks on phones; browser check lets .stackm tables stack on purpose
@@ -754,32 +694,83 @@ Staging only, 66:
 - Preview: app standings fit a phone (team abbreviations, no division column under 640px)
 - Preview: the open auction room no longer scrolls sideways on phones
 - Preview: Contracts view on the app's team page
+- flows_check: measure phone sideways scroll against clientWidth
+- Goalie starts: a team's two main goalies split back-to-backs
+- Goalie back-to-back split: tried and left out again; engine restored
+- Season totals: NHL per-game totals through yesterday, like the 14-day form
 - Preview: auction results and draft picks as CSV files
+- Dynasty values: this season's missed games carry into future seasons only in part
 - Preview: app standings and offseason tables fit a phone
+- Future seasons: normal season from preseason games, not tonight's availability
+- Rest-of-season games: injury listings, then the long-run share
+- MNR graduation tracker: the build's games left, injury absence first
+- Injuries week by week: the chance he is back by each game
 - App prototype: a rulebook page read from the league file
+- Injuries page: drop the preseason wording
 - App prototype: a seeded random-click test
+- Injuries in the weekly model: what managers know before the list does
 - monkey_app.js: PHONE=1 runs it on a phone-sized screen
+- Injury badges and player pages: this week's games by the list and locked in
 - App prototype: injured starters with this week's games
 - App prototype: an IR slot without a listing is a warning, not an error
+- IDEAS.md: mark what has been built since
+- Trade Finder: punt lens
+- Dynasty model: long absences are filled at replacement level
 - App: news headlines don't repeat the player's name; activity shows 60 moves, then more
 - Injured players show this week's expected games (~0.6) next to the games count, in the app lineup and the Dashboard
+- Research: power-play role vs the scoring rates (tried, left out)
+- Dynasty model: this season's missed games are filled too
+- IDEAS.md: the title-odds search is Title Path
+- Dynasty model: an injured goalie's missed games are an injury, not a smaller role
+- Dynasty model: the age curve scales part of the production, not only the WAR
 - App: Rules lab, this season's real results under other rules
+- Dynasty floor and ceiling: calibrated to real outcomes
+- Prospect model: draft-slot odds and peak prior measured on 12 real drafts
+- Prospect model: scoring evidence backtested on 12 real drafts
 - Monkey test: include the Rules lab
+- Goalie prospects: career odds measured on 261 real draft picks
+- Prospects: career odds by age, and past prospects like him
+- Build: real career games for players who've only played this season
 - App prototype: schedule maker and commissioner tools
 - App prototype: accessibility fixes from an axe sweep of all 19 app pages
 - App prototype: category stat views on the Players page
+- Goalie prospects: age in the career odds, and past goalies like him
+- Goalie prospects: when the ones who make it really play
+- Veteran goalies: a steeper decline, measured on twenty NHL seasons
 - App prototype: league night, to run the real auction and draft from one screen
+- Data: NHL EDGE tracking numbers, nightly (data/edge.js)
 - Staging: NHL EDGE tracking on player pages and the Shot Quality page
+- Research: arena scorer bias and home ice, measured and left out
+- Normal shooting %: 300 shots of league weight (was 120), fitted on four seasons
 - App prototype: seven rule fixes from a rules audit
+- Weekly odds: goalie wins scale with the opponent (W factor)
+- Research: back-to-back effects measured (left out of the projection)
 - Staging: goalie wins in the Opponents tab, soft/tough tags and the player card
 - Staging: player card works without the schedule page's helpers loaded
+- Matchup odds: set lineups place F/D players right; goalie minimum in the final live score
 - App prototype: second rules audit fixes (lineups, waivers, trades, scoring)
 - App prototype: say when a dropped player clears waivers
+- World Juniors rosters, the league guide rebuilt, past-prospect comps fix
+- Live week odds: keep whole-week samples; season sim ties go to more wins
+- Corsi projection: weight older seasons far less (backtested); takeaways unchanged
 - App: fixes from the third rules audit (playout, schedule, rules lab, commissioner tools)
+- BUILD_NOTES: the new Corsi prior in the rest-of-season blend (checked, settings kept)
+- Research: recent form and recent ice time don't beat the season blend (left out)
+- IDEAS: iihf.com blocks automated reads (live World Juniors stats stay out)
 - App: fixes from the phone usability test
 - BUILD_NOTES: the app's phone usability fixes
+- Team picker A-Z, "1 row"/"1 player", sturdier planner test
+- Traded players use their new NHL team's schedule; Daily Faceoff starting goalies in the live odds
+- Signed numbers that round to zero show 0.0, not -0.0
+- Draft pick curve without cliffs; "Clear search and filters" in empty tables
+- Market Movers rebuilt after the merge with tonight's refresh
 - Fantasy app: fixes from the second usability test
+- Game-log check: count today's teams when an afternoon build ran before puck drop
+- Live odds: goalie totals drawn per start, goals against with the shots
+- Market Movers rebuilt with the new engine after tonight's refresh
+- Mid-week odds replay: calibration slopes with matchup resampling (whole matchup 0.98, no tempering)
 - App: third usability test fixes (offseason rosters, auction and draft follow-through, board polls and replies, deadline date)
+- Auction prices backtested on the 2026 auction: the straight-line price model stays
 - App: shared league (league server, live sync, login safety)
 - App: fourth usability test fixes (new manager, keyboard, phone)
 - App: cap space and three-team trades
@@ -790,57 +781,20 @@ Staging only, 66:
 - Staging: home-screen shortcuts into the fantasy app
 - App: fix the fifth usability test's findings (trades)
 - Tests: the rulebook wording check starts from the default settings
+- Numbers that round to zero show 0.0 and $0.00M, not -0.0 or -$0.00M
+- Merge origin/main into the preview branch (number formatting fix, nightly data)
+- Goalie minimum: lose GAA and SV% only, as Fantrax scores it
+- Merge origin/main into the preview branch (goalie minimum as Fantrax scores it)
+- Weekly matchup scores are Fantrax's official ones
+- Data: the official weekly scores in league.js; Market Movers re-scored with the new engine
 - App: goalie minimum and official weekly scores, as on the main site
+- U.store.set says whether the browser saved it (true/false)
 
 ### Sun Dec 13, 2026
 
-Live site (`main`), 42:
+Live site (`main`), 93:
 
 - Dialogs keep the keyboard inside; the team picker labels the cap hit; goalie-minimum wording
-- Starting goalies 2026-12-12: add 8 earlier sightings from a local collector
-- Build: count through the NHL game day, not the UTC date (fixes the failed nightly); plural team possessives
-- Cor counted from NHL play-by-play instead of estimated
-- Cor wording: weeks, Category Insights, Hot & Cold, game logs say Cor is counted; ROS Cor blend re-checked
-- Build notes: weekly Cor variance re-checked with counted Cor (no change)
-- Live file: every player's line so far tonight (live.gl, game-log format) for the app's own live scoring
-- Hometown discount: compare trade dates with the deadline's Eastern date
-- Commissioner checks: trades after the deadline compared with its Eastern date (a trade the day after wasn't flagged)
-- Prospect news: drop the 14 former SB Nation blogs whose new feeds refuse automated reads
-- NHL roster moves: log the first day's moves (six were lost on Dec 12) and backfill them
-- World Juniors: Czechia's 25-player roster and Finland's camp group; a player is listed under the country he's named for
-- World Juniors: the tournament's games, with the league's players on each side
-- World Juniors: rebuild data/research.js with the Czech and Finnish rosters and the game schedule
-- Free Agents fit for every free agent; War Room budgets count dead cap; Radar trend matches Market Movers
-- Sunday opens next week; clearer trade and player labels; skip link and team-picker focus
-- Game logs include the night the refresh was started for; label which lineups expected cats use
-- HQ usability: calendar IR/goalie games, unknown-page notice, live goalie-min note, awards trade window
-- HQ usability: phone section bar, trade impact columns, luck labels, MNR graduation step, injury news age
-- Team Hub: mark action-list players who go to the UFA auction without a decision
-- Player card: games in the fantasy week being planned next to the next 7 days
-- Research: the dynasty values don't overreact to a hot or cold week
-- Alerts job starts a missed morning data refresh
-- Notes: first check of Daily Faceoff's starting-goalie listings
-- Fix "Clear search and filters" in empty tables (PS is not defined)
-- Tests: monkey test of the HQ pages (check_monkey.js --hq)
-- HQ usability: goalies in the Pickup Planner, graduated MNR ELCs, War Room own players, contract-sheet signed years, Scout start/sit baseline, final projections, matchup expected cats, day-by-day 404s
-- HQ phones: wide tables fade at the edge with more columns; bigger take-out buttons on the matchup page
-- HQ phones: taller tap area for the player links in the matchup lineups
-- HQ data audit: goals a game without shootout goals, goalie save % from saves, ice time to the second, honest labels
-- Weekly save % from the NHL's saves, as Fantrax scores it
-- Cap audit fixes: 2027-28 outlook counts dead cap, re-sign prices from the league formulas
-- Phone: thumb-sized small buttons, option toggles and checkbox labels on touch screens
-- Matchup: team names, not Fantrax codes, in the result tiles, legend and notes
-- NHL Teams: SAT% is the 5-on-5 shot-attempt share (confirmed), labelled so
-- Cor from play-by-play: a skater dressed without a shift isn't a game played
-- Goalie save %: each goalie's week line carries his saves, one helper everywhere
-- Build notes: saves vs 1 - GA/SA measured for the projections (6 saves on 28,598 shots; no change)
-- HQ: lineup-day phone fixes (third HQ usability test)
-- HQ: matchup bar percentages; Pickup Planner counts every spot to free
-- HQ: contract legend on the team roster; team names in prose
-- Tests: the monkey test names what sticks out on a wide page
-
-Staging only, 49:
-
 - App: sixth usability test (an ordinary in-season week), findings fixed
 - App: readable pressed slot pill, selected-row notes and the claims link (accessibility sweep)
 - App server: the server runs the league clock, checks every move, hides max bids
@@ -850,10 +804,16 @@ Staging only, 49:
 - App server: download the league, start over from a saved copy, daily backups copied off the machine
 - App: its own weekly scoring (lineups locked at each lock, scored from the NHL game logs)
 - App: mid-week roster moves in the app's scoring; fix the refused 'Change drop' on a waiver claim
+- Starting goalies 2026-12-12: add 8 earlier sightings from a local collector
+- Build: count through the NHL game day, not the UTC date (fixes the failed nightly); plural team possessives
 - App: eighth usability test fixes (offline warning, paused room badge, nomination turn passes, MNR adds to minors, trade lineup fill, draft queue taken marks, in-app alerts)
 - App: trades can carry drops; the rest of the eighth usability test's fixes
+- Cor counted from NHL play-by-play instead of estimated
 - check_appscore: Cor is counted on both sides now (label)
+- Cor wording: weeks, Category Insights, Hot & Cold, game logs say Cor is counted; ROS Cor blend re-checked
+- Build notes: weekly Cor variance re-checked with counted Cor (no change)
 - App: 'Fantrax vs our own app' and the scoring notes catch up (league server built; Cor counted, 68 of 70)
+- Live file: every player's line so far tonight (live.gl, game-log format) for the app's own live scoring
 - App: live scoring between nightly builds (tonight's lines from the live file)
 - App: ninth usability test fixes, part 1 (withdraw and back out, per-team offseason lock, the app's own dialogs, private lost-player notes, earlier max wins ties)
 - App: ninth usability test fixes, part 2 (turn alerts, clearer trade notes, make-room list, signed-out page, setup key hashed)
@@ -864,103 +824,92 @@ Staging only, 49:
 - App: a saved schedule longer than the season's regular weeks stops at the playoffs
 - App server: the nightly build can read the league from the league server
 - App: fixes from the tenth usability test (trades, waivers, auction, bell)
+- Hometown discount: compare trade dates with the deadline's Eastern date
 - App: the hometown-discount note gives the deadline's Eastern date (a UTC browser showed Jan 30)
+- Commissioner checks: trades after the deadline compared with its Eastern date (a trade the day after wasn't flagged)
+- Prospect news: drop the 14 former SB Nation blogs whose new feeds refuse automated reads
 - App: readable join codes, keyboard-reachable trade Accept, safer danger dialogs, team names in the review list
 - App: rest of the tenth usability test (draft queue before the room opens, phone auction, keyboard, pop-ups)
+- NHL roster moves: log the first day's moves (six were lost on Dec 12) and backfill them
+- World Juniors: Czechia's 25-player roster and Finland's camp group; a player is listed under the country he's named for
+- World Juniors: the tournament's games, with the league's players on each side
+- World Juniors: rebuild data/research.js with the Czech and Finnish rosters and the game schedule
+- Free Agents fit for every free agent; War Room budgets count dead cap; Radar trend matches Market Movers
+- Sunday opens next week; clearer trade and player labels; skip link and team-picker focus
+- Game logs include the night the refresh was started for; label which lineups expected cats use
 - App: start-over keeps the commissioner in, decisions stay with their team, server checks decision prices and lock-in
 - App: the rest of the eleventh usability test (shared league wording, nomination clock, commissioner turns, notices)
+- HQ usability: calendar IR/goalie games, unknown-page notice, live goalie-min note, awards trade window
+- HQ usability: phone section bar, trade impact columns, luck labels, MNR graduation step, injury news age
+- Team Hub: mark action-list players who go to the UFA auction without a decision
+- Merge main into the preview: HQ fresh-eyes fixes, injury list, game logs
+- Player card: games in the fantasy week being planned next to the next 7 days
 - League server sign-in: passkeys, email links, device list, new-device alerts
 - App: private messages between managers (shared league)
 - App plan page: live scoring during games is built; messages listed
 - App: message the other team from a trade offer; auction test race fixed
 - App: commissioner announcements; message board reply box stays closed
 - App server: fix the ten problems the security review found
+- Research: the dynasty values don't overreact to a hot or cold week
 - App: fix the twelfth usability test's findings (sign-in, messages, announcements)
+- Alerts job starts a missed morning data refresh
+- Notes: first check of Daily Faceoff's starting-goalie listings
+- Fix "Clear search and filters" in empty tables (PS is not defined)
 - App server: restore drill, and going back to a backup that works
 - App server: fix the rule-guard audit's 28 findings
 - App: soak test of the rule check, and the three bugs it found
 - App: monkey test of every page, and a silent form failure it found
+- Tests: monkey test of the HQ pages (check_monkey.js --hq)
 - App server: choose what each alert reaches, and alerts by email
 - App server: fix the alert review's six findings; soak test with alerts on
 - App plan page: email alerts and the alerts review
 - App server: a container image that runs on any host and keeps its data current
+- HQ usability: goalies in the Pickup Planner, graduated MNR ELCs, War Room own players, contract-sheet signed years, Scout start/sit baseline, final projections, matchup expected cats, day-by-day 404s
+- HQ phones: wide tables fade at the edge with more columns; bigger take-out buttons on the matchup page
+- HQ phones: taller tap area for the player links in the matchup lineups
 - App server: notifications on the device itself (Web Push, no ntfy app)
+- HQ data audit: goals a game without shootout goals, goalie save % from saves, ice time to the second, honest labels
+- Merge main into the preview: data audit fixes, phone tap areas
+- Weekly save % from the NHL's saves, as Fantrax scores it
 - App: watch-list alerts (a watched player dropped or on a trading block), the team's watch list on the server, save % from saves
+- Cap audit fixes: 2027-28 outlook counts dead cap, re-sign prices from the league formulas
 - App: NHL roster-move alerts, and the 13th usability test's fixes (staging)
+- Phone: thumb-sized small buttons, option toggles and checkbox labels on touch screens
+- Matchup: team names, not Fantrax codes, in the result tiles, legend and notes
+- NHL Teams: SAT% is the 5-on-5 shot-attempt share (confirmed), labelled so
+- Cor from play-by-play: a skater dressed without a shift isn't a game played
+- Goalie save %: each goalie's week line carries his saves, one helper everywhere
+- Build notes: saves vs 1 - GA/SA measured for the projections (6 saves on 28,598 shots; no change)
 - App: card add/claim/drop open their dialog, stars stay in step, claim-aware alerts (14th usability test)
+- HQ: lineup-day phone fixes (third HQ usability test)
+- HQ: matchup bar percentages; Pickup Planner counts every spot to free
+- HQ: contract legend on the team roster; team names in prose
 - App: shorter add/claim dialog on a phone
+- Tests: the monkey test names what sticks out on a wide page
 - App: status messages wrap (a long server address stretched the page)
 
 ### Fri Dec 18, 2026
 
-Live site (`main`), 51:
+Live site (`main`), 112:
 
 - Fix the blank rosters: keep the last good Fantrax data, new NHL stats queries
-- Hometown discount: held continuously from the trade deadline until free agency
-- Say on every page when the Fantrax data is older than the rest of the build
-- Nightly fixes: Daily Faceoff's team list moved; leave the Dec 16 lost-roster night out of the histories
-- check_weekly: compare a locked lineup's goalie wins with locked-lineup starts
-- Hometown discount: place each roster move by its snapshot window
-- Live scoreboard: estimate a week whose Fantrax lineups can't be read
-- Alerts and lineup checks: say when Fantrax lineups are old
-- Fantrax key: recover the weeks missed without it, watch for the renewed league
-- World Juniors: each prospect's tournament line, read nightly while it's on
-- World Juniors: all ten rosters, and players who withdrew or got hurt
-- Home: a World Juniors line in your to-do list, two weeks out to the final
-- Fantrax key: never print it in a log
-- Live Fantrax rosters come from the live job (fx.json); the site never calls Fantrax
-- A new page starts at the top even when a banner goes in above it
-- Ask for the live Fantrax file only once a build has read Fantrax with the key
-- Fourth HQ usability test, first fixes: free-agent totals, team labels, unsigned players, opponent lineup dates
-- Fourth HQ usability test, remaining fixes: holiday week, old Fantrax data, World Juniors, team labels, phone taps
-- Fifth HQ usability test: deadline day, the season's end, the commissioner's list; team names instead of Fantrax codes
-- League guide PDF: fresh screenshots, hometown discount wording, Minors and the cap
-- Prospects: count Sweden's renamed junior leagues (U20 Nationell, U18 Region)
-- HQ pages stay responsive on a phone: no more multi-second freezes
-- HQ buttons that run simulations stay responsive on a phone; War Room keeps its table on Back
-- HQ faster on a phone: formatters kept, Dashboard scores before odds
-- HQ Team Hub stays responsive on a phone: work in slices, layout read once
-- HQ Weekly Preview and Draft Center stay responsive on a phone
-- Trade Analyzer: league-lens fit reuses each asset's value (same fit, faster)
-- HQ matchup day-by-day flows work a few days per turn (same numbers)
-- Line & PP Changes: log every chart change, and never lose a night
-- Season simulations in ~40 ms slices (Draft Race win cost, same numbers)
-- NHL roster moves: dates say "seen", as the refresh that first saw them
-- With a team chosen: Values, Free Agents, Pickups, Records in short turns
-- Player page: trade market card a few teams per turn (same text)
-- Trade Value Chart: floor and ceiling filled in after the first draw
-- Availability: re-read finished weeks for 3 days, teams from the game logs, keep a 0
-- Deploy: publish main as it is when the job runs, not the commit that queued it
-- Team Hub: trophy case and GM report card a turn each, filled into this render's boxes
-- Deploy: queue every run in the pages group instead of replacing the waiting one
-- Nightly refresh: wait in the pages queue instead of being replaced by a deploy
-- Fifth data audit fixes: same-named players, injury labels, goalie last played
-- Sixth usability pass: a rebuilding team's sell, trade and draft pages
-- Work summary for the owner: what was built, tested and still needs a decision (docs/WORK_SUMMARY.md + PDF)
-- Sixth data audit fixes: ages by calendar years, comps' league and duplicates, goalie SV% through 2025-26, Market Movers team table and real window spans
-- Seventh usability pass: a bubble team at the deadline (cap room once IR players return, live score in the playoff odds, one week's odds, phone columns)
-- Work summary: the seventh usability test and the sixth data audit
-- Seventh data audit fixes: weekly odds window, same-night trades, Tape ranks, tied ranks, labels
-- Work summary: the seventh data audit
-- Eighth usability pass: clinch math with division seeds, why title odds trail, likeliest opponents, playoff-week games, Title Path cap fit
-- Work summary: the eighth usability test
-- Ninth usability pass: next-season ages, hometown discount before the deadline, cap-aware sell advice, rules text
-- Eighth data audit: scorecard as called, luck from pre-lock calls, used picks valued as their draftees, rater vs the preseason projection
-
-Staging only, 35:
-
 - Auction room: the league's own live auction, to replace CouchManagers (staging)
+- Merge origin/main into the staging branch (Fantrax refusal guard + NHL stats query fix)
 - Auction room: container image, docs, practice room keeps every bot move
 - Auction sign-in page: look for a server on the site's own address only when a server serves the site
+- Hometown discount: held continuously from the trade deadline until free agency
 - Auction room: bid rules before the start, the cap going in, results and contract-sheet export
+- Say on every page when the Fantrax data is older than the rest of the build
 - Auction server hosting: Caddy HTTPS compose stack, Fly.io and Render configs, VPS setup script
 - setup-vps.sh: don't stop when the domain doesn't resolve yet
 - Auction room: full HTTPS dress rehearsal, setup-script test, CI for the room, cleanup
 - Rehearsal: read the pause callout, not the Fantrax-snapshot banner
 - Auction room: an outage pause shows how long the server was down in each viewer's own time
 - Container test: make the disk root's from inside a container, so the check holds when CI isn't root
+- Nightly fixes: Daily Faceoff's team list moved; leave the Dec 16 lost-roster night out of the histories
 - Rehearsal: refused-bid checks use a lot the bidding team didn't nominate (order differs on CI)
 - Rules browser test: sell the $12M player to a team without his hometown discount (the first player depends on the night's data)
+- check_weekly: compare a locked lineup's goalie wins with locked-lineup starts
 - Rehearsal: on a failure, screenshot each open page and print what it shows and the server's log
 - Auction rehearsal: print the setup call's toasts and network results when the passwords don't show
 - Auction rehearsal: name the requests a stuck page is still waiting for
@@ -976,37 +925,134 @@ Staging only, 35:
 - Auction room: what the ★ list would cost; rehearsal waits for each live stream
 - Auction room: say when waiting max bids add up to more than the team has
 - Auction alerts: tell a team when it gets a nomination back
+- Hometown discount: place each roster move by its snapshot window
+- Live scoreboard: estimate a week whose Fantrax lineups can't be read
+- Alerts and lineup checks: say when Fantrax lineups are old
+- Fantrax key: recover the weeks missed without it, watch for the renewed league
+- World Juniors: each prospect's tournament line, read nightly while it's on
+- World Juniors: all ten rosters, and players who withdrew or got hurt
+- Home: a World Juniors line in your to-do list, two weeks out to the final
+- Fantrax key: never print it in a log
+- Live Fantrax rosters come from the live job (fx.json); the site never calls Fantrax
+- Merge main: live Fantrax rosters through fx.json; preview fixes alongside
+- A new page starts at the top even when a banner goes in above it
+- Merge main: a new page starts at the top (scroll before and after the new page goes in)
 - Auction room: the activity list scrolls, so a keyboard can reach it (axe sweep of every room view)
+- Ask for the live Fantrax file only once a build has read Fantrax with the key
+- Fourth HQ usability test, first fixes: free-agent totals, team labels, unsigned players, opponent lineup dates
+- Fourth HQ usability test, remaining fixes: holiday week, old Fantrax data, World Juniors, team labels, phone taps
+- Merge main: holiday week, old Fantrax data, World Juniors, team labels, phone taps (fourth HQ usability test)
 - App scoring check: a goalie-minimum category both teams lose when both are short
 - Preview: hide the old-Fantrax banner in the fantasy app; app check skips players on waivers
+- Fifth HQ usability test: deadline day, the season's end, the commissioner's list; team names instead of Fantrax codes
+- League guide PDF: fresh screenshots, hometown discount wording, Minors and the cap
 - Auction room: one live stream per room, and a heartbeat so a silent stream is replaced
+- Merge main into the preview branch (fifth HQ usability test, guide PDF)
+- Prospects: count Sweden's renamed junior leagues (U20 Nationell, U18 Region)
 - Auction room: a full-size soak, and a room that keeps up on a slow phone
+- Merge main into the preview branch (Swedish junior leagues count again, nightly data)
 - CLAUDE.md: list the auction soak with the auction checks
 - Auction CI: run the soak with the phone slowed four times, as locally
+- HQ pages stay responsive on a phone: no more multi-second freezes
+- Merge main (phone page speed) into preview
 - Auction room: setup and rules pages stay responsive on a slow phone
+- HQ buttons that run simulations stay responsive on a phone; War Room keeps its table on Back
+- Merge main into preview: sliced simulation buttons, War Room Back
+- HQ faster on a phone: formatters kept, Dashboard scores before odds
+- Merge main into preview: formatters kept, Dashboard scores before odds
+- HQ Team Hub stays responsive on a phone: work in slices, layout read once
+- HQ Weekly Preview and Draft Center stay responsive on a phone
+- Trade Analyzer: league-lens fit reuses each asset's value (same fit, faster)
+- HQ matchup day-by-day flows work a few days per turn (same numbers)
+- Merge main: Team Hub, Preview/Draft and trade pages, sliced matchup flows
+- Line & PP Changes: log every chart change, and never lose a night
+- Merge main: Line & PP Changes log fixes (third data audit)
+- Season simulations in ~40 ms slices (Draft Race win cost, same numbers)
+- Merge main: season simulations in ~40 ms slices, nightly data 2026-12-18
+- NHL roster moves: dates say "seen", as the refresh that first saw them
+- With a team chosen: Values, Free Agents, Pickups, Records in short turns
+- Merge main: roster-move dates as "seen", team-only work in short turns
+- Player page: trade market card a few teams per turn (same text)
+- Merge main: player page trade market card in short turns
+- Trade Value Chart: floor and ceiling filled in after the first draw
+- Availability: re-read finished weeks for 3 days, teams from the game logs, keep a 0
+- Merge main: value chart ranges after the first draw, availability fixes
+- Deploy: publish main as it is when the job runs, not the commit that queued it
+- Merge main: deploy publishes main as it is when the job runs; nightly data
+- Team Hub: trophy case and GM report card a turn each, filled into this render's boxes
+- Merge main: Team Hub trophy case and report card a turn each
+- Deploy: queue every run in the pages group instead of replacing the waiting one
+- Nightly refresh: wait in the pages queue instead of being replaced by a deploy
+- Fifth data audit fixes: same-named players, injury labels, goalie last played
+- Merge main: fifth data audit fixes, deploy queue
+- Sixth usability pass: a rebuilding team's sell, trade and draft pages
+- Merge main: sixth usability pass (sell list, trade odds, minor-league schedules, WAR footnote, phone columns)
+- Work summary for the owner: what was built, tested and still needs a decision (docs/WORK_SUMMARY.md + PDF)
+- Merge main: work summary for the owner
+- Sixth data audit fixes: ages by calendar years, comps' league and duplicates, goalie SV% through 2025-26, Market Movers team table and real window spans
+- Merge main: sixth data audit (ages, comps, goalie SV%, Market Movers windows)
+- Seventh usability pass: a bubble team at the deadline (cap room once IR players return, live score in the playoff odds, one week's odds, phone columns)
+- Work summary: the seventh usability test and the sixth data audit
+- Merge main: seventh usability pass (bubble team at the deadline)
+- Seventh data audit fixes: weekly odds window, same-night trades, Tape ranks, tied ranks, labels
+- Work summary: the seventh data audit
+- Merge main: seventh data audit fixes (odds window, same-night trades, ranks, labels)
+- Eighth usability pass: clinch math with division seeds, why title odds trail, likeliest opponents, playoff-week games, Title Path cap fit
+- Work summary: the eighth usability test
+- Merge main: eighth usability pass (clinch math, title odds explained, playoff path, Title Path cap fit)
+- Merge main: work summary (eighth usability test)
+- Ninth usability pass: next-season ages, hometown discount before the deadline, cap-aware sell advice, rules text
+- Merge main: ninth usability pass (next-season ages, hometown discount before the deadline, cap-aware sell advice, rules text)
+- Eighth data audit: scorecard as called, luck from pre-lock calls, used picks valued as their draftees, rater vs the preseason projection
 
 ### Sat Dec 19, 2026
 
-Live site (`main`), 8:
+Live site (`main`), 13:
 
+- Merge main: eighth data audit (scorecard as called, luck from pre-lock calls, used picks valued as their draftees, rater vs the preseason projection)
 - Work summary: eighth data audit; stakes check allows the sim's sampling error
+- Merge main: nightly data, stakes check sampling tolerance, work summary
 - Ninth data audit: settled spots from the games left, real goalie shots against, scenario picks re-draw only their game, other playoff formats, forecast wording
+- Merge main: ninth data audit (settled spots, goalie shots against, scenario re-draws, playoff formats, forecast wording)
 - Tenth usability pass: roster room for the lineup fix, drops ordered by dead cap, Rules basics and contents, picks and dead cap on the Team Hub
+- Merge main: tenth usability pass (roster room, drops by dead cap, Rules basics, picks and dead cap on the Team Hub)
 - Work summary: tenth usability test
 - Tenth data audit: weekly decision pages
+- Merge main: tenth data audit (weekly decision pages)
 - Work summary: tenth data audit and accessibility re-check
 - Eleventh data audit: trade pages
 - Work summary: review list and where work stopped (Dec 19)
 
 ### Tue Dec 22, 2026
 
-Live site (`main`), 35:
+Live site (`main`), 76:
 
+- Merge main: eleventh data audit (trade pages) and nightly data
 - Nightly sanity checks: fix the five causes behind the Dec 20-22 failures
+- Auction room: contract calls, nomination queue, live clock controls, market page
+- Merge main into preview: nightly sanity-check fixes
+- Auction room: TV board, view-only link, player card; flow checks in parts
+- Merge main into preview: nightly data 2026-12-22
+- Auction room: refuse a setup from the wrong season; accessibility fixes
 - Accessible pop-ups, what's-new entry for the lineup fixes, flow checks in parts
+- Merge main (accessible pop-ups, what's new, flow checks in parts) into the staging branch
+- Staging: put the prospective fantasy app away for now (the league stays with Fantrax)
+- Auction room: fix the Dec 22 usability test's 14 findings
+- Merge main: the first refresh with the Fantrax key (current rosters, week 12)
+- Auction tests: a roster feed the live job hasn't published yet isn't a page error
 - Fantrax is connected again: news entry, commissioner guide, work summary
+- Paused: keep the untested Fantrax entry checklist as a patch, and the work summary's source
 - Paused: where to pick up next time (docs/NEXT_TIME.md)
+- Auction results: an "Enter on Fantrax" checklist that checks itself
 - World Juniors: Slovakia's final 25, everything else rechecked December 22
+- Auction room: a refused team edit changes nothing, and spots under a team's players need "anyway"
+- Auction room: a sale reopened during a pause no longer closes the moment it resumes
+- Auction room: with bids closed overnight, standing max bids answer in the morning
+- Auction room: no extra nomination from a corrected sale taken down; no ending before the start
+- Auction room: a refused undo leaves the state exactly as it was
+- Auction room: malformed moves are answered, not thrown, and can't put up a player who isn't one
+- Auction room: a player sold before the start can't also be kept, and keeps his name through HQ's refresh
+- Auction room: restoring a backup from the Commissioner page works again, and says when it goes back to
 - Auction room: a one-page sheet of the settings to decide
 - Moves made in a gap between Fantrax readings show the gap ("Dec 15–22"), not the day they were seen
 - The Weekly: each trade and pickup in one week's recap, and a gap's moves in the week that holds most of it
@@ -1027,36 +1073,8 @@ Live site (`main`), 35:
 - Status dot: a days-old last Fantrax read shows its date, not Live
 - Season labels: the site starts with an older engine file too; pick values use the newest draft on file; week 1's early pickups
 - New season checklist: name capNote
-- The page opens with an engine file from the offline copy that has no season helpers
-- Season Grid and Scenario Builder show the Weekly Preview's win chances
-- CLAUDE.md: the season helpers and shared odds; the pause note is done with
-- Live score: a file with estimated lineups never replaces the week's locked ones, even with more games
-- Fantrax HTTP 429: no request until Retry-After has passed (5 minutes to an hour); the NHL part goes on
-- Live scoreboard: Fantrax answers for another period aren't used; a failed standings call keeps the last standings with their own time
-- Live feed check: estimated lineups never replace real ones; where to pick up next time
-- Work summary: the evening of Dec 22
-- Overnight plan until Christmas: loose ends, auction tests, look and feel, new features, what could go live by New Year's
-- Overnight plan: runs restart by themselves after a usage limit
-
-Staging only, 34:
-
-- Auction room: contract calls, nomination queue, live clock controls, market page
-- Auction room: TV board, view-only link, player card; flow checks in parts
-- Auction room: refuse a setup from the wrong season; accessibility fixes
-- Staging: put the prospective fantasy app away for now (the league stays with Fantrax)
-- Auction room: fix the Dec 22 usability test's 14 findings
-- Auction tests: a roster feed the live job hasn't published yet isn't a page error
-- Paused: keep the untested Fantrax entry checklist as a patch, and the work summary's source
-- Auction results: an "Enter on Fantrax" checklist that checks itself
-- Auction room: a refused team edit changes nothing, and spots under a team's players need "anyway"
-- Auction room: a sale reopened during a pause no longer closes the moment it resumes
-- Auction room: with bids closed overnight, standing max bids answer in the morning
-- Auction room: no extra nomination from a corrected sale taken down; no ending before the start
-- Auction room: a refused undo leaves the state exactly as it was
-- Auction room: malformed moves are answered, not thrown, and can't put up a player who isn't one
-- Auction room: a player sold before the start can't also be kept, and keeps his name through HQ's refresh
-- Auction room: restoring a backup from the Commissioner page works again, and says when it goes back to
 - Enter on Fantrax: fixes from an independent review; the setup form fits a phone
+- The page opens with an engine file from the offline copy that has no season helpers
 - Auction room: a quick guide for the managers, with an auction-day page for the commissioner
 - Auction quick guide: a little more room on page 1
 - Auction room: decisions pasted from a sheet are read whole, or asked about
@@ -1072,147 +1090,32 @@ Staging only, 34:
 - Auction room: a restore's alert in words, and the guide for turns, backups and pasted calls
 - Auction rules: a turn that waited for a full board gets its clock when the board has room, however that happened
 - Auction room: the nominate form shows the time left on your turn
+- Season Grid and Scenario Builder show the Weekly Preview's win chances
 - Auction checks: spots under a team's players need "anyway"; the HTTPS rehearsal loads a page again when Docker's network changes
+- Merge main into the staging branch: live-site fixes of Dec 22, the season in one setting, World Juniors rosters
+- CLAUDE.md: the season helpers and shared odds; the pause note is done with
+- Live score: a file with estimated lineups never replaces the week's locked ones, even with more games
+- Fantrax HTTP 429: no request until Retry-After has passed (5 minutes to an hour); the NHL part goes on
+- Live scoreboard: Fantrax answers for another period aren't used; a failed standings call keeps the last standings with their own time
+- Live feed check: estimated lineups never replace real ones; where to pick up next time
 - Half-done auction work saved as patches (docs/wip/next); work summary text for the evening of Dec 22
+- Merge main into the staging branch: live scoreboard fixes, where to pick up next time
+- Work summary: the evening of Dec 22
+- Overnight plan until Christmas: loose ends, auction tests, look and feel, new features, what could go live by New Year's
+- Overnight plan: runs restart by themselves after a usage limit
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 127:
+Live site (`main`), 1459:
 
+- Merge main into staging (overnight plan); auction soak: the restart check compares every sale and player up
+- Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
-- Build notes: what the live job and the nightly do when Fantrax answers wrong, late or not at all
-- Nightly: a data gate before the commit keeps the last good files when a source sends nonsense
-- Overnight plan: the owner's order of work, the auction test night, a staging clean-up section, and the first night's log
-- One matchup has one win chance on every page
-- Show the same dynasty value on the movers and transactions pages as everywhere else
-- One place in the standings per team, on every page
-- Show what a lineup fix is worth to two decimals, as the Team Hub does
-- Show cap space to the same cent everywhere
-- Name teams, not Fantrax codes, in the Buy Low owner list and the Trade Finder
-- Game log: Cor as a whole number
-- Open a link with a broken % in it instead of staying blank
-- Ignore a team in a link that isn't in the league
-- Fix a news link to "Player not found"
-- Close the search list when the page changes
-- Phone search: keep the list on screen when the keyboard is put away
-- Fit the header on phones held sideways and small tablets
-- Fit the Matchup page's lineups on small laptops and tablets
-- Work summary: the morning report for December 23; overnight plan: progress and what is ready for New Year's
-- Nightly: each night's World Juniors lines are kept, and what changed since the night before
-- flows_check.js: don't read today's live feed into the test's own data
-- Buy Low / Sell High: the shooting % the projection assumes from here
-- Players and Compare: season totals match the player pages
-- Hot & Cold goalies: projected save % at this season's scoring level
-- Playoff odds after a win or a loss: one answer on every page
-- Season Sim: the projected final record is the Standings' one
-- Season value (WAR): say what it covers
-- What's new and build notes: season totals and odds after a result
-- Work summary and plan: the last failed auction check, and what it was
-- Merge the fixes the page checks led to
-- Merge the number fixes: Buy Low, Players, Hot & Cold goalies, Season Sim, playoff odds after a result
-- Saved season simulation rebuilt (odds after this week's result come from their own runs)
-- Playoff odds after a win or a loss: the new method waits on staging
-- Merge the World Juniors nightly log: every night of the tournament is kept from December 26
-- Morning report and overnight plan: where things stand
-- No more "−0%", and the deadline alert names the day instead of "tomorrow"
-- Injury list: drop the reason when it's about an earlier absence, and keep the day a player was first listed
-- IR card and My Page: the injury date is the day of the news, not of the listing
-- The Weekly: league highs name every team that had them, and none under the goalie minimum
-- Cap space reads the same everywhere: $8.75M, not $8.8M, on the planner, the auction plan and the season card
-- Pickups, drops and logged trades carry the Eastern day they were seen, not UTC's
-- Commissioner Checks: a trade made on the deadline's evening isn't "after the deadline"
-- Players, per-game rates: leave out players projected for fewer than 5 games
-- Overnight, a skater's Corsi covers the same games as the rest of his line
-- A check of every number the build publishes against its source, with separate code
-- A player a team drops and picks up again as a free agent doesn't get his old deal back
-- An ELC the contract sheet ends in free agency no longer shows ELC re-sign options
-- The Weekly's league highs: "A, B and C" when three teams share one
-- The nightly compares every published number with its source, as a note in its log
-- Open a link to a week the season doesn't have on the usual week
-- Name teams, not Fantrax codes, in Compare, Trade History, the cap calculators and My Page
-- Tables: the CSV says what the page says, and teams are searched and sorted by name
-- Tables: one press on CSV gives one file
-- Trade machine on a phone: the "sends cap space" button wraps
-- Trade History: a card that had been empty since November is gone
-- Opening a page right after closing a player card works in Safari
-- A page opened as a card closes stays open in Safari, in either order of events
-- Work summary and overnight plan, December 23
-- Player page: "Games" finds the game log after Splits
-- Trade links: a player who has since been dropped no longer breaks the page
-- Work summary and overnight plan, December 23, 2 AM Central
-- Fantrax: in the season's last week keep the lineups of the week being played; don't take another week's scores for a missing one
-- Staging is published in parts: the auction room's code loads with its first page
-- Staging's nightly data in two files, and the morning report
-- Pickup Planner: count every roster spot a pickup needs, and the cap after it
-- Morning report and overnight plan brought up to date
-- World Juniors: Switzerland's final 25, everything else rechecked December 23
-- Alerts and the weekly email: team names instead of codes, dates as words, each player once
-- Work summary: the morning report of December 23
-- Work summary: morning report for December 23, 8:30 AM Central
-- Work summary: wording
-- World Juniors: scores and playoff pairings read from NHL.com each night during the tournament
-- Trades: right when their halves arrive on different nights, and dead cap is paid once, by the team that drops the player
-- World Juniors: Germany's final roster (Mateu Späth Mariscal cut)
-- Morning message: only what the last one couldn't know (injuries and line changes were told twice)
-- Live job: fx.json also says who owns each future pick
-- Staging's build: the Dashboard's part comes first, and a link to another page fetches its code early
-- Docs: today's site and the new one side by side, the report and the plan brought up to date
-- Staging's build: a part of the site fetched twice runs once; the plan brought up to date
-- Work summary: the morning report fits on one page
-- Live odds count a goalie's game in progress; an overpaid RFA deal costs at least its dead cap; a dual F/D player fills an empty forward's place
-- A finished week shows Fantrax's official score until the next lock; line changes keep players the depth chart spells another way
-- World Juniors: the USA's final roster (JP Hurlbert and Blake Fiddler cut)
-- Alerts that didn't go out count as failed, and nothing between two mornings is lost
-- The refresh before the trade deadline starts on time even when GitHub's timer doesn't
-- Only trouble that lasts emails anybody
-- The checks of the app's own numbers fit the whole season
-- A part of the NHL's or Fantrax's data that doesn't come no longer changes anybody's numbers
-- One Daily Faceoff page that doesn't come no longer heals that team's injured players
-- The commissioner's guide says which emails come now, and what to do about each
-- In the summer an empty source is told once, and the nightly's build step is tried with stand-ins
-- check_wjclog reads the nightly's new build step
-- A player page without a birth date counts as one that didn't come
-- The nightly skips a check its branch doesn't have
-- Career NHL games run through the same night as the season line
-- Category ranks: a team without a goalie comes last in GAA, not first
-- Lineup check: the lineup as set is one of the choices
-- Closest calls: leave out matchups Fantrax scored differently
-- The Monday between two weeks: pages that look ahead go to the next week
-- Contracts & Cap: dropping an FA contract leaves no dead cap
-- Trades: cap space a team only has while a player is on IR no longer counts as room
-- After the trade deadline the trade pages stop counting this season
-- Playoff and title odds never read 100% or 0% before the regular season is over
-- Trade History: a three-team trade counts what each team got and gave, and picks name the team as it is called today
-- Signing Simulator: MNR and ELC deals signed now count from next season
-- Small wrong statements: contracts called negative, a "playing" dot for an idle starter, an old pickup link
-- A week that is over shows its result until the standings have it
-- An old trade link says when the deal has gone through or a player has moved on
-- A saved setting of the wrong kind, an odd address and accents in Excel
-- NHL Team Stacks on the Monday before a lock: the games of this week and the next, not of week 14 twice
-- Trade Finder after the deadline: its text no longer says that contenders value this season
-- Playoff and title odds: the last places that still read 100% or 0%
-- The pages also open when a slow connection brings an older util.js, engine.js or pages-sims.js from the offline copy
-- Playoff Picture's odds chart: >99% and <1% at the ends of the lines while nothing is settled, as in the tables
-- Morning alerts: line changes of players Daily Faceoff spells differently (Kindel, Perreault, Stützle, Vladar) reach their owners
-- Morning message: news that came in after a first send that missed one team is told the next day
-- Alerts: with ntfy down the run ends as failed instead of being cancelled by its time limit
-- Nightly: data that was built but never reached the site is noted, instead of "the site's data is current"
-- Work summary: morning report with the afternoon's fixes; overnight plan's progress
-- A team renamed in the settings no longer stops the nightly: its old name in the schedule and the trades is worked out
-- Build: a team renamed in Fantrax is noted for Commissioner Checks
-- Commissioner Checks: a team renamed in the settings first isn't told to change back
-- World Juniors: Finland's roster, announced December 23
-- Work summary: the evening of December 23
-- Staging's style sheet works on phones from 2021 too (the live site isn't bundled and stays as it is)
-- Alerts: only GitHub sends them; by hand it's a dry run unless --send, and an unknown word stops it
-
-Staging only, 996:
-
-- Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
 - Playoff Race page: who to cheer for, the line, what can be settled this week, this week's stakes
 - Trade Finder: "Search every team" lists the best fair deals across the league, with caps and playoff odds after each
+- Merge the auction helper's work: nomination order moves, every budget and open spot HQ's changes move, simpler tick boxes
 - What needs me today: the first card on the home page and your own Team Hub
 - Auction room: private moves are invisible to everyone else; calls are checked against players already bought; turn fixes
 - Screenshot tool: every page at phone and desktop size, dark and light
@@ -1234,6 +1137,7 @@ Staging only, 996:
 - Auction server: signing a device out stops a move it had half sent
 - Auction exports: a name that starts like a formula goes out as text
 - Player quick view: tapping a name opens a small panel instead of the full card
+- Build notes: what the live job and the nightly do when Fantrax answers wrong, late or not at all
 - Auction room: undoing a bid can't leave the team back in the lead without the $1M kept for each open spot
 - Show what a lineup fix is worth to two decimals, as the Team Hub does
 - Show cap space to the same cent everywhere
@@ -1250,77 +1154,131 @@ Staging only, 996:
 - New check: auction results -> contract sheet -> HQ on the next season (check_auction_roundtrip.js)
 - Style guide page under About: every shared piece once, dark and light side by side
 - Jump anywhere: one search over pages, teams, actions and players
+- Nightly: a data gate before the commit keeps the last good files when a source sends nonsense
 - Auction sign-in: a team sees how many devices are signed in as it
+- Merge the second security review's fixes (auction server and room)
+- Merge the auction helpers' work (a-mock)
+- Merge the auction helpers' work (a-net)
 - Open a link with a broken % in it instead of staying blank
 - Auction server: a stop at any moment of a write loses nothing and counts nothing twice
 - Auction server: comes back from damaged or missing files, a copied folder or only its backups
+- Merge the auction helper's work: private moves invisible to everyone else, a limit on clocks that add time, turn fixes
 - Auction server: a clock that jumps or a machine that stands still pauses the auction; a check for every bad day
 - Auction room: 36 whole mock auctions with simulated managers, each change watched by a referee (check_auction_mocks.js)
+- Overnight plan: the owner's order of work, the auction test night, a staging clean-up section, and the first night's log
+- Merge the mock auctions: 36 whole auctions with simulated managers, and what they found
 - Auction room: random auctions against the rules engine (check_auction_random.js), and the three bugs they found
+- Merge the random-auction check and the bugs it found
+- Merge the results-to-next-season check
 - No jump while a page fills in: places held on Free Agents and the scoreboard, footer stays at the bottom
 - Close the search list when the page changes
 - Ignore a team in a link that isn't in the league
+- Merge one consistent look: type, spacing, buttons, tabs, tables, charts on phones, page fixes, style guide
+- Merge the page-agreement and link checks, and the fixes they led to
 - Contract calls: "HQ's projection for the N left" asks before it puts a team over, like the other call buttons
 - Quick checks run on the build's own data; a starter with no projection is on the needs list
 - Auction server: nothing from a test auction reaches the real one
 - Phone fixes: buy low rows, radar rows, record book two across, view switches stay on one line
 - Auction test night: only the tunnel can reach the server
+- Merge the preview branch into the design work
 - Auction setup: the setup key in the link doesn't stay in the address bar
 - Auction round-trip check: remove its temporary files when it passes
+- Merge the preview branch into the auction server's bad-days work
 - Summer: HQ can read Fantrax's renewed league before it moves to the new season
 - Docs: the commissioner's summer 2027 calendar, and the order that works (auction first, then HQ's new season)
+- Merge the shared look and the test fixes into the three additions
 - Random auction check: knows about the nomination each team gets when the board has run dry
 - Auction room: an empty board's wait starts over when somebody was up or after a pause; random and mock auctions run on every push
+- Merge the quick view, 'What needs me today' and jump anywhere
 - Auction room: checks every 3 seconds where live updates can't get through
+- Merge the empty-board wait and the random-auction fixes
+- Merge the summer 2027 rehearsal: the commissioner's calendar and the next season's sheet
+- Merge the 3-second check for places where live updates can't get through
 - Auction alerts: phones and emails hear when the server comes back paused, or the auction is put back from a backup
 - Auction room: a three-day slow auction on the real server, on a clock the test moves (check_auction_days.js)
 - Auction mocks: a corrected sale put back up for bids can sell at its corrected price
+- Merge the server-failure work: crashes, full disks, a lost password, a second server on the same folder
 - Search: words for the Playoff Race and Style guide pages
 - Auction pages on a phone: team numbers in a grid, filters on one line, forms inside their cards, 40 px controls
 - Staging review: what to keep, join or drop, and notes for building it
 - Check every link and button (tools/test/links_check.js); fix a news link to "Player not found"
 - agree_check.js: say when a page was rebuilt and a reader no longer sees its numbers
+- Merge main into staging: the nightly's data gate, Fantrax answers for another week, tonight's data
+- Merge the staging review: what to keep, merge and drop, page by page
 - Auction room: changing "tokens per team" while the auction runs gives every team the difference right away
 - Keep the auction picture script in the repository
+- Merge the preview branch (claude/happy-lamport-cxojhx) into the design work
 - Auction docs: how long each kind of auction takes, from 380 mock auctions, and the two new tests
 - Flow checks: read the new look's icons and badges, not the old emoji
 - Phone search: keep the list on screen when the keyboard is put away
 - Fit the header on phones held sideways and small tablets
+- Merge the mock auctions' last fixes: refills, a full round without a nomination, the three-day server test, the length table
 - Work summary source: the morning report for December 23
 - Buy Low / Sell High: the shooting % the projection assumes from here
+- Merge the search words for Playoff Race and the style guide
 - Playoff Race, dashboard, Team Hub, matchup, player page, trade finder: line icons, odds on screen on a phone, steadier tables
 - Injury line says OUT once; update list: needs me today, one look, the auction test night
 - Fit the Matchup page's lineups on small laptops and tablets
 - Five pages put away; old links, favorites and buttons open their new place
+- One matchup has one win chance on every page
+- Show the same dynasty value on the movers and transactions pages as everywhere else
+- One place in the standings per team, on every page
+- Show what a lineup fix is worth to two decimals, as the Team Hub does
+- Show cap space to the same cent everywhere
+- Name teams, not Fantrax codes, in the Buy Low owner list and the Trade Finder
+- Game log: Cor as a whole number
+- Open a link with a broken % in it instead of staying blank
+- Ignore a team in a link that isn't in the league
+- Fix a news link to "Player not found"
+- Close the search list when the page changes
+- Phone search: keep the list on screen when the keyboard is put away
+- Fit the header on phones held sideways and small tablets
 - Players, Leaderboards and Compare: season totals match the player pages
+- Fit the Matchup page's lineups on small laptops and tablets
 - Auction server: answers "anything new?" and "did my move count?" for rooms that live streams don't reach
 - Auction room: right on bad networks, and quick where live streams don't get through
 - Hot & Cold goalies: projected save % at this season's scoring level
 - Season Sim, Scenario Builder and Title Path move to the pages that ask the question
+- Merge staging into the page merges
 - Auction passwords can be shown again, and nobody closes them unsaved by accident
 - Work summary source: the one failed-run email that can still come
+- Work summary: the morning report for December 23; overnight plan: progress and what is ready for New Year's
 - Auction rules form: plain words, boxes that don't apply are put away
 - Opponent Scouting joins the Weekly Matchup
 - Rankings Hub and Elo & Luck join the Power Rankings
+- Nightly: each night's World Juniors lines are kept, and what changed since the night before
 - Auction: an announcement reaches everyone, and the prompts start with sensible minutes
 - Commissioner page: Start, Pause and the players up come first, the rules are folded
 - Auction test pages: page names in the problem reports, a clean Commissioner title
 - Auction setup: the form comes first and fits a screen, and a commissioner with a team is signed in as both
 - flows_check.js: don't read today's live feed into the test's own data
+- flows_check.js: don't read today's live feed into the test's own data
 - Category Outlook joins Category Insights
+- Merge the auction room on bad networks; one way to go on without live streams, and two tests brought up to date
 - Auction: an announcement by a commissioner who also has a team shows too; empty tables and touching cards tidied
 - Playoff odds after a win or a loss: one answer on every page
+- Merge the look: Playoff Race, dashboard, Team Hub, matchup, player page and trade finder
 - Season Sim: the projected final record is the Standings' one
 - Draft Race joins Draft Picks
 - Season value (WAR): say what it covers
 - What's new and build notes: season totals and odds after a result
+- Buy Low / Sell High: the shooting % the projection assumes from here
 - Tale of the Tape joins Rivalries
+- Merge staging into the page merges
+- Players and Compare: season totals match the player pages
 - check_proj.js: also reads the category leaders off the Dashboard
+- Hot & Cold goalies: projected save % at this season's scoring level
 - Auction checks: what a commissioner can get wrong on a test night, and the new page order
+- Playoff odds after a win or a loss: one answer on every page
+- Season Sim: the projected final record is the Standings' one
 - Trophy Case and the season review join the Record Book
+- Season value (WAR): say what it covers
+- What's new and build notes: season totals and odds after a result
 - Rehearsal: wait for the server's own count of live streams; Playoff Race: no table of "nothing" for a settled team
 - Work summary source: what the last failed-run email was
+- Work summary and plan: the last failed auction check, and what it was
 - Ice Time joins the line changes, Shot Quality's numbers go to Buy Low
+- Merge the link and button check and the fixes it led to
 - Messages use a phone's full width, and the header shows your team right after signing in
 - Auction sign-in: your team and its password first; a signed-in phone goes straight to the room
 - Auction room on a phone: players on the first screen, two buttons a card, one bar at the bottom
@@ -1329,31 +1287,49 @@ Staging only, 996:
 - Fantasy playoffs: the real bracket, opponents and results on every page
 - After the trade deadline: trade tools stop counting this season
 - Trade deadline reminder: name the date instead of "tomorrow"
+- Merge the preview branch into the days check
 - No more "−0%": a change that rounds to zero shows plain 0
 - Auction rules line: "up per team"
+- Merge the number fixes: Buy Low, Players, Hot & Cold goalies, Season Sim, playoff odds after a result
 - Playoff bracket: the round being played shows the live chance, as Live does
 - Transactions join the League Feed, the Weekly Preview joins The Weekly
 - Staging review: tick the awards row
 - Auction guides: the steps as they are on screen now, how to fix things during a test, and how to end the evening
+- Merge the fixes the page checks led to
 - Check the matchup, category and playoff odds against 12 finished weeks
+- Merge the number fixes: Buy Low, Players, Hot & Cold goalies, Season Sim, playoff odds after a result
 - Auction setup: open the form by itself on a server with no auction yet
+- Saved season simulation rebuilt (odds after this week's result come from their own runs)
+- Merge staging into the page merges (season totals, odds after a result, the link check)
+- Playoff odds after a win or a loss: the new method waits on staging
+- Merge the World Juniors nightly log: every night of the tournament is kept from December 26
 - Auction room: a plain link opens the players, "your turn" leads to Nominate on a phone, "player" for "lot"
 - Auction checks: the phone's one-part-at-a-time room, bid box, signed-out card and first screen
 - Test kit: the site on another day, or with a broken data file
+- Merge the preview branch into the days check
 - Auction quick guide: rebuilt with the Commissioner page's new words
+- Merge the first-time commissioner's test of the auction and its fixes
+- Merge the rest of the commissioner test: setup form open by itself, guides as the screens are now
 - The cards that repeat another page are gone
 - Big auction runs: wait for the money line, not a part a phone keeps closed
+- Merge the preview branch (the first-time commissioner's test) into the managers' test
 - Pages for one part of the year leave the menu when there is nothing to do on them
+- Merge staging into the page merges (the first-time commissioner's test of the auction)
 - Pull six rates toward players with the same ice time, not the league average
 - Refresh the injury return curves; check goalies' starts and save % again
 - File MoneyPuck's shot-quality totals once a week
 - A data file that is missing or cut off: every page says so
 - Auction sign-in: no server address in a manager's way; a paused player shows the time he has left; network check gives a missed timing one more try
+- Merge main: the World Juniors nightly log and the number fixes that are now live
 - World Juniors: what our prospects did yesterday, on the page and in "What needs me today"
+- Merge Yesterday at the World Juniors: a morning recap and the day's games, on the dashboard and the World Juniors page
+- Merge the preview branch (claude/happy-lamport-cxojhx at 5ceed42) into the design work
 - Name teams, not Fantrax codes, in Compare, Trade History, the cap calculators and My Page
 - Random use of every page as a check (tools/test/monkey_check.js); the three page checks written down
+- Merge the preview branch: number fixes, World Juniors recap, auction changes
 - The offseason has one page
 - Say how rough an auction estimate is, in words, where one is shown
+- Merge staging into the page merges (World Juniors day by day, the auction's sign-in)
 - Write up the December 23 model checks
 - Auction: fewer nominations mid-auction count right, no test backup into the real auction, and a warning when settings don't go together
 - Auction security check: looks for the max bid itself in the download, not its digits inside a time
@@ -1364,52 +1340,82 @@ Staging only, 996:
 - Live, Playoff Picture, Radar, Draft, World Juniors, records, movers, picks and Weekly: names, order and rows that fit
 - Three-day auction test: passes over the alerts copy in the backups folder
 - Player page: "his team's lineup", not "tonight's", on days without a game; notes on the new day and data checks
+- Merge the model checks: ice-time pull, injury returns refreshed, weekly shot-quality archive, auction ranges in words
+- Merge the managers' phone test of the auction: bidding by thumb, a slim money line that stays, a front door before sign-in
 - Hot & Cold draws again when you come back to it
 - World Juniors card, quick view and Jump: the shared look
+- Merge the every-kind-of-day test: playoff bracket, after the deadline, missing or broken data
+- Merge the link, agreement and random-use checks and what they found
 - Code nobody used is gone
 - Eight menu sections, and the methods named after today's pages
+- Merge the look of ten more pages (and keep the project instructions as they were)
 - Auction room: one note at a time, two news in one message, a max over your room is a warning, "Won" over the players you won
 - After the season: free agents and previews say so; before one, a graduated prospect needs his ELC now
 - Overnight plan: progress and ideas; morning report brought up to date
+- Morning report and overnight plan: where things stand
 - Open a link to a week the season doesn't have on the usual week
 - Auction on a phone: Market and Results tables fit, the position line starts under the name
+- Merge the end of the managers' phone test of the auction
+- Merge the day checks: after the season, before one
+- Merge a link to a week the season doesn't have
 - Tables: the CSV says what the page says, and teams are searched and sorted by name
 - Test-night check: position line under the name, Market and Results whole on a phone
+- Merge staging into the page merges (every kind of day, ten restyled pages, the model checks)
 - One command for every check: node tools/test/all.js
 - Team Hub: the goalie minimum names its week, since the lineup below can be another week's
+- Merge staging (a week the season doesn't have, the start of a new season)
 - Season Grid, Contention Windows, Buy Low, Scorecard, report cards, Alerts, Rules: read well on a phone
 - Auction quick guide: new pictures and button names; the "Before you start" list uses the site's icons
 - Checks in Safari's and Firefox's engines, and the whole site's checks on GitHub (without emails)
+- Merge the Team Hub's goalie minimum with its week
+- Merge the managers' phone test: last fixes
 - Auction quick guide: new pictures from the redone phone room
 - Auction room notes: how many checks each file has now
+- Merge the page merges: 24 pages joined or put away, old links kept
 - My Page settings: line icons and 40 px rows; a lock icon in the trade finder
+- Merge the page merges (af75d00) into the design work
 - Page checks wait for pages that say "Writing", "Searching", "Scoring", "Rebuilding" or "Sizing up" too
 - all.js: the moved pages' check runs with the pages
+- Merge the preview branch: after the season, managers' auction test
 - Auction room: My plan, a private game plan for each manager
 - Scouting notes: a note one line too long is shown whole
 - flows_check.js: the keyboard test for sideways tables reads a page that still has one
 - Test night: someone who signs in late can put a player up, even if the computer had spent the team's nomination
 - My plan: clearer sums, a keyboard keeps its place, the ★ list checked
+- Merge staging into My plan
 - Safari: no error when the room starts over; checks never email; the Market table fits every phone
+- Merge the day checks' last fix
+- Merge the page checks for the merged pages
+- Merge the managers' phone test: guide pictures and icons
 - The live-data check serves the site itself
+- No more "−0%", and the deadline alert names the day instead of "tomorrow"
+- Merge main: plain zeros, the deadline alert
 - Injury list: drop the reason when it's about an earlier absence, and keep the day a player was first listed
 - IR card and My Page: the injury date is the day of the news, not of the listing
 - Commissioner Checks: the file tools say where an upload is taken back
+- Merge staging (page checks, plain zeros, Safari fixes)
 - Tables: one press on CSV gives one file
 - My plan in the auction guide, the quick guide and the news; its check runs with the auction's
 - Table and random-use checks: also the pages that are a part of another page now
 - The Weekly: league highs name every team that had them, and none under the goalie minimum
+- Merge the preview branch: plain zeros, the deadline alert, the page checks for the merged pages
 - Checks in Safari's and Firefox's engines: the site from a small web server, exact sideways-scroll reports
 - The pages that took others in: one clear first card on a phone, the rest behind headings
 - Cap space reads the same everywhere: $8.75M, not $8.8M, on the planner, the auction plan, the season card and trade ideas
 - Pickups, drops and logged trades carry the Eastern day they were seen, not UTC's
 - Commissioner Checks: a trade made on the deadline's evening isn't "after the deadline"
 - The auction room asks its own questions instead of the browser's pop-ups
+- Merge My plan: each team's own targets, prices and budget for the auction
 - My plan: its questions are the site's own too
 - Tests for the auction room's own questions: focus, clocks behind it, Escape, double tap, leaving the page
 - Players, per-game rates: leave out players projected for fewer than 5 games
+- Merge the design work: the merged pages, one clear first card on a phone
+- Merge the page checks' latest fixes
+- Merge the page merges' last changes
+- Merge the number audit: injury dates, Eastern days, league highs, cap space rounding
 - Trade machine on a phone: the "sends cap space" button wraps
 - agree_check.js and links_check.js after the page merges
+- Merge the page checks: thresholds after the page merges
 - Notes on the checks: failures mark the commit, questions are ui.ask, Safari and Firefox over a small web server
 - Overnight, a skater's Corsi covers the same games as the rest of his line
 - A check of every number the build publishes against its source, with separate code
@@ -1418,20 +1424,46 @@ Staging only, 996:
 - An ELC the contract sheet ends in free agency no longer shows ELC re-sign options
 - Staging review: what a manager could miss, and how a merged page really comes back
 - The Weekly's league highs: "A, B and C" when three teams share one
+- Injury list: drop the reason when it's about an earlier absence, and keep the day a player was first listed
+- IR card and My Page: the injury date is the day of the news, not of the listing
+- The Weekly: league highs name every team that had them, and none under the goalie minimum
+- Cap space reads the same everywhere: $8.75M, not $8.8M, on the planner, the auction plan and the season card
+- Pickups, drops and logged trades carry the Eastern day they were seen, not UTC's
+- Commissioner Checks: a trade made on the deadline's evening isn't "after the deadline"
+- Players, per-game rates: leave out players projected for fewer than 5 games
+- Overnight, a skater's Corsi covers the same games as the rest of his line
+- A check of every number the build publishes against its source, with separate code
+- A player a team drops and picks up again as a free agent doesn't get his old deal back
+- An ELC the contract sheet ends in free agency no longer shows ELC re-sign options
+- The Weekly's league highs: "A, B and C" when three teams share one
 - Offseason auction plan and Category Insights on a phone: your part first, rows as tall as what they show
+- Merge the page clean-up's review: what a manager could miss, and how a page comes back
+- The nightly compares every published number with its source, as a note in its log
+- Open a link to a week the season doesn't have on the usual week
+- Name teams, not Fantrax codes, in Compare, Trade History, the cap calculators and My Page
+- Tables: the CSV says what the page says, and teams are searched and sorted by name
+- Tables: one press on CSV gives one file
+- Trade machine on a phone: the "sends cap space" button wraps
+- Merge the number audit: dropped players' old deals, overnight Corsi, ELC ends, a check of every number against its source
+- Merge the live site: the audit's fixes (already here in staging's form) and the nightly's source check
 - Offseason Planner and auction room as one path: calls, the space each leaves, targets, My plan
 - Docs: how the Offseason Planner and the auction room share calls, targets and figures
 - Tables: a cell still being worked out is empty in the CSV; two more checks in the one-command runner
 - Test night guide: the Codespace's setup was rehearsed in its own image
 - Contention Windows fits a computer screen, Live Scoreboard lines name the teams, and two checks wait for what they test
 - Plan: section 9, making the site your own and everyday comfort
+- Merge the summer path: planner, contract calls and My plan share calls, targets and figures
 - Morning report and progress log, December 23, 05:15 UTC
+- Merge the look: contention windows, live scoreboard names, the phone's first screen, My plan and questions
 - Auction room: sounds, a last-ten-seconds signal and a screen that stays on
 - Checks: the real cause of a sideways scroll, dropdowns in Safari and Firefox, and the page checks shared between two machines
 - My summer: the methods text, a news entry, the after-the-auction line checked; My plan's test runs at night too
 - Docs: the summer check has 35 checks
 - Playoff Picture: "Run it again" has a space before its status, so the page check waits for the run
+- Merge staging (the look, checks shared between two machines)
 - Small leftovers: age on a June 30 birthday, odd page addresses, team names on the simulator, one goal
+- Merge the auction night: sounds, the last ten seconds and a screen that stays on
+- Merge the page merges' last line
 - Build: --no-fantrax also holds for the lineups the scoreboard's code asks for
 - Matchup: no gap inside a single odds line
 - Team Hub: playoff odds that haven't moved don't say 0 pts
@@ -1441,7 +1473,10 @@ Staging only, 996:
 - Headings in order, and names for the last fields and buttons without one
 - Start Here: where did it go, the old page names and their new places
 - Checks that pass at any hour of the night; phone dropdowns kept inside the page
+- Merge the summer path's last touches: methods text, a news entry, its check
 - Summer check: wait for the page after the calls are made (it failed once on a busy machine)
+- Merge the auction night's last commit
+- Merge the summer check's last wait
 - Auction room: orange Bid only on players you're after, outbid count, last seconds at the foot of the screen, full roster and paused said once
 - Pages open faster on a phone: the window's width is kept, long work starts after the first draw
 - Auction: Market shows players first on a phone, contract calls and team tables fit it, one name for the most you can bid, My plan's two totals explained
@@ -1456,6 +1491,7 @@ Staging only, 996:
 - Weekly Matchup and Season Grid: the page shows first, the simulated odds follow in slices
 - Phones draw the pages in half the time: the window's width is asked for once
 - Undo after a removal, and league times through one helper
+- Trade History: a card that had been empty since November is gone
 - Settings page: every choice in one place, and a setup you can take along
 - My plan's browser check passes at night too, and the last "lot" in the guide says player
 - Say why each player's dynasty value moved: week, month, season
@@ -1465,58 +1501,84 @@ Staging only, 996:
 - Tables on a phone: the column a page is about stands next to the name
 - Back: a page is as you left it, on every page
 - Your own tags and notes on players, and the trade tools follow them
+- Merge the look: pages open faster on a phone
+- Merge the auction room's last visual pass and guides
+- Merge accessibility and speed: keyboard, headings, large text, sliced searches, two new checks
+- Merge why each player's value moved
 - Check runner: a check that was killed no longer counts as passed
+- Merge the Settings page, undo, and taking your setup along; tags and notes go with it
+- Merge main: the December 23 nightly's data
 - Auction plan: the cards under your plan stay put while it is worked out
 - The two new checks say so in Safari's and Firefox's engine, where they don't run
 - Overnight plan: what's done by 06:00 UTC, what's next
+- Merge the check runner's fix: a check that was killed no longer counts as passed
 - Copy for the group chat: a matchup, a lineup, a trade or a player as text
+- Merge the last of the one look: the auction plan's cards no longer jump while it loads
+- Opening a page right after closing a player card works in Safari
 - Previous and next: weeks, teams, and the players of the list you came from
 - Draft Center: a Draft day view to follow the league's prospect draft pick by pick
 - Auction: a short sales list with a search, and the number that matters first
 - Draft day: results for the group chat and a board for a TV
 - A check stopped after ten minutes counts as failed; interact_check finishes in five
+- A page opened as a card closes stays open in Safari, in either order of events
 - Quick view check: the third fastest tap of nine counts, so a busy machine doesn't fail it
 - Large text: Settings and the auction tab stay inside a phone; Safari's other order of events
 - Morning report brought up to date
 - Draft day: this summer's draft even after the site moves to the new season; docs and news
 - Design for a draft board shared between devices (nothing built)
+- Work summary and overnight plan, December 23
 - Overnight plan: what's done by 06:45 UTC, what's next
+- Merge staging
 - Settings fits a phone at 200% text; Data & Updates no longer jumps while it loads
 - Draft day: build note on tags and notes
 - Draft day: pick numbers readable on the highlighted rows in dark mode
 - Back: a page still working is judged by its own work; leaving a page stops its scrolling
 - Tables your way: notes, a line in What is new, and both checks in the page group
 - Auction board: one or two players up fill the screen; practice room and turns tidied
+- Player page: "Games" finds the game log after Splits
+- Merge draft day: follow the league's prospect draft pick by pick
 - Checks: name what really sticks out, wait for the history line, and say "not run here" when GitHub's machine holds the port
 - Safari: the week list no longer sticks out at large text, and the phone search list stays on screen
+- Merge staging: tables, Back and saved views on top of the Settings page, tags, steps and the shorter menu
 - Every table column has a name, and the last small things from the axe rules
+- Merge staging
 - Auction: the board shows the sign-in page as a QR code until the auction opens; the Commissioner page has the link and the code
+- Merge staging: draft day and the auction board; a page kept for Back is drawn again when another tab changed something
 - Say once which categories you're giving up, and pickups and trade ideas go by the rest
 - Two more pages ask for the window's width without a layout
 - Check the categories you're giving up on every page that uses them
 - Accessibility check: draft day too
 - Commissioner Checks opens with one list for the week, with a message for each manager
+- Merge checks: accessibility and speed, faster button checks
+- Merge your categories: give some up, and the tools follow
 - Back: only the files a page asked for itself keep it from being put back whole
 - Heading that stays: never the one of a table in a closed card; filter chips wrap at large text
 - Share pictures: big lines, number tiles, bars and a place-by-week line
 - The season so far: the league's year as a story in cards, each one a picture
 - review_check: the season in review against the raw files, on three days of the season
+- Trade links: a player who has since been dropped no longer breaks the page
 - Season so far: the upset comes from odds recorded before the lock, tidier team card
 - Every page prints on white: no menus or buttons, a dated line on top; old trade links open
 - A page opened as a panel closes can't be undone any more; live odds' old mode runs again
 - Season so far: week links sit in a sentence, so they are easy to tap
+- Merge staging: your categories, printing, faster button checks
 - Season so far: says how the closest matchup is chosen
 - Prospects open in the quick view; the week picker no longer widens the page in Safari; team names in the live odds
 - Your categories: each button says how often you win it in the weeks left, and what giving it up is worth
 - mycats_check: the win shares are checked for the test's own team
+- Merge the season in review: the league's year as a story, first tab of the Record Book
+- Merge staging: the season so far, prospects in the quick view
 - No chance says 100% or 0% while it can still go the other way; Firefox and Safari read the right test steps
+- Merge tables your way: choose columns, saved views, names that stay, filters behind a button on phones, and Back puts the page as you left it
 - 34 leftover variables out of the code; plan: the rehearsal of the switch and the next round of comfort
+- Merge the live site's last commits into the copy
 - Staging: what the short names mean, a count on My team, five test steps
 - Staging: "Worth to you" follows your categories, reasons in My Page's movers
 - Staging: a plain line for the table headings that had none
 - Checks: a browser download that hangs is stopped and tried again
 - The projection change on staging dates itself the first night it is live
 - Morning report and progress log, December 23, 2 AM Central
+- Work summary and overnight plan, December 23, 2 AM Central
 - A saved older page and newer code (or the reverse) find each other again by themselves
 - Settings made on the preview come along to the live site, once
 - The offline copy keeps one version of the code, and answers for a bundle that is gone from the site
@@ -1533,7 +1595,9 @@ Staging only, 996:
 - Auction results to next season's contract sheet in one click, with a check first; checks and docs for both
 - The guide's page names are checked while the page is open
 - go_live.sh: check, prepare, switch and back, each worked out here and never pushed
+- Merge: what people who know the old site stumble over (search by old names, a one-time note on what's different, Team Hub buttons)
 - docs/GO_LIVE.md: how the new site goes live, step by step, and how to go back
+- Merge: How it went (the auction as eight pictures) and next season's contract sheet in one click
 - Plan: section 11, the weekly and daily things made shorter
 - The home-screen icon: the number of things that need you, and My team, Matchup, Live and Trade on a long press
 - Search: "elo" finds its page before Elofsson, "trade block" the Trade Finder, "sell" and a player you don't have finds the player
@@ -1552,24 +1616,34 @@ Staging only, 996:
 - Rivalries and Power Rankings in the playoffs: final standings, the playoff meeting, and where to look next
 - flows_check: who last came in November sees where the pages went, then the two newest
 - Side menu: page names on one line on a computer; a short title no longer shares its line with the description
+- Merge the switch rehearsal: staging to live and back, tried out on copies, with a runbook and a check
 - Auction room: a held Bid button stays readable while it's faded
 - Try a lineup: put players in and out of next week's lineup and see what it does
 - After the switch a returning manager gets one box, not two; tested with a real device's state
+- Merge Try a lineup: put players in and out of next week's lineup and see what it does
 - A star keeps the view: a tab, a team or a filtered table, under a name
 - How it went fits at the largest text, Compare takes Enter in Safari, Try a lineup checked at every stage of the season
+- Fantrax: in the season's last week keep the lineups of the week being played; don't take another week's scores for a missing one
+- Merge the auction evening: fourteen personalities in one auction, and what they stumbled over
 - Your Dashboard: move its cards, hide the ones you never read
 - Auction: a crash with short clocks gives back the time to within 2 s; the sound button no longer sits on a phone's bid buttons
 - Recap check says what sticks out
 - Stars: pressed again they bring their view back; Settings fits 320 px
 - A smaller first visit: the auction room's code and the long texts load with their own pages
 - The auction ends itself: a few lines in the chat, and a record the site keeps
+- Merge stars that keep a view, and a Dashboard you can arrange
 - Plan: section 12, the log, and an assembly that survives a missing bundler
+- Staging is published in parts: the auction room's code loads with its first page
+- Merge main: the Fantrax last-week fix and the bundler
 - Assembling the site in a full clone no longer cuts its history off
 - Projection check: its stand-in browser knows the next frame
 - The nightly data in two files: what the first page needs, and the rest right after it
 - Stars on a player's page, a button two pixels too wide, and tests that fit Safari and Firefox
+- Staging's nightly data in two files, and the morning report
+- Merge main: the morning report
 - Try a lineup takes free agents, and a tried lineup can be sent as a link
 - Phone pass: wide tables start at now, the graduation tracker starts with who is next
+- Merge: a free agent in Try a lineup, and a tried lineup as a link
 - Auction room, signed out: each page says what will be on it and from when
 - Auction server: news keeps coming after a test is started over, and a lost password doesn't hand the team to the computer
 - Auction room: says when a player you were after is sold, a turn runs out or the test starts over; a pause no longer reads "closing"
@@ -1579,17 +1653,26 @@ Staging only, 996:
 - A data file several cards ask for at once is fetched once
 - A damaged data file no longer flashes "Something went wrong"
 - World Juniors page: your prospects and the next games first; a page whose code never comes says so
+- Auction room: a test evening by strangers, and what they stumbled over
 - League rules: a card per subject, found from the search box, with the prices the site itself uses
 - The Pickup Planner counts the players its lineup calls up; Try in my lineup from more places
 - The Team Hub builds only the open view, and its cards can be arranged like the Dashboard's
 - Auction test night: "Things to try" starts above the players on a phone; a team's 15 minutes survive a restart
+- Merge the lineup and pickup work: one count of the roster spots, "Try in my lineup", links with no team chosen
+- Merge the Team Hub work: only the open view is built, its cards can be arranged, a starred view as start page
 - A page whose code can't be fetched no longer opens the whole site again on top of saying so
 - Team Hub on a phone: what a button shows starts right under it
 - Auction: a $1.0M win with a hometown discount costs $0.9M by default, as last summer and on HQ's other pages
 - Test night on a phone: "Things to try" is a slim line, so the first player stays on the first screen
+- Pickup Planner: count every roster spot a pickup needs, and the cap after it
+- Merge main: the live Pickup Planner counts every roster spot (staging already did)
 - Plan: section 12 mostly done, section 13 added; morning report refreshed
 - Plan: right time on the last entry
 - Morning report: about one page
+- Morning report and overnight plan brought up to date
+- Merge main: work summary
+- World Juniors: Switzerland's final 25, everything else rechecked December 23
+- Merge main: Switzerland's World Juniors roster
 - Pickup Planner: what the week looks like without the call-ups
 - Auction room: a max typed with a nomination replaces a higher one set before
 - Auction room: a nomination queue survives a roster refresh and new bid rules
@@ -1627,14 +1710,20 @@ Staging only, 996:
 - Report a problem from any page
 - Auction Market on a phone: a set max fits its button
 - Auction commissioner on a phone: a team's Save button sits beside the boxes it saves
+- Merge the fresh review of the auction code
+- Merge the small items of plan section 13
+- Merge the pass by eye on laptops and tablets
 - Mock Draft: the board and the copied text use team names; team badges in headings keep the same gap everywhere
 - Alerts and the weekly email: team names instead of codes, readable dates, one line per player
 - Auction server: a test-night manager keeps their own maxes after signing out and back in, and three alert fixes
 - Build notes: what preparing Season costs an early tap
+- Merge the small items: Season tab ready sooner, short market rows on phones, largest text sizes
+- Merge the page-by-page look: Mock Draft names, badge gaps
 - Cap table: cap space to the cent again, as on every other page; two checks read the new headings
 - Offline check: Safari's engine reports a file that isn't saved as a page error; the page itself is checked
 - Contract calls from a sheet: say so when the sheet's prices aren't this auction's
 - Morning report: the review of the auction's code, the RFA prices question, alerts
+- Merge the cap table's cents and two checks that read the new headings
 - Lineup check: no call-up to a full roster for a wash
 - What needs me today: an IR move and a goalie change said as one thing to do
 - Back finds the Team Hub as it was again; undoing a bid can't take a team further over its cap
@@ -1661,11 +1750,16 @@ Staging only, 996:
 - Checks: "back to where you were" measures the place as it stands on the screen; DP_WIDE=1 runs any page check in a wide font
 - Checks: Safari's wording for a file it couldn't fetch, with the date in its address
 - Morning report: the first visit on a phone
+- Alerts and the weekly email: team names instead of codes, dates as words, each player once
+- Work summary: the morning report of December 23
+- Merge main: the morning report
 - Cap page: the space left with the same decimals as every other page ($8.75M, not $8.8M)
 - On a phone, the column you decide on is on the screen; the trade fit needs both sides
+- Merge a week on the new site, day by day: 16 fixes from one phone
 - A trade in short: one line and five numbers per team, on top
 - Standings with the week that isn't in them yet
 - Plan: section 16
+- Merge main: the noon data refresh
 - Auction: HQ's rosters can't come in over a sale whose player HQ has moved to another team
 - What's new: a trade in short, standings with this week's score
 - The call-up rule and the roster count live in the engine, one of each
@@ -1709,8 +1803,10 @@ Staging only, 996:
 - Trade Machine: wording of the Active + Bench note
 - No zero in green or red
 - A reload keeps the sorting where a column comes late
+- Merge the page review: finished weeks show their results, level records in Fantrax's order, estimated weeks out of the records
 - An odd team or week in an address opens the page on the opponents tab too
 - The review's leftovers: playoff ties in Fantrax's order, a draft dated on the league's day, a finished week reads "over", an injured starter counted once
+- Merge the trade deadline work: the deal's answer first, roster spots counted, what to do as a buyer or a seller
 - My Page: loads in the season check again
 - A deal after the deadline shows next season's cap; Trade History opens with the newest trade on a phone; goalie chances never read 0% or 100%; lists named by their own word
 - Buttons that were all called "Open", "Deals", "Draft" or "Copy" say what they are for; plan section 18
@@ -1718,6 +1814,7 @@ Staging only, 996:
 - A win is never shown as worth less than a loss; three lines for What's new; Lines without the owner on every row
 - Auction: a new commissioner password and view-only links stand in the history
 - On a tablet: the search hint fits its box, five tiles stand three over two; morning report brought up to date
+- Merge the fresh review of the shared code: twelve fixes
 - Odd addresses, a list of the wrong kind and rosters switched off no longer trip a page; the mock draft's date is the reader's own
 - Weekly Matchup at the largest text: a little more room for the category's name
 - Deals you're working on: keep a trade on the Trade Machine, see what it's worth now and what has happened since
@@ -1738,7 +1835,10 @@ Staging only, 996:
 - Live rosters switched off: the reload waits for the panel to close (Safari dropped it); the check no longer races the clock
 - Morning report and plan: past seasons, the printed auction plan
 - Morning report: shorter
+- Work summary: morning report for December 23, 8:30 AM Central
 - Morning report: wording
+- Work summary: wording
+- Merge the live site's documents into staging
 - Plan: section 20 rows
 - Live rosters: a contract dropped since the nightly update leaves its dead cap at once
 - A favourite that is behind says why: how many more games it has left
@@ -1746,35 +1846,64 @@ Staging only, 996:
 - Kept deals: right when "Trade for" opened them, when a team on the page has no part, when a pick is used or another tab saves
 - Closed cards: one heading each, stay open when their heading changes, and "More numbers" says what is in it
 - My plan on paper: the team's name in this auction, and no promise of one page
+- World Juniors: scores and playoff pairings read from NHL.com each night during the tournament
 - World Juniors: scores, group standings and how each country finished
+- Merge main: World Juniors scores and playoff pairings from NHL.com
+- Merge: a trade arriving from Fantrax, rehearsed end to end
 - check_tradeday: runs on the live site's code too
+- Trades: right when their halves arrive on different nights, and dead cap is paid once, by the team that drops the player
+- Merge main: the trade fixes, now on the live site too
 - Start Here on a 320 px phone: "Where did it go?" no longer runs off the side
 - Changes since the nightly update: a trade is one line, with who got whom
+- Merge: a fresh read of the morning's code; a used pick in a trade link is named, and kept deals from another device join yours
+- World Juniors: Germany's final roster (Mateu Späth Mariscal cut)
 - Plan: sections 20 and 21, progress log
+- Morning message: only what the last one couldn't know (injuries and line changes were told twice)
+- Live job: fx.json also says who owns each future pick
 - Traded picks arrive during the day, a long auction plan prints on one page, plainer words on the trade page
+- Merge main: Germany's final roster, the morning message tells nothing twice, picks in fx.json
 - Plan and What's new: this morning's work
 - The Dashboard opens without the code of the other pages; a check that every name exists
+- Merge the Dashboard-first split and the names check into staging
 - The printed auction plan stays on one page in any letters, on Letter and A4
 - The printed auction plan: the years stay on one line, so 19 players fit a page in wide letters too
+- Merge the printed plan's fix into staging
 - The search box answers simple questions itself
 - Trade History says what became of each piece of a trade
+- Merge the search box's answers and what became of each trade into staging
+- Staging's build: the Dashboard's part comes first, and a link to another page fetches its code early
+- Merge main (staging's build script) into staging
 - A script for pictures of today's site and the new one next to each other
+- Merge the before-and-after script into staging
 - The style guide leaves the menu; plan section 22 and the report brought up to date
+- Merge the plan, the report and the menu without the style guide into staging
 - Plan: 22.5 was there already; the log entry has its real time
+- Docs: today's site and the new one side by side, the report and the plan brought up to date
+- Merge main (docs) into staging
 - A part of the site that came with the second try is saved under its own name
 - A part of the site asked for twice runs once
 - Slow or lost code of the other pages: taps say so, links keep their place, the Dashboard opens
 - firstpage_check: the later code has a new address each time the page is opened
 - The search box understands deals and comparisons as people write them
+- Merge the review of the loading code; the Dashboard waits six seconds at most
+- Merge typed deals and the loading fixes into staging
 - Plan: the switch rehearsed again, the loading code read afresh, trades typed in the search box
+- Staging's build: a part of the site fetched twice runs once; the plan brought up to date
+- Merge main (staging's build script, plan) into staging
 - Speed limits for Draft day and Try a lineup
+- Merge speed limits for two views into staging
 - An open page whose file is gone from the site opens the version that is there now
 - Pickup Planner: each of the best adds is one row on a wide screen
 - The morning report fits on one page; the detail has its own section
 - Work summary: a shorter overview that says what is true today
+- Merge the Pickup Planner rows and the missing-file fix into staging
+- Work summary: the morning report fits on one page
 - Buy Low / Sell High: the button sits beside the text on a wide screen
+- Merge the wide-screen rows and the news card test into staging
 - flows_check: the news card shows the newest three; who knew the old menu gets the other box
+- Merge main (the one-page report) into staging
 - The Dashboard is drawn again when the later code comes after its six seconds; until then it says its summer list isn't there
+- Merge the Dashboard's late redraw into staging
 - A table's Copy link button; the next player's page opens at the top
 - Lineup check: the best lineup is never below the one that is set, and the gain has one rounding
 - Every table's CSV says what the page says, column by column
@@ -1797,10 +1926,14 @@ Staging only, 996:
 - Watch button on every player's page, a way to the list from the message, and the list nearer the front
 - Standings say why a lower team can have better odds; next season's cap on a phone's screen; the lock time on the Calendar
 - Lock times: the reader's own time right after the league's
+- Merge the trade page fixes from the errand test
+- Merge the team and commissioner fixes from the errand test
 - Offseason Planner: the button for the rest of the leaving players is big enough to tap
 - On a phone, "Open" is readable in the Trade Finder's list; the tap check leaves the fixed tab bar out
 - Table check: the wide table is the whole league's graduation tracker
 - Plan: the errand test and the thirteen reviews; news lines for this batch
+- Merge the last trade page fix: Open is readable in the phone list
+- Merge the Offseason Planner's bigger button
 - Going live: the checks' real mark, a way out of a refused push, and what to do now on top
 - The Weekly: no climb or drop in week 1's recap, and say the standings come from Fantrax's official scores
 - Live Scoreboard and Dashboard: a finished week shows Fantrax's official score until the next one locks
@@ -1845,6 +1978,10 @@ Staging only, 996:
 - Checks: the lineup and RFA deal checks don't depend on tonight's rosters
 - Auction decisions: the five that are the league's own first
 - Ideas: only what is still open, and what each one waits for
+- Merge the engine review's first fixes
+- Merge the season, live and player page fixes
+- Merge the documents put right
+- Merge what the played test night turned up
 - Best lineup: a team short of forwards no longer sits a defenseman while its F/D player holds a D place
 - The checks of the app's own numbers fit the whole season
 - Auction room guide: what to do now on top, a third shorter, labels as on the screens
@@ -1856,8 +1993,11 @@ Staging only, 996:
 - Build notes: the check of the instructions
 - Auction: small words that people at a test night tripped over
 - A part of the NHL's or Fantrax's data that doesn't come no longer changes anybody's numbers
+- Live odds count a goalie's game in progress; an overpaid RFA deal costs at least its dead cap; a dual F/D player fills an empty forward's place
 - Going live: a push GitHub refused no longer blocks the next try
+- A finished week shows Fantrax's official score until the next lock; line changes keep players the depth chart spells another way
 - Trade Machine: no untouchables in a counteroffer, no cap space a team only has while somebody is on IR
+- World Juniors: the USA's final roster (JP Hurlbert and Blake Fiddler cut)
 - The live site's menu has 69 pages, not 72; the new one 51
 - One Daily Faceoff page that doesn't come no longer heals that team's injured players
 - Trade links to somebody who has moved, and links that open the same deal
@@ -1868,8 +2008,17 @@ Staging only, 996:
 - The commissioner's guide says which emails come now, and what to do about each
 - Prospects: the tracker's two headings follow the page's title
 - In the summer an empty source is told once, and the nightly's build step is tried with stand-ins
+- Merge main: the night's data, the live odds and finished-week fixes, the USA's final World Juniors roster
 - League guide: My Page has more than 60 cards; the PDF with today's screens
+- Merge the auction server review's first fixes
+- Merge the outside audit: career games and check_facts.py
+- Merge the engine review: bracket links
+- Merge the test night's small words
 - check_wjclog reads the nightly's new build step
+- Merge the shorter auction guide, the check of every instruction, and the rebuilt league guide
+- Merge the trade, cap and prospect page fixes
+- Merge the first round of the look: whole words, one gutter, centered heads, one color per contract
+- Merge the planted faults' new checks
 - Giving-up check: the Team Hub's new sentence
 - Season check: a heading may have another class
 - Answers: the week in the playoffs, and no opponent once the season is over
@@ -1883,12 +2032,29 @@ Staging only, 996:
 - The nightly skips a check its branch doesn't have
 - A shared table link names your team, and a view that has lost a part says so
 - A check of what every page stands on (shell_check.js), and a note for the next maintainer
+- Alerts that didn't go out count as failed, and nothing between two mornings is lost
+- The refresh before the trade deadline starts on time even when GitHub's timer doesn't
+- Only trouble that lasts emails anybody
+- The checks of the app's own numbers fit the whole season
+- A part of the NHL's or Fantrax's data that doesn't come no longer changes anybody's numbers
+- One Daily Faceoff page that doesn't come no longer heals that team's injured players
+- The commissioner's guide says which emails come now, and what to do about each
+- In the summer an empty source is told once, and the nightly's build step is tried with stand-ins
+- check_wjclog reads the nightly's new build step
+- A player page without a birth date counts as one that didn't come
+- The nightly skips a check its branch doesn't have
 - Auction room: the hometown discount no longer takes a small bid under the lowest salary
 - Auction room: a plain bid on a player taken down no longer bids by itself the next time he's up
+- Career NHL games run through the same night as the season line
 - Auction board: only bids are listed as bids
 - Projections: the preseason number counts for less for players with little NHL history
 - Model tests: the weekly odds and playoff odds hold up on far more cases; the ideas left alone
+- Merge the nightly and email fixes: only trouble that lasts emails anybody
+- Merge the auction referee's first two finds
+- Merge the auction board's bids
+- Merge the site frame's fixes: a page left open, old addresses, back, saved leftovers
 - Trade values: cap space in a deal counts for nothing once the lens leaves this season out
+- Merge the projections' second test round: little NHL history
 - Two checks follow the new wording of the pages they read
 - Market Movers books the new projection step to the model, once when two go live together
 - Auction quick guide: the commissioner's page ends with the new contract sheet and the record to keep
@@ -1901,38 +2067,76 @@ Staging only, 996:
 - Trade Deadline and Team Hub: a contender's cap room counts its own injured players back
 - After the trade deadline and in the summer the trade pages go by next season
 - Plan: log entry of 17:50, the helpers' states, the second model change
+- Merge the test night's last check
 - Trade log: a traded pick names its team as it is called today
 - One minus sign for numbers on every page
 - Quick view check: waits for what it looks at, and knows a deal's own address
 - Category ranks: a week without a goalie no longer counts as a goals-against average of 0
 - Auction: "Last players" ends an evening
+- Merge the auction server: nobody is sold while its machine stands still
+- Merge the trade pages after the deadline and in the summer
+- Merge The Weekly's last two
+- Merge Market Movers and the new projection step
+- Merge two faults the planted ones led to: a week without a goalie, cap space in a deal
+- Merge the quick guide's last page
 - Auction: find a cheap player to nominate in two taps, and an undone bid isn't "outbid"
+- Merge two checks' wording
+- Merge the first leftovers: one minus sign, today's team names
+- Merge main: tonight's data, re-scored values
 - Checks: the rules worked out a second way, by hand
 - Back check: a player's initials aren't something that was left in a state
 - Auction room: every note of the rules and the server gives its time in the reader's own zone, and the opening day stays on one line
 - My Page, search answers and the standings with a finished week use Fantrax's score for it, like the Dashboard
 - Nightly: data that was built but never reached the site is noted, instead of "the site's data is current"
+- Category ranks: a team without a goalie comes last in GAA, not first
+- Lineup check: the lineup as set is one of the choices
 - Giving-up check: a countdown that moves on isn't a change
+- Merge the auction's last players, and nominating a cheap player in two taps
+- Merge the fresh review's first two finds
+- Merge more leftovers: times in the auction room, the back check
 - Auction: a second rule book (the referee) that replays auctions and compares, first version
+- Closest calls: leave out matchups Fantrax scored differently
+- The Monday between two weeks: pages that look ahead go to the next week
+- Contracts & Cap: dropping an FA contract leaves no dead cap
+- Merge the auction's rules worked out a second way, brought to today's undo and discount rules
 - check_trade knows that trades close at the deadline
 - What's new: help in one category, a page left open, ending the auction's evening
+- Trades: cap space a team only has while a player is on IR no longer counts as room
+- Merge the auction's referee: a second rule book that plays every move again
+- Merge check_trade's deadline (the same change made twice)
 - Search answers and My Page: last week in the playoffs is the round just played, and playoff weeks are called by their round
 - Morning message: news that came in after a first send that missed one team is told the next day
+- Merge the summer batch; the referee knows "Last players"
 - Check: the search in the header on the smallest phones
 - Alerts: with ntfy down the run ends as failed instead of being cancelled by its time limit
+- Auction's referee: "Last players", each queued player once, and no more invented rule that a queue forgets who's gone
 - Auction night check: a tap at the page's edge, not under the floating sound button
-- Look: the pages' last round (w-look)
+- Merge the referee, now with the last players
+- Merge three alert and playoff-week fixes
+- Merge the search check for the smallest phones
+- Merge the look's second round: full-width rows, names that stay whole, and a check of the look
 - Shutouts are counted: the category ends level as often as it really does
 - A prospect who graduates and isn't worth his contract counts as 0, not less
 - Team Hub: the contenders under the strategy lists show their cap room once their injured players are back
 - Auction's referee: four times faster
 - The look for newer numbers has a mark of its own: in Firefox it could keep the offline copy out of every page load
+- Merge the Team Hub's contenders line, and the trade pages late in the season
 - Auction's referee: also reads the record from "Keep this auction", and says what's wrong with a wrong file
 - Auction room: a locked rule is refused in a sentence that reads right ("to change the a later season...")
 - Auction docs: which max gets freed money is the league's to decide; how to keep the referee up to date
 - A player on waivers keeps his line inside the column on a phone; the frame check waits for the note
 - Auction docs: the wait on an empty board, passes in a row and a reopened sale's clock, as the room does them
+- Merge the referee, four times faster
+- After the trade deadline the trade pages stop counting this season
+- Playoff and title odds never read 100% or 0% before the regular season is over
+- Merge counted shutouts, and prospects who aren't worth their contract
+- Trade History: a three-team trade counts what each team got and gave, and picks name the team as it is called today
 - Plan: shutouts counted, section 25
+- Signing Simulator: MNR and ELC deals signed now count from next season
+- Small wrong statements: contracts called negative, a "playing" dot for an idle starter, an old pickup link
+- A week that is over shows its result until the standings have it
+- An old trade link says when the deal has gone through or a player has moved on
+- A saved setting of the wrong kind, an odd address and accents in Excel
 - Playoff Race: the odds in the week column say whom the team beats, and why 10th has better odds than 9th
 - Pickup Planner: Best adds follow the category you focus on
 - Draft Center: the mock draft is a button on the first screen
@@ -1949,7 +2153,10 @@ Staging only, 996:
 - Trade Deadline: the rentals column counts buyers, not only contenders
 - Trade Finder on a phone: over-the-cap warnings are on the screen
 - Offseason Planner: says when the auction could be cheaper than HQ's call
+- Merge the second errand test's first ten fixes
+- Merge two more leftovers
 - Auction room: a late answer no longer closes the next window
+- Merge two loose ends of the trade and cap pages
 - Auction room: the page and its lists stay where they were when somebody bids
 - Auction room: every player search takes names without accents, dots or a straight apostrophe
 - Practice room: a signed-in manager gets back to the auction without the password
@@ -1960,36 +2167,62 @@ Staging only, 996:
 - Team Hub: the Roster tab opens with the roster
 - Auction board: full screen says when it isn't up to date
 - Check: nothing moves, closes or gets lost under a manager's hands (auction_steady_browser_check)
+- Merge staging into the auction room fixes
 - Work summary: the second round on the auction room, the emails, the model changes
 - Category Insights: no 'rest of season' once the regular season is over
 - flows_check: wait for the race table's second drawing before reading its sort
+- Merge base1 into w-err
+- Merge the preview's latest: last players, the fine print, the referee, the second errand test
 - Phone: rows of the World Juniors table keep one height, a number stays with its unit, the search box is as tall as its buttons
+- Merge base1 into the look's worktree
 - One command scores the preview's saved histories with its own engine
 - Market Movers, the Prospect Radar and the season simulation scored with the preview's engine
 - The preview says where saved values come from the live site's formulas
+- Merge the auction pages review: nothing jumps, closes or gets lost under a manager's hands
+- Merge the Team Hub's roster first
+- Merge the staging base (3543a830) into the season pages work
+- Merge the staging batch into the model changes
 - Draft Picks and the pick values follow the number of rounds in the settings
 - The rules in the pages' sentences follow the league's settings
+- Merge staging
+- Merge the day's combined staging version into the rule words and the trade fixes
 - Checks: a tool that plants small bugs and lists the ones no check notices, and more rules worked out by hand
+- Merge the saved histories in step with the new formulas
+- Merge the rules in the pages' sentences following the settings
+- Merge Category Insights once the season is over
+- Merge the phone polish of three tables
+- Merge the planted-faults tool and more rules by hand
 - My plan: the fit of a team with empty starting spots no longer runs high
 - Try a lineup: say when the best lineup has no place for the free agent
 - Check: My summer reads the free agents' heading in a folded card too
 - Contention Windows: the title odds of a playoff round being played start from its score, like the Standings
+- Merge the second errand test, the leftovers and the counted shutouts into the review
 - Auction checks: ending with players up opens the last-players window; the practice card's way back says where to
+- NHL Team Stacks on the Monday before a lock: the games of this week and the next, not of week 14 twice
+- Trade Finder after the deadline: its text no longer says that contenders value this season
+- Playoff and title odds: the last places that still read 100% or 0%
 - Auction: a team's other device is told when its max changes
 - Auction checks: the end of an evening in the browser, alerts and a crash after the last players were called
 - Auction notes and guides: Last players, the row above Nominate
+- Merge base1 (the referee, the second round's docs) into the end-of-evening work
 - Auction notes: "Last players" in one place
+- Merge base1 (the auction pages review, planted faults) into the end-of-evening work
 - Auction instructions: how an evening ends ("Last players"), and question 22 with the ones only the league can answer
 - Auction's referee: maxes waiting for a player all count from the price he's put up at
+- Merge the preview's latest into the planted-bugs work
 - check_trade: the rules worked out by hand follow the counted shutouts and the ELC a team can turn down
 - mutate.js: a run over earlier survivors goes on where it stopped too
 - Docs: hold the rookie draft before the site moves to the new season
+- Merge the day's combined staging version
+- Merge the preview's latest into the planted-bugs work
 - Lineup check: what a change adds is the difference of the two figures shown
 - Live on a wide screen: folded matchups take two rows, not three
 - Set up an auction: the form says the setup key isn't kept
 - Text at 200% on a phone: nothing runs off the side
 - Back after a player's panel: the list is as it was left on a slow phone too
 - Notes: the small leftovers of December 23
+- Merge base1's head into the small leftovers
+- The pages also open when a slow connection brings an older util.js, engine.js or pages-sims.js from the offline copy
 - Auction room: four small faults (an undo refused, a pause too early, the empty-board wait, the last $0.9M)
 - Trade Finder once trades are closed: a team already over next season's cap still gets deals
 - Going live: how much the four model changes move the values and odds, measured again
@@ -1998,47 +2231,90 @@ Staging only, 996:
 - Category Insights: in the playoffs the button says Projected, like the note under it
 - Saved histories scored with the merged engine; every salary in the planner's sums rounded the same way
 - Pages-agree check: the cap page's columns follow the season in the settings
+- Merge the rescored histories into the review
+- Merge base1 (d2a5ae7f) into the end-of-evening work
 - The facts check also reads nine kinds of pages as drawn
 - Lineup regrets: a goalie swapped out takes all of his line with him
+- Merge the errand test's last fix: a lineup change that adds up
 - Plan: section 26, the last two days
+- Merge the preview's latest into the planted-bugs work
 - Auction server: a move a restored backup took back isn't answered "it counted" when it's sent again
 - Teams in the auction: the players a team has won scroll in their own box at 200% text
 - Back check: a list left while the player's panel is still loading, in a step of its own
+- Merge base1's head (the plan's section 26) into the small leftovers
 - Commissioner's undo never takes back a bid that came in after the question was asked
 - Auction pages on a phone: contract calls read across, one-line notes, seasons stay whole
 - Tablet: the Season Grid opens at the week being played, the finder's rows are one line shorter; checks' marks beside their first line
 - A player's page after the season: no games left to share out, none counted for the finished final
 - Auction's referee: settled 27 differences from 160 new auctions; the fine print has the rules that weren't written down
 - The Dashboard's day-by-day line opens the chart itself; the Playoff Picture's odds chart ends on the table's numbers
+- Merge the day's combined staging version
+- Merge: text at 200%, Back on a slow phone, My plan with empty spots, folded matchups
+- Merge: the facts check reads the pages as drawn
+- Merge: the referee's 27 differences settled, four small auction faults
+- Merge: test night: the other device's max, the end of an evening
+- Merge: the commissioner's undo asks again when a new bid came in
 - Tablet: a player's facts on one line with the buttons under them, the Team Hub's star beside the name
+- Merge: title odds during a playoff round, Trade Finder over next season's cap
+- Merge: lineup regrets for goalies, a player's page after the season
+- Merge base1 into the look's worktree
+- Merge: phone and tablet polish, second round
+- Merge: Category Insights' button in the playoffs
+- Merge: how much the four model changes move, how an evening ends
+- Merge: more rules checked by hand
 - Auction sign-in: signing out leaves the form there, and a tab that slept doesn't sign the others out
 - Auction quick guide: "Last players" ends the evening; today's screens
 - Dictionary: the share of a dropped salary comes from the league's settings
 - Build notes: the planted-bugs tool and what it is for
 - Trade Machine once trades are closed: a deal isn't called not legal for a team that was over next season's cap before it
+- Merge base1 (the evening of December 23) into the review
 - GitHub's auction checks: the referee plays 80 new auctions with every push
 - Playoff Race's what-if and the side menu: names stay whole in a wide font
 - Flows check: the Dashboard's line on a day of the holiday break
 - A bid the commissioner entered for a team isn't shown to it as its own private max
 - Auction room: a max that answers late leaves time to answer it; an undo isn't refused over a season the bid doesn't reach
+- Playoff Picture's odds chart: >99% and <1% at the ends of the lines while nothing is settled, as in the tables
 - Auction checks: a full list of who moved at a sync, passing overnight, a corrected sale's nomination
+- Merge main: the live site's number fixes came from here; My Page and the parked Stacks count the week ahead on the Monday before a lock
+- Merge: sign-in after signing out, and a commissioner's bid isn't shown as a private max
+- Merge: more auction rules checked by hand
+- Merge: the quick guide with today's screens
+- Merge: look, third round
+- Merge: a max that answers late leaves time to answer it
+- Merge: a team already over next season's cap in the Trade Machine
 - Plan: progress at 2:20 PM Central; What's new: the day-by-day chart in one tap
 - flows_check: a day without NHL games counts, and the What-if check waits for its simulation
 - Auction with the pool empty: the room stops asking for nominations, and the commissioner is told it can end
+- Merge staging into the auction room fixes
+- Merge: the What-if check waits for its simulation; morning alerts find players Daily Faceoff spells differently
+- Morning alerts: line changes of players Daily Faceoff spells differently (Kindel, Perreault, Stützle, Vladar) reach their owners
+- Merge: the auction with its pool empty says it can end
 - Auction: a slow auction's closing time no longer runs over the player's team and age on a card
+- Morning message: news that came in after a first send that missed one team is told the next day
+- Alerts: with ntfy down the run ends as failed instead of being cancelled by its time limit
+- Nightly: data that was built but never reached the site is noted, instead of "the site's data is current"
 - check_trade: the auction's price line fitted again, category wins week by week, strength in the blend
 - Work summary: the afternoon's fixes on the live site
+- Work summary: morning report with the afternoon's fixes; overnight plan's progress
+- Merge the preview's latest again: ending an evening, the rules' sentences from the settings, the steady room
+- Merge main: alerts and chart fixes, work summary
 - Auction: two arrows tapped quickly in the nomination order both count; no "Can bid" on the board once it's over
+- Merge: quick guide and auction instructions as the room is now
 - check_trade: the live odds worked out by hand, both teams, with a goalie at work
 - Auction's referee: the 16 differences of 320 more auctions settled
 - A team renamed in the settings no longer stops the nightly: its old name in the schedule and the trades is worked out
 - check_trade: a matchup against a team with nobody in goal, a minor leaguer's price
+- A team renamed in the settings no longer stops the nightly: its old name in the schedule and the trades is worked out
+- Merge: checks for the live odds and the price line
+- Merge: closing times stay clear of the player's team on a card
+- Merge: the referee after 320 more auctions
 - Free Agents: the first players are on the first screen
 - Checks by name: Python ones without their .py too
 - Free Agents: no link to the rising list when it is empty
 - Draft picks owned: one line a season
 - Commissioner page: the last-players note only beside its buttons
 - Page introductions: shorter, without what a reader doesn't need
+- Build: a team renamed in Fantrax is noted for Commissioner Checks
 - A team renamed in Fantrax: Commissioner Checks says so, and where to change the name
 - Tags count for pickups and drops too, not only in trades
 - Auction server's check: a max of 777 isn't mistaken for the time of day
@@ -2047,20 +2323,31 @@ Staging only, 996:
 - check_trade: standings caught between two weeks, the next contract decision
 - Plan: what the thirteen helpers finished, and section 27
 - Auction quick guide: Last players, new pictures
+- Merge base1 (2e3b12c9): its quick guide is the one that stays
 - Tables keep their sort through any change of a page's address; the auction's history keeps its place in Safari; a card's heading at 200% text
+- Merge: checks for the standings between two weeks
+- Merge: the auction server's check isn't fooled by the time of day
+- Merge: tags count for pickups and drops too
 - Player page: the contract by season fits its card on a laptop
+- Merge: closing times wrap after the day; quick guide
 - My Page: no hole under a short card
 - Checks: win-now weights and title shares worked out again, a listed starter's spread
 - Checks: the site's own files with their version aren't "sent somewhere" (Firefox and Safari runs)
+- Merge: checks work out win-now weights and title shares again
+- Merge: look list, seven pages tidied
 - Auction room: in turns, every queue that can act does so at once
 - Compare: the message after adding somebody leads there, and free agents get your cheapest drops beside them
 - Trade Machine and Prospect Radar open as you left them
 - Alerts open for the team you have now
 - Docs: what a forced update during an auction does; the README's count of boxes
+- Merge main: renamed teams
 - Auction's referee: every price in the history counts, also the ones on the way; ten settled auctions stay in the check
+- Merge: referee reads every price; in turns, queues act at once
+- Merge: Compare, Trade Machine, Radar and alerts open where you want them
 - On a phone the answer is on the first screen: Dashboard, Team Hub, Live, Hot & Cold, Injuries
 - What's new: tags count for pickups too
 - A player's salary in the quick view leads to what he costs each season; checks for the everyday jobs on a phone
+- Merge: on a phone the answer is on the first screen
 - Phone tables: names of two words on one line
 - Draft Picks: owned and traded away side by side on a wide screen
 - More page introductions shortened
@@ -2068,25 +2355,39 @@ Staging only, 996:
 - look_check: the tablet in light, cards that touch, text on a card's edge, the auction's pages
 - One command makes a short film of the auction room or of the site for the group chat
 - Two films for the group chat: how to bid, and what is new on the site
+- Merge: names on one line, shorter introductions, laptop details
+- Merge: two short films for the league chat
 - Two long card notes shortened (trade partners, NHL roster moves)
 - Commissioner Checks: a team renamed in the settings first isn't told to change back
 - Morning digest: the lineup watch gives the same number as the site
 - Tags in pickups and drops: the numbers work without a page around them too (check_season)
+- Merge: a team renamed in the settings first, the digest's lineup number
+- Merge: two long notes shortened
+- Commissioner Checks: a team renamed in the settings first isn't told to change back
 - A one-sided matchup next week no longer hides everyone's stakes on the Weekly Preview
 - Average week so far: per 7 days, regular season only
 - "Last 7 days" of line changes counts back from today, not from the last change
 - check_season: the graduation warning in the lineup check, team by team
+- Merge the preview's latest into the planted-bugs work
 - A finished week goes by Fantrax's official result in the stakes and the live odds
 - Goalies in playoff weeks: weighed against an average week's starts, not week 1's
 - docs/BUILD_NOTES.md sorted by topic: 15 headings, a contents list with links
 - Films: the script's names are its own; the report links both films
+- Merge: the graduation warning, team by team
+- Merge: stakes, average weeks, line changes over a break, official results, playoff goalies
 - BUILD_NOTES: 33 older notes say which newer one replaced them, and a table of everything tried and left out
+- World Juniors: Finland's roster, announced December 23
 - Auction room: the leading team keeps its place when it changes its max
+- Merge main: Finland's World Juniors roster
 - Report: Finland's roster is in
 - New season: the trades, drafts and old team names of earlier seasons are read from their own folders
+- Merge: build notes sorted by topic
 - New season half set up: the build stops and names everything that's missing, the site stays as it was
 - One floor for call-ups on every page: 0.05 categories, or 0.1 for each player dropped
+- Merge: the leader keeps its place when it changes its max
+- Merge: a new season reads the old ones' folders, and says what's missing
 - Plan: where section 25 to 27 stand
+- Merge: one floor for call-ups on every page
 - Auction rules: the last players at a time set before (engine, referee, random auctions)
 - Auction's referee: a max no higher than its bid is just the bid; a download can't tell two moves in one instant apart
 - Lineup regrets: a player listed at forward and defense fits both
@@ -2096,23 +2397,38 @@ Staging only, 996:
 - Phones without :has(): the auction's bottom bar, toggles and tab rows
 - A browser too old for the site gets one plain sentence
 - Auction alerts: an iPhone before iOS 16.4 is told so, not sent to the home screen
+- Merge: lineup regrets fit players listed at both positions
+- Merge: checks on free agents' worth and shutouts
+- Merge: the referee and equal maxes
 - check_season runs again: the IR check asks for the reader's team
 - Since your last visit: headlines open the watchlist on a device without a team
 - parts_check: waits for WebKit's own retries before it reads the page
+- Merge: older phones get readable colors, working toggles or one plain sentence
+- Merge: headlines open the watchlist without a team
 - Undo: a bid that arrives just before the commissioner's tap isn't undone in place of the one the question named
 - Auction server: last players at a set time, with no page open and after an outage (checks); no alert about nobody
 - Auction room: Last players at a set time, for the commissioner and in everybody's own time zone
 - Auction docs: last players at a set time, and what a pause, the night or an outage does to it
+- Merge the newest staging version
 - New season: a test of the whole changeover, half done and done (check_newseason)
 - Injuries: the return is in sight on a phone whoever is on the page
+- Merge: last players at a set time
 - parts_check: both pages get time to fill in, and the first difference is shown
+- Merge: the return date is in sight on a phone
+- Merge: a test of the whole changeover to a new season
+- Merge: undo refuses when a new bid came in first
 - New season: a test of the whole changeover, half done and done (check_newseason)
 - Commissioner Checks: a team with one name in the settings and another in Fantrax: what to do whichever is the new one
 - Search box: "cap space" once the season is over is the coming season's
 - What's new: the older entries come with the long texts, not with the first page
 - Auction's referee: a kept player's price typed by hand is the same call; it notices last players called at the wrong time
+- Merge: cap space in the search box after the season
+- Merge: a renamed team, whichever name is the new one
+- Merge: referee notices last players at the wrong time
+- Merge: the season changeover test, finished
 - The IR check and the Pickup Planner's list work without the page's state again (check_season.js)
 - Work summary: the evening's additions
+- Merge: tags are asked for first
 - Work summary: what the tags really do
 - Back puts a page back as it was after a trade, too
 - New season: last season's week files go, so the opening week is published
@@ -2122,59 +2438,96 @@ Staging only, 996:
 - Auction room: a max that went with a sale isn't told as cleared on the team's other device
 - firstpage_check: "its code comes along, once" counts how often the code runs
 - Random auctions: the moves people seldom make; the referee and the room compared rule by rule
+- Merge: firstpage_check counts how often the code runs
+- Merge: Back keeps pages as they were, a sale takes the max with it
 - Checks: no season typed into them any more
 - Build notes: how many taps a job takes, before and after
 - Pickup Planner: when everyone who would help is tagged Not interested, it says so
 - Tables on a page Back put back keep their sort through a change of address, too
 - Last players at a set time: "your time" doesn't break in two on a phone
+- Merge the newest staging version
+- Merge: a sale at $0 asks first for a full team; rarer moves in the random auctions
+- Merge: opening week of a new season is published, no false alarms
 - A check that opens the site and the auction room as an older phone sees them
 - Plan and work summary: where things stand on the evening of the 23rd
+- Work summary: the evening of December 23
+- Merge main: the work summary
 - New season: last season's final is not this season's live score
+- Merge: a check with an older phone's eyes
+- Merge: how many taps a job takes
+- Merge: tables keep their sort after Back
+- Merge: your time in one piece
 - BUILD_NOTES: whole again after merges had kept both orders, and a check that notices
 - New season: last season's shot quality, tracking and NHL team table are not shown as this season's
 - Draft Center: between two draft classes it says so, and never ranks next year's class by this year's board
 - World Juniors: last season's tournament is not this season's
 - Texts: seasons and dates typed into Rules & Methods, player pages and notes come from the settings
+- Merge: nothing of last season is shown as this one's in the first weeks
 - New season checklist: what to upload, in which order, and what happens when you stop halfway
 - The season's line in a shared picture has the colors picked in the Settings
 - Older phones: the auction forms' checkboxes stand at the left, above their words
+- Staging's style sheet works on phones from 2021 too (the live site isn't bundled and stays as it is)
+- Merge main: the build tool for older phones
+- Merge: checkboxes at the left on older phones
+- Merge: shared pictures keep your colors
 - Buy Low / Sell High: no half-empty "Cold free agents" card beside the targets
+- Merge: the new season checklist as rehearsed
 - Auction room: a team with no money can't take the lead on a reopened $0 sale
 - Checks: the goalie game being played and a matchup between two teams on the line, worked out by hand
 - back_check waits for the page, not a fixed time; the notes on a change of season
 - Market Movers: "1 night on file" on a new season's first night
 - Auction security check: who may do what, guessing, a team's devices, the live stream and starting over
 - back_check: says whether the page wasn't kept or was drawn again
+- Merge: no half-empty card on Buy Low
+- Merge: nobody takes a lead they can't pay for
+- Merge: security checked request by request
 - Auction's referee: queues act in the moment the auction opens on schedule; four more settled auctions
 - Auction quick guide: last players now or at a set time (printed again)
 - Auction's referee: a reminder of the last players doesn't set their time, it has to match it
+- Merge: one night on file
+- Merge: the quick guide printed again
 - Line changes: two players with one name are told apart by team and position
+- Merge: the referee and the room agree on fresh auctions
 - check_trade: a hurt player may keep his place when a short roster has nobody healthy for it
 - The season simulation takes half the time, on the same random numbers
 - Auction's referee: a download doesn't say how much time a resume left at least, so a later bid isn't late
 - The live odds take half the time, on the same random numbers
 - Commissioner page: no hole beside the reported problems
 - The builder's style guide isn't offered as a page to open on, a phone tab, a favorite or a My Page link
+- Merge: a hurt player on a short roster
+- Merge: no hole on the commissioner page
+- Merge: season simulation and live odds in half the time
+- Merge: a late bid after a resume
 - Auction server: a bid a restore took back no longer comes back when a phone sends it again after a restart
 - mutate.js: the auction server and its alerts as targets, and a hand-picked list of bugs to plant
+- Merge: a bid a restore took back stays taken back after a restart
 - Auction's referee: a sale reopened while teams nominate in turns takes no nomination back
 - Plan: the last lap (section 28)
 - Auction checks: a disk that fails once at each step of a restore, and other bad days nobody had tried
+- Merge: the referee, more settled auctions
 - A roster what-if takes a third of the time, and the site starts sooner
 - Auction alerts check: the email limits and leftovers, codes that ran out, own players, a flood, the end
 - Auction's referee: a sale entered before the start and HQ's newer rosters: the room asks for the sale back first
 - Build notes: planting bugs in the auction server
+- Merge: more bad days for the auction server and its alerts
+- Merge: a roster what-if in a third of the time
 - Auction's referee: a download has the last pool only, so a sale of a player HQ took out since can have had the discount
 - Lineup check: the bench is who is left when the lineup as set is the best one
+- Merge: the referee, two more settled auctions
 - A player's age changes on the birthday and stays the same all day
 - Auction server: moves of a new auction aren't counted to the restore before it when only a backup is left
 - Auction setup: the time for the last players, next to the opening time
 - Auction price notes: what was measured on the 2026 auction says so, the rest follows the season
+- Alerts: only GitHub sends them; by hand it's a dry run unless --send, and an unknown word stops it
 - Auction security check: too many questions from one address wait, and never cost anybody a bid
 - The first visit to the Trade Machine: the league's lens a third quicker
 - Auction server: one look at the clock for noticing a standstill and for selling; alerts.js sends only from GitHub or with --send
 - Lineup advice: every change has to be worth it by itself, and every page names the same ones
 - Auction checks: wait for the setup key; on a busy machine the server answers before its first lines arrive
+- Merge: price notes follow the season
+- Merge: moves of a new auction after a restore
+- Merge: the Trade Machine's lens a third quicker
+- Merge: the last players' time in the setup form
 - The foot of every page is one line and two buttons
 - Rules & Methods: on a phone every rule but the week is closed, with the rule in its line
 - Start Here: steps 2 to 7 are closed on a phone, with the pages they are about
@@ -2183,9 +2536,13 @@ Staging only, 996:
 - Trade Machine with a deal: the tables under In short are closed on a phone
 - World Juniors: the long list of everyone young enough is closed on a phone
 - Settings, Contracts & Cap, The Weekly: the last card is closed on a phone; the Pickup Planner starts with 12 names
+- Merge: every change in the lineup advice is worth it by itself
 - Draft Center: "off the board" only once there is a board to be off
+- Merge: shorter pages on a phone, second round
+- Merge: off the board only once there is a board
 - Rules & Methods: the group of buttons has its name for screen readers (a quote was missing)
 - Plan: progress at 22:30 UTC
+- Merge main: the alerts are only sent from GitHub
 - Work summary: the evening's changes
 - Auction room: a phone whose sign-in ended is told which password to use
 - Auction files: one column order, words instead of codes, checked in LibreOffice
@@ -2200,52 +2557,20 @@ Staging only, 996:
 - Auction alerts: a time for the last players is news on phones too: when it's set, moved or taken back, and about 15 minutes before They came only when it had happened, when nobody could put a player up any more.
 - Auction room: "See them" goes to the league's contract calls not made yet
 - Auction set-up: "Take bids overnight" is put away when there is no overnight pause
+- Merge: the auction's files in one column order, read back in a spreadsheet
+- Merge: what the commissioner's evening from the printed guide found, first part
 - Auction room: a manager who made a wrong bid is told what to do
 - Auction room: the commissioner's page says what comes after the end, and what starting a test over takes back
 - Playoff odds worked out on the phone no longer stop it for a second
 - Test-night page: a look around without cloudflared, and trying contract calls
+- Merge: introductions, charts and tables on laptops and tablets
+- Merge: playoff odds worked out on the phone in slices
+- Merge: the commissioner's evening, second part
 - Auction guide: the start time beside the Start button, and what "Bid for a team" says
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 34:
-
-- Work summary and plan: December 23, evening
-- Morning message: a prospect near graduation is news when he has played, not every day
-- Morning report, December 24: both guides, the shorter menu; the plan until Saturday; the commissioner's PDF, second edition
-- Morning report: the commissioner's PDF, final edition; the plan
-- The commissioner's PDF: 233 made-up auctions, trades among them
-- Odds history: a week that is over counts with its result, also while Fantrax's table is behind
-- Weekly scores: a week isn't counted from an NHL report that came back empty
-- Morning report and plan, December 24, midnight Central
-- Live scoreboard: an NHL report that comes back empty mid-week is asked for again, and the last complete numbers stay
-- Live scoreboard: a Fantrax answer about the bench that can't be read leaves the bench out, and doesn't stop the scores
-- The preview shows its own season odds and histories; the commissioner's PDF, second edition; morning report
-- Morning report and plan: the owner's and the managers' walks are done
-- Live scoreboard: an empty NHL skater report no longer turns the finished days' goals into zeros, and the page says when numbers are missing
-- Free Agents: whoever is signed during the season is free again in the summer; the page no longer tells teams out of the race to sign for the future
-- Morning report: the night's last hours, seven model changes
-- Weekly Calendar and "Today": a locked week shows the lineup that locked
-- Two nightly checks: a lineup a trade left too long, and a day without games
-- Work summary and the commissioner's PDF, December 24, 6:40 AM Central
-- Work summary: six pages instead of 57; the history and the commit list are in WORK_LOG.md
-- Work summary: links to the log and the plan work in the PDF too
-- A player on or off IR since the nightly update: the cap space on the page is the new one
-- Win chances never read 100% or 0% while the week can still turn
-- Work summary: the auction room's last review, today's fixes on the live site
-- World Juniors: what our prospects did yesterday, on the page and on the Dashboard
-- All documents about the new site and the auction in one dated folder: docs/2026-12-24-new-site-and-auction
-- Decisions for the owner in one dated folder: docs/2026-12-24-decisions-for-you
-- Decisions folder: advanced stats, with the short list and what each test said
-- Decisions folder: the owner's answers to 1, 2 and 3
-- Staging shows its own player numbers: the nightly builds tonight's data once more with the preview's code (only for /staging/)
-- Decisions folder: the owner's answers to 4 to 11, and a list for the commissioner
-- Staging's own numbers: how the NHL's lines have done, a file only the preview has so far
-- New decisions folder: Saturday's switch, five looks for the player card, five questions on the trade pages, the auction rooms to come
-- Decisions: the rooms, card looks and draft layout are on staging now; dated folder refreshed
-- Player cards to mark up, the answers to decisions 13 to 15 with what became of them, and the morning report for December 25
-
-Staging only, 863:
+Live site (`main`), 1239:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2253,11 +2578,19 @@ Staging only, 863:
 - Breakout Watch, Buy Low / Sell High, Hot & Cold, Market Movers: shorter lists to start with, the explanations one line to open
 - Aging Curves and Model Scorecard: the big tables are closed on a phone, how it's worked out is one line to open
 - Commissioner Checks: no tiles that repeat the cards; on a phone the notes nobody has to act on wait behind Show all
+- Merge: the commissioner's evening, third part
+- Merge staging (21de0317): the shorter pages with the evening's other changes
 - World Juniors check: the list of everyone young enough is closed on a phone
 - Plan: progress at 00:45 UTC, December 24
+- Merge: older iPhones, the week picker no longer makes the Live page too wide
+- Merge: the Commissioner page in two stacks
+- Merge: shorter lists and folded explanations, third part
 - Review page: what went inside the pages in the second round, with heights before and after, and six more to decide on
 - Auction alerts check: the time of the last players at the opening, by email, in another time zone, and when it no longer matters
+- Merge: holes in the alert checks closed
+- Merge: World Juniors check for the closed list
 - One lineup to set on every page: the Pickup Planner starts from it too
+- Merge: one lineup to set on every page, the Pickup Planner included
 - Live Scoreboard: your matchup's categories fill the wide half of the card again
 - Board for a TV: letters to read from the couch, and 24 players up without scrolling
 - Blue for good: the middle tags are gray, so blue only means good
@@ -2266,22 +2599,30 @@ Staging only, 863:
 - Work summary: the outage in the real-time auction, shorter pages, one lineup everywhere
 - Auction guides: how to come back after the computer restarted
 - Auction checks: a frozen server and a turn's clock, quiet hours without backups, a team without a password after a restore
+- Merge: the TV board from the couch, wide screens, blue for good
+- Merge: the guides say how to come back after a restart
+- Merge: more holes in the auction checks closed
 - What's new: one lineup on every page, and the alerts for the last players
 - Draft day check: the two-minute clock may have run ten seconds on a busy machine
 - Checks: "too wide" is measured against the screen, not innerWidth, which grows with the page in Chromium
 - Research: how sure the season odds should be, on five past seasons and our own 12 weeks
 - Test-night program: started again after an outage, it says the auction is paused
 - Bid history: an auction that opened late says so
+- Merge base1
+- Merge: the commissioner's evening, fourth part
 - A tablet held sideways: whole names in the menu and the playoff bracket, a table's filters and buttons on one row
 - On a phone the chosen tab of a long row is in view when the page opens
+- Merge: a tablet held sideways, and the chosen tab in view on a phone
 - Plan: where the last lap stands
 - Auction pages with larger text: buttons on one line, numbers that don't touch, a search box inside its card
 - Larger text: names, scores and seasons stay whole, and the menu grows with its words
 - Flows check: a card's end is its last visible part, not a button hidden on a laptop
 - The league's numbers in your own Google Sheet: files at fixed addresses, and a card with the formulas
+- Merge: the pages with larger text
 - Plan and work summary: the numbers in a Google Sheet
 - Plan and work summary: the numbers in a Google Sheet
 - No season odds before the auction: one plain sentence instead
+- Merge: no season odds before the auction
 - Playoff Race, Trade Machine, Pickup Planner, My Page: the page first, then the rest
 - Market Movers: the date in "on file since" stays on one line
 - The nightly odds history keeps no odds before the auction either
@@ -2291,14 +2632,25 @@ Staging only, 863:
 - Season odds a little less sure: a team can be 6% off its projection all season, not 3.5%
 - mutate.js --load: waits a little before it gives up
 - Auction: the minimum for an open spot is kept in full while a team leads a hometown player below it
+- Merge: Market Movers' date on one line
+- Merge: four slow pages draw first and fill in after
+- Merge: no odds in the nightly history before the auction
+- Merge: a contract sheet without the new auction is refused or noted
+- Merge: season odds a little less sure (6% instead of 3.5%), tested on six seasons
 - The arrows beside the week and team lists: looked for by id, not with one long search
 - Go-live notes, report and news: the season odds change; a name used twice in the new-season check
 - Model changes, section 11: the season odds before and after for all 14 teams
+- Merge base1 into the season odds notes
 - What if these teams win? with larger text: whole team names on every phone width
 - look_check: larger text, a tablet held sideways, a wide screen and the TV board
 - Lineup-lock alert: says who has to leave the roster for the changes
 - Pickup Planner: on a phone, who makes room stands above the best adds
 - Free Agents: no list in the wrong order while the fits are worked out
+- Merge: the lock alert says who makes room
+- Merge: larger text on the what-if card, a wider look check
+- Merge: the week and team arrows found by id
+- Merge: planting bugs waits for a quieter machine
+- Merge: Free Agents never in the wrong order, who makes room above the best adds
 - Histories scored again with the less sure season odds
 - Plan: progress at 01:35 UTC, December 24
 - Auction: a phone and a laptop on one team never undo each other
@@ -2306,31 +2658,50 @@ Staging only, 863:
 - Build notes: the taps counted again on the shorter pages
 - Auction check: the late sign-in no longer races the computer's teams
 - Printed auction guide: what a first evening run from it alone got stuck on
+- Merge: a phone and a laptop on one team never undo each other; files for Excel and paper
 - Build notes: what was slow on a phone in the second round, what was done, what didn't help
+- Merge base1 into the speed branch
 - Plan: what is done of the last lap
+- Merge: the printed auction guide after a first evening from it alone
+- Merge: speed notes, second round
+- Merge: taps notes
+- Merge: the season odds in plain words
 - Build notes: the second round of speed work
 - Files for spreadsheets: a new season before its first game keeps them all
 - Auction: an undo no longer refused for a team that led a hometown player with less than the minimum per spot
 - Pickup Planner: no free agent passed over when a call-up is left out of the lineup
 - What GitHub's round found: the Trade Finder's cards at the largest text, and five checks that the shorter pages and the summer rule had overtaken
 - Auction: a max answers at once when a sale frees the money kept with it
+- Work summary and plan: December 23, evening
 - Morning report: one page again
+- Merge main: work summary
 - Morning message: a prospect near graduation is news when he has played, not every day
 - Lineup message: when nobody can leave Active + Bench for free, it says how many have to
 - Three pages that said something else than the page next door
 - Advice that counts what it costs: the best pickup, and call-ups for good
+- Merge: review of the site changes, first fix
+- Merge: review of the auction changes, two fixes
+- Merge: review of the build, three fixes
 - Auction: an auction from before today's rules plays back to the same auction
+- Morning message: a prospect near graduation is news when he has played, not every day
+- Merge main: the graduation message (staging had it)
 - Auction server: two moves in the same millisecond keep their order
 - Phone alerts: everything, or only the reminders
 - auction_devices check: Safari's words for a phone without a connection
+- Merge: advice that counts what it costs, the same on every page
+- Merge: older auctions play back the same; two moves in one millisecond keep their order
 - Auction: a max also answers when the commissioner enters a player for less than the minimum
 - Bracket and what-if rows: team names whole in a wide font and at the largest text
 - all.js --port=N: the first check starts at N
 - look_check and settings_check: measured as Firefox and Safari show it
+- Merge: review of the auction, one more fix
 - Auction: outbid in the night with bids closed, a max answers on the same player first in the morning too
 - Tablets: the year in review's charts drawn at the size they are shown at
 - Plan and report: what other tools have, and a question about Fantrax's import
 - Report: spacing
+- Merge: all.js starts at the port it's given
+- Merge: a commissioner's bid at night, the same player's max answers first in the morning
+- Merge: tablet charts at their true size
 - Reported problems can be ticked off
 - Contract sheet: numbers and years saved as text, or years as dates, are read as what they are
 - Market Movers: a re-score in a new season leaves last season's nights out
@@ -2339,26 +2710,40 @@ Staging only, 863:
 - Free Agents: back at one team's list after another's, the fits stay the first team's
 - The backups list marks a test's backups
 - Staging's checks: a mark that says when GitHub could not install the browser
-- fixup! The backups list marks a test's backups
+- Merge: problems ticked off, a clock box that says what is left, a test's backups marked
+- Merge: Free Agents, each team's own fits after Back
+- Merge: the sheet's numbers saved as text, a new season's history, the season check's order
 - Auction results: Print also at the top of the page
 - Auction: a max that stops for lack of money says so, and what is kept back reads the same everywhere
 - Newer Fantrax rosters: a page opened while they are worked in isn't drawn twice
 - Playoff rounds: a page left while the season is simulated isn't kept for Back
 - Auction room docs: the money kept for a hometown player, once he's won; the night's bids in the morning
 - Auction room: the list and "Since you were last here" catch up after a miss
+- Merge: why a max didn't answer, said everywhere; Print at the top of Results
+- Merge base1 into the look branch
+- Merge: the backups' list, its check
 - Auction room: players up by position, and in another order
 - The models: five changes, yes or no, on one page (with a PDF)
+- Merge: a phone that missed the list or the box catches up
+- Merge: new rosters never redraw another page
+- Merge: players up by position and in another order
 - Auction alerts: about an hour left on a player you're after
 - Plan: the owner's list of December 23, evening
+- Merge: auction alert, about an hour left on a player you're after
 - Review notes: what is too much and too little, page by page (a plan, nothing built)
 - Two devices check: the glance looks for a player on the team's list
 - Auction room: "Since you were last here" after a backup is put back
+- Merge: the plan for fewer pages, and what is missing
 - Auction alerts: quiet hours, for each team
 - A notice from the commissioner on top of the site
 - What changed in the rules, and when
 - The league's own dates in the calendars and on the Weekly Calendar
 - New to this team? on the Team Hub
 - Easier to find: the Google Sheet formulas and what became of a trade
+- Merge: the plan for fewer pages, and the latest staging work
+- Merge: a notice from the commissioner, dated rule changes, the league's dates, New to this team?
+- Merge: the since box is put together when the page is back
+- Merge: auction alerts, quiet hours for each team
 - New to this team?: the graduation limit said once, shorter lines
 - Test night check: the same case every time
 - The Commissioner page on a phone: Pause in reach, one tap to each part
@@ -2367,36 +2752,65 @@ Staging only, 863:
 - Breakout Watch: one list; "Ahead of the development curve" is gone
 - Auction room: hide a player who's up from your own list
 - Auction room: a switch to always ask before a bid
+- Merge: base1 at 2e9788fa
+- Merge: the base with the notice, the league's dates and New to this team
 - Hot & Cold: "Do streaks carry on?" is one sentence, and Everyone is a closed card
 - Lines & Ice Time: "Free agents moving up" is gone
+- Merge: the Commissioner page on a phone, Pause always in reach
+- Merge: New to this team?, shorter lines
 - Auction: a reminder for nominations nobody uses, off unless it's switched on
 - Build notes: two more things tried for speed, and what the Dashboard's first draw is made of
 - Auction evening check: the Reports part is a card inside its box
+- Merge: the look branch's last commits
+- Merge: hide a player, always ask before a bid, a reminder for unused nominations (off)
 - One page in the menu, one row of buttons: pages that answer the same question share both. First: Settings & Alerts, Rules & Methods
+- Merge: one page, one row of buttons
+- Merge: pages made of several, one row of buttons (3a53cf02)
 - Auction room: Results is one page: who won whom, how it went, every bid
 - Referee: a download with a player sold, given back and then kept is read right
 - Auction alerts check: the reminder before the last players is told once, not at every bid after it
+- Merge: the referee reads a sale given back and then kept
 - Auction checks: the alerts' names, the Reports part, the spot after a pause
 - Auction: a reminder for nominations nobody uses, off unless it's switched on
 - Auction room: browser checks for the new switches, and plainer words
 - Auction room: the menu shows what there is a use for now
 - Board for a TV, once the auction is over: the biggest sales, and what every team won and has left
+- Merge base1 into the look branch
 - Where did it go? leaves out the auction room's pages: the old site had none
 - What's New and the plan: tonight's additions; fewer pages is under way
 - Auction room: browser checks for the new switches, plainer words, the reminder only where it's set
+- Merge: the auction comforts' branch (its last commits are in the one before)
+- Merge: the last-players reminder is told once
 - Flows check: the Playoff Race's table is waited for before it is sorted
+- Merge: two more things tried for speed
 - Auction alerts check: the last players' time reaches a manager who only gets email
+- Merge: the review of the site changes, last commit
 - Google Sheet formula: a quotation mark in a team's name
+- Merge: one page in the menu, one row of buttons
+- Merge: the auction room's menu, 12 pages to 8
+- Merge: Trade Values and what moved
+- Merge: cuts on Players and This Week
+- Merge: the TV board once the auction is over
+- Merge: the last players' time by email
 - Auction guide: what the board shows at the end
 - The auction room for the league's commissioner: text, steps and checks (pictures follow)
 - speed_check: limits for the five heaviest pages follow their new times
+- Merge base1 into the speed branch
+- Merge: tighter speed limits for the five heaviest pages
+- Merge: the auction room for the league's commissioner, text and steps
 - Where did it go? leaves out the auction room's pages: the old site had none
 - Auction room: the menu shows what there is a use for now
 - Hosting rehearsal: a room that noticed the restart late has time to come back, and the check knows the new wording
+- Merge: the auction room's menu, last version
 - The league's year on Start Here, the next date on the Dashboard; a shorter Start Here, and My Page in the menu once there is one
+- Merge base1 into the look branch
+- Merge base1: the auction room's menu, Trade Values, shorter This Week pages
+- Merge: the league's year, a shorter Start Here
 - Make room, on Contracts & Cap: the cheapest ways to free an amount of cap space
 - Call him up or keep him down, with the prospects
 - Your picks, on top of the Draft Center
+- Merge: one page, one row of buttons
+- Merge: Make room, Call him up or keep him down, Your picks
 - Search: a page's whole name, or the one it had, comes before an answer
 - Trade Values: What moved and Past trades are buttons on it
 - Standings: This week's race and Playoff odds are buttons on it
@@ -2404,11 +2818,19 @@ Staging only, 863:
 - Category Insights: one row of buttons; what the numbers go by is a list
 - League History: This season, Records, Rivalries and Report cards in one row
 - Make room: its checks load it for the IR card and measure the phone's width in the page
+- Merge: the base with the shared menu, Start Here and shorter This Week pages
 - check_season loads the Make room file before the page that links to it
+- Merge: the latest staging work
 - Three days check: the engine beside the server gives each move its own time too
+- Merge: Trades and League joined (Trade Values, Standings, Power Rankings, Category Insights, League History)
+- Merge: the auction days check stamps moves the way the server does
+- Merge: Make room checks
 - Category Insights: the texts say what the list says
+- Merge: Category Insights texts
 - Joined pages: names, links and places that still thought of them as pages of their own
+- Merge base1: joined Trades and League pages, three new tools
 - Auction room: texts that send people to the TV board say where its button is
+- Merge the base
 - Schedule: one page with five buttons (Weekly Calendar, Schedule Tools and Season Grid)
 - Free Agents: one page, for next week (the Pickup Planner) or for good
 - Players: one page, with Best so far (the Player Rater) and Compare
@@ -2416,83 +2838,145 @@ Staging only, 863:
 - Injuries & Lines: one page (Injuries & Depth, Lines & Ice Time)
 - Weekly Matchup: a link to all the meetings of the two teams
 - Notes: what the pages of This Week and Players are called now
+- Merge: base1 at b957f288
+- Merge: This Week and Players joined (Schedule, Free Agents, Players, Buy or Sell, Injuries & Lines)
+- Merge: joined pages, names and links
+- Merge: texts about the TV board
 - Search and news for the league's year
 - Call him up or keep him down: no day that is over, whole dates, and the playoffs
+- Merge base1: This Week, Players and Trades joined, three new tools
 - Auction: the nomination reminder names only the teams it got to
 - Auction room: "Went to other teams" has the players your max never bid on
 - Make room and the call-ups: facts in one piece, and the season choice fits a phone
 - Prospects: the Prospect Radar and Prospects & MNR are one page with one row of buttons
 - Draft Center: five buttons instead of seven
 - Contracts & Cap: without the salary chart, the option calculator closed, one answer on low-value graduates
+- Merge: the base with This Week and Players joined
+- Merge: Call him up or keep him down, dates and the playoffs
 - Team Hub: what age does to your veterans, in a closed card, and no second chart of the playoff odds
 - Buy or Sell: "sell high" is only said of your own players
+- Merge: the latest staging work
+- Merge: the league's year in the search and in What's New
+- Merge: reminders that name who they got to, and players a max never bid on
+- Merge: Prospects joined, Draft Center with five buttons, shorter Cap page, age on the Team Hub
 - Report cards: the shared picture and the browser title use the button's name
 - Auction: the reminder's message is one line again (two versions met in a merge)
 - Call him up or keep him down: no day that is over, whole dates, and the playoffs
 - Make room and Your picks: words in the summer, given-up categories, the average place
 - The names pages have now, in the texts and documents; "Where did it go?" and the search have the old ones
+- Merge: Make room and Your picks in the summer
+- Merge: Report cards by the button's name
+- Merge: the names pages have now, in texts and documents
 - The commissioner's PDF: the room's new menu, the reminder as a question, all lengths of question 21, how it was checked
 - The league's guide, new: eight pages by what somebody wants to do, with the thing to tap ringed (text and scripts; the pictures follow)
+- Merge base1 into the look branch
 - Search: the old names of a page's buttons find the button ("goalie planner", "NHL standings")
+- Merge: the auction room for the commissioner, a PDF to send
+- Merge: the league's guide, new, by what somebody wants to do
 - Check of the documents: question 21's prices come from the settings
 - Morning report for December 24, and the plan's lines on the shorter menu
+- Merge: the commissioner's PDF
+- Merge: the latest staging work
 - Row of buttons: an arrow while there are more of them than fit (a phone)
 - Prospects: every star says whose it is, headings in order, team names in the CSV; three checks know the joined pages
+- Merge: a row of buttons shows there are more
 - Auction quick guide: one position only, hide a player, always ask, an hour left, quiet hours, Results' three buttons
 - Draft Center: its five buttons are in the row under the tabs, like every other page's
 - Search: the new cards are found by what somebody would type (make room, call up, send down, my picks)
 - Make room: the season "2026-27, IR back" fits a phone
+- Merge: the latest staging work
+- Merge: the auction's quick guide, up to date
 - Checks: the Dashboard's doesn't depend on what happened yesterday; an old name may open a joined page
+- Merge: Draft Center's buttons in the shared row, search words for the new cards
 - Prospect Radar: a re-score keeps to this season's nights and is saved when its time runs out
 - Plan: the shorter site is on staging
+- Merge: the Prospect Radar's re-score keeps to its time
 - The commissioner's PDF: nothing runs over a page's foot, the QR code shows, the questions count from 1; pdf.js stops on both
 - Contract calls: each button says the player's name to a screen reader
+- Merge: names on the contract call buttons
 - Draft Center: the mock draft is on the first screen again; the star column has a name; the agree check knows which tables are gone
+- Merge: the commissioner's PDF, final layout
 - A page's own row of buttons says when it goes on past the side of a phone
+- Merge: the latest staging work
 - Nightly: the Google Sheet files are checked every night, and the league's facts as a line in the run
+- Merge: every row of buttons says when it goes on
+- Merge: the sheet files and the league's facts are checked every night
 - Going live: the guide goes to the group chat, not a film; rehearsed again with the shorter menu
 - The league's guide: page 1 works alone, what stays in Fantrax, and the new tools (Make room, Call him up, Your picks)
+- Merge base1 into the look branch
 - The commissioner's PDF, final: every step walked again on the built pages, pictures from today's room
 - Make room: no "are injured and could go to an IR slot" when nobody could
 - Search: an old page's name finds the button that took its place
+- Merge: the commissioner's PDF, walked once more
+- Merge: fresh eyes on the new tools
 - League guide: "Draft day" is a button of the row now, not one on the page
 - Free Agents, For next week: the best two and the one who would go, side by side in one tap
+- Merge: old names in the search open the right button
+- Merge: the guide's words on Draft day
 - Agreement check: reads What moved's lists and Hot & Cold's closed table
+- Merge: the base with the league's new guide
 - This week's race: the tables stay while a new score is worked in
 - The goalies' table on Hot & cold stays when its saved view is deleted; the referee keeps the maxes after a refused contract call
+- Merge: free agents for next week, the best two side by side in one tap
+- Merge: the agreement check reads What moved's lists
+- Merge: the race page's tables stay while a new score is worked in
 - Auction, Commissioner on a phone: the row of buttons shows that it goes on
 - Table settings check: waits for the browser's scroll message and for a late column
 - The league's year: a link's arrow stays with its words
+- Merge: the latest staging work
 - Older phones: a result's week wraps under its margin instead of running off the screen
 - The league's guide: every page fits, pictures end between two lines
+- Merge: the newest base
+- Merge base1: Prospects and Draft Center joined, the commissioner's auction guide
+- Merge base1 into the look branch
 - Practice auction, Results: the sales are made up and Fantrax stays as it is, said on top
 - Plan: until Saturday 2 PM (section 31)
 - Practice auction, Commissioner: no warning about the players up it chose itself
 - Practice auction: it stands still while you're away, and one button goes on
 - Commissioner's manual: PDFs first, films as an extra; the auction page names the commissioner's PDF
 - The practice auction's own link opens that card alone
+- Merge: the practice auction waits for you, and says its sales are made up
+- Merge: an arrow stays with its words
+- Merge: a result's week wraps on older phones
 - Auction, Nominate: "Yours" lists your own free agents, and the search finds the team that had a player
 - Aging curves: your veterans are on the Team Hub only; the guide's names for a card; ticks in the plan
+- Merge base1
 - Stars: a page starred is lit by its long address too (rules?view=rules)
 - Search: minors, graduate and draft position find the cards that answer them
 - Check of old addresses: the guide may name a page's own button (Contracts & Cap: Make room)
+- Merge: Nominate lists your own free agents
+- Merge: search words for the call-ups, a star lit by the long address
 - Phone: a link of its own in a line is tall enough for a thumb
 - Saved views: Normal and a deleted view stay on the goalies' tables of Hot & cold
 - The commissioner's PDF, after a first reader: RFAs of the two auctions side by side, who does what on a test evening, fewer questions
+- Merge: base1 at 7003dedd
+- Merge: saved views on both goalies' tables
 - Morning report: the commissioner's PDF was walked by an outsider
 - Plan log, December 24, 03:50
 - check_docs knows the commissioner's PDF
+- Merge: the latest staging work
 - The league's year at 200% text: one column
+- Merge base1
 - Auction room: two teams can trade while the auction is on (rule and engine)
 - Random auctions make trades and take them back
 - The league's guide as a PDF, rebuilt from the new site: 8 pages, by job
+- Merge: the league's guide as a PDF
 - The league's guide: what the colors on the first page mean, and a smaller file (2.6 MB)
+- Merge base1 into the look branch
+- Merge: aging curves point to the Team Hub, the plan's ticks
 - Test night check: the sale it enters never goes to the phone's own team
+- Merge: the commissioner's PDF after a first reader (text)
+- Merge: the league's guide, colors explained, a smaller file
+- Merge: the test-night check's own sale
 - The commissioner's PDF: Yours, Go on and the bid history in the steps, and in the walk that checks them
 - Auction checks: a refused undo keeps a longer clock, last players' time after opening early by hand, the clock's next stop, a restore's version
 - Auction's referee knows trades while the auction is on; two gaps in the text closed
+- Merge: auction checks, what planted faults showed
 - Trades: one can't be taken back when the player's sale isn't the one that was traded
 - Auction section of the menu: until somebody signs in or starts a practice, only Practice & sign in and My plan
+- Merge base1
+- Merge: the auction's menu lines wait until somebody is in an auction
+- Merge: the commissioner's PDF, steps with Yours and Go on
 - What's new and "Where did it go?" call every page by its name of today
 - Old page names in hints, buttons and widgets, and a widget's link to the standings race
 - No empty lists for a team without minor leaguers, without a player to sit or with one contract call
@@ -2500,32 +2984,51 @@ Staging only, 863:
 - Auction's referee check: trades worked out by hand, random auctions with trades, planted faults
 - Docs: the names of the menu as it is now
 - The commissioner's PDF: page 4 says who does what, the pages fit again, pictures from the room with Yours and Go on
+- Merge: the commissioner's PDF, 20 questions
+- Merge: the joined site read once more, names of today, empty lists
 - Unused DP.KIND removed
+- Merge base1
 - mutate.js: the auction's faults run against the server check again (it needs its own copy of the site)
 - Auction's referee reads the record "Keep this auction" makes again
 - Auction room on a phone: the row of filters shows that it goes on
+- Merge: planted faults run against the server check again
 - Draft Center, News: what the headlines are about is said once
 - The picture for the group chat: no second edge inside the tiles
 - Morning report: second edition of the commissioner's PDF
+- Morning report, December 24: both guides, the shorter menu; the plan until Saturday; the commissioner's PDF, second edition
+- Merge main: the morning report
+- Merge: the chat picture's edges
+- Merge: Draft Center, News
 - Auction room: Enter a trade, one closed line on the Commissioner page
 - Trades: both teams are told in their alerts, and the server, file and security checks have some
+- Merge: a trade between two teams while the auction is on, in one form
+- Merge: the second set of rules knows trades
 - Tables on a phone: the heading that stays has each name over its own numbers
 - Rivalries: says it starts with this season, and what all-play is
 - Past trades: one season's, and the biggest first
+- Merge: past trades by season, the biggest first
 - The auction's round trip has a trade in it
 - Auction, number boxes: the first tap takes all of what's in one, so typing replaces it
 - Auction, Nominate: the filters stay in one row with "Yours", on phones and in the laptop's side column
 - Results, "Enter on Fantrax": players bought here and contracts kept in a call are counted apart
 - Auction room: six things from the walk through the commissioner's PDF
+- Merge: the auction room after the walk through the commissioner's PDF
+- Merge: the auction's round trip has a trade in it
 - Joined pages check: 'auction' runs the auction's section alone
 - Auction guides: a trade during the auction, Yours, bought and kept players counted apart
 - Trade pages check: the new lines stand before part 6, not inside it
+- Merge: joined pages check, the auction's section alone
 - Auction's referee: a hometown team set by hand is marked on the player in the record too
+- Merge: the referee reads a hometown team set by hand
 - Enter a trade on a phone: each team's name stands over its own numbers
 - Check of old addresses: a list's choice counts as its words in Firefox too
+- Merge: Enter a trade on a phone, names over their numbers
 - Plan: where section 31 stands
 - The menu's last section is "Rules & help"; Settings & Alerts stands in it once
 - Market Movers: a re-score takes the kept nights only, the newest first, and is saved when its time runs out
+- Merge: the menu ends with "Rules & help"
+- Merge: a re-score of the value history takes half the time and can be continued
+- Merge: auction guides, a trade during the auction
 - A call-up's two numbers say which is which: the whole change, and his part of it
 - Cap space tile: today and with the IR players back; every tile opens the page behind its number
 - Players: one list to choose from, and the best contracts with salary, worth and surplus side by side on a phone
@@ -2534,46 +3037,72 @@ Staging only, 863:
 - Offseason: what each player who leaves would cost to win back, with your hometown discount
 - Next week's best adds show the salary, the lock reminder says when it comes, and "next" is on the next date
 - Notes and checks for the fifteen errands
+- Merge: base1 at 2d2563f2
 - Phone: a team's badge and name in a table keep their space (Draft Picks, who gets the top picks)
+- Merge: what the fifteen errands showed (cap tile, best contracts, picks, offseason)
 - Build notes: the fifteen errands
 - Practice check: reads the market, the board, how it went and every bid for file names too
 - Hot & cold: the number each list goes by comes first, and your own coldest
 - Category ranks: the weeks still to come, as the pages say, and which is which
+- Merge: the latest staging work
 - Players: says why Trade Values has other numbers for the same player
+- Merge: hot and cold, category bases named
+- Merge: auction room
 - Auction room: a player let go and then taken out of the pool stays out when HQ's changes come in
 - Auction's referee: whoever was taken out of the pool stays out through HQ's changes, his call made or not; three more settled auctions
+- Merge base1 into the look branch
+- Merge: a player taken out of the pool stays out
 - Nominate: the filter row stays one row at 360 px in Firefox too
 - Commissioner's PDF and quick guide: pictures and words of today's room
+- Merge: the latest staging work into the auction guides
 - Commissioner's PDF notes: when page 1's count was made
 - hub_check: waits for the opened star's cards on a busy machine
+- Merge: base1 at e58b388f
 - Your categories check: the Team Hub sentence has new words
+- Merge: the commissioner's PDF, final pictures
 - Server check: a trade in a backup stands again once the backup is put back
 - A window closed while another step back was on its way left the page; the auction room waits for the players' names
+- Merge: a trade in a backup
+- Merge: categories check
+- Merge: everyday jobs, last fixes
 - Auction server: --verify says by its exit code whether the record is wrong or a team is over
+- Morning report: the commissioner's PDF, final edition; the plan
 - Team Hub without the Fantrax short name in its heading; the picture of two teams side by side is called Head to head
 - Auction test: the computer's teams nominate when it's their turn
 - Auction room: five wordings a commissioner tripped over in a test evening
 - Enter a trade: over a later season's cap is said in words before the button
 - Commissioner's PDF: page 1 counts the made-up auctions with trades in them
+- Merge main: morning report
+- Merge: the commissioner's PDF counts the auctions with trades
 - The league's guide, second edition: pictures of the final screens
 - The picture for the group chat, from the final screens: Make cap space is the fourth tile
 - Today's site and the new one, side by side, from the final screens
+- Merge: what a commissioner alone tripped over in a test evening
+- The commissioner's PDF: 233 made-up auctions, trades among them
+- Merge main: the commissioner's PDF
+- Merge: the league's guide, second edition; before and after, final screens
 - Before and after: the note it names, by its words
 - Plan: where the run stands, December 24, 05:10 UTC
 - Test night check: starting over never touches a real auction, not with a setup file left behind, and a start time gone by is off
 - A shorter CLAUDE.md, as a proposal for after the switch
+- Merge: the test-night check covers starting over next to a real auction
 - Dashboard: when the lineups lock is said once
 - Plan: planted faults, where they stand
 - Player page: the scoring chart as wide as its card on a small laptop
 - Morning report: words to send with the commissioner's PDF
 - A table keeps the order you gave it when a late column or a new score draws it again
+- Merge base1 into the reviewer's worktree
 - How it went stays in the menu once the site keeps a finished auction
 - The practice auction waits while another page of the site is open too
 - A cap sheet left open doesn't undo a trade entered meanwhile
 - Odds history: a week that is over counts with its result, also while Fantrax's table is behind
+- Merge: a table keeps the order you gave it when a late column or a new score draws it again
 - Live scoreboard check: a week worked out by hand, every state of a game, finished weeks and days, the next puck drop, starting the next run
+- Odds history: a week that is over counts with its result, also while Fantrax's table is behind
+- Merge: more of the live scoreboard is worked out by hand in its check
 - Fantrax check: a snapshot, the changes between two and the nightly sync written out by hand
 - Notes and plan: the odds of a night on which Fantrax is a week behind
+- Merge: the Fantrax reader's results written out by hand in its check
 - The last regular week and after: no "weeks still to come", no "first clinch"
 - Best this week: its lists work when the team has nobody to play
 - Weekly scores: a week isn't counted from an NHL report that came back empty
@@ -2597,9 +3126,16 @@ Staging only, 863:
 - Start the test over: "Things to try" and the problems ticked off start again too
 - Auction room: "Rats' turn", a message above the last-10-seconds line, a plain "Do it anyway" button
 - The Weekly: best-placed pairing, wire to wire by the days played, and "an 8% chance"
+- Merge the live site: the night's data of December 24, scored with this branch's engine
 - Test night guide: each step says what you see, and what to do when it stops
 - Safari: a long choice no longer moves the Commissioner page sideways; the test-night check waits for the screen
+- Merge: the live scoreboard and the Fantrax reader against made-up faults
+- Merge: flows check, a heading pressed in one go
+- Merge: the reviewer's finds in the auction's pages (cap sheet and trades, the practice auction beside another page, a finished auction's page)
+- Merge: the test night from the owner's chair
+- Merge: the commissioner's nine stumbles
 - Big-buttons check: the limits in "Put a player up for a team" too
+- Merge: the commissioner's stumbles, the last check line
 - A day-to-day player to start says so, with one meaning per number; the emails call a coin flip what the preview does
 - Data build checks: contracts, dead cap, picks, trades, traded cap space, rosters and availability worked out by hand
 - Plan: where the run stands, December 24, 05:45 UTC
@@ -2608,59 +3144,86 @@ Staging only, 863:
 - The Dynasty power tile opens a table that has it, in September too
 - Trade check: a name two merged branches both used
 - Checks: two runs on one machine never share a port; the reminder check waits for its button; one name used by two branches
+- Merge: the test night's guide, checked
+- Merge: the data build's contracts, picks and trades worked out by hand in its check
+- Merge: the reviewer's finds in the joined pages (cap and dynasty power tiles, next season's cap)
 - Trade check: a name two merged branches both used
 - Auction room: a sign-in goes to a new test address only from a test, and only to the same test
 - A trade that got no answer but got through empties its form
+- Merge: a sign-in goes to a new test address only from a test, and only to the same test
 - Morning report: the odds fix on the live site
 - The models: a sixth change, yes or no (a week just begun), with its switch and its note on What moved
 - Player page and Trade Deadline: no number said twice, "weakest categories" as many as there are
+- Weekly scores: a week isn't counted from an NHL report that came back empty
+- Merge: a trade that got no answer but got through empties its form
+- Merge: the site's own sentences, read by a doubtful fan (availability at the start of a week, The Weekly, the trade deadline)
 - Plan: states of section 31, the last walk through the final version
 - Trade Machine, in short: category wins that hardly count for a team are called that; the news names the Tuesday fix
 - Report cards: nobody "got away" over 0.2 points of value
 - The lock message says what a drop costs in dead cap, as the Team Hub does
+- Merge: the reader's last sentences (the lock message and dead cap, Got away, In short)
 - Python checks: scores published on every change and again after a failure, one refresh a night, used picks from last season's log, a sheet pasted a season off
 - Notes: a week isn't counted from an empty NHL report
+- Merge: the live job's publishing, one refresh a night and used picks in the Python checks
 - Contracts & Cap says what is left with the IR players back
 - Goalie of the week: the best in the four goalie categories, two games at least
 - Six sentences the reader doubted: a lane, the noise, best pickups, lineup WAR, two lenses
 - Data build check: same contract or not, teams by an old name, a swap plus a one-way leg, no game logs yet
+- Morning report and plan, December 24, midnight Central
 - Morning report: page one fits again
+- Merge the live site: the report, and the empty-report fix there too
+- Merge: note on the empty report
+- Merge: Contracts & Cap says what is left with the IR players back
 - The Weekly's preview: a team without an edge has "none"; its closest categories are the swing ones, named right after
+- Merge: a lane, the noise, best pickups, lineup WAR, two lenses
 - Plan: planted faults done, the commissioner's walk under way
 - docs/README.md: which document is for whom, and when
 - Small doubles: the injury badge's two shares, the report card's letters, a player's 7 seasons
 - Plan: the reviewer's part done, two new items
 - Season check: the preview's side without an edge reads "none" since 8d099b5e
 - Auction checks in Safari's and Firefox's engines: one Chromium-only setting, cards counted before they were drawn, a room read before it was there
+- Merge: season check, the side without an edge
 - Odds noise: the comment says how many deals it was measured on (six)
 - Live scoreboard: an NHL report that comes back empty mid-week is asked for again, the last complete numbers stay, and the page says what is missing
+- Merge: goalie of the week, bubble teams, noise in trade odds, 73 player pages read
 - Live scoreboard: days with a missing report aren't called exact
+- Live scoreboard: an NHL report that comes back empty mid-week is asked for again, and the last complete numbers stay
 - Auction room: each change costs a phone less than half the work
 - News: the six oldest of the first file go with the older ones, and a check that says when it is time again
+- Merge: each change in the auction room costs a phone less than half the work
 - Auction guard check: the reminder step repeats until its message is there
 - Plan: log of 06:25
 - Plan: the log entry's time
 - One category: the order can be read from the number a phone shows
+- Merge: one category's order can be read from the number a phone shows
 - The hidden app's shared league: a device that joined could stay on "connecting"
 - The hidden app's note: what check_shared.js failed on
 - Checks: a port something still listens on is passed over, and the bad-network check says when another server answered
+- Merge: the hidden app's shared league, a device that joined could stay on connecting
 - The undo question names the team whose bid it was
 - On a phone "Enter on Fantrax" shows the years, and a bid's history its last column
 - The practice auction opened from Contract calls goes to the room
 - The Commissioner page on a phone has "Top" beside Pause, and a sale says who went where
 - Small counts in the auction room that were wrong
 - Auction evening check: the end and the phone's message are two lines, with what the phone had
+- Merge main: the scoreboard's empty-report rule, live since 06:17
 - Docs: Top beside Pause on the Commissioner page
+- Merge: what a commissioner with only the PDF stumbled over
 - hub_check: a browser that loses everything is told apart from a page that loses its layout
 - Ice time: underused scorers are a record, the points don't usually follow
+- Merge: ice time, underused scorers are a record and the points don't usually follow
 - Soak check: a room's work is counted, not timed by the clock
+- Merge: the soak check counts a room's work instead of timing it
 - Notes: the auction room on a slow phone; a pointer that led nowhere
 - The commissioner's PDF: what a tester with only the PDF asked (if it breaks, what a skipped question means, dates), and fifteen minutes, not ten
 - Live scoreboard: a Fantrax answer about the bench that can't be read leaves the bench out, and doesn't stop the scores
+- Live scoreboard: a Fantrax answer about the bench that can't be read leaves the bench out, and doesn't stop the scores
 - Auction: a leader whose limit a trade put below his bid is told his max can't go higher
 - The commissioner's PDF is built by a team's code: the list of teams now shows each one's limit
+- Merge: a leader whose limit a trade cut is told their max can't go higher
 - Auction pages: who is level is named, and five sentences say what their number is
 - The commissioner's PDF, second edition: if the room breaks, what a skipped question means, mistyped bids, dates to settle, fifteen minutes
+- Merge: the auction's own sentences: who is level is named, and each says what its number is
 - The preview's playoff odds are the preview's own
 - Going live: one sentence for the yes, and a refused push scores the histories again
 - The yes: the same sentence everywhere, and what the preview can't show
@@ -2669,6 +3232,8 @@ Staging only, 863:
 - Tiles: every number stands on the page and the spot it opens, and a check that reads them all
 - Season check: how many trades Make room finds is the night's doing
 - Round-trip check: a quick machine told to slow down isn't a fault; plan and report
+- Merge: every tile's number stands on the page and the spot it opens
+- Merge: the owner's walk: one sentence for the yes, histories scored after a refused push, a season check that would have failed after the switch
 - Trade Deadline: a bubble team nearly sure of the playoffs isn't told to pick a lane
 - Settings: the red number of My team no longer lands at the top of the page
 - Preview: odds before and after a trade come from the same simulation
@@ -2676,15 +3241,21 @@ Staging only, 863:
 - Elo & Luck's old address says where the Elo ratings went too
 - Lineup check: the cap before the moves and the cap after them are told apart
 - The preview shows its own season odds and histories, worked out at each deploy with its own formulas
+- Merge: the check for old histories has its test
 - Trade Finder: a goalie "to win more this season" is one who helps this season
 - Histories scored with today's formulas; the models' page as a PDF again; the World Juniors card as a patch for the live site; plan and report
 - The tab over Contracts & Cap has the page's name
 - Take back the preview's exception for the saved season simulation
+- The preview shows its own season odds and histories; the commissioner's PDF, second edition; morning report
 - Search box on a phone: its word is whole again ("Searc", "Jump to.")
 - The guide says where to send a screenshot, like the message for the chat; log entry
+- Merge: three managers on go-live day: eight stumbles fixed
 - One category: its two tables fit beside each other on a laptop
 - Dashboard: this week's score stands right under the title; the first-page check waits until the odds are in
 - Dashboard: a day-to-day player to start is named as one who has to be back
+- Merge: One category's two tables fit beside each other on a laptop
+- Morning report and plan: the owner's and the managers' walks are done
+- Merge main: the morning report, the preview's own numbers
 - Dashboard: between playoff rounds the title's line says the final score and which round is next
 - The review of the new site is one page now; every page's story is in docs/wip/staging-pages.md
 - No page's text names a page that is gone any more, and a check keeps it so; "frees no cap" instead of $0.00M
@@ -2693,7 +3264,11 @@ Staging only, 863:
 - Live scoreboard: the NHL's main skater report coming back empty is caught like the others
 - A team without players opens again, and One category's tables fit in GitHub's wider letters too
 - Before-and-after PDF: points to the one-page review
+- Merge: overnight bids the commissioner enters are answered in the order they came in
+- Merge: a missing NHL skater report is caught on the scoreboard; a team with no lineup set opens
 - A bid is 8 KB on a phone instead of 73: the auction room leaves out what the phone has
+- Live scoreboard: an empty NHL skater report no longer turns the finished days' goals into zeros, and the page says when numbers are missing
+- Merge main: the live scoreboard's fix for an empty NHL report
 - Dashboard: the two teams of the playoff final read "season over" after it too
 - Team Hub: when the lineups lock is said once
 - This week's race asks why a lower team has better odds, and Standings answers it
@@ -2710,32 +3285,44 @@ Staging only, 863:
 - Auction room: "Went to other teams" reads the sales' own word on who had a max (the page's part)
 - Auction alerts: one lost because the server stopped goes out at the next start, once
 - Two tabs with two teams: the other one says so and offers to go along
+- Merge: the latest staging work
 - Trade Finder: half of its suggestions have a draft pick in them, as 25 of this league's 28 trades did
+- Merge: nine small HQ leftovers (one lock line, arrows for value, cap page after the season, favorites' names, alert the day before a league date)
+- Merge: the playoff final's score line ends with the season
+- Merge: an auction alert lost to a restart goes out at the next start, once
 - Plan: progress at 08:45 UTC
 - Dashboard: the score under the title says when its lineups are estimated
 - Trade Finder, "Trade away": a player plus one of the team's picks is a possible return, this league's most common trade
+- Merge: the score line says when its lineups are estimated
 - Auction alerts: a player a team hides from its list brings it no alerts either
 - Auction alerts: quiet hours say what they cost before they're switched on, and who would go in them
 - Auction alerts: the check that a hidden player brings none, and brings them again after a star or a bid
 - Trade Finder, "Trade away" and "Acquire": returns this league's own trades call uneven are left out, or say so
 - Alerts: the message about a league date can't go out twice
+- Merge: hidden players bring no auction alerts, quiet hours say what they cost
+- Merge: the message about a league date can't go out twice
 - Pick your team: with the browser's text at 200% the names stay on a phone's screen
 - Trade Finder: Open and what a deal does for both sides are on a phone's screen; tiles check reads chosen teams in every browser
+- Merge: Pick your team fits a phone at 200% text
 - Draft Picks says what our own trades paid for one; one wording for a week's state; missing NHL numbers are said on the Dashboard and My Page too
 - Plan log: the Trade Finder by the league's own trades, what the fresh reader found
 - A phone's keyboard: a question's buttons and the message go above it by measuring them, not by the window's height
+- Merge: a phone's keyboard no longer covers a question's buttons
 - League guide: the Trade Finder goes by our own trades
 - Past trades: what each team got and gave in picks and cap space, and whom it deals with most
 - Review list: who trades with whom is back, as a column of Past trades
 - Trade Finder: how often you've dealt with each team, or that it has never traded
 - Auction room, after a whole test auction by eye: bid buttons above the keyboard, cards that keep their height, Sales in sight
 - What needs me today: what can't wait comes first
+- Merge: the auction room after a whole test auction by eye
 - Plan: four more rows
 - Plan log in order again, newest first
 - Commissioner page: the cards in a stack stand as far apart as everywhere else
 - Research: a skater's games next season, asked in the middle of this one
 - League Feed: other teams' line changes fold into one line a day; Open whole on the narrowest phones
 - Dynasty values: one missed game no longer moves the next six seasons
+- Merge: the latest staging work
+- Merge: a player's later seasons no longer jump because he missed one game (model change 7)
 - The Dashboard shows sooner: two lines no longer hold it up; speed_check counts the lowest of three loads
 - Trade pages: one price for a player everywhere, and what our trades paid next to it on the same scale
 - One best lineup for the week to set, on every page: the one the Team Hub says to set
@@ -2747,6 +3334,8 @@ Staging only, 863:
 - What needs me today: a graduating player's line names the lock to act by
 - Offseason: a call that costs more than winning the player back says so in words, for every kind of call
 - Auction: the rules can be read before signing in; "set up already" stays when newer rosters arrive
+- Merge: the Dashboard shows sooner, less data per bid (w-fast)
+- Merge: the veteran's numbers: one best lineup, strong and weak by the rest of the season (w-rev)
 - Build notes: the two of w-fast that didn't merge by themselves
 - Plan: rows and log of the night's last hours
 - Leaving a model change out: 1, 2 and 7 go with one line each, and no page says they are in
@@ -2765,38 +3354,53 @@ Staging only, 863:
 - Build notes: what a league veteran found too much, and where it stands now
 - Plainer words: "Site's pick (★)", "Prospect value", "cheaper to win back at auction"
 - Staging's value history and season simulation scored with the engine as it is now; the agreement check's count for category ranks
+- Merge: leaving a model change out goes with one line each, tried
+- Merge: the latest staging work
 - All seven model changes measured together, and the owner's pages say seven
 - Try a lineup's check measures against the same best lineup as every page
+- Merge: all seven model changes measured together
+- Merge: less on each page, after the league veteran's read
 - Merge: one answer where two pages said two things, and a warning when injured players coming back put a team over the cap
 - Build notes for the shorter pages; the flows check reads the trade summary's new row names; the summary's PDF builder kept with its source
 - Plan: a second reader for the auction's changes, a second tester for the models
 - Free Agents: whoever is signed during the season is free again in the summer, and the page says so instead of putting "a future" first
+- Free Agents: whoever is signed during the season is free again in the summer; the page no longer tells teams out of the race to sign for the future
 - Plan: log; the matchup check waits for the finished answer
+- Morning report: the night's last hours, seven model changes
 - Morning report: shorter first page
+- Merge main: the morning report and the free-agent wording on the live site
 - Wider lineup boxes on a laptop (no more "Matthew…"), and contract and salary on one line in Trade Values
 - Team Hub before the auction: your own tiles keep their explanations
+- Merge: the latest staging work
 - Trade Machine: what this league pays, in the same terms as Trade Values (a pick 2.2 times the model's price, not 4)
 - Draft Center: a pick stands at the same place as on Draft Picks and the Dashboard (its average, "About 1.10")
 - Decisions: "Site's pick", as on the roster planner
+- Merge: Team Hub's tiles before the auction
 - World Juniors and the methods: dates written like everywhere else ("Dec 23")
 - Team Hub: "the site's pick" on a contract call, as on the planner
 - Auction alerts: a restart looks from the last look, so nothing is told twice
 - Auction alerts: one still on its way at a stop keeps its number, and goes out only if it holds
 - Weekly Matchup: "The chance with other lineups" only when there is another one to tell
+- Merge: the latest staging work
 - Auction server: signing out is written down at once, so a restart doesn't undo it
 - Team Hub: the Season and Strategy views stand still while they fill in
 - Second opinion on the seven model changes
 - Model audit: exact counts for the playoff odds and the injury row
+- Merge: a second opinion on the seven model changes, with its own code
 - Models, yes or no: corrected after the second tester's run
 - Tables: one clean line under each row, also under the name column
+- Merge: Matchup's other lineups only when there is another one
+- Merge: the second reader's first auction fixes (alerts across a restart, signing out)
 - A trade shows the hour Fantrax has it: feed, Past trades, players' pages
 - Plan: the models' second test is in, a trade the hour it is made, two more reads
 - Auction rules, signed out: the heading no longer says they are the ones in force
+- Merge: the auction rules page signed out says what it shows
 - "In the mix" instead of "Bubble" for a team between contender and out of it
 - speed_check waits until a fresh load is complete; three checks no longer depend on the day or the machine
 - Team Hub: the Season and Strategy views no longer jump while they fill in
 - Morning report: the models' second test
 - Rescore staging's stored values with the present engine (texts only)
+- Merge: the speed check waits for a complete load; checks that no longer depend on the day
 - Trade Finder: a deal that is better later also says what it does this season
 - Dashboard: the line about the next league date opens that date's own page
 - Plan log: a real trade, the models' second test
@@ -2804,6 +3408,7 @@ Staging only, 863:
 - Auction room: before a sale goes, the commissioner reads if its team would be short
 - Auction sums check: a wrong salary, wrong years, an unknown team, nominations under zero
 - "Since your last visit" doesn't tell the same trade twice
+- Merge: the auction's sums check catches a wrong salary, wrong years, an unknown team
 - Plan: news told once, trade alerts as an idea
 - Build notes: Trade strategy keeps 70% of the screen's height, as the code says
 - Team Hub, Strategy: a team nearly sure of the playoffs gets small upgrades, not whom to sell
@@ -2812,16 +3417,23 @@ Staging only, 863:
 - Report a problem, opened on the auction's Results, reaches the commissioner
 - A long link in an announcement no longer makes every page wider than the phone
 - Team Hub, Roster: the first player is on a phone's first screen; tests that failed only on GitHub
+- Merge: build notes on the Strategy view's height
+- Merge: a star or a hidden player in the auction is no longer lost
+- Merge: a problem report from the auction's Results reaches the commissioner; long links in announcements
 - Past trades: the older ones are drawn when they're asked for
 - Practice auction: "the computer" instead of bots, and it says to press Go on
 - Auction room: a pause tells the commissioner on every page where Resume is
 - Auction clocks on a laptop: the first box is ready to type in
 - Commissioner page: a reason is optional, and the Teams box says how a dropped player is entered
 - Practice auction: a second round starts from the team you played last
+- Merge: what a veteran found reading the site for teams in the middle of the table
+- Merge: the Commissioner page's reason is optional
 - Checks follow: the Roster view's order, cap space alone in the activity card, the older trades at a click
 - Team Hub, Strategy: a team out of the race is no buyer, and cap room alone is no fit
+- Merge: a team out of the race is no buyer on the sell list
 - auction_recap_check.js: today's real trades stay out of its made-up auction
 - How it went: a player's card opened while the example is being made no longer takes the example away
+- Merge: How it went keeps its example when a player's card is opened
 - Plan: the auction's second reader is done, the second veteran has read
 - Practice check: the clocks box is ready to type in, a paused room links to Resume
 - Commissioner's PDF: today's pictures, reading along on one phone, ↑ Top, who sees a max, what it costs, drops while it runs
@@ -2829,8 +3441,13 @@ Staging only, 863:
 - auction_monkey_check.js: six people tapping at random through a running auction
 - Commissioner's PDF: page 1 shows the room without a box half over it
 - Checks: the facts check opens the older trades too; the referee knows a sale made by hand before the player's contract call
+- Merge: the Trade Finder never hides a player's clearly better price
+- Merge: a check that taps through a running auction at random
+- Merge: the commissioner's PDF after a stranger followed it, with today's pictures
 - Plan: the commissioner's PDF was followed, four more rows
 - Two boxes closed one after the other on a slow phone no longer leave the page
+- Merge: two boxes closed one after the other no longer leave the page
+- Merge main into staging: today's data, with the trade between nebsnave and Bethesda Bullies
 - Staging's own scores on today's data
 - Plan: the day after the trade; the names check knows History
 - Morning report: the PDF was followed, the trade is on the live site
@@ -2838,10 +3455,14 @@ Staging only, 863:
 - Auction: why $0.1M more is kept back, in plain words
 - Strategy: a player who needs money back stays on four lines on a phone
 - A locked week shows the lineup that locked, and a lineup a trade left too long is said so
+- Merge: a plain lean for a team on the edge, shorter rows, whom to sell before the deadline
+- Merge: why a little more is kept back, in plain words
 - Build notes: the lean of a team on the edge
+- Weekly Calendar and "Today": a locked week shows the lineup that locked
 - Cap sheet on a phone: "On the books" is on the screen too
 - Commissioner page on a laptop: the buttons to each part stay in sight, with ↑ Top
 - A link to the badges shows them first, so nothing pushes them down
+- Merge: the commissioner's jump buttons on a laptop, the whole cap sheet on a phone
 - Commissioner's PDF: who could look up a private max, and which unowned players are in
 - Tables name their rows and say what a search leaves
 - Scoreboard: who is ahead in a category is said, not only green
@@ -2856,19 +3477,32 @@ Staging only, 863:
 - Make room: no "$0.05M more", and an IR slot before a Minors slot Fantrax may refuse
 - Lineup check: after a trade it names everybody who has to leave an Active slot
 - IR: nobody is told to go to an IR slot when all three are taken
+- Merge: a team out of the race is told whom it could sell before the deadline
 - The Dashboard draws without the trade pages' code again; the lean comes in when it is there
+- Merge: three IR slots per team, and nobody is sent to one that is taken
+- Merge: who could look up a private max, in the commissioner's PDF
+- Merge: the main ways through the site by ear alone
 - Build notes: the site by ear
+- Merge main: the data of December 24, second run
+- Two nightly checks: a lineup a trade left too long, and a day without games
 - A choice made after a reload with a box open outlives the next box
 - Staging's own scores on today's data
+- Merge: a choice made after a reload outlives the next box
 - Notes and the morning report's text
+- Work summary and the commissioner's PDF, December 24, 6:40 AM Central
 - Matchup odds read out in the words used everywhere
 - Agreement check: reads the opponent on the Dashboard and the title odds in the Strategy sentence again
+- Merge: the agreement check reads the Dashboard's and the strategy's new sentences
 - Plan: progress
 - Team letters over a column are said as the team's name
 - Auction room: the line under a bid field is read once, not with every bid
+- Work summary: six pages instead of 57; the history and the commit list are in WORK_LOG.md
 - Work summary's source: a short one and a log
+- Merge main: the short work summary
+- Merge: a line under a bid field is read once; more names by ear
 - What needs me today was missing on the Dashboard for teams with players to sell or over the cap
 - Docs' index: the work log
+- Merge: what needs me today is there for every team again
 - One of a thing is one: trades, veterans, prospects, headlines and players too many
 - Names check: the first page asks before it uses code that comes later
 - The sample reminder on the Alerts page no longer says "projects 7.6 (optimal 7.6)"
@@ -2876,23 +3510,35 @@ Staging only, 863:
 - Call-ups: an injured player on the bench makes room only while an IR slot is open
 - Prospects: after a switch of teams the table shows the new team's players, not the last team's
 - A cap sheet and the sell rows fit a narrow phone with a wide font; two checks don't mind a real trade or a slow WebKit
+- Merge: Prospects follows a switch of teams; one of a thing is one; the last week's words
 - Plan: progress
+- Work summary: links to the log and the plan work in the PDF too
 - Docs check: no PDF links to the folder it was built in; the work summary's builder gives such links their address
+- Merge main: the work summary with working links
 - A player on or off IR since the nightly update: the cap space on the page is the new one
 - live_fx_check: a real trade of the last hours no longer fails the made-up one
 - After Week 1 of a season: "1 week", not "1 weeks", in seven places
 - A table's number of rows isn't read out over a card opened meanwhile
+- Merge: one week is one week, after Week 1 of a season
+- A player on or off IR since the nightly update: the cap space on the page is the new one
+- Merge main: the cap space after an IR move (already here)
 - Dashboard: the picks tile says how many more picks there are
 - The auction's second rule book plays on from a backup as the server does
 - Auction room: an undo on a full roster can't use up what a team keeps for a hometown player either
 - Trade ideas: nobody who came by trade days ago, and one rule for whom a team is built around
+- Win chances never read 100% or 0% while the week can still turn
+- Merge main: win chances never 100% or 0% (already here)
 - agree_check reads the Dashboard's opponent again ("Next: Week 14 vs …" has no dot before it)
 - Auction room: of two equal maxes the first still leads once its team takes it off
+- Merge the latest staging work
+- Merge: an undo can't use up what a team keeps for a hometown player; the second rule book plays on from a backup
+- Merge: nobody who came by trade days ago is offered away; the IR limit in call-ups; the picks tile
 - Merge: of two equal maxes the first still leads once its team takes it off
 - Notes: who came by trade days ago, and whom a team is built around
 - auction_monkey_check.js: more bids and maxes, trades and corrected sales among the taps
 - Histories scored again with the call-up rule that knows the IR limit
 - Plan: what is done, what is open
+- Merge: the tapper bids, trades and corrects sales more, and names what sticks out
 - The auction server and the data build refuse an option they don't know, and --help only prints; the two-tabs check waits for its note
 - Auction room: the keyboard stays where it was after a bid, a call or a pause
 - Auction room: a screen reader hears a pause once, and whose turn it is
@@ -2900,25 +3546,34 @@ Staging only, 863:
 - Auction room by ear: that you lead, that your max held, how many a search finds
 - Contract calls: a call says the cap space and open spots it leaves
 - ear_check: a real auction by ear, on a phone with a server, and notes
+- Merge: the commissioner page's buttons say which player or team they are for
 - GitHub's checks: every run ends by itself in time and names what it didn't get to
 - Trade Machine: the ✕ buttons and the messages name the player again
+- Merge: the Trade Machine's messages and close buttons name the player again
 - go_live.sh switch stops when the histories weren't scored with the new formulas
 - A tab left open over midnight: the draft board's 30 days count from today, the Radar reads the latest send-downs
 - One of a thing is one: "NYR's last game", "1 game", "1 trade", "the one prospect of ..."
 - quick_check: "1 games" on pages with one of everything; a browser that loses everything it kept is told apart from the page
 - check_warm.js: a tab left open says what a fresh start says
+- Merge: a permanent check that a tab left open says what a fresh start says; one of a thing is "1 trade", "1 game"
 - Auction room: a leader keeps its place at the price when a max was as high as its bid
 - Auction room: ended during a pause, nobody reads "running again"
 - Auction server: --help names every option, and a check keeps the list complete
+- Merge the latest staging work into the auction review
 - The pages that read the season odds wait for them instead of standing still after a live roster change
 - quick_check: names check_names knows
 - ear_check: both devices open their page at once
 - Draft Picks says on a phone where the squares are; the mock draft says where a pick lands on average; quieter subtitles
+- Merge: ear_check opens both devices at once
 - auction_monkey_check.js: a team's money left is no leaked max when the sum is right
 - GO_LIVE: the auction set-up's addresses, later
+- Merge the latest staging work into the auction review
+- Merge: last review of the auction room before people try it (equal bids keep their leader, the end of an auction during a pause, --help in full)
 - Plan and notes: the auction room's last review, by ear, the speed after a live change
 - Morning report: the day's newest
+- Work summary: the auction room's last review, today's fixes on the live site
 - Morning report on one page again
+- Merge main: the work summary
 - Plan: the list for the owner's yes, as it is today
 - Each of the seven model changes can be left out with one line, and a check tries the four in the engine
 - A call-up from IR: "clear cap first" counts the injured player who takes his slot
@@ -2926,26 +3581,36 @@ Staging only, 863:
 - Auction room: a phone that hears the last sale, the closing words and the end at once is told first that it's over
 - Nightly: a data gate whose answer can't be read leaves a note
 - Notes: the build tried without model changes 1, 2 and 6
+- World Juniors: what our prospects did yesterday, on the page and on the Dashboard
 - Three more places wait for the season odds instead of standing still: Rules & Methods, the report card on a Team Hub, What if
 - While the season odds are worked out again, the page on screen stays where it is, and a run that breaks off no longer blocks it
+- Merge: the fresh review's first two fixes (call-ups and cap space, a name read out)
 - Build notes: the odds wait on the page being read, and the cap space after a call-up
 - The league's season: the weeks ahead fill in cell by cell, not by drawing the table again after every week
+- Merge main: the World Juniors card is live (staging has its own version of it already)
+- Merge: the season odds wait on the page being read, and in three more places
+- Merge: the league's season fills in cell by cell
 - GO_LIVE: any day without games; December 24 and 25 are the best two
 - Plan: the owner's message of December 24, and the review's notes
 - Plan: the right time
 - The ways to run the auction, with and without a server; the report and the plan after the owner's message
 - Notes: how fast each page opens, live, last table and new, and what is left for after the switch
 - Typing while the season odds are worked out again isn't lost, and the Trade Finder's work waits for them
+- Merge: what is typed while the season odds are worked out again stays
+- Merge: how fast each page opens, measured on a quiet machine
 - Histories scored again with today's engine (numbers unchanged but for rounding)
 - Auction room: a sale reopened that had settled an owed nomination takes the team's free one
 - The auction's second rule book keeps a player the commissioner added when it starts from a backup
 - Where the auction could run: two pages to share; the plan for now is a home PC
 - Docs index: the hosting options
+- Merge: a sale taken back that had settled an owed nomination, counted right
 - The owner's folder of documents, with dates; the picture book says what happens when they say yes
 - Report: the folder of documents, and the auction's home for now
 - The referee knows a sale reopened "anyway"; plan: the owner's two messages
 - Report: back on one page
+- All documents about the new site and the auction in one dated folder: docs/2026-12-24-new-site-and-auction
 - Twelve color schemes to choose from, each in dark and light (Settings, "Color scheme")
+- Decisions for the owner in one dated folder: docs/2026-12-24-decisions-for-you
 - Trade Machine: the result reads top down, with less said twice
 - Trade Finder: who goes over the cap is a quiet line under the pieces, shorter text, the player first
 - Search every team: pieces no longer touch, Open stays by the team, the long explanation folds
@@ -2956,22 +3621,32 @@ Staging only, 863:
 - GM report cards on a phone: the record under the grade, no longer cut off
 - A menu each person can change, four schemes for color blindness and high contrast, and colors of one's own
 - quick_check: Firefox may move a redrawn page by the line that got longer above
+- Decisions folder: advanced stats, with the short list and what each test said
 - Trade Machine: several pending free agents in a deal are one hometown discount line, not one each
 - Color schemes: readable on tinted rows and as badges too, calmer surfaces, better steps for Light and dark; league guide names the colors and the menu
+- Decisions folder: the owner's answers to 1, 2 and 3
 - Color schemes: softer rows and cells where a word on them couldn't be read
 - Plan and notes: the owner's answers of December 24 (not live yet, gone pages stay listed, yes to the seven model changes)
 - Flows check: traded cap space names its sender only in a deal of three teams or more
+- Staging shows its own player numbers: the nightly builds tonight's data once more with the preview's code (only for /staging/)
+- Trade pages: the result reads top down, phone tables fit, less said twice
 - Trade Machine: which way a deal leans, over the two sides' size (two contracts nobody wants pointed at the wrong team)
 - Color schemes: the red badge in a yellow box on the page is readable too
 - Red-green scheme, light: the yellow stays apart from the red
 - Shots are projected from every try, not only the ones on goal (model change 8)
 - Auction room: 3 players up per team by default, and a team with a full roster is told before the auction opens
 - Color schemes: 74 more ready-made looks in three groups (colored menu, hockey, the 32 NHL clubs), and Surprise me
+- Decisions folder: the owner's answers to 4 to 11, and a list for the commissioner
+- Merge main (tonight's data, staging's own numbers) into staging; World Juniors page: everybody's players by team, the draft eligibles, the drafted ones without an owner
 - Every team's share of the shot attempts is filed nightly, with February's test of goalie wins
 - Player pages: a closed "Advanced" part, how his line has done and a goalie's team's share of the shots
+- Advanced stats: shot attempts in the projection of shots (model change 8), a closed Advanced fold on a player's page with how his line has done, goalies' team shot share filed each night for a test in February
+- Staging's own numbers: how the NHL's lines have done, a file only the preview has so far
 - The models' page as a PDF on two pages again
+- New decisions folder: Saturday's switch, five looks for the player card, five questions on the trade pages, the auction rooms to come
 - Auction room: a draft room on laptops and larger screens, in three columns that fill the window
 - Rooms to try: the same practice auction in 13 different rooms, with things to do, answers to send and a table of everybody's
+- Merge main: the new decisions folder
 - Where the auction could run: free cloud computers added, all ways in one table, our usual 24-hour auction as the measure
 - Claude's instructions, the shorter version: today's rules, where things are, the owner's answers of December 24
 - Player cards in six looks, each person picks one; the rooms to try pass every check
@@ -2981,6 +3656,7 @@ Staging only, 863:
 - Auction tests: the older browser checks in the draft room
 - Trade pages: one "Trade" button on a player, two cards shut on a computer too, deals worse for both teams behind "Show the rest"
 - Rooms to try: a player's card opened from the bid window no longer stops the room; the random-click test names a page that hangs and leaves full screen before it resizes
+- Merge the auction room's draft layout: three columns on a laptop, a grid sorted by time left, any team's roster and money on the right, no projected values anywhere
 - Notes: the draft room and the pool without estimates
 - Trade checks: the one button, the way to offers, the deals behind "Show the rest"
 - Auction: "Rooms to try" leaves the menu while an auction is open on this device
@@ -2989,16 +3665,22 @@ Staging only, 863:
 - Plan: the draft room, the rooms to try, the card looks; what comes next
 - Auction: a bid sends only the player it changed, and checks for the time it adds and how fast it gets around
 - Auction room on a laptop: three full rows of players at 1366x768, four at 1440x900
+- Merge the integration branch
 - Auction, how it went: names in a sentence are easy to hit on a phone
 - What's changing: the preview shows the model changes; World Juniors, 90 looks, card looks, the auction's draft room
 - Rooms to try open whichever of their files comes first; the check of the parts tries every order
 - Auction room on a laptop: players to nominate on two lines, a pause always in sight, and a guide page about it
 - Auction: a forward's points in the lists are his goals and assists, not 0
 - The aging table has a style name of its own: the auction's draft room had taken it over
+- Merge the auction room: more players in sight, two lines a player in Nominate, a bid sends only what changed, checks of the clocks and the speed, a forward's points
 - Checks: a plan without the site's prices, the rooms' code in the offline check, numpy for the goalie study
+- Decisions: the rooms, card looks and draft layout are on staging now; dated folder refreshed
+- Merge main: the decisions folder
 - Auction: what GitHub's wider letters showed, and a card's bid button that waited for nothing
+- Merge the integration branch
 - Auction PDFs: rebuilt from the new room
 - Morning report for December 25; the league guide names the 90 looks
+- Merge the auction room: what GitHub's wider letters showed, a player's own window lets you bid at once, both PDFs rebuilt
 - The commissioner's PDF: thirteen ways the room could look, on page 4
 - Trades on a phone: the buttons in two rows, a finish that doesn't change says "stays"; the league guide rebuilt from today's screens
 - Settings: the color schemes on the first screen of a computer, one tap away on a phone
@@ -3006,6 +3688,7 @@ Staging only, 863:
 - Pictures for the group chat from today's screens, no word of a price in the auction's; the page check waits for "Sizing up"
 - Auction board: in its own window everything stays on the screen in every browser's letters; two checks that read a page too early
 - Plan and work summary brought up to date (December 24, evening)
+- Merge the commissioner's PDF: the thirteen rooms are on page 4
 - Work summary: how long an auction takes, as in the commissioner's PDF
 - The room's layout check says after which step a browser stopped answering
 - Old and new side by side: Saturday, and the color schemes
@@ -3019,9 +3702,12 @@ Staging only, 863:
 - Rules & Methods and the notes say how the Trade Finder treats a team in the race
 - The hidden app isn't drawn before its data has arrived
 - "Impact by team" stays open on a computer: the owner isn't sure yet
+- Trade pages: one "Trade" button on a player, the league's own prices folded shut, deals worse for both teams behind "Show the rest" (owner: 14a, b, e yes)
 - Rooms to try: a double tap is one bid, and what a bid says is what happened
 - The hockey card is cleaned up, and it is the card everybody starts with
 - Trade ideas with reasons: every team that could want a player, young stars and haul pickups last
+- The hockey card is cleaned up, and it is the card everybody starts with (owner's pick)
+- Rooms to try: a double tap is one bid, and what a bid says is what happened
 - Graduation: "not projected to graduate this season" with the chance beside it, and no chance at more games than his club has left
 - World Juniors: the first day says "Today" and the hour, not "0 days"
 - Players who are out don't count as playing: Schedule, the Dashboard's line and the box on My Page
@@ -3039,31 +3725,41 @@ Staging only, 863:
 - A goalie's page: his club's shots against from the nearer end; Try a lineup says what the arrows are and that the goalie minimum counts; the chance to graduate on a prospect's page
 - Team colors: a page to pick one, a message for the chat, and the answers put together
 - Team colors: an unused name removed
+- The tests that read the name on the open card read it on the hockey card too
+- What a first-time visitor on a phone stumbled over: graduation odds, players out counted as playing, category names, draft day, dead cap in the chart
 - Build your room: the rooms to try open with 18 pieces to put together
 - A player's card in pieces: "My own card"
 - Notes: what three people with a phone tripped over
 - Scores worked out again after the phone fixes; the hockey card's band is a layer of its own
+- Build your room: a room to put together from 18 pieces, live, with its layout in words and as a code
 - tables_check: "<1% chance" in a CSV isn't a tag
 - Five more looks for a player's card
 - The flow test finds the salary link on the hockey card
+- Five more looks for a player's card, and a card in pieces
 - Plan: the owner's answers of the evening, and what was built from them
 - Build your room and the rooms to try: easier to read, tap and enlarge
 - agree_check: how many pages show an injury tag depends on the day's players
+- Build your room and the rooms to try: easier to read, tap and enlarge
+- Notes: what three people with a phone tripped over
 - Tag buttons on the hockey card are 40 px high; notes on the phone visits; the Finder's test needs three plain rows, not six
 - flows_check: "not projected to graduate" has its chance beside it
 - Trade Finder: the player picked last time comes back, one who is probably not for sale too
 - Work summary: the morning report for December 25
 - Team colors: says so when today's own color is the one that looks like another team's
+- The flow test asks for the chance beside 'not projected to graduate'
 - A page with all player cards side by side, and "Build your own"
 - Pictures of every player card for GitHub
 - Trade Machine: the add list's label fits with larger text
+- Every player card side by side, a page to build your own, and pictures of all of them
 - The 13 rooms have an address of their own now: links and documents say it, and the news has the builder and the team colors
 - Before and after: the player page's line says what a tap on a name opens now
 - Rooms to try: players' names on cards are tall enough to tap on a phone
 - Build your room: choose how many side by side, fold the tray, one picture on a phone
+- Build your room: how many cards side by side, a tray that folds, and one picture on a phone
 - "His last seasons" on a card is the same whatever was open before
 - The card builder's styles no longer reach the auction rooms
 - The flow test finds the contract link on a card in its own window
+- The card builder's styles no longer reach the auction rooms; his last seasons on a card are always the same ones
 - The builder in the notes, the review page and the brief; the brief has the clock's rule right
 - Headings in their order on the team colors page and in the rules
 - Team colors: the two group names are dark enough to read
@@ -3076,6 +3772,8 @@ Staging only, 863:
 - Plan: what is on staging, and the evening's log
 - The put-away app: its league server page fits a phone
 - Bid speed measured again on a quiet machine; the side-by-side PDF with today's screens
+- Player cards to mark up, the answers to decisions 13 to 15 with what became of them, and the morning report for December 25
+- Merge main: the player cards folder, the answers to 13 to 15, the morning report
 - Contract calls: where a call not made lets the player go, the page says what the money counts until then
 - Team colors: a chat pasted as one line, one team's name inside another's and other languages give each team its own answer
 - Who could want him: "theirs for years" only for a player the team has past next season
@@ -3103,8 +3801,11 @@ Staging only, 863:
 - Build your room: arrow keys go where they point, and the page says what a press does
 - Build your room: checks for what went wrong while building one by hand, and the notes
 - Own layout: the big card has room for its buttons in every browser's letters; two checks that depended on the hour and on a moving card
+- Go-live day as two members of the league: reasons that agree with each other, and "Use this one" on the cards works for everybody
 - Player card: what the signs beside his next games mean stands under them (a phone can't hold a pointer over them)
+- Build your room, walked by hand: a dropped piece takes the size it needs, a TV look, arrow keys, a note that shows all of itself
 - "Use it in the auction room": the layout from "Build your room" opens the real room (or a practice auction) in it; the TV looks there show whole cards only
+- Bugs found reading the new code again: team colors from a pasted chat, salaries and lineups on the cards, "theirs for years", hard-to-get players named as such, deals over the other team's cap
 - Notes and plan: the layout somebody built in the real room, tonight's log
 - Trade Finder: "about the same value" is the same range from both sides (Trade away took 30%, Acquire 20%: one manager saw a deal the other didn't), and it says from what to what
 - Player card: "nobody below him" instead of "better than 0%"; a player without a salary draws his bar
@@ -3113,27 +3814,7 @@ Staging only, 863:
 
 ### Fri Dec 25, 2026
 
-Live site (`main`), 17:
-
-- Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
-- Decisions, 16: managers' names in two league files; 14: what Acquire says now
-- What to look at first: seven points for December 25; the decision pages and card pictures as staging is now
-- The league's draft sheets say the team, not the manager's name (the owner's yes to decision 16); the decision page has the owner's answers of December 24
-- Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
-- For Friday's look: the new player card, the color schemes in pictures, the messages and today's copies of the guides
-- Friday morning's documents: the messages as tested, the commissioner's PDF with the live site's links, decisions, the morning report
-- World Juniors: Samu Alalauri replaces Juho Piiparinen on Finland's roster
-- Morning report, plan and the dated documents folder for December 25
-- Saturday's messages: the words the site uses, and what two people who followed them stumbled over
-- World Juniors: the live scoreboard's job reads the day's scores too, so that they are there from the first game on
-- Morning report of December 25
-- Papers for Saturday: new pictures (cards, colors, auction guides), read against tonight's screens
-- Color pictures with the fifteen changed schemes; the league's message says what to do when the old look stays
-- Pictures and guide with the numbers the league will see from Saturday on; a picture for the group chat next to the message
-- The league's message names the tour and the video; what to look at first and the work summary after this morning's answers
-- World Juniors: Latvia's final roster, all ten are in
-
-Staging only, 489:
+Live site (`main`), 617:
 
 - One's own room: a practice auction that stopped while you were away has its "Go on" again
 - One's own room: the Rosters piece isn't bold and pushed to the side any more
@@ -3143,8 +3824,10 @@ Staging only, 489:
 - One's own room: an amount typed right after a click on a player can't land on the player before
 - One's own room: in the narrow list a slow auction's time ("23h 59m") stands inside its line
 - "Use it in the auction room" without an auction: the practice room opens a few minutes in, with 35 or so players up, so there is something to judge a layout by
+- Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
 - One's own room: the list's time keeps its place with wider letters too
 - Who could want him: how much cap space a deal is short, and beside the best return the one that comes closest to fitting
+- One's own room, played by a tester: an amount typed right after a click can't go to the player before; one clock per player; drawers, names and buttons where they belong
 - Auction room: "Put a player up" in a busy room gives the search the keyboard as soon as it is there
 - One's own room: "Other amount" and "Let him go" under everybody who outbid you, as in the builder; team letters in the middle of their badges in the nomination list
 - A name nobody uses any more, gone
@@ -3152,6 +3835,7 @@ Staging only, 489:
 - Plan: one's own room played by a tester, trade reasons
 - Build your room: the cards' sizes go by how wide this device's letters are, so a bid and its "…" stay on one line everywhere
 - A team's letters stay on one line in their badge in narrow lists
+- Merge main: decisions page, 15
 - Player card: a team can keep a player 1 to 6 years after an entry-level deal, not 2 to 6
 - Team colors: one press copies the letters just typed, the keyboard keeps its place, no second choice like the first
 - Player cards page: "Build it" goes on with the player picked, not the one the page opened with
@@ -3166,6 +3850,7 @@ Staging only, 489:
 - Trade pages: no suitor without a reason, clearer words for prices, odds and "Who wins when?", the odds rows fit a phone
 - Dashboard, Team Hub, Weekly Matchup, player page: four sentences that read wrong; build notes for the visit
 - A name opens a quarter faster on a slow phone: the page behind the box is switched off right after the first picture, not before it
+- Merge the owner's visit, played: 17 small faults on the rooms, trade, dashboard and player pages
 - Whose team is whose stands in no document or code any more: the draft sheets' names are fingerprints in the build
 - Two command histories from somebody's own computer leave the old apps' folder
 - Alerts job: no subscriber's address in its public log, and the typed mode is a value, not part of the command
@@ -3177,6 +3862,8 @@ Staging only, 489:
 - What if these teams win: a pick mangled in the link is left out, the card no longer stays empty
 - Trade reasons say when a player fills a hole and when cap space could go with him, as in the league's own trades
 - Build your room on a phone: the pieces are two rows to swipe, so the room starts on the first screen
+- Merge the review of the trade, card and color pages: eight faults found by using them
+- Merge trade reasons held against the league's own trades: a hole to fill, cap space that could go along
 - Who could want him: "Could send" stands above the offers on every card
 - Trade Finder, Acquire: whether his team might let him go and what he would do for you, with reasons; when nothing helps both teams, the three deals that come closest
 - Trade Machine: how a value moved reads "value -1.4 in 31 days", not "31d -1.4"
@@ -3185,14 +3872,18 @@ Staging only, 489:
 - A tablet held sideways: Settings no longer goes off the side, playoff teams keep their names, results their lines, the auction room its badge; the look check opens every page at that size too
 - Draft Center, lineup slots, Power Rankings: a name from outside or a link can't become code; foreign_check.js tries it on every page
 - Build notes: what is private, and text from outside
+- Merge the check for private details: no key or address in any file, whose team is whose isn't said, text from outside can't become code
 - The preview stays out of search engines; the Alerts page says plainly that a topic isn't locked; notes from the check for private details
 - Sentences read team by team: what each page says to all 14 managers
 - Notes on columns that line up; the check that compares pages reads the player's table with its short phone heading
+- Decisions, 16: managers' names in two league files; 14: what Acquire says now
 - A player's "More numbers" is two small tables with bars, not a paragraph
+- Merge 26 small repairs to the look of the main pages: numbers that stand under each other, every column on a phone, a tablet held sideways
 - Notes on columns that line up
 - Another team's Team Hub speaks of that team, not to its manager; checks for all 14 teams
 - Planner and lineup usage: no "your" over another team's page
 - Room check: says what reaches past the edge
+- Merge sentences read as each of the 14 managers: no advice against itself, no zero counts, another team's page speaks of that team
 - Notes: sentences read team by team
 - More numbers: the two kinds of "high-danger" say which is which in the row itself; no 0th or 100th percentile
 - Goalies' GAA and save % keep the NHL's five digits: rounded twice, 2.39 stood there as 2.40
@@ -3206,6 +3897,7 @@ Staging only, 489:
 - Cap tile: the part of the IR money that stays off all season is named, so today, IR and "with IR back" add up
 - go_live.sh after: once the new version is live, the auction's set-up files, the documents people use and GitHub's checks point at the live site; back undoes it
 - Trade Finder: "They sent Hagel and Broberg for him" says who else came, and the cap space that went along
+- Merge main: decision 16
 - Trade Finder: next season's cap saving says when it counts a contract that isn't signed yet
 - GO_LIVE.md: `after` in the first hour; GitHub starts the refresh by itself, and it takes no longer than usual
 - Checks: a point is measured once a piece stands still, and odds read out in one go count; the draft room's first version is kept as a patch
@@ -3218,6 +3910,7 @@ Staging only, 489:
 - go_live.sh after: docs/README.md goes on naming every document; check_docs and check_golive also pass on the live branch afterwards
 - My plan: the season after next says that expected re-signings are counted
 - Player pages: "More numbers" is a card of its own for everybody, with both tables side by side where there is room
+- Merge the switch rehearsed once more, and the step after it
 - Money rounds half a cent up everywhere: the planner's $9.07M for a five-year deal is the auction's and the sheet's $9.08M
 - Money: back to one rounding everywhere (a $10.85M salary read $10.9M in one place and $10.8M in another)
 - Trade Finder: a team that isn't contending hears last of deals that get it only players of 28 and up
@@ -3228,6 +3921,7 @@ Staging only, 489:
 - Build your room: a room of many pieces inside each other can be read back (it was gone after a reload, its link said it can't be read)
 - Rooms to try: Back to a practice room or to the builder opens it again (it was put back with its clocks, bidders and keys stopped)
 - Offline copy: the browser waits until a file is saved (Safari may stop the worker halfway); the check says what was missing
+- Merge the switch seen by people from the old site: no page stuck at Loading, Since starred by today's formulas
 - Rehearsed review: the choice of card looks opens in sight, and two small things in the auction room
 - Draft Center: a team that has its league in its name isn't followed by the league again
 - The auction's 40-second film again, from today's room: the old one still showed an HQ estimate on every player
@@ -3243,9 +3937,12 @@ Staging only, 489:
 - Notes: the auction's papers, film and pictures, rebuilt together
 - check_docs: a card, column or section that is gone can't stay in How the numbers are made
 - docs/README names the two folders with the owner's questions; COMMISSIONER: how long the new-season check takes
+- Merge the numbers of the newest pages, recomputed from the raw files
 - Notes: the numbers of the newest pages, checked against the raw files
+- Merge the commissioner's evening played through with only the papers: guide, PDFs, film and four stumbles
 - Notes: the auction's papers, film and pictures belong together
 - Rooms to try: the most a team can bid comes from the auction's own rules (it was worked out a second time, up to $0.1M too high, and a bid of that much was refused)
+- Merge three small faults of the owner's review: the choice of looks opens in sight, a badge, a frame
 - Picture for the group chat: the World Juniors page instead of the cap tile, and today's screens
 - Build your room: the menu says what the page says, and the five formats have words beside their pictures
 - Player cards: Side by side and Build your own keep the player you were looking at
@@ -3256,14 +3953,19 @@ Staging only, 489:
 - Search every team: ideas no manager would send are held back (a first for a first, an older player for a rebuilding team's young one, a contender selling, somebody else's untouchable), and no piece twice to one team or in every offer
 - Reasons beside a deal: what is for later first for a team that isn't contending, a hurt player's place from when he is back, "too early" only when it is
 - Team Hub, Buy targets: players who can be had first, two at most who are probably not for sale at the end, and it says so
+- Merge the review of the newest code: cards keep their look after a search, Back opens practice rooms again, deep layouts can be read
 - Game logs: a day whose shot attempts never come in full doesn't hold up the days after it
+- What to look at first: seven points for December 25; the decision pages and card pictures as staging is now
+- Merge the review list for December 25 and the decision pages from main
 - Playoff round: pages opened one after the other share one run of the season simulation
 - docs/README names the review list
 - Morning report: starts with the review list; the commissioner's list instead of a question already answered
 - check_docs: its header says what it reads in Rules & Methods
 - Build notes: which trade ideas are held back, and where
 - Search: closed, the keyboard goes back to what had it, not to where it was before an earlier search
+- Merge the trade ideas read as a manager would: no first for a first, no rebuilding team getting older, one piece not in every offer
 - Contract prices are whole cents where they are worked out: the planner's $9.07M for a five-year deal is $9.08M, as in the auction and on the sheet
+- Merge the site's texts and documents read against the site; how the deals are picked says the new rules
 - Auction referee: a player taken out of the pool and then sold by hand is in it again, as in the room; that auction stays as a case
 - moredata_check: its stand-in for a page answers getElementById too (the old-page script asks for it)
 - Who could want him: after the trade deadline and in the summer every team says why again (the title race or the cap room of next season; half the cards were empty)
@@ -3282,45 +3984,69 @@ Staging only, 489:
 - Player cards: "Use it" says that the Prospects pages have a card of their own
 - A practice auction kept from before can start a new one too; notes; the steps for the room say how it opens now
 - Draft room, second round: kept beside the site as a patch, with its document; not on staging before the switch
+- Auction reviewed as a friend's Claude would: of two equal bids the first one leads whatever the clock says, the same cap space twice is asked about
+- The review list played through: a new practice auction is one press away, no big hole in a format, whole team names in the picker
+- Who could want him: after the deadline and in the summer every team says why (merge); notes on the review list played through
+- How the numbers are made: every long chapter starts with a plain 'In short'
+- Player pages, free agents, trade finder, looks: things that belong together stay together
 - The brief for a friend's Claude: how to start the server, what is practice, what isn't theirs to do
+- Small leftovers: contract prices in whole cents, odds with the live score only where they differ, side by side never mixes goalies and skaters, one season run at a time
 - Report cards and My page: the season odds are there before the grades are worked out; two documents name the room builder as the menu does
 - Notes: when an equal bid counts as made
 - check_season: 80 days before the deadline are 80 days late in the evening too
 - Free agents on a phone, Draft Center: lines that start under the name, no letter alone on a line
 - Histories and season odds scored with the engine as it is now (whole cents)
+- The auction's brief for a friend's Claude: how to start a server, what is on purpose, no orders for a visitor
+- check_season: the clock change in March isn't a day of its own
 - Notes: when an equal bid counts as made
 - Checks: the whole team name in the team picker, the big picture over the name
+- The review list played through, the last bits: the browser check waits for the room on a busy machine
 - The league's draft sheets say the team, not the manager's name (decision 16 a); no person's name left in the contract sheet's file details either
 - Build your room on a tablet: the pieces stand under each other instead of lying over the words below them; the row of pieces fades where it goes on, names and titles whole in narrow pieces
+- The league's draft sheets say the team, not the manager's name (the owner's yes to decision 16); the decision page has the owner's answers of December 24
+- main: the owner's answers of December 24, team names in the draft sheets
+- Free agents on a phone, Draft Center: lines that start under the name
+- Build your room on a tablet: pieces stand under each other; the row of pieces fades where it goes on; a team's name whole in a narrow piece
 - The auction room stays out of the live site's menu, search, news and texts until the league is told: a link opens it, one word in the settings gives it to everybody
 - World Juniors: once the group stage is over, the games card no longer says the pairings wait for its end
 - Two checks that failed for reasons of their own: firstpage_check.js on the built site (the line in front of every script), check_season.js between 11 PM and midnight ET
 - Dashboard: this week's opponent after the lock while no score is in, a score whose week is over is "last score seen" without odds, and "This week's matchup" on the Monday before the lock
 - Playoffs and summer: rounds by their name on player cards, Settings and the Team Hub, the final's lineup instead of Week 1's, contract calls "this summer" once the season is over
 - days_check.js: after the lock without a score, two nights without a refresh, and the names of the playoff rounds; notes
+- Pages on later dates: a score whose week is over is "last score seen", playoff rounds by their name, contract calls "this summer" once the season is over, World Juniors after the group stage; a layout check that waits instead of guessing
 - Commissioner page: "Before you start" and "Who's signed in" give one count at the same moment
 - Build your room: a piece's title goes on two lines before it is cut, the three sums of a roster under each other where they don't fit
 - Plan: the owner's review of December 24, what came of it
 - Plan: 31 hours
 - My Page: Quick links with the menu's line icons instead of emoji
+- Commissioner page: "Before you start" and "Who's signed in" give one count; Build your room: titles whole, a roster's sums under each other where they don't fit
+- My Page: Quick links with the menu's line icons instead of emoji
 - check_season: the deadline 80 days off is 81 between 11 p.m. and midnight Eastern (the check failed in that hour)
 - Commissioner Checks: a player in an IR slot who isn't on the injury list is a question to his manager, and the page and COMMISSIONER.md say why
 - Dashboard: the seven matchups fill their rows also for somebody without a team
 - Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
+- Three messages for Saturday: the league (nothing about the auction), the commissioner, a friend with Claude
+- Dashboard: the seven matchups fill their rows also for somebody without a team
 - Player cards: "Hat trick", the card everybody starts with
 - Live Scoreboard on a game night: "On the ice now" no longer ends under the Categories button (laptops up to 1360 wide)
+- Commissioner Checks: a healthy player in an IR slot is a question to the manager, not an order
 - Notes: the small things that were left
 - Checks of the site in parts and of the words: on a device that knows the auction room; GO_LIVE.md: the three messages, and the auction room stays out of sight
+- Live Scoreboard on a game night: "On the ice now" no longer ends under the Categories button
 - Player cards: pictures of L, and every text that names the card everybody starts with
 - Notes: the small things that were left
 - The palette at the top right opens the colors, and "Make it yours" shows everything that can be changed
+- "Hat trick", the player card everybody starts with: F's bars, B's club colors and numbers, the big picture and the contract by season of "My own card", behind three tabs
 - Trade Machine and Trade Finder: Balance it, the counteroffer and the choices of the search name nobody a manager wouldn't add; build for later brings what is there later
 - Make room: nobody worth a first-round pick is dropped or left unsigned; Trade Deadline: nobody who is probably not for sale, cap fit with IR back
 - Rules & Methods and build notes: what the counteroffer, Make room and the one-player search leave out
+- Trades: Balance it, the counteroffer, Make room and the one-player search name nobody a manager wouldn't move; build for later brings what is there later
 - Player cards: a season with two clubs says which is which; the new card's numbers are checked against his page
 - Auction room: the roster you carry into next season as a picture of its spots, with season by season and "what if I win him"
 - Team colors waits for later: the documents for the league don't lead there any more
 - Pictures of the color schemes for GitHub, and the script that makes them
+- "Make it yours": the palette at the top right opens the colors on every page; one page shows all 90 schemes, the color-blind ones first, and everything else that can be changed; pictures of it for GitHub
+- Auction room: the roster you carry into next season as a picture of its spots, with a second view season by season, and "What if I win somebody?"
 - Player cards: no "Lately" tab with nothing behind it (a free agent without a club, on the first card of a visit)
 - Contrast check: the initials on the new card stand on the slanted band
 - Morning report of December 25
@@ -3330,6 +4056,7 @@ Staging only, 489:
 - Plan: where things stand on the evening of December 24
 - Offseason: the summer's next step no longer names the auction room to a device nobody sent a link to
 - Make it yours: the before and after stand beneath each other with very large text; the example has no heading of its own
+- Fresh review of the day: no empty tab on the new card, and the summer's next step keeps quiet about the auction room where nobody was told
 - Work log: December 23 to 25
 - Trade ideas: the reasons under a deal again leave out the race a team is in, and "They" is small after the colon
 - Make it yours: the example is a picture for keyboards too, and before and after stand under each other with very large text
@@ -3339,20 +4066,29 @@ Staging only, 489:
 - Player cards page: the first card described without the design letters, and no word about GitHub
 - Make it yours leads to the alerts and the home screen too; "Something wrong here?" on My plan and named on Start Here
 - 31 pages in the menu, with Make it yours; the guide names the palette
+- Player cards: a season with two clubs says which is which; no line above the first block under the stripes
+- Make it yours: the example is a picture for keyboards too
+- Trade ideas: the reasons under a deal again leave out the race a team is in
+- main: tonight's data, the three messages
 - Make it yours: the card in the small picture keeps its own buttons on a phone
 - Histories and season odds scored with the engine as it is now
 - League guide and before and after: today's screens, the palette, nothing about the auction
+- Make it yours on a phone: the small player card keeps its own buttons
 - The short film and the picture for the group chat with today's screens
 - Back keeps the list again when a card is left while its value history is still loading
+- Player cards: Back keeps the list also while the card is loading; a link in the card opens the next page at its top
 - check_warm: a value right on the line of who is hardly for sale may move when the lineups lock
 - The commissioner's PDF that goes with the message is the current one, with the live site's links (the old copy's "rooms to try" link opened the builder) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
 - Rooms to try: the answers go to whoever sent the link, not into the group chat (the league doesn't know about the auction) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
 - World Juniors, first evening: says what comes in overnight (goals and assists) Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
 - Messages for Saturday: where the card's button is, tools by the names the PDF has, each device has its own practice auction Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
 - Documents: a practice team, not a manager's own
+- For Friday's look: the new player card, the color schemes in pictures, the messages and today's copies of the guides
 - The league's guide without the auction room: the PDF in the menu still had it on two pages; pictures with the palette, Make it yours named Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> Claude-Session: https://claude.ai/code/session_01GsR8TeAcEeYd19WedzarbP
+- Main's documents of the night
 - Auction room: "One player, big" shows whom you choose, a bell "Tell me about him", and the roster next season in the room that opens first
 - Plan: the night's log
+- Auction room: "One player, big" for one player with a bell, the roster next season in the builder's first room, an invitation to the weekly email's list (switched off)
 - My Page, report cards: drawn icons instead of emoji, the letters stand under each other, and names whole on a phone
 - Live: on a laptop the league's other matchups stand beside your own instead of an empty half; names stay with their numbers
 - One player, big: too large for its box, it starts under the buttons instead of climbing over them
@@ -3363,47 +4099,68 @@ Staging only, 489:
 - rooms_check: turns the page's colors over itself; the button it pressed opens the palette since tonight
 - Trade Machine: "nothing closes the gap" and "only he would" are said only when that is so
 - Safari: the last two weeks on a card stay inside it, an address changed a hundred times doesn't break a page; checks on a device that knows the auction room
+- Saturday's messages read by the people who get them: words, links, the card's links, alerts and home screen from Make it yours
 - The commissioner's PDF can be made with the live site's address before the switch
 - Commissioner PDF: the QR code with either address
 - Alerts name your bells on one player, each a press away from its own window; the check of a manager's side goes through it
 - Chances still open read <1% or >99%, never 0% or 100%: ties, categories, seeds, NHL careers, and the chance to play on player pages
 - links_check: the device keeps knowing the auction room while its buttons are pressed
+- Review of the evening's pieces: palette in full storage and in two tabs, Trade Machine says 'only' when it is so
+- Leftovers: other matchups beside your own on Live, chances never 0% or 100% while open, report card icons, prospect curves at 1024
 - Nightly check of the odds' noise: a deal that changes something (two equal players cancelled out, and three such nights are an email)
 - Make room: a set that is enough is found, and "no single move" is only said when there is none
 - The commissioner's PDF with today's room and the live site's address; 'what changed' says Saturday
 - Morning report: One player, big and the invitation
+- Alerts name your bells on one player
+- Make room: a set that is enough is found
+- Nightly check of the odds' noise with a deal that changes something
 - New decisions: row 15 is done
 - Plan: the night's log
 - Back to the list of players as it was, also when "Full page" is tapped before the new card's value history is there
 - Make it yours at twice the text size: the before and after pictures go under each other instead of off the side; headings nobody hears don't count
+- Friday morning's documents: the messages as tested, the commissioner's PDF with the live site's links, decisions, the morning report
+- Main: Friday morning's documents
 - The folder's index says Saturday instead of asking for a yes; the switch takes that line out again
+- Make it yours at twice the text size; Back also while the card is loading
 - Stylesheet: a leftover of that merge taken out
 - Check of who could want a player: the reader's own team is "you", not "them" (red on December 26's data, green on the day before's)
 - A season simulation that breaks off half way ends the wait at once: the page says so (it stood 25 seconds), and a part that asked for the odds gets a plain line
 - Quick guide and film with today's room; words on won players' boxes a little stronger
 - World Juniors: a game that is over or being played says so in the list of your prospects and on the Dashboard too
 - Own-room check: the mouse leaves the card before the TV look is judged
+- A season simulation that breaks off ends the wait at once
+- Suitors check: you or them
 - Check of the reasons on What moved: passes on the day the new version goes live too (and 7, 30 and 88 days after it), and says what that night's page has
 - Live, its shared picture and My Page leave out the odds of a week that is over when the copy is older than its last days, and say through which day the score goes
 - Who is probably not for sale is worked out again after a lineup lock
+- The preview's newest commits, for the rehearsal's fixes
 - go_live.sh prepare: when a document changed on both sides, says exactly what to type, and goes on from that merge (it refused the commit it had asked for)
 - Safari: the last two weeks' numbers wrap one by one; two checks wait for what Safari does a moment later
 - Histories scored with the engine as it is now (no number changed)
 - Counteroffer: when no single extra piece turns the deal, two together are offered, by the same rules about who may be named
 - Errand check: Roster's first player just below the buttons counts in Firefox too
+- Merge the reviewer's fix: who is probably not for sale is worked out again after a lineup lock
+- Merge the switch rehearsal: prepare says what to type when a document changed on both sides, and goes on from there
+- Merge leftovers: no odds for a week that is over on an old copy; counteroffers with two pieces together, and who else is probably not for sale
 - Build notes: the review's rules for sentences that leave somebody out, counteroffers of two, odds of an old copy
 - Roster next season, narrow, in Safari: a team's long name no longer counts as something to scroll to
 - dash_check: holds on a day without a refresh too (the warning about old numbers pushed the cards it drags below the screen)
 - Roster next season: a prospect who graduated is no longer listed among the ones in the minors too
+- Merge the switch rehearsal: the dashboard's check holds on a day without a refresh
 - Nightly checks take tags out as a browser does: "<1% chance" is text, and a call-up with under 1% made the check red (three such nights are an email)
 - How the numbers are made: the counteroffers in short
 - Plan: the second round on GitHub and the last review
+- Merge the switch rehearsal: nightly checks read '<1%' as text
 - Small things left on the menu pages: names, numbers and flags no longer split over two lines, a prospect still there at a pick is >99% at most, one decimal for every GP, no status that begins with a dot
 - Build notes: the ten small leftovers
 - Nightly checks hold on a Monday before the lock (they took the projection's lineups, the page takes the ones to set), when both teams miss the goalie minimum, and while a finished week isn't in Fantrax's table yet
 - How the numbers are made: the counteroffers in short, shorter
+- Merge the switch rehearsal: nightly checks hold on a Monday before the lock
+- Merge leftovers: names, numbers and flags stay on one line; chances at a draft pick are never 100%
 - Build notes: the ten small leftovers
+- Merge 6797454c (preview) into the worktree
 - GO_LIVE.md after the whole day was rehearsed again: measured times, the second refresh of the day, what prepare says about a document changed on both sides, the commissioner's PDF is done; notes for the nightly checks
+- Merge the switch rehearsal: GO_LIVE.md with measured times and the day's second refresh
 - Pictures of the pages in Safari's and Firefox's engines with every push to the preview
 - Copied notes about the cards without stars; what a free agent costs: usually $1.00M
 - Auction referee: a corrected sale keeps the team that put the player up, and the end of a folder says whether the last players were called
@@ -3417,17 +4174,23 @@ Staging only, 489:
 - Auction room: one setting makes a layout from "Build your room" the room everybody starts in ("auctionLayout" in config/league.json, empty for now)
 - Plan: what comes after the switch (33), progress log
 - Plan: the time of the last entry
+- Merge d1832638 (preview) into the worktree
 - Auction, the second set of books: a player whose hometown team the commissioner took away, after a backup is put back
 - Standings and Free Agents: when the season simulation breaks off, the page says so there too (it threw an error instead)
 - Stylesheet: the rule for the picture of a built room names no piece of the page's own style (check_names)
 - My Page, 'Games this week': one game is '1 game'
+- Merge: one setting makes a built layout everybody's auction room (empty for now)
 - The league's room: what the button says fits any manager; notes
 - A test picture that got in by mistake is out
 - Line charts: the shade under a line with a gap stays under the line (on some prospects' value charts it ran slantwise across the picture)
+- Merge: a fresh review of the night's changes, six small fixes
 - Review list and report: a layout can become everybody's room
 - Plan: shot attempts are in the new version already; what waits for February
 - Plan: draft room and badges kept together in one patch for after Saturday
+- World Juniors: Samu Alalauri replaces Juho Piiparinen on Finland's roster
 - Plan, report: twelve green marks, speed measured again, Finland's change
+- Morning report, plan and the dated documents folder for December 25
+- Merge the live site: Finland's roster change, today's documents
 - Upkeep notes: Latvia's is the last World Juniors roster to come
 - Upkeep notes: a word
 - Roster next season: a player's whole spot is the tap target, its edge too
@@ -3435,6 +4198,7 @@ Staging only, 489:
 - Past trades: today's team names only; My plan: a list beside it isn't "below"
 - World Juniors page: a game's score the same day
 - Plan: the night's log
+- World Juniors scores the same day: the live job reads NHL.com's results, the page lays them over the nightly's
 - What's new and How the numbers are made: World Juniors scores during the day
 - Search: "color" and "my team" give the page that does it, not the team colors survey; "install app", "who to keep", "something wrong" find theirs
 - Make it yours: the color-blind before and after always has a good and a bad number; the line about own colors says what happens
@@ -3448,12 +4212,17 @@ Staging only, 489:
 - Papers for the commissioner: which message is the newer one, and that the PDF's links open the live site; a full room says when its port is taken
 - GO_LIVE.md: the live scoreboard's run from before the switch doesn't write the World Juniors' scores yet
 - The auction's referee: a stretch when nobody can nominate isn't in the history, so a turn given without one let go by means nobody was on the clock
+- Merge the rehearsal's go-live fixes: prepare no longer trips over git's lock, back names fixes only the live site has
 - The auction's board: a player without a photo has his initials in the middle of the box
 - Upkeep notes: what the message to the league promises, and its check
 - The auction's second set of books: a player taken out by hand before HQ's newer rosters come in
+- What the league message says, followed word for word: search finds the colors, the color-blind picture has both kinds of numbers, names whole on the smallest phones
+- The commissioner's and the friend's instructions, followed step by step: the review brief fits the room as it is, sign-in asks for the commissioner's password, tests say when Python is missing
 - Saturday's messages: the words the site uses, and what the two people who followed them stumbled over
 - Try a lineup: a free agent opened while a box is closing still offers your earlier swaps back
 - Plan: the morning of December 25
+- Saturday's messages: the words the site uses, and what two people who followed them stumbled over
+- Main: Saturday's messages, reworded
 - Make it yours: the four schemes that are easier to tell apart stand two and two on a big monitor, not three and one
 - Player page: a veteran out for the season has blank later years, and the page says so
 - Trade Finder reasons: a goalie no longer "helps where you are weak: Corsi differential"; only categories one of the players coming plays in
@@ -3471,9 +4240,12 @@ Staging only, 489:
 - Seasons like his: a player shown as -20% counts among those who "fell 20%+" (0.803 of his season before didn't)
 - Season review: the best pickup says when the team let him go
 - Checks: a second tab holds the offline copy in Safari's private test mode; a new tab may take longer on GitHub
+- The advice read as a hockey manager: nobody worth a first-rounder by our own trades is named for a third, no Minors slot for graduates, blank later years explained
 - Build notes: category ranks over the weeks to come, who graduates in the minors, pickups who left
+- What the site tells teams 1-7, recounted from the raw data: five sentences put right
 - Build notes: category ranks over the weeks to come, who graduates in the minors, pickups who left
 - The Race: a result that changes nothing shows one number for your odds, not 96% / 95%
+- What the site tells teams 8-14, recounted from the raw data: five sentences put right
 - This week's race on a phone: who to cheer for fits the width
 - Plan: 4 AM on December 25
 - Auction: prospects still short of their games no longer read "Graduated", and the roster's list counts the minors once
@@ -3481,17 +4253,23 @@ Staging only, 489:
 - Dropped players: no old contract, graduation or value on their cards and pages; shot quality differences add up
 - Auction checks: one count of the minors on both roster views, and prospects still short of their games; notes on the review
 - Build notes: when the later-season cap warning can show
+- Auction room against the real league data, team by team: prospects short of their games aren't called graduated, one count of the minors
 - Search: a question typed as a sentence finds its page (help, who should I start, who to drop)
+- 70 players and 25 trades against the raw data: a dropped player no longer shows his old contract, value and graduation; shot quality adds up
 - Build notes: contracts of dropped players, NHL games never read, shot quality differences
 - Check: a question typed in the search, with and without a team picked
 - Plan: progress log, December 25, 10:35
 - Odds after a trade: a locked week's lineups stay as they are
+- World Juniors: the live scoreboard's job reads the day's scores too, so that they are there from the first game on
 - Morning report: what the readers recounted, and what waits until after Saturday
+- Main: the live scoreboard's job reads the World Juniors' scores
 - Go-live steps: the World Juniors' scores no longer wait for a new run
 - Cards and trade pages: four small ones
+- What a trade does, recounted: odds leave a locked week alone; four sentences on cards and trade pages
 - Auction: money shares add to 100, times say their zone, and My plan counts players won as signed
 - Values, radar and season simulation scored again with today's engine
 - Auction: the zone on a player's closing time, the commissioner's messages and the activity list too
+- A whole auction with fourteen signed-in managers, recounted: times say their zone, shares add to 100, My plan counts players won
 - Plan: 5 AM on Christmas Day
 - Morning report: tonight's recounts
 - What moved says when the projections changed, what is new and whom it moved most: the formulas too
@@ -3500,9 +4278,13 @@ Staging only, 489:
 - What moved: one short block a projection update, the newest first; go-live steps and build notes say what it looks like
 - Auction setup: boxes another choice switches off go away, and a contract-call deadline after the opening doesn't count
 - Auction: a plain bid made in the same millisecond as another team's is over when the player is taken down, as any other
+- What moved names Saturday's projection update: whom it moves most, whom on your roster, and all eight reasons
 - Values and radar scored again: Saturday's projection update has its names; blocked_check names what it blocks
+- Auction rules and setup: every sentence follows its setting; the setup form's teams stack on a phone; eight more whole auctions recounted
 - Auction invitation: contract calls close when it opens
 - Plan log and morning report
+- Morning report of December 25
+- Merge main: morning report
 - What moved: the update's names open the player card; plainer words
 - Going live: the way back works without the mark, should GitHub refuse it
 - The picture a chat shows under a link to the site: today's screens instead of November's
@@ -3518,21 +4300,30 @@ Staging only, 489:
 - Color schemes: no two look the same any more (fifteen of them have a new page or accent), and a check that measures it
 - Auction film: the closing times with their zone
 - On a phone the open page's tab has a line above it, not only another color
+- Guides, pictures and papers for Saturday read against tonight's screens
+- Papers for Saturday: new pictures (cards, colors, auction guides), read against tonight's screens
+- Merge main: the papers for Saturday
 - Going live: who only looked at the auction room on the preview doesn't get it in the live site's menu
+- Merge main: the numbers of December 25
 - More than a color says it: who leads a category on My Page (an arrow), less is better for goalies on Schedule, and a bar in the middle is gray where good is blue
 - Colors of one's own: on a dark page the red stays red (it had gone nearly white), and it says when a page or an accent isn't what one would expect
 - Values, radar and odds of December 25 with the new formulas
 - Older page, newer scripts: when the new page doesn't come, it says so with "try again" instead of "Getting the new version" for good
 - Going live: what a page left open does, and what was tried on this afternoon
+- Saturday for people who know the old site: a visit to the preview's auction room no longer opens it on the live site; a stuck update offers to try again
 - The league's message: what to do when the old look stays
 - Paper: a list to add something from isn't printed as a choice; the line over the open tab on a phone is its own small element; notes on the color schemes by eye
 - Work summary: about 20 lines
+- Color schemes looked at one by one: fifteen near-twins differ now, middle bars are gray where good is blue, categories say who leads with an arrow, paper prints without buttons
 - Pictures of the color schemes and the link's picture with the fifteen changed ones
 - Plan log
 - Season check: the noise of the deal odds is measured from 32 draws, not 8 (it failed by chance on one night in seven or so)
 - settings_check waits for the page to follow the device
+- Color pictures with the fifteen changed schemes; the league's message says what to do when the old look stays
+- Merge main: color pictures, the league's message
 - Going live: how to tell a refused mark from new data, the note on What moved is there from the switch on, the last rehearsal
 - Going live: what exactly the last rehearsal covered
+- The switch played through once more with tomorrow's commands: a refused push explained, the note on What moved, a number check that failed by chance
 - review_check: the trade that has moved most can be one made after the first night on file
 - Two checks no longer depend on who leads or wins in a made-up auction: rooms_check, auction_words_check
 - The deals check asks the page's own cap question
@@ -3546,16 +4337,21 @@ Staging only, 489:
 - The season check on a refresh made while games are on
 - The source check on a refresh made while games are on
 - The IR card no longer names a player to drop whom the Pickup Planner sends to IR
+- Checks that failed by chance on some nights (a Monday before the lock, a refresh while games are on, a rare kind of deal), and the IR card no longer drops somebody who can go to IR
 - Your own room: "Nominations left" stood 2 px too high, with an empty strip under its title
 - The season check: five players who won't graduate are enough
 - The reasons check: its made-up reason goes to somebody who hardly moved
 - The season check between a lineup lock and the next refresh
+- Your own room: Nominations left stands where the other pieces do
+- More checks that depended on the night
 - Hot and cold: what reads 0.0 has no colour
 - Plan log
 - Try-a-lineup check: its team has no injured starter and nobody healthy in an IR slot (made up)
 - The group chat's picture shows a player's card and the color schemes
 - Tiles check: a week that is final (Monday until the lock) is read as final
 - Guide, card pictures and the link's picture with the numbers the league will see from Saturday on; a picture for the group chat next to the message
+- Pictures and guide with the numbers the league will see from Saturday on; a picture for the group chat next to the message
+- Merge main: pictures and guide with Saturday's numbers
 - World Juniors scores check: starts from the tournament before its first game, whatever the nightly has by then
 - Notes check: the player nobody wants any more is one the page shows
 - Commissioner check: 'all match' also on a night Fantrax wasn't reached
@@ -3568,6 +4364,7 @@ Staging only, 489:
 - Deals check: also right after the trade deadline
 - Flows check, live scoreboard: a week that is final
 - Flows check: the note about old Fantrax data doesn't count against the Team Hub's first screen
+- Checks on earlier nights' data, second part: a final week, old Fantrax data, the World Juniors under way; hot and cold: what reads 0.0 has no color
 - Season check: the 'round being played' cases play 3,000 seasons, not 300
 - Agreement check: 'dropped Tyson Hinds (BID $1.00M)' is the contract he had, not the one he has
 - Season check: two cases that a night can be without are looked for further
@@ -3579,6 +4376,7 @@ Staging only, 489:
 - Page checks: an empty page isn't one that has settled
 - Checks on a changed league: who leads in the Group chat room, and an untouchable who isn't named to drop at all
 - Checks on the new build's data: past seasons, the commissioner's list with a team over the roster limit
+- Checks on earlier nights' data: season cases, agreement, flows, live rosters
 - Trade Machine: the four biggest category changes always hold one the other way, if there is one
 - Facts check: a final week has no players' lines on the Live Scoreboard until they're asked for
 - Speed check: budgets that hold on a full week, through the World Juniors and for the season's data
@@ -3591,7 +4389,10 @@ Staging only, 489:
 - Notes check: an untouchable may also not be named to drop at all
 - Trade pages check: offers for a player when nothing is close to even for both
 - Line charts: the last label under the axis ends with the chart instead of running out of it
+- Checks that hold on other nights: a full week, a final week, a team without a weak category
 - What to look at first and the morning report, after the owner's answers of the morning
+- The league's message names the tour and the video; what to look at first and the work summary after this morning's answers
+- Merge main: the papers after this morning's answers
 - The tour can start without a connection, like the rest of the site
 - Every ranking side by side: teams level on points stand in the order of the standings, as on every other page
 - Show me around: the auction room is a step of its own where the menu has it
@@ -3603,6 +4404,7 @@ Staging only, 489:
 - Show me around: its check covers low and narrow screens, larger text, stars, a slow start and the words after the season
 - A browser extension's error is not the page's, also when the site is opened from a folder; plan log
 - Show me around: the Dashboard's line after the season, and on a very narrow phone nothing dim on the More button
+- Show me around: a second pair of eyes (held sideways, zoomed in, small phones, after the season, slow connections)
 - Film of the tour: recorded with the live scores' feed, as people see it; notes on low and narrow screens
 - New scores no longer shut a phone's open menu; the tutorial film recorded again with the menu open and the live scores
 - Plan log: the tour reviewed, the films recorded again
@@ -3613,9 +4415,12 @@ Staging only, 489:
 - Live scores: odd files are refused, a request is given up after 25 seconds, LIVE goes when the numbers are old
 - Drawn again by itself: not into somebody's hands, the keyboard stays, and once over midnight or the lock
 - Drawn again by itself: only what the reader has changed in a calculator is put back
+- Merge the second pair of eyes on what the site does by itself: the scoreboard no longer stands still after a look at another week
 - Plan log: what the site does by itself
 - Live scores: the listener for the connection only where there is a browser
 - Marked words are seen in Safari too, and new scores come half a second after the page has stopped gliding
+- World Juniors: Latvia's final roster, all ten are in
+- Merge main: the morning's data and Latvia's final World Juniors roster
 - World Juniors: all ten rosters are final, so no more talk of camp lists; scored again with the morning's data
 - Marked words are read from the marked range, and the check says what the browser sees
 - Two checks: a name used twice, and what the browser sees when the pause check fails
@@ -3624,3 +4429,303 @@ Staging only, 489:
 - Two auction checks wait for the page to be drawn before they read it
 - After the switch: the patch and its paper as of tonight; the plan's log
 - The plan's log: the round of checks as it was
+- Go-live on Saturday at 8 AM Eastern: the papers say so
+- The new site goes live on Saturday at 8 AM Eastern; the league's message starts with the two tutorials
+- Merge main: the go-live time and the league's message
+- The auction room's own folders are never committed: passwords' hashes, keys and private maxes
+
+Staging only, 127:
+
+- Draft room: the rules engine (draft-core.js) and its test: picks, skips, trades, the way back, private queues, a clock if wanted, 200 random drafts
+- Draft room: the auction's server runs a draft with --room draft (own rules, folder, port, words, no alerts), with a check from setup to a crash in the middle
+- Draft room: the page (#/draft-room), practice against computer teams and the league's draft by the auction's sign-in
+- Draft room: a browser check, the document (how to try it, questions for the league), and fixes from looking at it
+- Draft room: the way in is kept for Back, no id twice on it
+- Draft room: one Pick button for the first of the queue, not two
+- Draft room server: your turn by phone and email, the auction's passwords at setup, outages told, refused moves
+- Draft room page: the bell, results as Fantrax wants them typed, teams and passwords, refused moves, a lost practice said; Draft day takes over its picks
+- Draft room: notes across the whole width, a phone's row that fits, nothing moves under a finger; the browser check covers the new parts
+- Draft room: a rehearsal in 15 browsers with bad phone lines, cases for outages and results, notes brought up to date
+- Draft room: the chat's box says what it is in the narrow column too; the browser check keeps its stand-ins beside its own port
+- Draft room: quiet until one setting shows it, its own part of the bundle, and what a first practice draft on a phone showed
+- Draft room: opening its link in a tab that is already on the site counts as the link too; checks for the quiet rule
+- Draft room: a page to read more on for every player, colors that can be read in every scheme, both buttons on one line of a phone
+- Draft room, from a whole draft as the commissioner: paused in my turn is said right, "less than a minute" away, room for a 360 px phone
+- Draft room: how to bring it in, who sees it and what was tested, in its document; no empty queue on a phone once the draft is over
+- Check: the draft room's code stays away from a device that never opened it, and a link brings it
+- Team badges: shape, pattern, two colors, letters or a drawing, one code in config/league.json; designed on Team colors
+- The build and the config's notes read a team's badge: one that can't be read is named on Commissioner Checks and left out
+- The auction room, its recap and the rooms to build show a team's own badge
+- Checks: a device that goes from page to page has seen the draft room's link too, and its own check can be started again after the browser lost its storage
+- Team colors: letters and drawings each have their own tab, a smaller bar on top on a phone, larger drawings stay inside a hexagon
+- Checks for the badges: the code, the drawing in every combination, the page, and nothing changed without one
+- Badges in the commissioner's guide and the notes
+- The badge page's check writes the new global with its window
+- Badges: no fleck of the pattern is left inside a letter
+- Team colors: whole names in the example table with the text at 200 %, and nothing moves under the thumb
+- Draft room: how it comes in, now together with the badges
+- Draft room: random drafts against a second set of books, and what they found
+- Draft room: a draft over days on the real server with a made-up clock
+- Draft room: a pick on its way is said, one without an answer is asked about; lines that hold streams back
+- Draft room: a check for mischief; long words and a long pause reason on a phone
+- Draft room: a short visit starts with what happened since the last one; a pick can be taken back for as long as the rules say
+- Goalies' later seasons come back toward the middle, as 21 NHL seasons did: Jesper Wallstedt is 18th in the league, not 5th
+- Draft room: the network check looks a move up under the key the server really keeps it by
+- A regular hurt for the season keeps later seasons, by age, instead of 0.0 a season for good
+- Draft room: the hosting files for a second server beside the auction, off unless asked for
+- Who to drop first: what a young player on a bad deal may still become counts, so he comes after a man without dead cap
+- Draft room: the rules written out exactly, the hosting, the tests
+- "Probably not for sale" stays at under 25: a line that fades by 27, or by age and value, fits the league's trades no better
+- Checks: the goalies' pull and the under-20-games rule can each be left out (check_switches); the trade pages' check looks on until it has seen both kinds of answer
+- Draft room: the network check waits for a port somebody else's connection holds
+- Draft room: its checks as a group of their own, and on GitHub with every push that touches it
+- Salaries to the cent they were signed for: $10.85M no longer stands as $10.8M
+- A hurt regular's later seasons are there from the first page on: last season's games come from the part of the data that is sent first
+- Draft room rules: how long a team has been up (pauses and outages don't count), when the commissioner hears of it, and ten minutes to take the last pick back
+- Draft room: the commissioner's own alerts, one message when a team has been up for a day without a pick
+- Later seasons: no jump at 20 games; 34 and up with 20 to 41 games tried and left out
+- What moved names a change of the formulas, with the players it moves most
+- Models: two more, after December 26, yes or no
+- Histories scored with the after-the-switch formulas
+- Draft room: the commissioner reads who hasn't picked for a day and sets when; the last pick can be taken back for ten minutes, and the page says until when
+- What moved: the value beside the new one reads as on every other page
+- A player's card as a picture for the chat; the chat text says what the card says
+- Build notes: odds after a trade
+- Draft room's network check: writes down 'No answer yet' when it comes, a busy machine missed it
+- Values, radar and season simulation scored with the after-the-switch engine
+- What moved: the block of an update keeps the numbers of its night when another update follows
+- speed_check counts only the kilobytes a visit fetches, not the rooms' parts; the first load's limits with badges and card pictures
+- A model change can be left out after a no: the checks see it and still pass; how to bring the after-the-switch version in, and what to ask the owner
+- review_check: the trade that has moved most can be one made after the first night on file
+- Two checks no longer depend on who leads or wins in a made-up auction: rooms_check, auction_words_check
+- Values, radar and odds of December 25 with the after-the-switch engine
+- A clock time stays on one line, with its AM or PM and its zone
+- Make it yours at 320 px: the good and the bad number in the small pictures no longer touch
+- Weekly Matchup's category bars and the Aging Curves can be read without the colors: names on their sides and at the ends of the lines
+- Playoff odds, The Race and the Draft Race say when a simulation broke off or doesn't answer, with a Try again button
+- What needs me today: a player's name opens his card, the rest of the line still goes to its page
+- The Weekly and every page: a week goes to the team that won more categories, and a score both teams lost two goalie categories in adds up
+- World Juniors: the day somebody is reading stays when a score comes in
+- Make it yours: "Your team's colors" in one tap, made from the team's color or its badge and readable in dark and light
+- Next year's draft file: the nightly reads the CSV of Draft day or of the draft room, and a line it can't read costs that line and is named on Commissioner Checks
+- Two taps saved: the Trade Machine offers your last deal again, and Weekly Matchup's lineup card leads on to Fantrax
+- Names in What needs me today are large enough for a thumb on a phone, and two auction checks read the times as they are written now
+- The auction plan's check reads a time as it is written now, with a no-break space before its zone
+- Build notes: the trial of the new build
+- What's new: your team's colors and five small things; the after-the-switch paper names them
+- The draft room no longer comes into the live site's menu from having been in it on the preview
+- A damaged team color kept on the device no longer stops the site for somebody with their team's colors
+- Draft room: on the clock with a queue, the room opens before the list of players has arrived
+- The draft room says so when the site no longer has last season's finish to go by
+- What needs me today: "The playoff final locks" with a capital
+- Draft room: whoever comes by the commissioner's link has the sign-in first, above the practice
+- Line charts: the last label under the axis ends with the chart instead of running out of it
+- Goalies: the player page, Compare and the aging page say why a goalie's later seasons start lower than this one
+- Draft room: a device whose sign-in is gone reads a sentence, not "Not signed in"; its check waits for the page's clock
+- Build notes: what a read of the version after the switch found
+- Auction room: a press counts even when the player's card changes under the finger
+- Show me around: a line for the draft room
+- A browser extension's error is not the page's, also when the site is opened from a folder
+- Draft room: signing in chooses the team for the rest of the site, where none is chosen yet
+- Build notes: errors that aren't the page's
+- A clock time and 'your time' can part: off the side of a phone at 200% text
+- Scored again with today's data
+- Model changes 9 and 10 tested again with code of its own (tools/research/audit_later.py)
+- Changes 9 and 10: a second tester's numbers, and the owner's page corrected where they differ
+- Change 10: a hurt regular keeps his later seasons up to 26 and nothing from 31 on, instead of 28 and 34
+- Values, radar and season simulation worked out again with change 10 as cut back
+- Rules & Methods: one phrase
+- Day-to-day but out for weeks: an IR slot, if Fantrax lets him
+- Rosters: read again in a tab left open
+- World Juniors on the Dashboard: the score once it is there
+- Smallest phone, largest text: Standings, Playoff odds, Rivalries and the Weekly Preview fit
+- Show me around: on a small phone held sideways and at 300% zoom the box leaves the ring free
+- A page drawn again by itself keeps what is being read in place when something joins above it
+- An uploaded file or a Signing Sim plan kept half: only what is whole of it counts
+- Auction server: a second one started on the same folder changes nothing while it finds out
+- Auction and draft server: their folders are never committed with the site
+- Auction room: a move sent again is never another team's
+- The tours' box can lead through one room, and ask for something
+- Show me around the auction room: ten steps on a practice auction
+- One's own auction room: a new auction doesn't open with a player of the last one
+- The ways to the auction room's tour
+- Notes: what a second auction server on one folder waits for, and when a move is sent again
+- Notes: what was tried on the auction, counted right
+- Auction, Commissioner: "Copy a reminder for the group" only copies (it also set off the reminder sent by the server)
+- Auction server: started twice, it says so in a sentence; the test night's second port is no longer the draft's
+- The auction room's tour: its check, and the max step picks its player in a bid box that is always open
+- The tour's box on low screens
+- The auction room's tour in the guides, and its check on the list
+- Notes: the leftovers
+- Auction: a player's card counts a forward's points (it said 0 P beside his goals and assists)
+- Auction alerts: a tap opens the player's card, "Turn on alerts" opens at the switch for this device, and the names in "Since you were last here" and My plan's line open his card
+- Commissioner: the Clock box starts with the time he has and says when he closes; the cap sheet leads to the team's contracts
+- Auction room: "Can bid up to" leads to why, a saved max says whether it leads, a bid's history has Report, the search lies over the money line, the roster picture explains its years
+- Notes: the auction from three phones
+- The auction room's tour: plainer words, and its link in the test auction's group message
+
+### Sat Dec 26, 2026
+
+Live site (`main`), 16:
+
+- Auction: a player's card counts a forward's points (it said 0 P beside his goals and assists)
+- Plan: the evening's log
+- The step after the switch knows the papers' new words (8 AM Eastern), and its check says when one still announces the switch
+- Older phones' check: starts like a device that has the auction's link, so no page opens anew while it is read
+- Contracts & Cap: the note on traded cap says Beginner's Luck, not Beginner&#39;s Luck; the commissioner's text for everybody has the lock's day and time, in league time
+- Plan: the night's log
+- World Juniors on the first day: with the largest text the words go under "Today", not off the side
+- The live site's data
+- Graduation check: where each prospect was since September, from the saved rosters
+- Histories scored with the new site's formulas
+- Merge remote-tracking branch 'origin/main' into claude/happy-lamport-cxojhx
+- Histories scored with the new site's formulas
+- Two checks learn what today's data showed: a max of exactly your bid was there first and leads, and Firefox's words for a file cut off
+- The new site goes live
+- What pointed at the preview points at the live site
+- Live fixes: the years of a contract when the commissioner enters a trade, and the tour's Start button on the smallest phones
+
+Staging only, 142:
+
+- Notes: the auction room's tour
+- Auction: who stands on a laptop's big card and a phone's Big buttons no longer share one setting
+- Check: Big buttons and the big card's choice
+- Notes: the auction from three phones
+- Draft room, alerts: a pick put back after it was taken off the board is said; no "somebody took your player" when the team has them itself
+- Draft room: a change of player taken back puts that player back in the queues, as a pick taken back does
+- The auction room's tour: a phone's Big buttons are on again when the page is closed in the middle of it
+- New on staging: 17 to 21 for the owner to look at after the switch
+- Draft room: "Change the player" works; a move being sent is never made for the next team that signs in; two tabs, a pick made during a question and a lost answer to the setup do no harm
+- Auction room: Show the commissioner around, nine steps on a practice auction (#/auction-admin?show=1)
+- Auction: the commissioner finds that page on every device of the team
+- Auction: Teams & cap sorts by money left, can bid up to, open spots or name
+- Notes: the draft room with more than one tab, team or press
+- The step after a switch words the new page anew too
+- The commissioner's tour: its check, docs, and the Commissioner page drawn anew when a real auction gives way to practice
+- Auction on a phone: find a player among those who are up
+- Auction: Report from a player's bid history has his name already
+- Auction on a phone: no button for a second screen, and a sale's price and years stay on one line
+- Auction on a phone: the arrow by the buttons over the players keeps its place at the end of the row
+- Practice auction: a second tab's bids are no longer lost when the first tab is opened again
+- Auction on a phone: a message no longer stands on the lowest player's buttons
+- Auction: notes on the phone's search, the arrow, the messages and the commissioner's team; no empty close button for a phone without a team
+- Notes: the draft room with more than one tab, team or press
+- Notes tidied
+- Auction room on a wide screen: "Show all", a line's "Show" and "Leading" leave nobody out
+- Commissioner page: the sales search no longer makes the page wider than a small phone with large text; the tour's check looks at that too
+- The commissioner's tour: notes, and on the owner's page; the server's sentence about a port in use without "likely"
+- A page drawn again by itself no longer moves under the reader's eyes
+- Auction: a list of choices that is open no longer closes when a bid comes in
+- One player's salary is written the same way everywhere
+- Commissioner tools over the room: the search in Sales still says what it is searching for
+- A setup taken along has the team's badge and colors in it
+- Auction: a tick or a hometown team the server turned down no longer looks saved
+- Auction bid window: a double click or Enter held down no longer answers its own "Tap again if you mean it"
+- "Bid for a team": the team that was just outbid can be picked, the one that leads now cannot
+- Clocks window: saving one clock no longer puts back another that was changed on a second device meanwhile
+- Player pool: a player the commissioner adds gets his hometown team, as the players the setup puts in
+- Trophies: a blowout has the score every other page gives that week
+- The commissioner's text for everybody says when lineups lock, in league time
+- Auction room: what is new beside "Sold" and "Activity" is counted for each auction by itself
+- Auction room: a half-typed message and the commissioner tools outlive another width of the window
+- Auction checks: the sales are looked at in one go while more come in, and a server started twice says "probably"
+- Two teams in one browser: a bid window left open in one tab no longer bids for the team that signed in on the other
+- "Cake Eaters' roster", not "Cake Eaters's"
+- newlook_check asks for the newest entry somebody new can see
+- flows_check: "New on the site" is compared with what this visitor may see
+- Notes: seven small things in the auction room
+- Contracts & Cap: the note on traded cap says Beginner's Luck, not Beginner&#39;s Luck
+- A card as a picture: a very long team name ends before the salary
+- Guard check: waits for the question to close before it types the next price
+- New on staging: the phone's search and the sorting
+- Team colors on a small phone with large text: the badges to start from no longer lie over each other
+- The smallest phones, and large text on them: nothing past its card, no name in pieces
+- Two tabs: a view-only link opened in the other one is said as that
+- World Juniors groups at 320 px and the largest text: "yours" stays in its card in a wider font too
+- Notes: what the cold read of the auction pages turned up
+- newlook_check: into both rooms from the start, so "New on the site" can't come back by chance
+- Notes for maintainers: the site after the first release, read as one piece
+- "New on the site", put away on the preview, no longer comes back on the live site
+- Checks: two steps that raced with the page (a list redrawn as it shuts, the last of eleven sales)
+- Auction room: "Since you were last here" is for the team that was here, not for the next one to sign in
+- Every bid and the Commissioner page: what is read further down stays where it is while bids come in
+- Notes: the site after the first release
+- Commissioner page: of its two columns, the one the mouse is over is the one that stays still
+- Notes: the auction's pages read cold
+- New on staging: the four reads
+- Draft room search: says which team has a player, and where they are when another position is pressed
+- Test night check: the room's sign-in card has the commissioner's tour as well
+- Auction: the commissioner's password can be typed in small letters and without its dashes, as a team's could
+- Draft room: the search's list of words has a name of its own
+- Draft room: the link to watch opens the room's board on a phone, not the board for a TV
+- Draft room, set up: one team's message at a time, and a question before the passwords are gone
+- Draft room: a number on History for messages nobody has read yet
+- Draft room, the bell: an address typed and "Done" sends the code instead of closing without a word
+- Draft room, a pick taken back or the wrong one: says that the queue stops picking, and who can still change it
+- Draft room, practice: "start over" at the top of the menu, and the way in still knows the team
+- Draft room, my picks: how a pick is traded, and the way to who you have already
+- Checks: what four people who had never seen the draft room stumbled over (draftroom_check, part 5)
+- Auction server: a crossed-out move stays out after a restart, however many others were crossed out since; the list is kept to 5,000
+- Commissioner page: the pool's list follows its own buttons, a sale asks first, reports stay in sight
+- Auction server: a check that nobody loses when it is back on another machine within seconds
+- Practice auction in two windows side by side: one of them runs it, the other follows (each played on its own and saved over the other)
+- Draft room search: somebody who went is not offered as a new player either; the notes say what the page does now
+- draftroom_check: a manager who runs the draft too, on a phone
+- Draft room search: a name typed a little wrong shows who it may be
+- Auction sign-in: the team, the password and the boxes stay when the page draws itself again (the auction opens, the number of devices comes)
+- Commissioner with a team: a tool that costs that team its lead says so in its answer (a bid entered for another team, a bid taken back)
+- The auction at somebody's home: no player is sold while the internet there is gone, and one program for the real one
+- Commissioner's Teams card on narrow phones and with larger text: two boxes a line, nothing over anything, no budget cut short
+- The real auction on a home PC, step by step: AUCTION_AT_HOME.md, from the first program to next summer
+- The draft: a player changed after the end and changed back leaves it over, once in the history (a guard in the shared rules, and the second books)
+- Commissioner page: the sale form's first choice fits a phone
+- The commissioner's PDF names "Show me around" at the top of page 3 (text only, the PDF isn't built anew)
+- New on the site: the commissioner's tour, seen only by who has the auction's link
+- Auction at home: the program names the right steps, keeps the setup key out of its log, and last summer's unfinished auction isn't taken for this one
+- Notes on the auction at home; the room's manual a little shorter
+- The auction at home: a downloaded start file that asks first, messages that say what to do; the manual no longer than it was
+- Draft room: more than nine unread messages are "9+"; the network check knows the new sentence; notes for whoever changes the room
+- Messages when a test stops or the disk is full: what to do now
+- Draft room, a try-out: it says that it is one, and can be started over from the menu
+- The auction at home: the rehearsal in spring starts the test first, and prefers a Windows PC
+- Draft room on a phone: "Copied" no longer lies over the open menu
+- Numbers and letters in narrow tiles stay whole and beside their names (Team Hub, report cards, an auction's numbers on a tablet); a week's picture: team names clear of the line under the score, the longest one whole
+- Notes: a commissioner's whole auction night
+- New on staging: the commissioner's night, the auction at home
+- The numbers in tiles on the narrowest phones with the largest text: a little smaller instead of on two lines
+- Notes: the known leftovers cleared
+- Auction room: the commissioner can take a message off the chat
+- The commissioner's "Download everything" put back on a new server: tested, and every team is told to set its max bids and queues again (they aren't in that file)
+- Draft room: the history or a newer list of players that didn't come is asked for again
+- Player pool: a player just taken out, put back or added stands in the list as what he is now (it was drawn before the new pool was there). New check: what a commissioner does once a summer
+- Checks: whose address the server's limits count behind each kind of front, and the bid rules' presets, bigger steps and contract bands on the page
+- Checks: --pause-at-start and --new-setup-key on a running auction
+- The passwords file and the calls' CSV in the checks; notes
+- Auction room: after the end, "Back up for bids" is one step
+- A draft put back from "Download everything" works: no team's page opened and no pick counted (the queues' places were missing)
+- Notes: the draft room used by four people
+- Auction room: the list of players and the history lines are asked for again when an answer didn't come
+- Auction room: "Bid for a team" can go up to a max
+- The draft room's check: the page looks again after its clock was put forward by hand (it failed on a busy machine)
+- Auction room: shorter words for "up to a max" (the tour's step, a max taken off with 0), and the rules page names it
+- The practice check: closing the page and reading what it had is one step (a computer's bid in between looked like a loss)
+- Notes: the commissioner's three additions
+- Notes: the known leftovers cleared
+- The page for the owner: three more tools for the commissioner
+- Plan: the night's log
+- The commissioner's guide to the auction, rebuilt: every step played again
+- The server's check waits for the news of a removed message, however busy the machine; a leak has a line of its own
+- Auction sign-in: another server's address typed, its form starts empty
+- The server's check of a removed message: what an open page was sent while it was still in the chat doesn't count; a leak has a line of its own
+- Auction opened again after the end: no page announces that it's over
+- The tour's check waits until the page of the real auction is drawn
+- Auction: the Rules page and "Bid for a team" say what a max really does
+- Auction chat: a message taken off stays off through two restores in a row
+- Contract sheet: a sale corrected while its window is open no longer leaves an old file
+- Build notes: what the second look at the night's auction changes found
+- Server check: a message the page had before it was taken off isn't a leak
+- Draft: a pick emptied after the end, and that taken back, leaves the draft over
+- Two tabs, one signing in as another team: no old bid window stays, no sign-in is lost
+- The page for the owner: five careful reads
+- Histories scored with staging's formulas
+- Three checks no longer depend on the day's rosters or the time of day

@@ -30,9 +30,12 @@ updated = now.strftime("%b %-d, %Y, %H:%M UTC")
 chi = now.astimezone(__import__("zoneinfo").ZoneInfo("America/Chicago")).strftime("%-I:%M %p")
 
 
+nyc = now.astimezone(__import__("zoneinfo").ZoneInfo("America/New_York")).strftime("%-I:%M %p")
+
+
 def text(name):   # one of the two sources, with its numbers filled in
     t = open(os.path.join(HERE, name)).read()
-    return t.replace("{{UPDATED}}", updated).replace("{{NOWC}}", chi).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
+    return t.replace("{{UPDATED}}", updated).replace("{{NOWC}}", chi).replace("{{NOWE}}", nyc).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
 
 
 by = {}

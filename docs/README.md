@@ -6,8 +6,8 @@
 
 | For whom | What | When |
 | --- | --- | --- |
-| The league, the commissioner, your friend with Claude | [Three messages to copy](2026-12-26-messages-for-saturday/README.md) | Saturday, December 26, once the new site is live |
-| The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, fifteen minutes to try it, the rule questions to tick | With their message above, not before Saturday, December 26: its links open the live site |
+| The league, the commissioner, your friend with Claude | [Three messages to copy](2026-12-26-messages-for-saturday/README.md) | Now: the new site is live since Saturday, December 26 |
+| The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, fifteen minutes to try it, the rule questions to tick | With their message above |
 | Anyone in the league who may help run the auction | [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf): where the auction room could run, all ways in one table, what each costs and the catch, three pages | Any time |
 | The whole league | [Dynasty-Puck-HQ-Guide.pdf](../assets/Dynasty-Puck-HQ-Guide.pdf): the site, by what a manager wants to do | The day the new version is live |
 | The group chat, that day | [NEW_SITE_FOR_THE_CHAT.png](NEW_SITE_FOR_THE_CHAT.png), one picture, and [NEW_SITE_IN_40_SECONDS.mp4](NEW_SITE_IN_40_SECONDS.mp4), a short film | The day the new version is live |
@@ -19,7 +19,8 @@
 
 | Decision | Where | By when |
 | --- | --- | --- |
-| **What to look at first** | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | December 25 |
+| **New on staging since the switch** | [2026-12-26-new-on-staging](2026-12-26-new-on-staging/README.md): 17 to 21, two model changes among them, ten minutes | Any time |
+| What to look at first | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | Any time |
 | The colors, and what each manager can change, in pictures | [2026-12-25-colors-and-your-own-look](2026-12-25-colors-and-your-own-look/README.md): two minutes, on the phone too | Any time |
 | What was asked on December 24, your answers, and what is still open | [2026-12-24-decisions-for-you](2026-12-24-decisions-for-you/README.md) (1 to 11), [2026-12-24-new-decisions](2026-12-24-new-decisions/README.md) (12 to 16) | Each says by when |
 | The auction's rules | [AUCTION_DECISIONS.md](AUCTION_DECISIONS.md); most are the commissioner's to answer in the PDF above | April 2027 |

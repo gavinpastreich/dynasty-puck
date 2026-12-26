@@ -38,8 +38,8 @@ Keep that window open, the lid up, the charger in and sleep switched off until y
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too. To try contract calls as well, tick **Contract calls first**;
    everyone then makes theirs before you start. Further down, press **Create the auction**.
 2. A box with 15 passwords opens. Press **Copy a message for the group chat** and send it, with the time you'll start. It has the link, the three steps to
-   get in, a link to the quick guide and every team's password. [A picture](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/TEST_NIGHT_FOR_THE_CHAT.png) to go before it.
-   For whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_IN_40_SECONDS.mp4), a short film without sound. Open it on GitHub, download it and attach it in the chat.
+   get in, a link to the quick guide and every team's password. [A picture](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png) to go before it.
+   For whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4), a short film without sound. Open it on GitHub, download it and attach it in the chat.
 3. Press **Save them all to a file**: that has your own password too, the commissioner's, which isn't in the message.
    Closed the box too soon? The top of the page can show them again.
 4. Press **Done: to the Commissioner page**. The top line there counts who has signed in. When people are in, press **Start the auction now**, then **Open it**.
@@ -85,7 +85,7 @@ With teams taking turns, a team that doesn't put a player up within 2 minutes lo
 
 **Again next week?** Way B: the same line, in the same folder. Send everyone the new link (the passwords stay the same) and press **Start the test over**. Way A: don't delete the codespace, open its page again. Deleted? Start from the top.
 
-The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_SUMMER.md).
+The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_SUMMER.md).
 
 ## Good to know
 

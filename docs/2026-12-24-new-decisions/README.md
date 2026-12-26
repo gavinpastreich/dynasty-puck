@@ -8,7 +8,7 @@ To add something: in the chat, or right here with the pencil at the top right, t
 
 | # | The decision | Where it stands | When |
 |---|---|---|---|
-| **12** | Put the new site live on Saturday? | **Yes:** Saturday, December 26, 8 AM Eastern (your word of December 25, evening) | I do it. Nothing needed from you |
+| **12** | Put the new site live on Saturday? | **Done:** live since Saturday, December 26, 8:02 AM Eastern | Done |
 | **13** | Which look for the player card? | **F** first, made together with the best of **B** and "My own card" | [Done: "L, Hat trick"](../2026-12-24-player-cards#l-hat-trick), the card everybody starts with |
 | **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on the site |
 | **15** | Which auction room? | **Build your room** is the way. First "My contracts" and "One player, big" get better | Done, on the site |
@@ -17,6 +17,8 @@ To add something: in the chat, or right here with the pencil at the top right, t
 ---
 
 ## 12. Put the new site live on Saturday?
+
+**Done on December 26 at 8:02 AM Eastern.** The rest of this part is how it stood before. What came after it: [new on staging, 17 to 21](../2026-12-26-new-on-staging).
 
 The site: **https://gavinpastreich.github.io/dynasty-puck/**
 
