@@ -670,6 +670,9 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 02:26** (8:26 PM Central on the 25th) *Two more small slips out of Saturday's version:* a pop-up note on Contracts & Cap said "Beginner&#39;s Luck", and the commissioner's text for everybody left out the day and time of the lineup lock when it
+  was copied outside the Eastern zone. The whole switch was rehearsed again on a copy of tonight's version, with no surprises. *For after the switch:* a tour for the commissioner (nine steps), seven small things from the phone test (find a player among those who are up,
+  sort the teams by money left), and eleven faults out of the draft room. Two fresh readers are nearly through with the auction room's own pages and every other change: about twenty finds, all fixed, each with a check. *Next:* their work comes in, then a full round.
 - **Dec 26, 00:20** (6:20 PM Central on the 25th) *Spare usage goes into the auction room* (the owner, this evening), on the version for after the switch. *Read with fresh eyes:* the auction's server and network code. Three faults, none in the money: the server
   started twice on one computer could sell a player twice in its first two seconds, the auction's private folder could have been committed by accident, and a bid sent again after a dropped connection could count for another team signed in on the same browser.
   *Its own live tour:* "Show me around the auction room", ten steps in a practice auction whose clocks wait, three of them done on the spot. *Three days of a slow auction by phone alone:* every errand can be done from the screen; twelve things that made
