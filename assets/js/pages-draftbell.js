@@ -98,6 +98,8 @@
       else if (!v) h += '<p class="muted">Asking the draft\'s server…</p>'; else if (!v.ok) h += '<p class="bad">' + esc(v.err) + '</p>';
       else {
         h += '<section>' + web(v) + '</section><section>' + mail(v) + '</section>';
+        // (it said what the server can't do twice, and not what one can do instead)
+        if (!v.web.avail && !v.mail.avail) h += '<p>So nothing reaches you with this page closed. ' + (star ? 'Look in from time to time: a team that is still up stands at the top of the room.' : 'Keep it open when your turn comes near' + (r.v.settings.ahead ? ', or let your queue pick for you: "Pick from my queue when I\'m on the clock", under the queue' : '') + '.') + '</p>';
         if (v.web.avail || v.mail.avail) h += '<section>' + (star && Object.keys(v.names).length < 2 ? '' : '<h3>What to send ' + (star ? 'you' : esc(DP.draftRoom.name(r.me.t))) + '</h3>' + Object.keys(v.names).map(function (k) { return tick('k:' + k, v.kinds[k], esc(v.names[k])); }).join('')) + quiet(v.quiet) + '</section>';
         if (both && !star && (secs || deal)) h += '<section><h3>As the commissioner</h3><p class="small">Hear of ' + [secs ? 'a team that is still up after ' + A.secsTxt(secs) : '', deal ? 'a trade that waits for you' : ''].filter(Boolean).join(', and of ') + '.</p><div class="controls">' + btn('cm', 'Set it up') + '</div></section>';
       }
