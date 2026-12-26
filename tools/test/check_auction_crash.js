@@ -29,7 +29,7 @@ function server(dir, o) {
   const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
   s.start = async (x) => {
     x = x || {}; s.out = '';
-    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
+    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'].concat(x.more || []),
       { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: Object.assign({}, process.env, { FAULT_DIR: dir, FAULT_AT_START: JSON.stringify(x.fault || {}) }, x.env || {}) });
     s.p.stdout.on('data', (d) => { s.out += d; }); s.p.stderr.on('data', (d) => { s.out += d; }); s.p.on('error', () => {});
     const p = s.p; p.gone = new Promise((r) => p.once('exit', (c, sg) => { p.dead = sg || c || 'exit'; r(p.dead); }));
@@ -216,6 +216,15 @@ const parts = {
     fs.rmSync(path.join(s.dir, 'moves.json'), { force: true }); await s.start(); const n = mid(); await s.act('T4', { type: 'chat', text: 'an older folder' }, n); await s.kill(); fs.rmSync(path.join(s.dir, 'moves.json'), { force: true });
     await s.start(); ok((await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, 'a folder without moves.json starts, and a move in its records counts once'); await s.kill();
     fs.writeFileSync(path.join(s.dir, 'moves.json'), '{"moves":'); ok((await s.start()) && (await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, '...and so does one with a damaged moves.json'); await s.kill();
+    // --pause-at-start (a test night's new address): paused after a stop of a second, the clocks as they stood; without it the auction runs on
+    await s.start(); if ((await s.view(s.cm)).paused) await s.act('cm', { type: 'cm.resume' }); const left = (v, at) => v.lots.map((l) => l.ends - at), v0 = await s.view(s.cm), t0 = Date.now(); await s.kill(); await s.start({ more: ['--pause-at-start'] });
+    const v1 = await s.view(s.cm), d1 = v1.paused && v0.lots.map((l) => (v1.lots.find((x) => x.id === l.id) || {}).ends - v1.paused.at - (l.ends - t0)); ok(!v0.paused && v1.paused && d1.length && d1.every((x) => Math.abs(x) < 3000), '--pause-at-start: a stop of a moment pauses it, every clock as it stood: ' + JSON.stringify([!!v1.paused, d1]));
+    ok((await s.act('cm', { type: 'cm.resume' })).ok, '...the commissioner goes on'); await s.kill(); await s.start(); ok(!(await s.view(s.cm)).paused, '...and without the flag a stop of a moment pauses nothing');
+    // --new-setup-key on a running auction: nothing changes until somebody uses it, and it works once
+    await s.kill(); await s.start({ more: ['--new-setup-key'] }); await until(() => /NEW SETUP KEY.*?: \S+/.test(s.out)); const nk = (/NEW SETUP KEY.*?: (\S+)/.exec(s.out) || [])[1], v2 = await s.view(s.cm), su = (tok, x) => s.call('POST', '/api/setup', tok, Object.assign({ key: nk, setup: Object.assign(doc(), { id: 'the next one' }), commishPassword: 'commish-pass-9' }, x));
+    ok(nk && v2.lots.length === v0.lots.length && !v2.paused, '--new-setup-key: the auction goes on as it was'); const no = [await su(null, { confirm: 'START OVER' }), await su(s.tok.T1, { confirm: 'START OVER' }), await su(s.cm)], r1 = await su(s.cm, { confirm: 'START OVER' }); ok(no.map((x) => x.http).join() === '403,403,409', '...the key alone replaces nothing, nor a manager with it, nor the commissioner without the two words: ' + no.map((x) => x.http));
+    ok(r1.ok && (await s.call('GET', '/api/me', s.cm)).http === 401 && (await s.call('GET', '/api/state', r1.token)).view.id === 'the next one', '...with START OVER there is a new auction, and the old sign-ins are out: ' + (r1.err || 'ok')); ok(fs.readdirSync(path.join(s.dir, 'backups')).some((x) => { try { return J(path.join(s.dir, 'backups', x)).id === 'crash'; } catch (e) { return false; } }), '...the old one is in the backups');
+    await s.kill(); ok(s.verify(), '...and the new one stands: ' + s.said);
   },
   // ---------------------------------------------------------------- the disk
   async disk() {
