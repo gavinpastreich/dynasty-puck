@@ -65,9 +65,9 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   let log = '';
   const srv = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(srv);
   srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; process.stderr.write(d); });
-  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8812 to the line.' : 'The auction server stopped (' + c + '):\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
+  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8812 to the line.' : 'The auction server stopped (' + c + '). The test is kept: to go on, ' + AGAIN + '. If it stops again, give Claude these lines:\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
   let hello = await until(() => status(local), 20000);
-  if (!hello) { say('The auction server didn\'t start:\n' + log.split('\n').slice(-12).join('\n')); return stop(1); }
+  if (!hello) { say('The auction server didn\'t start. Restart the computer and ' + AGAIN + '; if that doesn\'t help, give Claude these lines:\n' + log.split('\n').slice(-12).join('\n')); return stop(1); }
   url = local;
   if (TUNNEL) {
     say('The auction server is running. Getting a public address…');

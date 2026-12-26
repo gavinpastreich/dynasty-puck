@@ -1609,7 +1609,7 @@
     if (v) h += annHtml(v);
     if (!v) { if (AU.live === 'practice') { P.bar = ''; h = doorHtml(); } part('top'); return P; }
     // the server can't write its records (a full or failing disk): nothing counts until it can, and it says so
-    if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clockZ(v.disk.since)) + '). Bids and other moves don\'t count until it can, and nobody is sold; this goes away when it\'s back. ' + (me.c ? 'Check the server\'s disk space and its log (the Auction-day runbook says how).' : 'Tell the commissioner.') + '</div>';
+    if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clockZ(v.disk.since)) + '). Bids and other moves don\'t count until it can, and nobody is sold; this goes away when it\'s back. ' + (me.c ? 'Most often the disk is full: free some space on the computer the server runs on, and it goes on by itself.' : 'Tell the commissioner.') + '</div>';
     if (v.paused) {
       // an outage (or a spell the disk took nothing): the times in the viewer's own time zone (the server's note, kept
       // in the history, says UTC)
