@@ -122,7 +122,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
 
   // ---- the commissioner undoes a bid: said as that, not "Outbid"
   // on a computer the same slip is asked about in the same window, with the max beside it
-  await go(a, 'auction-room', '.aur-lot [data-bidm]'); await R.open(a); await R.type(a, 8.5); await a.click('#aur-bmn'); await a.waitForTimeout(200);
+  // (a double click on the button, and Enter held down, are one press: they were the question and its answer in one, and the bid was in, December 26, 2026)
+  await go(a, 'auction-room', '.aur-lot [data-bidm]'); await R.open(a); await R.type(a, 8.5); await a.dblclick('#aur-bmn'); await a.waitForTimeout(400);
+  ok(/Tap again/.test(await text(a, '#aur-bmh')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a double click on "Bid $8.5M now" at $1.1M only asks'); await R.type(a, 30); await a.focus('#aur-bma');
+  for (let i = 0; i < 10; i++) { await a.keyboard.down('Enter'); await a.waitForTimeout(80); } await a.keyboard.up('Enter'); await a.waitForTimeout(300); ok(await a.evaluate((pid) => DP.AU.v.my.maxes[pid] !== 3000, p1[0].id) && /Tap again/.test(await text(a, '#aur-bmh')), 'Enter held down on a wild max only asks, too'); await R.shut(a);
+  await R.open(a); await R.type(a, 8.5); await a.click('#aur-bmn'); await a.waitForTimeout(200);
   ok(/takes the lead now/.test(await text(a, '#aur-bmh')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a computer: typing 8.5 at $1.1M asks first'); await a.click('#aur-bmx'); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
   await go(cm, 'auction-admin', '[data-undo]'); await cm.click('[data-undo]'); await until(a, (t) => DP.AU.v.lots[0].by === t, T2);
   await a.waitForTimeout(300); let ta = await toasts(a);
