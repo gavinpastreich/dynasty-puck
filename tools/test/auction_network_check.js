@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The auction room on bad networks, in real browsers (Playwright), about a minute. Every phone reaches the auction server
+/* The auction room on bad networks, in real browsers (Playwright), about two minutes. Every phone reaches the auction server
    (tools/auction-server/server.js) through a network of its own (net() below) that can be cut, go silent, lose an answer after
    the server got the move, answer with an error page, hold live streams back, let them through late, or crawl:
    - a bid whose answer is lost counts once, and the phone says the right thing; one that never got there says so;
@@ -284,8 +284,10 @@ function net(port) {
     ok(await h.sees(M.id, 140) && await k.sees(M.id, 140), '...and a bid'); await sale(byHand++); await chat('twice'); await chat('and twice'); await sleep(900); const a = await h.parts(), b = await k.parts(); ok(a.put > 3 && !a.miss && b.put === 0 && !b.miss && b.whole > 3, '...one with parts left out, one with all of it each time: ' + JSON.stringify([a, b])); ok(await until(async () => { const x = await doneNow(); return x === await h.evaluate(() => DP.AU.v.done.length) && x === await k.evaluate(() => DP.AU.v.done.length); }, 6000), '...and both have the sale'); await h.ctx.close(); await k.ctx.close(); held = false;
   });
 
+  await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
+
   // ================================================================ two moves on the same thing, the first lost or stuck on the way
-  const pTurn = part('turn', async () => {
+  await part('turn', async () => {
     const g = await phone('T13'), mx = async (p) => ((await call('GET', '/api/state', tok.T13)).view.my.maxes || {})[p] || 0, two = (a, b) => g.evaluate(async ([x, y]) => { const p = DP.AU.act(x); await new Promise((r) => setTimeout(r, 150)); const q = DP.AU.act(y); return [(await p).ok, (await q).ok]; }, [a, b]);
     g.net.drop = '/api/act'; let r = await two({ type: 'max', pid: 'p100', amt: 9000 }, { type: 'max', pid: 'p100', amt: 0 }); ok(r[0] && r[1] && !g.net.drop && await mx('p100') === 0, 'a max of $90M lost on the way, then "take it off": there is none (' + await mx('p100') + ')');
     g.net.drop = '/api/act'; r = await two({ type: 'max', pid: 'p100', amt: 5000 }, { type: 'max', pid: 'p100', amt: 2000 }); ok(r[0] && r[1] && await mx('p100') === 2000, '...and a lower one after a higher one that was lost: the lower one stands (' + await mx('p100') + ')');
@@ -301,8 +303,6 @@ function net(port) {
     const c = await phone(null, { token: cm, at: 'auction-admin', alone: 1, cm: 1 }); await c.waitForSelector('#aur-note input', { state: 'attached' }); c.net.delay = 900; await c.fill('#aur-note input', 'The first one'); await c.evaluate(() => document.querySelector('#aur-note button').click()); await sleep(200); await c.fill('#aur-note input', 'The second'); c.net.delay = 0;
     ok(await c.is(() => DP.AU.log.some((e) => e.x === 'The first one'), 8000), 'an announcement is out'); await sleep(1300); ok(await c.inputValue('#aur-note input') === 'The second', '...and what was typed meanwhile is still there'); await c.ctx.close();
   });
-
-  await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow, pTurn]);
 
   // ================================================================ the server goes, comes back, goes back in time: all rooms open
   await part('server', async () => {
