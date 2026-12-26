@@ -24,6 +24,8 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-days-')), H = 3600
 const began = Date.now(), realNow = Date.now.bind(Date);
 let pass = 0, fail = 0, proc = null, out = '', now = 0;
 const ok = (c, m) => { if (c) pass++; else if (++fail <= 25) console.log('FAIL', m); };
+// how long it was off, in words: days once it is days (a room left off since the test night said "down for 1321 hours", 2026-12-26)
+{ const src = /^function howLong\(gap\).*$/m.exec(fs.readFileSync(path.join(__dirname, '..', 'auction-server', 'server.js'), 'utf8')), f = src && new Function('return ' + src[0].replace(/\/\/.*$/, ''))(); ok(f && f(20e3) === '20 seconds' && f(25 * MIN) === '25 minutes' && f(10 * H) === '10 hours' && f(1321 * H) === '55 days', 'how long it was off, in words: ' + (f && f(1321 * H))); }
 const J = (x) => JSON.parse(JSON.stringify(x)), when = (ms) => new Date(ms).toISOString().slice(5, 19);
 Date.now = () => now || realNow();   // the stand-ins check each message's times: on the server's clock
 
@@ -127,7 +129,7 @@ async function call(method, p, tok, b) {
   const nextAt = {}; teams.forEach((t, i) => { nextAt[t] = bots.next(t, now + i); });
   const able = (t) => { const x = A.room(M, t); return x.spotsLeft >= 1 && A.capFor(M, t, '') >= M.settings.minBid; };
   const over = () => !M.lots.length && !teams.some((t) => able(t) && bots.targets(M, t, 1).length);
-  let looks = 0, moves = 0, no = 0, views = 0, twice = 0, down = [], crash = opens + 22 * H, off = opens + 47 * H, resume = 0, quiet = 0; const rr = X.rng(X.hash('days' + seed));
+  let looks = 0, moves = 0, no = 0, views = 0, twice = 0, down = [], crash = opens + 22 * H, off = opens + 33.75 * H, resume = 0, quiet = 0; const rr = X.rng(X.hash('days' + seed));
   for (;;) {
     let at = Infinity, who = null; teams.forEach((t) => { if (nextAt[t] < at) { at = nextAt[t]; who = t; } });
     const next = A.nextDue(M); if (next && next + TICK < at) { at = next + TICK; who = null; }
@@ -140,9 +142,9 @@ async function call(method, p, tok, b) {
       crash = 0; const v = M.v; await stop('SIGKILL'); await start(now + 20e3); down.push([now - 20e3, now]);
       ok(M.v === v && !/Paused/.test(out) && same((await call('GET', '/api/state', cm)).view, null), 'a crash and a restart 20 seconds later: nothing lost, not paused');
       mirrorTick();
-    } else if (off && now >= off) {   // off for 25 minutes
+    } else if (off && now >= off) {   // off for 25 minutes, over midnight UTC: the note says both days (2026-12-26)
       off = 0; const n = recs().length; await stop('SIGTERM'); const was = parseFloat(file('alive')), up = now + 25 * MIN; await start(up); down.push([up - 25 * MIN, up]);
-      const r = recs().slice(n), p = r[r.length - 1]; ok(p && p.a && p.a.type === 'cm.pause' && p.a.auto && /down for 2[56] minutes/.test(p.a.why) && p.at >= was && p.at <= was + TICK, 'off for 25 minutes: paused from the moment it stopped: ' + JSON.stringify(p));
+      const r = recs().slice(n), p = r[r.length - 1]; ok(p && p.a && p.a.type === 'cm.pause' && p.a.auto && /down for 2[56] minutes \((\S+) 23:\d\d to (?!\1)\d{4}-\d\d-\d\d 00:\d\d UTC\)/.test(p.a.why) && p.at >= was && p.at <= was + TICK, 'off for 25 minutes: paused from the moment it stopped: ' + JSON.stringify(p));
       step(now, () => { r.forEach((x) => { if (x.tick) A.tick(M, x.at); else A.apply(M, J(x)); }); });
       ok(M.paused && same((await call('GET', '/api/state', cm)).view, null), '... with everything as it was'); mirrorTick();
       await tell({ settle: 1 }); ok(push0.every((t) => PS.bodies(t).filter((b) => /^⏸ The auction is paused: The auction server was down for 2[56] minutes \(from \w{3} \d+:\d\d\s[AP]M (?!UTC)[A-Z]{2,5}\)\. Clocks stopped when it went down; the commissioner resumes the auction$/.test(b)).length === 1), 'every phone hears, once, that it is paused, why and since when, in the league\'s own time: ' + (PS.bodies(push0[0]).filter((b) => /server was down/.test(b))[0] || ''));

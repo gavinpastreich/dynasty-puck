@@ -32,7 +32,7 @@ const DIR = path.resolve(arg('--dir', (() => {
   let l = []; try { l = fs.readdirSync(HOME).filter((x) => /^auction-\d{4}$/.test(x)).map((x) => path.join(HOME, x)); } catch (e) { /* none yet */ }
   return l.reverse().find((d) => { const s = readJson(path.join(d, 'state.json')); return isAuction(s) && s.status === 'live' && Date.now() - lastMove(s) < 60 * 864e5; }) || own;   // (one that last summer nobody ended doesn't count)
 })())), BK = path.join(DIR, 'backups'), F_HOME = path.join(DIR, 'home.json'), SERVER = path.join(__dirname, 'server.js');
-const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/staging/').replace(/#.*$/, '').replace(/\/?$/, '/');
+const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/').replace(/#.*$/, '').replace(/\/?$/, '/');
 
 if (has('--new-commish-password') || has('--restore') || has('--verify')) {
   const r = spawnSync(process.execPath, [SERVER, '--dir', DIR].concat(has('--verify') ? ['--verify'] : has('--restore') ? ['--restore', arg('--restore', 'latest')] : ['--new-commish-password']), { stdio: 'inherit' });
@@ -57,7 +57,7 @@ const link = (q) => SITE + '#/auction-setup?server=' + encodeURIComponent(set.ad
 // ---- going on with a copy, on another computer (or on this one, repaired)
 const stampOf = (f) => { const m = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(f); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; };
 const copiesIn = (d) => { try { return fs.readdirSync(d).filter((f) => /^auction-.*\.json$/.test(f)).sort(); } catch (e) { return []; } };
-let took = '';
+let took = '', tookAt = 0;   // tookAt: when that copy was made
 if (has('--from')) {
   let from = path.resolve(arg('--from', '')), l = []; try { l = fs.readdirSync(from).filter((x) => /^auction-\d{4}$/.test(x)).sort().reverse(); } catch (e) { /* no such folder */ }
   const d = [from, path.join(from, 'backups')].concat(l.map((x) => path.join(from, x)), l.map((x) => path.join(from, x, 'backups'))).find((x) => copiesIn(x).length);
@@ -72,7 +72,7 @@ if (has('--from')) {
   copiesIn(d).concat(['access-copy.json', 'alerts-copy.json']).forEach((f) => { try { fs.copyFileSync(path.join(d, f), path.join(BK, f)); } catch (e) { if (/^access/.test(f)) took += 'The copy has no access-copy.json: every team needs a new password (Commissioner, Teams).\n'; } });
   if (!has('--copy-to') && !isAuction(whole) && /^auction-\d{4}$/.test(path.basename(d))) set.copyTo = path.dirname(d);   // (this one's copies go there from now on, and the other computer sees it)
   if (copy === whole) fs.writeFileSync(path.join(BK, good), JSON.stringify(whole));
-  took += 'Going on with the copy of ' + day(stampOf(good) || lastMove(copy)) + '. What was bid after that is gone: tell the league.';
+  tookAt = stampOf(good) || lastMove(copy); took += 'Going on with the copy of ' + day(tookAt) + '. What was bid after that is gone: tell the league.';
 }
 // somebody else went on with the copy while this computer was away: two rooms of one auction would each sell players
 const elsewhere = () => { const d = set.copyTo && path.join(set.copyTo, path.basename(DIR)), h = d && readJson(path.join(d, 'host.json')); return h && h.me && h.me !== set.me ? h : null; };
@@ -135,22 +135,25 @@ async function clockCheck() {
 }
 
 (async () => {
-  const there = await hello(LOCAL);
+  const began = Date.now(), there = await hello(LOCAL);
   if (there) { console.log('The auction is running already, in another window. Leave that one open; this one can be closed.\n\nThe link for everybody:\n\n   ' + link()); process.exit(0); }
   try { fs.writeFileSync(F_HOME, JSON.stringify(set, null, 1)); } catch (e) { bad('Can\'t write in ' + DIR + ' (' + (e.code || e.message) + '): is the disk full?'); }
   if (process.platform === 'darwin') { const k = spawn('caffeinate', ['-is', '-w', String(process.pid)], { stdio: 'ignore' }); k.on('error', () => 0); kids.push(k); }   // (a Mac stays awake as long as this runs, its lid open)
   if (took) say(took);
+  const ran = +(/^\d+/.exec((() => { try { return fs.readFileSync(path.join(DIR, 'alive'), 'utf8'); } catch (e) { return ''; } })()) || [0])[0];   // when it last ran here
   run(has('--new-setup-key') ? ['--new-setup-key'] : []);
   const h = await until(() => hello(LOCAL), 40000);
   if (!h) { if (!stopping) say('The auction\'s server didn\'t start. Restart the computer and type the line again; if that doesn\'t help, give Claude these lines:\n' + tail.join('\n')); return stop(1); }
   const ready = await until(() => hello(set.address), +arg('--every-ms', 0) ? 3000 : 20000), s = await status() || {}, key = (readJson(path.join(DIR, 'access.json')) || {}).setupKey;
+  // (off for longer, it is paused a few seconds from now, once it knows that the league can reach it: said right away, not "is running")
+  const off = ran && began - ran > Math.max(5, +arg('--down-pause-secs', process.env.AUCTION_DOWN_PAUSE_SECS || 60)) * 1000;
   const line = '─'.repeat(72), out = ['', line];
   if (!ready) out.push('NOBODY CAN REACH ' + set.address + ' YET. A new address can take ten minutes to work. Longer? Look at step 2 of docs/AUCTION_AT_HOME.md again. This window goes on trying and says when it works.', '');
   if (key) out.push((h.setup ? 'To set the auction up from the start' + (h.test ? ' (the real one, after the test)' : '') + ': sign in as the commissioner, then open this link' : 'Nothing is set up yet. Open this link') + '. It\'s only for you: it holds the setup key.', '', '   ' + link('&key=' + encodeURIComponent(key)));
   if (key && h.setup) out.push('');
   if (h.setup) {
-    out.push((h.test ? 'The test "' : 'The auction "') + h.name + '" is ' + ({ setup: 'set up and not open yet', done: 'over: Results has everything' }[h.status] || (s.paused ? 'PAUSED. When people are back: Commissioner page, "Resume".' : 'running')) + (h.status === 'live' ? '' : '.'));
-    if (took || (was && was !== set.address)) out.push('', 'Is ' + set.address + ' the address the league had before? Then nobody has to do anything. If it\'s a new one, send this to the group chat:', '', '   The auction room has moved. Open this link, pick your team and sign in with the same password as before: ' + link() + (took ? '\n   It is back to how it stood ' + day(lastMove(readJson(path.join(DIR, 'state.json')) || { log: [] })) + ': check the players you lead and your max bids.' : ''));
+    out.push((h.test ? 'The test "' : 'The auction "') + h.name + '" is ' + ({ setup: 'set up and not open yet', done: 'over: Results has everything' }[h.status] || (s.paused || off ? 'PAUSED. When people are back: Commissioner page, "Resume".' : 'running')) + (h.status === 'live' ? '' : '.'));
+    if (took || (was && was !== set.address)) out.push('', 'Is ' + set.address + ' the address the league had before? Then nobody has to do anything. If it\'s a new one, send this to the group chat:', '', '   The auction room has moved. Open this link, pick your team and sign in with the same password as before: ' + link() + (took ? '\n   It is back to how it stood ' + day(tookAt) + ': check the players you lead and your max bids.' : ''));
     else out.push('', 'The link for everybody, the same as always (whoever was signed in still is):', '', '   ' + link());
   }
   out.push('', 'Keep this window open and the computer awake: without them the room stops for everyone. Ctrl+C stops it.', 'The auction is in  ' + DIR + (set.copyTo ? '\nand is copied to   ' + set.copyTo : '\nNO COPY IS MADE ELSEWHERE: if this computer breaks, the auction is lost. Steps 3 and 4 of docs/AUCTION_AT_HOME.md.'), line);

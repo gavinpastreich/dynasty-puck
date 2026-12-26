@@ -605,7 +605,7 @@ team's auction, team by team; once it's over, and only then, also the winning bi
   estimates were fitted on its prices.
 
 **The end, and keeping it.** Ending the auction puts a few lines in the room's chat: how many players for how much, the three
-highest bids, who spent the most. Then, before you switch the server off:
+highest bids, who spent the most. Then, soon (the server itself is needed until "Enter on Fantrax" has checked the contracts, once HQ is on the new season):
 
 1. Results, **Keep this auction** (commissioner only): **Download the record**. It's one file, `auction-2027.json`, with every sale and
    every bid. No chat, no max bids, no queues, no sign-ins.
@@ -923,7 +923,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Passwords, sign-ins and alerts come back with the folder (`access-copy.json`, `alerts-copy.json`). With only one backup file, the log prints a
      new commissioner password: sign in with it, give each team a new one, and managers turn 🔔 Alerts on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
-10. **After**: **Last players** (now, or at a time you set) ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
+10. **After**: **Last players** (now, or at a time you set) ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. The server stays until "Enter on Fantrax" has checked the contracts, once HQ is on the new season. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
     **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
     folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
