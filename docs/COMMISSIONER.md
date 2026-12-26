@@ -270,7 +270,7 @@ steps already run on Node 24.
 | **Auction invitation** | Only when you start it | One email to the weekly email's list: when the auction opens, and where. Switched off in the settings |
 | **Trade deadline snapshot** | Looks at the date every afternoon and evening; on the deadline's day it waits for its moment | One more refresh about 40 minutes before midnight (the live scoreboard asks for it too) |
 | **Deploy to GitHub Pages** | Every push to `main`, after every refresh | Puts the site online, and the preview |
-| **Site checks**, **Auction room checks** | Every push of code, on the preview | Tests; the result is the tick on the commit |
+| **Site checks**, **Auction room checks** | Every push of code, live or on the preview | Tests; the result is the tick on the commit |
 
 - GitHub starts timed jobs late, by hours, and sometimes not at all. That's planned for: the jobs start each other, and a morning without a refresh gets one
   from the alerts job. If a game night isn't being followed, run **Live scoreboard** by hand.
@@ -286,7 +286,7 @@ steps already run on Node 24.
 Rules & Methods → Data & updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
 values, draft picks and dead cap. Paste it into an empty cell and press "Allow access" once. Every update of the site writes the files again, and
 Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
-only the years in their names move on. They start on the day the new version goes live.
+only the years in their names move on.
 
 ## Guides and pictures to send
 

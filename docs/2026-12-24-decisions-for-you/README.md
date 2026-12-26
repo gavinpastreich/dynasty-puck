@@ -18,14 +18,14 @@ No answer means nothing breaks: I keep to what is marked "until then".
 | ✔ 1 | Put the new site live? | **You: not yet.** Staging goes on, the live site stays | Asked again for Saturday, December 26: [number 12](../2026-12-24-new-decisions) |
 | ✔ 2 | Pages you want back, or gone | **You: leave them under "Where did it go?" for now** | Done |
 | ✔ 3 | The seven model changes | **You: fine, all seven** | They come with the new site |
-| ✔ 4 | Player cards: how they look | **You: B, the hockey card,** in [new decisions, number 13](../2026-12-24-new-decisions) | On staging |
+| ✔ 4 | Player cards: how they look | **You: B, the hockey card,** in [new decisions, number 13](../2026-12-24-new-decisions) | On the site |
 | **5** | Who hosts the auction | **You: not decided yet.** All the options are in [one PDF](../2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) | About March 2027 |
 | ✔ 6 | Contract calls: in the room, or in a Google Sheet | **You: in the room.** It's built. A draft room for the minor league draft is on the list for later | Done |
 | ✔ 7 | Five auction rules only your league can set | **You: four of five settled.** 7a goes to the commissioner | 7a by April 2027 |
 | ✔ 8 | A test night for the auction | **You: some time in the next few months** | Tell me the evening |
 | ✔ 9 | Five facts only you know | **You: three answered,** two are on the commissioner's list | Waiting for the commissioner |
 | ✔ 10 | A shorter instruction file for Claude | **You: yes** | Done, comes with the new site |
-| ✔ 11 | Advanced stats: which ones to add | **You: all three, but not up front** | On staging |
+| ✔ 11 | Advanced stats: which ones to add | **You: all three, but not up front** | On the site |
 
 ---
 
@@ -57,7 +57,7 @@ Two more could go: **My Page** (it only repeats other pages, and shows only for 
 They come with the new site. All were tested on games or seasons they hadn't seen (one is plain sense), then checked again with separate code. 40 of our 622 players move by more than 2 points:
 Solberg, Brandsegg-Nygard and Silayev up, Martone and Edvinsson down. **I'd take all seven.** To leave one out, say its number: "without model change 3".
 
-**Your answer (December 24):** updating the models is fine. All seven are on staging and go live together with the new site.
+**Your answer (December 24):** updating the models is fine. All seven went live with the new site.
 
 An eighth has joined them since, from your yes to 11a: shots are projected from every try, blocked and wide ones too. It moves little.
 
@@ -163,7 +163,7 @@ The file every Claude session reads first (CLAUDE.md) has grown very long. A ver
 
 **Your answer (December 24):** yes, make a new one.
 
-It's on staging and comes with the new site.
+It came with the new site.
 
 ## 11. Advanced stats: which ones to add
 
@@ -179,4 +179,4 @@ Lines and pairs are in a third one. The whole list with the test results: [advan
 
 **Your answers (December 24):** add all three, for later use, but not up front.
 
-11a goes into the projection and shows no new number. 11b and 11c go into a closed part of the player page. 11c doesn't move a projection before it's tested again in February. All three are on staging; for 11b and 11c open "Advanced" on a player's page.
+11a goes into the projection and shows no new number. 11b and 11c go into a closed part of the player page. 11c doesn't move a projection before it's tested again in February. All three are on the site; for 11b and 11c open "Advanced" on a player's page.

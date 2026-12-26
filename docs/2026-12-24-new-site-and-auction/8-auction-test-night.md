@@ -9,7 +9,7 @@ A test is the real room with quick clocks. It says "Test auction. Nothing counts
 
 **A. In your browser, nothing to install** (GitHub Codespaces: a computer at GitHub runs the room. 60 hours a month are free, no card needed)
 
-1. On a laptop, signed in to GitHub, open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/claude/happy-lamport-cxojhx> and press **Create codespace**.
+1. On a laptop, signed in to GitHub, open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/main> and press **Create codespace**.
 2. Wait 2 or 3 minutes. A programmer's editor opens. You only need the window at its bottom, called Terminal: when it's ready, it says
    "1. Open this link", with a long link under it.
 3. Hold Ctrl (on a Mac: Cmd) and click that link. Asked about an external website? **Open**. You see a page called "Sign in & set up".
@@ -20,7 +20,7 @@ Keep the editor's page open until you're done. Closed by accident, or the laptop
 **B. On your own computer** (Windows or Mac; about 10 minutes the first time, free)
 
 1. Install [Node](https://nodejs.org): the big **LTS** button, then keep pressing Next. (Have it? It has to be 22 or newer.)
-2. Download [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/claude/happy-lamport-cxojhx.zip) (about 45 MB) and unpack it.
+2. Download [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/main.zip) (about 45 MB) and unpack it.
    Windows: right-click it, **Extract All**. Mac: double-click it.
 3. Open a command window **in the unpacked folder that has `tools` in it**.
    Windows: open that folder, click the address line at the top of the window, type `cmd`, press Enter.
@@ -38,8 +38,8 @@ Keep that window open, the lid up, the charger in and sleep switched off until y
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too. To try contract calls as well, tick **Contract calls first**;
    everyone then makes theirs before you start. Further down, press **Create the auction**.
 2. A box with 15 passwords opens. Press **Copy a message for the group chat** and send it, with the time you'll start. It has the link, the three steps to
-   get in, a link to the quick guide and every team's password. [A picture](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png) to go before it.
-   For whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4), a short film without sound. Open it on GitHub, download it and attach it in the chat.
+   get in, a link to the quick guide and every team's password. [A picture](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/TEST_NIGHT_FOR_THE_CHAT.png) to go before it.
+   For whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_IN_40_SECONDS.mp4), a short film without sound. Open it on GitHub, download it and attach it in the chat.
 3. Press **Save them all to a file**: that has your own password too, the commissioner's, which isn't in the message.
    Closed the box too soon? The top of the page can show them again.
 4. Press **Done: to the Commissioner page**. The top line there counts who has signed in. When people are in, press **Start the auction now**, then **Open it**.
@@ -85,7 +85,7 @@ With teams taking turns, a team that doesn't put a player up within 2 minutes lo
 
 **Again next week?** Way B: the same line, in the same folder. Send everyone the new link (the passwords stay the same) and press **Start the test over**. Way A: don't delete the codespace, open its page again. Deleted? Start from the top.
 
-The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_SUMMER.md).
+The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_SUMMER.md).
 
 ## Good to know
 

@@ -5,7 +5,7 @@ name: Auction room checks
 # commit, says so on the run, and gets a second try first, because a busy GitHub machine can trip a check that measures time.
 on:
   push:
-    branches: [claude/happy-lamport-cxojhx]
+    branches: [main, claude/happy-lamport-cxojhx]
     paths:
       - 'assets/js/auction-core.js'
       - 'assets/js/auction-bots.js'

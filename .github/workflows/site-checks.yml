@@ -4,7 +4,7 @@ name: Site checks
 # A failure is a red mark on the commit and a warning on the run, not an email to the league's owner (.github/actions/say).
 on:
   push:
-    branches: [claude/happy-lamport-cxojhx]
+    branches: [main, claude/happy-lamport-cxojhx]
     paths:
       - 'assets/**'
       - 'index.html'

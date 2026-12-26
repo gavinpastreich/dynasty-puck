@@ -13,7 +13,7 @@
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path = require('path');
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const PORT = +arg('--port', 8810), DIR = path.resolve(arg('--dir', path.join(__dirname, '..', '..', 'auction-test')));
-const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/staging/').replace(/#.*$/, '').replace(/\/?$/, '/');
+const SITE = arg('--site-url', 'https://gavinpastreich.github.io/dynasty-puck/').replace(/#.*$/, '').replace(/\/?$/, '/');
 // cloudflared: the one named, one lying in the site's folder (a Mac without Homebrew: that's where the line below puts it), or the one installed
 const OWN = path.join(__dirname, '..', '..', process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
 const TUNNEL = argv.indexOf('--no-tunnel') < 0, CF = arg('--cloudflared', process.env.CLOUDFLARED || (fs.existsSync(OWN) ? OWN : 'cloudflared'));

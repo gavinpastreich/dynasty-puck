@@ -10,8 +10,8 @@ The winning bid sets the contract's length, a team can't bid more than its cap s
 
 ## Where things are
 
-- Repository: https://github.com/gavinpastreich/dynasty-puck, branch `claude/happy-lamport-cxojhx` (the test version; `main` is the live site)
-- Look at it: https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1 (the room) and https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1 (13 drafts of how it could look; without `?all=1`, a builder that puts a room together from pieces). Both are practice, in your browser alone, against the computer: nothing you do there reaches anybody. The room has 2-minute clocks; the drafts have 24-hour ones that run 60 times as fast
+- Repository: https://github.com/gavinpastreich/dynasty-puck, branch `main`
+- Look at it: https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1 (the room) and https://gavinpastreich.github.io/dynasty-puck/#/try-rooms?all=1 (13 drafts of how it could look; without `?all=1`, a builder that puts a room together from pieces). Both are practice, in your browser alone, against the computer: nothing you do there reaches anybody. The room has 2-minute clocks; the drafts have 24-hour ones that run 60 times as fast
 - The rules, for the browser and the server alike: `assets/js/auction-core.js`. The server, plain Node without packages: `tools/auction-server/server.js`, with `alerts.js` (notifications, email)
 - The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `pages-rooms.js`, `rooms-kinds.js`; the builder: `pieces.js`, `rooms-build.js`
 - Newest, so looked at least: "Roster next season", a team's spots with "What if I win somebody?" (`auction-roster.js`); "One player, big" with a bell for him alone (`auction-big.js`); the real room in a layout somebody built (`pages-auctionmine.js`). The setting `auctionLayout` in `config/league.json` makes such a layout everybody's; it's empty now
@@ -22,7 +22,7 @@ The winning bid sets the contract's length, a team can't bid more than its cap s
 
 Passwords, the link for watching and clocks that run with nobody there belong to the server. None is running yet: start your own (Node 22 or newer) and do to it what you like.
 
-1. `git clone --depth 1 -b claude/happy-lamport-cxojhx https://github.com/gavinpastreich/dynasty-puck`, and in that folder `node tools/auction-server/server.js --port 8810 --dir ../auction-try --site`. It prints a SETUP KEY.
+1. `git clone --depth 1 -b main https://github.com/gavinpastreich/dynasty-puck`, and in that folder `node tools/auction-server/server.js --port 8810 --dir ../auction-try --site`. It prints a SETUP KEY.
 2. Open `http://localhost:8810/#/auction-setup?setup=1`, type the key, pick **A test** (quick clocks, the computer plays the empty teams) and press **Create the auction**. It shows every password once. Then **Commissioner**, **Start the auction now**. The link for watching: further down that page, **View-only link**, **Make a link**. A browser keeps one sign-in: open a private window for a second team.
 3. Every move is in `records.jsonl` in the folder `auction-try`, next to the repository's. With the server stopped, the same command with `--verify` plays them all again.
 4. A test has 8 players up at once. For a full room, `node tools/test/auction_busy.js --port 8890` starts another server with 42 players up on 24-hour clocks, a chat and a few sales, and prints the address and the passwords. It keeps nothing after Ctrl+C.
