@@ -418,7 +418,8 @@
     }
     if (!t) return;
     t.style.bottom = t.style.top = '';
-    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0;
+    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0, off = vv && vv.scale < 1.05 ? vv.offsetTop : 0;
+    if (t.offsetHeight && t.getBoundingClientRect().top < off) { t.style.top = off + 6 + 'px'; t.style.bottom = 'auto'; return; }   // (one at the top of the page, which an iPhone's keyboard has moved out of sight)
     if (up > 0) { t.style.bottom = (parseFloat(getComputedStyle(t).bottom) || 0) + up + 10 + 'px'; t.style.top = 'auto'; }
   }
   // (scroll: an iPhone moves the visual viewport to the field after the keyboard is up)

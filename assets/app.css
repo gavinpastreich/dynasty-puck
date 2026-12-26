@@ -2322,6 +2322,9 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
   .aur { grid-template-columns: minmax(0, 1fr); }
   .aur-side { position: static; max-height: none; overflow: visible; }
   .aur-wide { display: none !important; } .aur-nar { display: revert; } .aur-nar.sr-only { display: inline; } .btn.aur-nar { display: inline-flex; } .aur[data-sec=nom] #aur-turn [data-sec=nom] { display: none; }
+  /* a message ("Bid sent") stood on the lowest player's Bid button for as long as it was there: over the site's own line at the top it is on nothing a manager needs.
+     With a window open, or with big buttons, it has its old place */
+  body:has(.aur-tabs a):not(:has(.modal-bg.open, dialog[open], .aur-isbig[data-sec=bids])) #toast { top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; margin: 0; }
   body:has(.aur-tabs a) #tabbar { display: none; } .aur-tabs:empty { display: none; }
   /* the room's title is on the tab above it: the first screen is for the players */
   main:has(.aur[data-sec]):not(:has(.aur-door)) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
