@@ -3145,7 +3145,7 @@
   var saleQ = '';   // the last eight, or what a search finds: forty sales with three buttons each were ten screens on a phone
   function salesAdminHtml() {
     var v = AU.v, sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice().reverse(), all = sold.length, box = U.qs('#aur-cdq'), k = A.plain(saleQ), N = k ? 30 : 8;
-    if (box) box.hidden = all <= 8;
+    if (box) box.hidden = all <= 8 && !k;   // (what is typed in it still leaves sales out: never out of sight)
     if (!all) return '<p class="muted small">Nothing sold yet.</p>';
     if (k) sold = sold.filter(function (d) { return (A.plain(pn(d.pid)) + '|' + A.plain(tname(d.by))).indexOf(k) >= 0; });
     if (!sold.length) return '<p class="muted small">No sale matches “' + esc(saleQ) + '”.</p>';
@@ -3993,7 +3993,7 @@
     }
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
-  AU.h = { plink: plink, barParts: barParts, capText: capText, nobodyUp: nobodyUp, roomEvents: roomEvents, guard: guard, fade: fade, soon: soon, lotOf: lotOf, lotCard: lotCard, bidModal: bidModal, bidsHtml: bidsHtml, bidsOf: bidsOf, turnHtml: turnHtml, cantNom: cantNom, chatNew: chatNew, plural: plural, narrow: narrow, feedRow: feedRow, moneyBits: moneyBits, under: under, tm: tm, POSN: POSN, adminEvents: adminEvents, controlsHtml: controlsHtml, saidHtml: saidHtml, lotsAdminHtml: lotsAdminHtml, salesAdminHtml: salesAdminHtml,
+  AU.h = { saleQ: function () { return saleQ; }, plink: plink, barParts: barParts, capText: capText, nobodyUp: nobodyUp, roomEvents: roomEvents, guard: guard, fade: fade, soon: soon, lotOf: lotOf, lotCard: lotCard, bidModal: bidModal, bidsHtml: bidsHtml, bidsOf: bidsOf, turnHtml: turnHtml, cantNom: cantNom, chatNew: chatNew, plural: plural, narrow: narrow, feedRow: feedRow, moneyBits: moneyBits, under: under, tm: tm, POSN: POSN, adminEvents: adminEvents, controlsHtml: controlsHtml, saidHtml: saidHtml, lotsAdminHtml: lotsAdminHtml, salesAdminHtml: salesAdminHtml,
     api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, nameKey: nameKey, inM: inM, left: left, setTxt: setTxt, when: when, zone: zone, clockZ: clockZ, clock: clock, atTxt: atTxt, clockS: clockS, years: years, clk: clk, live: live, paint: paint, paintRows: paintRows, act: act, shut: shut, pauseWhy: pauseWhy, annHtml: annHtml, quickBid: quickBid, shutTxt: shutTxt, stuck: stuck, fullIn: fullIn,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, sure: sure, poolAll: poolAll, matches: matches, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
