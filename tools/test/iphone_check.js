@@ -16,8 +16,10 @@ const site = http.createServer((q, r) => { if (q.url === '/bare') { r.writeHead(
 
 let sid = '', udid = '';
 async function wd(method, url, body, ms) { const r = await fetch('http://localhost:' + WD + (url.startsWith('/session') || url === '/status' ? url : '/session/' + sid + url), { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(ms || 60000) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; }
-let js = (f, ...a) => wd('POST', '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a });
-const find = async (css) => { const v = await wd('POST', '/element', { using: 'css selector', value: css }); return Object.values(v)[0]; }, IN = process.env.STAND_IN === '1', MAC = PHONE === 'Mac';
+// (the driver hung for a minute in the middle of a run once, and the next command went through: what only looks is asked again)
+const twice = (f) => f().catch((e) => { if (!/abort|timeout/i.test(e.name + e.message)) throw e; console.log('    (no answer from the driver, asked again)'); return f(); });
+let js = (f, ...a) => twice(() => wd('POST', '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a }, 30000));
+const find = async (css) => { const v = await twice(() => wd('POST', '/element', { using: 'css selector', value: css }, 30000)); return Object.values(v)[0]; }, IN = process.env.STAND_IN === '1', MAC = PHONE === 'Mac';
 let tap = async (css) => wd('POST', '/element/' + await find(css) + '/click', {}), type = async (css, t) => {   // (what is typed doesn't arrive on the lent Mac's iPhone, in no field: then it is written in from inside)
   await wd('POST', '/element/' + await find(css) + '/value', { text: t }); await sleep(400); if (await js((c) => document.querySelector(c).value, css)) return;
   console.log('    ' + css + ': the keyboard types nothing here, written from inside'); await js((c, x) => { const e = document.querySelector(c); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); return 1; }, css, t);

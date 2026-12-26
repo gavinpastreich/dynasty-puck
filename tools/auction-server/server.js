@@ -419,8 +419,8 @@ function restoreTo(B, name) {
 
 // ------------------------------------------------------------------ the downtime pause (at start)
 function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : mins < 2880 ? Math.round(mins / 60) + ' hours' : Math.round(mins / 1440) + ' days'; }
-// "2027-07-27 03:07 to 13:30 UTC", with the end's day too when it is another one (off all night, or since April)
-function spanUtc(a, b) { const [x, y] = [a, b].map((t) => new Date(t).toISOString().slice(0, 16).split('T')); return x.join(' ') + ' to ' + (x[0] === y[0] ? '' : y[0] + ' ') + y[1] + ' UTC'; }
+// "2027-07-27 03:07 to 13:30 UTC", with the end's day too when it is another one (off all night, or since April), and one time only when it was off for seconds
+function spanUtc(a, b) { const [x, y] = [a, b].map((t) => new Date(t).toISOString().slice(0, 16).split('T')); if (x.join() === y.join()) return x.join(' ') + ' UTC'; return x.join(' ') + ' to ' + (x[0] === y[0] ? '' : y[0] + ' ') + y[1] + ' UTC'; }
 // when the server last ran: the `alive` file, written every 10 seconds (every 2 with short clocks), or the last thing that happened
 const lastRan = () => { let a = 0; try { a = parseFloat(fs.readFileSync(F_ALIVE, 'utf8')) || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
 const RAN = lastRan();
