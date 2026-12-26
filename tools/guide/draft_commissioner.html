@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dynasty Puck draft room: for the commissioner</title>
+<!-- Four letter pages (build_draft_commissioner.py). <b class="k">: a name on the screen, "…" where a player's, a pick's or a team's stands: check_docs.js
+     looks for each in the room's code, and shoot_draft.js presses the ones the steps name. data-doc: the question in docs/wip/DRAFT_ROOM.md it stands for. -->
+<style>
+@font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+@page { size: 8.5in 11in; margin: 0; }
+:root { --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #dfe4ea; --orange: #f0883e; --orange2: #bc4c00; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 11.3pt; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.42in 0.5in 0.45in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.top { border-bottom: 3px solid var(--orange); padding: 0 0 9px; margin: 0 0 12px; }
+.top h1 { font-size: 23pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; }
+.top p { margin: 0; color: var(--ink2); }
+.kicker { text-transform: uppercase; letter-spacing: .1em; font-size: 8.6pt; font-weight: 700; color: var(--orange2); }
+h2 { font-size: 14.5pt; line-height: 1.15; margin: 0 0 5px; letter-spacing: -0.012em; font-weight: 800; }
+p { margin: 0 0 6px; }
+a { color: #0550ae; }
+.shot { display: block; width: 100%; border-radius: 9px; border: 1px solid #c5ccd4; }
+.pc { font-size: 9.8pt; line-height: 1.32; color: var(--muted); margin: 5px 0 0; }
+.b { margin: 0 0 13px; }
+.go { display: flex; gap: 16px; align-items: center; background: #fff6ee; border: 1px solid #ffd8b5; border-radius: 9px; padding: 9px 13px; margin: 0 0 10px; }
+.go svg { width: 0.95in; height: 0.95in; flex: none; } .go p { margin: 0 0 3px; } .go a { font-size: 10pt; }
+.go a.btn { display: inline-block; background: var(--orange2); color: #fff; font-weight: 700; font-size: 12.5pt; text-decoration: none; border-radius: 7px; padding: 7px 14px; margin: 0 0 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.36in; }
+ol.st { list-style: none; margin: 0; padding: 0; row-gap: 8px; } ol.st li { position: relative; padding-left: 30px; } ol.st i { position: absolute; left: 0; top: 1px; font-style: normal; width: 21px; height: 21px; border-radius: 50%; background: var(--orange2); color: #fff; font-size: 10pt; font-weight: 700; line-height: 21px; text-align: center; }
+/* page 2: two pictures a row, page 3: the jobs beside their pictures, page 4: boxes to tick and lines to write on */
+.g .shot { width: 2.85in; margin: 7px 0 0; } .g .b { margin: 0 0 15px; }
+.jobs { display: grid; grid-template-columns: 1fr 2.55in; column-gap: 0.32in; margin: 0 0 12px; } .jobs dl { margin: 0; } .jobs dt { font-weight: 800; font-size: 12.4pt; } .jobs dd { margin: 1px 0 0; padding: 0 0 8px; } .jobs dd + dt { border-top: 1px solid var(--line); padding-top: 7px; } .jobs .pc { margin: 4px 0 12px; }
+ul.ck { list-style: none; margin: 0 0 12px; padding: 0; row-gap: 5px; font-size: 10.9pt; line-height: 1.32; } .ck li { position: relative; padding-left: 23px; } .ck li::before { content: ""; position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border: 1.6px solid var(--orange2); border-radius: 3px; background: #fff; }
+.qs { row-gap: 7px; font-size: 10.9pt; line-height: 1.3; } .q { position: relative; padding: 0 0 0 26px; display: flex; flex-direction: column; } .q > i { position: absolute; left: 0; top: 0; font-style: normal; font-weight: 800; color: var(--orange2); } .q p { margin: 0; } .q u { flex: 1; display: block; min-height: 29px; border-bottom: 1px solid #9aa4af; text-decoration: none; color: var(--muted); font-size: 9.8pt; }
+.tip { background: #fff6ee; border: 1px solid #ffd8b5; border-radius: 7px; padding: 8px 11px; margin: 0; }
+.foot { position: absolute; left: 0.5in; right: 0.5in; bottom: 0.2in; display: flex; justify-content: space-between; font-size: 8.4pt; color: #6e7781; }
+</style>
+</head>
+<body>
+
+<!-- ============================ 1  WHAT IT IS, AND FIVE MINUTES ALONE -->
+<section class="page">
+  <div class="top"><div class="kicker">Dynasty Puck · for the commissioner</div><h1>A draft room of our own</h1>
+    <p>For the minor league draft in summer {{year}}. Please try it, and say what's missing.</p></div>
+
+  <div class="b"><h2>What it is</h2>
+    <p>A page on the league's own site where the minor league draft is held: whoever is on the clock picks, and everybody sees it at once. There's no time limit, every traded pick is already with the team that owns it, and two teams can agree on a trade of picks right there. You run it, and at the end it lists all picks the way Fantrax wants them typed in.</p>
+  </div>
+  <div class="b"><img class="shot" src="{{img:laptop}}">
+    <p class="pc">A practice draft on a laptop. Kalamazoo Kangaroo is only an example. "Projected" is a place in Tankathon's list for next June's NHL draft, and no value of ours. Your screen may be dark: these pictures are light for printing.</p></div>
+
+  <div><h2>Try it alone, in five minutes</h2>
+    <div class="go"><div style="flex:1"><a class="btn" href="{{link}}">Open the draft room</a><p><a href="{{link}}">{{linktext}}</a></p>
+      <p class="pc" style="margin:0">You against 13 computer teams on the test site, without a password. Nothing you do there touches Fantrax, the real rosters or anybody else.</p></div>
+      <div style="text-align:center">{{qr}}<div class="pc" style="margin:0">for your phone</div></div></div>
+    <ol class="st two">
+      <li><i>1</i><b>Start.</b> Pick your team under <b class="k">My team</b> and press <b class="k">Start a practice draft</b>.</li>
+      <li><i>2</i><b>Line some up.</b> Press ☆ beside five players, not only the first ones: those go fast.</li>
+      <li><i>3</i><b>Pick.</b> Press <b class="k">Skip to my pick</b>, then <b class="k">Pick</b> beside a player, then <b class="k">Yes, make the pick</b>.</li>
+      <li><i>4</i><b>Offer a trade.</b> Press <b class="k">Board</b>, a pick of another team in round 3, <b class="k">Offer a trade for it</b>. Tick what you give, then <b class="k">Send the offer</b>. A computer team always says no.</li>
+      <li><i>5</i><b>Be the commissioner.</b> Open the menu (☰, beside the bell). Try <b class="k">Pause</b>, <b class="k">Go on</b> and <b class="k">Take back the last change</b>.</li>
+      <li><i>6</i><b>Finish.</b> Press <b class="k">Skip to my pick</b> and pick, until the button says <b class="k">Finish the draft</b>. Press it, then <b class="k">Results</b>.</li>
+    </ol>
+  </div>
+  <div class="foot"><span>Pictures taken {{date}}</span><span>1 of 4</span></div>
+</section>
+<!-- ============================ 2  A MANAGER -->
+<section class="page">
+  <div class="top"><div class="kicker">For everybody in the league</div><h1>What a manager does</h1>
+    <p>It works on a phone and on a laptop. These pictures are from a phone.</p></div>
+
+  <div class="two g">
+    <div>
+      <div class="b"><h2>Your turn</h2>
+        <p>The top line says who is on the clock, and how many picks until yours. When you're up, press <b class="k">Pick</b> beside a player and say yes. Not ready? Press <b class="k">Let others go first</b> and pick later.</p>
+        <img class="shot" src="{{img:turn}}"></div>
+      <div class="b"><h2>Offering a trade</h2>
+        <p>On the <b class="k">Board</b>, press a pick that isn't made yet. Tick what each side gives, then <b class="k">Send the offer</b>. Only that team sees it. Picks only: a trade with players goes through Fantrax.</p>
+        <img class="shot" src="{{img:board}}"></div>
+    </div>
+    <div>
+      <div class="b"><h2>Your queue</h2>
+        <p>Press ☆ beside a player to line them up. They're under <b class="k">Mine</b> (on a laptop, <b class="k">My queue</b>), and only you see them. Tick the box, and the room picks the first one when you're up.</p>
+        <img class="shot" src="{{img:queue}}"></div>
+      <div class="b"><h2>Sending an offer back</h2>
+        <p>An offer waits at the top of the room. Say yes or no, or press <b class="k">Change it and send back</b>, tick other picks, then <b class="k">Send it back</b>.</p>
+        <img class="shot" src="{{img:offered}}"></div>
+    </div>
+  </div>
+  <div><h2>Getting told when it's your turn</h2>
+    <p style="margin:0">Press the bell, then <b class="k">Turn on for this device</b>. You get a notification when you're up, and another if you still are an hour later. <b class="k">Nothing at night</b> is a box to tick. An iPhone needs the site on its home screen first, and the room says how. It also tells you what you missed.</p></div>
+  <div class="foot"><span>Dynasty Puck draft room · test version</span><span>2 of 4</span></div>
+</section>
+
+<!-- ============================ 3  THE COMMISSIONER -->
+<section class="page">
+  <div class="top"><div class="kicker">For you</div><h1>What the commissioner does</h1>
+    <p>The same room with more buttons, and most of them are in the practice draft too. "The menu" is <b class="k">More</b> on a laptop, ☰ beside the bell on a phone.</p></div>
+
+  <div class="jobs"><dl>
+    <dt>Start it</dt><dd>Press <b class="k">Start the draft</b> at the top, then <b class="k">Start it</b>. Until the first pick you can still press <b class="k">Change the order</b> in the menu.</dd>
+    <dt>Pick for somebody</dt><dd>Press their pick on the <b class="k">Board</b>, then <b class="k">Enter this pick</b>. Press <b class="k">Pick</b> beside the player, then <b class="k">Enter the pick</b>.</dd>
+    <dt>Undo</dt><dd>In the menu, press <b class="k">Take back the last change</b>. For an older pick, press it on the <b class="k">Board</b>, then <b class="k">Change the player</b> or <b class="k">Take this pick off the board</b>.</dd>
+    <dt>Skip a team</dt><dd>In the menu, press <b class="k">Skip the team on the clock</b>. The next team is up, and the skipped one can still pick at any moment. When a team hasn't picked for 24 hours, the room tells you.</dd>
+    <dt>Make an agreed trade</dt><dd>Two teams said yes in the room: press <b class="k">Enter the trade</b>. They agreed somewhere else: in the menu, press <b class="k">Enter a trade of picks</b>.</dd>
+    <dt>Pause</dt><dd>In the menu, press <b class="k">Pause</b> and write why: everybody reads it. <b class="k">Go on</b> ends it.</dd>
+    <dt>Help with a password</dt><dd>In the menu, open <b class="k">Teams and passwords</b> and press <b class="k">New password</b> beside the team.</dd>
+    <dt>Type the results into Fantrax</dt><dd>In the menu, open <b class="k">Results and files</b>. It lists round, pick, team and player, in the order Fantrax wants them. <b class="k">Copy</b> it or save it as a file. The room itself sends nothing to Fantrax.</dd>
+  </dl><div>
+    <img class="shot" src="{{img:cell}}"><p class="pc">A pick pressed on the board.</p>
+    <img class="shot" src="{{img:deal}}"><p class="pc">Two teams agreed. This stands at the top of your room.</p>
+    <img class="shot" src="{{img:results}}"><p class="pc">The results, here after a try-out.</p>
+  </div></div>
+
+  <div class="tip"><h2>What hasn't been tried yet</h2>
+    <p><b>Real people:</b> no group has drafted here yet, only programs. <b>Real phones:</b> we only imitated them, and no notification has gone to a real one yet. <b>The computer it runs on:</b> the real draft runs on somebody's own PC or Mac, like the auction. We rehearsed that on one machine only.</p></div>
+  <div class="foot"><span>Dynasty Puck draft room · test version</span><span>3 of 4</span></div>
+</section>
+
+<!-- ============================ 4  WITH OTHERS, AND THE QUESTIONS (docs/wip/DRAFT_ROOM.md, "Questions for the league") -->
+<section class="page">
+  <div class="top"><div class="kicker">With two or three others</div><h1>Try it together, then tell us</h1>
+    <p>Half an hour is enough. Whoever sent you this starts the room and sends each of you a link and a password, and you the commissioner's as well. The computer picks for all other teams.</p></div>
+
+  <ul class="ck two">
+    <li><b>Everybody signs in.</b> Open the link, pick your team, type its password and press <b class="k">Sign in</b>.</li>
+    <li><b>You get your buttons.</b> In the menu, press <b class="k">I run this draft too</b> and type the commissioner's password.</li>
+    <li><b>The bell.</b> Everybody presses <b class="k">Turn on for this device</b>, then <b class="k">Send a test</b>. Did it come?</li>
+    <li><b>You start it,</b> when everybody has a few players in their queue.</li>
+    <li><b>Everybody picks</b> when they're up. Did they see at once how?</li>
+    <li><b>An offer.</b> One of you is up, so the draft waits. Another offers them a trade, from the board. They change it and send it back.</li>
+    <li><b>The trade.</b> Who offered it presses <b class="k">Yes, trade</b>. You enter it.</li>
+    <li><b>A skip.</b> Somebody who's up waits on purpose. You skip them, and they pick later.</li>
+    <li><b>Somebody is away.</b> When they're up, you enter their pick.</li>
+    <li><b>A mistake.</b> You pause, take back the last change, and go on.</li>
+    <li><b>Closed for five minutes.</b> Does the phone say it's your turn? Does the room say what you missed?</li>
+    <li><b>The end.</b> In the menu, press <b class="k">End the draft</b>, then open the results. Could you type them in from there?</li>
+  </ul>
+
+  <h2>Questions for the league</h2>
+  <div class="two qs">
+    <div class="q" data-q="1" data-doc="Is the draft held here"><i>1</i><p><b>Do we draft here or on Fantrax?</b> If here, somebody types the picks into Fantrax.</p><u></u></div>
+    <div class="q" data-q="2" data-doc="Who picks?"><i>2</i><p><b>Who picks?</b> Now: each team, and you for whoever can't. Or you alone, on a call?</p><u></u></div>
+    <div class="q" data-q="3" data-doc="A clock or none?"><i>3</i><p><b>A time limit?</b> Now: none. If one, how long, and is a team skipped after it?</p><u></u></div>
+    <div class="q" data-q="4" data-doc="May a team line up picks ahead"><i>4</i><p><b>May the room pick from a team's queue?</b> Now: yes, if the team ticks the box.</p><u></u></div>
+    <div class="q" data-q="5" data-doc="Who can be drafted?"><i>5</i><p><b>Who can be drafted?</b> Now: next June's NHL class, and every prospect nobody owns.</p><u></u></div>
+    <div class="q" data-q="6" data-doc="May a team take its own pick back"><i>6</i><p><b>May a team take back its own pick?</b> Now: yes, until the next pick is made.</p><u></u></div>
+    <div class="q" data-q="7" data-doc="How many rounds"><i>7</i><p><b>How many rounds, in which order?</b> Now: 3, with the same order in each.</p><u></u></div>
+    <div class="q" data-q="8" data-doc="When is it"><i>8</i><p><b>When is it?</b> And is the auction's computer running by then? One can do both.</p><u></u></div>
+    <div class="q" data-q="9" data-doc="Does a trade two teams agree on"><i>9</i><p><b>Does an agreed trade need your OK?</b> Now: yes, one press of yours.</p><u></u></div>
+    <div class="q" data-q="10" data-doc="Are picks promised after a yes?"><i>10</i><p><b>Are the picks promised after a yes?</b> Now: yes, until you've answered.</p><u></u></div>
+  </div>
+  <div class="tip" style="margin-top:12px"><b>And the big one: what's missing?</b> What annoyed you? <u style="display:block;height:26px;border-bottom:1px solid #9aa4af"></u>
+    <p style="margin:7px 0 0">Send a photo of this page, or the numbers: "3 none, 7 fine". For anything odd, a photo of the screen and three words are enough. Thank you.</p></div>
+  <div class="foot"><span>Dynasty Puck draft room · test version</span><span>4 of 4</span></div>
+</section>
+</body>
+</html>

@@ -300,6 +300,7 @@ too). Run one again after a change to what it shows, and look at it before you s
 | --- | --- | --- |
 | [`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), the site by what you want to do | every manager | `python3 tools/guide/build_guide.py` |
 | [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), the auction room to try alone, and the rules to decide | the league's commissioner | `python3 tools/guide/build_auction_commissioner.py` |
+| [`DRAFT_FOR_THE_COMMISSIONER.pdf`](DRAFT_FOR_THE_COMMISSIONER.pdf), the draft room to try alone and with others, and the questions for the league | the league's commissioner | `python3 tools/guide/build_draft_commissioner.py` |
 | [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), how to bid | every manager, before the auction | `python3 tools/guide/build_auction_guide.py` |
 | [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
 | `assets/link-card.jpg` | anybody a link to the site is sent to: the chat shows it under the link | `node tools/guide/build_link_card.js` |

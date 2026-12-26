@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_AT_HOME', 'DRAFT_AT_HOME', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
-const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
+const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html', 'tools/guide/draft_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
 // ---- what the screens say: the site's code without its comments, the auction server, the jobs on GitHub, the setup files
@@ -169,6 +169,22 @@ GUIDES.forEach((f) => {
   ok(fs.existsSync(at('docs/AUCTION_FOR_THE_COMMISSIONER.pdf')), 'docs/AUCTION_FOR_THE_COMMISSIONER.pdf is there');
   // while the league isn't told about the auction room, the guide in the menu has no way into it (built once before guide.html was cleaned, it did)
   if (cfg.auctionRoom !== 'menu') ok(!/URI \([^)]*(#\/(auction-(?!plan)|try-rooms)|Auction-Quick-Guide)/.test(fs.readFileSync(at('assets/Dynasty-Puck-HQ-Guide.pdf'), 'latin1')), 'assets/Dynasty-Puck-HQ-Guide.pdf: no link to the auction room (build it again: tools/guide/build_guide.py)');
+}
+
+// ---- the paper on the draft room for the commissioner: every name in it is in the room's own code (not only somewhere on the site), its questions are
+// the ones in docs/wip/DRAFT_ROOM.md in their order, its link opens the room, and it stays short, plain and without values of ours
+{
+  const f = 'tools/guide/draft_commissioner.html', s = read(f), room = plain(['pages-draftroom', 'pages-draftbell', 'draft-core'].map((x) => read('assets/js/' + x + '.js').split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')).join('\n'));
+  // (a text of its own there, between quotes or tags: "Pick" and "Mine" are in many words)
+  const names = [...new Set([...s.matchAll(/<b class="k">([^<…]+)<\/b>/g)].map((m) => plain(m[1])))], own = (t) => new RegExp('[\'">]\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\'"<]').test(room);
+  ok(names.length > 30, f + ' marks the names on the screen: ' + names.length); names.forEach((t) => ok(own(t), f + ': nothing in the draft room is called "' + t + '"'));
+  const d = read('docs/wip/DRAFT_ROOM.md'), a = d.indexOf('\n## Questions for the league'), qs = [...d.slice(a, d.indexOf('\n## ', a + 5)).matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1].replace(/\*\*/g, '')), asked = [...s.matchAll(/data-q="(\d+)" data-doc="([^"]+)"><i>(\d+)<\/i>/g)];
+  ok(a > 0 && qs.length > 5 && asked.length === qs.length, f + ' asks ' + asked.length + ' questions, docs/wip/DRAFT_ROOM.md has ' + qs.length);
+  asked.forEach((m, i) => ok(+m[1] === i + 1 && m[1] === m[3] && (qs[i] || '').startsWith(m[2]), f + ', question ' + m[1] + ' ("' + m[2] + '"): number ' + (i + 1) + ' in docs/wip/DRAFT_ROOM.md is "' + (qs[i] || '').slice(0, 60) + '"'));
+  const L = /^LINK = "(.*)"$/m.exec(read('tools/guide/build_draft_commissioner.py')); ok(L && /#\/draft-room$/.test(L[1]) && routes.has('draft-room') && read('tools/guide/shoot_draft.js').includes("LINK = '#/draft-room'"), 'the link of ' + f + ' opens the draft room, and its steps start from it');
+  const words = s.slice(s.indexOf('<body>')).replace(/<!--[^]*?-->/g, '').replace(/<[^>]+>/g, ' '), n = (s.match(/<section class="page">/g) || []).length; ok(n > 0 && n < 5 && s.includes('>' + n + ' of ' + n + '<'), f + ' has four pages at most: ' + n);
+  ok(!/[!\u2013\u2014]/.test(words), f + ': no exclamation mark and no long dash'); ok(!/HQ expects|\blikely\b|\bworth\b|suggest/i.test(words), f + ': no values of ours and no advice on players');
+  ok(fs.existsSync(at('docs/DRAFT_FOR_THE_COMMISSIONER.pdf')), 'docs/DRAFT_FOR_THE_COMMISSIONER.pdf is there (tools/guide/build_draft_commissioner.py)');
 }
 
 // ---- the commissioner's table of settings: each one exists, and none is missing from it
