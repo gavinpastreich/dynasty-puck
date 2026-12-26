@@ -90,7 +90,7 @@
     if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) {
       var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
       AU.conn = c; AU.err = ''; AU.v = null; AU.start();
-      if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser signed in as ' + (c.me && c.me.t ? U.teamName(c.me.t) : c.me && c.me.c ? 'the commissioner' : 'a visitor') + ': this one follows', 9000); }
+      if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
     }
   });
   // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
