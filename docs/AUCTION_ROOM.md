@@ -828,7 +828,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
 | `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
-| `--verify` | | replay the record file, compare it with the saved state, then stop. Ends with 0: all fine, 1: they don't match, 2: they match, and the sums have a remark, which it prints: mostly a team over its cap space or spots (the commissioner can allow that); a sale with a wrong salary, years or team, or nominations under zero, would be a fault in the room |
+| `--verify` | | replay the record file, compare it with the saved state, then stop. 0: all fine, 1: they don't match, 2: they match, with a remark it prints (mostly a team over its cap space or spots, which the commissioner can allow) |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop. In the real auction, a test's backup is refused and `latest` passes over it |
 
 ### Files in the data folder
@@ -839,11 +839,12 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
 | `access.json` | password hashes, device key hashes, the setup key, the team whose manager opened the commissioner's tools |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
-| `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
-| `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
+| `late.jsonl` | moves a page was told "never reached the server", so none counts later |
+| `moves.json` | which moves counted before a restore, so a phone that sends one again is told the truth |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
 | `alerts-out.json` | how far the auction's changes were looked at for alerts, and the alerts on their way (nothing to back up) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed. With `access-copy.json` and `alerts-copy.json` in it, this folder alone brings the whole room back |
+| `no-contact` | since when nobody could reach a server at home (`--check-address`) |
 | `alive` | when the server last ran, and which process on which machine it was |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
 | `reports.jsonl` | problems managers reported from the room (the last 2,000; `done`: when the commissioner ticked it off); a new setup puts the old ones aside |

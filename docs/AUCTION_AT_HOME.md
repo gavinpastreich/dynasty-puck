@@ -19,7 +19,7 @@ Whoever can open the auction's folder on your computer, or its copy, could read 
    The first names the computer: the name is in the address and stays public. The second shows a link the first time, to a page that asks whether to allow "Funnel": yes. Then it prints your address,
    like `https://dynasty-auction.tail1234.ts.net`. Note it down. It stays the same, after a restart too.
    - Windows: right-click Tailscale's icon near the clock, "Preferences", "Run unattended".
-   - On [Tailscale's page of machines](https://login.tailscale.com/admin/machines), "…" next to yours, "Disable key expiry". Otherwise it signs itself out after 180 days, maybe in the middle of the auction.
+   - On [Tailscale's page of machines](https://console.tailscale.com/admin/machines), "…" next to yours, "Disable key expiry". Otherwise it signs itself out after 180 days, maybe in the middle of the auction.
 3. **A folder for the copies**, in OneDrive, Google Drive or Dropbox, shared with the one person who would take over if your computer breaks.
 4. **Start the room.** Open a command window in the unpacked folder that has `tools` in it (Windows: click the address line at the top of that folder's window, type `cmd`, Enter. Mac: in Terminal, type `cd` and a space, drag the
    folder onto the window, Enter). Type this as one line, with your address and your folder:
@@ -30,7 +30,7 @@ Whoever can open the auction's folder on your computer, or its copy, could read 
    Then open your address with `/api/status` behind it on a phone with Wi-Fi off: a line that begins with `{"ok":true` is right.
 5. **Keep the computer on.** Charger in, a cable to the router if you can.
    - Windows Settings: System, Power, never sleep when plugged in (a laptop: and do nothing when the lid closes). Accounts, Sign-in options, "Use my sign-in info to automatically finish setting up" on. The day before the auction:
-     Windows Update, "Pause updates", as far as it goes (five weeks). To have the room start by itself: in `tools\auction-server`, right-click `start-at-home.bat`, "Send to", "Desktop (create shortcut)"; press the Windows key and R, type `shell:startup`, Enter; move the shortcut into that folder.
+     Windows Update, "Pause updates", as far as it goes (five weeks). To have the room start by itself: in `tools\auction-server`, right-click `start-at-home.bat` (Windows 11: then "Show more options"), "Send to", "Desktop (create shortcut)"; press the Windows key and R, type `shell:startup`, Enter; move the shortcut into that folder.
    - Mac: keep the lid open; the program keeps it awake. Switch automatic updates off for these weeks. After a restart, type the line of step 4 again, up to `home.js`.
 6. **Try the bad days now.** Restart the computer: the window comes back (Mac: start it), the link is the same, your phone is still signed in, the auction is paused. Press **Resume** on the Commissioner page. Pull the internet cable for two minutes: the
    window says so, nobody is sold, and it comes back paused.
@@ -58,7 +58,7 @@ Look at the window once a day: every ten minutes it writes a line, "all is well"
 The copy is a minute or two old. That person needs the shared folder and, to keep the address, the Tailscale account.
 
 1. The old computer stays off. (Switched on by mistake, it sees the newer copy and doesn't start a second room.)
-2. On [Tailscale's page of machines](https://login.tailscale.com/admin/machines), "…" next to the old one, "Remove". Then steps 1, 2 and 5 on the new computer: with the same account and name it gets the same address.
+2. On [Tailscale's page of machines](https://console.tailscale.com/admin/machines), "…" next to the old one, "Remove". Then steps 1, 2 and 5 on the new computer: with the same account and name it gets the same address.
 3. `node tools/auction-server/home.js --address https://dynasty-auction.tail1234.ts.net --from "D:\auction copy"`
 
 It says from when the copy is, and is paused. The same address: nobody has to do anything. A new one: it prints a message for the group chat, and everybody signs in again with their old password. Bids made after the copy are gone:
