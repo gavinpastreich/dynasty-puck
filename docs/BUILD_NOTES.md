@@ -6375,3 +6375,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - `page_kit.js` ignores `size` with `phone: true` (always 390 wide): for 320 call `page.setViewportSize()` after `K.open()`, as `draft_trade_check.js` does.
 - **A stream on the server keeps a copy of who it belongs to** (`{ t, c, w, sid }`). What changes a session's rights has to change its open streams too: `/api/elevate` didn't, so a manager who turned
   on "I run this draft too" lost the commissioner's buttons again with the next news (December 26, 2026; the auction room starts a new stream and never showed it).
+
+### The draft room: an offer sent back changed, and what its first users stumbled over (Dec 26, 2026)
+- **"Change it and send back" is one move, `offer.counter`**, not a no and a new offer: two requests could leave both open, or neither when the second one was refused. In `newOffer()` everything is checked before the old offer is touched.
+  The new one has `re` (which offer it answers), the old one `ctr` (it was answered by another one); `ctr` keeps draft-alerts.js from sending "no" and the new offer as two messages. Both are left out of the commissioner's view, or the
+  commissioner would see that there was an earlier offer.
+- **A check that waits for a message to go away** has to look at the box itself: `U.say()` leaves the last text in a hidden line for screen readers, and `innerText` of the page has it.
+- **A button that isn't the form's own goes outside the form.** Several checks (and people with a keyboard) take the first button of `#dr-in` as "Sign in".
+- **"Start the draft" asks first now**: a script that starts one by the button has to answer the question (`begin()` in draftroom_check.js); `/api/act` with `cm.start` doesn't ask.
+- Playwright's Firefox and WebKit have no push service and, without a sound card, an `AudioContext` that never runs: tools/test/quiet_audio.js is the stand-in for the sound, shared with the auction's check. Only Chromium can freeze a page (`newCDPSession`).
