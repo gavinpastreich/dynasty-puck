@@ -3873,7 +3873,7 @@
     if (k === 'restore') {
       var f = b.dataset.file;
       sure('Put the auction back to ' + (bkAt(f) ? 'how it stood ' + when(bkAt(f)) : f) + '? Everything after it is undone for everyone (it\'s kept in a backup first), and the auction is paused.', 'Put it back', function () {
-        api('POST', '/api/restore', { file: f }).then(function (j) { U.toast(j.ok ? 'Restored. The auction is paused: check it, then resume.' : j.err, 6000); if (j.ok) AU.start(); });
+        api('POST', '/api/restore', { file: f }).then(function (j) { U.toast(j.ok ? 'Restored. The auction is paused: check it, then resume.' : j.http ? j.err : 'No answer from the auction server, so it may be put back already. If it is, this page shows it and the auction is paused', j.http ? 6000 : 9000); if (j.ok) AU.start(); });
       }, { careful: true });
       return;
     }

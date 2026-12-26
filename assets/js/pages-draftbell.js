@@ -107,7 +107,15 @@
       DP.keepFocus(el, function () { el.innerHTML = '<div class="drr-bell">' + h + '</div>'; had.forEach(function (x) { var i = U.qs('#' + x[0], el); if (i) i.value = x[1]; }); });
     }
     function keep(j) { st.v = j; if (j.ok && !(star && r.me.t)) r.al = j; }   // (the bell and the line in the room speak of the team's)
-    function post(b, done) { st.busy = 1; if (star) b.cm = 1; return r.call('POST', '/api/alerts', b).then(function (j) { st.busy = 0; if (j.ok && j.web) { keep(j); if (el.isConnected) { say(done || j.msg || 'Saved'); draw(); } DP.draftRoom.draw(); } else { if (el.isConnected) draw(); say(j.err || 'That didn\'t work', 1); } return !!j.ok; }); }
+    function post(b, done) { st.busy = 1; if (star) b.cm = 1; return r.call('POST', '/api/alerts', b).then(function (j) { st.busy = 0; if (j.ok && j.web) { keep(j); if (el.isConnected) { say(done || j.msg || 'Saved'); draw(); } DP.draftRoom.draw(); } else if (j.http) { if (el.isConnected) draw(); say(j.err || 'That didn\'t work', 1); } else return again(b); return !!j.ok; }); }
+    // (no answer: it may be saved all the same. The tick went back, and a team took its messages for on that were off)
+    function again(b) {
+      st.busy = 1; say('No answer yet. Asking how it stands…', 1);
+      return new Promise(function (go) { setTimeout(go, 1500); }).then(function () { return r.call('GET', '/api/alerts' + (star ? '?cm=1' : '')); }).then(function (n) {
+        st.busy = 0; if (n.ok && n.web) { keep(n); DP.draftRoom.draw(); } var on2 = !!(b.sub && n.ok && n.web && n.web.on); if (!el.isConnected) return on2; draw();
+        if (n.ok) say('No answer came to that. This is how it stands now'); else say(n.http ? n.err : 'No answer from the draft\'s server, so it isn\'t sure that was saved. Open this again when you\'re connected', 1); return on2;
+      });
+    }
     function turnOn() {
       st.busy = 1; say('Asking the browser…');
       Notification.requestPermission().then(function (p) { st.perm = p; if (p !== 'granted') throw new Error(p === 'denied' ? 'The browser blocked them for this site' : 'The browser didn\'t allow them'); return running(); }).then(function (g) {
