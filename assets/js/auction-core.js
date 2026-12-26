@@ -726,7 +726,11 @@
     return o;
   }
   // a backup put back has the messages as they were then: one taken off since stays off (and one put back stays there)
+  // (one the backup doesn't have yet is kept in `offs`, its number and time: a later backup put back after it, the first one being too old, has it)
   A.keepOff = function (R, S) {
+    var left = (R.offs || []).concat(S.offs || []).filter(function (m) { var i = msgIx(R, m[0]), o = R.log[i], it = !!o && o.at === m[1]; if (it && !o.rm) R.log[i] = msgLine(o, true); return !it; });
+    S.log.forEach(function (e) { if (e.rm) { var m = msgAt(R, e.s); if (!m || m.at !== e.at) left.push([e.s, e.at]); } });
+    if (left.length) R.offs = left; else delete R.offs;
     S.log.forEach(function (e) { var i = e.k === 'chat' ? msgIx(R, e.s) : -1, o = R.log[i]; if (o && o.at === e.at && !o.rm !== !e.rm && (e.rm || o._o)) R.log[i] = JSON.parse(JSON.stringify(e)); });
   };
 
