@@ -255,10 +255,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await act(cm, { type: 'cm.team', team: T3, spots: has.spots, force: true }); await cm.setViewportSize({ width: 1280, height: 900 }); await go(cm, 'auction-admin', '[data-bidfor]');
   // ---- two teams in one browser: signed in as the other one in a second tab, the first tab follows. A bid window open there was the first team's, and
   // its button bid for the second (December 26, 2026): it closes, and a line says who this is now
-  { const d = await login(T1), d2 = await d.context().newPage(); await go(d, 'auction-room', '.aur-lot [data-bidm]'); await R.open(d); await R.type(d, 9);
+  { const d = await login(T1), d2 = await d.context().newPage(); await go(d, 'auction-room', '.aur-lot [data-bidm]');
+    // (the first team was here before, an hour ago: "Since you were last here". The second never was)
+    await d.evaluate(() => { const v = DP.AU.v; DP.AU.seenSet(); const k = 'aur_seen_' + v.id + '_' + v.me.t, x = DP.U.store.get(k, null); x.s = 1; x.at -= 36e5; DP.U.store.set(k, x); DP.AU.redraw(); }); const sb = await d.waitForSelector('.aur-since', { state: 'attached' }).then(() => true, () => false);
+    await R.open(d); await R.type(d, 9);
     await d2.goto(URL0 + '/#/auction-setup'); await d2.click('[data-si=out]'); await d2.waitForSelector('#aur-lt'); await d2.selectOption('#aur-lt', T2); await d2.fill('#aur-lp', pws.find((x) => x[0] === nameOf(T2))[1]); await d2.click('#aur-lf2 button');
     ok(await until(d, (t) => DP.AU.v && DP.AU.me().t === t, T2), 'the first tab follows'); await d.waitForTimeout(300); const x = await d.evaluate(() => [document.querySelector('#modal-bg').classList.contains('open'), [...document.querySelectorAll('.toast, #toast')].map((e) => e.textContent).join(' ')]);
-    ok(!x[0] && x[1].indexOf('signed in as ' + nameOf(T2)) > 0, 'and its open bid window is closed, with a line that says why: ' + JSON.stringify(x)); await d.context().close(); }
+    ok(!x[0] && x[1].indexOf('signed in as ' + nameOf(T2)) > 0, 'and its open bid window is closed, with a line that says why: ' + JSON.stringify(x)); await d.waitForSelector('.aur-lot'); await d.waitForTimeout(500); ok(sb && !await d.locator('.aur-since').count(), '"Since you were last here" was the first team\'s, not the second\'s: ' + sb); await d.context().close(); }
   // ---- the reminder about unused nominations: it names the teams it got to, and says how many it didn't (the server's part is in check_auction_alerts.js)
   await cm.route('**/api/remind', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, teams: [T1], miss: 2, free: {} }) }));
   // (all of it again until the message is there: what the server sends next puts the real state back, and a page drawn a moment ago draws again a moment later)

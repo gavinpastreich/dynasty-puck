@@ -1753,15 +1753,15 @@
     return function (c) {
       var S = c.S, v = c.v, me = c.me, bn = botNote(v, me);
       var up = AU.live === 'live' || AU.live === 'polling';
-      if (!me || !v.id || (AU.since && AU.since.off && AU.since.id === v.id)) { paint(box, bn); return; }
-      if (!AU.since || AU.since.id !== v.id) {
+      if (!me || !v.id || (AU.since && AU.since.off && AU.since.id === seenKey(v))) { paint(box, bn); return; }
+      if (!AU.since || AU.since.id !== seenKey(v)) {
         // (a page left open: not while it's hidden, nor before the server has answered since it's back. The first drawing in between
         // took what the page knew then for all there was, so after a sleep the box never came; only a reload brought it)
         if (!up || AU.seq < (v.seq || 0) || document.visibilityState === 'hidden' || (AU.woke && !(AU.heard && AU.heard.w >= AU.woke))) { paint(box, bn); return; }
         var seen = AU.seenGet(v);
-        if (AU.woke && seen && AU.now() - seen.at < 60000) { AU.since = { off: 1, id: v.id }; paint(box, bn); return; }   // (gone for a moment: the message on the screen says it)
-        AU.since = { id: v.id, s: seen ? seen.s : null, at: seen ? seen.at : 0, to: AU.seq };
-        if (!seen) { AU.seenSet(); AU.since = { off: 1, id: v.id }; }   // the first visit on this device: nothing to catch up on
+        if (AU.woke && seen && AU.now() - seen.at < 60000) { AU.since = { off: 1, id: seenKey(v) }; paint(box, bn); return; }   // (gone for a moment: the message on the screen says it)
+        AU.since = { id: seenKey(v), s: seen ? seen.s : null, at: seen ? seen.at : 0, to: AU.seq };
+        if (!seen) { AU.seenSet(); AU.since = { off: 1, id: seenKey(v) }; }   // the first visit on this device: nothing to catch up on
       }
       var sc = AU.since; if (sc.off || sc.s == null || sc.to <= sc.s) { paint(box, bn); return; }
       var mineL = {}, mineB = {}; AU.log.forEach(function (e) { if (e.t === me && e.l) { mineL[e.l] = 1; if (isBid(e)) mineB[e.l] = 1; } });
@@ -1989,7 +1989,7 @@
       if (d.bidm) { bidModal(d.bidm); return; }
       if (d.quick) { quickBid(d.quick, +d.amt, b); return; }
       if (d.act === 'botseen') { AU.conn.bot.seen = 1; saveConn(); R.draw(); return; }
-      if (d.act === 'seen') { AU.seenSet(); AU.since = { off: 1, id: v && v.id }; R.draw(); return; }
+      if (d.act === 'seen') { AU.seenSet(); AU.since = { off: 1, id: v && seenKey(v) }; R.draw(); return; }
       if (d.nom) { nominateModal(d.nom); return; }
       if (queueClick(b)) return;
       if (d.pre) { maxModal(d.pre); return; }
