@@ -43,6 +43,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.locator('.aur-pw').count() === 0, 'a time it can\'t read ("1:3") is refused, not half read');
   await cm.fill('#aur-sf [name=openH]', '1:30');
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
+  { const [d] = await Promise.all([cm.waitForEvent('download'), cm.click('#aur-pwdl')]), t = fs.readFileSync(await d.path(), 'utf8'), pw = await cm.$$eval('.aur-pw', (x) => x.map((e) => e.textContent));   // (the first is the commissioner's own)
+    ok(d.suggestedFilename() === 'auction-passwords.txt' && pw.length === 15 && new Set(pw).size === 15 && pw.every((x) => t.includes(': ' + x + '\n')) && t.includes('/#/auction-setup?server='), '"Save them all to a file" has every team\'s password, the commissioner\'s and the link (' + pw.length + ')'); }
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
   await cm.click('text=Done');
   ok(await cm.evaluate(() => DP.AU.v.settings.openSecs) === 5400, '"1:30" hours is saved as 90 minutes');

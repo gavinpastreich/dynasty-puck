@@ -6291,3 +6291,7 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **The draft**: what is changed after its end (another player at a pick) and taken back leaves it over. `undo()` opens it again only when the end came after the change that is taken back.
 - **A number in a tile** (`.stat .v`) may break anywhere, so on 320 px with the largest text it did ("$8.48" / "M"): the size there follows the width (`min(..., 5.9vw)`), and look_check.js looks for it.
 - **The scores as a picture** (share.js): as soon as one line under a score reaches below a team's name, all names stand on the score's line. A canvas has no layout: `under()` measures it.
+- **What comes up once a summer has its own check** (`auction_once_browser_check.js`): the pool by hand, the calls' deadline, the view-only link, a new commissioner password, the
+  bid rules' presets and rows, the files. It found that a move's answer brings the new auction but not the new player pool (`AU.pv` is behind `AU.v.pv` for a moment): a list of
+  the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
+- **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody.

@@ -70,6 +70,7 @@ const doc = { id: 'once', settings: { name: 'The summer', openSecs: 600, extSecs
     await cm.fill('#aur-cdt', '2020-01-01T10:00'); await cm.click('#aur-cdk'); ok(await heard(cm, /Pick a time that hasn't passed/) && !state().settings.callsBy, dev + ': a deadline that has passed is refused');
     await cm.fill('#aur-cdt', lo); await cm.click('#aur-cdk'); ok(await until(cm, (x) => DP.AU.v.settings.callsBy === x && !document.querySelector('#modal-bg.open'), t.getTime()), dev + ': a deadline for the contract calls');
     await cm.click('[data-cx=deadline]'); await cm.waitForSelector('#aur-cdx'); await cm.click('#aur-cdx'); ok(await until(cm, () => !DP.AU.v.settings.callsBy && !document.querySelector('#modal-bg.open')), dev + ': ... and none again');
+    const cs = await file(cm, '[data-cx=csv]'); ok(cs.name === 'contract-calls.csv' && cs.text.trim().split('\n').length === 2 && /Callum Later/.test(cs.text), dev + ': the calls as a file', [cs.name, cs.text]);
 
     // ---- the view-only link: made, opened by a TV, turned off
     await go(cm, 'auction-admin', '[data-srv=watch]'); await cm.click('[data-srv=watch]'); await cm.waitForSelector('[data-srv=watchnew]'); await cm.click('[data-srv=watchnew]'); await cm.waitForSelector('#aur-wl input'); const link = await cm.inputValue('#aur-wl input'), tv = await mk('tv ' + dev);
