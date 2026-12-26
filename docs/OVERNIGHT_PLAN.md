@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 13:20** (8:20 AM Eastern) *The new site is live* since 13:02 UTC, as the owner set it. The morning's refresh came early (11:40) and was brought in first. The checks were run once more with its numbers and two of them stopped: a bid in a practice room
+  met another team's max of exactly the same amount, which leads because it was there first, and Firefox has its own words for a file cut off. The site was right both times, the checks have learned it, and all nine marks were green before the switch. GitHub took no
+  tag from here, so `main` went alone; the way back finds the old version (`9f44a60f`) without it. *After it:* the first refresh with the new formulas is clean (14 rosters, 14 records and 427 players' stats agree with their sources), and the first hour's list is good to the
+  end: 71 pages on a phone, eight pages for each team, 29 links of the messages and papers, a device that knew the old site. A tester followed the messages line by line on the live site: nothing in the way, two small faults fixed there at once (the tour's Start button on the smallest phones, contract years in the commissioner's trade
+  form). *13:57:* the version for after the switch is on staging (17 to 21). *At work:* the auction's summer of 2027 once more with the clock set forward; comparing prospects and offering a trade in the draft room. *Next:* the first World Juniors scores at 18:00.
 - **Dec 26, 06:00** (midnight Central) *Saturday's version is ready:* GitHub's nine marks were green at 03:02 and the switch was rehearsed once more without a surprise. One line was added since: on the World Juniors page the
   words stood off the side beside "Today" with the largest text, which shows from the first day of the games on. *Spare usage, the auction room, on the version for after the switch:* four people who only see the screen tried a site errand, a commissioner's whole
   auction night, hosting the auction at home and the draft room; about fifty places where they got stuck are fixed, and no sale, price or pick went wrong. The auction can run on somebody's own computer with one program ([every step](AUCTION_AT_HOME.md)); nobody is sold while

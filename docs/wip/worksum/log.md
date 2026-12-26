@@ -386,12 +386,12 @@ Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
 you" #2.
 
-### December 23 to 25: the overnight run up to the switch
+### December 23 to 26: the overnight run and the switch
 
-Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.md` on the staging branch. In short:
+Every step, with its time and its result, is in the plan, `docs/OVERNIGHT_PLAN.md`. In short:
 
 - **Fewer pages:** the menu went from 69 pages to 31 in eight parts. What was merged opens at its old address, and the search knows the old names.
-- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md` on the staging branch).
+- **Models:** eight changes, each tested on games or seasons it hadn't seen (`docs/MODEL_CHANGES.md`).
 - **Your answers of December 24, during the day:** color schemes, a menu everybody can change, a World Juniors page around our prospects and the draft eligibles, reasons for and against every trade idea.
 - **The auction room, after your look at it:** a draft room for a laptop with six players across, nominations on the left and rosters on the right, no estimated prices, 13 rooms to compare, and "Build your room".
 - **Your message on the night of December 24:**
@@ -401,7 +401,9 @@ Every step, with its time and its result, is in the plan: `docs/OVERNIGHT_PLAN.m
   - team names in place of managers' names in the two draft sheets;
   - three messages to send on Saturday.
 - **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
-- **Left for later:** a draft room for the minor league draft. It is built and kept apart, and joins after the switch once it has been tested more.
+- **Your message on Christmas morning:** a tutorial in the menu, twice: "Show me around", a live tour over the real pages, and "Watch the video".
+- **The switch, December 26, 8 AM Eastern:** the new site is live since 8:02, with that morning's data. Then its first refresh with the new formulas, and an hour of looking at it on the real address.
+- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 21): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, the auction on your own computer, and two model changes that wait for your yes.
 
 ## How each change was checked
 

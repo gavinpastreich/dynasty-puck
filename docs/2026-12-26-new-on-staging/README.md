@@ -28,7 +28,7 @@ The site took a goalie's big season and carried it on for years. Over 21 NHL sea
 
 Under 20 games in a season, the site gave a veteran nothing for all the years after. With this change he keeps his later seasons up to age 26, then a fifth less with every year, and nothing from 31 on.
 
-**What you'd notice:** nothing today, nobody on our rosters is in that spot. It counts for the next star who gets hurt in October. The proof is thin: three players make most of the gain in the test. The numbers behind both changes are rows 9 and 10 in [MODEL_CHANGES.md](../MODEL_CHANGES.md).
+**What you'd notice:** nothing today, nobody on our rosters is in that spot. It counts for the next star who gets hurt in October. The proof is thin: three players make most of the gain in the test. The numbers behind both changes are rows 9 and 10 in [MODEL_CHANGES.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md).
 
 **Your notes:**
 
@@ -38,7 +38,7 @@ Under 20 games in a season, the site gave a veteran nothing for all the years af
 
 <img src="draft-room.png" alt="The draft room: You're on the clock, pick 1.08, the players with a Pick button each, your queue on the right" width="820">
 
-It needs the same kind of computer the auction needs, and eight answers from the league: [the questions](../wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
+It needs the same kind of computer the auction needs, and eight answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
 
 **Your notes:**
 
@@ -58,7 +58,7 @@ It needs the same kind of computer the auction needs, and eight answers from the
 - **Five careful reads of the code** took out more than forty faults, each with a check so that it can't come back. The worst: a double click on a high bid answered its own "Are you sure?", and a bid window left open in one tab could bid for the team that signed in on another.
 - **A commissioner's whole auction night** was played by a tester who had never seen the room, from the set-up to the list for Fantrax. No sale and no price went wrong, and the thirteen places where they got stuck are fixed.
 - **Three more tools for the commissioner:** taking a rude message off the chat, entering a max bid for a manager who phones in, and, after the end, putting a player back up for bids in one step.
-- **The real auction can run on your own computer:** one program, and [every step from the first install to next summer](../AUCTION_AT_HOME.md). While your internet is gone nobody is sold, and with a copy in a shared folder somebody else can go on if the computer breaks. It hasn't been tried on a real Windows PC yet: that takes about an hour, best in spring.
+- **The real auction can run on your own computer:** one program, and [every step from the first install to next summer](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_AT_HOME.md). While your internet is gone nobody is sold, and with a copy in a shared folder somebody else can go on if the computer breaks. It hasn't been tried on a real Windows PC yet: that takes about an hour, best in spring.
 - **A player's card as a picture** for the chat: "Save as a picture", at the bottom of any card.
 - **Who to drop first** counts what a young player on a bad deal may still become. Salaries stand to the cent they were signed for: $10.85M no longer reads $10.8M.
 - **"Your team's colors"** on [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours), in one tap.
