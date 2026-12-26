@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 06:00** (midnight Central) *Saturday's version is ready:* GitHub's nine marks were green at 03:02 and the switch was rehearsed once more without a surprise. One line was added since: on the World Juniors page the
+  words stood off the side beside "Today" with the largest text, which shows from the first day of the games on. *Spare usage, the auction room, on the version for after the switch:* four people who only see the screen tried a site errand, a commissioner's whole
+  auction night, hosting the auction at home and the draft room; about fifty places where they got stuck are fixed, and no sale, price or pick went wrong. The auction can run on somebody's own computer with one program ([every step](AUCTION_AT_HOME.md)); nobody is sold while
+  the internet is gone. *Three more tools for the commissioner:* a chat message taken off, a max for a manager who phones in, a player back up for bids after the end in one step. *The list of known leftovers is worked off:* a practice auction open in two windows
+  no longer overwrites itself, a draft ended early can't start again, a half-typed password stays. *Next:* a last full round of the auction's checks, then only light work until the switch at 13:00.
 - **Dec 26, 02:26** (8:26 PM Central on the 25th) *Two more small slips out of Saturday's version:* a pop-up note on Contracts & Cap said "Beginner&#39;s Luck", and the commissioner's text for everybody left out the day and time of the lineup lock when it
   was copied outside the Eastern zone. The whole switch was rehearsed again on a copy of tonight's version, with no surprises. *For after the switch:* a tour for the commissioner (nine steps), seven small things from the phone test (find a player among those who are up,
   sort the teams by money left), and eleven faults out of the draft room. Two fresh readers are nearly through with the auction room's own pages and every other change: about twenty finds, all fixed, each with a check. *Next:* their work comes in, then a full round.
