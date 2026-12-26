@@ -283,7 +283,7 @@ function load() {
   }
   for (const f of backupsByTime().reverse()) {
     const B = readJson(path.join(DIR, 'backups', f), null); if (!good(B)) continue;
-    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was bid after it is gone: tell the league before you resume');
+    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was ' + (DRAFT ? 'picked' : 'bid') + ' after it is gone: tell the league before you ' + (DRAFT ? 'let it go on' : 'resume'));
     restoreTo(B, f); return S;
   }
   return null;
@@ -313,7 +313,7 @@ function newCommish() {
   S.teams.forEach((x) => { if (!acc.teams[x.t]) acc.teams[x.t] = { at: 0 }; });
   Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (x.c && x.t) x.c = false; else if (x.c) delete acc.sessions[k]; });   // a manager who also had the tools stays signed in as the team
   saveAcc();
-  console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  the Commissioner page, Teams)\n');
+  console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  ' + (DRAFT ? 'the room\'s menu More, "Teams and passwords"' : 'the Commissioner page, Teams') + ')\n');
 }
 function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
 let disk = null;   // { since, err }: writing the records has failed since then

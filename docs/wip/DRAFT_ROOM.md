@@ -19,6 +19,12 @@ It prints an address (port 8811 unless `--port` says otherwise) and a **setup ke
 choose the rules. You get a password for each team, shown once, and a link to send: under the list, a press on a team's name copies what to send that team, the link with its own password. Tick "A try-out" to have the computer pick for teams nobody is signed in to: every room then says "Try-out", and More, "Start the try-out over" begins it anew with the same passwords.
 Everything is kept in the folder `draft-data` (`--dir` for another one).
 
+**From somebody's own computer, for the days a draft takes.** [`../DRAFT_AT_HOME.md`](../DRAFT_AT_HOME.md) has every step for somebody who isn't a programmer: `node tools/auction-server/home.js --draft`, or `start-draft-at-home.bat` on Windows. It is the
+auction's program for a home PC with the draft's room behind it: an address that stays, copies elsewhere, a restart that costs nobody a turn, and the auction beside it on the same computer.
+
+**Another draft in the place of the one on a server** (the real one after a try-out). Start the server with `--new-setup-key` and open `#/draft-room?server=<the address>&key=<the new key>` signed in as the commissioner: the form has the key in it and asks for START OVER.
+The one before is kept in the backups. (`home.js` prints that link.)
+
 **With the auction's passwords.** Add `--passwords-from <the auction's folder>` to the line above (or set `AUCTION_PASSWORDS_FROM`). The setup form then offers
 "The ones the teams have in the auction". Only the scrambled form of each password (its hash) is copied, once, at that moment; nothing is printed or shown, and the auction's folder is only read.
 A team the auction doesn't have gets a new password, shown once.
@@ -87,6 +93,7 @@ nobody was told about, and tabs pushed off a phone's screen by a long pause reas
 | Messages with the page closed | `tools/auction-server/draft-alerts.js`: what is said and when. Sending it is the auction's `alerts.js` |
 | The bell: sound, notification, email, quiet hours | `assets/js/pages-draftbell.js` |
 | The page: practice, the league's draft, the board, the TV | `assets/js/pages-draftroom.js` |
+| At home | `tools/auction-server/home.js --draft`, `start-draft-at-home.bat`: the auction's program, with the draft's folder, port, address and words |
 | Hosting | `tools/auction-server/deploy`: `docker-compose.draft.yml`, `Caddyfile.draft`, `setup-vps.sh --draft` |
 | Tests | "The tests" below |
 
@@ -259,6 +266,7 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `check_draft_days.js` | no time limit, 42 picks over about four days on the real server with a clock the test moves: teams asleep, phones away, two restarts, a restored backup, a team that never answers and the commissioner who hears of it, every message counted |
 | `check_draft_server.js` | 14 teams, a crash in the middle, the auction's passwords, an outage |
 | `check_draft_alerts.js` | what is sent, to stand-ins: the teams' messages and the commissioner's own |
+| `check_draft_home.js` | the draft at home beside the auction on one computer: first start, passwords, a dead server, a power cut, a long stop with and without a time per pick, no internet, the wrong address, a second computer and back, a try-out replaced |
 | `check_draft_deploy.js` | the hosting files, without a running Docker |
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
 | `draft_trade_check.js` | browser: players side by side and offers of picks, on a laptop and on phones 390 and 320 wide, by keyboard, then on a real server with two teams, a third one, the commissioner and a TV |

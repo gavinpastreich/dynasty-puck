@@ -72,7 +72,7 @@ tell the league, give them time to look, then **Resume**. Back to the first comp
 1. First the results: everything under "To end it" in [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 2. **The room is needed until September**: "Enter on Fantrax" and its check once HQ is on the new season are pages of it. You can close the window in between. To open it again, type the same line in the **same** unpacked
    folder (a new download may already be on the next season and would look for that summer's auction). The auction stays over; nobody can bid.
-3. That check done: Ctrl+C. In an administrator's window as in step 2: `tailscale funnel reset`, which takes the address off the internet. Take the shortcut out of the startup folder; sleep and updates back on.
-4. Now the folder `DynastyPuck` (in your own user folder, beside Documents) can go: delete it, the copies, and the file with the passwords from "Save them all to a file". In the folder itself passwords are only kept scrambled, but the private max bids are readable.
+3. That check done: Ctrl+C. In an administrator's window as in step 2: `tailscale funnel reset`, which takes the address off the internet (the draft room's too: is that one still running here, then `tailscale funnel --bg 8810 off` instead). Take the shortcut out of the startup folder; sleep and updates back on.
+4. Now the folder `DynastyPuck` (in your own user folder, beside Documents) can go, once a draft in it is over as well: delete it, the copies, and the file with the passwords from "Save them all to a file". In the folder itself passwords are only kept scrambled, but the private max bids are readable.
 
 **Next summer, on the same computer:** download the project again (last year's can't set up the new season), check that Tailscale is still signed in, and start at step 2. Each summer has its own folder, `auction-2027`, `auction-2028`: an old one is never touched.

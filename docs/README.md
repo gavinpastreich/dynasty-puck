@@ -34,6 +34,7 @@
 | An evening to try the auction with people | [AUCTION_TEST_NIGHT.md](AUCTION_TEST_NIGHT.md) |
 | Summer 2027, from April to the first day of the new season | [AUCTION_SUMMER.md](AUCTION_SUMMER.md) |
 | The real auction runs on somebody's own computer | [AUCTION_AT_HOME.md](AUCTION_AT_HOME.md) |
+| The prospect draft runs on somebody's own computer, beside the auction or alone | [DRAFT_AT_HOME.md](DRAFT_AT_HOME.md) |
 | How any part of the auction room works, and where else to run it | [AUCTION_ROOM.md](AUCTION_ROOM.md) |
 | You want something new | [IDEAS.md](IDEAS.md) |
 

@@ -82,7 +82,7 @@ if (has('--from')) {
   if (ours(own) && lastMove(own) >= lastMove(copy)) bad('Nothing was changed: the ' + ROOM + ' on this computer (' + DIR + ') is newer than that copy. Its last move: ' + day(lastMove(own)) + ', the copy\'s: ' + day(lastMove(copy)) + '. To go on with it, leave out --from.');
   if (fs.existsSync(DIR)) { let to = DIR + '-before'; for (let i = 2; fs.existsSync(to); i++) to = DIR + '-before-' + i; fs.renameSync(DIR, to); if (ours(own)) took = 'The older ' + ROOM + ' that was on this computer is kept in ' + to + '.\n'; }
   fs.mkdirSync(BK, { recursive: true, mode: 0o700 });
-  copiesIn(d).concat(['access-copy.json', 'alerts-copy.json']).forEach((f) => { try { fs.copyFileSync(path.join(d, f), path.join(BK, f)); } catch (e) { if (/^access/.test(f)) took += 'The copy has no access-copy.json: every team needs a new password (' + (DRAFT ? 'the room\'s menu, "Teams and passwords"' : 'Commissioner, Teams') + ').\n'; } });
+  copiesIn(d).concat(['access-copy.json', 'alerts-copy.json']).forEach((f) => { try { fs.copyFileSync(path.join(d, f), path.join(BK, f)); } catch (e) { if (/^access/.test(f)) took += 'The copy has no access-copy.json: every team needs a new password (' + (DRAFT ? 'the room\'s menu More, "Teams and passwords"' : 'Commissioner, Teams') + ').\n'; } });
   if (!has('--copy-to') && !ours(whole) && FOLDER.test(path.basename(d))) set.copyTo = path.dirname(d);   // (this one's copies go there from now on, and the other computer sees it)
   if (copy === whole) fs.writeFileSync(path.join(BK, good), JSON.stringify(whole));
   tookAt = stampOf(good) || lastMove(copy); took += 'Going on with the copy of ' + day(tookAt) + '. What was ' + (DRAFT ? 'picked' : 'bid') + ' after that is gone: tell the league.';
