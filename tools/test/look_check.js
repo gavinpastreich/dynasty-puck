@@ -6,7 +6,8 @@
 //   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways · hide some of a row
 //   of buttons without saying so (it fades, or has an arrow: ui.moreRow) · split a clock time over two lines · let the numbers of one column start at another place
 //   on every line (Power's ranks side by side, the standings with this week so far; a lineup's games, a week's scores) · cut off a phone's table that has to fit
-//   and on the smallest phone (320), with normal and with the largest text, on more pages: all of that, and one text over another in a list
+//   and on the smallest phone (320), with normal and with the largest text, on more pages: all of that, and one text over another in a list,
+//   a number on two lines in a tile, a report card's letter away from its name
 //   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
 //   enough to read from the couch, nothing below the screen)
 //   node tools/test/look_check.js              the pages these were found on, a minute or two
@@ -63,6 +64,10 @@ const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', '
         Object.keys(ends).forEach((k) => { const x = [...ends[k]]; if (Math.max(...x) - Math.min(...x) > 2) say('the ' + k + ' do not end under each other'); });
         document.querySelectorAll('#main .list-plain > li').forEach((e) => { if (/flex/.test(getComputedStyle(e).display) && seen(e) && [...e.childNodes].filter((x) => x.nodeType === 3 && x.data.trim()).length > 1) say('a sentence of a list set in columns: "' + txt(e).slice(0, 50) + '"'); });
         document.querySelectorAll('#main :is(.tn, .scn-nm, .plink)').forEach((e) => { if (seen(e)) words(e, (word, R) => { if (!/[-.]/.test(word) && new Set([...R].map((r) => Math.round(r.top))).size > 1) say('"' + word + '" breaks in the middle'); }); });
+        // a tile's number stays whole ("$8.48" and "M" on two lines), and a report card's letter stays with its name
+        document.querySelectorAll('#main .stat .v').forEach((e) => { if (seen(e)) words(e, (word, R) => { if (/\d/.test(word) && !/-/.test(word) && new Set([...R].map((r) => Math.round(r.top))).size > 1) say('the number "' + word + '" of "' + txt(e.parentElement) + '" breaks in the middle'); }); });
+        { const C = [...document.querySelectorAll('#main .grcell')].filter((e) => seen(e) && e.children.length > 1 && e.children[1].matches('.gr')).map((e) => ({ e, y: Math.round(e.getBoundingClientRect().top), n: e.children[0].getBoundingClientRect(), g: e.children[1].getBoundingClientRect() }));
+          C.forEach((c) => { if (c.g.top - Math.max(...C.filter((x) => Math.abs(x.y - c.y) < 3).map((x) => x.n.bottom)) > 8) say('the letter of "' + txt(c.e) + '" stands away from its name'); }); }
         // a clock time with its AM or PM and its zone (U.tie in util.js)
         { const W = document.createTreeWalker(document.getElementById('main'), NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/\d{1,2}(:\d\d)?\s([AP]M\b|[ap]\.m\.)(\s([A-Z]{2,4}\b|your time))?/g)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1 && seen(t.parentElement)) say('the time "' + m[0] + '" stands on two lines'); } }
         // a list's lines: a number lay over the end of a name (Ice Time's underused scorers, 320 px and the largest text)
