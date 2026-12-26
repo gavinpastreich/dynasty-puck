@@ -61,7 +61,7 @@
     return U.store.get(PK, null) ? 'The practice draft you had here was made with an earlier version of this page, and can\'t be opened any more. You can start a new one below.' :
       'Your practice draft can\'t be found any more: this browser has lost what it kept for this site. That happens when its data is cleared, in a private window, or when its storage fails. You can start a new one below.';
   }
-  function endPractice() { if (R && R.S) U.store.set('dr_ended', R.S.created); mark(0); U.store.del(PK); close(); }
+  function endPractice() { if (R && R.me.t) door.me = R.me.t; if (R && R.S) U.store.set('dr_ended', R.S.created); mark(0); U.store.del(PK); close(); }
   function keep() { if (!U.store.set(PK, { t: R.me.t, S: R.S, at: Date.now() }) && !R.told) { R.told = 1; U.notKept(); } mark(R.S.created); }
   function startPractice(t, set) {
     var S = A.create(setupOf(Object.assign({ test: true, bots: true }, set), 'practice'), Date.now());
@@ -581,7 +581,7 @@
       case 'trade': return tradeBox(); case 'order': return orderBox(); case 'rules': return rulesBox(); case 'teams': return teamsBox(); case 'refused': return refusedBox(); case 'mypw': return pwBox(); case 'results': return resultsBox(); case 'bell': return DP.draftBell.box(); case 'nobell': return DP.draftBell.nope();
       case 'end': return void ui.ask('End the draft? Picks not made stay open on the board. It can be opened again.', 'End it', { careful: true }).then(function (y) { if (y) send({ type: 'cm.end' }); }); case 'reopen': return void send({ type: 'cm.reopen' });
       case 'seen': R.since = null; visited(); return page.draw(); case 'note': R.notes.splice(+arg, 1); return page.draw(); case 'pool': return poolBox(); case 'elevate': return elevateBox();
-      case 'again': endPractice(); return DP.render();
+      case 'again': endPractice(); DP.render(); return window.scrollTo(0, 0);
       case 'leave': return void ui.ask('End this practice? Its picks are gone.', 'End it').then(function (y) { if (y) act('again'); });
       case 'out': return void ui.ask('Sign out of the draft on this device? You need your password to come back.', 'Sign out', { careful: true }).then(function (y) { if (y) { call('POST', '/api/logout', {}); signedOut('Signed out.', 1); } });
       case 'tvlink': return void call('POST', '/api/watch-link', {}).then(function (j) { if (j.key) U.copy(location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: R.conn.url, watch: j.key, v: 'tv' }), 'Copied: a link for a TV or a guest. Whoever has it can watch, nothing else'); else U.toast(j.err || 'That didn\'t work', 6000); });
@@ -590,11 +590,16 @@
   }
   function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? A.sayLog(R.v, e) + '.' : ''; }
   function menuHtml() {
-    var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice';
+    var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice', out = '<a href="#/draft?tab=day">To the Draft Center</a>';
     return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') +
+      (prac ? '<h3>Practice</h3>' + i('leave', 'End this practice or start over') + out : '') +   // (first: below the commissioner's list it was under the edge of a phone)
       (cm() ? '<h3>' + (prac ? 'What the commissioner can do' : 'Commissioner') + '</h3>' + (live ? v.paused ? i('resume', 'Go on') : i('pause', 'Pause') : '') + (v.last ? i('undo', 'Take back the last change') : '') + (live && v.turn && v.order[v.turn.i].x !== 1 ? i('skip', 'Skip the team on the clock') : '') + (v.status !== 'done' ? i('trade', 'Enter a trade of picks') : '') + (v.order.some(function (x) { return x.p; }) || v.status === 'done' ? '' : i('order', 'Change the order')) + (!prac && v.status !== 'done' ? i('pool', 'Bring the list of players up to date') : '') + i('rules', 'Time per pick and rules') + (prac ? '' : i('teams', 'Teams and passwords') + i('refused', 'Refused moves') + i('tvlink', 'A link to watch only (TV, guests)')) + (live ? i('end', 'End the draft') : '') + (v.status === 'done' && v.order.some(function (x) { return !x.p && x.x !== 2; }) ? i('reopen', 'Open it again') : '') + '<p class="small muted">Any pick on the board can be pressed: enter it, change it, trade it.</p>' : '') +
-      '<h3>' + (prac ? 'Practice' : 'This device') + '</h3>' + (prac ? i('leave', 'End this practice') : (R.me.t && !cm() ? i('elevate', 'I run this draft too') : '') + (R.me.t || cm() ? i('mypw', 'Change my password') : '') + i('out', 'Sign out')) + '<a href="#/draft?tab=day">To the Draft Center</a></div>';
+      (prac ? '' : '<h3>This device</h3>' + (R.me.t && !cm() ? i('elevate', 'I run this draft too') : '') + (R.me.t || cm() ? i('mypw', 'Change my password') : '') + i('out', 'Sign out') + out) + '</div>';
   }
+
+  document.addEventListener('keydown', function (e) {
+    var d = e.key === 'Escape' && shown() && !U.qs('#modal-bg.open') && U.qs('#dr-menu', page.el); if (d && d.open) { d.open = false; U.qs('summary', d).focus(); page.draw(); }
+  });
 
   // ------------------------------------------------------------------ the room on the screen
   var entered = null;
@@ -647,11 +652,11 @@
   }
 
   // ------------------------------------------------------------------ the way in: practice, or the league's draft
-  var door = { why: '', url: '', hello: null };
+  var door = { why: '', url: '', hello: null, me: '' };   // (me: the team of the practice that was just ended)
   function doorPage(el, q) {
     page = { el: el, draw: function () {} }; var me = DP.state.team, y = DP.draftDay.year(), url = cleanUrl(q.server) || door.url || U.store.get(UK, '') || '';
     var B = DP.draftDay.board(), L = B.o, gone = B.live && DP.draftDay.moved(), rounds = L.reduce(function (m, x) { return Math.max(m, x.r); }, 0), day = DP.leagueDay('draft');
-    var practice = '<section class="card"><h2>' + ui.icon('mock') + 'Practice</h2><p>The ' + y + ' draft against ' + (DP.E.teams.length - 1) + ' computer teams: ' + many(rounds, 'round') + ', in ' + (gone ? 'no real order (the site no longer has last season\'s finish; set one on <a href="#/draft?tab=day">Draft day</a>)' : 'the order it would have today') + ', with every player nobody has. It stays on this device.</p><div class="drr-form"><label>My team ' + ui.teamSelect('dr-me', me, me ? '' : 'Pick your team') + '</label><label>The others pick after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], 3) + '</label><label>Time per pick ' + sel('dr-mytime', CLOCKS.slice(0, 5), 0) + '</label></div><p class="u-mb0"><button type="button" class="btn primary" id="dr-go">Start a practice draft</button></p></section>';
+    var practice = '<section class="card"><h2>' + ui.icon('mock') + 'Practice</h2><p>The ' + y + ' draft against ' + (DP.E.teams.length - 1) + ' computer teams: ' + many(rounds, 'round') + ', in ' + (gone ? 'no real order (the site no longer has last season\'s finish; set one on <a href="#/draft?tab=day">Draft day</a>)' : 'the order it would have today') + ', with every player nobody has. It stays on this device.</p><div class="drr-form"><label>My team ' + ui.teamSelect('dr-me', door.me || me, door.me || me ? '' : 'Pick your team') + '</label><label>The others pick after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], 3) + '</label><label>Time per pick ' + sel('dr-mytime', CLOCKS.slice(0, 5), 0) + '</label></div><p class="u-mb0"><button type="button" class="btn primary" id="dr-go">Start a practice draft</button></p></section>';
     // (first for whoever comes by the commissioner's link, or was signed in before: on a phone the way in stood below the fold, under "Start a practice draft")
     var league = '<section class="card"><h2>' + ui.icon('users') + 'The league\'s draft</h2><p>' + (day ? 'The draft is ' + esc(day) + '. ' : '') + 'The commissioner sends you a link and your team\'s password.</p><form id="dr-look" class="drr-form"><label>Address of the room <input type="text" id="dr-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="draft.example.com" value="' + esc(url) + '"></label><button class="btn">Find it</button></form><div id="dr-sign"></div></section>';
     el.innerHTML = '<div class="page-head"><h1>' + ui.icon('target') + 'Draft room</h1><p class="sub">The prospect draft, live: whoever is on the clock picks, and every open room sees it at once.</p></div>' +
