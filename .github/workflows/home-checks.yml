@@ -1,0 +1,58 @@
+name: At-home checks
+# The programs for somebody's own computer (docs/AUCTION_AT_HOME.md, docs/DRAFT_AT_HOME.md) on a real Windows and a real Mac, which GitHub
+# lends to public projects: the first start, stops, a computer that goes off, the copies, another computer going on. The program that makes
+# the address (Tailscale) is a stand-in there. As with the other checks a failure is a red mark on the commit, not a failed run: no email.
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'tools/auction-server/**'
+      - 'assets/js/auction-core.js'
+      - 'assets/js/draft-core.js'
+      - 'tools/test/check_home_pc.js'
+      - 'tools/test/check_draft_home.js'
+      - 'tools/test/check_auction_testnight.js'
+      - '.github/workflows/home-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: home-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  home:
+    name: ${{ matrix.what }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, what: Windows }
+          - { os: macos-latest, what: Mac }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'   # (what the button on nodejs.org gives)
+      - run: |
+          node tools/test/all.js check_auction_testnight check_draft_home check_auction_server check_draft_server check_auction_crash --jobs=1 --retry --minutes=18 --status=result.txt | tee out.txt || true
+          mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* "$RUNNER_TEMP/all/" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-${{ matrix.what }}
+          path: ${{ runner.temp }}/all
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: "At home: ${{ matrix.what }}"
