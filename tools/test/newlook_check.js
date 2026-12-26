@@ -43,7 +43,7 @@ const DAY = 864e5;
   // ---- 2
   S = await visit({ team: 'ROO' }); p = S.page; ok((await kept(p, 'newlook')).fresh === 1 && !(await boxes(p)).includes('#newlook'), 'somebody new isn\'t told what changed');
   const first = () => p.evaluate(() => { const n = document.querySelector('#tour-nudge'), w = document.querySelector('#main .needs'); return [!!n && !!w && !!(n.compareDocumentPosition(w) & 4), n ? Math.round(n.getBoundingClientRect().bottom) : -1]; });
-  let f1 = await first(); ok(f1[0] && f1[1] < 420 && (await boxes(p)).join() === '#tour-nudge' && (await kept(p, 'newsTop')) === await p.evaluate(() => DP.NEWS[0][1]), 'the way in comes first, and nothing is "new" to them', [f1, await boxes(p)]);
+  let f1 = await first(); ok(f1[0] && f1[1] < 420 && (await boxes(p)).join() === '#tour-nudge' && (await kept(p, 'newsTop')) === await p.evaluate(() => DP.news()[0][1]), 'the way in comes first, and nothing is "new" to them', [f1, await boxes(p)]);
   await p.reload(); await K.settle(p); ok(!(await boxes(p)).includes('#newlook') && await p.evaluate(() => /Where did it go/.test(document.querySelector('#nav').textContent)), 'nor on the next visit; "Where did it go?" stands in the menu for everybody, for good'); await S.ctx.close();
   S = await visit(Object.assign({}, OLD, { newlook: { at: Date.now() - 4 * DAY } })); p = S.page;
   ok(!(await boxes(p)).some((x) => x !== '#tour-nudge') && (await kept(p, 'newlook')).ok === 1, 'after three days it goes by itself', await boxes(p));
