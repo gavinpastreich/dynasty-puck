@@ -390,6 +390,13 @@ const parts = {
       ok(set && v.turn && v.order[v.turn.i] === 'T3' && back.at > n0 && v.turn.ends - back.at > 9900, 'frozen for 11 s with 10 s on a turn: the team still has it, all of it: ' + JSON.stringify([set, v.turn && v.order[v.turn.i], v.turn && Math.round((v.turn.ends - back.at) / 1000)]));
       await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'tokens', nomSecs: 0 }, force: true }); }
     await s.msg({ skew: 0 }); await sleep(300); await s.kill(); ok(s.verify(), 'the records rebuild it after those: ' + s.said);
+    // killed hard and started again on another machine (`alive` names a process nobody can ask about): for 11 seconds it sells nobody by itself, in case the
+    // other one still runs. Nobody loses by it: a bid in that time counts and brings the clocks back, and one after a clock's end is refused as ever
+    { await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' }); const f = path.join(s.dir, 'alive'), at = Date.now(); while (Date.now() - parseFloat(fs.readFileSync(f, 'utf8')) > 9000 && Date.now() - at < 15000) await sleep(100);
+      await quick(6); await s.kill(); const k0 = Date.now(); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/ \d+@.*$/, ' 7@another-machine')); await sleep(4000); await s.start({ pause: 60 }); await sleep(3000);
+      const seen = (await s.call('POST', '/api/since', s.tok.T2, { tag: '', seq: 0 })).view.lots.find((l) => l.id === 'L2'), b = await s.act('T2', { type: 'bid', lot: 'L2', amt: seen.bid + 10 }); v = await s.view(s.cm); const L = v.lots.find((l) => l.id === 'L2');
+      ok(Date.now() - k0 > 6500 && b.ok && L && L.by === 'T2' && L.ends - v.now > 13000, 'back on another machine with his clock run out meanwhile: he isn\'t sold, a bid counts and his clock runs again: ' + JSON.stringify([b.err || 'ok', L && Math.round((L.ends - v.now) / 1000)]));
+      await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 }); await s.act('cm', { type: 'cm.pause' }); await s.kill(); ok(s.verify(), 'the records rebuild it after that: ' + s.said); }
     // the clock was changed while the server was down
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.kill(); await s.start({ pause: 5, fault: { skew: -3600e3 } }); v = await s.view(s.cm);
     ok(v.paused && /clock/.test(v.paused.why) && left(v) > 1700, 'started with the clock an hour behind: paused, nothing gains or loses an hour (' + left(v) + ' s)'); await s.kill();
