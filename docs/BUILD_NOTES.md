@@ -6338,3 +6338,7 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **"That's the auction: …" is read from the last `end` line whatever the status** (`annHtml()`): read only while the auction is over, it came up as news on every page once a sale was put back up after the end.
 - **`keep1()` remembers which server the sign-in form was drawn for** (`formAt`). Another address typed: the form starts empty, or a password typed for one server stood ready to go to another.
 - **"Make the sheet" works the sheet out again when the file is asked for**, and shows the check once more if anything is different: the window can stand open while a sale is corrected on another device.
+- **The draft: a pick emptied or opened again after the end, and that taken back, leaves it over too** (`goOn()` in draft-core.js, `u.over`; the second books have it as well). One the commissioner had ended early went on, with a team on the
+  clock and a message to it; a full one ended a second time in the history.
+- **A stream asked for without `seq` begins with the first 500 lines of the history** (the page always sends its own): check_auction_server.js counted what a page had got before a message was taken off as a leak, or didn't, by a few moves more or
+  less before it.
