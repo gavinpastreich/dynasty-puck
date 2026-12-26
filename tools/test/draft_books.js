@@ -8,7 +8,7 @@
 'use strict';
 const cp = (x) => JSON.parse(JSON.stringify(x));
 const int = (x) => Number.isInteger(x);
-const letters = (n) => String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[^a-zA-Z]/g, '').toLowerCase();
+const letters = (n) => String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe').replace(/[ßẞ]/g, 'ss').replace(/[đĐðÐ]/g, 'd').replace(/[þÞ]/g, 'th').replace(/ı/g, 'i').normalize('NFKD').replace(/[^a-zA-Z]/g, '').toLowerCase();
 const person = (p, y) => letters(p.n) === letters(y.n) && (!p.dob || !y.dob || p.dob === y.dob);   // one person, whatever the number
 const QUEUE_WAIT = 3000, AFTER_PAUSE = 1000, AFTER_LAST = 10 * 60000, DAY = 86400;
 

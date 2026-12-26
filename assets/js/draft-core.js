@@ -53,8 +53,9 @@
     if (typeof s !== 'string') return '';
     return s.slice(0, 20000).replace(ODD, ' ').replace(/([\u0300-\u036f]{2})[\u0300-\u036f]+/g, '$1').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, function (m) { return m.length === 2 ? m : ''; }).trim();
   }
-  // a name as letters only, accents dropped: the same player, however it is typed
-  A.nameKey = function (n) { return String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  // a name as letters only, accents dropped: the same player, however it is typed (Kjær is Kjaer, Weiß is Weiss: typed the other way they could be taken twice)
+  var SPELT = { 'ø': 'o', 'ł': 'l', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ı': 'i' };
+  A.nameKey = function (n) { return String(n || '').replace(/[øłæœßẞđðþı]/gi, function (c) { return SPELT[c.toLowerCase()] || c; }).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
   var NONAME = /[<>{}()\[\]\\|\/=+*_~^$#@%&!?;:"\d\u2190-\u2bff\ud800-\udfff\ufe0f]/;   // what no name has: signs, digits, emoji
   var POS1 = { F: 'forward', D: 'defenseman', G: 'goalie' }, isPos = function (g) { return typeof g === 'string' && own(POS1, g); };   // ("constructor" is no position)
 
