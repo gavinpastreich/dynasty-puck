@@ -6287,3 +6287,11 @@ Three days of a slow auction played by touch, on a real server with the other te
   at two public DNS servers; a request from a public address counts as proof too. The pause is written once the contact is back: its alert couldn't leave before. While it is gone nothing is recorded, so nothing is later than the pause.
 - **The copy is `state.json` under a backup's name** (`-now`), so it goes through `restoreTo()`: with the plain state file, open rooms would hold a later version than the new computer. `host.json` beside it says whose copy it is; the other computer doesn't start.
 - Windows has no `sh`, and refuses to replace a file a virus scanner holds (`swap()`). `auction_fault.js` plays both (`win`, `busy`). No check runs on Windows or a Mac.
+
+### A whole auction run from the Commissioner page by somebody who hadn't seen it (Dec 26, 2026)
+- **A new pool comes after the answer to the button that changed it** (the view says `pv`, the page then fetches `/api/pool`). So `poolSearch()` is called from the page's `draw()`, never from the button's `.then()`: there it drew the old pool, and
+  "Add by hand", pressed again, put one player in twice. The boxes in that list carry `data-keep`, with the search in the key, so a redraw keeps what is typed.
+- **A sale entered by hand always asks** (`#aur-assign`; it is final at once and every team is told). `cm.assign` sent by a script doesn't. A check that presses the button needs `ask_kit.js`.
+- **"Reports (1)"** at the top of the page and the line in `saidHtml()` count `v.reports`, those not ticked off. `v.rep[0]` counts all of them.
+- **Copied one by one or all at once** are two things in the password window: `p.sent` marks a row (that team has its message), `p.all` only says that the passwords are safe.
+- The commissioner's own generated password has 16 characters, a team's 8: `variants()` in server.js takes both without dashes and in small letters.
