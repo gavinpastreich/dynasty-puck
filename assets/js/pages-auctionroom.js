@@ -1144,11 +1144,25 @@
   document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button, a, summary, label, [data-l], [data-tm]'); press = b ? { el: b, t: Date.now() } : null; }, true);
   document.addEventListener('click', function () { press = null; }, true);   // (what the click itself changes is drawn as ever)
   ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { setTimeout(function () { press = null; if (held) { held = false; emit(); } }, 60); }, true); });   // (a finger's click comes a moment after it)
+  // A list of choices (a select) that is open closes when it is drawn anew: Position over the players up, Market's "Sort by" and the team in How it went
+  // did at every bid that came in. Its region waits as well, until something is picked or the list is shut again. Browsers that can't tell whether it is
+  // open: for 15 seconds after the tap on it
+  var tapped = 0, tells = false;
+  document.addEventListener('pointerdown', function (e) { var s = e.target; if (s.tagName === 'SELECT') { tapped = Date.now(); setTimeout(function () { if (isOpen(s)) tells = true; }, 400); } }, true);
+  ['change', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target.tagName === 'SELECT') tapped = 0; }, true); });
+  function isOpen(s) { try { return s.matches(':open'); } catch (e) { return false; } }
+  function listOpen(box) {
+    var s = document.activeElement; if (!s || s.tagName !== 'SELECT' || !box.contains(s) || !(isOpen(s) || !tells && Date.now() - tapped < 15000)) return false;
+    held = true; return true;
+  }
+  AU.listOpen = listOpen;   // (auction-roster.js)
+  setInterval(function () { if (held && !press && !listOpen(document.body)) { held = false; emit(); } }, 500);
   function paint(box, html, put1) {   // put1: puts it in, where that is less than the whole of it (paintRows)
     if (!box) return;
     var pk = html.indexOf('aur-clk') >= 0 ? html.replace(CLK_TXT, '$1') : html;
     if (box._pk === pk && box._pf === box.firstChild && box._pn === box.childNodes.length) return;
     if (press && Date.now() - press.t < 1500 && press.el.isConnected && box.contains(press.el)) { held = true; return false; }
+    if (listOpen(box)) return false;
     var keep = {}, put = scrolledIn(box), a = document.activeElement, r = a && a !== document.body && box.contains(a) ? a.getBoundingClientRect() : null, off = r && (r.top < 0 || r.bottom > window.innerHeight), at = [];
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
     var folds = U.qsa('details', box).map(function (d, i) { return box._pd && d.open !== box._pd[i] ? d.open : null; });   // what the reader opened or closed
