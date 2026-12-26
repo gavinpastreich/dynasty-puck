@@ -6375,3 +6375,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - `page_kit.js` ignores `size` with `phone: true` (always 390 wide): for 320 call `page.setViewportSize()` after `K.open()`, as `draft_trade_check.js` does.
 - **A stream on the server keeps a copy of who it belongs to** (`{ t, c, w, sid }`). What changes a session's rights has to change its open streams too: `/api/elevate` didn't, so a manager who turned
   on "I run this draft too" lost the commissioner's buttons again with the next news (December 26, 2026; the auction room starts a new stream and never showed it).
+
+## The draft at home, beside the auction (December 26, 2026)
+`tools/auction-server/home.js --draft` (paper: `docs/DRAFT_AT_HOME.md`, check: `check_draft_home.js`). One program for both rooms: everything that differs hangs on `DRAFT`, and the auction's words are the same as before, letter by letter.
+- **Two rooms on one computer** need two public ports. Tailscale Funnel has three (443, 8443, 10000: its documentation, December 2026), each with a line of its own: the auction keeps 443 to 8810, the draft always gets 8443 to 8811,
+  also on a computer without an auction, so there is one line to type. `tailscale funnel reset` takes both off, the line with `off` behind it only its own. Read, never tried: no real Tailscale has run this yet.
+- **An address that leads to the wrong room** is its own answer (`look()` in server.js, 3), apart from "another computer has it" (2).
+- **Without a time per pick a draft that was away isn't paused**, however long: only one with a clock running, or put back from a copy, waits for "Go on". The program's texts ask `ticking()` before they promise either.
+- The page takes the setup key from the link (`&key=`), puts it into the form and out of the address. A second draft on the same server needs its commissioner signed in, a new key and START OVER (the server's 409).
+- **An open room empties its history when a copy is put back** and fetches the other one a moment later (up to 0.7 seconds): a check that looks at once sees none.
