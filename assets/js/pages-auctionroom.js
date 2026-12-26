@@ -1281,6 +1281,14 @@
       if (wait <= 0) run(); else t = setTimeout(run, wait);
     });
   }
+  // a long page read further down stays where it is while fn draws it: lines that come in above (the newest first, another player up) pushed
+  // it on at every bid. By the first heading or line in sight (sel), so what comes in under a heading that is in sight still shows there
+  function inPlace(el, sel, fn) {
+    var key = function (x) { var b = x.tagName === 'LI' && x.closest('.aur-adm') && U.qs('b', x); return x.tagName + (b || x).textContent.replace(x.tagName === 'LI' ? '' : /[\d.,$%]+/g, ''); };
+    var a = window.scrollY > 40 && U.qsa(sel, el).filter(function (x) { var t = x.getBoundingClientRect(); return t.height && t.top >= 0 && t.top < window.innerHeight; })[0], k = a && key(a), y = a && a.getBoundingClientRect().top;
+    fn(); if (!a) return;
+    var b = a.isConnected ? a : U.qsa(sel, el).filter(function (x) { return key(x) === k; })[0], d = b ? b.getBoundingClientRect().top - y : 0; if (Math.abs(d) > 1) window.scrollBy(0, d);
+  }
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
   function act(a, ok, btn) {
     // (a button that can't be pressed loses the keyboard: with the answer it gets it back, or the one that stands in its place now, or the first of its card)
@@ -2565,7 +2573,7 @@
         var hid = f.kind === 'bids' && !ql ? AU.log.filter(function (e) { return e.cm && !BIDS[e.k] && e.k !== 'call' && (!f.team || e.t === f.team); }).length : 0;   // (contract calls: the list has a view for them)
         paint(U.qs('#aur-lt', el), '<p class="small muted">' + (rows.length === 1 ? '1 entry' : rows.length + ' entries, newest first') + (rows.length ? ', the times in ' + esc(zone(rows[0].at)) : '') + '.' + (hid ? ' ' + plural(hid, 'commissioner change') + (hid === 1 ? ' isn\'t' : ' aren\'t') + ' in this view (rosters, settings, order). <button type="button" class="btn sm" data-kind="cm">Show commissioner changes</button>' : '') + '</p><ol class="aur-feed aur-feed-l">' + rows.slice(0, f.n).map(function (e) { return feedRow(e, true); }).join('') + '</ol>' + (rows.length > f.n ? '<p class="tbl-more"><button class="btn sm" data-more="1">Show ' + Math.min(500, rows.length - f.n) + ' more</button></p>' : ''));
       }
-      draw(); live(el, draw);
+      draw(); live(el, function () { inPlace(el, '#aur-lt p, #aur-lt li', draw); });
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-ft') { f.team = e.target.value; f.n = 300; draw(); } if (e.target.id === 'aur-fk') { f.kind = e.target.value; f.n = 300; draw(); } });
       el.addEventListener('input', function (e) { if (e.target.id === 'aur-fq') { f.q = e.target.value; f.n = 300; draw(); } });
       el.addEventListener('click', function (e) {
@@ -2880,7 +2888,7 @@
         if (trn && mode0 !== 'turns' && mode0) U.qs('#aur-cod', box).open = true;   // switched to turns: the order matters now
         mode0 = v.settings.nomMode;
       }
-      draw(); live(el, draw); adminEvents(el);
+      draw(); live(el, function () { inPlace(el, 'h2, h3, .aur-adm li', draw); }); adminEvents(el);
     }
   };
   // what the tools' buttons and forms do, on that page and in the room's own drawer of them (pages-auctiondraft.js)
