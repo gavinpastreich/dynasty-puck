@@ -1321,11 +1321,15 @@
       var c = card && document.getElementById(card.id), x = c && document.activeElement === document.body && !U.qs('#modal-bg.open') && U.qsa('button:not([disabled]), a[href]', c).filter(function (z) { return z.getClientRects().length; })[0]; if (x) x.focus({ preventScroll: true });
     };
     if (btn) btn.disabled = true;
+    // a commissioner's own moves aren't told to them as news (act1), but what one does to the team they also have is: a bid entered for another team, a bid taken back
+    var me = /^cm\./.test(a.type) && AU.v && AU.me().t, led = me ? AU.v.lots.filter(function (l) { return l.by === me; }) : [];
     return AU.act(a).then(function (r) {
       if (btn && document.body.contains(btn)) btn.disabled = false;
       if (mark) { setTimeout(back, 0); setTimeout(back, 350); }   // (the page may draw itself again in between)
       var late = !r.ok && AU.me().t ? lateTxt(a, r.err) : '';
-      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok; if (m) U.toast(m, /^Outbid|still leads|can't bid yet/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
+      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok, off = led.filter(function (l) { var x = lotOf(l.id); return x && x.by !== me; }).map(function (l) { return pn(l.pid); });
+        if (off.length) m = (m ? m + '. ' : '') + 'Your own team doesn\'t lead on ' + off.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' any more';
+        if (m) U.toast(m, /^Outbid|still leads|can't bid yet|any more$/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
       return r;
     });
   }
