@@ -1732,7 +1732,8 @@
   function annKey(v) { return 'aur_ann_' + v.id; }
   function annHtml(v) {
     if (v.me && v.me.c) return '';
-    var seen = U.store.get(annKey(v), 0), end = v.status === 'done' ? AU.log.filter(function (e) { return e.k === 'end'; }).pop() : null;
+    // (over once, everything up to its last word was said for then, also when a sale goes back up: "That's the auction: 5 players sold" came up on every page as it opened again)
+    var seen = U.store.get(annKey(v), 0), end = AU.log.filter(function (e) { return e.k === 'end'; }).pop();
     // (a TV has nobody to press Got it: there each shows for ten minutes)
     if (end) seen = Math.max(seen, end.at); if (/^#\/auction-board/.test(location.hash)) seen = Math.max(seen, AU.now() - 6e5);
     var L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
