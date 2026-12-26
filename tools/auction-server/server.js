@@ -153,17 +153,17 @@ function aside(f) { const to = f + '.bad-' + stamp(); try { fs.renameSync(f, to)
 // a copy goes in backups/ (hashes only, no password or key), so the backups folder alone brings a lost machine back with
 // everyone still signed in
 const F_ACC2 = path.join(DIR, 'backups', 'access-copy.json'), okAcc = (x) => !!(x && typeof x === 'object' && x.teams && typeof x.teams === 'object');
-let acc = readJson(F_ACC, null);
+let acc = readJson(F_ACC, null), accCopy = false;
 if (!okAcc(acc)) {
   const bad = fs.existsSync(F_ACC) ? aside(F_ACC) : ''; acc = readJson(F_ACC2, null);
-  if (okAcc(acc)) console.log('access.json was ' + (bad ? 'damaged (kept as ' + bad + ')' : 'missing') + ': passwords and sign-ins taken from backups/access-copy.json');
+  if (okAcc(acc)) { accCopy = true; console.log(bad ? 'access.json was damaged (kept as ' + bad + '): passwords and sign-ins taken from backups/access-copy.json' : 'Passwords and sign-ins taken from backups/access-copy.json: everybody stays signed in'); }
   else { acc = { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} }; if (bad) console.error('access.json could not be read (kept as ' + bad + ')'); }
 }
 // a new machine whose server was started once before the lost one's backups were copied in: its own access.json, with nobody in
 // it yet, hid everybody's passwords and sign-ins, and the next save wrote over the copy too (2026-12-26). Its setup key stays: it's the one on the screen
 else if (!Object.keys(acc.teams).length && !acc.commish) {
   const x = readJson(F_ACC2, null);
-  if (okAcc(x) && x.commish && Object.keys(x.teams).length) { acc = Object.assign(x, acc.setupKey ? { setupKey: acc.setupKey, setupHash: null } : {}); console.log('Passwords and sign-ins taken from backups/access-copy.json'); }
+  if (okAcc(x) && x.commish && Object.keys(x.teams).length) { acc = Object.assign(x, acc.setupKey ? { setupKey: acc.setupKey, setupHash: null } : {}); accCopy = true; console.log('Passwords and sign-ins taken from backups/access-copy.json: everybody stays signed in'); }
 }
 acc.sessions = acc.sessions || {};
 // not saved (a full disk): it holds in memory and is tried again every 30 seconds, so people can still sign in and look
@@ -175,6 +175,7 @@ function saveAcc() {
     return true;
   } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; }
 }
+if (accCopy) saveAcc();   // (or every start until somebody signs in says so again)
 const LATE = 'That move came too late: your page had already told you it didn\'t count';
 const TAKEN = 'The commissioner put the auction back to a moment before that move, so it doesn\'t count. Make it again if you still want it';
 const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)

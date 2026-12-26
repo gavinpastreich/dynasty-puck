@@ -112,7 +112,7 @@ function run(extra) {
   if (cloudflare) args.push('--ip-header', 'CF-Connecting-IP');
   ['--check-outside', '--tick-ms', '--down-pause-secs'].forEach((k) => { if (has(k)) args.push(k, arg(k, '')); });
   srv = spawn(process.execPath, args.concat(extra || []), { stdio: ['ignore', 'pipe', 'pipe'] }); let part = '';
-  const line = (d) => { part += d; const l = part.split('\n'); part = l.pop(); l.filter((x) => x.trim()).forEach((x) => { tail = tail.concat([x]).slice(-12); if (!/^(Dynasty Puck (auction|draft) server|Visitor addresses|(Auction|Draft) "|Alerts with the room|\s+\(the commissioner types|\s+(NEW )?SETUP KEY)/.test(x)) say((quiet ? '' : day(Date.now()) + '  ') + x.trim().replace(/ \(\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d UTC\)/, '')); }); };
+  const line = (d) => { part += d; const l = part.split('\n'); part = l.pop(); l.filter((x) => x.trim()).forEach((x) => { tail = tail.concat([x]).slice(-12); if (!/^(Dynasty Puck (auction|draft) server|Visitor addresses|(Auction|Draft) "|Alerts with the room|\s+\(the commissioner types|\s+(NEW )?SETUP KEY)/.test(x) && !(took && quiet && /^state\.json is missing and base\.json/.test(x))) say((quiet ? '' : day(Date.now()) + '  ') + x.trim().replace(/ \(\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d UTC\)/, '')); }); };
   srv.stdout.on('data', line); srv.stderr.on('data', line);
   srv.on('exit', (c) => {
     if (stopping) return; const t = tail.join('\n');
