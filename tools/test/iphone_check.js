@@ -18,7 +18,10 @@ let sid = '', udid = '';
 async function wd(method, url, body, ms) { const r = await fetch('http://localhost:' + WD + (url.startsWith('/session') || url === '/status' ? url : '/session/' + sid + url), { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(ms || 60000) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; }
 let js = (f, ...a) => wd('POST', '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a });
 const find = async (css) => { const v = await wd('POST', '/element', { using: 'css selector', value: css }); return Object.values(v)[0]; }, IN = process.env.STAND_IN === '1', MAC = PHONE === 'Mac';
-let tap = async (css) => wd('POST', '/element/' + await find(css) + '/click', {}), type = async (css, t) => wd('POST', '/element/' + await find(css) + '/value', { text: t });
+let tap = async (css) => wd('POST', '/element/' + await find(css) + '/click', {}), type = async (css, t) => {   // (what is typed doesn't arrive on the lent Mac's iPhone, in no field: then it is written in from inside)
+  await wd('POST', '/element/' + await find(css) + '/value', { text: t }); await sleep(400); if (await js((c) => document.querySelector(c).value, css)) return;
+  console.log('    ' + css + ': the keyboard types nothing here, written from inside'); await js((c, x) => { const e = document.querySelector(c); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); return 1; }, css, t);
+};
 // The driver's other fingers: its own "click" on a lent Mac's iPhone came out as a long press, that selects the text, on an empty page's bare button too
 // (December 26, 2026). numb: none of them presses the bare button. What a finger should press is then clicked from inside, and nothing is said about taps
 const finger = (kind) => async (css) => { const el = await find(css); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: kind, parameters: { pointerType: kind }, actions: [{ type: 'pointerMove', duration: 0, origin: { 'element-6066-11e4-a52e-4f735466cecf': el }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 40 }, { type: 'pointerUp', button: 0 }] }] }); await wd('DELETE', '/actions'); };
@@ -26,6 +29,8 @@ let numb = false; const CLICK = (c) => { const e = document.querySelector(c); if
 // What the finger set off is written down with its times: the machine is slow, so a tap can last as long as a slow finger's, and it has to press then too
 const press = async (css, quiet) => {
   if (numb) { await js(CLICK, css); return true; }
+  // (iOS takes a tap into a field that has the cursor for placing it: no click. And on a page that is scrolled this driver's finger lands too high by the scroll)
+  if (!IN && !MAC && await js((c) => { const e = document.querySelector(c); if (e === document.activeElement && /^(input|textarea)$/i.test(e.localName)) return true; if (window.scrollY > 0 && !e.closest('#modal-bg, dialog')) window.scrollTo(0, 0); return false; }, css)) { console.log('    ' + css + ': has the cursor already'); return true; }
   await js(() => { window.EV = []; return 1; }); await tap(css); await sleep(700); const e = await js(() => (window.EV || []).map((x) => x[0] + ' ' + x[2] + ' ' + (x[1] - window.EV[0][1])).join(', ')).catch(() => '(a new page)');
   console.log('    ' + css + ': ' + (e || 'nothing at all')); if (/^\(|click/.test(e)) return true;
   const held = await js(() => { const x = String(getSelection()); getSelection().removeAllRanges(); return x; }).catch(() => ''); if (quiet) return false; ok(false, 'a tap on ' + css + ' presses it', [held && 'it selected "' + held + '"', e]); await js(CLICK, css); return false;
