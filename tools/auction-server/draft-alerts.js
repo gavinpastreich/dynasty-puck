@@ -49,7 +49,7 @@ module.exports = (h) => {
       else if (e.k === 'undo' && e.cm) {   // a pick the commissioner took back: on the clock again (said below), or a place that was skipped
         const w = X.log.find((y) => y.s === (e.us || [])[0]), y = w && X.order[w.i];
         if (w && y && w.k === 'pick' && !y.p) { if (X.turn && X.turn.i === w.i) back[w.i] = w.n; else put(y.t, 'turn', { k: 'pick:' + w.i, form: 'open', i: w.i, ic: '↩️', t: 'The commissioner took your pick ' + w.l + ' (' + w.n + ') back. It is yours to make again' }); }
-        else if (w && y && w.k === 'swap' && y.p) put(y.t, 'turn', { k: 'pick:' + w.i, form: 'made', i: w.i, p: y.p, ic: '✍️', t: 'The commissioner changed your pick ' + w.l + ' back: it is ' + y.n + ' again' });
+        else if (w && y && (w.k === 'swap' || w.k === 'clear') && y.p) put(y.t, 'turn', { k: 'pick:' + w.i, form: 'made', i: w.i, p: y.p, ic: '✍️', t: 'The commissioner changed your pick ' + w.l + ' back: it is ' + y.n + ' again' });
       }
       // in whose queue the player was: the change's way back has the place each queue had them at
       if (e.k === 'pick' || e.k === 'swap') {
@@ -73,7 +73,7 @@ module.exports = (h) => {
     if (it.form === 'turn' || it.form === 'still') return on(X, it.i, t) ? Object.assign({}, it, { t: turnText(X, it.i, it.form === 'still', it.back) }) : null;
     if (it.form === 'made') return o && o.p === it.p ? it : null;
     if (it.form === 'skip' || it.form === 'open') return o && !o.p && o.x === 1 && o.t === t ? it : null;
-    if (it.form === 'gone') return A.gone(X)[it.p] === undefined ? null : Object.assign({}, it, { t: goneText(X, it.p, it.n) });
+    if (it.form === 'gone') { const g = X.order[A.gone(X)[it.p]]; return !g || g.t === t ? null : Object.assign({}, it, { t: goneText(X, it.p, it.n) }); }   // (free again, or the team has them itself by now)
     return it;
   }
   // the second message. h.D.still: the turn it went out for, kept, so a restart doesn't say it twice. (h.D.idle: the same for the commissioner)
