@@ -6295,3 +6295,14 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **"Reports (1)"** at the top of the page and the line in `saidHtml()` count `v.reports`, those not ticked off. `v.rep[0]` counts all of them.
 - **Copied one by one or all at once** are two things in the password window: `p.sent` marks a row (that team has its message), `p.all` only says that the passwords are safe.
 - The commissioner's own generated password has 16 characters, a team's 8: `variants()` in server.js takes both without dashes and in small letters.
+
+### The draft room, used by four people who had never seen it (Dec 26, 2026)
+- **Nobody on the list by what was typed**: `nobody()` in pages-draftroom.js says why, in this order: another position is pressed, a team has him (from the site's rosters: the server's own list isn't in the view), he went, a name on the
+  list whose last name begins with the same four letters (`alike()`). Only the page asks for a first and a last name; the rule in draft-core.js is unchanged, and refuses only a whole name a team has.
+- **A new number on a tab** (`.drr-n`: the queue, unread messages) makes that row wider. Both at once fit from 345 px up, and at 861 to 1199 px beside the board, by the rules with `:has()` in app.css. `draftroom_check.js`, part 5, measures it.
+- **What was read in the chat** is kept on the device (`dr_chat`, beside `dr_visit`). Lines the server writes itself (`note`) don't count as messages.
+- **A link with `watch` and `v=tv`** is drawn as the room when the screen is under 861 px, whatever the address says. "Board for a TV" in the menu stays the board on any screen.
+- **"To the room" after the setup asks** while the list of passwords wasn't copied or saved: a check that sets a draft up on the page presses `#dr-cp` first.
+- **The view a device gets after "I run this draft too" brings the server's time** (`r.skew`): a check that has put the page's clock on has to do it again after it.
+- **The page's own errands (`/api/pool`, `/api/log`) are repeated until they are answered** (`more()`, every 3 s): in a draft over days the next change, which used to bring what was missing, can be a day away. A check that wants one answer
+  lost puts an error page there (`L.drop` in draft_network_check.js): a GET whose line breaks is sent again by the browser itself. Two tabs of one phone share its line.
