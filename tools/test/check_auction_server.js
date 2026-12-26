@@ -429,6 +429,15 @@ function setupDoc() {
   }
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
   ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out (running or over: they stay private)');
+  // that file is the only thing left (the machine and its backups are gone): a new server takes it, paused, with everything in it, and says what isn't
+  {
+    const D4 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction4-')), fp = path.join(D4, 'auction-export.json'), was = (await call('GET', '/api/state', CM)).view; fs.writeFileSync(fp, JSON.stringify(ex, null, 1));
+    const rr = cp.spawnSync(process.execPath, [SERVER, '--dir', D4, '--restore', fp], { encoding: 'utf8' }), X = JSON.parse(fs.readFileSync(path.join(D4, 'state.json'), 'utf8')), v4 = A.view(X, null), up = (v) => JSON.stringify([v.lots.map((l) => [l.pid, l.by, l.bid, l.n]), v.done.map((d) => [d.pid, d.by, d.bid, d.pay, d.ret]), v.teams.map((x) => [x.t, x.budget, x.spots, x.won, x.leads])]);
+    ok(rr.status === 0 && up(v4) === up(was) && (was.status !== 'live' || !!v4.paused) && !A.audit(X).length, 'the download put on a new server: the same players up, sales and money, paused' + (rr.status ? ': ' + rr.stderr.slice(0, 300) : ''));
+    const said = X.log.filter((e) => /has no max bids and no nomination queues in it/.test(e.x || '')); ok(said.length === 1 && !X.note, '... and every team is told to set its max bids again: ' + JSON.stringify(X.log.slice(-3)));
+    const Y = JSON.parse(JSON.stringify(X)); let at = Date.now() + 1000; if (Y.paused) A.apply(Y, { at, by: { c: 1 }, a: { type: 'cm.resume' } }); const L4 = Y.lots[0], who = L4 && Y.teams.find((x) => x.t !== L4.by && A.capFor(Y, x.t, L4.pid) > L4.bid + 100), mv = !L4 || (who && A.apply(Y, { at: at + 1000, by: { t: who.t }, a: { type: 'max', pid: L4.pid, amt: L4.bid + 100 } }).ok && A.apply(Y, { at: at + 2000, by: { t: null, c: 1 }, a: { type: 'cm.undo', lot: L4.id } }).ok);
+    ok(!!L4 && !!mv && !A.audit(Y).length, '... and it goes on: a max bid, and that one undone (' + [L4 && L4.id, who && who.t] + ')'); fs.rmSync(D4, { recursive: true, force: true });
+  }
 
   // the clocks changed by the commissioner reach every room at once; a manager can't change them
   ok((await act(tok.SPG, { type: 'cm.settings', patch: { openSecs: 60 } })).status === 409, 'a manager can\'t change the clocks');

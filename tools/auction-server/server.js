@@ -366,6 +366,9 @@ function restoreTo(B, name) {
     // paused already in the backup: the pause says it was put back, and every team hears of it (rs: a pause not told yet)
     if (R.paused) { const w = String(R.paused.why || '').replace(/^Restored from a backup \([^)]*\)(\. Paused before that: )?/, ''); Object.assign(R.paused, { why: 'Restored from a backup (' + name + ')' + (w ? '. Paused before that: ' + w : ''), auto: 1, rs: now }); }
   }
+  // the commissioner's "Download everything" put back (the machine and its backups are gone): what isn't in that file is said to everybody,
+  // or a manager would count on a max that isn't there any more
+  if (R.note) { delete R.note; if (R.status !== 'done') A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', note: 1, text: DRAFT ? 'This copy has no queues in it: every team fills its own again' : 'This copy has no max bids and no nomination queues in it: every team sets its own again' } }); }
   // a backup from before the opening, restored after the opening time: it would open again within a second, on calls not yet
   // fixed. It waits for the commissioner instead
   if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });

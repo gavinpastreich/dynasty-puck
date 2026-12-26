@@ -604,7 +604,8 @@ The build (`auction_records()` in tools/build_data.py) leaves out a test auction
 
 Results, **Every bid** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → **Download everything**). Max bids and nomination queues are never in it, even after the end: they're private, and
-the bids they made are in the history.
+the bids they made are in the history. If the machine and all its backups were ever lost, `--restore <that file>` on a new server brings the auction back from it, paused: the
+players up, the bids, the sales and the money. The room then tells everybody to set their max bids and queues again, and the commissioner gives every team a new password.
 
 ## Hosting (needed before the real auction)
 
