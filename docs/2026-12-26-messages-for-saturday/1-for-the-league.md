@@ -10,7 +10,7 @@ NEW TO IT? START WITH ONE OF THE TWO TUTORIALS, 3 minutes each
 https://gavinpastreich.github.io/dynasty-puck/#/tour?show=1
 2. Watch the video, the same as a film (no sound, the words are in the picture)
 https://gavinpastreich.github.io/dynasty-puck/#/tour?film=1
-Both are at the top of the menu too ("More" on a phone), so you can come back to them any time.
+Both are in the menu too ("More" on a phone), so you can come back to them any time.
 
 Pick your team once, when it asks or at the top right, and the site starts with your roster, your matchup and your cap.
 
