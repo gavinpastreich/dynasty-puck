@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Bad days for the auction server's machine (tools/auction-server/server.js), about a minute:
+/* Bad days for the auction server's machine (tools/auction-server/server.js), about two minutes:
    - killed (SIGKILL) at every single file operation of a bid, a lot closing, a restore from the page, a setup and a test
      started over, and at
      random moments under traffic: back at once, every answered move there exactly once, the same move sent again counted
@@ -9,10 +9,11 @@
    - the data folder copied to another machine while it runs; only the backups folder left of the old machine;
    - the machine's clock jumping an hour or seconds ahead or back, the whole machine frozen for a while or for seconds;
    - two servers on one data folder;
+   - a server at home whose internet, or whose address, is gone for a while (--check-address); a Windows PC's habits;
    - a move sent again after a restore and a restart: counted once if the auction has it, not at all if it was taken back.
    Usage: node tools/test/check_auction_crash.js   (ten ports from PORT, 8941 by default; ONLY=disk runs one part) */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
+const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js'), FAULT = path.join(__dirname, 'auction_fault.js');
 const PORT = +(process.env.PORT || 8941), ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-crash-'));
@@ -26,10 +27,10 @@ const copyDir = (a, b) => { fs.cpSync(a, b, { recursive: true }); return b; };
 
 // one server on one folder: started, killed, sent faults (auction_fault.js)
 function server(dir, o) {
-  const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
+  const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock', 'contact'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
   s.start = async (x) => {
     x = x || {}; s.out = '';
-    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
+    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'].concat(x.args || []),
       { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: Object.assign({}, process.env, { FAULT_DIR: dir, FAULT_AT_START: JSON.stringify(x.fault || {}) }, x.env || {}) });
     s.p.stdout.on('data', (d) => { s.out += d; }); s.p.stderr.on('data', (d) => { s.out += d; }); s.p.on('error', () => {});
     const p = s.p; p.gone = new Promise((r) => p.once('exit', (c, sg) => { p.dead = sg || c || 'exit'; r(p.dead); }));
@@ -268,6 +269,35 @@ const parts = {
     }
     await z.kill(); ok(z.verify(), '...and the records rebuild it: ' + z.said);
   },
+  // ---------------------------------------------------------------- at home: the internet is gone, the server isn't (--check-address)
+  async contact() {
+    const front = PORT + 7, world = PORT + 8; let mode = '', up = null, w = null;   // front: what makes the public address; world: something out there that answers
+    const F = http.createServer((q, r) => {
+      if (mode === 'gone') return q.socket.destroy(); if (mode === 'other') return r.end('{"server":"dynasty-puck-auction"}');
+      const o = http.request({ host: '127.0.0.1', port: PORT + 6, path: q.url, method: q.method, headers: Object.assign({}, q.headers, { 'x-forwarded-for': q.headers['x-from'] || '100.101.102.103' }) }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); o.on('error', () => q.socket.destroy()); q.pipe(o);
+    }); await new Promise((r) => F.listen(front, '127.0.0.1', r));
+    const net = (on) => new Promise((r) => { if (on) { w = require('net').createServer((c) => { c.on('error', () => {}); c.resume(); }).listen(world, '127.0.0.1', r); } else { w.close(); r(); } }); await net(true);
+    const args = ['--host', '127.0.0.1', '--trust-proxy', '--check-address', 'http://127.0.0.1:' + front, '--check-outside', '127.0.0.1:' + world], opt = { pause: 5, args };
+    const s = await auction('contact', null, opt), away = async () => (await s.call('GET', '/api/status')).away, lot = async (id) => (await s.view(s.cm)).lots.find((l) => l.id === id), clock = (id, secs) => s.act('cm', { type: 'cm.clock', lot: id, secs });
+    await clock('L1', 2); const t1 = Date.now(); ok(await until(async () => !(await lot('L1')), 8000) && Date.now() - t1 < 4500, 'with the internet there, a player is sold when his clock runs out (' + (Date.now() - t1) + ' ms after 2 s were set)');
+    await clock('L2', 3); const t2 = Date.now(); await net(false); ok(!!await until(away, 12000) && /NOBODY CAN REACH THE ROOM since .*: this computer has no internet/.test(s.out), 'the internet is gone, though the computer still reaches its own address: the window says so: ' + s.out.slice(-200));
+    await sleep(6000); const r = await s.act('cm', { type: 'cm.clock', lot: 'L3', secs: 9 }); ok(!!await lot('L2') && !r.ok && /no contact/.test(r.err), '...nobody is sold, and nothing counts that the others couldn\'t see: ' + r.err);
+    await net(true); let v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000), L = v && v.lots.find((l) => l.id === 'L2');
+    ok(v && /had no internet for \d+ seconds/.test(v.paused.why) && L && L.ends > v.paused.at && v.paused.at < t2 + 3000 && v.paused.back > v.paused.at + 5000, '...back: paused from the moment it went, and he has the time he had left: ' + (v && v.paused.why)); ok(!(await away()), '...and the status says all is well');
+    // the computer restarts while the internet is gone: still from the moment it went
+    await s.act('cm', { type: 'cm.resume' }); await clock('L2', 3); const t3 = Date.now(); mode = 'gone'; ok(!!await until(away, 12000) && /the internet is there, but \S+ doesn't lead here/.test(s.out), 'only the address is gone: that is what it says: ' + s.out.slice(-250)); await sleep(3000); await s.kill(); await s.start(opt); await sleep(2500);
+    ok(!!await lot('L2'), 'restarted meanwhile: he still isn\'t sold'); mode = ''; v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000); L = v && v.lots.find((l) => l.id === 'L2');
+    ok(v && L && L.ends > v.paused.at && v.paused.at < t3 + 3000, '...and he has his time, from before both');
+    // somebody out there gets through: that is contact enough, whatever the look says
+    await s.act('cm', { type: 'cm.resume' }); await net(false); const iv = setInterval(() => fetch('http://127.0.0.1:' + front + '/api/hello', { headers: { 'x-from': '203.0.113.9' } }).catch(() => {}), 300); await sleep(700); await clock('L3', 2); ok(!!await until(async () => !(await lot('L3')), 9000) && !(await s.view(s.cm)).paused, 'a visitor gets through while the look outside fails: the auction goes on'); clearInterval(iv); await net(true);
+    await until(async () => !(await away()), 9000); mode = 'other'; await clock('L4', 1); ok(!!await until(() => /leads to another computer that runs an auction room/.test(s.out), 9000) && !!await lot('L4'), 'the address leads to another computer\'s room: it says so, and sells nobody');
+    mode = ''; await until(async () => (await s.view(s.cm)).paused || !(await lot('L4')), 9000); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said); F.closeAllConnections(); F.close(); w.close();
+    // a Windows PC: a file another program has open for a moment, and no `sh` for the copy command
+    const log = path.join(ROOT, 'contact', 'cmd.txt'), shell = path.join(ROOT, 'contact', 'cmd'); fs.writeFileSync(shell, '#!/bin/sh\necho "$@" "$AUCTION_BACKUP" >> "' + log + '"\n', { mode: 0o755 });
+    await s.start({ fault: { win: 1 }, args: ['--backup-cmd', 'copy it'], env: { comspec: shell } }); await s.act('cm', { type: 'cm.resume' }); await s.msg({ busy: 4 }); await s.act('T1', { type: 'max', pid: 'p44', amt: 200 }); const pw = await s.call('POST', '/api/team-password', s.cm, { team: 'T4' });
+    ok(pw.ok && !/not saved/.test(s.out), 'a file that is busy for a moment is saved a moment later: ' + (s.out.match(/.*not saved.*/) || ['no complaint'])[0]);
+    const bk = (await s.call('POST', '/api/backup-now', s.cm)).file; ok(!!await until(() => fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes(bk), 4000) && /copy it/.test(fs.readFileSync(log, 'utf8')), 'the copy command runs in the PC\'s own shell'); await s.kill();
+  },
   // ---------------------------------------------------------------- files damaged on the disk
   async files() {
     const s = await auction('files'); await s.act('T1', { type: 'bid', lot: 'L1', amt: 150 }); await s.act('T3', { type: 'max', pid: 'p2', amt: 900 });
@@ -328,6 +358,12 @@ const parts = {
     // and with one backup file only, no sign-ins: a way in for the commissioner, then for the teams
     const d4 = path.join(ROOT, 'move', 'm4'), one = path.join(ROOT, 'one.json'), f1 = fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /^auction-/.test(x)).pop();
     fs.mkdirSync(d4); fs.copyFileSync(path.join(s.dir, 'backups', f1), one); const e = server(d4); ok(e.run('--restore', one) === 0, 'a restore from one file on a new machine'); e.pre = e.said; await e.start(); await wayIn(e, 'one backup file on a new machine'); await e.kill();
+    // the new machine's server was started once before the copies were put in (what anybody does first): its own files, with nobody in them, don't
+    // hide the copied sign-ins and alerts (until 2026-12-26 all fourteen teams needed a new password)
+    const d5 = path.join(ROOT, 'move', 'm5'); fs.mkdirSync(d5); const n = server(d5); await n.start(); const k5 = (/SETUP KEY: (\S+)/.exec(n.out) || [])[1]; await n.kill('SIGTERM'); copyDir(path.join(s.dir, 'backups'), path.join(d5, 'backups'));
+    fs.writeFileSync(path.join(d5, 'backups', 'alerts-copy.json'), JSON.stringify({ teams: { T1: { want: ['p9'] } } })); await n.start();
+    ok(k5 && (await n.view(s.tok.T1)) && (await n.call('POST', '/api/login', null, { team: 'T2', password: s.pw.T2 })).ok && !/COMMISSIONER PASSWORD/.test(n.out), 'a new machine started once before the backups were copied in: every sign-in and password is there: ' + n.out.slice(0, 300));
+    ok(J(path.join(d5, 'alerts.json')).teams.T1.want[0] === 'p9', '...and what each team had set for its alerts'); await n.kill();
     // --restore while the server runs on that folder would be undone by it: refused
     await s.start(); const rc = s.run('--restore', 'latest'); ok(rc !== 0 && /running/i.test(s.said), 'a restore while the server is running is refused (' + s.said.slice(0, 140) + ')');
     // (with players running out meanwhile: only the first one sells them. It looks at its clocks every 3 seconds here, so the second one would be there before it)
@@ -408,6 +444,7 @@ async function wayIn(r, name) {
     console.log('  ' + k + ': done (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)' + (fail === f0 ? '' : ', with failures above'));
   };
   await Promise.all([one('points'), one('clock'), one('move').then(() => one('disk')), one('files').then(() => one('random')).then(() => one('again'))]);   // (most of it is waiting)
+  await one('contact');   // (alone: its stand-in for the outside world lives in this process, which the others hold up for seconds)
   fs.rmSync(ROOT, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server, bad days: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

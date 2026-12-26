@@ -64,6 +64,8 @@ function make(o) {
       try { fs.renameSync(F, bad); console.error('alerts.json could not be read (' + e.message + '): kept as ' + path.basename(bad)); lost = true; } catch (e2) { noSave = true; }
     } else { noSave = true; console.error('alerts.json could not be read (' + (e.code || e.message) + '): alerts run without saving until the server restarts'); }
   }
+  // (a file with no team in it, made by a first start before a lost machine's backups were copied in, doesn't hide theirs: server.js, access.json)
+  if (!lost && !noSave && D && !Object.keys(D.teams || {}).length) try { const x = JSON.parse(fs.readFileSync(F2, 'utf8')); if (Object.keys(x.teams || {}).length) lost = true; } catch (e) { /* no copy */ }
   if (lost) {
     try { D = JSON.parse(fs.readFileSync(F2, 'utf8')); console.log('alerts.json: devices, addresses and lists taken from backups/alerts-copy.json'); }
     catch (e) { D = {}; if (fs.existsSync(F2) || fs.readdirSync(o.dir).some((x) => /^alerts\.json\.bad-/.test(x))) console.error('No copy of the alerts either: starting over (managers turn alerts on again)'); }
@@ -71,7 +73,7 @@ function make(o) {
   if (!D || typeof D !== 'object') D = {};
   D.teams = D.teams || {};
   // never throws: a full or read-only disk must not take the auction down with it (the auction itself has its own care)
-  const put = (f, x) => { const t = f + '.tmp', fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(x || D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); };
+  const put = (f, x) => { const t = f + '.tmp', fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(x || D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } (o.swap || fs.renameSync)(t, f); };
   const save = () => {
     if (noSave) return false;
     try { put(F); try { put(F2); } catch (e) { /* the copy only: the next save writes it again */ } return true; }
