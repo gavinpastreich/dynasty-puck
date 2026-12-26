@@ -250,7 +250,7 @@ One machine runs both rooms. **Nothing of this is online, and the parts marked b
 
 ## The tests
 
-All of them: `node tools/test/all.js draft`. On staging GitHub runs them with every push that touches the room (`.github/workflows/draft-checks.yml`), as one mark on the commit, "Draft room". One alone: `node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
+All of them: `node tools/test/all.js draft`. On staging GitHub runs them with every push that touches the room (`.github/workflows/draft-checks.yml`), as one mark on the commit, "Draft room", and the four that open the pages once more in Safari's and Firefox's engines ("Draft room, webkit" and "Draft room, firefox"; a phone's own push service isn't in any of them). One alone: `node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
 
 | Check | What it does |
 | --- | --- |

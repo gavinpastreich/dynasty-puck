@@ -1,6 +1,7 @@
 name: Draft room checks
 # Runs the draft room's tests (docs/wip/DRAFT_ROOM.md, "The tests") on every push to staging that touches the room or the server it
-# shares with the auction. As with the auction's checks a failure is a red mark on the commit, not a failed run: no email.
+# shares with the auction, and the room's pages once more in Safari's and Firefox's engines (tools/test/other_browser.js). As with the
+# auction's checks a failure is a red mark on the commit, not a failed run: no email.
 on:
   push:
     branches: [claude/happy-lamport-cxojhx]
@@ -22,27 +23,34 @@ concurrency:
 
 jobs:
   draft:
-    name: Rules, server, messages, 15 browsers
+    name: ${{ matrix.browser }}
     runs-on: ubuntu-24.04
     continue-on-error: true
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, what: draft, mark: Draft room }
+          - { browser: webkit, what: draftroom_check draft_trade_check draft_mischief_check draft_network_check, mark: "Draft room, webkit" }
+          - { browser: firefox, what: draftroom_check draft_trade_check draft_mischief_check draft_network_check, mark: "Draft room, firefox" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Playwright and Chromium
+      - name: Playwright and the browser
         id: browser
         continue-on-error: true
         timeout-minutes: 6
-        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
-      - name: Playwright and Chromium, once more
+      - name: Playwright and the browser, once more
         if: steps.browser.outcome != 'success'
         timeout-minutes: 8
-        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       # (three minutes of random drafts, other ones with every push)
-      - run: node tools/test/all.js draft --jobs=2 --retry --minutes=18 --status=result.txt | tee out.txt || true
+      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --jobs=2 --retry --minutes=18 --status=result.txt | tee out.txt || true
         env:
           RANDOM_SECS: 180
           RANDOM_FROM: ${{ github.run_number }}0000
@@ -50,4 +58,4 @@ jobs:
         if: always()
         uses: ./.github/actions/say
         with:
-          name: 'Draft room'
+          name: ${{ matrix.mark }}
