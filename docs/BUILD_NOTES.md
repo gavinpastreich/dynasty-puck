@@ -6227,3 +6227,12 @@ go live is their date, and the page has one block for them and one for December 
 - Search box: "how do I bid" and the like are in `SAID` (jump.js), only where the room is known (`DP.auctionQuiet()`). The site's own tour is found by its name there as well, else "show me around" would only have found this one.
 - A film of it: `build_video.js` has no kind for it yet. It would open the link, press what `#showme` asks for and take a picture at each step, as its kind `tour-phone` does.
 - Check: `auction_tour_browser_check.js` (names of screens after it run only those).
+
+### Draft room: one browser, more than one of everything (Dec 26, 2026)
+- `send()` in pages-draftroom.js tries again only for the room it was called in (`r.call`, `R === r`): another team may have signed in on the same computer meanwhile, and the server would count the move for that one.
+- A sign-in that ended isn't deleted when the browser keeps a newer one from another tab: `signedOut()` goes on with that. Only "Sign out" (`out`) throws it away. The auction's page does the same.
+- `look.to` (the pick the commissioner has open) is let go of when that pick changes, `look.was` being the player it had when it was opened: comparing with "is there a player" closed "Change the player" before it opened.
+- "Let others go first" sends the number of the pick the question was about. Setup pressed again with the same contents sends the same `mid`: the passwords are in the answer and nowhere else.
+- A commissioner's change of player that is taken back restores the queues like a pick that is taken back (rule in docs/wip/DRAFT_ROOM.md, the core and the books).
+- The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
+- Check: `ONLY=mixed node tools/test/draft_network_check.js`.
