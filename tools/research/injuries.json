@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-26",
- "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
+ "note": "Everybody Daily Faceoff's team pages list as hurt, on injured reserve or a game-time decision, read every night. Expected return: from the latest news about him, when it says.",
  "items": [
   {
    "name": "Jeff Malott",
@@ -1294,10 +1294,10 @@
    "team": "WPG",
    "pos": "G",
    "status": "DTD",
-   "injury": "undisclosed",
+   "injury": "",
    "ret": "",
-   "detail": "Daws (undisclosed) is not expected to join the team for their game vs. Nashville.",
-   "date": "2026-12-22",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-23",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
