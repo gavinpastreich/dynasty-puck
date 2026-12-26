@@ -6445,3 +6445,9 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **`{}[x]` as a store of what was looked up before is true for "constructor".** It passed as a time zone of the overnight pause, and from then on every move and clock was a server error. Such stores are `Object.create(null)`.
 - **Names are compared with `A.plain()`** (auction-core.js; `DP.jumpNorm` on the page): `normalize('NFD')` alone leaves ø, ł, đ, æ and ß as they are.
 - In auction_network_check.js the part `turn` loses or holds one of two moves, and `stale` holds answers over a restore. `stale` puts backups back, so it runs alone, and leaves the auction running.
+
+## Taps in an iPhone's Safari on GitHub's Mac (December 26, 2026)
+- **The driver's own click is a long press there.** On an empty page's bare button it selected the text and pressed nothing. A W3C touch of 40 ms (`finger('touch')` in iphone_check.js) presses the bare button and ours. The check tries both on the bare button first and goes on
+  with the one that works; if none does it clicks from inside and says so. So a tap that does nothing is only the site's fault when the bare button takes the same one.
+- **A tap into a field that has the cursor gives no click** in iOS: it places the cursor. The bid box puts the cursor into the amount when it opens, so that tap says nothing about the page.
+- **On a scrolled page the driver's finger lands too high, by the scroll**, and what it types arrives in no field. The check scrolls up before it taps, and writes from inside what didn't arrive. A real phone's keyboard is still to be tried by hand: it never came up in the simulator.
