@@ -14,11 +14,11 @@ staging, listed in [the work log](WORK_LOG.md).
 - **Send the message to the league:** [three messages, ready to copy](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday). The one for the league starts with the two tutorials and has no word about the auction. The commissioner's and your friend's can go out whenever you like.
 - **Open the site on your own phone.** If it still shows the old menu, close it and open it again.
 
-**3. World Juniors:** the first game is at 1 PM Eastern. [The page](https://gavinpastreich.github.io/dynasty-puck/#/wjc) has every rostered prospect and draft eligible in it, and scores arrive while the games are on.
+**3. World Juniors:** the first game, Czechia against Norway, began at 1 PM Eastern, and [the page](https://gavinpastreich.github.io/dynasty-puck/#/wjc) says so, with our five prospects in it. A final score comes in the same day, soon after NHL.com has it; goals and assists come in overnight. When I wrote this no game was over yet, so have a look tonight: if the first score is missing, tell me.
 
 **4. The auction room** is on the live site, but only a link opens it: it's not in the menu, the search or the news. When you want everybody to see it, say "show everybody the auction room".
 
-**5. If something is wrong:** tell me, or send a screenshot. (The "At-home checks" email from 11:47 AM Eastern was a test on GitHub that found no free Mac, not the site. That test starts by hand only now.) Going back to the old site is one command and keeps the data of the nights since. GitHub didn't take the bookmark I wanted to put on the old version. It isn't needed: the old version is in the project's history as `9f44a60f`.
+**5. If something is wrong:** tell me, or send a screenshot. (The "At-home checks" email from 11:47 AM Eastern was a test on GitHub that found no free Mac, not the site. That test starts by hand only now, and stops itself before GitHub calls it failed.) Going back to the old site is one command and keeps the data of the nights since. GitHub didn't take the bookmark I wanted to put on the old version. It isn't needed: the old version is in the project's history as `9f44a60f`.
 
 **6. On staging now, when you have ten minutes:** [17 to 22](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). A draft room for the minor league draft (with trade offers, a [paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/DRAFT_FOR_THE_COMMISSIONER.pdf), and it can run on a computer at home), a tour of the auction room, team badges, and three model changes that need your yes. None of it is on the live site.
 
