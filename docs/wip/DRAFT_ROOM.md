@@ -142,6 +142,19 @@ of what that device had, with Undo. Practice drafts are not offered.
 
 **A practice draft that is lost** (the browser's data was cleared, a private window) is said once at the way in, instead of starting over silently.
 
+**Side by side.** "Compare" puts two or three players next to each other: from the list (on a phone the button beside the sort), from the queue ("Compare the first three") and from a player's card. A line for each fact the site has:
+position, birthday and age, size, shoots or catches, country, NHL club, NHL draft, the rankings in the scouting files, club and league, this season and last, the scouts' word for the style (not for goalies: theirs is a forecast), and your own note.
+When it is your turn a Pick button stands under each name, and it asks once more like every pick. When somebody else takes one of them, that place says who and at which pick, and the button is gone. Left out on purpose:
+the site's own longer notes, ceilings and comparisons with NHL players, because they are opinions about fantasy use.
+
+**Offer a trade** (More, or "My picks"): the other team, the picks each side gives, a line if you like. The other team finds it at the top of the room, on every other page of the site as a message, and by its alerts if it has them on.
+It says yes or no; until then you can take it back. After a yes the commissioner gets one button, "Enter the trade", at the top of the room and by the alerts. The setup form has "A trade two teams agree on in the room waits for the
+commissioner's OK": on unless it is switched off, and fixed once the draft has started. Before a pick or a skip that would end an offer the question says so. The exact rules are below, "Offers between two teams".
+
+- Offers are for picks of this draft only: the room knows no later ones. A trade with players or later picks goes through Fantrax, and the commissioner enters this draft's picks as before.
+- In a practice draft and for the computer's teams of a try-out the computer says no to every offer after a moment, and the page says so before you send one.
+- The board for a TV and the view-only link have nothing of an offer. The history has the finished trade only.
+
 **Facts only.** NHL draft slot (Tankathon's ranking for the coming class, the real pick for players already drafted), position, NHL club, team and league, birth month,
 size, country, this season's line. No value, grade or projection of ours in the room. A player's page on the site, which has them, is a link away.
 
@@ -190,12 +203,29 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 - After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
 - A pick taken back puts the player on the list again and in the queues he was in, at his old place (also somebody the commissioner had put at a pick in another one's place), and switches off "Pick from my queue" for the team that is then up, or it would take him again.
 
+**Offers between two teams**
+
+- A team offers another one a trade of this draft's picks: any that aren't made or given up, also the one on the clock and one that was skipped. At least one pick, 60 at most, and one side may give nothing.
+  The draft may be waiting to start, running or paused, not over. A line can be written with it (200 characters). A team has 20 offers of its own open at most, and never the same one twice at the same time.
+- Until the other team answers, the one that made it can take it back. The other team says yes or no, once.
+- A yes goes to the commissioner, who enters the trade or says no. Entered, it is the commissioner's own trade of picks in everything: the clock, the history, the way back. The commissioner can switch this step off, only before
+  the draft starts: then the yes is the trade. In a pause that yes is refused, because it would change the board.
+- **After a yes the picks are promised** until the commissioner has answered. Nobody can give a promised pick, neither in a new offer nor by saying yes to another one. The two teams' own other offers that give one of them end with
+  the yes. Offers that ask one of them for such a pick stay, and can be answered once the commissioner has.
+- **An offer ends by itself**, before the yes or after it, as soon as one of its picks is made, given up, skipped (unless it was skipped already when it was offered), traded or at another place after a change of the order,
+  and when the draft is over or put back from a backup. It stays over, also when that is taken back.
+- Nothing waits for an offer: not the clock, not a queue that picks by itself, not the team that is up. Whoever makes a pick that is in an offer ends the offer.
+- Only the two teams see an offer, and the commissioner from the yes on. Nobody else learns that there is one: not from the history, not from the reason for a refused move, not from what the server sends. The history has the
+  trade. A team whose offer ended because the other one agreed on something else is told only that it is no longer open.
+- A trade taken back gives the picks back and stands beside the offer. The offer doesn't open again.
+- Of the offers that are over each team sees its last ten.
+
 **The commissioner**
 
 - **Skip**: others go first, the pick can be made later. **Give up**: nobody makes it. **Open again** undoes either.
 - **Clear a pick**: the player is free again. The pick is still to be made and holds nobody up. After the end this opens the draft again (**Open again** too); taken back, the draft is over as before.
 - **Another player at a pick** that was made: the turn doesn't change. After the end the draft stays over, also when that change is taken back.
-- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time.
+- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time. It ends every offer that had one of them.
 - **Another order**: only while no pick is made. The way back is empty after it.
 - **End** the draft at any time; **go on** as long as a pick is still to be made.
 - **A newer list of players**: who was picked or typed in stays, one person is never on it twice (the same name, and the same birthday when both have one), queues follow somebody to their new number.
@@ -231,6 +261,7 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `check_draft_alerts.js` | what is sent, to stand-ins: the teams' messages and the commissioner's own |
 | `check_draft_deploy.js` | the hosting files, without a running Docker |
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
+| `draft_trade_check.js` | browser: players side by side and offers of picks, on a laptop and on phones 390 and 320 wide, by keyboard, then on a real server with two teams, a third one, the commissioner and a TV |
 | `draft_drill.js` | browser: 15 of them draft all 3 rounds |
 | `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser |
 | `draft_mischief_check.js` | a team that tries to be another one or the commissioner, odd and endless texts |
@@ -245,6 +276,8 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 6. **May a team take its own pick back** before the next one is made, or only the commissioner?
 7. **How many rounds, and does the order stay the same in each round?** Now: 3 rounds, the same order (as on the Draft day tab).
 8. **When is it**, and is the auction's server up by then? One machine can run both.
+9. **Does a trade two teams agree on in the room need the commissioner's OK?** Now: yes, one press. It can be switched off before the start; then the other team's yes makes the trade at once.
+10. **Are picks promised after a yes?** Now: yes. Until the commissioner has answered, neither team can give them to somebody else, and nobody can take a yes back. The team can still use the pick, which ends the trade.
 
 ## Not built yet
 

@@ -386,10 +386,11 @@ function restoreTo(B, name) {
   }
   // the commissioner's "Download everything" put back (the machine and its backups are gone): what isn't in that file is said to everybody,
   // or a manager would count on a max that isn't there any more
-  if (R.note) { delete R.note; if (R.status !== 'done') A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', note: 1, text: DRAFT ? 'This copy has no queues in it: every team fills its own again' : 'This copy has no max bids and no nomination queues in it: every team sets its own again' } }); }
+  if (R.note) { delete R.note; if (R.status !== 'done') A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', note: 1, text: DRAFT ? 'This copy has no queues and no trade offers in it: every team fills its own queue again' : 'This copy has no max bids and no nomination queues in it: every team sets its own again' } }); }
   // a backup from before the opening, restored after the opening time: it would open again within a second, on calls not yet
   // fixed. It waits for the commissioner instead
   if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });
+  if (DRAFT) A.restored(R, now);   // (the offers in it: whoever made one may have taken it back since)
   // under a newer version than any room has open, or they'd take it for an old copy. On a new machine nobody knows how far
   // the lost one had got: far past it
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
@@ -502,11 +503,12 @@ const NO_ALERTS = flag('--no-alerts') || process.env.AUCTION_ALERTS === '0';
 const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || '')).split(',').map((x) => x.trim()).filter(Boolean);
 // the auction as it was at version v (look at it with `look`), played again from the records: what a stop kept from being told. Nothing when they
 // don't lead to the auction as it is
-const past = (v, look) => {
-  const R = readJson(F_BASE, null), key = (X) => JSON.stringify(DRAFT ? [X.v, X.status, X.order, X.turn] : [X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
+const past = (v, look, ov) => {
+  const R = readJson(F_BASE, null), key = (X) => JSON.stringify(DRAFT ? [X.v, X.status, X.order, X.turn, X.ov || 0] : [X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
   if (!good(R) || R.id !== S.id || R.created !== S.created || (R.rid || 0) !== (S.rid || 0) || R.v > v) return null;
-  for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
-  return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
+  const then = () => R.v === v && (!DRAFT || ov === undefined || (R.ov || 0) <= ov);   // (ov: a draft's offers, which move no v)
+  for (const l of recLines()) { if (then()) at = look(R); if (!play(R, [l])) return null; }
+  return key(R) === key(S) ? (then() ? look(R) : at) : null;
 };
 const AL = require('./alerts.js')({ dir: DIR, A, swap, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && (t === '*' ? s.c : s.t === t) && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL, kit: DRAFT ? require('./draft-alerts.js') : null,
@@ -552,9 +554,9 @@ const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Exce
 // (r: this team's manager runs the auction: the commissioner's tools were opened on one of the team's devices. Only that team is told, so that its other
 // devices show the way to that page too, in the menu)
 const runs = (t, c) => !!t && !c && !!(acc.runs || {})[t];
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; if (runs(t, c)) v.me.r = 1; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (DRAFT && acc.same) v.same = 1; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+function viewFor(t, c) { const v = DRAFT ? A.view(S, t, c) : A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; if (runs(t, c)) v.me.r = 1; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (DRAFT && acc.same) v.same = 1; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
-const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : '', runs(t, c) ? 1 : ''].join();
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : '', runs(t, c) ? 1 : ''].concat(DRAFT && c ? [(S.mn || {})['*'] || 0] : []).join();   // ('*': what only the commissioner is told, a draft's agreed trades)
 // the same view for a page that said which big parts it has (have, A.leave in auction-core.js): those are left out and named in
 // left. A page that said nothing is sent all of it
 const newsFor = (sess, txt) => { const view = viewFor(sess.t, sess.c), have = A.haveOf(txt); return have ? { view, left: A.leave(view, have).left } : { view }; };
@@ -575,7 +577,7 @@ function push(c) {
 }
 // a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
 // with nothing coming
-function broadcast(own) { streams.forEach((c) => { if (own && c.t !== own) return; try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
+function broadcast(own) { streams.forEach((c) => { if (own && (own.who ? !own.who.includes(c.t) && !(own.c && c.c) : c.t !== own)) return; try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
 // a heartbeat every 5 s, as an event the page can see (a ": comment" never reaches the page's code): a room that misses
 // two asks for the news itself and opens a new stream. A stream can die without either end being told (a proxy or a phone network that
 // drops it, a server stopped while its last packets are lost): the room showed "live" and got no bids. Signed-out
@@ -627,6 +629,7 @@ function durably(fn) {
 // the state file is only a shortcut for the start-up (the records are what count): failing to write it is logged, not fatal
 // own: a team that changed only what it alone can see (a max bid that didn't bid, its queue). Its own rooms are told, and no
 // other connection gets anything: a message, even one with nothing new in it, would say somebody had just done something
+// (a draft's offers of picks are between two teams, and the commissioner's too from the yes on: { who: [teams], c })
 function commit(own) {
   try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
   try { AL.track(); } catch (e) { console.error('alerts:', e.stack || e); }   // since when a team has a nomination it hasn't used
@@ -661,7 +664,7 @@ function act(sess, a, ip, mid) {
     if (e.disk) return { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so it didn\'t count. Tell the commissioner, and try again in a minute' };
     throw e;
   }
-  if (res.ok) commit(res.own && !ticked ? res.t || sess.t : null);   // (res.t: whose it is. A max the commissioner enters is news for that team alone)
+  if (res.ok) commit(res.own && !ticked ? res.who ? { who: res.who, c: res.c } : res.t || sess.t : null);   // (res.t: whose it is. A max the commissioner enters is news for that team alone)
   else {
     if (ticked) commit();
     const big = JSON.stringify(a).length > 4000;   // (a refused move can be up to 512 KB: only its start is kept)
@@ -682,7 +685,7 @@ function botTeams() {
 }
 const botMem = {};
 setInterval(() => {
-  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk || out || waits()) return;
+  if (!S || !S.settings.test || !S.settings.bots || (S.status !== 'live' || S.paused) && !DRAFT || disk || out || waits()) return;   // (a draft's say no to an offer before the start and in a pause too)
   try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
 }, 500).unref();
 // problems managers report from the room, kept outside the auction's own record, for the commissioner: how many aren't ticked
@@ -981,6 +984,7 @@ const routes = {
     const b = await body(req, sess.c ? 512000 : 20000), a = b && b.a;   // every move is kept for good: a team's are short (a full queue is about 5 KB)
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
     delete a.auto; delete a.back;   // "the server paused it" is the server's to say
+    if (DRAFT && a.type === 'offer' && limited('offer:' + sess.t, 12, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of offers: wait a minute' });   // (each one can go to a phone)
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;
@@ -1178,8 +1182,8 @@ const routes = {
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
     Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l._from; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
-    if (DRAFT) (X.u || []).forEach((u) => { delete u.q0; });   // (the way back knows in whose queue a player stood, and where)
-    X.note = DRAFT ? 'The teams\' queues are left out: they are private (the picks they made are in the history)' : 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
+    if (DRAFT) { (X.u || []).forEach((u) => { delete u.q0; }); delete X.of; delete X.ov; }   // (the way back knows in whose queue a player stood, and where; an offer is between two teams)
+    X.note = DRAFT ? 'The teams\' queues and trade offers are left out: they are private (the picks and trades they made are in the history)' : 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
 };

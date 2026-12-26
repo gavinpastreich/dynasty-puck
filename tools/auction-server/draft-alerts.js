@@ -7,6 +7,9 @@
      still  once more when it is still its turn a while later (settings.still, an hour; the commissioner changes it or switches it
             off). Once for each turn; the time counts from the turn's start, or from the end of a pause
      gone   another team took somebody in its queue. Off until the team switches it on
+     offer  another team offers it a trade of picks, and what came of an offer: a yes or a no, taken back, over by itself (why), entered or
+            refused by the commissioner. To the two teams alone, and not to the one that did it itself
+     deal   the commissioner's only: two teams agreed on a trade, and it waits for them
      idle   the commissioner's only (their own devices and address, CM): a team has been up for a day (settings.tell; pauses and
             outages don't count) and hasn't picked. Once for each turn
 
@@ -16,13 +19,17 @@ const T0 = require(require('path').join(__dirname, '..', '..', 'assets', 'js', '
 
 module.exports = (h) => {
   const A = h.A, S = h.S;
-  const KINDS = { turn: 'Your turn to pick, and a pick made, skipped or changed for you', still: 'Once more if it\'s still your turn', gone: 'Another team takes somebody in your queue', idle: 'A team is still up' };
-  const DEF = { turn: true, still: true, gone: false, idle: true };
+  const KINDS = { turn: 'Your turn to pick, and a pick made, skipped or changed for you', still: 'Once more if it\'s still your turn', gone: 'Another team takes somebody in your queue', offer: 'A trade offer, and what came of yours', idle: 'A team is still up', deal: 'Two teams agreed on a trade, and it waits for you' };
+  const DEF = { turn: true, still: true, gone: false, offer: true, idle: true, deal: true };
   const runId = (X) => X.id + '.' + X.created + '.' + (X.rid || 0), turnKey = (X) => runId(X) + ':' + X.turn.i + ':' + X.turn.t, idleKey = (X) => turnKey(X) + ':' + A.since(X);
   const on = (X, i, t) => X.status === 'live' && !X.paused && !!X.turn && X.turn.i === i && X.turn.t === t;
   const nth = (n) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3 ? 'third' : n + 'th') + ' in your queue';
 
-  function snap(X) { return { id: X.id, v: X.v, seq: X.seq, status: X.status, paused: !!X.paused, turn: X.turn ? X.turn.i + ':' + X.turn.t : '' }; }
+  function snap(X) { return { id: X.id, v: X.v, seq: X.seq, status: X.status, paused: !!X.paused, turn: X.turn ? X.turn.i + ':' + X.turn.t : '', ov: X.ov || 0, of: Object.fromEntries((X.of || []).map((y) => [y.id, stage(y)])) }; }
+  // ---- offers of picks between two teams: how far one is, and what that means to each of them
+  const stage = (y) => y.st + (y.un ? '-' : '');
+  const offerText = (X, y, t) => A.offerSay(X, A.offers(X, t).find((z) => z.id === y.id) || y, t) + (y.st === 'open' ? '. Say yes or no in the draft room' : '');
+  const dealText = (X, y) => A.name(X, y.a) + ' and ' + A.name(X, y.z) + ' agreed on a trade: ' + A.movesTxt(X, y) + '. Enter it in the draft room, or say no';
   // a turn as it stands when the message goes out
   function turnText(X, i, still, back) {
     const o = X.order[i], T = X.turn, q = X.nq[o.t], first = q && q.l.length ? X.pool[q.l[0]] : null;
@@ -57,6 +64,12 @@ module.exports = (h) => {
         Object.keys(q).forEach((t) => { if (t !== e.t) put(t, 'gone', { k: 'gone:' + e.p, form: 'gone', p: e.p, n: q[t] + 1, ic: '📋', t: goneText(X, e.p, q[t] + 1) }); });
       }
     }
+    // (one that came and went between two looks: only what is left to say. The room shows what somebody did, so it isn't told them)
+    (X.of || []).forEach((y) => {
+      const st = stage(y), was = (P.of || {})[y.id]; if (st === was) return;
+      [y.a, y.z].forEach((t) => { if (st === 'open' || st === 'yes' ? t === (st === 'open' ? y.z : y.a) : y.un || y.by !== t) put(t, 'offer', { k: 'offer:' + y.id, form: 'offer', of: y.id, st, ic: '🤝', t: offerText(X, y, t) }); });
+      if (st === 'yes') put(h.CM, 'deal', { k: 'offer:' + y.id, form: 'offer', of: y.id, st, ic: '🤝', t: dealText(X, y) });
+    });
     // on the clock: a new place, or the draft goes on after a pause. Not when the team did it itself (it took its own pick back), nor
     // when its queue picks in a moment
     if (cur.turn !== P.turn && h.D.still) { delete h.D.still; h.save(); }
@@ -68,6 +81,7 @@ module.exports = (h) => {
   }
   // an alert as it is when it goes out (an email waits for its batch, quiet hours for their end): null, there is nothing to say any more
   function fresh(t, it, X) {
+    if (it.form === 'offer') { const y = (X.of || []).find((z) => z.id === it.of); return y && stage(y) === it.st ? it : null; }   // (answered, or over, before it went out: that has a message of its own)
     const o = X.order[it.i];
     if (it.form === 'idle') return X.status === 'live' && X.turn && it.of === idleKey(X) && A.tellSecs(X) ? Object.assign({}, it, { t: idleText(X, it.i) }) : null;
     if (it.form === 'turn' || it.form === 'still') return on(X, it.i, t) ? Object.assign({}, it, { t: turnText(X, it.i, it.form === 'still', it.back) }) : null;
@@ -84,13 +98,13 @@ module.exports = (h) => {
     const T = X.turn, k = turnKey(X); if (Date.now() - T.at < X.settings.still * 1000 || h.D.still === k) return;
     h.D.still = k; h.save(); h.deliver(T.t, 'still', turnItem(X, T.i, 1));
   }
-  // the choices a team has in this draft, in its words; the commissioner has one
+  // the choices a team has in this draft, in its words; the commissioner has their own
   function offered(r, t) {
     const s = (S() || {}).settings || {}, y = S() ? A.tellSecs(S()) : 0;
-    if (t === h.CM) return y ? { idle: typeof r.idle === 'string' ? r.idle + ' after ' + A.secsTxt(y) : r.idle } : {};
-    delete r.idle;
+    if (t === h.CM) return Object.assign(y ? { idle: typeof r.idle === 'string' ? r.idle + ' after ' + A.secsTxt(y) : r.idle } : {}, S() && A.offerOk(S()) ? { deal: r.deal } : {});
+    delete r.idle; delete r.deal;
     if (!s.still) delete r.still; else if (typeof r.still === 'string') r.still += ' after ' + A.secsTxt(s.still);
     return r;
   }
-  return { KINDS, DEF, ORDER: ['turn', 'still', 'gone', 'idle'], url: '#/draft-room', snap, events, fresh, minute, offered, asleep: T0.asleep, hhmm: T0.hhmm };
+  return { KINDS, DEF, ORDER: ['turn', 'still', 'offer', 'deal', 'gone', 'idle'], url: '#/draft-room', snap, events, fresh, minute, offered, asleep: T0.asleep, hhmm: T0.hhmm };
 };
