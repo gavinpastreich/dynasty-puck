@@ -144,6 +144,11 @@
     } else if (old && w.n && !R.since) { R.since = w.n; R.went = R.went && R.went.length ? R.went : w.w || []; }   // (reloaded before "OK")
     R.was = null; visitAt = Date.now(); U.store.set(VK, { k: visitKey(v), s: last(R), at: visitAt, q: v.my ? v.my.l : [], n: R.since || undefined, w: R.since ? R.went : undefined });
   }
+  // messages of the others since History was last on this screen: a number on its tab (a team that asked for a trade was never noticed)
+  var HK = 'dr_chat';
+  function unread() { if (R.mode !== 'server') return 0; var w = U.store.get(HK, null), s = w && w.k === visitKey(R.v) ? w.s : 0; return R.log.filter(function (e) { return e.k === 'chat' && e.s > s && !(R.me.t ? e.t === R.me.t : cm() && !e.t); }).length; }
+  function readIt() { if (!document.hidden && unread()) U.store.set(HK, { k: visitKey(R.v), s: last(R) }); }
+  function newN(n) { return n ? ' <span class="drr-n">' + n + '<span class="sr-only"> new</span></span>' : ''; }
   function short1(n) { return n.replace(/^(\S)\S* (?=\S)/, '$1. '); }
   function sinceHtml() {
     var x = R.since, v = R.v; if (!x) return ''; var g = A.gone(v), L = picksAfter(x.s), Q = (R.went || []).filter(function (id) { return L.indexOf(g[id]) >= 0; }); if (!L.length) return '';
@@ -614,15 +619,16 @@
       if (tv) { put('dr-mid', boardHtml(true)); return; }
       put('dr-note', (wide ? stateHtml() : '') + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && DP.draftBell.sound() || DP.draftBell.reached(R), of = R.me.t ? 'When it\'s your turn' : 'When a team doesn\'t answer'; put('dr-bl', !R.me.t && !(cm() && R.mode === 'server') ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="' + of + ': ' + (hears ? 'you are told' : R.me.t ? 'no sound or message yet' : 'no message yet') + '" title="' + of + '">' + ui.icon('bell') + '</button>');
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
-      put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History']].filter(own), midv, 'What to show'));
+      put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History' + un]].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
       $('dr-findrow').hidden = midv !== 'players';
       if (midv === 'players') put('dr-pos', seg('pos', [['', 'All'], ['F', 'F', 'Forwards'], ['D', 'D', 'Defense'], ['G', 'G', 'Goalies']], look.pos, 'Which players') + (wide ? '' : '<label class="drr-sort">Sort ' + '<select id="dr-sort">' + Object.keys(SORT).filter(function (k) { return k !== 'pg' || look.pos !== 'G'; }).map(function (k) { return '<option value="' + k + '"' + (k === look.sort ? ' selected' : '') + '>' + sortName(k) + '</option>'; }).join('') + '</select></label>'));
       if (put('dr-mid', midv === 'players' ? listHtml() : midv === 'board' ? '<div class="drr-bw">' + boardHtml() + '</div>' : midv === 'queue' ? (v.status === 'done' ? '' : '<section class="card"><h2>My queue</h2>' + queueHtml() + '</section>') + '<section class="card"><h2>My picks</h2>' + mineHtml() + '</section>' : '<section class="card"><h2>' + (R.mode === 'server' ? 'What happened, and chat' : 'What happened') + '</h2>' + logHtml() + '</section>') && page.midv !== midv) { $('dr-mid').scrollTop = 0; page.midv = midv; }
-      if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', R.mode === 'server' ? 'History & chat' : 'History']].filter(own).map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
+      if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', 'History' + (R.mode === 'server' ? '<span class="drr-hc"> &amp; chat</span>' : '') + un]].filter(own).map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
     }
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
     if (R.was === null) { R.was = undefined; visitAt = 0; } visited(); page.draw();   // (back from another page of the site: a visit too)
+      if ((wide ? side : midv) === 'log') readIt(); var un = newN(unread());
     // (the menu ends above the bar at the bottom of a phone)
     if ($('dr-menu')) $('dr-menu').addEventListener('toggle', function () { var m = U.qs('.drr-mp', this), bar = U.qs('#tabbar').getBoundingClientRect(), end = bar.height ? bar.top : window.innerHeight; if (this.open && m) m.style.maxHeight = Math.max(180, end - m.getBoundingClientRect().top - 8) + 'px'; });
     el.addEventListener('click', function (e) { var y = e.target.closest('[data-dr]'), d = $('dr-menu'); if (d && d.open && !e.target.closest('summary')) { d.open = false; if (R && R.v) put('dr-menu', menuHtml()); } if (!y || y.type === 'checkbox' || !R) return; var k = y.dataset.dr, c = k.indexOf(':'); act(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); });
