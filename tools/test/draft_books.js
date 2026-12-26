@@ -93,7 +93,7 @@ function Books(setup, at) {
         // (somebody the list has dropped since, or has under a new number, back at a place)
         if (B.gone) B.places.forEach((y) => { if (y.state !== 'made' || B.list[y.who]) return; B.list[y.who] = B.gone[y.who]; Object.keys(B.list).forEach((k) => { if (k !== y.who && person(B.list[k], B.list[y.who])) delete B.list[k]; }); });
         const back = B.places.map((y) => (y.state === 'made' ? y.who : '')).filter(Boolean);
-        if (/^(pick|cm)$/.test(L.kind) && B.list[L.player]) Object.keys(L.from || {}).forEach((k) => { const y = B.queues[k].list; if (y.indexOf(L.player) < 0) y.splice(Math.min(L.from[k], y.length), 0, L.player); });
+        if (/^(pick|cm|swap)$/.test(L.kind) && B.list[L.player]) Object.keys(L.from || {}).forEach((k) => { const y = B.queues[k].list; if (y.indexOf(L.player) < 0) y.splice(Math.min(L.from[k], y.length), 0, L.player); });
         Object.values(B.queues).forEach((y) => { y.list = y.list.filter((k) => back.indexOf(k) < 0 && B.list[k]); });
         if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } turn(now);
         // (the queue would take the same one again by itself: it is switched off)

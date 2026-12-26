@@ -181,7 +181,7 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 - The newest change first, one at a time. A team only its own pick (also one its queue made) as long as nothing came after it, if the rules allow it: not one the commissioner entered, not in a
   pause, not once the commissioner has ended the draft. The commissioner any change to the picks.
 - After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
-- A pick taken back puts the player on the list again and in the queues he was in, at his old place, and switches off "Pick from my queue" for the team that is then up, or it would take him again.
+- A pick taken back puts the player on the list again and in the queues he was in, at his old place (also somebody the commissioner had put at a pick in another one's place), and switches off "Pick from my queue" for the team that is then up, or it would take him again.
 
 **The commissioner**
 
