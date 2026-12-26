@@ -7,7 +7,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 *Last updated at {{NOWC}} Central. Merry Christmas!*
 
-**1. Saturday is set, and needs nothing from you.** The new site goes live at about 10 AM Central, before the World Juniors start at noon. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so before 10.
+**1. Saturday is set, and needs nothing from you.** The new site goes live at 8 AM Eastern (7 AM Central), five hours before the World Juniors start. I check it for the first hour. If something is badly wrong, the old one is back in a few minutes. Both ways were rehearsed again last night, up to Monday's lineup lock. Changed your mind? Say so tonight.
 
 **2. The tutorial you asked for this morning is on staging.** Two lines at the top of the menu ("More" at the bottom of a phone):
 
@@ -15,13 +15,13 @@ staging, listed in [the work log](WORK_LOG.md).
 - **[Watch the video](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?film=1)** is the same as a film of three minutes, without sound, one for phones and one for wide screens.
 - Once somebody has seen the tour, both move down to the league guide (PDF), which is the version to print. Each has a link for the group chat.
 
-**3. Settled with your answers:** [the player card](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick) and [the colors](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look) stay as they are. [The three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) are ready to copy; the league's has one line about the tutorial now, and no word about the auction. **Still yours to do, any day, on a laptop:** [the auction room, built from pieces](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). "My contracts" is now "Roster next season", every roster spot in a picture. Move the pieces until you like them and send a screenshot: one setting makes that everybody's room.
+**3. Settled with your answers:** [the player card](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards#l-hat-trick) and [the colors](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-25-colors-and-your-own-look) stay as they are. [The three messages](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday) are ready to copy; the league's starts with the two tutorials, each with its own link, and has no word about the auction. **Still yours to do, any day, on a laptop:** [the auction room, built from pieces](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). "My contracts" is now "Roster next season", every roster spot in a picture. Move the pieces until you like them and send a screenshot: one setting makes that everybody's room.
 
 **4. One thing I decided for you:** because the league isn't told yet, the live site doesn't show the auction room either, not in the menu, the search or the news. A link opens it, and the other two messages have one. If you want everybody to see it, say "show everybody the auction room".
 
 **5. Also better since last night:** fresh readers counted again, from the raw files, what the site tells each of the 14 managers: records, cap, contracts, picks, all 1,314 player cards, 37 trades and nine whole auctions with 14 managers, two of them by the league's own rules over a week. No salary, cap or price was wrong. Two dozen other lines were and are fixed: a dropped player still showed his old contract, for one. "What moved" will say on Saturday whose value the new formulas change most, and why, so nobody has to ask. Trade ideas no longer name a player nobody would move. The search box understands "who should I start" and "who to drop". On a slow phone the first page takes 4.7 seconds, not 8.5. Every page passes its checks in the engines of Chrome, Safari and Firefox.
 
-**6. For after Saturday,** and not part of the push: a draft room for the minor league draft, tested with 295 made-up drafts, and two model changes that need your yes (good goalies come back to the pack sooner, a veteran hurt for the season isn't worthless for good).
+**6. For after Saturday,** and not part of the push: a draft room for the minor league draft, tested with 295 made-up drafts, and two model changes that need your yes (good goalies come back to the pack sooner, a young regular hurt early in a season keeps his later seasons).
 
 ## In one minute
 

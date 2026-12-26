@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 25, 2026, 16:56 UTC.
+**Last updated:** Dec 25, 2026, 22:46 UTC.
 
 ## The live site, step by step
 
@@ -3113,7 +3113,7 @@ Staging only, 863:
 
 ### Fri Dec 25, 2026
 
-Live site (`main`), 15:
+Live site (`main`), 17:
 
 - Decisions, 15: "Use it in the auction room" opens the real room in the layout you built
 - Decisions, 16: managers' names in two league files; 14: what Acquire says now
@@ -3130,8 +3130,10 @@ Live site (`main`), 15:
 - Papers for Saturday: new pictures (cards, colors, auction guides), read against tonight's screens
 - Color pictures with the fifteen changed schemes; the league's message says what to do when the old look stays
 - Pictures and guide with the numbers the league will see from Saturday on; a picture for the group chat next to the message
+- The league's message names the tour and the video; what to look at first and the work summary after this morning's answers
+- World Juniors: Latvia's final roster, all ten are in
 
-Staging only, 448:
+Staging only, 489:
 
 - One's own room: a practice auction that stopped while you were away has its "Go on" again
 - One's own room: the Rosters piece isn't bold and pushed to the side any more
@@ -3578,6 +3580,47 @@ Staging only, 448:
 - Checks on a changed league: who leads in the Group chat room, and an untouchable who isn't named to drop at all
 - Checks on the new build's data: past seasons, the commissioner's list with a team over the roster limit
 - Trade Machine: the four biggest category changes always hold one the other way, if there is one
+- Facts check: a final week has no players' lines on the Live Scoreboard until they're asked for
+- Speed check: budgets that hold on a full week, through the World Juniors and for the season's data
+- Days ahead check: the two weeks old copy is made from a Friday that is still to come
 - The site shows a newcomer around: a tour over the real pages, and the same as a video
+- Flows check, auction plan: a photo's initials don't count as another first row
+- Build notes: what the checks have to expect from one night to the next
+- Team Hub check: a team without a weak category, and a tab the page opens a line higher
 - The video of the tour for phones and for wide screens; the guide and the league's message name both
+- Notes check: an untouchable may also not be named to drop at all
+- Trade pages check: offers for a player when nothing is close to even for both
 - Line charts: the last label under the axis ends with the chart instead of running out of it
+- What to look at first and the morning report, after the owner's answers of the morning
+- The tour can start without a connection, like the rest of the site
+- Every ranking side by side: teams level on points stand in the order of the standings, as on every other page
+- Show me around: the auction room is a step of its own where the menu has it
+- Build notes: the tour's steps
+- Switch script: the reworded list of things to look at gets its live words too; a browser extension's error is not the page's
+- Switch script: the papers for the owner say "on the site" from Saturday on
+- Show me around and Watch the video: from the menu they open where you are, and a slow start doesn't pull you back
+- Show me around: whole on a phone held sideways, zoomed in and very small; the menu's sections in sight; true words after the season
+- Show me around: its check covers low and narrow screens, larger text, stars, a slow start and the words after the season
+- A browser extension's error is not the page's, also when the site is opened from a folder; plan log
+- Show me around: the Dashboard's line after the season, and on a very narrow phone nothing dim on the More button
+- Film of the tour: recorded with the live scores' feed, as people see it; notes on low and narrow screens
+- New scores no longer shut a phone's open menu; the tutorial film recorded again with the menu open and the live scores
+- Plan log: the tour reviewed, the films recorded again
+- Newer scores leave open what was open: matchups, folded parts, calculators
+- Drawn again by itself: a phone's table filters and unfolded cards stay open too
+- Drawn again by itself: a wide table stays where it was scrolled to
+- Drawn again by itself: a page opened right after has its own height
+- Live scores: odd files are refused, a request is given up after 25 seconds, LIVE goes when the numbers are old
+- Drawn again by itself: not into somebody's hands, the keyboard stays, and once over midnight or the lock
+- Drawn again by itself: only what the reader has changed in a calculator is put back
+- Plan log: what the site does by itself
+- Live scores: the listener for the connection only where there is a browser
+- Marked words are seen in Safari too, and new scores come half a second after the page has stopped gliding
+- World Juniors: all ten rosters are final, so no more talk of camp lists; scored again with the morning's data
+- Marked words are read from the marked range, and the check says what the browser sees
+- Two checks: a name used twice, and what the browser sees when the pause check fails
+- Three checks that failed now and then on GitHub's slow browsers wait for what they ask about
+- The keyboard goes back to where it was once only, not after the reader has moved on
+- Two auction checks wait for the page to be drawn before they read it
+- After the switch: the patch and its paper as of tonight; the plan's log
+- The plan's log: the round of checks as it was

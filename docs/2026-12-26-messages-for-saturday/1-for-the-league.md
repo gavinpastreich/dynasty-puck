@@ -1,11 +1,18 @@
 # 1. For the league
 
-*Nothing about the auction in it. The second one is the same in four lines.*
+*Nothing about the auction in it. The second one is the same in a few lines.*
 
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
+
+NEW TO IT? START WITH ONE OF THE TWO TUTORIALS, 3 minutes each
+1. Show me around, a live tour: it takes you through the real pages with your own team and says what each one is for
+https://gavinpastreich.github.io/dynasty-puck/#/tour?show=1
+2. Watch the video, the same as a film (no sound, the words are in the picture)
+https://gavinpastreich.github.io/dynasty-puck/#/tour?film=1
+Both are at the top of the menu too ("More" on a phone), so you can come back to them any time.
+
 Pick your team once, when it asks or at the top right, and the site starts with your roster, your matchup and your cap.
-Then tap "Show me around" at the top of the menu ("More" on a phone): every page and what it's for, in two or three minutes. "Watch the video" under it is the same as a film.
 
 WHAT'S IN IT
 Home: what needs you today, like an empty spot, an injury or a prospect about to graduate
@@ -31,11 +38,13 @@ Missing an old page? Search its old name.
 Values and odds are estimates. Something looks wrong? "Something wrong here?" at the bottom of every page writes a message for you to paste here.
 ```
 
-**In four lines:**
+**The short one:**
 
 ```text
 The league site has a new version: https://gavinpastreich.github.io/dynasty-puck/
-Pick your team at the top, then tap "Show me around" in the menu for a quick tour. Home shows what needs you today, and there's a World Juniors page with your prospects, starting today.
+Two tutorials, 3 minutes each. A live tour of the site: https://gavinpastreich.github.io/dynasty-puck/#/tour?show=1
+Or the same as a video: https://gavinpastreich.github.io/dynasty-puck/#/tour?film=1
+Pick your team at the top. Home shows what needs you today, and there's a World Juniors page with your prospects, starting today.
 Make it yours with the palette at the top right: 90 color schemes, your NHL club's too, and four for color-blind eyes.
 Missing an old page? Search its old name. Something looks wrong? Send me a screenshot.
 ```
