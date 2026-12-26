@@ -844,7 +844,7 @@
   // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o !== null) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you || AU.conn.me.t, AU.P.o || { each: 3, openSecs: 300, ahead: 270 }); if (AU.P.status === 'setup') location.hash = '#/auction-calls'; } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
-    var P = AU.P; if (!P) return; if (elsewhere()) { practiceSeen(); return; } if (!hidP) runHere(); if (stood) return;
+    var P = AU.P; if (!P) return; if (elsewhere()) { practiceSeen(); return; } if (!hidP) runHere(); P = AU.P; if (stood) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
     if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
@@ -1184,14 +1184,14 @@
   // open: for 15 seconds after the tap on it
   var tapped = 0, tells = false;
   document.addEventListener('pointerdown', function (e) { var s = e.target; if (s.tagName === 'SELECT') { tapped = Date.now(); setTimeout(function () { if (isOpen(s)) tells = true; }, 400); } }, true);
-  ['change', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target.tagName === 'SELECT') tapped = 0; }, true); });
+  ['change', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target.tagName === 'SELECT') { tapped = 0; press = null; } }, true); });   // (Safari's own list of choices can keep the end of the press to itself)
   function isOpen(s) { try { return s.matches(':open'); } catch (e) { return false; } }
   function listOpen(box) {
     var s = document.activeElement; if (!s || s.tagName !== 'SELECT' || !box.contains(s) || !(isOpen(s) || !tells && Date.now() - tapped < 15000)) return false;
     held = true; return true;
   }
   AU.listOpen = listOpen;   // (auction-roster.js)
-  setInterval(function () { if (held && !press && !listOpen(document.body)) { held = false; emit(); } }, 500);
+  setInterval(function () { if (held && !(press && Date.now() - press.t < 1500) && !listOpen(document.body)) { held = false; emit(); } }, 500);
   function paint(box, html, put1) {   // put1: puts it in, where that is less than the whole of it (paintRows)
     if (!box) return;
     var pk = html.indexOf('aur-clk') >= 0 ? html.replace(CLK_TXT, '$1') : html;
@@ -1321,7 +1321,8 @@
     var b = a.isConnected ? a : U.qsa(sel, el).filter(function (x) { return key(x) === k; })[0], d = b ? b.getBoundingClientRect().top - y : 0; if (Math.abs(d) > 1) window.scrollBy(0, d);
   }
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
-  function act(a, ok, btn) {
+  // (asks: whoever sends it asks "Do it anyway?" when the rules want that, so the same words don't come up behind the question as well)
+  function act(a, ok, btn, asks) {
     // (a button that can't be pressed loses the keyboard: with the answer it gets it back, or the one that stands in its place now, or the first of its card)
     var mark = btn && btn === document.activeElement ? DP.focusMark(document.body) : null, card = mark && !mark.bid && btn.closest('[id]');   // (after a bid never the first button around it: that one can be another player's)
     // (a dialog that closes hands the keyboard back itself: looking for another "Save" on the page went to the first team's, and the page slid away from the sale just corrected)
@@ -1340,7 +1341,7 @@
       var late = !r.ok && AU.me().t ? lateTxt(a, r.err) : '';
       if (r.ok) { var m = typeof ok === 'function' ? ok() : ok, off = led.filter(function (l) { var x = lotOf(l.id); return x && x.by !== me; }).map(function (l) { return pn(l.pid); });
         if (off.length) m = (m ? m + '. ' : '') + 'Your own team doesn\'t lead on ' + off.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' any more';
-        if (m) U.toast(m, /^Outbid|still leads|can't bid yet|any more$/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
+        if (m) U.toast(m, /^Outbid|still leads|can't bid yet|any more$/.test(m) ? 7000 : 2600); } else if (!asks || a.force || !/anyway/.test(r.err || '')) U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
       return r;
     });
   }
@@ -3329,7 +3330,7 @@
     if (sp !== x.spots) a.spots = sp;
     if (tk && +tk.value !== (AU.v.tok[t] || 0)) a.tok = +tk.value;
     if (Object.keys(a).length === 2) { U.toast('Nothing changed for ' + x.name); return; }
-    var save = function () { act(a, 'Saved', b).then(function (r) {
+    var save = function () { act(a, 'Saved', b, true).then(function (r) {
       if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: 'anyway' });
       else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; unsaved(i); });
     }); };
@@ -3363,7 +3364,7 @@
       if (adj.concat(com).some(function (m) { return isNaN(m); })) { U.toast('Type each amount in $M'); return; }
       if (com.some(function (m) { return m < 0; })) { U.toast('What a team has on the books can\'t be negative'); return; }
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
-      act(a, 'Cap sheet saved', btn).then(function (r) {
+      act(a, 'Cap sheet saved', btn, true).then(function (r) {
         if (r.ok) { shut(btn); return; }
         if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) shut(btn); }); }, { careful: 'anyway' });
       });
@@ -3392,7 +3393,7 @@
       var a = { type: 'cm.fixsale', lot: id, team: U.qs('#aur-fxt').value, amt: parseM(U.qs('#aur-fxa').value), why: U.qs('#aur-fxw').value.trim() }, b = U.qs('#aur-fxk');
       if (!(a.amt > 0)) { U.toast('Type the winning bid in $M'); return; }
       var said = 'Sale corrected: ' + pn(d.pid) + ', ' + tname(a.team) + ', ' + fm(a.amt);
-      var go = function () { act(a, said, b).then(function (r) {
+      var go = function () { act(a, said, b, true).then(function (r) {
         if (r.ok) { shut(b); return; }
         if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, said, b).then(function (q) { if (q.ok) shut(b); }); }, { careful: 'anyway' });
       }); };
@@ -3721,7 +3722,7 @@
     var fc = f.elements.force, a = { type: 'cm.settings', patch: patch }, btn = U.qs('button.primary', f);
     if (fc && fc.checked) a.force = true;
     var saved = function (res) { if (res.ok && document.contains(f)) fillSettings(); };
-    act(a, 'Settings saved', btn).then(function (res) {
+    act(a, 'Settings saved', btn, true).then(function (res) {
       if (!res.ok && /change anyway/.test(res.err || '') && !a.force) sure('Change them anyway? ' + res.err.replace(/: tick "change anyway" to.*$/, '.'), 'Change anyway', function () { a.force = true; act(a, 'Settings saved', btn).then(saved); }, { careful: 'anyway' });
       else saved(res);
     });

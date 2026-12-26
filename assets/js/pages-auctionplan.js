@@ -168,7 +168,7 @@
   }
   // sends the commissioner's call or calls; "anyway" is asked when a team would go over
   function send(a, ok, btn) {
-    return h.act(a, ok, btn).then(function (r) {
+    return h.act(a, ok, btn, true).then(function (r) {
       if (r.ok || !/anyway/.test(r.err || '')) return r;
       return ui.ask('Do it anyway? ' + r.err.replace(/: tick "anyway" to do it/, ''), 'Do it anyway', { careful: 'anyway' }).then(function (y) { if (!y) return r; a.force = true; return h.act(a, ok, btn); });
     });

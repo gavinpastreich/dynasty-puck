@@ -142,7 +142,7 @@
     var sent = { n: (S.trades || []).length, x: L.x, a: JSON.stringify(q.a) };
     var send = function (force) {
       if (force) q.a.force = true;
-      h.act(q.a, 'Trade entered: both teams\' cap space and spots have moved', b).then(function (r) {
+      h.act(q.a, 'Trade entered: both teams\' cap space and spots have moved', b, true).then(function (r) {
         if (r.ok) { F = blank(); if (box()) { draw(box(), true); focus('summary'); } }
         else if (!force && /do it anyway$/.test(r.err || '')) h.sure(anyway(r.err), 'Do it anyway', function () { send(true); }, { careful: 'anyway' });
         else if (/isn't sure/.test(r.err || '')) { F.sent = sent; if (box()) draw(box()); }

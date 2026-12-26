@@ -6345,3 +6345,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
   pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
   In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.
+
+## Checks of the auction must not lean on the day (December 26, 2026)
+- Checks that play a made-up auction take their teams and players from the day's data and run at any hour. Six stumbled over that without a fault in the
+  site: a team whose roster was full that day (no bid buttons), one that had won and lost nobody yet, quiet hours that began where they ended at 8 AM. So a
+  check looks for a team that fits what it wants to do (`spotsLeft`, `maxNow`), says "if it has won somebody", and sets hours that can't fall together.
+- "Do it anyway?" is asked once: `act(a, ok, btn, true)` keeps the same words from coming up behind the question as a message as well.
+- A list of choices in Safari can keep the end of a press to itself: a press counts as over after 1.5 seconds, and once something is picked.
+- "Something wrong here?" is on the auction's pages as well, except in an auction on a server, which has its own report to the commissioner. In a practice
+  auction the message says where that auction stands.

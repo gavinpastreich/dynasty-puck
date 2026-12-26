@@ -62,7 +62,10 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   await p.tap('#rep-s'); ok(await p.evaluate(() => !window.shared && document.activeElement.id === 'rep-t'), 'report: nothing goes out without a word on what is wrong');
   await p.fill('#rep-t', 'The odds say 110%'); await p.tap('#rep-s'); await p.waitForTimeout(500); const rp = await p.evaluate(() => [window.shared || '', document.querySelector('#modal-bg').classList.contains('open')]);
   ok(/problem on Weekly Matchup:\nThe odds say 110%\n\nhttp\S+#\/matchup\?view=try\nKalamazoo Kangaroo · data from .+\n.+390 × 844 · (dark|light) mode/.test(rp[0]) && /Error: .*made up for the check/.test(rp[0]) && !rp[1], 'report: the message names the page, the team, the data and the device ' + JSON.stringify(rp));
-  await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(900); ok(await p.evaluate(() => !!document.querySelector('.foot-w') && !document.querySelector('[data-wrong]')), 'report: the auction room keeps its own');
+  await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(900); const q = await p.evaluate(() => { document.querySelector('[data-wrong]').click(); return [document.querySelector('#modal-body').innerText, DP.reportText('x')]; }); await p.keyboard.press('Escape');
+  ok(/whoever gave you the link|league's chat/.test(q[0]) && /problem on Auction, Room:\nx\n/.test(q[1]), 'report: from the auction room too', q);
+  await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => /dp_team$/.test(x)).replace(/team$/, 'aur_conn'); localStorage.setItem(k, JSON.stringify({ mode: 'server', url: '', token: '', me: null })); location.hash = '#/auction-rules'; }); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => !!document.querySelector('.foot-w') && !document.querySelector('[data-wrong]')), 'report: an auction on a server keeps its own, to the commissioner');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); srv.close(); console.log(`${n - bad}/${n} word checks passed`); process.exit(bad ? 1 : 0);
 })();
