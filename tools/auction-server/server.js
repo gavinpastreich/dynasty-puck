@@ -911,7 +911,10 @@ const routes = {
     const b = await body(req, 4096), k = 'cpw:' + ip;
     if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
     if (!pwOk(acc.commish, b.password)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'Wrong commissioner password' }); }
-    acc.sessions[sess.sid].c = true; delete acc.sessions[sess.sid].w; const first = sess.t && !(acc.runs || {})[sess.t]; if (first) (acc.runs = acc.runs || {})[sess.t] = 1; saveAcc(); if (first) broadcast(sess.t);
+    acc.sessions[sess.sid].c = true; delete acc.sessions[sess.sid].w; const first = sess.t && !(acc.runs || {})[sess.t]; if (first) (acc.runs = acc.runs || {})[sess.t] = 1; saveAcc();
+    // his pages that are open: their streams were still told "not the commissioner", and in the draft room the buttons went away again with the next news
+    streams.forEach((x) => { if (x.sid !== sess.sid) return; x.c = true; x.w = 0; if (!first) try { push(x); } catch (e) { try { x.res.end(); } catch (e2) { /* gone */ } streams.delete(x); } });
+    if (first) broadcast(sess.t);
     send(res, 200, { ok: true, me: { t: sess.t, c: true } });
   },
   // the commissioner's view-only link: anyone who has it sees what every team sees (the players up, the bids, the prices, the

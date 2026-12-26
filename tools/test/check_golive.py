@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ok(c == 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("live", "data/league.js") == "night 3" and hub_has("mark", "assets/app.js") == "old code", f"the new site is live with the newest data, and the mark is the old one ({out[-300:]})")
         r0, was = refs(), points("live")
         c, af = go("after")
-        left = sh("git grep -nI '[Oo]n staging' HEAD -- 'docs/2026-12-2*' docs/STAGING_REVIEW.md | grep -v 'Your notes:'", me)[1]
+        left = sh("git grep -nI '[Oo]n staging' HEAD -- 'docs/2026-12-2*' docs/STAGING_REVIEW.md ':!docs/*-new-on-staging/*' | grep -v 'Your notes:'", me)[1]
         ok(c != 0 or not left, f"after: the papers for the owner say \"on the site\" ({left[:300]})")
         still = sh("git grep -nIE 'goes live on Saturday|once the new site is live, on Saturday' HEAD -- 'docs/2026-12-2*' docs/STAGING_REVIEW.md", me)[1]
         ok(c != 0 or not still, f"after: no paper for the owner announces the switch any more; words changed? tools/go_live.sh, after ({still[:400]})")

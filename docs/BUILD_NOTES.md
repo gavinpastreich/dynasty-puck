@@ -6365,3 +6365,5 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **What became of an offer is written once**, in draft-core.js (`offerSay()`, `movesTxt()`, `swapTxt()`): the room and the messages to phones say the same.
 - **Class names in app.css are shared by the whole site**: `.went` was a list in two columns already and split "Went to ..." in half, and `.drr-cl` already hid the club in the players' list. Look a new name up first.
 - `page_kit.js` ignores `size` with `phone: true` (always 390 wide): for 320 call `page.setViewportSize()` after `K.open()`, as `draft_trade_check.js` does.
+- **A stream on the server keeps a copy of who it belongs to** (`{ t, c, w, sid }`). What changes a session's rights has to change its open streams too: `/api/elevate` didn't, so a manager who turned
+  on "I run this draft too" lost the commissioner's buttons again with the next news (December 26, 2026; the auction room starts a new stream and never showed it).

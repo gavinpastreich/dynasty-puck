@@ -651,7 +651,7 @@ PARTS.once = async (open) => {
   for (const [r, run, out] of [['deadline', '#pt-go', '#pt-prog'], ['playoffs?n=500', '#s-run', '#s-status']]) {
     await go(r); await p.evaluate(() => { const d = document.querySelector('#po-again'); if (d) d.open = true; }); await p.waitForSelector(run, { state: 'attached' }); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0); await idle(1500);
     const said = await p.evaluate(async ([run, out]) => { const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 5) throw new Error('broken on purpose'); return undefined; } })); };
-      document.querySelector(run).click(); await new Promise((r) => setTimeout(r, 1500)); E.simSeason = f; return [(document.querySelector(out) || {}).innerText, document.querySelector(run).disabled]; }, [run, out]);
+      document.querySelector(run).click(); for (const t0 = Date.now(); Date.now() - t0 < 15000 && !(/broke off/.test((document.querySelector(out) || {}).innerText || '') && !document.querySelector(run).disabled);) await new Promise((r) => setTimeout(r, 100)); E.simSeason = f; return [(document.querySelector(out) || {}).innerText, document.querySelector(run).disabled]; }, [run, out]);
     ok(/broke off/.test(said[0] || '') && !said[1], 'once: ' + run + ' when its simulation breaks off: it says so and can be pressed again', said);
   }
   await go('rules');

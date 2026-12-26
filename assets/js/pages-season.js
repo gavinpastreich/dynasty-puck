@@ -54,7 +54,7 @@
     var low = onRoster.filter(function (p) { return !hurt(p) && !irToo(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: (p.cgp || 0) < p.gradThr ? p.sal26 : 0, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
-    }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value, the dead cap a drop leaves and what he may still become (E.dropKey), then how often he starts
+    }).map(function (x) { return [E.dropKey(x.p, x.use), x]; }).sort(function (a, b) { return E.cmpKeys(a[0], b[0]); }).slice(0, 4).map(function (x) { return x[1]; }); // cheapest to lose first: dynasty value, the dead cap a drop leaves and what he may still become (E.dropKey), then how often he starts
     return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, irMay: irMay, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
   };

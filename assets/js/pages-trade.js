@@ -803,7 +803,7 @@
     // player-for-player swaps within the value band
     var cands = E.P.filter(function (p) { return p.gm && p.gm !== me; }).map(function (p) { return { kind: 'player', p: p, t: p.gm, v: E.dvWith(p, L) }; })
       .filter(function (c) { return like(c.v); }), nOff = cands.length, nNew;
-    cands = cands.filter(function (c) { return !DP.notes.off(c.p); }); nOff -= cands.length;
+    var offs = {}; cands = cands.filter(function (c) { if (!DP.notes.off(c.p)) return true; offs[c.p.id] = 1; return false; }); nOff -= cands.length;
     // nobody who came to his team by trade days ago, or was yours before; and x doesn't go back to the team he came from (notes.js)
     var no = function (t) { return DP.sentBack(x, t); };
     nNew = cands.filter(function (c) { return DP.justGot(c.p); }).length; cands = cands.filter(function (c) { return !DP.notFor(c.p, me) && !no(c.t); });
@@ -830,11 +830,11 @@
     // pick: 10 of the first 28), and never on this list until 2026-12-24. Within 15% of his value; of a team's picks the one that suits both best
     if (vx > 1) {
       var made = {}; cands.forEach(function (c) { if (c.kind === 'player') made[c.p.id] = c; });
-      E.P.filter(function (p) { var v = p.gm && p.gm !== me && !DP.notes.off(p) && !DP.notFor(p, me) && !no(p.gm) ? E.dvWith(p, L) : 0; return v > 0.3 * vx && v < vx; }).map(function (p) { return { p: p, v: E.dvWith(p, L), k: E.picksOf(p.gm).filter(function (pk) { return !DP.sentBack(pk, me); }).map(function (pk) { return { pk: pk, v: E.pickValue(pk, L) }; }) }; })
+      E.P.filter(function (p) { var v = p.gm && p.gm !== me && !DP.notFor(p, me) && !no(p.gm) ? E.dvWith(p, L) : 0; return v > 0.3 * vx && v < vx; }).map(function (p) { return { p: p, v: E.dvWith(p, L), k: E.picksOf(p.gm).filter(function (pk) { return !DP.sentBack(pk, me); }).map(function (pk) { return { pk: pk, v: E.pickValue(pk, L) }; }) }; })
         .map(function (c) {
           var u = us.val(c); c.k = c.k.filter(function (a) { a.u = u + us.val(a); return a.v > 0.3 && Math.abs(c.v + a.v - vx) <= 0.15 * vx; });
           var f = c.k.filter(function (a) { return us.ok(a.u); }); c.ok = f.length ? 1 : 0; if (f.length) c.k = f; return c;
-        }).filter(function (c) { return c.k.length; })
+        }).filter(function (c) { if (!c.k.length || !DP.notes.off(c.p)) return c.k.length > 0; if (!offs[c.p.id]) { offs[c.p.id] = 1; nOff++; } return false; })   // (one of those you aren't interested in counts as left out here too)
         .sort(function (a, b) { return b.ok - a.ok || b.v - a.v; }).slice(0, 40).forEach(function (c) {
           var t = c.p.gm, m = made[c.p.id], mine = m ? m.mine : E.useValue(me, [c.p], [x], L, punt).total, theirs = m ? m.theirs : E.useValue(t, [x], [c.p], L).total, by = null;
           c.k.forEach(function (a) { var s = mutual(mine + a.v, theirs - a.v); if (!by || s > by.s) by = { s: s, a: a }; });

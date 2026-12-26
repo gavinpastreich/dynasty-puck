@@ -1927,12 +1927,12 @@
       var b = E.baseline && E.baseline[team] && E.baseline[team][w]; if (!b) continue; nW++;
       b.lu.F.concat(b.lu.D, b.lu.G).forEach(function (x) { use[x.p.id] = (use[x.p.id] || 0) + 1; });
     }
-    var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
+    var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; }, keys = {}, key = function (x) { return keys[x.p.id] || (keys[x.p.id] = E.dropKey(x.p, x.use)); };   // (worked out once a player, not at every comparison: it is part of the Dashboard's first look)
     return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
       var off = wayOff(p, wi), how = off || 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
       return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
         use: use[p.id] || 0, of: nW, no: !off, cost: how === 'drop' ? E.dropCost(p) : 0 };
-    }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
+    }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(key(a), key(b)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
   // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
   // outside, now = how many it holds, n = with them, over = how many past the limit that is (with nobody coming in too: a
