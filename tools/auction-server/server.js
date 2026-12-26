@@ -31,7 +31,8 @@
    --new-setup-key (print a new setup key, for starting over), --new-commish-password (print a new
    commissioner password, then stop; the server has to be stopped first), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
-   backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
+   backup with AUCTION_BACKUP set to the file, to copy it off the machine), --check-address <the room's public address> (a server at
+   home: nobody is sold while the internet there is gone; home.js sets it), --site (also serve the HQ site from the
    repository, so the room is at http://host:port/#/auction-room).
 
    --room draft makes it the server of the draft room instead (docs/wip/DRAFT_ROOM.md): the rules of draft-core.js, its own
@@ -54,7 +55,7 @@ const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv
 const flag = (k) => argv.indexOf(k) >= 0;
 // --help says what is at the top of this file. An option it doesn't know stops it: with --dri for --dir it would open a new, empty
 // room in another folder, and nobody would see why (2026-12-24)
-const TAKES = '--backup-cmd --backup-every-ms --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --passwords-from --port --proxy-hops --push-hosts --restore --room --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
+const TAKES = '--backup-cmd --backup-every-ms --check-address --check-outside --dir --down-pause-secs --host --ip-header --mail-from --mail-gap-ms --origin --passwords-from --port --proxy-hops --push-hosts --restore --room --site-url --tick-ms --vapid-subject'.split(' '), ALONE = '--new-commish-password --new-setup-key --no-alerts --pause-at-start --site --trust-proxy --verify'.split(' ');
 if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\* ?/, '').trim() + '\n\nAll of them (more in docs/AUCTION_ROOM.md, "Hosting"): ' + TAKES.map((x) => x + ' <value>').concat(ALONE).sort().join(', ')); process.exit(0); }
 argv.forEach((x, i) => {
   const val = i > 0 && TAKES.includes(argv[i - 1]) && !/^--/.test(x); if (val) return;
@@ -83,6 +84,7 @@ const ROOT = path.resolve(path.join(__dirname, '..', '..'));
 const DOWN_PAUSE = Math.max(5, +arg('--down-pause-secs', process.env.AUCTION_DOWN_PAUSE_SECS || 60)) * 1000;
 const BACKUP_CMD = arg('--backup-cmd', process.env.AUCTION_BACKUP_CMD || '');
 const BACKUP_MS = Math.max(1000, +arg('--backup-every-ms', 600000));
+const CHECK = String(arg('--check-address', process.env.AUCTION_CHECK_ADDRESS || '')).replace(/\/+$/, '');   // (see "can anybody reach the room?")
 const TICK_MS = Math.max(100, +arg('--tick-ms', 1000));
 const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 
@@ -114,6 +116,13 @@ const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('h
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 function pwOk(rec, pw) { if (!rec || !rec.salt) return false; return variants(pw).some((v) => same(hashPw(v, rec.salt), rec.hash)); }
 function setPw(pw) { const salt = rand(16); return { salt, hash: hashPw(norm(pw), salt), at: Date.now() }; }
+// Windows refuses to replace a file while another program (a virus scanner, a backup) has it open: a moment later it goes
+function swap(t, f) {
+  for (let i = 0; ; i++) try { return fs.renameSync(t, f); } catch (e) {
+    if (process.platform !== 'win32' || i >= 20 || !/^(EPERM|EACCES|EBUSY)$/.test(e.code)) throw e;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+  }
+}
 // all of it, onto the disk itself (a disk that is nearly full can take part of a write without an error, and a power cut
 // loses what is still in memory). A file that can't be finished leaves nothing behind
 function writeAll(f, how, s, mode) {
@@ -122,7 +131,7 @@ function writeAll(f, how, s, mode) {
 }
 function writeAtomic(f, s, mode) {
   const t = f + '.tmp';
-  try { writeAll(t, 'w', s, mode); fs.renameSync(t, f); }
+  try { writeAll(t, 'w', s, mode); swap(t, f); }
   catch (e) { try { fs.unlinkSync(t); } catch (e2) { /* never made */ } throw e; }
 }
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
@@ -146,6 +155,12 @@ if (!okAcc(acc)) {
   const bad = fs.existsSync(F_ACC) ? aside(F_ACC) : ''; acc = readJson(F_ACC2, null);
   if (okAcc(acc)) console.log('access.json was ' + (bad ? 'damaged (kept as ' + bad + ')' : 'missing') + ': passwords and sign-ins taken from backups/access-copy.json');
   else { acc = { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} }; if (bad) console.error('access.json could not be read (kept as ' + bad + ')'); }
+}
+// a new machine whose server was started once before the lost one's backups were copied in: its own access.json, with nobody in
+// it yet, hid everybody's passwords and sign-ins, and the next save wrote over the copy too (2026-12-26). Its setup key stays: it's the one on the screen
+else if (!Object.keys(acc.teams).length && !acc.commish) {
+  const x = readJson(F_ACC2, null);
+  if (okAcc(x) && x.commish && Object.keys(x.teams).length) { acc = Object.assign(x, acc.setupKey ? { setupKey: acc.setupKey, setupHash: null } : {}); console.log('Passwords and sign-ins taken from backups/access-copy.json'); }
 }
 acc.sessions = acc.sessions || {};
 // not saved (a full disk): it holds in memory and is tried again every 30 seconds, so people can still sign in and look
@@ -265,7 +280,7 @@ function load() {
   }
   for (const f of backupsByTime().reverse()) {
     const B = readJson(path.join(DIR, 'backups', f), null); if (!good(B)) continue;
-    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused');
+    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was bid after it is gone: tell the league before you resume');
     restoreTo(B, f); return S;
   }
   return null;
@@ -305,7 +320,7 @@ function record(r) {
   try { writeAll(F_REC, 'a', JSON.stringify(r) + '\n'); }
   catch (e) { try { fs.truncateSync(F_REC, size); } catch (e2) { /* the start-up drops a cut-off last line */ } throw e; }
   S._rn = (S._rn || 0) + 1;
-  if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
+  if (disk) { console.log('Saving works again (it didn\'t from ' + new Date(disk.since).toISOString().replace(/\.\d+Z/, 'Z') + '). Nothing confirmed was lost. If the auction is paused, the commissioner resumes it.'); disk = null; }
 }
 function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && !/-copy\.json$/.test(x)).sort(); } catch (e) { return []; } }
 // is a backup a test's? (the settings are at the front of the file, so the list needn't read a hundred whole auctions; a file never changes)
@@ -329,7 +344,7 @@ function backup(tag) {
   if (tag !== 'own') { lastBackupV = S.v; lastBackupAt = Date.now(); }
   const all = backupsByTime(); all.slice(0, Math.max(0, all.length - 300)).forEach((x) => { try { fs.unlinkSync(path.join(DIR, 'backups', x)); } catch (e) { /* gone */ } });
   if (BACKUP_CMD) {
-    const p = require('child_process').spawn('sh', ['-c', BACKUP_CMD], { env: Object.assign({}, process.env, { AUCTION_BACKUP: f }), stdio: 'ignore' });
+    const p = require('child_process').spawn(BACKUP_CMD, { shell: true, env: Object.assign({}, process.env, { AUCTION_BACKUP: f }), stdio: 'ignore' });   // (Windows has no sh)
     p.on('error', (e) => console.error('backup copy failed:', e.message));
     p.on('close', (code) => { if (code) console.error('backup copy exited ' + code); });
   }
@@ -408,7 +423,7 @@ function clocksBack() {
 function pauseAt() {
   const h = halt, at = nowMs(), utc = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' '), how = howLong(Math.abs(at - h.from));
   const why = h.jump ? 'The auction server\'s clock ' + (h.jump > 0 ? 'jumped ahead' : 'went back') + ' ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it did. Check the machine\'s time, then resume the auction.'
-    : 'The auction server was down for ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
+    : 'The auction server ' + (h.net ? 'had no internet for ' : 'was down for ') + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
   if (S.status === 'setup') {   // an opening at a set time doesn't happen because the clock jumped over it
     if (h.jump > 0 && S.settings.startAt > h.from && S.settings.startAt <= at) [{ type: 'cm.settings', patch: { startAt: 0 } }, { type: 'chat', note: 1, text: why.replace(/Clocks.*/, 'The automatic start is off: the commissioner starts the auction.') }].forEach((a) => { const r = { at, by: { c: 1 }, a }; if (A.apply(S, r).ok) record(r); });
   } else if (S.status === 'live' && !S.paused) {
@@ -428,6 +443,41 @@ function lookAtClock() {
   // seconds, not minutes (a rented machine moved or frozen by its host, its clock set right): as after a short restart
   else if (gap - TICK_MS > SHORT_STOP && !halt && !blink) blink = { from: seenAt, jump: still ? 0 : 1 };
   seenAt = at; seenUp = up;
+}
+// ------------------------------------------------------------------ can anybody reach the room? (--check-address)
+// A server at somebody's home goes on when the internet there is gone: nobody can bid, and every player whose clock ran out meanwhile was sold to
+// whoever led (until 2026-12-26). Given its public address, it looks every 15 seconds whether that leads here and whether the outside answers (a
+// computer can reach its own address without any internet). `sure` is up to when people could bid: no clock runs out after it until the next look, or
+// a visitor's request, says they still could. Back after a loss, it is as after an outage of the server itself: the same pause, alerts and words
+const F_AWAY = F('no-contact'), OUTSIDE = arg('--check-outside', '1.1.1.1:443,8.8.8.8:443').split(',').filter(Boolean);   // (--check-outside: a test's stand-in)
+const HOME_NET = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[c-f])/i;   // (100.64 and fd..: Tailscale's own)
+let sure = RAN || nowMs(), lastAct = 0;   // lastAct: when the last move counted
+let out = CHECK ? { since: readJson(F_AWAY, 0) || sure, first: 1 } : null;   // no contact: { since, first (just started), why, said, halt }
+let looking = false, lookedAt = 0, asks = 0, knocked = 0;
+const clockOf = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const answers = (x) => new Promise((ok, no) => { const i = x.lastIndexOf(':'), s = require('net').connect({ host: x.slice(0, i), port: +x.slice(i + 1), timeout: 8000 }); s.on('connect', () => { s.destroy(); ok(1); }); ['timeout', 'error'].forEach((k) => s.on(k, () => { s.destroy(); no(new Error(k)); })); });
+async function look() {
+  if (looking) return; looking = true; const at = lookedAt = nowMs(), n = ++asks;
+  const [room, world] = await Promise.all([
+    fetch(CHECK + '/api/hello?self=' + BOOT + '.' + n, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => (knocked === n ? 1 : j && j.server ? 2 : 0)).catch(() => 0),
+    OUTSIDE.length ? Promise.any(OUTSIDE.map(answers)).catch(() => 0) : 1]);
+  looking = false;
+  if (room === 1 && world) return contact(at);
+  if (sure >= at) return;   // a visitor got through meanwhile
+  if (!out) out = { since: Math.max(sure, lastAct, S && S.log.length ? S.log[S.log.length - 1].at : 0) };
+  if (!out.kept) { out.kept = 1; try { fs.writeFileSync(F_AWAY, String(out.since)); } catch (e) { /* only for a restart meanwhile */ } }
+  const why = !world ? 'this computer has no internet' : room === 2 ? CHECK + ' leads to another computer that runs an auction room: stop that one, or give this one its own address' : 'the internet is there, but ' + CHECK + ' doesn\'t lead here: is the program that makes that address (Tailscale, a tunnel) running and signed in?';
+  if (out.why !== why && asks > 1) console.error('NOBODY CAN REACH THE ROOM since ' + clockOf(out.since) + ': ' + why + '. Until it\'s back nobody can bid and nobody is sold.');
+  if (asks > 1) out.why = why;   // (the first look can be too early for an address that is just starting)
+}
+function contact(at) {
+  if (at > sure) sure = at;
+  if (!out) return;
+  const o = out, gap = at - o.since; out = null; try { fs.unlinkSync(F_AWAY); } catch (e) { /* none */ }
+  if (o.halt) halt = Object.assign({}, o.halt, { from: Math.min(o.halt.from, o.since) });
+  else if (gap > DOWN_PAUSE) halt = { from: o.since, jump: 0, net: !o.first };
+  else if (gap > SHORT_STOP) blink = { from: o.since };
+  if (o.why) console.log('The room can be reached again, after ' + howLong(gap) + '.');
 }
 // ------------------------------------------------------------------ alerts with the room closed (alerts.js)
 const MAIL_URL = process.env.AUCTION_SMTP || process.env.DP_SMTP || '';
@@ -451,11 +501,11 @@ const past = (v, look) => {
   for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
   return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
 };
-const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && (t === '*' ? s.c : s.t === t) && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+const AL = require('./alerts.js')({ dir: DIR, A, swap, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && (t === '*' ? s.c : s.t === t) && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL, kit: DRAFT ? require('./draft-alerts.js') : null,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
-const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT + ' ' + process.pid + '@' + os.hostname())); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
+const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT + ' ' + process.pid + '@' + os.hostname())); swap(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
 // two servers on one folder would each write over the other. Started just after another one was running (a crash, or it still
 // is), this one leaves `alive` alone for the first 11 seconds: if somebody else writes it meanwhile, this one stops
 // (after a crash the one before is gone, and its process number and machine in `alive` say so. While that isn't known, this one sells nobody and
@@ -534,7 +584,10 @@ function tickNow() {
   if (!S) return false;
   lookAtClock();
   const at = seenAt, d = disk;   // (the same look: a machine that stands still between two of them would sell what it slept through)
-  let ch = false;
+  let ch = false, to = at;
+  if (CHECK && halt && !out && at - sure > 20000) { out = { since: halt.from }; look(); }   // (awake again after a sleep: is the internet back too?)
+  if (out) { if (halt && !out.halt) out.halt = halt; return false; }   // (nobody can bid, and an alert wouldn't get out either: contact())
+  if (CHECK && !halt && dues().concat(S.status === 'setup' && S.settings.startAt ? [S.settings.startAt] : []).some((t) => t > sure && t <= at)) { to = Math.max(sure, lastAct); look(); }
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
   if (d && S.status === 'live' && !S.paused && at - d.since > DOWN_PAUSE) {
@@ -544,7 +597,7 @@ function tickNow() {
     if (A.apply(S, r).ok) record(r);
     ch = true;
   } else if (d && !halt && at - d.since > SHORT_STOP) { const v = S.v; blink = { from: d.since, disk: 1 }; clocksBack(); ch = ch || S.v !== v; }
-  if (A.tick(S, at)) { record({ at, tick: 1 }); ch = true; }
+  if (A.tick(S, to)) { record({ at: to, tick: 1 }); ch = true; }
   return ch;
 }
 // fn's changes all count, or none do: on any error the record file is cut back and the auction in memory put back
@@ -558,7 +611,7 @@ function durably(fn) {
     S = JSON.parse(snap);
     if (e && e.syscall) {
       e.disk = 1;
-      if (!disk) { disk = { since: nowMs(), err: e.code || e.message }; console.error('Can\'t write the records (' + disk.err + '): every change is refused until it can'); try { broadcast(); } catch (e3) { /* told on the next view */ } }
+      if (!disk) { disk = { since: nowMs(), err: e.code || e.message }; console.error('CAN\'T SAVE (' + disk.err + ', ' + DIR + '): every change is refused, and nobody is sold, until it can. ' + (/ENOSPC|EDQUOT/.test(disk.err) ? 'The disk is full: free some space, and it goes on by itself.' : 'Look whether the disk is full or that folder is locked; it goes on by itself once it can.')); try { broadcast(); } catch (e3) { /* told on the next view */ } }
       else disk.err = e.code || e.message;
     }
     throw e;
@@ -581,8 +634,8 @@ setInterval(() => {
   const pub = S.v !== lastBackupV && Math.abs(nowMs() - lastBackupAt) >= BACKUP_MS, own = S.v === lastBackupV && (S._rn || 0) !== lastBackupN && Math.abs(nowMs() - lastOwnAt) >= BACKUP_MS;
   if (pub || own) { try { backup(pub ? '' : 'own'); } catch (e) { console.error('backup:', e.stack || e); } }
 }, Math.min(BACKUP_MS, 60000)).unref();
-let lastAct = 0;
 function act(sess, a, ip, mid) {
+  if (out && S.status === 'live') return { ok: false, err: 'The auction server has no contact with the outside right now, so nobody else could answer that: it didn\'t count. Try again in a minute' };
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
   try {
@@ -622,7 +675,7 @@ function botTeams() {
 }
 const botMem = {};
 setInterval(() => {
-  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk || waits()) return;
+  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk || out || waits()) return;
   try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
 }, 500).unref();
 // problems managers report from the room, kept outside the auction's own record, for the commissioner: how many aren't ticked
@@ -774,7 +827,7 @@ const routes = {
     const x = datesIcs(); if (!x) return send(res, 404, { ok: false, err: 'No date is set' });
     res.setHeader('Content-Disposition', 'inline; filename="auction.ics"'); send(res, 200, x, 'text/calendar; charset=utf-8');
   },
-  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), away: out && out.why ? out.since : undefined, v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -1147,6 +1200,7 @@ const server = http.createServer(async (req, res) => {
   if (!ip) return send(res, 400, { ok: false, err: 'No address' });
   if (u.pathname.startsWith('/api/')) {
     cors(req, res);
+    if (CHECK) { const me = /^(\w+)\.(\d+)$/.exec(u.searchParams.get('self') || ''); if (me && me[1] === BOOT) knocked = +me[2]; else if (TRUST_PROXY && !HOME_NET.test(ipOf(req))) contact(nowMs()); }
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     const h = routes[req.method + ' ' + u.pathname];
     if (!h) return send(res, 404, { ok: false, err: 'No such call' });
@@ -1173,6 +1227,7 @@ server.on('error', (e) => {   // (started twice, mostly: the first window is sti
   console.error(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' is in use already (EADDRINUSE). Probably this ' + (DRAFT ? 'draft' : 'auction') + ' is running in another window: look there first. For a second one beside it, add --port ' + (PORT + 2) + ' and a --dir of its own.' : e.stack || e); process.exit(1);
 });
 server.listen(PORT, HOST, () => {
+  if (CHECK) { look(); setInterval(() => { if (nowMs() - lookedAt >= (out ? 3000 : 15000)) look(); }, 1000).unref(); }
   console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
   console.log('Visitor addresses: ' + (!TRUST_PROXY ? 'the connection itself (no HTTPS front)' : IP_HEADER ? 'the ' + IP_HEADER + ' header, else X-Forwarded-For' : 'X-Forwarded-For, ' + PROXY_HOPS + ' from the right') + '; check with GET /api/status (its "ip" is you)');
   if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the site, Auction room → Practice & sign in, to set the auction up)\n');

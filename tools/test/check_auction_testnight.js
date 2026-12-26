@@ -2,13 +2,14 @@
 /* Checks a test auction (settings.test) on the server and its starter: the computer plays only the teams nobody has signed in
    to, by the same rules, and hands a team over when someone signs in; a team's private maxes stay private; problem reports;
    starting over keeps the passwords and sign-ins; none of it works in a real auction; and tools/auction-server/test-night.js
-   with a stand-in for cloudflared (the real one isn't run here). Usage: node tools/test/check_auction_testnight.js */
+   with a stand-in for cloudflared (the real one isn't run here). And the real auction at somebody's home, tools/auction-server/home.js, with a
+   stand-in for the program that makes its address: the first start, stops, the copies, another computer going on with one. Usage: node tools/test/check_auction_testnight.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));
 const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-testnight-'));
-const PORT = +process.env.PORT || 9000 + Math.floor(Math.random() * 200) * 3;
+const PORT = +process.env.PORT || 9000 + Math.floor(Math.random() * 60) * 10;   // ten ports from here
 let pass = 0, fail = 0; const kids = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -182,7 +183,46 @@ async function starter() {
   const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here[^]*server=/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); ok(/is still here \(paused\)/.test(l2 || '') && await until(() => /"Resume"/.test(again.out), 3000) && await call('GET', '/api/status').then((x) => x.paused), '... paused after a stop of seconds too (nobody can bid before they have the new link), and it says to press Resume'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
   const sp = go(['--cloudflared', cf], { CODESPACES: 'true' }); ok(!!await until(() => /Keep this browser page open/.test(sp.out), 25000) && !/computer awake/.test(sp.out), 'in a Codespace it says what has to stay open there'); sp.kill('SIGINT'); await new Promise((r) => sp.once('exit', r)); ok(/reload this browser page/.test(sp.out), '... and how to go on');
 }
+// the real auction at home (home.js): two computers with a folder of their own each, and a cloud folder both see
+async function atHome() {
+  const http = require('http'), port = PORT + 3, front = PORT + 4, port2 = PORT + 5, front2 = PORT + 6, site = PORT + 7, cloud = path.join(TMP, 'cloud'), pc = (n) => path.join(TMP, 'pc' + n), of = (n) => path.join(pc(n), 'DynastyPuck', 'auction-' + YEAR);
+  const YEAR = 1 + parseInt(JSON.parse(fs.readFileSync(path.join(SRV, '..', '..', 'config', 'league.json'), 'utf8')).season, 10); let late = 0;
+  const pass1 = (a, b) => http.createServer((q, r) => { const o = http.request({ host: '127.0.0.1', port: b, path: q.url, method: q.method, headers: Object.assign({}, q.headers, { 'x-forwarded-for': '203.0.113.' + (a % 200) }) }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); o.on('error', () => { r.writeHead(502); r.end(); }); q.pipe(o); }).listen(a, '127.0.0.1');
+  const fr = [pass1(front, port), pass1(front2, port2), http.createServer((q, r) => { r.setHeader('Date', new Date(Date.now() - late).toUTCString()); r.end(); }).listen(site, '127.0.0.1')];   // (the third: the league's site, whose clock is right)
+  const go = (n, ...x) => { const p = cp.spawn(process.execPath, [path.join(SRV, 'home.js')].concat(x, ['--check-outside', '127.0.0.1:' + site, '--every-ms', '1500', '--copy-ms', '500', '--tick-ms', '200']), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { HOME: pc(n), USERPROFILE: pc(n) }) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); p.end = new Promise((r) => p.once('exit', r)); return p; };
+  const says = async (n, ...x) => { const p = go(n, ...x); await p.end; return p.exitCode + ' ' + p.out; }, addr = (p) => 'http://127.0.0.1:' + p, ready = (p) => until(() => /Ctrl\+C stops it/.test(p.out) && p.out, 25000);
+  [1, 2].forEach((n) => fs.mkdirSync(pc(n)));
+  ok(/^1 One thing is missing: the address[^]*AUCTION_AT_HOME/.test(await says(1)), 'at home, without an address: it says what is missing and where it is made');
+  ok(/^1 [^]*gone at the next restart/.test(await says(1, '--address', 'https://some-plain-words.trycloudflare.com')) && /^1 [^]*no option --adress/.test(await says(1, '--adress', 'x')), '... an address that changes is refused, and so is a slip in an option');
+  late = 600000; let p = go(1, '--address', addr(front) + '/#/copied', '--port', String(port), '--copy-to', cloud, '--site-url', addr(site)), out = await ready(p) || p.out, link = (/(http\S+#\/auction-setup\?server=\S+)/.exec(out) || [])[1] || '';
+  const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === addr(front) && q.get('key') && !q.get('test'), 'the first start prints the setup link, for the real auction: ' + out.slice(0, 300));
+  ok(fs.existsSync(path.join(of(1), 'access.json')), 'the auction is kept in the user\'s own folder, by its summer, not beside the code'); ok(!!await until(() => /CLOCK IS 10 MINUTES FAST/.test(p.out), 5000), 'a clock ten minutes off is noticed, with what to do'); late = 0;
+  const call = caller(front), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(false) }), aa = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token, act = (c, tok, a) => c('POST', '/api/act', tok, { a });
+  await act(call, su.token, { type: 'cm.start' }); await act(call, aa, { type: 'nominate', pid: 'p5', amt: 170 }); ok(!!await until(() => /all is well · 1 up, 0 sold/.test(p.out), 6000), 'a line now and then says that all is well');
+  const two = await says(1); ok(/^0 The auction is running already/.test(two) && two.includes('server=' + encodeURIComponent(addr(front))) && !/key=/.test(two), 'started twice: it says so, with the link for everybody');
+  // the server stops by itself: started again, nobody signs in again
+  process.kill(+/ (\d+)@/.exec(fs.readFileSync(path.join(of(1), 'alive'), 'utf8'))[1], 'SIGKILL'); ok(!!await until(() => /stopped by itself[^]*Starting it again/.test(p.out), 3000) && !!await until(async () => { try { return (await call('GET', '/api/state', aa)).view.lots.length === 1; } catch (e) { return 0; } }, 12000), 'a server that stops by itself is started again, with everybody still signed in: ' + p.out.slice(-200));
+  // the next start needs nothing typed but the line
+  p.kill('SIGINT'); await p.end; ok(/everything is kept/.test(p.out), 'Ctrl+C says that it is kept'); p = go(1); out = await ready(p) || p.out; ok(/The auction "Test auction" is running[^]*the same as always/.test(out) && out.includes(encodeURIComponent(addr(front))) && !/key=/.test(out), 'the next start remembers the address: the same link for everybody: ' + out.slice(0, 400));
+  // the computer breaks: another one goes on with the copy, the last bid in it
+  const old = path.join(TMP, 'oldcopy'); fs.cpSync(cloud, old, { recursive: true }); await act(call, aa, { type: 'max', pid: 'p5', amt: 400 }); await act(call, su.token, { type: 'cm.bid', team: 'BB', lot: 'L1', amt: 250 }); await sleep(1500);
+  ok(fs.readdirSync(path.join(cloud, 'auction-' + YEAR)).filter((f) => /-now\.json$/.test(f)).length === 2, 'the copy folder doesn\'t fill up'); p.kill('SIGKILL'); await p.end; process.kill(+/ (\d+)@/.exec(fs.readFileSync(path.join(of(1), 'alive'), 'utf8'))[1], 'SIGKILL');
+  ok(/^1 No copy of an auction in/.test(await says(2, '--from', path.join(TMP, 'nothing'), '--address', addr(front2))), 'a folder without a copy: it says what to look for');
+  const b = go(2, '--from', cloud, '--address', addr(front2), '--port', String(port2)); out = await ready(b) || b.out; const c2 = caller(front2), v = (await c2('GET', '/api/state', aa)).view;
+  ok(v && v.lots.length === 1 && v.lots[0].bid === 260 && v.lots[0].by === 'AA' && v.my.maxes.p5 === 400 && v.paused, 'another computer goes on from the copy: the last bid, the private max and the sign-ins are there, and it is paused: ' + JSON.stringify([v && v.lots, v && v.my && v.my.maxes, b.out.slice(0, 500)]));
+  ok(/Going on with the copy of [^]*The auction room has moved\. Open this link[^]*same password/.test(out) && out.includes(encodeURIComponent(addr(front2))), '... with the message for the group chat'); ok((await c2('POST', '/api/login', null, { team: 'CC', password: su.passwords.CC })).ok, '... and everybody\'s old password works there');
+  // the first computer is repaired and starts by itself: never two rooms of one auction
+  await until(() => /"name"/.test(fs.readFileSync(path.join(cloud, 'auction-' + YEAR, 'host.json'), 'utf8')) && !fs.readFileSync(path.join(cloud, 'auction-' + YEAR, 'host.json'), 'utf8').includes(JSON.parse(fs.readFileSync(path.join(of(1), 'home.json'), 'utf8')).me), 5000);
+  ok(/^1 ANOTHER COMPUTER \([^]*--from "/.test(await says(1)), 'the first computer, back again, doesn\'t start a second room'); await act(c2, su.token, { type: 'cm.resume' }); await act(c2, su.token, { type: 'chat', text: 'on the second one' }); await sleep(1200); b.kill('SIGINT'); await b.end;
+  ok(/^1 Nothing was changed: the auction on this computer/.test(await says(2, '--from', old)), 'an older copy never replaces a newer auction');
+  p = go(1, '--from', cloud); out = await ready(p) || p.out; ok(/The older auction that was on this computer is kept in/.test(out) && !!await until(async () => { try { return (await call('GET', '/api/log?after=0', su.token)).log.some((e) => e.x === 'on the second one'); } catch (e) { return 0; } }, 5000), 'and it can take the auction back, with everything since: ' + out.slice(0, 300)); p.kill('SIGINT'); await p.end;
+  const nw = await says(1, '--new-commish-password'); ok(/^0 [^]*NEW COMMISSIONER PASSWORD: \S+/.test(nw), 'a lost commissioner password: one line, the folder found by itself: ' + nw.slice(0, 200));
+  // a real auction set up in the test night's program is told where it belongs, and can be brought along whole
+  const t = cp.spawn(process.execPath, [path.join(SRV, 'test-night.js'), '--no-tunnel', '--port', String(port), '--dir', of(1)], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(t); t.out = ''; t.stdout.on('data', (d) => { t.out += d; }); ok(!!await until(() => /is set up as THE REAL AUCTION[^]*home\.js --address \S+ --from "/.test(t.out), 15000), 'the test night\'s program says that a real auction doesn\'t belong there: ' + t.out.slice(0, 200)); t.kill('SIGINT'); await new Promise((r) => t.once('exit', r));
+  fs.mkdirSync(pc(3)); p = go(3, '--address', addr(front), '--port', String(port), '--from', of(1)); await ready(p); ok(!!await until(async () => { try { return (await call('GET', '/api/state', aa)).view.lots.length === 1; } catch (e) { return 0; } }, 5000), 'the whole folder, brought along, goes on too: ' + p.out.slice(0, 200)); p.kill('SIGINT'); await p.end;
+  fr.forEach((f) => { f.closeAllConnections(); f.close(); });
+}
 // the Codespace: no notes about ports (the test has its own public address), and a download that failed is told by the starter (a failed
 // postCreateCommand keeps postAttachCommand from running)
 const dc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '.devcontainer', 'devcontainer.json'), 'utf8')); ok(dc.postAttachCommand === 'node tools/auction-server/test-night.js' && /\|\| true$/.test(dc.postCreateCommand) && dc.otherPortsAttributes.onAutoForward === 'ignore', 'the Codespace starts the test night, whatever its setup did');
-Promise.all([testAuction(), realAuction(), starter()]).catch((e) => { fail++; console.log('FAIL', e.stack); }).then(() => { console.log((fail ? '❌' : '✅') + ' auction test night: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });
+Promise.all([testAuction(), realAuction(), starter(), atHome()]).catch((e) => { fail++; console.log('FAIL', e.stack); }).then(() => { console.log((fail ? '❌' : '✅') + ' auction test night: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });

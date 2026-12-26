@@ -6,7 +6,7 @@
 
    It needs Node 22 and Cloudflare's free `cloudflared` program (no account): it says how to get it if it's missing. The address
    changes every time this starts, and the computer has to stay on and awake: right for an evening, not for the real auction
-   (docs/AUCTION_ROOM.md, "Hosting"). Everything is kept in auction-test/ next to the site, so a stopped test goes on where it was.
+   (home.js, docs/AUCTION_AT_HOME.md). Everything is kept in auction-test/ next to the site, so a stopped test goes on where it was.
 
    Options: --port 8810, --dir auction-test, --cloudflared <path>, --site-url <the room's site>, --no-tunnel (this computer only) */
 'use strict';
@@ -41,6 +41,7 @@ const until = async (f, ms, every) => { for (const t0 = Date.now(); Date.now() -
 function next(hello, base, at, held) {
   const q = '#/auction-setup?server=' + encodeURIComponent(at);
   if (!hello.setup) say('1. Open this link: hold Ctrl (on a Mac: Cmd) and click it, or copy it into your browser. It\'s only for you: it holds the setup key.\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n   Look at the settings and press "Create the auction".\n2. Press "Copy a message for the group chat" and send it. Then "Save them all to a file": it has your own password too.\n3. When people are in: Commissioner, "Start the auction now".');
+  else if (!hello.test) say('"' + hello.name + '" is set up as THE REAL AUCTION, and this program is for tests: at every start the address is a new one, and everybody has to sign in again. A real auction at home has its own program and an address that stays (docs/AUCTION_AT_HOME.md). To take this one there, press Ctrl+C here, make the address (step 2 there), and type, with yours:\n\n   node tools/auction-server/home.js --address https://dynasty-auction.tail1234.ts.net --from "' + DIR + '"\n\nUntil then the link for everybody is\n\n   ' + base + q);
   else say('Your test "' + hello.name + '" is still here (' + ({ setup: 'not started', live: held ? 'paused' : 'running', done: 'over' }[hello.status] || hello.status) + ').\nEverybody needs this link, you too: send it to the group chat. ' + (base === SITE ? 'Older links don\'t work any more; the' : 'The') + ' passwords are the same.\n\n   ' + base + q + (held ? '\n\nWhen people are back: Commissioner, "Resume".' : ''));
 }
 const pausedAt = (u) => fetch(u + '/api/status').then((r) => r.json()).then((j) => j.paused, () => false);
@@ -64,9 +65,9 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   let log = '';
   const srv = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(srv);
   srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; process.stderr.write(d); });
-  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8812 to the line.' : 'The auction server stopped (' + c + '):\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
+  srv.on('exit', (c) => { if (!stopping) { say(/EADDRINUSE/.test(log) ? 'Another program on this computer uses port ' + PORT + ': add --port 8812 to the line.' : 'The auction server stopped (' + c + '). The test is kept: to go on, ' + AGAIN + '. If it stops again, give Claude these lines:\n' + log.split('\n').slice(-12).join('\n')); stop(1); } });
   let hello = await until(() => status(local), 20000);
-  if (!hello) { say('The auction server didn\'t start:\n' + log.split('\n').slice(-12).join('\n')); return stop(1); }
+  if (!hello) { say('The auction server didn\'t start. Restart the computer and ' + AGAIN + '; if that doesn\'t help, give Claude these lines:\n' + log.split('\n').slice(-12).join('\n')); return stop(1); }
   url = local;
   if (TUNNEL) {
     say('The auction server is running. Getting a public address…');

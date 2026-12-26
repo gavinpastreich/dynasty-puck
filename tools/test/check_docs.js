@@ -9,14 +9,14 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
+const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_AT_HOME', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
 const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
 // ---- what the screens say: the site's code without its comments, the auction server, the jobs on GitHub, the setup files
 const walk = (d, re) => fs.readdirSync(at(d), { withFileTypes: true }).reduce((l, e) => l.concat(e.isDirectory() ? walk(d + '/' + e.name, re) : re.test(e.name) ? [d + '/' + e.name] : []), []);
 const plain = (s) => s.replace(/\\'/g, "'").replace(/&amp;/g, '&').replace(/’/g, "'");
-const code = walk('assets/js', /\.js$/).filter((f) => !/\/(fx-|parked\/)/.test(f)).concat(['index.html', 'tools/auction-server/server.js', 'tools/auction-server/test-night.js']);
+const code = walk('assets/js', /\.js$/).filter((f) => !/\/(fx-|parked\/)/.test(f)).concat(['index.html', 'tools/auction-server/server.js', 'tools/auction-server/test-night.js', 'tools/auction-server/home.js']);
 const JOBS = walk('.github/workflows', /\.yml$/).map((f) => (/^name: (.+)$/m.exec(read(f)) || [])[1].trim());
 const SCREEN = plain(code.map((f) => read(f).split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')).join('\n') + '\n' + walk('.github', /\.yml$/).map(read).join('\n'));
 // buttons and pages that aren't ours: GitHub's, Fantrax's, a phone's
@@ -104,6 +104,14 @@ GUIDES.forEach((f) => {
 {
   const idx = read('docs/README.md');
   fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
+}
+
+// ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to
+{
+  const d = read('docs/AUCTION_AT_HOME.md'), step = (n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat');
+  const said = [...src.matchAll(/([Ss]teps? [\d, and]+\d|[Ss]tep \d) (?:of docs\/AUCTION_AT_HOME|there)/g)].map((m) => m[1].toLowerCase());
+  ok(/address/.test(step(2)) && /copies/.test(step(3)) && /Start the room/.test(step(4)), 'docs/AUCTION_AT_HOME.md: step 2 is the address, 3 the copies, 4 the start: ' + [2, 3, 4].map(step).join(' / '));
+  ok(said.length > 5 && said.every((x) => ['step 2', 'steps 3 and 4', 'step 4'].includes(x)), 'tools/auction-server/home.js names steps of docs/AUCTION_AT_HOME.md: ' + said.join(', '));
 }
 
 // ---- "How the numbers are made" (pages-about.js): what it calls by a name in quotes is on a page of the site (2026-12-25: a card of Draft Picks,

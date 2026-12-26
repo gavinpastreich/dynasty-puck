@@ -6280,3 +6280,10 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
 - What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
 - **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.
+
+### The auction on somebody's own computer (Dec 26, 2026)
+- `tools/auction-server/home.js` runs the real auction at home, `test-night.js` a test. Its folder is `DynastyPuck/auction-<summer>` in the user's own folder: a new download of the code must find the auction again, and a cloud folder must not hold the live files.
+- **`--check-address`** (server.js, "can anybody reach the room?"): `sure` is up to when people could bid, and no clock runs out after it. The address alone proves nothing (with Tailscale a computer reaches its own name without the internet), so the server also knocks
+  at two public DNS servers; a request from a public address counts as proof too. The pause is written once the contact is back: its alert couldn't leave before. While it is gone nothing is recorded, so nothing is later than the pause.
+- **The copy is `state.json` under a backup's name** (`-now`), so it goes through `restoreTo()`: with the plain state file, open rooms would hold a later version than the new computer. `host.json` beside it says whose copy it is; the other computer doesn't start.
+- Windows has no `sh`, and refuses to replace a file a virus scanner holds (`swap()`). `auction_fault.js` plays both (`win`, `busy`). No check runs on Windows or a Mac.

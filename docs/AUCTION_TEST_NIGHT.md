@@ -85,7 +85,7 @@ With teams taking turns, a team that doesn't put a player up within 2 minutes lo
 
 **Again next week?** Way B: the same line, in the same folder. Send everyone the new link (the passwords stay the same) and press **Start the test over**. Way A: don't delete the codespace, open its page again. Deleted? Start from the top.
 
-The real auction is set up new, on a server that stays on. Steps and dates: [AUCTION_SUMMER.md](AUCTION_SUMMER.md).
+The real auction is set up new, with a program of its own and an address that stays: [AUCTION_AT_HOME.md](AUCTION_AT_HOME.md). Dates: [AUCTION_SUMMER.md](AUCTION_SUMMER.md).
 
 ## Good to know
 
