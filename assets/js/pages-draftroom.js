@@ -105,7 +105,8 @@
   function signedOut(why, out) { if (why === 'Not signed in') why = 'This device isn\'t signed in to the draft any more. Sign in again below.';
     // (another tab has signed in anew while this one slept: it goes on with that, and doesn't throw it away)
     var c = U.store.get(CK, null), mine = R && R.mode === 'server' ? R.conn.token : ''; if (!out && mine && c && c.url && c.token && c.me && c.token !== mine) { connect(c); if (shown()) DP.render(); return; }
-    close(); U.store.del(CK); door.why = why || ''; if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
+    close(); if (out || c) U.store.del(CK); door.why = why || '';   // (nothing there: the other tab signed out, and may be signing in this very moment)
+    if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
   var last = function (r) { return r.log.length ? r.log[r.log.length - 1].s : 0; };
   function listen() {
     var r = R; if (r.es || r.busy) return; r.busy = 1;

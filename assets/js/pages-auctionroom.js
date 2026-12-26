@@ -87,12 +87,13 @@
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
     var c = U.store.get(CK, null), was = AU.conn;
-    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) {
-      var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
-      AU.conn = c; AU.err = ''; AU.v = null; AU.start();
-      if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
-    }
+    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) signedAs(c);
   });
+  function signedAs(c) {
+    var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
+    AU.conn = c; AU.err = ''; AU.v = null; AU.start();
+    if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
+  }
   // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
   function toPractice(t) {
     var c = AU.conn, was = !c ? null : c.mode === 'practice' ? c.was : c.token ? c : null;
@@ -163,8 +164,10 @@
   function signedOut(why) {
     if (!AU.conn) return;
     // (another tab signed in anew while this one slept: it goes on with that sign-in, and doesn't write over it)
-    var c = U.store.get(CK, null); if (c && c.mode === 'server' && c.token && AU.conn.token && c.token !== AU.conn.token) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); return; }
-    AU.conn.token = null; AU.conn.me = null; if (!(c && c.mode === 'practice')) saveConn();   // (nor over a practice auction in another tab)
+    var c = U.store.get(CK, null); if (c && c.mode === 'server' && c.token && AU.conn.token && c.token !== AU.conn.token) { signedAs(c); return; }   // (its bid window closes here too: the server's "not signed in" can come before the browser says that the other tab has signed in)
+    // (nor over a practice auction in another tab, nor over nothing: that tab signed out, and may be signing in this very moment. What it had
+    // just kept was wiped: this tab stayed out, with its old bid window open, and that one was signed out at its next reload)
+    AU.conn.token = null; AU.conn.me = null; if (c && c.mode === 'server' && c.token) saveConn();
     stop(); AU.v = null; AU.live = 'out'; AU.err = why || 'Your sign-in ended';
     emit();
   }

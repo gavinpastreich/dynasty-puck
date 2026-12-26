@@ -6342,3 +6342,6 @@ Three days of a slow auction played by touch, on a real server with the other te
   clock and a message to it; a full one ended a second time in the history.
 - **A stream asked for without `seq` begins with the first 500 lines of the history** (the page always sends its own): check_auction_server.js counted what a page had got before a message was taken off as a leak, or didn't, by a few moves more or
   less before it.
+- **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
+  pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
+  In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.
