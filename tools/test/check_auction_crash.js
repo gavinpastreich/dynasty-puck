@@ -300,7 +300,7 @@ const parts = {
     await net(true); let v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000), L = v && v.lots.find((l) => l.id === 'L2');
     ok(v && /had no internet for \d+ seconds/.test(v.paused.why) && L && L.ends > v.paused.at && v.paused.at < t2 + 3000 && v.paused.back > v.paused.at + 5000, '...back: paused from the moment it went, and he has the time he had left: ' + (v && v.paused.why)); ok(!(await away()), '...and the status says all is well');
     // the computer restarts while the internet is gone: still from the moment it went
-    await s.act('cm', { type: 'cm.resume' }); await clock('L2', 3); const t3 = Date.now(); mode = 'gone'; ok(!!await until(away, 12000) && /the internet is there, but \S+ doesn't lead here/.test(s.out), 'only the address is gone: that is what it says: ' + s.out.slice(-250)); await sleep(3000); await s.kill(); await s.start(opt); await sleep(2500);
+    await s.act('cm', { type: 'cm.resume' }); await clock('L2', 3); const t3 = Date.now(); mode = 'gone'; ok(!!await until(away, 12000) && /the internet is there, but \S+ doesn't lead here/.test(s.out) && /signed in\? Until it's back/.test(s.out), 'only the address is gone: that is what it says, as a sentence: ' + s.out.slice(-250)); await sleep(3000); await s.kill(); await s.start(opt); await sleep(2500);
     ok(!!await lot('L2'), 'restarted meanwhile: he still isn\'t sold'); mode = ''; v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000); L = v && v.lots.find((l) => l.id === 'L2');
     ok(v && L && L.ends > v.paused.at && v.paused.at < t3 + 3000, '...and he has his time, from before both');
     // somebody out there gets through: that is contact enough, whatever the look says

@@ -24,6 +24,8 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-days-')), H = 3600
 const began = Date.now(), realNow = Date.now.bind(Date);
 let pass = 0, fail = 0, proc = null, out = '', now = 0;
 const ok = (c, m) => { if (c) pass++; else if (++fail <= 25) console.log('FAIL', m); };
+// how long it was off, in words: days once it is days (a room left off since the test night said "down for 1321 hours", 2026-12-26)
+{ const src = /^function howLong\(gap\).*$/m.exec(fs.readFileSync(path.join(__dirname, '..', 'auction-server', 'server.js'), 'utf8')), f = src && new Function('return ' + src[0].replace(/\/\/.*$/, ''))(); ok(f && f(20e3) === '20 seconds' && f(25 * MIN) === '25 minutes' && f(10 * H) === '10 hours' && f(1321 * H) === '55 days', 'how long it was off, in words: ' + (f && f(1321 * H))); }
 const J = (x) => JSON.parse(JSON.stringify(x)), when = (ms) => new Date(ms).toISOString().slice(5, 19);
 Date.now = () => now || realNow();   // the stand-ins check each message's times: on the server's clock
 

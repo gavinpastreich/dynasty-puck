@@ -6345,3 +6345,9 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
   pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
   In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.
+- **The summer rehearsed a second time (December 26, 2026)**, whole, with the clock set forward. What the room needs a home for longer than the auction: "Enter on Fantrax" checks the contracts only once HQ is on the new season,
+  so its server stays until September (AUCTION_SUMMER.md; check_docs.js holds the order of the rows). `home.js` takes the summer from the HQ settings of the folder it was downloaded in: a new download on the next season
+  looks for the next auction, unless this one is still live.
+- **What the auction runs from names `main` and the live site** (`home.js` `--site-url`, `setup-vps.sh`, the zip in AUCTION_AT_HOME.md), on the preview branch too: `go_live.sh after` had put it right on `main` once, and the next
+  merge from the preview would have brought the preview back. check_docs.js refuses it.
+- **An outage's end carries its day in the server's note when it is another UTC day** (`spanUtc()`: "2027-07-13 23:45 to 2027-07-14 00:10 UTC"). `myTime()` on the page and `pauseItem()` in alerts.js read both forms: older auctions have the short one.
