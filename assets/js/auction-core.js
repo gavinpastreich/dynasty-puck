@@ -78,7 +78,7 @@
       futureCap: 'warn'            // later seasons over the cap: 'off', 'warn' (the room says so) or 'block' (refused)
     };
   };
-  var TZ_OK = {};
+  var TZ_OK = Object.create(null);   // (a plain object knows "constructor": that passed as a time zone, and with it every bid and every clock failed)
   function tzOk(tz) {
     if (TZ_OK[tz] !== undefined) return TZ_OK[tz];
     try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); TZ_OK[tz] = true; } catch (e) { TZ_OK[tz] = false; }
@@ -160,7 +160,7 @@
   };
 
   // ------------------------------------------------------------------ time of day (the overnight pause)
-  var FMT = {};
+  var FMT = Object.create(null);
   function localMin(ms, tz) {
     var f = FMT[tz] || (FMT[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
     var h = 0, m = 0;
@@ -2146,7 +2146,9 @@
     });
     return rows;
   };
-  var plain = function (x) { return String(x || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  // a name (or a team, a word) as plain letters: the same one, however it is typed (the letters that have no accent to drop: as in the draft room's A.nameKey)
+  var SPELT = { 'ø': 'o', 'ł': 'l', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ı': 'i' };
+  var plain = function (x) { return String(x || '').replace(/[øłæœßẞđðþı]/gi, function (c) { return SPELT[c.toLowerCase()] || c; }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
   A.plain = plain;
   // a paste as rows of cells. Google Sheets and Excel put quotes round a cell that has a line break, a tab or a quote in it
   // ("" for a quote): its line break doesn't end the row
@@ -2226,7 +2228,7 @@
   }
   var WORDY = /\b(re-? ?sign\w*|sign\w*|keep\w*|kept|drop\w*|releas\w*|let|walk\w*|ufa|cut\w*|not?|don'?t|won'?t|declin\w*|pass\w*|extend\w*)\b/i;
   A.readCalls = function (S, text) {
-    var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
+    var calls = S.calls || [], byN = Object.create(null), out = { picks: [], need: [], miss: [], blank: 0 };
     calls.forEach(function (c) { var k = plain(c.n); (byN[k] = byN[k] || []).push(c); });
     // a name as the sheet has it: exact (accents and punctuation aside), then "Boldy, Matthew", "Lukas Reichel (CHI)" and
     // a short first name (Matt for Matthew) when only one call fits
