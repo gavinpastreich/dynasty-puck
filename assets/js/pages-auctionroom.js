@@ -1053,6 +1053,8 @@
     return (CLOCK[key] = out);
   }
   function clockZ(ms) { return clock(ms) + '\u00a0' + zone(ms); }
+  // from when to when: "Mon, Jul 26, 11:07 PM to Tue, Jul 27, 9:30 AM", and only the time at the end when it is the same day
+  function fromTo(a, b) { return day(a) + ' to ' + (new Date(a).toDateString() === new Date(b).toDateString() ? fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(b)) : day(b)); }
   // the same inside a sentence: "at 10:00 PM", "tomorrow at 10:00 PM", "on Fri at 10:00 PM"
   function atTxt(ms) {
     var c = clock(ms), t = fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms)), day = c.slice(-t.length) === t ? c.slice(0, -t.length).trim().replace(/,$/, '') : '';
@@ -1606,10 +1608,10 @@
   // the server's and the rules' own notes give times in UTC ("2027-07-05 01:10 to 01:14 UTC", "2027-07-05T01:10:00.000Z"):
   // said in the viewer's time
   function myTime(t) {
-    return String(t || '').replace(/(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z/g, '$1 $2 UTC').replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: to (\d\d:\d\d))? UTC/g, function (x, d, a, b) {
-      var from = Date.parse(d + 'T' + a + ':00Z'), to = b ? Date.parse(d + 'T' + b + ':00Z') : 0; if (isNaN(from)) return x;
-      if (b && to < from && !/went back/.test(t)) to += 864e5; else if (b && to > from && /went back/.test(t)) to -= 864e5;
-      return day(from) + (b ? ' to ' + fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(to)) : '') + ', your time';
+    return String(t || '').replace(/(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z/g, '$1 $2 UTC').replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: to (\d{4}-\d\d-\d\d )?(\d\d:\d\d))? UTC/g, function (x, d, a, d2, b) {
+      var from = Date.parse(d + 'T' + a + ':00Z'), to = b ? Date.parse((d2 || d).trim() + 'T' + b + ':00Z') : 0; if (isNaN(from)) return x;
+      if (d2 || !b) { /* the server says which day (since 2026-12-26) */ } else if (to < from && !/went back/.test(t)) to += 864e5; else if (to > from && /went back/.test(t)) to -= 864e5;
+      return (b ? fromTo(from, to) : day(from)) + ', your time';
     }).replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d\d \w{3} \d{4} \d\d:\d\d:\d\d GMT/g, function (x) { return when(Date.parse(x)) + ', your time'; });
   }
   function pauseWhy(v) { var w = myTime(v.paused && v.paused.why).trim(); return /^paused by the commissioner\.?$/i.test(w) ? '' : w; }
@@ -1645,7 +1647,7 @@
       // an outage (or a spell the disk took nothing): the times in the viewer's own time zone (the server's note, kept
       // in the history, says UTC)
       var dk = /disk/.test(v.paused.why || '');
-      var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + day(v.paused.at) + ' to ' + clockZ(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : pauseWhy(v);
+      var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + fromTo(v.paused.at, v.paused.back) + '\u00a0' + zone(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : pauseWhy(v);
       var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
       if (v.paused.away) h += '';   // (its own line, below)
       else if (rb) h += '<div class="callout warn aur-pz"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check the players you lead and your max bids. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
@@ -3769,7 +3771,12 @@
           var ht = DP.E.htdTeam(hp); if (ht && T(ht)) x.htd = ht; if (hp.gm) x.from = hp.gm; else if (x.htd) x.from = ht;
           var put = function () { act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolAgain(inp); }); };
           // (somebody's player: he went in with one tap, and his salary and his spot stayed on that team's books without a word)
-          if (hp.gm && T(hp.gm)) sure('Add ' + hp.n + ' to the pool? He\'s on ' + U.poss(tname(hp.gm)) + ' roster, and stays on its books until you change them: under Teams, his salary in its Cap sheet and one more open spot.', 'Add him', put); else put();
+          // and by how much, season by season: "his salary" alone made whoever took all of it off give the team its dead cap as well (2026-12-26)
+          if (!hp.gm || !T(hp.gm)) { put(); return; }
+          var Sn = AU.state(), ro = T(hp.gm).cap ? A.tradable(Sn, hp.gm).filter(function (r) { return r.p === x.id; })[0] : null, gone = ro ? AU.spotWho(T(hp.gm)).drops.filter(function (r) { return r.id === x.id; })[0] : null;
+          var less = gone ? ro.c.map(function (c, k) { return c ? [fm(c - gone.dead[k]), A.season(Sn, k)] : 0; }).filter(Boolean) : [], one = less.length > 1 && less.every(function (z) { return z[0] === less[0][0]; });
+          var by = one ? less[0][0] + ' in each season from ' + less[0][1] + ' to ' + less[less.length - 1][1] : less.map(function (z) { return z[0] + ' in ' + z[1]; }).join(', ');
+          sure('Add ' + hp.n + ' to the pool? He\'s on ' + U.poss(tname(hp.gm)) + ' roster, and stays on its books until you change them, under Teams: ' + (by ? 'in its Cap sheet, take ' + by + ' off the books' + (gone.sum ? ' (the rest of his salary stays there as dead cap)' : '') : 'his salary in its Cap sheet') + ', and give it one more open spot.', 'Add him', put);
         }
         if (k === 'addnew') {
           var n = U.qs('#aur-addn').value.trim(), ps = U.qs('#aur-addp').value.trim().slice(0, 12); if (!n) { U.toast('Type a name'); return; }
