@@ -6242,7 +6242,5 @@ Three days of a slow auction played by touch, on a real server with the other te
 - "Let others go first" sends the number of the pick the question was about. Setup pressed again with the same contents sends the same `mid`: the passwords are in the answer and nowhere else.
 - A commissioner's change of player that is taken back restores the queues like a pick that is taken back (rule in docs/wip/DRAFT_ROOM.md, the core and the books).
 - The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
-- Check: `ONLY=mixed node tools/test/draft_network_check.js`.
-
 - The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
 - Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
