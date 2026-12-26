@@ -28,7 +28,8 @@ The quick guide has what they need. This is how each thing works, for when someb
 2. **Room** (on a computer: [The room's layouts](#the-rooms-layouts)): every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
-     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
+     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows. The magnifying glass at its
+     start finds a player who is up (name, NHL team, position or former team). Nobody up fits? Then it shows who bought him, or lets you put him up, set a max or queue him.
    - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
      and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
      a ★, brings him back. While he's hidden you get no alerts about him either.
