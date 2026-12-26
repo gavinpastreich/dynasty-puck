@@ -66,8 +66,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   const small = (await tall(b, '.aur-foot .linkbtn')).concat(await tall(b, '.aur-me a:not(.btn)')); ok(small.length > 2 && small.every((x) => x[1] >= 40), '"5 bids" and the money line\'s links can be tapped over 40 px: ' + JSON.stringify(small));
 
   // ---- a laptop's choice of who stands on the big card is not a phone's Big buttons: the same browser made narrow opened with those
-  await b.evaluate(() => { DP.bigOne.set('new'); DP.AU.redraw(); }); await b.waitForTimeout(400); const old = await b.evaluate(() => { const n = document.querySelectorAll('.aur-big').length; DP.U.store.set('aur_big', { m: 'new', p: '' }); DP.AU.redraw(); return n; }); await b.waitForTimeout(400);
-  ok(old === 0 && await b.locator('.aur-big').count() === 0 && await b.evaluate(() => DP.bigOne.get().m) === 'new', 'the choice made on a laptop, also one kept under the old name, doesn\'t switch Big buttons on'); await b.evaluate(() => DP.U.store.set('aur_big', false));
+  await b.evaluate(() => { DP.bigOne.set('new'); DP.AU.redraw(); }); await b.waitForTimeout(400); const wasBig = await b.evaluate(() => { const n = document.querySelectorAll('.aur-big').length; DP.U.store.set('aur_big', { m: 'new', p: '' }); DP.AU.redraw(); return n; }); await b.waitForTimeout(400);
+  ok(wasBig === 0 && await b.locator('.aur-big').count() === 0 && await b.evaluate(() => DP.bigOne.get().m) === 'new', 'the choice made on a laptop, also one kept under the old name, doesn\'t switch Big buttons on'); await b.evaluate(() => DP.U.store.set('aur_big', false));
 
   // ---- the big-button view: one tap in
   await b.tap('.aur-bigin'); await b.waitForSelector('.aur-big');
