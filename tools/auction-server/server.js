@@ -685,7 +685,7 @@ function botTeams() {
 }
 const botMem = {};
 setInterval(() => {
-  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk || out || waits()) return;
+  if (!S || !S.settings.test || !S.settings.bots || (S.status !== 'live' || S.paused) && !DRAFT || disk || out || waits()) return;   // (a draft's say no to an offer before the start and in a pause too)
   try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
 }, 500).unref();
 // problems managers report from the room, kept outside the auction's own record, for the commissioner: how many aren't ticked

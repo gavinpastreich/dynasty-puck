@@ -4,6 +4,7 @@
      server     the league's draft on tools/auction-server/server.js --room draft, signed in as a team or the commissioner
    How a team hears that it's up (a sound, a notification, an email): pages-draftbell.js, DP.draftBell.
    Both run the same rules (draft-core.js, window.DPD); this file is what is on the screen and the line to the server.
+   Two or three players side by side ("Compare"), and offers of picks between two teams ("Offer a trade") stand at the end of the dialogs.
    Facts only: no model value, no projection stands in this room (the owner: "I don't want a ton of information influencing how
    much people value players"). Design and open questions: docs/wip/DRAFT_ROOM.md. Test: tools/test/draftroom_check.js */
 (function () {
@@ -13,7 +14,7 @@
   var CK = 'dr_conn', PK = 'dr_practice', UK = 'dr_url';
   // the room that is open: { mode, v: the draft as this device sees it (with its pool), log, me: {t, c}, S: practice's own state, ... }
   var R = null, page = null;   // page: { el, wide, tv, draw } on the screen
-  var look = { mid: '', side: 'queue', ph: 'players', q: '', pos: '', sort: 'slot', desc: 0, to: null, was: '', n: 40 };   // (to: the place the commissioner opened, was: who stood there then)
+  var look = { mid: '', side: 'queue', ph: 'players', q: '', pos: '', sort: 'slot', desc: 0, to: null, was: '', n: 40, cmp: [] };   // (to: the place the commissioner opened, was: who stood there then)
   function many(n, a, b) { return n + ' ' + (n === 1 ? a : b || a + 's'); }
   function lab(i) { return A.lab(R.v, i); }
   function tn(t) { return A.name(R.v, t); }
@@ -164,7 +165,7 @@
   function take(r, j) {
     var v = j.view, c = r.v; if (!v || v.room !== A.ROOM || !Array.isArray(v.order) || !Array.isArray(v.teams)) return;
     var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [];
-    if (k !== r.key) { r.key = k; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && v.my && c.my && v.my.n < c.my.n))) v = c;
+    if (k !== r.key) { r.key = k; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && (v.my && c.my && v.my.n < c.my.n || (v.cn || 0) < (c.cn || 0))))) v = c;
     if (v !== c) { r.skew = v.now - Date.now(); r.v = v; v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
     var gap = L.length && L[0].s > last(r) + 1; if (!gap) L.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } });
     if (gap || j.more || last(r) < v.seq) setTimeout(function () { if (R === r && last(r) < r.v.seq) lines(r); }, gap || j.more ? 0 : 700);
@@ -180,7 +181,7 @@
   // about by its number once the server is back (POST /api/moved: one that never came is crossed out there, so it can't arrive late)
   function words(a) {
     var i = a.i, who1 = a.name || a.pid && ((R.v.pool[a.pid] || {}).n) || '';
-    return /pick$/.test(a.type) ? who1 + ' at ' + lab(i) : a.type === 'chat' ? 'your message' : a.type === 'queue' ? 'the change of your queue' : a.type === 'skip' ? 'letting others go first' : /undo$/.test(a.type) ? 'taking it back' : 'your change';
+    return /pick$/.test(a.type) ? who1 + ' at ' + lab(i) : a.type === 'chat' ? 'your message' : a.type === 'queue' ? 'the change of your queue' : a.type === 'skip' ? 'letting others go first' : a.type === 'offer' ? 'your offer to ' + tn(a.to) : /^offer/.test(a.type) ? 'your answer to the offer' : a.type === 'cm.offer' ? 'your answer to the trade' : /undo$/.test(a.type) ? 'taking it back' : 'your change';
   }
   function big(a) { return a.type === 'pick' || a.type === 'cm.pick'; }
   function cap1(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
@@ -227,7 +228,7 @@
   }
   function wentTxt(id) { var i = A.gone(R.v)[id]; return i === undefined ? '' : R.v.order[i].n + ' from your queue went to ' + tn(R.v.order[i].t) + ' at ' + lab(i); }
   function changed() {
-    if (R && R.v) { lostQ(); visited(); } if (asked) askedNow();
+    if (R && R.v) { lostQ(); visited(); offersNew(); } if (asked) askedNow(); if (going) goingNow();
     // "Undo" goes with the pick after it: another team has picked, so it can't be taken back by the team any more
     if (R && R.und && R.mode === 'server' && (!R.v.last || R.v.last.s !== R.und.s)) { var o = U.qs('#toast'); if (o && o.textContent === R.und.x) o.style.display = 'none'; R.und = null; }
     var v = R && R.v, T = v && v.status === 'live' && v.turn, mine = T && R.me.t && T.t === R.me.t && !v.paused, k = mine ? v.created + '.' + T.i + '.' + T.at : '';
@@ -260,13 +261,15 @@
   function pickBtn(p, to, main) { return to < 0 ? '' : '<button type="button" class="btn sm' + (main ? ' primary' : '') + ' drr-go" data-dr="pick:' + esc(p.id) + '" aria-label="' + esc('Pick ' + p.n + ' at ' + lab(to)) + '">Pick</button>'; }
   function starBtn(p) { var on = inQ(p.id); return R.v.my ? '<button type="button" class="btn sm ghost drr-star" data-dr="star:' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + esc((on ? 'In your queue: ' : 'Add to your queue: ') + p.n) + '" title="' + (on ? 'In your queue' : 'Add to your queue') + '">' + (on ? '★' : '☆') + '</button>' : ''; }
 
+  function cmpBtn(p) { var on = look.cmp.indexOf(p.id) >= 0; return '<button type="button" class="btn sm ghost drr-cb" data-dr="cmp:' + esc(p.id) + '" aria-label="' + esc((on ? 'Being compared: ' : 'Compare with others: ') + p.n) + '" title="Compare">' + ui.icon('compare') + '</button>'; }
+
   // ------------------------------------------------------------------ the bar at the top: who is on the clock, and what about me
   function dur(ms) { var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h >= 48 ? Math.round(h / 24) + ' days' : h ? h + ' h ' + m + ' min' : m >= 10 ? m + ' min' : m + ':' + ('0' + s % 60).slice(-2); }
   function clockTxt() {
     var v = R && R.v, T = v && v.turn; if (!T) return ''; if (v.paused) return T.left !== undefined ? dur(T.left) + ' left' : '';
     if (T.ends) return dur(T.ends - now()) + ' left'; var t = now() - T.at; if (T.up) return 'time is up'; return t < 60000 ? '' : 'for ' + (t < 36e5 ? Math.floor(t / 60000) + ' min' : dur(t));
   }
-  setInterval(function () { if (!shown() || document.hidden) return; U.qsa('[data-drclk]', page.el).forEach(function (x) { var t = clockTxt(); if (x.textContent !== t) x.textContent = t; x.classList.toggle('bad', !!(R && R.v && R.v.turn && (R.v.turn.up || R.v.turn.ends && R.v.turn.ends - now() < 15000))); }); }, 500);
+  setInterval(function () { if (!shown() || document.hidden) return; U.qsa('[data-drclk]').forEach(function (x) { var t = clockTxt(); if (x.textContent !== t) x.textContent = t; x.classList.toggle('bad', !!(R && R.v && R.v.turn && (R.v.turn.up || R.v.turn.ends && R.v.turn.ends - now() < 15000))); }); }, 500);
   var clk = function () { return '<span class="num drr-clk" data-drclk>' + clockTxt() + '</span>'; };
   function b(act, label, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-dr="' + esc(act) + '">' + label + '</button>'; }
   // the last pick of a draft that is over by itself: its team can take it back for ten minutes. {t, i, till}, or null
@@ -348,7 +351,7 @@
       var th = function (k, cls) { return '<th scope="col" class="' + (cls || '') + '" aria-sort="' + (look.sort === k ? look.desc ? 'descending' : 'ascending' : 'none') + '"><button type="button" data-dr="sort:' + k + '">' + sortName(k) + (look.sort === k ? look.desc ? ' ▼' : ' ▲' : '') + '</button></th>'; };
       h = '<table class="drr-t"><thead><tr>' + th('slot', 'num') + th('n') + th('dob') + th('club') + th('team') + th('s0', 'num') + th('s1', 'num') + th('s2', 'num') + th('s3', 'num') + '<th scope="col"><span class="sr-only">Queue and pick</span></th></tr></thead><tbody>' + shownL.map(function (p) {
         return '<tr' + (inQ(p.id) ? ' class="inq"' : '') + '><td class="num drr-slot"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></td><td class="drr-pl">' + posName(p) + '<span class="drr-bio">' + (p.club ? '<span class="drr-cl">' + esc(p.club) + ' · </span>' : '') + esc([p.ht, p.wt ? p.wt + ' lb' : '', p.nat].filter(Boolean).join(' · ')) + '</span></td><td>' + born(p) + '</td><td>' + esc(p.club || '') + '</td><td class="drr-tm">' + esc(from(p)) + (p.s && p.s.y ? ' <span class="faint">' + esc(p.s.y) + '</span>' : '') + '</td>' +
-          (p.g === 'G' && p.s && look.pos !== 'G' ? cell(p, 0) + '<td class="num drr-s" colspan="3">' + p.s.l[1] + ' W · ' + p.s.l[2].toFixed(2) + ' · ' + pc(p.s.l[3]) + '</td>' : cell(p, 0) + cell(p, 1) + cell(p, 2) + cell(p, 3)) + '<td class="drr-do">' + starBtn(p) + pickBtn(p, to) + '</td></tr>';
+          (p.g === 'G' && p.s && look.pos !== 'G' ? cell(p, 0) + '<td class="num drr-s" colspan="3">' + p.s.l[1] + ' W · ' + p.s.l[2].toFixed(2) + ' · ' + pc(p.s.l[3]) + '</td>' : cell(p, 0) + cell(p, 1) + cell(p, 2) + cell(p, 3)) + '<td class="drr-do">' + cmpBtn(p) + starBtn(p) + pickBtn(p, to) + '</td></tr>';
       }).join('') + '</tbody></table>';
     } else h = '<ul class="drr-l">' + shownL.map(function (p) {
       return '<li' + (inQ(p.id) ? ' class="inq"' : '') + '><div class="drr-slot num"><b>' + (p.rk || (p.dr ? p.dr[2] : '–')) + '</b><span>' + slotTxt(p) + '</span></div><div class="drr-pl"><div>' + posName(p) + (p.club ? ' <span class="small muted">' + esc(p.club) + '</span>' : '') + '</div><div class="drr-bio">' + esc([born(p), from(p)].filter(Boolean).join(' · ')) + '</div>' + (p.s ? '<div class="drr-bio">' + (p.s.y ? esc(p.s.y) + ': ' : '') + statTxt(p) + '</div>' : '') + '</div><div class="drr-do">' + starBtn(p) + pickBtn(p, to) + '</div></li>';
@@ -385,7 +388,7 @@
   function queueHtml() {
     var v = R.v, my = v.my, to = place(); if (!my) return '<p class="muted">' + (cm() ? 'You are signed in as the commissioner, without a team: a team\'s queue is its own.' : 'You are watching.') + '</p>';
     var L = my.l.map(function (id) { return v.pool[id]; }).filter(Boolean);
-    return (L.length ? '<ol class="drr-q">' + L.map(function (p, i) {
+    return (L.length > 1 ? '<p class="drr-qc">' + b('cmpq', ui.icon('compare') + (L.length > 2 ? 'Compare the first three' : 'Compare the two'), 'sm') + '</p>' : '') + (L.length ? '<ol class="drr-q">' + L.map(function (p, i) {
       return '<li><span class="num drr-qn">' + (i + 1) + '</span><div class="drr-pl">' + posName(p) + '<span class="drr-bio">' + esc([p.rk ? '#' + p.rk : p.dr ? '#' + p.dr[2] + ' in ' + p.dr[0] : '', p.club, from(p)].filter(Boolean).join(' · ')) + '</span></div><div class="drr-qb">' + (!i && to >= 0 && look.to === null && !(R.v.turn && R.v.turn.i === to) ? pickBtn(p, to, 1) : '') +
         '<button type="button" class="btn sm ghost" data-dr="up:' + esc(p.id) + '" aria-label="' + esc('Move up: ' + p.n) + '"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn sm ghost" data-dr="dn:' + esc(p.id) + '" aria-label="' + esc('Move down: ' + p.n) + '"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button><button type="button" class="btn sm ghost" data-dr="star:' + esc(p.id) + '" aria-label="' + esc('Take out of your queue: ' + p.n) + '">✕</button></div></li>';
     }).join('') + '</ol>' : '<p class="muted">Empty. Press ☆ beside a player to keep them here, in the order you want. Only you see it.</p>') +
@@ -393,7 +396,7 @@
       (v.settings.ahead && v.status !== 'done' ? '<label class="tog drr-auto"><input type="checkbox" data-dr="auto"' + (my.on ? ' checked' : '') + '><span>Pick from my queue when I\'m on the clock<span class="drr-bio">' + (my.on ? 'On: a few seconds after your turn starts, the first player still there is yours' + (R.mode === 'server' ? ', even with this page closed.' : '.') : 'Off: you make every pick yourself.') + '</span></span></label>' : '');
   }
   function mineHtml() {
-    var v = R.v, t = R.me.t; if (!t) return '<p class="muted">No team.</p>'; var L = [], more = '<p class="small muted drr-went">' + (R.mode === 'server' && v.status !== 'done' ? (cm() ? 'A pick is traded? "Enter a trade of picks" is ' + (page.wide ? 'under More' : 'in the menu beside the bell') + '.' : 'Trading a pick? Agree with the other team and tell the commissioner, who enters it here.') + ' ' : '') + 'The players you have already: <a href="' + U.hash('team', t, { view: 'roster' }) + '" target="_blank" rel="noopener">your roster and minors</a> (a new tab).</p>'; v.order.forEach(function (x, i) { if (x.t === t) L.push(i); });
+    var v = R.v, t = R.me.t; if (!t) return '<p class="muted">No team.</p>'; var L = [], more = offersHtml() + '<p class="small muted drr-went">The players you have already: <a href="' + U.hash('team', t, { view: 'roster' }) + '" target="_blank" rel="noopener">your roster and minors</a> (a new tab).</p>'; v.order.forEach(function (x, i) { if (x.t === t) L.push(i); });
     return (L.length ? '<ol class="drr-q">' + L.map(function (i) {
       var x = v.order[i], p = v.pool[x.p]; return '<li><span class="num drr-qn">' + lab(i) + '</span><div class="drr-pl">' + (p ? posName(p) + '<span class="drr-bio">' + esc([p.club, from(p)].filter(Boolean).join(' · ')) + '</span>' : x.x === 1 ? '<b>Skipped</b><span class="drr-bio">Still yours to make, whenever you like</span>' : x.x === 2 ? '<span class="muted">Given up</span>' : v.turn && v.turn.i === i ? '<b>On the clock now</b>' : '<span class="muted">' + (v.status === 'live' ? 'in ' + many(A.until(v, i), 'pick') : 'to come') + '</span>') + (x.t !== x.f ? '<span class="drr-bio">from ' + esc(tn(x.f)) + '</span>' : '') + '</div></li>';
     }).join('') + '</ol>' : '<p class="muted">Your team has no pick in this draft.</p>') + more;
@@ -425,8 +428,8 @@
   function noToast() { var t = U.qs('#toast'); if (t) t.style.display = 'none'; }   // (on a small phone it lay over the buttons of the question for six seconds)
   function who(id) {
     var p = R.v.pool[id]; if (!p) return; noToast(); var g = A.gone(R.v)[id], to = place(), href = hrefOf(p);
-    var m = ui.modal('<h2>' + esc(p.n) + ' <span class="muted">' + G1[p.g] + '</span></h2>' + (g !== undefined ? '<p>Went at <b>' + lab(g) + '</b> to ' + esc(tn(R.v.order[g].t)) + '.</p>' : '') + wrong(g) + facts(p) + '<div class="controls">' + (g === undefined && to >= 0 ? '<button type="button" class="btn primary" data-a="pick">Pick at ' + lab(to) + (look.to !== null ? ' for ' + esc(tn(R.v.order[to].t)) : '') + '</button>' : '') + (g === undefined && R.v.my ? '<button type="button" class="btn" data-a="star">' + (inQ(id) ? 'Take out of my queue' : 'Add to my queue') + '</button>' : '') + '</div>' + (href ? '<p class="small"><a href="' + esc(href) + '" target="_blank" rel="noopener">Player page on this site</a> (a new tab; it has our own estimates too)</p>' : ''));
-    m.onclick = function (e) { var a = e.target.closest('[data-a]'); if (!a) return; ui.closeModal(); if (a.dataset.a === 'pick') pick({ pid: id }, p.n, to); else if (a.dataset.a === 'back') act('mineback'); else star(id); };
+    var m = ui.modal('<h2>' + esc(p.n) + ' <span class="muted">' + G1[p.g] + '</span></h2>' + (g !== undefined ? '<p>Went at <b>' + lab(g) + '</b> to ' + esc(tn(R.v.order[g].t)) + '.</p>' : '') + wrong(g) + facts(p) + '<div class="controls">' + (g === undefined && to >= 0 ? '<button type="button" class="btn primary" data-a="pick">Pick at ' + lab(to) + (look.to !== null ? ' for ' + esc(tn(R.v.order[to].t)) : '') + '</button>' : '') + (g === undefined && R.v.my ? '<button type="button" class="btn" data-a="star">' + (inQ(id) ? 'Take out of my queue' : 'Add to my queue') + '</button>' : '') + '<button type="button" class="btn" data-a="cmp">' + ui.icon('compare') + 'Compare</button></div>' + (href ? '<p class="small"><a href="' + esc(href) + '" target="_blank" rel="noopener">Player page on this site</a> (a new tab; it has our own estimates too)</p>' : ''));
+    m.onclick = function (e) { var a = e.target.closest('[data-a]'); if (!a) return; ui.closeModal(); if (a.dataset.a === 'pick') pick({ pid: id }, p.n, to); else if (a.dataset.a === 'back') act('mineback'); else if (a.dataset.a === 'cmp') compare(id); else star(id); };
   }
   // my own pick, and it was the wrong one: what can still be done, where one looks for it
   function wrong(g) {
@@ -438,7 +441,7 @@
     if (to < 0) return; var way = R.mode === 'server' && (R.out || R.unsure.filter(function (x) { return big(x.a); })[0]);
     if (way) { U.toast(cap1(way.w) + ' is still on its way. Wait for the answer: it stands at the top of the page', 6000); return; }
     var r = R, x = R.v.order[to], forT = look.to !== null, p = w.pid && R.v.pool[w.pid], team = x.t; noToast();
-    var m = ui.modal('<h2>' + esc(name) + ' at ' + lab(to) + '?</h2><p class="drr-ask">' + U.teamChip(team, { b: 1 }) + ' takes ' + (p ? 'this player' : esc(name) + ', ' + G1[w.g].toLowerCase()) + ' with pick ' + lab(to) + '.</p>' + (p ? facts(p) : '') + (forT ? '' : '<p class="small muted">' + (R.v.settings.takeBack ? (R.v.order.some(function (y, i) { return i !== to && !y.p && y.x !== 2; }) ? 'You can take it back as long as nothing comes after it: the next pick, or a trade.' : 'It is the last pick of the draft: you can take it back for 10 minutes.') : 'Only the commissioner can take it back.') + '</p>') + '<div class="controls u-mb0"><button type="button" class="btn primary" data-a="yes" id="dr-yes">' + (forT ? 'Enter the pick' : 'Yes, make the pick') + '</button><button type="button" class="btn ghost" data-a="no">Not yet</button></div>');
+    var m = ui.modal('<h2>' + esc(name) + ' at ' + lab(to) + '?</h2><p class="drr-ask">' + U.teamChip(team, { b: 1 }) + ' takes ' + (p ? 'this player' : esc(name) + ', ' + G1[w.g].toLowerCase()) + ' with pick ' + lab(to) + '.</p>' + (p ? facts(p) : '') + (forT ? '' : '<p class="small muted">' + (R.v.settings.takeBack ? (R.v.order.some(function (y, i) { return i !== to && !y.p && y.x !== 2; }) ? 'You can take it back as long as nothing comes after it: the next pick, or a trade.' : 'It is the last pick of the draft: you can take it back for 10 minutes.') : 'Only the commissioner can take it back.') + '</p>') + (ends(to) ? '<p class="small">' + ends(to) + '</p>' : '') + '<div class="controls u-mb0"><button type="button" class="btn primary" data-a="yes" id="dr-yes">' + (forT ? 'Enter the pick' : 'Yes, make the pick') + '</button><button type="button" class="btn ghost" data-a="no">Not yet</button></div>');
     setTimeout(function () { var y = U.qs('#dr-yes', m); if (y) y.focus(); }, 40); asked = { to: to, pid: w.pid || '', was: x.p || '', t: team };
     m.onclick = function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return; m.onclick = null; ui.closeModal(); if (a.dataset.a !== 'yes' || R !== r) return;
@@ -502,17 +505,173 @@
   var ONTIME = [['say', 'The room says so, nothing else'], ['skip', 'The team is skipped, and can pick later']];
   var STILL = [[0, 'Never'], [900, '15 minutes'], [1800, '30 minutes'], [3600, '1 hour'], [7200, '2 hours'], [14400, '4 hours'], [28800, '8 hours'], [86400, '24 hours']];
   var TELL = [[0, 'Never'], [3600, '1 hour'], [7200, '2 hours'], [14400, '4 hours'], [28800, '8 hours'], [43200, '12 hours'], [86400, '24 hours'], [129600, '36 hours'], [172800, '48 hours'], [259200, '72 hours'], [604800, '7 days']];
-  function rulesHtml(s, prac) { return '<label>Time per pick ' + sel('dr-time', CLOCKS, s.clock) + '</label><label id="dr-ontl"' + (s.clock ? '' : ' hidden') + '>When it runs out ' + sel('dr-ont', ONTIME, s.onTime) + '</label>' + (prac ? '' : '<label>Remind a team that is still up after ' + sel('dr-still', STILL, s.still) + '<span class="small muted">One message to its phone or email, if it has set that up (the bell)</span></label><label>Tell the commissioner when a team is still up after ' + sel('dr-tell', TELL, A.tellSecs({ settings: s })) + '<span class="small muted">It stands on the commissioner\'s page, and goes to their phone or email if they have set that up (the bell)</span></label>') + '<label class="tog"><input type="checkbox" id="dr-ahead"' + (s.ahead ? ' checked' : '') + '>A team may let its queue pick for it</label><label class="tog"><input type="checkbox" id="dr-tb"' + (s.takeBack ? ' checked' : '') + '>A team may take its own pick back until the next one (the last one: for 10 minutes)</label>'; }
+  function rulesHtml(s, prac, on) { return '<label>Time per pick ' + sel('dr-time', CLOCKS, s.clock) + '</label><label id="dr-ontl"' + (s.clock ? '' : ' hidden') + '>When it runs out ' + sel('dr-ont', ONTIME, s.onTime) + '</label>' + (prac ? '' : '<label>Remind a team that is still up after ' + sel('dr-still', STILL, s.still) + '<span class="small muted">One message to its phone or email, if it has set that up (the bell)</span></label><label>Tell the commissioner when a team is still up after ' + sel('dr-tell', TELL, A.tellSecs({ settings: s })) + '<span class="small muted">It stands on the commissioner\'s page, and goes to their phone or email if they have set that up (the bell)</span></label>') + '<label class="tog"><input type="checkbox" id="dr-ahead"' + (s.ahead ? ' checked' : '') + '>A team may let its queue pick for it</label><label class="tog"><input type="checkbox" id="dr-tb"' + (s.takeBack ? ' checked' : '') + '>A team may take its own pick back until the next one (the last one: for 10 minutes)</label>' +
+    (prac ? '' : '<label class="tog"><input type="checkbox" id="dr-ofok"' + (A.offerOk({ settings: s }) ? ' checked' : '') + (on ? ' disabled' : '') + '><span>A trade two teams agree on in the room waits for the commissioner\'s OK<span class="small muted drr-bio">' + (on ? 'Decided before the start' : 'Without it their yes is the trade. It can\'t be changed after the start') + '</span></span></label>'); }
   // (without a limit nothing runs out; and only then is the commissioner told by itself, unless they chose something else)
   function rulesLive(m) {
     var none = U.qs('#dr-time', m).value === '0'; U.qs('#dr-time', m).onchange = function (e) {
       var n = e.target.value === '0', y = U.qs('#dr-tell', m); U.qs('#dr-ontl', m).hidden = n; if (y && n !== none && y.value === (none ? '86400' : '0')) y.value = n ? '86400' : '0'; none = n;
     };
   }
-  function rulesFrom(m) { return { clock: +U.qs('#dr-time', m).value, onTime: U.qs('#dr-ont', m).value, ahead: U.qs('#dr-ahead', m).checked, takeBack: U.qs('#dr-tb', m).checked, still: U.qs('#dr-still', m) ? +U.qs('#dr-still', m).value : undefined, tell: U.qs('#dr-tell', m) ? +U.qs('#dr-tell', m).value : undefined }; }
+  function rulesFrom(m) { var p = { clock: +U.qs('#dr-time', m).value, onTime: U.qs('#dr-ont', m).value, ahead: U.qs('#dr-ahead', m).checked, takeBack: U.qs('#dr-tb', m).checked, still: U.qs('#dr-still', m) ? +U.qs('#dr-still', m).value : undefined, tell: U.qs('#dr-tell', m) ? +U.qs('#dr-tell', m).value : undefined }, k = U.qs('#dr-ofok', m); if (k && !k.disabled) p.offerOk = k.checked; return p; }
   function rulesBox() {
-    var s = R.v.settings, m = ui.modal('<h2>Rules of this draft</h2><div class="drr-form">' + rulesHtml(s, R.mode === 'practice') + (R.mode === 'practice' ? '<label>The computer picks after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], s.botSecs) + '</label>' : '') + '</div><div class="controls u-mb0"><button type="button" class="btn primary" id="dr-do">Save</button></div>');
+    var s = R.v.settings, m = ui.modal('<h2>Rules of this draft</h2><div class="drr-form">' + rulesHtml(s, R.mode === 'practice', R.v.status !== 'setup') + (R.mode === 'practice' ? '<label>The computer picks after ' + sel('dr-bot', [[1, '1 second'], [3, '3 seconds'], [8, '8 seconds'], [20, '20 seconds']], s.botSecs) + '</label>' : '') + '</div><div class="controls u-mb0"><button type="button" class="btn primary" id="dr-do">Save</button></div>');
     rulesLive(m); U.qs('#dr-do', m).onclick = function () { var p = rulesFrom(m), y = U.qs('#dr-bot', m); if (y) p.botSecs = +y.value; if (p.still === undefined) { delete p.still; delete p.tell; } ui.closeModal(); if (Object.keys(p).some(function (k) { return p[k] !== s[k]; })) send({ type: 'cm.settings', patch: p }).then(function (ok) { if (ok) U.toast('Saved. It is in the history'); }); };
+  }
+  // ------------------------------------------------------------------ a dialog that goes along with the draft while it is open
+  // draw() gives what stands in it now: drawn again after every change of the board, with the keyboard where it was (by data-a)
+  var going = null;
+  function goAlong(html, draw, press) {
+    var m = ui.modal(html), box = U.qs('.drr-go1', m), g = going = { box: box, was: null, now: function () {
+      var h = draw(); if (h === g.was) return; g.was = h; var a = document.activeElement, k = a && box.contains(a) ? a.dataset.a : ''; box.innerHTML = h; if (!k) return;
+      var y = U.qsa('[data-a]', box).filter(function (z) { return z.dataset.a === k && !z.disabled; })[0] || U.qs('#modal-close'); if (y) y.focus({ preventScroll: true });
+    } };
+    m.onclick = function (e) { var y = e.target.closest('[data-a]'), k = y && y.dataset.a, c = k ? k.indexOf(':') : 0; if (k && y.tagName === 'BUTTON' && g.box.isConnected) press(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); }; m.onchange = null; g.now(); return m;
+  }
+  function goingNow() { if (!R || !R.v || !going.box.isConnected || !going.box.getClientRects().length) { going = null; return; } going.now(); }
+  function a1(k, l, c, no) { return '<button type="button" class="btn ' + (c || '') + '" data-a="' + esc(k) + '"' + (no ? ' disabled' : '') + '>' + l + '</button>'; }
+
+  // ------------------------------------------------------------------ two or three players side by side
+  // what the site knows of a player and shows elsewhere, facts only: the list's own, and more where this device has it (birthday, shooting
+  // hand, last season, the scouting lists). Left out: our notes on what a player would bring a team here, our estimates, look-alikes
+  var CMP = 3, sited = null;
+  function moreOf(p) {
+    var E = DP.E, o = {}, r = /^c:/.test(p.id) && DP.draftView().by[p.id.slice(2)];
+    if (r) { var y = r.b || {}, l = y.last_season; o.dob = r.dob; o.sh = y.shoots; o.now = r.s && r.s.gp ? [[r.lg || '', r.team || '', r.s.gp, r.s.g, r.s.a, r.s.pts]] : []; o.last = l && l.gp && l.pts !== undefined ? [[l.league || '', l.team || '', l.gp, l.g, l.a, l.pts]] : []; o.ranks = (y.sources || []).filter(function (x) { return x.rank && x.name !== 'Tankathon'; }).map(function (x) { return x.name + ' #' + x.rank; }); o.style = y.style; return o; }
+    if (!sited) { sited = {}; E.prospectPool().forEach(function (x) { sited[x.p.id] = x.p; }); } var q = sited[p.id] || E.byId[p.id]; if (!q) return o;
+    var T = (DP.prospects || {})['draft' + DP.yr(0)] || [], pre = T.filter(function (x) { return x.pre && (x.fid === q.id || x.nhl && q.nhl && String(x.nhl) === String(q.nhl)); })[0];
+    o.dob = q.dob; o.sh = q.sh; o.now = E.seasonLines(q); o.last = E.seasonLines(q, 1); o.style = pre && pre.pre.style; o.note = DP.notes ? DP.notes.text(q) : ''; return o;
+  }
+  // "May 12, 2009, 17 years old"; of next June's class the site has the month only, and in that month nobody can say how old
+  function bornTxt(p, dob) {
+    var m = /^(\d{4})-(\d\d)(?:-(\d\d))?/.exec(dob || p.dob || ''), d = DP.E.now(), n, k; if (!m) return ''; k = d.getMonth() + 1 - m[2]; n = d.getFullYear() - m[1] - (k < 0 || !k && d.getDate() < +(m[3] || 0) ? 1 : 0);
+    return MON[+m[2] - 1] + (m[3] ? ' ' + +m[3] + ',' : '') + ' ' + m[1] + (k || m[3] ? ', ' + n + ' years old' : '');
+  }
+  function lineTxt(g, l) { return '<span class="drr-ln">' + esc([l[0], l[1] && String(l[1]).indexOf('(' + l[0] + ')') < 0 ? l[1] : String(l[1] || '').replace(' (' + l[0] + ')', '')].filter(Boolean).join(', ')) + '<b>' + (g === 'G' ? l[2] + ' GP, ' + l[3] + ' W, ' + (+l[4]).toFixed(2) + ' GAA, ' + pc(+l[5]) : l[2] + ' GP, ' + l[3] + ' G, ' + l[4] + ' A, ' + l[5] + ' P') + '</b></span>'; }
+  function cmpRows(P) {
+    var M = P.map(moreOf), row = function (l, f) { var c = P.map(function (p, i) { return f(p, M[i]) || ''; }); return c.some(Boolean) ? [l, c] : null; }, txt = function (f) { return function (p, m) { return esc(f(p, m) || ''); }; };
+    var lines = function (k, own) { return function (p, m) { var L = m[k] || []; return L.length ? L.slice(0, 3).map(function (l) { return lineTxt(p.g, l); }).join('') : own && p.s && !!p.s.y === (k === 'last') && !m[k] ? lineTxt(p.g, [p.lg || '', p.team || ''].concat(p.s.l)) : ''; }; };
+    return [row('Position', txt(function (p) { return G1[p.g] + (p.pos && p.pos !== p.g ? ', ' + p.pos : ''); })), row('Born', txt(function (p, m) { return bornTxt(p, m.dob); })), row('Size', txt(function (p) { return [p.ht, p.wt ? p.wt + ' lb' : ''].filter(Boolean).join(', '); })),
+      row(P.every(function (p) { return p.g === 'G'; }) ? 'Catches' : P.some(function (p) { return p.g === 'G'; }) ? 'Shoots, catches' : 'Shoots', txt(function (p, m) { return m.sh === 'L' ? 'Left' : m.sh === 'R' ? 'Right' : ''; })), row('From', txt(function (p) { return p.nat; })), row('NHL club', txt(function (p) { return p.club; })),
+      row('NHL draft', txt(function (p) { return p.rk ? 'next June' : p.dr ? p.dr[0] + ', round ' + p.dr[1] + ', #' + p.dr[2] : 'not drafted'; })), row('Tankathon rank', txt(function (p) { return p.rk ? '#' + p.rk : ''; })), row('Central Scouting', txt(function (p) { return p.css; })), row('Other rankings', txt(function (p, m) { return (m.ranks || []).join(', '); })),
+      row('Plays for', txt(from)), row('This season', lines('now', 1)), row('Last season', lines('last', 1)), row('Style', txt(function (p, m) { return m.style && !/^(forward|defense|goalie|[CDGFW])$/i.test(m.style) ? m.style : ''; })), row('My note', txt(function (p, m) { return m.note; }))].filter(Boolean);
+  }
+  // "Compare" beside a player: the first one waits for a second, from the list, the queue, a card or the field here. A new one after two starts anew
+  function compare(id) {
+    var c = look.cmp = look.cmp.filter(function (x) { return R.v.pool[x]; }); if (id && c.indexOf(id) < 0) look.cmp = c.length === 1 ? c.concat(id) : [id]; if (look.cmp.length > 1) look.cmpAdd = 0; compareBox();
+  }
+  function compareBox() {
+    noToast(); var said = {}, q = '', gone = function (id) { return A.gone(R.v)[id]; };
+    var found = function () {   // who can stand beside them: my queue first, then the list as it is sorted; or whoever was typed
+      var w = q.trim().split(/\s+/).map(A.nameKey).filter(Boolean), v = R.v, L = w.length ? A.left(v).filter(function (p) { var k = A.nameKey(p.n + ' ' + (p.club || '') + ' ' + from(p)); return w.every(function (y) { return k.indexOf(y) >= 0; }); }) : (v.my ? v.my.l.map(function (id) { return v.pool[id]; }).filter(Boolean) : []).concat(rows(), A.left(v));
+      return L.filter(function (p, i) { return look.cmp.indexOf(p.id) < 0 && L.indexOf(p) === i && gone(p.id) === undefined; }).slice(0, w.length ? 8 : 6);
+    };
+    var list = function () { var L = found(); return L.length ? L.map(function (p) { return a1('add:' + p.id, pos(p) + ' ' + esc(p.n) + ' <span class="muted">' + esc([p.rk ? '#' + p.rk : p.dr ? '#' + p.dr[2] + ' in ' + p.dr[0] : '', inQ(p.id) ? 'in your queue' : p.club || p.lg].filter(Boolean).join(', ')) + '</span>', 'sm'); }).join('') : '<p class="small muted">Nobody left on the list fits that.</p>'; };
+    var m = goAlong('<h2>Compare</h2><div class="drr-go1"></div><div id="dr-cf" class="drr-cf"><label><span id="dr-cw"></span><input type="search" id="dr-cq" autocomplete="off" enterkeyhint="search" placeholder="Type a name, team or league"></label><div class="drr-cl" id="dr-cl"></div></div>', function () {
+      var v = R.v, C = look.cmp = look.cmp.filter(function (x) { return v.pool[x]; }), P = C.map(function (id) { return v.pool[id]; }), to = place(), T = v.turn, mine = T && v.status === 'live' && !v.paused && T.t === R.me.t && look.to === null, n = P.length;
+      C.forEach(function (id) { var g = gone(id); if (g !== undefined && said[id] === 0) U.say(v.pool[id].n + ' went to ' + tn(v.order[g].t) + ' at ' + lab(g)); said[id] = g === undefined ? 0 : 1; });
+      var f = U.qs('#dr-cf'), l = U.qs('#dr-cl'); if (f) { f.hidden = n >= CMP || n > 1 && !look.cmpAdd; U.qs('#dr-cw').textContent = n ? 'Compare with' : 'Find a player'; } if (l && !f.hidden) { var h = list(); if (l.dataset.was !== h) { l.dataset.was = h; l.innerHTML = h; } }
+      var cell = function (p, r) { return '<td role="cell">' + (r || '<span class="muted">–</span>') + '</td>'; };
+      return (mine ? '<p class="drr-cn"><b>You\'re on the clock</b> with pick ' + lab(T.i) + clk() + '</p>' : '') + (n < 1 ? '<p>Choose the first of two or three.</p>' : '<table class="drr-c" role="table" style="--n:' + n + '"><thead role="rowgroup"><tr role="row"><td role="cell" class="drr-c0"></td>' + P.map(function (p) {
+        var g = gone(p.id); return '<th role="columnheader" scope="col"' + (g !== undefined ? ' class="went"' : '') + '><span class="drr-cp">' + pos(p) + ' ' + esc(p.n) + '</span>' + (g !== undefined ? '<span class="drr-cg">' + (v.order[g].t === R.me.t ? 'You took this player at ' + lab(g) : 'Went to ' + esc(tn(v.order[g].t)) + ' at ' + lab(g)) + '</span>' : to >= 0 ? a1('pick:' + p.id, 'Pick at ' + lab(to), 'sm primary') : '') +
+          '<span class="drr-cx">' + (g === undefined && v.my ? '<button type="button" class="btn sm ghost drr-star" data-a="star:' + esc(p.id) + '" aria-pressed="' + inQ(p.id) + '" aria-label="' + esc((inQ(p.id) ? 'In your queue: ' : 'Add to your queue: ') + p.n) + '" title="' + (inQ(p.id) ? 'In your queue' : 'Add to your queue') + '">' + (inQ(p.id) ? '★' : '☆') + '</button>' : '') + (n > 1 ? '<button type="button" class="btn sm ghost" data-a="out:' + esc(p.id) + '" aria-label="' + esc('Take out of the comparison: ' + p.n) + '" title="Take out">✕</button>' : '') + '</span></th>';
+      }).join('') + '</tr></thead><tbody role="rowgroup">' + (n < 2 ? '' : cmpRows(P).map(function (x) { return '<tr role="row"><th role="rowheader" scope="row">' + x[0] + '</th>' + x[1].map(function (r, i) { return cell(P[i], r); }).join('') + '</tr>'; }).join('')) + '</tbody></table>') +
+        (n > 1 && n < CMP && !look.cmpAdd ? '<div class="controls">' + a1('third', 'Add a third', 'sm') + '</div>' : '') + (n > 1 ? '<p class="small muted">– means this site has nothing on it.' + (P.some(function (p) { return p.rk; }) ? ' Of next June\'s class it knows only the month of birth.' : '') + '</p>' : '');
+    }, function (k, arg) {
+      if (k === 'add') { look.cmp = look.cmp.concat(arg).slice(0, CMP); look.cmpAdd = 0; q = ''; U.qs('#dr-cq', m).value = ''; redo(); var bg = U.qs('#modal-bg'); if (bg) bg.scrollTop = 0; var x = U.qs('[data-a^="star:"], [data-a^="out:"]', m); if (x) x.focus({ preventScroll: true }); }
+      else if (k === 'out') { look.cmp = look.cmp.filter(function (x) { return x !== arg; }); look.cmpAdd = 0; redo(); if (look.cmp.length < 2) U.qs('#dr-cq', m).focus(); }
+      else if (k === 'third') { look.cmpAdd = 1; redo(); var i = U.qs('#dr-cq', m); i.focus(); i.scrollIntoView({ block: 'center' }); } else if (k === 'star') star(arg);
+      else if (k === 'pick') { var p = R.v.pool[arg]; ui.closeModal(); pick({ pid: arg }, p.n, place()); }
+    }), redo = function () { going.was = null; going.now(); page.draw(); };
+    U.qs('#dr-cq', m).addEventListener('input', function () { q = this.value; going.was = null; going.now(); });
+    U.qs('#dr-cq', m).addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); var y = U.qs('#dr-cl button', m); if (y && q.trim()) y.click(); });
+    if (look.cmp.length < 2 && page.wide) setTimeout(function () { var i = U.qs('#dr-cq', m); if (i && !U.qs('#dr-cf', m).hidden) i.focus(); }, 40);
+  }
+
+  // ------------------------------------------------------------------ offers: a trade of picks two teams agree on (the rules: draft-core.js)
+  // Computer teams (a practice, a try-out) say no to everything, and the page says so before one is sent. What this device has said of an
+  // offer, and what "OK" was pressed for, is kept by its name and how far it was
+  var OK1 = 'dr_offers';
+  function ofs() { return R && R.v && R.v.of || []; }
+  function ofOn(o) { return o.st === 'open' || o.st === 'yes'; }
+  function ofKey(o) { return o.id + ':' + o.st + (o.un ? '-' : ''); }
+  function ofMem(k, key) { var w = U.store.get(OK1, null), me = visitKey(R.v); if (!w || w.k !== me) w = { k: me, t: [], a: [] }; if (key === undefined) return w[k]; if (w[k].indexOf(key) >= 0) return false; w[k] = w[k].concat(key).slice(-80); U.store.set(OK1, w); return true; }
+  function botT(t) { return R.mode === 'practice' ? t !== R.me.t : (R.v.bots || []).indexOf(t) >= 0; }
+  // to me: something to answer; what came of one I didn't end myself; to the commissioner: an agreed trade
+  function ofAsk() { return ofs().filter(function (o) { return o.st === 'open' && o.z === R.me.t; }); }
+  function ofDeals() { return cm() && R.mode === 'server' ? ofs().filter(function (o) { return o.st === 'yes'; }) : []; }
+  function ofNews() {
+    var t = R.me.t, seen = ofMem('a'); return !t ? [] : ofs().filter(function (o) { return (o.st === 'yes' ? o.a === t && !cm() : o.st !== 'open' && !(o.me && !o.un) && !(cm() && R.mode === 'server' && (o.un || o.st === 'done' || o.st === 'cmno'))) && (o.a === t || o.z === t) && seen.indexOf(ofKey(o)) < 0; }).sort(function (x, y) { return (y.end || y.yat) - (x.end || x.yat); });
+  }
+  function offersSeen() { ofNews().forEach(function (o) { ofMem('a', ofKey(o)); }); }
+  // a new one: read out, and said on every other page of the site, once on this device
+  function offersNew() {
+    if (page && page.tv && shown()) return; var x = ofAsk().map(function (o) { return [o, A.offerSay(R.v, o, R.me.t)]; }).concat(ofDeals().map(function (o) { return [o, tn(o.a) + ' and ' + tn(o.z) + ' agreed on a trade: ' + A.movesTxt(R.v, o)]; }), ofNews().map(function (o) { return [o, A.offerSay(R.v, o, R.me.t)]; }));
+    x = x.filter(function (y) { return ofMem('t', ofKey(y[0])); }); if (!x.length) return; if (shown()) U.say(x[0][1]); else if (R.mode === 'server') U.toastLink(x[0][1], 'To the draft room', '#/draft-room');
+  }
+  function onClock(L) { var T = R.v.turn; return T && R.v.status === 'live' && L.some(function (p) { return p.i === T.i; }) ? A.lab(R.v, T.i) + ' is on the clock now, and the draft doesn\'t wait for an answer.' : ''; }
+  function offersNote() {
+    var v = R.v, I = ofAsk(), D = ofDeals(), N = ofNews(), h = '';
+    if (I.length > 2) h += '<div class="callout drr-note">' + ui.icon('swap') + '<span><b>' + I.length + ' offers of a trade</b> wait for your answer.</span>' + b('offers', 'Look at them', 'sm primary') + '</div>';
+    else I.forEach(function (o) { var c = onClock(o.g.concat(o.w)); h += '<div class="callout drr-note" data-ofr="' + esc(o.id) + '">' + ui.icon('swap') + '<span><b>' + esc(tn(o.a)) + ' offers you a trade:</b> ' + esc(A.swapTxt(o, R.me.t)) + '.' + (c ? ' ' + c : '') + '</span>' + b('offer:' + o.id, 'Look at it', 'sm primary') + '</div>'; });
+    D.slice(0, 3).forEach(function (o) { var c = onClock(o.g.concat(o.w)); h += '<div class="callout drr-note drr-late" data-ofr="' + esc(o.id) + '">' + ui.icon('swap') + '<span><b>' + esc(tn(o.a)) + ' and ' + esc(tn(o.z)) + ' agreed on a trade:</b> ' + esc(A.movesTxt(v, o)) + '.' + (c ? ' ' + c : '') + '</span>' + b('deal:' + o.id, 'Enter the trade', 'sm primary') + b('nodeal:' + o.id, 'Say no', 'sm ghost') + '</div>'; });
+    if (D.length > 3) h += '<div class="callout drr-note"><span>' + many(D.length - 3, 'more trade') + ' after ' + (D.length > 4 ? 'these' : 'this') + ' wait for you.</span></div>';
+    if (N.length) h += '<div class="callout drr-note" id="dr-ofn">' + ui.icon('swap') + '<span>' + N.slice(0, 2).map(function (o) { return esc(A.offerSay(v, o, R.me.t)) + '.'; }).join(' ') + (N.length > 2 ? ' And ' + (N.length - 2) + ' more, under ' + (page.wide ? 'My picks' : 'Mine') + '.' : '') + '</span>' + b('ofseen', 'OK', 'sm') + '</div>';
+    return h;
+  }
+  // under my picks: the open ones first, then what became of the last ones
+  function offersHtml() {
+    var v = R.v, t = R.me.t, L = ofs().filter(function (o) { return o.a === t || o.z === t; }), on = L.filter(ofOn), off = L.filter(function (o) { return !ofOn(o); }).sort(function (x, y) { return y.end - x.end; }).slice(0, 10), over = v.status === 'done';
+    if (over && !L.length) return '';
+    return '<h3 class="drr-oh" id="dr-ofs" tabindex="-1">Trades</h3>' + (on.length ? '<ul class="drr-q drr-ol">' + on.map(function (o) {
+      var mine = o.a === t; return '<li><div class="drr-pl"><b>' + (mine ? 'To ' : '') + esc(tn(mine ? o.z : o.a)) + (mine ? '' : ' offers') + '</b><span class="drr-bio">' + esc(cap1(A.swapTxt(o, t))) + '</span><span class="drr-bio">' + (o.st === 'yes' ? 'You both agreed. It waits for the commissioner' : mine ? 'No answer yet' : 'Waits for your answer') + '</span></div>' + (o.st === 'yes' ? b('offer:' + o.id, 'Look', 'sm') : mine ? b('ofback:' + o.id, 'Take it back', 'sm') : b('offer:' + o.id, 'Look at it', 'sm primary')) + '</li>';
+    }).join('') + '</ul>' : '') + (over ? '' : '<p class="drr-qc">' + b('mkoffer', ui.icon('swap') + 'Offer a trade', 'sm') + '</p>') +
+      (off.length ? '<details class="drr-od"><summary>' + many(off.length, 'offer') + ' that ' + (off.length === 1 ? 'is' : 'are') + ' over</summary><ul class="drr-log">' + off.map(function (o) { return '<li><span class="faint num">' + clockT(o.end) + '</span> ' + esc((o.a === t ? 'To ' : 'From ') + tn(o.a === t ? o.z : o.a) + ', ' + A.swapTxt(o, t)) + '. <b>' + esc(cap1(o.me && o.st === 'back' ? 'you took it back' : o.me && o.st === 'no' ? 'you said no' : A.offerWhy(o))) + '.</b></li>'; }).join('') + '</ul></details>' : '') +
+      (over ? '' : '<p class="small muted">' + (R.mode === 'practice' ? 'The computer\'s teams say no to every offer. ' : '') + 'For picks of this draft. Players and later drafts\' picks go through Fantrax' + (R.mode === 'practice' ? '' : cm() ? ': enter this draft\'s picks of such a trade under "Enter a trade of picks" ' + (page.wide ? 'in More' : 'in the menu beside the bell') : ': the commissioner enters this draft\'s picks here') + '.</p>');
+  }
+  // what a pick or a skip would end, for the question before it
+  function ends(i, skip) {
+    var L = R && R.v && R.v.order[i] ? ofs().filter(function (o) { return ofOn(o) && o.g.concat(o.w).some(function (p) { return p.i === i && !(skip && p.x); }); }) : [], o = L[0], t = R && R.me.t; if (!o) return '';
+    return lab(i) + (L.length > 1 ? ' is in ' + L.length + ' offers of a trade: they end with it.' : o.a === t || o.z === t ? ' is in ' + (o.st === 'yes' ? 'the trade you and ' + esc(tn(o.a === t ? o.z : o.a)) + ' agreed on' : o.a === t ? 'your offer to ' + esc(tn(o.z)) : esc(U.poss(tn(o.a))) + ' offer to you') + ': it ends with this.' : ' is in a trade two teams agreed on: it ends with this.');
+  }
+  function pickAt(i) { var v = R.v, x = v.order[i]; return x.x === 1 ? 'skipped, still to be made' : v.turn && v.turn.i === i && v.status === 'live' ? 'on the clock now' : v.status === 'live' ? 'in ' + many(A.until(v, i), 'pick') : ''; }
+  function offerView(id) {
+    noToast(); var one = function () { return ofs().filter(function (o) { return o.id === id; })[0]; }, o = one(), t = R.me.t; if (!o) { U.toast('That offer isn\'t there any more'); return; } var mine = o.a === t, other = tn(mine ? o.z : o.a);
+    goAlong('<h2>' + esc(mine ? 'Your offer to ' + other : other + ' offers you a trade') + '</h2><div class="drr-go1 drr-ask"></div>', function () {
+      var y = one(), side = function (l, L) { return '<div><h3>' + l + '</h3>' + (L.length ? '<ul>' + L.map(function (p) { var x = R.v.order[p.i], same = x && x.f === p.f, w = y && ofOn(y) && same ? pickAt(p.i) : ''; return '<li><b class="num">' + p.l + '</b> ' + [same && x.f !== (l === 'You give' ? t : mine ? o.z : o.a) && ofOn(y) ? 'from ' + esc(tn(x.f)) : '', w].filter(Boolean).join(', ') + '</li>'; }).join('') + '</ul>' : '<p>No pick</p>') + '</div>'; };
+      if (y) o = y; var on = y && ofOn(y), c = on ? onClock(o.g.concat(o.w)) : '', pro = on && o.st === 'open' && !mine && ofs().filter(function (z) { return z.id !== id && z.st === 'yes' && z.g.concat(z.w).some(function (p) { return o.g.concat(o.w).some(function (q) { return q.i === p.i; }); }); })[0], stop = pro || !A.offerOk(R.v) && R.v.paused;
+      return '<div class="drr-of">' + side('You give', mine ? o.g : o.w) + side('You get', mine ? o.w : o.g) + '</div>' + (o.x ? '<p class="drr-ox">' + esc(o.x) + '</p>' : '') +
+        (!on ? '<p role="alert"><b>The offer is over: ' + esc(y ? A.offerWhy(y) : 'it is no longer open') + '.</b></p><div class="controls u-mb0">' + a1('close', 'Close') + '</div>' :
+          o.st === 'yes' ? '<p>You both agreed. It waits for the commissioner, and the picks stay where they are until then.</p><div class="controls u-mb0">' + a1('close', 'Close') + '</div>' :
+            (c ? '<p class="warn">' + c + '</p>' : '') + (mine ? '<p>No answer yet.</p><div class="controls u-mb0">' + a1('back', 'Take it back') + '</div>' :
+              '<p class="small muted">' + (A.offerOk(R.v) ? 'After a yes the commissioner enters the trade. Until then your picks are promised, and you can\'t take the yes back.' : 'A yes is the trade: it counts at once, and only the commissioner can take it back.') + '</p>' + (stop ? '<p class="warn">' + (pro ? 'One of these picks is in another trade that waits for the commissioner. You can say yes when that is answered.' : 'The draft is paused: you can say yes when it goes on.') + '</p>' : '') + '<div class="controls u-mb0">' + a1('yes', 'Yes, trade', 'primary', stop) + a1('no', 'No') + a1('close', 'Not now', 'ghost') + '</div>'));
+    }, function (k) {
+      ui.closeModal(); if (k === 'yes') send({ type: 'offer.yes', id: id }).then(function (ok) { if (ok) U.toast(A.offerOk(R.v) ? 'You said yes. The commissioner enters the trade' : 'You said yes: the trade is made', 6000); }); else if (k === 'no') send({ type: 'offer.no', id: id }).then(function (ok) { if (ok) U.toast('You said no'); }); else if (k === 'back') act('ofback', id);
+    });
+  }
+  function offerBox(to) {
+    noToast(); var t = R.me.t, z = to || '', on = {}, miss = [], key = function (x) { return x.r + ' ' + x.f; }, busy = 0;
+    var open = function (s) { var L = []; if (s) R.v.order.forEach(function (x, i) { if (x.t === s && !x.p && x.x !== 2) L.push(i); }); return L; }, given = {};
+    var ticked = function (s) { return open(s).filter(function (i) { return on[key(R.v.order[i])] === s; }); }, L1 = function (L) { return L.map(function (i) { return { l: lab(i) }; }); };
+    var side = function (s, l) { var L = open(s); return '<fieldset><legend>' + l + '</legend>' + (!s ? '<p class="small muted">Pick a team first.</p>' : !L.length ? '<p class="small muted">No picks left.</p>' : L.map(function (i) { var x = R.v.order[i], k = key(x), no = given[k]; return '<label class="tog"><input type="checkbox" data-a="p:' + esc(k) + '"' + (on[k] === s ? ' checked' : '') + (no ? ' disabled' : '') + '><span><b class="num">' + lab(i) + '</b> <span class="muted">' + [x.f !== s ? 'from ' + esc(tn(x.f)) : '', no ? 'in a trade that waits for the commissioner' : pickAt(i)].filter(Boolean).join(', ') + '</span></span></label>'; }).join('')) + '</fieldset>'; };
+    var m = goAlong('<h2>Offer a trade</h2><label>With ' + teamPick('dr-oz', z, 'Pick a team').replace(new RegExp('<option value="' + t + '".*?</option>'), '') + '</label><div class="drr-go1 drr-ask"></div><label class="drr-oy">A line with it <input type="text" id="dr-ox" maxlength="200" autocomplete="off" placeholder="You can leave this empty"></label><div id="dr-od"></div>', function () {
+      var v = R.v; given = {}; ofs().forEach(function (o) { if (o.st === 'yes') (o.a === t ? o.g : o.z === t ? o.w : []).forEach(function (p) { given[key(v.order[p.i])] = 1; }); });
+      // (a pick that was ticked and is gone since)
+      v.order.forEach(function (x) { var k = key(x); if (on[k] && (x.t !== on[k] || x.p || x.x === 2 || on[k] === t && given[k])) { miss.push(A.lab(v, v.order.indexOf(x)) + (x.p ? ' was made' : x.x === 2 ? ' was given up' : x.t !== on[k] ? ' was traded' : ' is in another trade')); delete on[k]; } });
+      setTimeout(foot, 0); return '<div class="dd-tr drr-ot">' + side(t, 'You give') + side(z, 'You get') + '</div>';
+    }, function (k) { if (k === 'send') go(); else ui.closeModal(); });
+    function foot() {
+      var d = U.qs('#dr-od', m), v = R && R.v; if (!d || !v) return; var g = ticked(t), w = z ? ticked(z) : [], c = onClock(g.concat(w).map(function (i) { return { i: i }; })), n = g.length + w.length, done = v.status === 'done';
+      var h = (miss.length ? '<p class="warn small" role="alert">' + esc(miss.join(', ')) + ' meanwhile: not in the offer any more.</p>' : '') + '<p role="status"><b>' + (done ? 'The draft is over.' : !z || !n ? 'Tick the picks that change hands.' : (g.length ? 'You give ' + A.picksTxt(L1(g)) : 'You give no pick') + (w.length ? ', and get ' + A.picksTxt(L1(w)) : ', and get no pick') + '.') + '</b>' + (c ? ' ' + c : '') + '</p>' +
+        '<p class="small muted">' + (z && botT(z) ? 'The computer plays for this team, and it says no to every offer.' : 'Only the other team sees it. ' + (A.offerOk(v) ? 'After its yes the commissioner enters the trade.' : 'Its yes is the trade.') + ' You can take it back until it answers, and it ends by itself when one of the picks is made, skipped or traded.') + '</p><div class="controls u-mb0">' + a1('send', busy ? 'Sending' : 'Send the offer', 'primary', !z || !n || done || busy) + a1('close', 'Not now', 'ghost') + '</div>';
+      if (d.dataset.was !== h) { var f = document.activeElement, k = f && d.contains(f) ? f.dataset.a : ''; d.dataset.was = h; d.innerHTML = h; if (k) { f = U.qs('[data-a="' + k + '"]', d); if (f && !f.disabled) f.focus(); } }
+    }
+    function go() {
+      var v = R.v, P = function (L) { return L.map(function (i) { return [i, v.order[i].f]; }); }, r = R, u = r.unsure ? r.unsure.length : 0, who1 = tn(z); busy = 1; miss = []; foot();
+      send({ type: 'offer', to: z, give: P(ticked(t)), want: P(ticked(z)), text: U.qs('#dr-ox', m).value }).then(function (ok) { busy = 0; if (R !== r) return; if (ok || r.unsure && r.unsure.length > u) { if (going && going.box.isConnected) ui.closeModal(); if (ok) U.toast('Sent to ' + who1 + '. It stands under ' + (page.wide ? 'My picks' : 'Mine') + ' until they answer', 6000); } else foot(); });
+    }
+    m.onchange = function (e) { var y = e.target, k = y.dataset.a || ''; miss = []; if (y.id === 'dr-oz') { if (z) Object.keys(on).forEach(function (q) { if (on[q] === z) delete on[q]; }); z = y.value; } else if (/^p:/.test(k)) { if (y.checked) on[k.slice(2)] = y.closest('fieldset').previousElementSibling ? z : t; else delete on[k.slice(2)]; } else return; going.now(); foot(); };
+    foot(); if (!z) setTimeout(function () { var y = U.qs('#dr-oz', m); if (y) y.focus(); }, 40);
   }
   // the results: in the order they are typed in on Fantrax, and everything as files
   function resultsBox() {
@@ -545,7 +704,7 @@
     };
   }
   // what the room refused, for "I did pick in time"
-  var TRIED = { pick: 'Pick', skip: 'Let others go first', undo: 'Take a pick back', 'cm.pick': 'Enter a pick', 'cm.clear': 'Take a pick off', 'cm.skip': 'Skip a team', 'cm.trade': 'Trade picks', 'cm.undo': 'Take the last change back', 'cm.order': 'Change the order', 'cm.settings': 'Change the rules' };
+  var TRIED = { pick: 'Pick', skip: 'Let others go first', undo: 'Take a pick back', 'cm.pick': 'Enter a pick', 'cm.clear': 'Take a pick off', 'cm.skip': 'Skip a team', 'cm.trade': 'Trade picks', 'cm.offer': 'Answer a trade', 'cm.undo': 'Take the last change back', 'cm.order': 'Change the order', 'cm.settings': 'Change the rules' };
   function refusedBox() {
     var m = ui.modal('<h2>Refused moves</h2><p class="small muted">What somebody tried and the room said no to, newest first, with the reason they were given.</p><div id="dr-ref"><p class="muted">Asking the server…</p></div>');
     call('GET', '/api/refused').then(function (j) {
@@ -584,12 +743,15 @@
       case 'mid': look.mid = arg; return page.draw(); case 'side': look.side = arg; return page.draw(); case 'ph': look.ph = arg; return page.draw();
       case 'up': case 'dn': return void send({ type: 'queue', op: 'move', pid: arg, to: v.my.l.indexOf(arg) + (k === 'up' ? -1 : 1) });
       case 'for': look.to = +arg; look.was = ''; look.mid = ''; look.ph = 'players'; return changed(); case 'back': look.to = null; return changed();
-      case 'later': return void ui.ask('Let the others go first? The next team is up now. ' + lab(v.turn.i) + ' stays yours: you can make it at any moment.', 'Let them go first').then(function (y) { if (y && R) send({ type: 'skip', i: v.turn.i }); });   // (the pick that was asked about: the next one can be the same team's)
+      case 'later': return void ui.ask('Let the others go first? The next team is up now. ' + lab(v.turn.i) + ' stays yours: you can make it at any moment.' + (ends(v.turn.i, 1) ? ' ' + ends(v.turn.i, 1) : ''), 'Let them go first').then(function (y) { if (y && R) send({ type: 'skip', i: v.turn.i }); });   // (the pick that was asked about: the next one can be the same team's)
       case 'hurry': return hurry(); case 'start': return void send({ type: 'cm.start' }); case 'pause': return void (R.mode === 'practice' ? Promise.resolve('') : ui.ask('Pause the draft? Nobody can pick until you let it go on.', 'Pause', { input: '', label: 'Why, or until when? Everybody reads it (you can leave it empty)' })).then(function (y) { if (typeof y === 'string') send({ type: 'cm.pause', why: y.trim() || undefined }); }); case 'resume': return void send({ type: 'cm.resume' });
       case 'mineback': return !u || u.t !== R.me.t ? undefined : void ui.ask('Take ' + v.order[u.i].n + ' back? ' + lab(u.i) + ' is yours to make again, and the draft waits for you.' + (v.my && v.my.on && !v.order[u.i].late ? ' Your queue stops picking by itself, or it would take the same player again: switch it back on when you are ready.' : ''), 'Take it back').then(function (y) { if (y) send({ type: 'undo', s: u.s }); });
       case 'undo': return !u ? U.toast('There is nothing to take back') : void ui.ask('Take back the last change? ' + lastTxt(), 'Take it back').then(function (y) { if (y) send({ type: 'cm.undo', s: u.s }); });
-      case 'skip': return void ui.ask('Skip ' + tn(v.turn.t) + '? The next team is up. The skipped one can still make this pick at any moment.', 'Skip them').then(function (y) { if (y) send({ type: 'cm.skip', i: v.turn.i }); });
-      case 'trade': return tradeBox(); case 'order': return orderBox(); case 'rules': return rulesBox(); case 'teams': return teamsBox(); case 'refused': return refusedBox(); case 'mypw': return pwBox(); case 'results': return resultsBox(); case 'bell': return DP.draftBell.box(); case 'nobell': return DP.draftBell.nope();
+      case 'skip': return void ui.ask('Skip ' + tn(v.turn.t) + '? The next team is up. The skipped one can still make this pick at any moment.' + (ends(v.turn.i, 1) ? ' ' + ends(v.turn.i, 1) : ''), 'Skip them').then(function (y) { if (y) send({ type: 'cm.skip', i: v.turn.i }); });
+      case 'trade': return tradeBox(); case 'mkoffer': return offerBox(arg); case 'offer': return offerView(arg); case 'offers': if (page.wide) look.side = 'mine'; else look.ph = 'queue'; page.draw(); return void setTimeout(function () { var h = U.qs('#dr-ofs', page.el); if (h) { h.scrollIntoView({ block: 'center' }); h.focus({ preventScroll: true }); } }, 40);
+      case 'ofback': return void send({ type: 'offer.back', id: arg }).then(function (ok) { if (ok) U.toast('You took the offer back'); }); case 'deal': return void send({ type: 'cm.offer', id: arg, ok: 1 }).then(function (ok) { if (ok) U.toast('The trade is entered: it is in the history'); });
+      case 'nodeal': return void ui.ask('Say no to this trade? Both teams are told, and their picks stay where they are.', 'Say no').then(function (y) { if (y && R) send({ type: 'cm.offer', id: arg, ok: 0 }); }); case 'ofseen': offersSeen(); return page.draw();
+      case 'cmp': return compare(arg); case 'cmpq': look.cmp = v.my.l.filter(function (id) { return v.pool[id]; }).slice(0, 3); return compareBox(); case 'order': return orderBox(); case 'rules': return rulesBox(); case 'teams': return teamsBox(); case 'refused': return refusedBox(); case 'mypw': return pwBox(); case 'results': return resultsBox(); case 'bell': return DP.draftBell.box(); case 'nobell': return DP.draftBell.nope();
       case 'end': return void ui.ask('End the draft? Picks not made stay open on the board. It can be opened again.', 'End it', { careful: true }).then(function (y) { if (y) send({ type: 'cm.end' }); }); case 'reopen': return void send({ type: 'cm.reopen' });
       case 'seen': R.since = null; visited(); return page.draw(); case 'note': R.notes.splice(+arg, 1); return page.draw(); case 'pool': return poolBox(); case 'elevate': return elevateBox();
       case 'over': return void ui.ask('Start the try-out over? Every pick is gone and the draft waits to be started. The teams keep their passwords.', 'Start it over', { careful: true }).then(function (y) { if (y) call('POST', '/api/test-reset', {}).then(function (j) { U.toast(j.ok ? 'Started over: start it when everybody is ready' : j.err || 'That didn\'t work', 6000); }); });
@@ -603,7 +765,7 @@
   function lastTxt() { var u = R.v.last, e = u && R.log.filter(function (x) { return x.s === u.s; })[0]; return e ? A.sayLog(R.v, e) + '.' : ''; }
   function menuHtml() {
     var v = R.v, live = v.status === 'live', i = function (a, l) { return '<button type="button" data-dr="' + a + '">' + l + '</button>'; }, tv = '#/draft-room?v=tv', prac = R.mode === 'practice', out = '<a href="#/draft?tab=day">To the Draft Center</a>';
-    return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') +
+    return '<summary class="btn sm"' + (page.wide ? '>' + ui.icon('menu') + 'More' : ' aria-label="More" title="More">' + ui.icon('menu')) + '</summary><div class="drr-mp"><a href="' + tv + '" target="_blank" rel="noopener">Board for a TV (new window)</a>' + i('results', 'Results and files') + (R.me.t && v.status !== 'done' ? i('mkoffer', 'Offer a trade of picks') : '') +
       (prac ? '<h3>Practice</h3>' + i('leave', 'End this practice or start over') + out : '') +   // (first: below the commissioner's list it was under the edge of a phone)
       (cm() ? '<h3>' + (prac ? 'What the commissioner can do' : 'Commissioner') + '</h3>' + (live ? v.paused ? i('resume', 'Go on') : i('pause', 'Pause') : '') + (v.last ? i('undo', 'Take back the last change') : '') + (live && v.turn && v.order[v.turn.i].x !== 1 ? i('skip', 'Skip the team on the clock') : '') + (v.status !== 'done' ? i('trade', 'Enter a trade of picks') : '') + (v.order.some(function (x) { return x.p; }) || v.status === 'done' ? '' : i('order', 'Change the order')) + (!prac && v.status !== 'done' ? i('pool', 'Bring the list of players up to date') : '') + i('rules', 'Time per pick and rules') + (prac ? '' : i('teams', 'Teams and passwords') + i('refused', 'Refused moves') + i('tvlink', 'A link to watch only (TV, guests)')) + (live ? i('end', 'End the draft') : '') + (v.status === 'done' && v.order.some(function (x) { return !x.p && x.x !== 2; }) ? i('reopen', 'Open it again') : '') + (!prac && v.settings.test && v.status !== 'setup' ? i('over', 'Start the try-out over') : '') + '<p class="small muted">Any pick on the board can be pressed: enter it, change it, trade it.</p>' : '') +
       (prac ? '' : '<h3>This device</h3>' + (R.me.t && !cm() ? i('elevate', 'I run this draft too') : '') + (R.me.t || cm() ? i('mypw', 'Change my password') : '') + i('out', 'Sign out') + out) + '</div>';
@@ -639,13 +801,13 @@
       var qn = v.my ? v.my.l.length : 0, own = function (x) { return R.me.t || x[0] !== 'queue' && x[0] !== 'mine'; }, side = own([look.side]) ? look.side : 'log', midv = wide ? look.mid || 'players' : own([look.ph]) ? look.ph : 'players';   // (the commissioner without a team has neither queue nor picks)
       put('dr-top', topHtml() + (wide && !tv ? '' : '<div class="drr-notes">' + stateHtml() + '</div>')); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
-      put('dr-note', (wide ? stateHtml() : '') + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && DP.draftBell.sound() || DP.draftBell.reached(R), of = R.me.t ? 'When it\'s your turn' : 'When a team doesn\'t answer'; put('dr-bl', !R.me.t && !(cm() && R.mode === 'server') ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="' + of + ': ' + (hears ? 'you are told' : R.me.t ? 'no sound or message yet' : 'no message yet') + '" title="' + of + '">' + ui.icon('bell') + '</button>');
+      put('dr-note', (wide ? stateHtml() : '') + offersNote() + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && DP.draftBell.sound() || DP.draftBell.reached(R), of = R.me.t ? 'When it\'s your turn' : 'When a team doesn\'t answer'; put('dr-bl', !R.me.t && !(cm() && R.mode === 'server') ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="' + of + ': ' + (hears ? 'you are told' : R.me.t ? 'no sound or message yet' : 'no message yet') + '" title="' + of + '">' + ui.icon('bell') + '</button>');
       if ((wide ? side : midv) === 'log') readIt(); var un = newN(unread());
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
       put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History' + un]].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
       $('dr-findrow').hidden = midv !== 'players';
-      if (midv === 'players') put('dr-pos', seg('pos', [['', 'All'], ['F', 'F', 'Forwards'], ['D', 'D', 'Defense'], ['G', 'G', 'Goalies']], look.pos, 'Which players') + (wide ? '' : '<label class="drr-sort">Sort ' + '<select id="dr-sort">' + Object.keys(SORT).filter(function (k) { return k !== 'pg' || look.pos !== 'G'; }).map(function (k) { return '<option value="' + k + '"' + (k === look.sort ? ' selected' : '') + '>' + sortName(k) + '</option>'; }).join('') + '</select></label>'));
+      if (midv === 'players') put('dr-pos', seg('pos', [['', 'All'], ['F', 'F', 'Forwards'], ['D', 'D', 'Defense'], ['G', 'G', 'Goalies']], look.pos, 'Which players') + (wide ? '' : '<label class="drr-sort"><span>Sort </span><select id="dr-sort" aria-label="Sort">' + Object.keys(SORT).filter(function (k) { return k !== 'pg' || look.pos !== 'G'; }).map(function (k) { return '<option value="' + k + '"' + (k === look.sort ? ' selected' : '') + '>' + sortName(k) + '</option>'; }).join('') + '</select></label><button type="button" class="btn ghost drr-cb" data-dr="cmp:" aria-label="Compare players side by side" title="Compare">' + ui.icon('compare') + '</button>'));
       if (put('dr-mid', midv === 'players' ? listHtml() : midv === 'board' ? '<div class="drr-bw">' + boardHtml() + '</div>' : midv === 'queue' ? (v.status === 'done' ? '' : '<section class="card"><h2>My queue</h2>' + queueHtml() + '</section>') + '<section class="card"><h2>My picks</h2>' + mineHtml() + '</section>' : '<section class="card"><h2>' + (R.mode === 'server' ? 'What happened, and chat' : 'What happened') + '</h2>' + logHtml() + '</section>') && page.midv !== midv) { $('dr-mid').scrollTop = 0; page.midv = midv; }
       if (wide) { put('dr-tabs', '<div class="adr-tabs" role="tablist">' + [['queue', qt], ['mine', 'My picks'], ['log', 'History' + (R.mode === 'server' ? '<span class="drr-hc"> &amp; chat</span>' : '') + un]].filter(own).map(function (x) { return '<button type="button" role="tab" aria-controls="dr-side" aria-selected="' + (side === x[0]) + '" data-dr="side:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'); put('dr-side', side === 'queue' ? queueHtml() : side === 'mine' ? mineHtml() : logHtml()); }
     }

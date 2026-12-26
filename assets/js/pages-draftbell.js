@@ -3,7 +3,7 @@
      with it closed         a notification on this device or an email, sent by the draft's server (tools/auction-server/draft-alerts.js says
                             what and when). Notifications are the browser's own: assets/push-sw.js, under a scope of its own, assets/drpush/,
                             so it never meets the auction's or the offline copy's
-   The commissioner has the second for something else, a team that doesn't answer: alone in the box of who is signed in without a team, and
+   The commissioner has the second for something else, a team that doesn't answer and a trade two teams agreed on: alone in the box of who is signed in without a team, and
    behind a button for who is signed in as both (the server keeps the two apart, one browser can have both).
    DP.draftBell = { ring, box, note, nope, load, sound, reached, n }. Tests: tools/test/draftroom_check.js, check_draft_alerts.js (what is sent) */
 (function () {
@@ -55,10 +55,10 @@
   function reached(r) { return !!(r.al && (r.al.web.on || r.al.mail.ok)); }
   // the line in the room: to a team that hears nothing with the page closed, once it can; or to a page whose sound is still asleep
   function note() {
-    var r = room(), v = r && r.v, c = r && !r.me.t && r.me.c; if (!v || !(r.me.t || c && A.tellSecs(v)) || v.status === 'done') return '';
+    var r = room(), v = r && r.v, c = r && !r.me.t && r.me.c; if (!v || !(r.me.t || c && (A.tellSecs(v) || A.offerOk(v))) || v.status === 'done') return '';
     if (!c && on() && Ctx && !awake() && v.status === 'live') return '<div class="callout drr-note">' + ui.icon('bell') + '<span>Press anywhere on this page once, so it can play its sound when it\'s your turn.</span></div>';
     if (r.mode !== 'server' || !r.al || reached(r) || !(r.al.web.avail || r.al.mail.avail) || U.store.get(NO, '') === v.id + '.' + v.created) return '';
-    return '<div class="callout drr-note">' + ui.icon('bell') + '<span><b>Get told when ' + (c ? 'a team doesn\'t answer' : 'it\'s your turn') + ',</b> even with this page closed.</span><button type="button" class="btn sm primary" data-dr="bell">Set it up</button><button type="button" class="btn sm ghost" data-dr="nobell">Not now</button></div>';
+    return '<div class="callout drr-note">' + ui.icon('bell') + '<span><b>Get told when ' + (!c ? 'it\'s your turn' : A.tellSecs(v) ? 'a team doesn\'t answer' : 'a trade waits for you') + ',</b> even with this page closed.</span><button type="button" class="btn sm primary" data-dr="bell">Set it up</button><button type="button" class="btn sm ghost" data-dr="nobell">Not now</button></div>';
   }
   function nope() { var v = room().v; U.store.set(NO, v.id + '.' + v.created); DP.draftRoom.draw(); }
 
@@ -67,8 +67,8 @@
   function zone(z) { return String(z || '').split('/').pop().replace(/_/g, ' '); }
   // star: the commissioner's own; both: signed in as a team and as the commissioner
   function box(asCm) {
-    var r = room(), both = !!(r.mode === 'server' && r.me.t && r.me.c), star = r.mode === 'server' && !!r.me.c && (asCm === true || !r.me.t), secs = A.tellSecs(r.v), srv = r.mode === 'server' && (r.me.t || star), here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* an old browser */ } here = here || 'America/New_York';
-    var st = { v: null, sub: null, perm: 'default', busy: 0, msg: '', cls: '' }, m = ui.modal('<h2>' + ui.icon('bell') + ' ' + (star ? 'When a team doesn\'t answer' : 'When it\'s your turn') + '</h2><div id="dr-bell"></div>'), el = U.qs('#dr-bell', m);
+    var r = room(), both = !!(r.mode === 'server' && r.me.t && r.me.c), star = r.mode === 'server' && !!r.me.c && (asCm === true || !r.me.t), secs = A.tellSecs(r.v), deal = A.offerOk(r.v), srv = r.mode === 'server' && (r.me.t || star), here = ''; try { here = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* an old browser */ } here = here || 'America/New_York';
+    var st = { v: null, sub: null, perm: 'default', busy: 0, msg: '', cls: '' }, m = ui.modal('<h2>' + ui.icon('bell') + ' ' + (!star ? 'When it\'s your turn' : secs || !deal ? 'When a team doesn\'t answer' : 'When a trade waits for you') + '</h2><div id="dr-bell"></div>'), el = U.qs('#dr-bell', m);
     var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, home = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     var say = function (t, bad) { st.msg = t; st.cls = bad ? 'bad' : 'good'; var x = U.qs('#dr-bmsg', el); if (x) { x.textContent = t; x.className = 'small ' + st.cls; } };
     var btn = function (k, l, c) { return '<button type="button" class="btn sm ' + (c || '') + '" data-b="' + k + '">' + l + '</button>'; }, tick = function (k, on1, l, sub1) { return '<label class="tog drr-tick"><input type="checkbox" data-k="' + k + '"' + (on1 ? ' checked' : '') + '><span>' + l + (sub1 ? '<span class="drr-bio">' + sub1 + '</span>' : '') + '</span></label>'; };
@@ -93,13 +93,13 @@
       return tick('quiet', q.on, 'Nothing at night', q.on ? 'What still matters comes when the night ends' : '') + (q.on ? '<div class="controls">' + pick('from', 'From') + pick('to', 'to') + '<span class="small muted">' + esc(zone(q.tz)) + ' time</span>' + (zone(q.tz) !== zone(here) ? btn('zone', 'Use ' + esc(zone(here)) + ' time', 'ghost') : '') + '</div>' : '');
     }
     function draw() {
-      var v = st.v, h = star ? '<p>' + (secs ? 'One message to you, the commissioner, for each team that is still up after ' + A.secsTxt(secs) + '. Pauses don\'t count.' : 'This draft is set never to say so. Choose after how many hours under More, Time per pick and rules.') + '</p>' : '<section><h3>With this page open</h3>' + tick('sound', on(), 'A sound', Ctx ? 'On this device only. Pressing it plays it once' : 'This browser can\'t play one') + '</section>', had = U.qsa('#dr-bmail, #dr-bcode', el).map(function (i) { return [i.id, i.value]; });
-      if (star && !secs) { /* nothing to set */ } else if (!srv) h += '<p class="small muted">' + (r.mode === 'practice' ? 'A practice draft runs on this device only: nothing comes once it\'s closed.' : 'Messages with this page closed go to teams: you are signed in without one.') + '</p>';
+      var v = st.v, h = star ? '<p>' + (secs ? 'One message to you, the commissioner, for each team that is still up after ' + A.secsTxt(secs) + '. Pauses don\'t count.' : 'This draft is set never to say so. Choose after how many hours under More, Time per pick and rules.') + (deal ? ' And one when two teams have agreed on a trade that waits for you.' : '') + '</p>' : '<section><h3>With this page open</h3>' + tick('sound', on(), 'A sound', Ctx ? 'On this device only. Pressing it plays it once' : 'This browser can\'t play one') + '</section>', had = U.qsa('#dr-bmail, #dr-bcode', el).map(function (i) { return [i.id, i.value]; });
+      if (star && !secs && !deal) { /* nothing to set */ } else if (!srv) h += '<p class="small muted">' + (r.mode === 'practice' ? 'A practice draft runs on this device only: nothing comes once it\'s closed.' : 'Messages with this page closed go to teams: you are signed in without one.') + '</p>';
       else if (!v) h += '<p class="muted">Asking the draft\'s server…</p>'; else if (!v.ok) h += '<p class="bad">' + esc(v.err) + '</p>';
       else {
         h += '<section>' + web(v) + '</section><section>' + mail(v) + '</section>';
-        if (v.web.avail || v.mail.avail) h += '<section>' + (star ? '' : '<h3>What to send ' + esc(DP.draftRoom.name(r.me.t)) + '</h3>' + Object.keys(v.names).map(function (k) { return tick('k:' + k, v.kinds[k], esc(v.names[k])); }).join('')) + quiet(v.quiet) + '</section>';
-        if (both && !star && secs) h += '<section><h3>As the commissioner</h3><p class="small">Hear of a team that is still up after ' + A.secsTxt(secs) + '.</p><div class="controls">' + btn('cm', 'Set it up') + '</div></section>';
+        if (v.web.avail || v.mail.avail) h += '<section>' + (star && Object.keys(v.names).length < 2 ? '' : '<h3>What to send ' + (star ? 'you' : esc(DP.draftRoom.name(r.me.t))) + '</h3>' + Object.keys(v.names).map(function (k) { return tick('k:' + k, v.kinds[k], esc(v.names[k])); }).join('')) + quiet(v.quiet) + '</section>';
+        if (both && !star && (secs || deal)) h += '<section><h3>As the commissioner</h3><p class="small">Hear of ' + [secs ? 'a team that is still up after ' + A.secsTxt(secs) : '', deal ? 'a trade that waits for you' : ''].filter(Boolean).join(', and of ') + '.</p><div class="controls">' + btn('cm', 'Set it up') + '</div></section>';
       }
       h += '<p id="dr-bmsg" role="status" class="small ' + st.cls + '">' + esc(st.msg) + '</p><div class="controls u-mb0">' + btn('close', 'Done') + '</div>';
       DP.keepFocus(el, function () { el.innerHTML = '<div class="drr-bell">' + h + '</div>'; had.forEach(function (x) { var i = U.qs('#' + x[0], el); if (i) i.value = x[1]; }); });

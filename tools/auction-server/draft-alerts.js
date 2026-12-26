@@ -28,20 +28,8 @@ module.exports = (h) => {
   function snap(X) { return { id: X.id, v: X.v, seq: X.seq, status: X.status, paused: !!X.paused, turn: X.turn ? X.turn.i + ':' + X.turn.t : '', ov: X.ov || 0, of: Object.fromEntries((X.of || []).map((y) => [y.id, stage(y)])) }; }
   // ---- offers of picks between two teams: how far one is, and what that means to each of them
   const stage = (y) => y.st + (y.un ? '-' : '');
-  // what t gives and gets, in one breath ("your 1.05 for 2.03 and 3.03")
-  const swap = (y, t) => { const [g, w] = t === y.a ? [y.g, y.w] : [y.w, y.g]; return g.length && w.length ? 'your ' + A.picksTxt(g) + ' for ' + A.picksTxt(w) : g.length ? 'your ' + A.picksTxt(g) + ', for no pick' : A.picksTxt(w) + ', for no pick of yours'; };
-  function offerText(X, y, t) {
-    const o = A.offers(X, t).find((z) => z.id === y.id) || y, other = A.name(X, t === y.a ? y.z : y.a), what = swap(y, t);
-    if (y.un) return 'The commissioner took your trade with ' + other + ' back: ' + what;
-    if (y.st === 'open') return other + ' offers you a trade: ' + what + '. Say yes or no in the draft room';
-    if (y.st === 'yes') return other + ' said yes: ' + what + '. It waits for the commissioner now';
-    if (y.st === 'no') return other + ' said no to your offer: ' + what;
-    if (y.st === 'back') return other + ' took the offer back: ' + what;
-    if (y.st === 'cmno') return 'The commissioner said no to your trade with ' + other + ': ' + what;
-    if (y.st === 'done') return 'Your trade with ' + other + ' is made: ' + what;
-    return 'The offer between you and ' + other + ' is over (' + what + '): ' + A.offerWhy(o);
-  }
-  const dealText = (X, y) => A.name(X, y.a) + ' and ' + A.name(X, y.z) + ' agreed on a trade: ' + [[y.g, y.z], [y.w, y.a]].filter((z) => z[0].length).map((z) => A.picksTxt(z[0]) + ' to ' + A.name(X, z[1])).join(', ') + '. Enter it in the draft room, or say no';
+  const offerText = (X, y, t) => A.offerSay(X, A.offers(X, t).find((z) => z.id === y.id) || y, t) + (y.st === 'open' ? '. Say yes or no in the draft room' : '');
+  const dealText = (X, y) => A.name(X, y.a) + ' and ' + A.name(X, y.z) + ' agreed on a trade: ' + A.movesTxt(X, y) + '. Enter it in the draft room, or say no';
   // a turn as it stands when the message goes out
   function turnText(X, i, still, back) {
     const o = X.order[i], T = X.turn, q = X.nq[o.t], first = q && q.l.length ? X.pool[q.l[0]] : null;

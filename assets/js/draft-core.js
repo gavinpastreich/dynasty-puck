@@ -402,6 +402,9 @@
   function bound(S, L) { var b = L.filter(function (p) { return promised(S, p.i); })[0]; return b ? b.l + ' is in another trade that waits for the commissioner' : ''; }
   // "1.05, 2.03 and 3.03"
   A.picksTxt = function (L) { var n = L.map(function (p) { return p.l; }); return n.length < 3 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
+  // what t gives and gets, in one breath: "your 1.05 for 2.03 and 3.03"; and the same for everybody else: "1.05 to Team B, 2.03 and 3.03 to Team A"
+  A.swapTxt = function (o, t) { var g = t === o.a ? o.g : o.w, w = t === o.a ? o.w : o.g; return !w.length ? 'your ' + A.picksTxt(g) + ', for no pick' : !g.length ? A.picksTxt(w) + ', for no pick of yours' : 'your ' + A.picksTxt(g) + ' for ' + A.picksTxt(w); };
+  A.movesTxt = function (S, o) { return [[o.g, o.z], [o.w, o.a]].filter(function (x) { return x[0].length; }).map(function (x) { return A.picksTxt(x[0]) + ' to ' + nameOf(S, x[1]); }).join(', '); };
   // why it is over, in words that go behind "The offer is over: "
   A.offerWhy = function (o) {
     var y = o.why || {}, l = y.l || '';
@@ -410,6 +413,18 @@
       case 'order': return 'the order was changed'; case 'over': return 'the draft is over'; case 'backup': return 'the draft was put back from a backup';
       case 'promised': return l + ' is in another trade you agreed on'; case 'no': return 'the answer was no'; case 'back': return 'it was taken back';
       case 'cmno': return 'the commissioner said no'; case 'done': return o.un ? 'the trade was made, and taken back by the commissioner' : 'the trade is made'; default: return 'it is no longer open';
+    }
+  };
+  // what has become of an offer, to t, one of its two teams (o as t sees it): in the room and in the messages to phones
+  A.offerSay = function (S, o, t) {
+    var y = nameOf(S, t === o.a ? o.z : o.a), w = A.swapTxt(o, t);
+    if (o.un) return 'The commissioner took your trade with ' + y + ' back: ' + w;
+    switch (o.st) {
+      case 'open': return t === o.a ? 'You offered ' + y + ' a trade: ' + w : y + ' offers you a trade: ' + w;
+      case 'yes': return (t === o.a ? y + ' said yes: ' : 'You said yes to ' + y + ': ') + w + '. It waits for the commissioner now';
+      case 'no': return y + ' said no to your offer: ' + w; case 'back': return y + ' took the offer back: ' + w;
+      case 'cmno': return 'The commissioner said no to your trade with ' + y + ': ' + w; case 'done': return 'Your trade with ' + y + ' is made: ' + w;
+      default: return 'The offer between you and ' + y + ' is over (' + w + '): ' + A.offerWhy(o);
     }
   };
   // an offer as t sees it (c: the commissioner): whether they ended it themselves, and why the other team can't keep to it only when that is theirs to know
