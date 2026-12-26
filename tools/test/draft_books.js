@@ -18,7 +18,7 @@ const WHY = {
   skipped: /is skipped already/, unknown: /isn't on the list any more/, gone: /went at \d+\.\d\d to /, halfname: /full name and choose the position/, onlist: /is on the list: pick from there/, held: / is on .* already$/, none: /nothing to take back/, since: /has (changed|happened) since|changed since/,
   notmine: /Only the commissioner/, toolate: /over for 10 minutes/, notrunning: /isn't running/, started: /started already/, twice: /paused already/, notpaused: /isn't paused/, noclock: /No clock is running/, notover: /isn't over/, full: /Every pick is made/, nobody: /Nobody was picked there/, notskipped: /isn't skipped/,
   twoteams: /two teams/, tick: /Tick at least one/, picksin: /Picks are in already/, once: /Every team has to be in the order once/, same: /is the order already|Nothing was changed/, badset: /time per pick is none|second message comes|after an hour to 14 days|run|Give the draft|year/, inq: /is in your queue already/, notinq: /isn't in your queue/,
-  nooffer: /offer isn't there any more/, offerover: /That offer is over: /, agreed: /Both teams agreed already/, notforyou: /Only the team that made|other team answers/, promised: /in another trade that waits for the commissioner/, offered: /made this offer already/, offers20: /have 20 offers open/, offerteam: /team you want to trade with/, offer60: /60 picks at most/, okset: /decided before the start/,
+  nooffer: /offer isn't there any more/, offerover: /That offer is over: /, agreed: /Both teams agreed already/, notforyou: /Only the team that made|other team answers/, promised: /in another trade that waits for the commissioner/, offered: /made this offer already/, theirs: /picks they offered: say yes/, offers20: /have 20 offers open/, offerteam: /team you want to trade with/, offer60: /60 picks at most/, okset: /decided before the start/,
   forbidden: /makes its own picks/, notempty: /isn't empty/, few: /fewer players/, nomove: /doesn't know that move/, empty: /Write something/, server: /says that itself|Nobody waited/, qplace: /no such place/, nolist: /No list|None of them/, badpool: /on the list twice|can't be read|No players/
 };
 
@@ -62,15 +62,17 @@ function Books(setup, at) {
   B.sees = (t, cm) => B.deals.filter((d) => (t && (d.from === t || d.to === t) ? on(d) || lastTen(t).indexOf(d) >= 0 : cm && d.state === 'agreed'));
   B.now = (x) => { clock = x; };
   B.restored = () => { B.deals.filter(on).forEach((d) => over(d, 'ended', ['the draft was put back from a backup'])); };
-  function deal(now, t, cm, a) {
-    const w = [], id = (d) => typeof a.id === 'string' && d.id === a.id, d = B.deals.find(id);
-    if (a.type === 'offer') {
-      if (B.phase === 'over') w.push('over'); if (!T[a.to] || a.to === t) return { why: w.concat('offerteam') }; const seen = new Set(), all = [];
+  // a new offer of t to another team; reply: the open offer of that team it answers, which is over with it, and only with it
+  function fresh(now, t, a, reply) {
+      const w = [], to = reply ? reply.from : a.to;
+      if (B.phase === 'over') w.push('over'); if (!T[to] || to === t) return { why: w.concat('offerteam') }; const seen = new Set(), all = [];
       const side = (L, owner) => (Array.isArray(L) ? L : []).map((y) => { const i = Array.isArray(y) ? y[0] : null, x = int(i) ? B.places[i] : null; all.push(1); if (!x || seen.has(i)) { w.push('noplace'); return null; } seen.add(i); if (x.from !== y[1]) w.push('since'); if (x.state === 'made' || x.state === 'given up') w.push('made', 'givenup'); if (x.owner !== owner) w.push('notyours'); return note(i); });
-      const give = side(a.give, t), get = side(a.want, a.to); if (!all.length) w.push('tick'); if (all.length > 60) w.push('offer60'); if (give.some((y) => y && pledged(y.k))) w.push('promised');
-      const mine = B.deals.filter((y) => y.from === t && y.state === 'asked'), set = (L) => L.map((y) => y && y.k).sort().join(); if (mine.some((y) => y.to === a.to && set(y.give) === set(give) && set(y.get) === set(get))) w.push('offered'); if (mine.length >= 20) w.push('offers20');
-      if (w.length) return { why: w }; B.deals.push({ at: now, from: t, to: a.to, give, get, line: typeof a.text === 'string' ? a.text.trim() : '', state: 'asked' }); return { ok: true };
-    }
+      const give = side(a.give, t), get = side(a.want, to); if (!all.length) w.push('tick'); if (all.length > 60) w.push('offer60'); if (give.some((y) => y && pledged(y.k))) w.push('promised');
+      const mine = B.deals.filter((y) => y.from === t && y.state === 'asked'), set = (L) => L.map((y) => y && y.k).sort().join(); if (mine.some((y) => y.to === to && set(y.give) === set(give) && set(y.get) === set(get))) w.push('offered'); if (reply && set(reply.get) === set(give) && set(reply.give) === set(get)) w.push('theirs'); if (mine.length >= 20) w.push('offers20');
+      if (w.length) return { why: w }; if (reply) { over(reply, 'refused', [], t); reply.answered = true; } B.deals.push({ at: now, from: t, to, give, get, line: typeof a.text === 'string' ? a.text.trim() : '', state: 'asked', reply: !!reply }); return { ok: true };
+  }
+  function deal(now, t, cm, a) {
+    if (a.type === 'offer') return fresh(now, t, a, null); const w = [], id = (d) => typeof a.id === 'string' && d.id === a.id, d = B.deals.find(id);
     // somebody else's offer is no offer at all; the commissioner knows of one from the yes on
     if (!d || (cm ? !d.agreed : d.from !== t && d.to !== t)) return { why: ['nooffer'] };
     if (!on(d)) return { why: lastTen(d.from).concat(lastTen(d.to)).indexOf(d) >= 0 && !cm ? ['offerover'].concat(lastTen(t).indexOf(d) < 0 ? 'nooffer' : []) : ['offerover', 'nooffer'] };
@@ -78,6 +80,7 @@ function Books(setup, at) {
     if (cm) { if (a.ok) return make(''); over(d, 'commissioner said no', []); return { ok: true }; }
     if (a.type === 'offer.back' ? d.from !== t : d.to !== t) return { why: ['notforyou'] }; if (d.state === 'agreed') return { why: ['agreed'] };
     if (a.type === 'offer.back') { over(d, 'taken back', [], t); return { ok: true }; } if (a.type === 'offer.no') { over(d, 'refused', [], t); return { ok: true }; }
+    if (a.type === 'offer.counter') return fresh(now, t, a, d);
     if (d.give.concat(d.get).some((y) => pledged(y.k))) w.push('promised'); if (!B.rule.offerOk && B.paused) w.push('paused'); if (w.length) return { why: w };
     if (!B.rule.offerOk) return make(t);
     d.state = 'agreed'; d.agreed = true;
@@ -118,11 +121,11 @@ function Books(setup, at) {
   const moved = (now, by, a) => { clock = now;
     const t = T[by.t] ? by.t : null, cm = !!by.c, w = [], no = () => ({ why: w }), yes = () => ({ ok: true });
     if (typeof a.type !== 'string') return { why: ['nomove'] };
-    const team = /^(pick|skip|undo|queue|chat|offer|offer\.yes|offer\.no|offer\.back)$/.test(a.type); if (team ? !t && !(cm && a.type === 'chat') : !cm) return { why: ['who'] };
+    const team = /^(pick|skip|undo|queue|chat|offer|offer\.yes|offer\.no|offer\.back|offer\.counter)$/.test(a.type); if (team ? !t && !(cm && a.type === 'chat') : !cm) return { why: ['who'] };
     const i = a.i, x = int(i) ? B.places[i] : null, L = B.past[B.past.length - 1];
     let p, q, ch;
     switch (a.type) {
-      case 'offer': case 'offer.yes': case 'offer.no': case 'offer.back': return deal(now, t, false, a);
+      case 'offer': case 'offer.yes': case 'offer.no': case 'offer.back': case 'offer.counter': return deal(now, t, false, a);
       case 'cm.offer': return deal(now, null, true, a);
       case 'pick': case 'cm.pick':
         if (a.type === 'cm.pick' && x && x.state === 'made' && B.phase !== 'waiting' && a.was === x.who) {   // another player at a pick that was made
@@ -208,6 +211,7 @@ function Books(setup, at) {
       const o = L.find((y) => y.id === d.id), l = (y) => y.map((q) => q.l).slice().sort().join(); if (!o) return who + ' doesn\'t see ' + d.id;
       if (o.a !== d.from || o.z !== d.to || l(o.g) !== l(d.give) || l(o.w) !== l(d.get) || o.x !== d.line || o.st !== HOW[d.state] || !!o.un !== !!d.undone) return 'the offer ' + JSON.stringify(o) + ' is ' + JSON.stringify(d) + ' in the books';
       if (d.state === 'ended') { const y = A.offerWhy(o), z = d.secret && t !== d.from ? ['it is no longer open'] : d.whys; if (z.indexOf(y) < 0) return who + ' is told "' + y + '", the books say ' + z.join(' / '); }
+      if (!!o.re !== !!(t && d.reply) || !!o.ctr !== !!(t && d.answered) || t && d.answered && !/answered with another offer/.test(A.offerWhy(o))) return who + ' is told of ' + d.id + ' as an answer, or answered: ' + JSON.stringify(o);   // (the commissioner isn't)
       if (!!o.me !== (!!t && d.self === t) || 'by' in o) return 'who ended ' + d.id + ': ' + JSON.stringify(o) + ', the books say ' + (d.self || 'nobody of the two');
     }
     return '';

@@ -33,7 +33,7 @@ function makeSetup(R) {
   return { id: 'rnd', settings: { name: 'Random draft', year: 2027, clock: R.pick([0, 0, 0, 10, 60, 3600]), ...(R.p(0.3) ? { tell: R.pick([0, 3600, 172800]) } : {}), onTime: R.pick(['say', 'skip']), ahead: R.p(0.75), takeBack: R.p(0.75), ...(R.p(0.35) ? { offerOk: false } : {}), still: R.pick([0, 3600]), test: R.p(0.3) }, teams: T.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#123456' })), order, pool, held: { heldplayer: T[0], anotherone: T[1] }, asof: '2027-07-01' };
 }
 const SAY = 'pick undo skip queue chat'.split(' ');
-let hush = 0, agreed = 0, lineNo = 0, moves = 0, refused = 0, drafts = 0, bad = 0, races = 0, twice = 0, kinds = Object.create(null), reasons = Object.create(null);
+let back = 0, hush = 0, agreed = 0, lineNo = 0, moves = 0, refused = 0, drafts = 0, bad = 0, races = 0, twice = 0, kinds = Object.create(null), reasons = Object.create(null);
 
 function run(seed) {
   const R = rng(seed), setup = makeSetup(R), T = setup.teams.map((x) => x.t); let at = T0, S = A.create(cp(setup), at), B = Books(cp(setup), at), base = cp(S), rec = [], wrong = '', page = { log: cp(S.log), seq: S.seq }, saved = [], old = [], last = null, fresh = 1000;
@@ -63,14 +63,23 @@ function run(seed) {
   const CM = { t: null, c: 1 }, me = (t) => ({ t, c: R.p(0.03) ? 1 : 0 }), seen = () => (old.length && R.p(0.12) ? R.pick(old) : S), lot = (X) => A.left(X), somebody = (X) => { const L = lot(X); return R.p(0.06) ? R.pick(Object.keys(S.pool)) : R.p(0.02) ? R.pick(['nobody', '', 'constructor', 7, null]) : (R.pick(L.slice(0, 10)) || { id: 'c:p0' }).id; };
   const typed = () => ({ name: R.pick([() => 'New ' + String.fromCharCode(97 + R.n(20)) + 'aa Guy', () => 'Held Player', () => nm(R.n(setup.pool.length)), () => nm(R.n(setup.pool.length)).toUpperCase().normalize('NFKD'), () => 'Xy', () => '', () => '山田 太郎', () => 'O\'Brien-Smith, Jr.', () => 'Jan Novák ' + R.pick(['<b>', '(D)', '🏒', '#12', '2'])])(), g: R.p(0.95) ? R.pick(['F', 'D', 'G']) : 'X' });
   const latest = () => { const Q = []; for (let i = 0; i < setup.pool.length; i++) { if (R.p(0.12)) continue; const p = cp(setup.pool[i]); if (R.p(0.2)) p.id = 'n' + (8480000 + i); Q.push(p); } for (let i = R.n(8); i > 0; i--) Q.push({ id: 'n' + fresh++, n: 'New ' + String.fromCharCode(97 + R.n(20)) + 'aa Guy', g: 'F', dr: [2026, 2, 40] }); return Q.filter((p, i) => Q.findIndex((y) => y.n === p.n) === i); };
+  const owned = (X, w) => X.order.map((x, i) => [i, x]).filter((y) => y[1].t === w && (!y[1].p && y[1].x !== 2 || R.p(0.02))).map((y) => [y[0], R.p(0.99) ? y[1].f : 'Z']), some1 = (L) => { const r = []; for (let k = R.pick([0, 1, 1, 1, 2, 3]); k > 0 && L.length; k--) r.push(R.p(0.98) ? L.splice(R.n(Math.min(4, L.length)), 1)[0] : L[0]); return r; }, two = (L) => L.map((p) => [p.i, p.f]);
+  // an offer sent back changed: another side, a pick more or less, now and then nothing changed at all, or by somebody it isn't for. Refused, the old one is still open; taken, it is over
+  const counter = (X, o) => {
+    let give = two(o.w || []), want = two(o.g || []); const k = R.n(10), more = (L, w) => { const M = owned(X, w).filter((y) => !L.some((q) => q[0] === y[0])); return M.length ? L.concat([R.pick(M)]) : L; };
+    if (k < 3) give = more(give, o.z); else if (k < 5) want = more(want, o.a); else if (k < 6) give = give.slice(1); else if (k < 7) want = want.slice(1); else if (k < 9) { give = some1(owned(X, o.z)); want = some1(owned(X, o.a)); }
+    const by = R.p(0.94) ? o.z : R.pick(T), were = new Set(S.of.map((y) => y.id)), was = (S.of.find((y) => y.id === o.id) || {}).ctr, r = send(me(by), { type: 'offer.counter', id: o.id, to: R.p(0.05) ? R.pick(T) : undefined, give, want, text: '~' + ++lineNo + '~' }), q = S.of.find((y) => y.id === o.id), n = S.of[S.of.length - 1];
+    if (r && !wrong) { if (!r.ok ? S.of.some((y) => !were.has(y.id)) || q && q.ctr !== was : !(q && q.st === 'no' && n.st === 'open' && n.a === o.z && n.z === o.a)) fail('an offer sent back: both open, or neither'); else if (r.ok) back++; } return r;
+  };
   const deals = () => {   // an offer, or an answer to one: from a board that can be minutes old, now and then by somebody it has nothing to do with
     const X = seen(), O = X.of.filter((o) => o.st === 'open' || o.st === 'yes'), o = O.length && R.p(0.93) ? R.pick(O) : R.pick(X.of.length ? X.of : [{ id: 'A:B:1', a: T[0], z: T[1], st: 'open' }]), n = R.n(100);
     if (n < 45 || !X.of.length) {
-      const t = X.turn && R.p(0.4) ? X.turn.t : R.pick(T), to = R.p(0.98) ? R.pick(T.filter((y) => y !== t)) : R.pick([t, 'Z', null]), of = (w) => X.order.map((x, i) => [i, x]).filter((y) => y[1].t === w && (!y[1].p && y[1].x !== 2 || R.p(0.02))).map((y) => [y[0], R.p(0.99) ? y[1].f : 'Z']), some1 = (L) => { const r = []; for (let k = R.pick([0, 1, 1, 1, 2, 3]); k > 0 && L.length; k--) r.push(R.p(0.98) ? L.splice(R.n(Math.min(4, L.length)), 1)[0] : L[0]); return r; };
-      const give = some1(of(t)), want = some1(of(to)); if (R.p(0.01)) give.push([R.n(X.order.length), R.pick(T)]); if (X === S && O.length && R.p(0.04)) { const y = R.pick(O); return send(me(y.a), { type: 'offer', to: y.z, give: y.g.map((p) => [p.i, p.f]), want: y.w.map((p) => [p.i, p.f]) }); }
+      const t = X.turn && R.p(0.4) ? X.turn.t : R.pick(T), to = R.p(0.98) ? R.pick(T.filter((y) => y !== t)) : R.pick([t, 'Z', null]);
+      const give = some1(owned(X, t)), want = some1(owned(X, to)); if (R.p(0.01)) give.push([R.n(X.order.length), R.pick(T)]); if (X === S && O.length && R.p(0.04)) { const y = R.pick(O); return send(me(y.a), { type: 'offer', to: y.z, give: y.g.map((p) => [p.i, p.f]), want: y.w.map((p) => [p.i, p.f]) }); }
       return send(me(t), { type: 'offer', to, give, want, text: '~' + ++lineNo + '~' });
     }
     if (n < 50) return send(R.pick([me(R.pick(T)), me(o.a), me(o.z), CM]), { type: R.pick(['offer.yes', 'offer.no', 'offer.back', 'cm.offer']), id: R.pick([o.id, o.id, 'nobody', 7, undefined]), ok: 1 });
+    if (o.st === 'open' ? R.p(0.35) : R.p(0.05)) return counter(X, o);
     if (o.st === 'yes' && R.p(0.75)) return send(CM, { type: 'cm.offer', id: o.id, ok: R.p(0.75) ? 1 : 0 });
     const r = send(me(o.z), { type: n < 80 ? 'offer.yes' : n < 88 ? 'offer.no' : 'offer.yes', id: o.id }); if (n >= 93) return send(me(o.a), { type: 'offer.back', id: o.id });
     if (r && r.ok && R.p(0.2)) { const y = S.of.find((q) => q.st === 'open'); if (y) return send(me(y.z), { type: 'offer.yes', id: y.id }); } return r;
@@ -121,7 +130,7 @@ function run(seed) {
 
 const end = Date.now() + SECS * 1000; if (ONE) run(ONE); else for (let s = FROM; Date.now() < end && bad < 12; s++) run(s);
 if (!ONE && !bad) {   // that all of it came up at all
-  const quiet = 'pick skip undo queue chat cm.start cm.pick cm.clear cm.skip cm.open cm.gone cm.trade cm.order cm.undo cm.settings cm.pause cm.resume cm.away cm.end cm.reopen cm.pool offer offer.yes offer.no offer.back cm.offer'.split(' ').filter((k) => !kinds[k]), never = Object.keys(Books.WHY).filter((k) => !reasons[k] && !/^(qplace|badpool|nolist|held|full|few|notempty|offers20|offer60)$/.test(k)); if (drafts > 100 && (quiet.length || never.length || races < drafts || twice < drafts || agreed < drafts || hush < 5 * drafts)) { bad++; console.log('  ✗ not everything was tried: ' + quiet.concat(never) + ', ' + races + ' races, ' + twice + ' moves sent twice'); }
+  const quiet = 'pick skip undo queue chat cm.start cm.pick cm.clear cm.skip cm.open cm.gone cm.trade cm.order cm.undo cm.settings cm.pause cm.resume cm.away cm.end cm.reopen cm.pool offer offer.yes offer.no offer.back offer.counter cm.offer'.split(' ').filter((k) => !kinds[k]), never = Object.keys(Books.WHY).filter((k) => !reasons[k] && !/^(qplace|badpool|nolist|held|full|few|notempty|offers20|offer60)$/.test(k)); if (drafts > 100 && (quiet.length || never.length || races < drafts || twice < drafts || agreed < drafts || 4 * back < drafts || hush < 5 * drafts)) { bad++; console.log('  ✗ not everything was tried: ' + quiet.concat(never) + ', ' + races + ' races, ' + twice + ' moves sent twice'); }
 }
 if (V) console.log(kinds, reasons);
-console.log((bad ? '✗ ' + bad + ' disagreements' : '✓ the room and the second set of books agree') + ': ' + drafts + ' random drafts, ' + moves + ' moves, ' + refused + ' refused, ' + races + ' times two at once, ' + twice + ' moves sent twice, ' + hush + ' moves about offers and ' + agreed + ' trades that came of one'); process.exit(bad ? 1 : 0);
+console.log((bad ? '✗ ' + bad + ' disagreements' : '✓ the room and the second set of books agree') + ': ' + drafts + ' random drafts, ' + moves + ' moves, ' + refused + ' refused, ' + races + ' times two at once, ' + twice + ' moves sent twice, ' + hush + ' moves about offers and ' + agreed + ' trades that came of one, ' + back + ' offers sent back changed'); process.exit(bad ? 1 : 0);

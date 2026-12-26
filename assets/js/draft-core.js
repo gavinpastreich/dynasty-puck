@@ -17,7 +17,7 @@
      on (off by default). Nobody else sees a queue, not even the commissioner.
    - The commissioner can pick for a team, skip, enter a trade of picks, set the order, pause, change the rules and take
      back anything, newest first. Every one of those is in the history everybody can read.
-   - Two teams can agree on a trade of picks: one offers, the other says yes or no, the commissioner enters it (or the yes is
+   - Two teams can agree on a trade of picks: one offers, the other says yes or no (or sends it back changed), the commissioner enters it (or the yes is
      the trade: settings.offerOk). Only the two see an offer, the commissioner from the yes on. It ends by itself when
      something happens to one of its picks.
 
@@ -411,7 +411,7 @@
     switch (o.st === 'dead' ? y.k : o.st) {
       case 'made': return l + ' was made'; case 'gone': return l + ' was given up'; case 'skip': return l + ' was skipped'; case 'traded': return l + ' was traded';
       case 'order': return 'the order was changed'; case 'over': return 'the draft is over'; case 'backup': return 'the draft was put back from a backup';
-      case 'promised': return l + ' is in another trade you agreed on'; case 'no': return 'the answer was no'; case 'back': return 'it was taken back';
+      case 'promised': return l + ' is in another trade you agreed on'; case 'no': return o.ctr ? 'it was answered with another offer' : 'the answer was no'; case 'back': return 'it was taken back';
       case 'cmno': return 'the commissioner said no'; case 'done': return o.un ? 'the trade was made, and taken back by the commissioner' : 'the trade is made'; default: return 'it is no longer open';
     }
   };
@@ -420,20 +420,23 @@
     var y = nameOf(S, t === o.a ? o.z : o.a), w = A.swapTxt(o, t);
     if (o.un) return 'The commissioner took your trade with ' + y + ' back: ' + w;
     switch (o.st) {
-      case 'open': return t === o.a ? 'You offered ' + y + ' a trade: ' + w : y + ' offers you a trade: ' + w;
+      case 'open': if (o.re) return t === o.a ? 'You sent the offer from ' + y + ' back, changed: ' + w : y + ' sent your offer back, changed: ' + w;
+        return t === o.a ? 'You offered ' + y + ' a trade: ' + w : y + ' offers you a trade: ' + w;
       case 'yes': return (t === o.a ? y + ' said yes: ' : 'You said yes to ' + y + ': ') + w + '. It waits for the commissioner now';
-      case 'no': return y + ' said no to your offer: ' + w; case 'back': return y + ' took the offer back: ' + w;
+      case 'no': return y + (o.ctr ? ' answered your offer with another one: ' : ' said no to your offer: ') + w; case 'back': return y + ' took the offer back: ' + w;
       case 'cmno': return 'The commissioner said no to your trade with ' + y + ': ' + w; case 'done': return 'Your trade with ' + y + ' is made: ' + w;
       default: return 'The offer between you and ' + y + ' is over (' + w + '): ' + A.offerWhy(o);
     }
   };
   // an offer as t sees it (c: the commissioner): whether they ended it themselves, and why the other team can't keep to it only when that is theirs to know
-  function shown(o, t) { var y = copy(o); delete y.by; if (o.by && o.by === t) y.me = 1; if (o.why && o.why.k === 'promised' && t !== o.a) y.why = { k: 'closed' }; return y; }
+  // (that it was an answer to another offer, or was answered with one, stays between the two: the commissioner hears of an offer from the yes on)
+  function shown(o, t) { var y = copy(o); delete y.by; if (!t) { delete y.re; delete y.ctr; } if (o.by && o.by === t) y.me = 1; if (o.why && o.why.k === 'promised' && t !== o.a) y.why = { k: 'closed' }; return y; }
   A.offers = function (S, t, c) {
     var L = t ? lastOver(S, t) : []; return (S.of || []).filter(function (o) { return t && (o.a === t || o.z === t) ? alive(o) || L.indexOf(o) >= 0 : c && o.st === 'yes'; }).map(function (o) { return shown(o, t); });
   };
-  function newOffer(S, at, t, a) {
-    var z = a.to, seen = {}, n = 0, bad = '', key = function (o) { return o.z + ' ' + o.g.map(function (p) { return p.i; }) + ' ' + o.w.map(function (p) { return p.i; }); };
+  // old: the offer this one answers (a counter-offer). That one is over in the same move, and only when this one can be made: never both open, never neither
+  function newOffer(S, at, t, a, old) {
+    var z = old ? old.a : a.to, seen = {}, n = 0, bad = '', key = function (o) { return o.z + ' ' + o.g.map(function (p) { return p.i; }) + ' ' + o.w.map(function (p) { return p.i; }); };
     if (S.status === 'done') return 'The draft is over'; if (badId(z) || !teamOf(S, z) || z === t) return 'Pick the team you want to trade with';
     // (each pick with the team it was, as the sender saw it: after another order the same place is another pick)
     var read = function (L, who) {
@@ -445,10 +448,12 @@
     };
     var o = { id: '', at: at, a: t, z: z, g: read(a.give, t), w: read(a.want, z), x: word(a.text, 200), st: 'open' }, mine;
     if (bad) return bad; if (!n) return 'Tick at least one pick'; if (n > 60) return 'An offer holds 60 picks at most';
+    if (old && key({ g: o.w, w: o.g }) === key({ g: old.g, w: old.w })) return 'These are the picks they offered: say yes to it, or change a pick';
     bad = bound(S, o.g); if (bad) return bad;
     mine = S.of.filter(function (y) { return y.a === t && y.st === 'open'; }); if (mine.some(function (y) { return key(y) === key(o); })) return 'You have made this offer already, and it is still open';
     if (mine.length >= OFFERS_MAX) return 'You have ' + OFFERS_MAX + ' offers open: take one back first';
     o.id = t + ':' + z + ':' + at.toString(36); while (offerOf(S, o.id)) o.id += '0';
+    if (old) { o.re = 1; old.ctr = 1; endOffer(S, at, old, 'no', t); }
     S.of.push(o); touch(S, o); return '';
   }
   // the answers. Whoever has nothing to do with it is told the same as about one that never was
@@ -464,6 +469,7 @@
     if (o.st === 'yes') return 'Both teams agreed already: it waits for the commissioner';
     if (k === 'offer.back') { endOffer(S, at, o, 'back', t); return ''; }
     if (k === 'offer.no') { endOffer(S, at, o, 'no', t); return ''; }
+    if (k === 'offer.counter') return newOffer(S, at, t, a, o);
     r = bound(S, o.w.concat(o.g)); if (r) return r;
     if (!A.offerOk(S)) return S.paused ? 'The draft is paused: say yes when it goes on' : enter(S, at, o, 0, t);
     o.st = 'yes'; o.yat = at; touch(S, o);
@@ -478,7 +484,7 @@
   }
 
   // ------------------------------------------------------------------ the moves
-  var MGR = { pick: 1, skip: 1, undo: 1, queue: 1, chat: 1, offer: 1, 'offer.yes': 1, 'offer.no': 1, 'offer.back': 1 };
+  var MGR = { pick: 1, skip: 1, undo: 1, queue: 1, chat: 1, offer: 1, 'offer.yes': 1, 'offer.no': 1, 'offer.back': 1, 'offer.counter': 1 };
   // rec = {at, by: {t, c}, a: {type, ...}} -> {ok: true} or {ok: false, err}. A refused move changes nothing
   A.apply = function (S, rec) {
     var at = rec && rec.at, by = (rec && rec.by) || {}, a = (rec && rec.a) || {}, t = by.t || null, cm = !!by.c, me = t && teamOf(S, t);
@@ -507,7 +513,7 @@
       case 'undo': return undo(S, at, a.s, t, false);
       case 'queue': return queue(S, at, t, a);
       case 'offer': return newOffer(S, at, t, a);
-      case 'offer.yes': case 'offer.no': case 'offer.back': return answer(S, at, t, false, a);
+      case 'offer.yes': case 'offer.no': case 'offer.back': case 'offer.counter': return answer(S, at, t, false, a);
       case 'cm.offer': return answer(S, at, null, true, a);
       case 'chat':
         w = word(a.text, 500); if (a.note && cm) w = A.say(w); if (!w) return 'Write something first';
