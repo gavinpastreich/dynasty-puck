@@ -29,7 +29,7 @@
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
      (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid (once, or up
      to a max) or nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
-     history. A message in the chat can be taken off: its line then says only that. */
+     history (a max only when it bids). A message in the chat can be taken off: its line then says only that. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.DPA = factory();
