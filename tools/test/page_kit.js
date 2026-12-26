@@ -26,7 +26,8 @@ function keepsStorage(page, lost) {
 
 // DP_SCHEME=ice (or another key of tools/schemes.js) runs any check in that color scheme
 // quiet: true = a device nobody has sent a link to the auction room (DP.auctionQuiet in util.js); the others have its section in the menu
-// opts: { team: 'ROO' or null (nobody picked), size, phone, theme, ask: (d) => ... answers the site's questions (default: no) }
+// opts: { team: 'ROO' or null (nobody picked), size, phone, theme, ask: (d) => ... answers the site's questions (default: no),
+//         init: a function that runs in the page before its own scripts }
 async function open(opts) {
   opts = opts || {};
   const browser = opts.browser || await chromium.launch();
@@ -34,6 +35,7 @@ async function open(opts) {
   // DP_WIDE=1: every page in a font wider than most phones' own (GitHub's machines have no narrower one)
   if (process.env.DP_WIDE) await ctx.addInitScript(() => { const put = () => { const s = document.createElement('style'); s.textContent = 'body, body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.documentElement.appendChild(s); }; if (document.documentElement) put(); else document.addEventListener('DOMContentLoaded', put, { once: true }); });
   await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (!o.quiet) ['aur', 'dr'].forEach((r) => localStorage.setItem('dp_' + r + '_link', '1')); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); if (o.theme) localStorage.setItem('dp_theme', JSON.stringify(o.theme)); if (o.scheme) localStorage.setItem('dp_look', JSON.stringify({ scheme: o.scheme })); } } catch (e) { /* no storage */ } }, { scheme: process.env.DP_SCHEME, team: opts.team || null, theme: opts.theme || null, quiet: !!opts.quiet });
+  if (opts.init) await ctx.addInitScript(opts.init);
   await ctx.route(/^https?:/, (r) => r.abort());   // nothing outside is asked for: no live feed, photos or alerts
   const page = await ctx.newPage(), errs = [];
   keepsStorage(page, async () => {
