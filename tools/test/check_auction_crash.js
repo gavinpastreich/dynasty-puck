@@ -427,9 +427,9 @@ const parts = {
     await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' });
     for (const [what, go, says] of [['frozen for 6 s', async () => { await ice.stop(s.p); await sleep(6000); await ice.go(s.p); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
       ['the clock 20 s ahead at once', () => s.msg({ skew: 20e3 }), /'s clock jumped ahead \d+ seconds: the clocks stood still meanwhile$/]]) {
-      const n0 = (await s.view(s.cm)).done.length; await quick(5); await go(); await sleep(400); v = await s.view(s.cm);
+      const n0 = (await s.view(s.cm)).done.length, q0 = await quick(5), q1 = Date.now(); await go(); const q2 = Date.now(); await sleep(400); v = await s.view(s.cm); const q3 = Date.now();
       const L = v.lots.find((l) => l.id === 'L2'), lg = (await s.call('GET', '/api/log?after=0', s.cm)).log, e = lg.filter((x) => x.k === 'pause').pop(), back = lg.filter((x) => x.k === 'resume').pop();
-      ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')');
+      ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')') || console.log('  (ms after the clock was set: answered ' + (q1 - q0) + ', done ' + (q2 - q0) + ', looked ' + (q3 - q0) + '; ' + v.lots.map((x) => x.id + ' ' + (x.ends - q0)).join(', ') + '; ' + lg.slice(-9).map((x) => (x.at - q0) + ' ' + x.k + ' ' + (x.lot || x.pid || '')).join(', ') + ')');
       await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 });
     }
     // the same for a turn: long clocks on the players up, seconds on the team whose turn it is to put one up

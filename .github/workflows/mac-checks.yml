@@ -1,10 +1,16 @@
 name: Mac and iPhone checks
 # The site in the real Safari of an iPhone (Apple's simulator) and of a Mac (tools/test/iphone_check.js), and the programs for somebody's own computer
-# on a Mac (docs/AUCTION_AT_HOME.md, docs/DRAFT_AT_HOME.md). By hand only (Actions, "Run workflow", and choose the branch): GitHub has few Macs to lend,
-# drops a job that got none within 15 minutes and calls the whole run failed, which emails the owner (December 26, 2026). "Enough Macs" stops the run
-# before that. What fails is a red mark on the commit, as with the other checks. The pictures are in the run's "output".
+# on a Mac (docs/AUCTION_AT_HOME.md, docs/DRAFT_AT_HOME.md). By hand only (Actions, "Run workflow", and choose the branch). One test at a time: GitHub mostly
+# has one Mac for us, drops a job that got none within 15 minutes and calls the whole run failed, which emails the owner (December 26, 2026). "Enough
+# Macs" stops the run before that. What fails is a red mark on the commit, as with the other checks. The pictures are in the run's "output".
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: 'One at a time: there is mostly one Mac for us'
+        type: choice
+        options: [iphone, touch, mac, home]   # every page in an iPhone's Safari; a bid and a pick with a finger; both in a laptop's window; home.js
+        default: iphone
 permissions:
   contents: read
   statuses: write
@@ -26,39 +32,31 @@ jobs:
       - run: |
           for i in $(seq 1 60); do
             n=$(gh api "$RUN/jobs" --jq '[.jobs[] | select(.status == "queued")] | length' || echo 9)
-            [ "$n" = 0 ] && { echo "Every job has its machine."; exit 0; }
+            [ "$n" = 0 ] && { echo "It has its machine."; exit 0; }
             sleep 10
           done
           echo "::warning::GitHub has no Mac free: stopped. Try again in an hour."
           gh api -X POST "$RUN/cancel"
 
   mac:
-    name: ${{ matrix.name }}
+    name: ${{ inputs.what == 'iphone' && 'iPhone' || inputs.what == 'touch' && 'iPhone, by touch' || inputs.what == 'mac' && 'Safari on a Mac' || format('{0} Mac', 'At home:') }}
     runs-on: macos-latest
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: iPhone, where: 'iPhone 17e', pages: 'pages' }               # every page, drawn once
-          - { name: 'iPhone, by touch', where: 'iPhone 17e', pages: 'touch' }   # a bid and a pick with a finger and the phone's own keyboard
-          - { name: 'Safari on a Mac', where: 'Mac', pages: '' }                # both, in a laptop's window
-          - { name: 'At home: Mac', where: 'home', pages: '' }                  # home.js, start and stop, the copies, two computers
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'
       - name: The site in Safari
-        if: matrix.where != 'home'
+        if: inputs.what != 'home'
         timeout-minutes: 35
         continue-on-error: true
         run: |
           sudo safaridriver --enable
-          PAGES="${{ matrix.pages }}" SHOTS="$RUNNER_TEMP/all" node tools/test/iphone_check.js "${{ matrix.where }}" 2>&1 | tee out.txt || true
+          PAGES="${{ inputs.what == 'iphone' && 'pages' || inputs.what == 'touch' && 'touch' || '' }}" SHOTS="$RUNNER_TEMP/all" node tools/test/iphone_check.js "${{ inputs.what == 'mac' && 'Mac' || 'iPhone 17e' }}" 2>&1 | tee out.txt || true
           grep -q '^✅' out.txt && echo success > result.txt || echo failure > result.txt
       - name: The home programs
-        if: matrix.where == 'home'
+        if: inputs.what == 'home'
         timeout-minutes: 25
         continue-on-error: true
         run: |
@@ -68,7 +66,7 @@ jobs:
         if: always()
         continue-on-error: true
         with:
-          name: output-${{ matrix.where == 'home' && 'home' || matrix.where == 'Mac' && 'mac' || matrix.pages }}
+          name: output
           path: ${{ runner.temp }}/all
           if-no-files-found: ignore
           retention-days: 7
@@ -76,4 +74,4 @@ jobs:
         if: always()
         uses: ./.github/actions/say
         with:
-          name: ${{ matrix.name }}
+          name: ${{ inputs.what == 'iphone' && 'iPhone' || inputs.what == 'touch' && 'iPhone, by touch' || inputs.what == 'mac' && 'Safari on a Mac' || format('{0} Mac', 'At home:') }}
