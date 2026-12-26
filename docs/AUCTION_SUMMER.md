@@ -58,4 +58,4 @@ All of it, on December 26, 2026, on a copy with the clock moved to April to Sept
 the calls, some pasted from a sheet; a trade, a drop and a new cap number brought in. Then a week's auction with 14 simulated teams: 116 players for $348.2M, 13 hometown discounts, with a trade, a corrected sale, a player put up
 again, a drop, a night without power, a second computer and back, and a restored copy on the way. HQ on 2027-28 from the new sheet, the 42 picks of a draft-room draft in it, and the check of "Enter on Fantrax".
 Every price, contract length, discount, cap space and roster spot was counted a second time from the auction's log and came out the same, as did every team's contracts and dead cap on 2027-28.
-**Not tried for real**: Fantrax's own renewed league (only a made-up copy of one), typing contracts into Fantrax, Tailscale, a real Windows PC or Mac, and a rented server.
+**Not tried for real**: Fantrax's own renewed league (only a made-up copy of one), typing contracts into Fantrax, Tailscale, and a rented server.

@@ -82,7 +82,7 @@ The rehearsal with 15 browsers and 42 picks passed too (a change was on half of 
 **The mega test, later that day.** 295 random drafts with every kind of move, legal and not, agree move by move with a second set of books written from the rules below. A draft without a time limit ran over four made-up days on the
 real server, with teams asleep, phones away, two restarts and a restored backup: every message came once, to the right team, and none in quiet hours. 14 managers drafted on bad lines, and a team tried to be another one.
 Found and repaired: a player who could be picked twice after the list of players was brought up to date, an ended draft a team could open again by taking its pick back, a queue that picked while it was being put in order, a pick on its way that
-nobody was told about, and tabs pushed off a phone's screen by a long pause reason. **Never tried:** a real host, a real phone, Safari.
+nobody was told about, and tabs pushed off a phone's screen by a long pause reason. **Never tried:** a real phone in somebody's hand, and the address Tailscale makes. (Since then: Safari's engine, the pages in Apple's iPhone simulator, and the program for a home computer on GitHub's own Windows and Mac.)
 
 ## What is built
 

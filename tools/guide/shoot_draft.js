@@ -54,7 +54,7 @@ async function practice(browser, size) {
   // 1
   await pg.locator('#main label:visible').filter({ hasText: /^My team/ }).locator('select').selectOption(ME); await P.tap('Start a practice draft'); await P.until(() => DP.draftRoom.now() && DP.draftRoom.now().v.status === 'live'); step(w + ': the practice draft runs');
   // 2 and 3
-  await P.star(1, 1); await P.star(4, 5); need((await V(P)).q === 5, '☆ puts five in the queue'); await P.tap('Skip to my pick'); let v = await V(P); need(v.up === ME && /You're on the clock/.test(await P.text('#dr-top')), 'Skip to my pick: on the clock'); step(w + ': on the clock with ' + await lab(P, v.at) + ', ' + v.q + ' in the queue');
+  await P.star(1, 1); await P.star(4, 5); need((await V(P)).q >= 3, '☆ puts players in the queue (five, less those a team before you picked meanwhile)'); await P.tap('Skip to my pick'); let v = await V(P); need(v.up === ME && /You're on the clock/.test(await P.text('#dr-top')), 'Skip to my pick: on the clock'); step(w + ': on the clock with ' + await lab(P, v.at) + ', ' + v.q + ' in the queue');
   while ((await V(P)).q < 3) await P.star(1, 2);   // (some of them are gone by then)
   if (!P.phone) { await P.st(() => document.querySelectorAll('.adr *').forEach((e) => { e.scrollTop = 0; })); await P.shot('laptop', '.adr', { to: '.adr-body' }); }
   else { await P.st(() => scrollTo(0, 0)); await P.shot('turn', '.drr-stick', { to: '.drr-l > li', nth: 0, more: 0, pad: 5 }); }

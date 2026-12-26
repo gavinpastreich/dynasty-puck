@@ -7,7 +7,7 @@ run on one computer at the same time. What is the same is written there and only
 
 A draft without a time limit takes days, and the computer needn't be on for all of them. While it is off nobody can pick and no message goes out, but nobody loses a turn, and it goes on by itself where it was.
 
-**Not tried yet:** Tailscale itself, a real Windows PC and a real Mac (as with the auction). It was rehearsed with stand-ins, both rooms on one computer.
+The program ran on a real Windows and a real Mac that GitHub lends, beside the auction (December 26, 2026). **Not tried yet:** Tailscale itself (a stand-in made the address there), and these steps by a person at home.
 
 ## Set it up
 
@@ -40,7 +40,7 @@ A draft without a time limit takes days, and the computer needn't be on for all 
 6. **Try it first**, as a try-out: start it, make a pick, restart the computer. The window comes back (Mac: start it), the link is the same, your phone is still signed in, and the same team is up. There is nothing to press.
    With two or three others: the last page of [`DRAFT_FOR_THE_COMMISSIONER.pdf`](DRAFT_FOR_THE_COMMISSIONER.pdf) has twelve things to try in half an hour. Send each of them the link and their team's password, and the commissioner's password only to whoever runs the draft.
 
-**The real draft after a try-out:** Ctrl+C in the draft's window, then `node tools/auction-server/home.js --draft --new-setup-key`. It prints a new setup link: open it signed in as the commissioner, leave "A try-out" off, and type START OVER when it asks.
+**The real draft after a try-out:** Ctrl+C in the draft's window (Windows may ask "Terminate batch job (Y/N)?": Y and Enter), then `node tools/auction-server/home.js --draft --new-setup-key`. It prints a new setup link: open it signed in as the commissioner, leave "A try-out" off, and type START OVER when it asks.
 The link for everybody stays the same.
 
 **So that everybody finds the room in the menu:** set `draftRoom` to `"menu"` in `config/league.json`, or tell Claude "show everybody the draft room". Until then only a device that has opened a link to it has it there.
