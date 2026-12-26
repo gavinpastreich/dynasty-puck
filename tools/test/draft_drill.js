@@ -49,7 +49,7 @@ process.on('exit', () => { if (srv) srv.kill('SIGKILL'); }); ['SIGINT', 'SIGTERM
   ok(await until(async () => (await Promise.all(M.map((m) => st(m.p)))).every((s, i) => s.on === 1 && s.me === M[i].t), 10000), 'all 14 are signed in, each to its own team');
   for (const m of M.slice(5, 8)) { for (const x of [3, 9, 15, 22, 28]) await m.p.click('#dr-mid tr:nth-child(' + (x + m.i) + ') .drr-star'); await m.p.check('#dr-side [data-dr="auto"], [data-dr="auto"]'); }
   ok(await until(async () => (await Promise.all(M.slice(5, 8).map((m) => m.p.evaluate(() => { const y = DP.draftRoom.now().v.my; return y.l.length === 5 && y.on === 1; })))).every(Boolean), 5000), 'three have a queue of five that picks for them');
-  await cm.click('[data-dr="start"]'); const t1 = Date.now();
+  await cm.click('[data-dr="start"]'); await cm.waitForSelector('dialog.ask'); await sleep(450); await cm.click('dialog.ask .btn.primary'); const t1 = Date.now();
 
   // a manager: when it's my turn, a moment's thought, then one of the first players on the list
   const manager = async (m) => {

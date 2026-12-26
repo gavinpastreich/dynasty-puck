@@ -4,7 +4,7 @@
 // ten seconds on a card (nothing moves; pauses; reduced motion; another part of the room), the screen kept on, and times in the
 // server's own notes said in the reader's zone. The page's notes, buzzes and screen locks are counted by wrapping the
 // browser's own AudioContext, vibrate and wakeLock; the commissioner's moves go straight to the server.
-const onAsk = require('./ask_kit');
+const onAsk = require('./ask_kit'), { QUIET, NEED } = require('./quiet_audio.js');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -15,21 +15,11 @@ let pass = 0, fail = 0, proc = null;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // in the page before its own scripts: what it plays (one entry a sound, told by its notes), buzzes and locks; and a screen to switch off
-const WRAP = (standIn) => {
+// (with no sound card the page gets a stand-in for the browser's audio first: quiet_audio.js)
+const WRAP = () => {
   window.__snd = []; window.__buzz = []; window.__ctx = 0; window.__lock = { on: 0, asked: 0 };
   const names = { '784,523': 'out', '659,659': 'turn', 1175: 'up', '880,880,880': 'go', '523,659,784,1047': 'won' };
-  // Firefox's and Safari's engines on a machine with no sound card never get their audio going, so there the page is given a
-  // stand-in with the browser's own rule: silent until the person has clicked, tapped or typed on this page
-  let used = false; ['pointerdown', 'keydown', 'click', 'touchend'].forEach((k) => window.addEventListener(k, () => { used = true; }, true));
-  class Quiet extends EventTarget {
-    constructor() { super(); this.state = used ? 'running' : 'suspended'; this.destination = {}; this.onstatechange = null; }
-    get currentTime() { return performance.now() / 1000; }
-    resume() { return used ? Promise.resolve().then(() => { if (this.state === 'suspended') { this.state = 'running'; const e = new Event('statechange'); this.dispatchEvent(e); if (this.onstatechange) this.onstatechange(e); } }) : new Promise(() => {}); }
-    suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); }
-    part() { const n = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }); return { type: 'sine', frequency: n(), gain: n(), connect() {}, disconnect() {}, start() {}, stop() {} }; }
-    createOscillator() { return this.part(); } createGain() { return this.part(); }
-  }
-  const A0 = standIn ? Quiet : window.AudioContext; let notes = [];
+  const A0 = window.AudioContext; let notes = [];
   window.AudioContext = class extends A0 {
     constructor() { super(); window.__ctx++; }
     createOscillator() { const o = super.createOscillator(), s = o.start.bind(o); o.start = (t) => { notes.push(Math.round(o.frequency.value)); if (notes.length === 1) queueMicrotask(() => { window.__snd.push(names[notes.join()] || notes.join()); notes = []; }); return s(t); }; return o; }
@@ -49,7 +39,7 @@ const WRAP = (standIn) => {
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [];
   const mk = async (name, o, ctx0) => {
     const ctx = ctx0 || await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
-    if (!ctx0) await ctx.addInitScript(WRAP, !!(process.env.DP_BROWSER && process.env.DP_BROWSER !== 'chromium') || !!process.env.DP_NO_AUDIO);
+    if (!ctx0) await ctx.addInitScript({ content: (NEED || process.env.DP_BROWSER === 'http' ? '(' + QUIET + ')();' : '') + '(' + WRAP + ')();' });
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d|ERR_INTERNET_DISCONNECTED|ERR_FAILED|WebKit encountered an internal error|Load failed|NetworkError/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     onAsk(pg, (d) => d.accept()); return pg;

@@ -989,7 +989,7 @@ const routes = {
     const b = await body(req, sess.c ? 512000 : 20000), a = b && b.a;   // every move is kept for good: a team's are short (a full queue is about 5 KB)
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
     delete a.auto; delete a.back;   // "the server paused it" is the server's to say
-    if (DRAFT && a.type === 'offer' && limited('offer:' + sess.t, 12, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of offers: wait a minute' });   // (each one can go to a phone)
+    if (DRAFT && (a.type === 'offer' || a.type === 'offer.counter') && limited('offer:' + sess.t, 12, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of offers: wait a minute' });   // (each one can go to a phone)
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;

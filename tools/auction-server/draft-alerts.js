@@ -66,7 +66,7 @@ module.exports = (h) => {
     }
     // (one that came and went between two looks: only what is left to say. The room shows what somebody did, so it isn't told them)
     (X.of || []).forEach((y) => {
-      const st = stage(y), was = (P.of || {})[y.id]; if (st === was) return;
+      const st = stage(y), was = (P.of || {})[y.id]; if (st === was || y.ctr) return;   // (answered with another offer: that one says so itself)
       [y.a, y.z].forEach((t) => { if (st === 'open' || st === 'yes' ? t === (st === 'open' ? y.z : y.a) : y.un || y.by !== t) put(t, 'offer', { k: 'offer:' + y.id, form: 'offer', of: y.id, st, ic: '🤝', t: offerText(X, y, t) }); });
       if (st === 'yes') put(h.CM, 'deal', { k: 'offer:' + y.id, form: 'offer', of: y.id, st, ic: '🤝', t: dealText(X, y) });
     });
