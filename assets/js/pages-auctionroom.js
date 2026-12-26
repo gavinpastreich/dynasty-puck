@@ -80,10 +80,18 @@
   }
   function keepConn() { if (!saveConn()) AU.note('This browser isn\'t keeping your sign-in (private browsing, or site data is blocked): you\'ll have to sign in again if you reload or close this page. For the auction, use a normal window.'); }
   // another tab of this browser signed in (or out): this one follows, rather than staying signed out until a reload
+  // (another team, or out of a practice auction: an open bid window, or a question, was the one before's, and its button would bid for this one)
+  var lastFor = null;
+  function whose(c) { return c.mode + ' ' + (c.url || '') + ' ' + ((c.me || {}).t || ''); }
+  AU.on(function () { if (AU.v && AU.conn) lastFor = whose(AU.conn); });
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
     var c = U.store.get(CK, null), was = AU.conn;
-    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); }
+    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) {
+      var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
+      AU.conn = c; AU.err = ''; AU.v = null; AU.start();
+      if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser signed in as ' + (c.me && c.me.t ? U.teamName(c.me.t) : c.me && c.me.c ? 'the commissioner' : 'a visitor') + ': this one follows', 9000); }
+    }
   });
   // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
   function toPractice(t) {
