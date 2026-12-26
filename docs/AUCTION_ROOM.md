@@ -7,7 +7,7 @@ the summer of 2027.
 
 1. **Try it**, any evening, for free: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).
 2. **By April, settle the league's questions**: [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md). Every one has a default that works.
-3. **By April, put it on a server that stays on** (about 20 minutes): [Hosting](#hosting-needed-before-the-real-auction).
+3. **By April, decide where it runs.** On your own computer, the plan for now: [`AUCTION_AT_HOME.md`](AUCTION_AT_HOME.md). The other ways: [Hosting](#hosting-needed-before-the-real-auction).
 4. The whole summer in order, with dates: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
 **For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), three pages with pictures (the third is the room on a laptop), and a fourth one for you:
@@ -619,32 +619,18 @@ The server needs to be:
 It needs no database and little of a machine. Anything that sleeps when idle or has no lasting disk won't do (free tiers usually
 have one or both).
 
-### Could it run on GitHub alone?
+### Where it can run
 
-The pages do, and stay there. The part that runs the clocks, keeps maximum bids secret and says who was first has to run somewhere for as long as the auction lasts,
-and GitHub Pages only hands out files. The ways to do it (looked up on December 24, 2026):
+[AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf) has every way on three pages, with its price, its catch and where that was looked up. In short:
 
-| Way | Cost | Good for | The catch |
-| --- | --- | --- | --- |
-| GitHub Codespaces ([the test night](AUCTION_TEST_NIGHT.md) uses it) | free, about 60 hours a month | a test night, an auction in one evening | [stops after 12 hours](https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces); GitHub's [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features) mean it for testing, not for the real thing. Set up here, not tried in a real codespace yet |
-| GitHub Actions | free | nothing here | [six hours a run](https://docs.github.com/en/actions/reference/limits), and the same terms rule it out |
-| Your own computer, with Cloudflare's free tunnel (**the plan for now**, December 24) | free | any length | it has to stay on and awake day and night; the tunnel itself hasn't been tried yet |
-| Cloudflare Workers with a Durable Object | [the free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) allows it on paper | any length, nothing to look after | **not built**: the server would have to be written again for it |
-| Fly.io | [about $2.35 a month](https://docs.fly.io/about/pricing); the first $5 of use a month are free once a card is on file | any length | set-up file ready, not tried on Fly itself |
-| Render | [about $7.25 a month](https://render.com/pricing) | any length | the free version falls asleep after 15 minutes without a visitor and has no disk, so it takes the paid one; set-up file ready, not tried there |
-| Oracle's free cloud computer | [free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | the days of an auction | a machine that is nearly idle for seven days can be taken back; set up like the rented server, not tried |
-| Google's free cloud computer | [free up to 1 GB of outgoing traffic a month](https://docs.cloud.google.com/free/docs/free-cloud-features) | an evening; longer once the traffic is measured | a card, and what goes over is billed; not tried |
-| A small rented server | [from about €5.50 a month](https://www.hetzner.com/cloud/regular-performance/) | any length | 20 minutes to set up; tested the most |
+| Way | Cost | Steps |
+| --- | --- | --- |
+| Your own computer (**the plan for now**) | free | [AUCTION_AT_HOME.md](AUCTION_AT_HOME.md). It stays on and awake for the whole auction. Whoever's it is can read the private max bids in its files ("Sign-in") |
+| A small rented server (the safest) | about €5.50 a month | [below](#a-server-of-your-own-recommended) |
+| Fly.io, Render | about $2.35 and $7.25 a month | below; the set-up files are ready, not tried there |
+| GitHub Codespaces | free, 60 hours a month | only for [a test night](AUCTION_TEST_NIGHT.md): it stops after 12 hours |
 
-Google's Firebase doesn't fit: its [free plan](https://firebase.google.com/pricing) runs no code of ours, so nothing could keep a maximum secret. Supabase would work like Cloudflare, but
-[pauses a free project](https://supabase.com/pricing) after a week without use.
-
-The same for others in the league, on three pages: [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf).
-
-**A home computer for more than an evening** needs an address that stays. The quick tunnel's changes at every start, and Cloudflare
-[means it for testing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), without a promise that it stays up; the
-live stream doesn't get through it, so the room asks every few seconds instead. Two ways to a lasting address, neither tried: [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) (free with an account, in
-beta, managers install nothing) or [a Cloudflare tunnel with our own domain](https://developers.cloudflare.com/tunnel/get-started/). Whoever's computer it is can read the private max bids in its files ("Sign-in").
+GitHub's pages, its Actions, Firebase and Supabase can't run it: nothing there keeps the clocks and a secret for two weeks. Cloudflare Workers could, on paper, with the server written again.
 
 ### The three setups that are ready
 
@@ -777,31 +763,19 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
   would tell the commissioner who had a hidden max on him.
 - **Off**: `AUCTION_ALERTS=0` or `--no-alerts`. Without `AUCTION_SMTP` email is simply not offered.
 
-What it keeps (`alerts.json`, readable only by the server): the signing keys; each team's notification addresses
-(the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
-computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
-runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list, the players it hides (up to 200 each) and the bells on single players (`tell`: put up, outbid, an hour left); and each team's choices, its quiet hours
-included, with the notifications waiting for them to end.
+What it keeps is in `alerts.json` (see "Files in the data folder"): at most 8 devices a team, dropped when that device signs out, its sign-in runs out or the push service says it's gone; a browser
+gets one team's alerts. An email address counts once the code sent to it was typed.
 
-What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
-signs out everywhere, and when its password is changed with "Sign out my other devices" ticked (whoever had the old
-password may have pointed them at their own address; the manager is told and turns them on again in 🔔 Alerts).
-A **new setup** (a new auction, "START OVER") starts every team over: no devices, addresses, lists or choices carry
-over (the signing keys stay). A restore keeps them. A new setup or a restore doesn't send alerts for what it changed.
+What clears it: a team's **email alerts** go off with a new password from the commissioner, with "sign out everywhere", and with a changed password and "Sign out my other devices" ticked (whoever had the old one may
+have pointed them at their own address; the manager is told). A **new setup** starts every team over; a restore keeps everything, and neither sends alerts for what it changed.
 
-If the disk can't take `alerts.json`, the server logs "alerts.json not saved" and carries on (the auction's own files
-are looked after separately). If `alerts.json` can't be read at the start (a damaged file), it is kept as
-`alerts.json.bad-<time>` and never written over, and the copy in `backups/` takes its place. Without one the server starts with new keys: managers turn notifications on
-again.
-
-If the server stops between a bid and its alert (a power cut, an update), its next start sends what was still on its way and looks up in the records whom
-nobody had told yet (`alerts-out.json` says how far it was). An alert a phone's push service had taken isn't sent again, and one that's no longer true is left out.
+A damaged `alerts.json` is kept aside and the copy in `backups/` takes its place; without one, managers turn notifications on again. If the server stops between a bid and its alert, its next start sends what is
+still true, once.
 
 ### The weekly email's list
 
-The site's weekly email has a list of its own: whoever wrote to the league's mailbox to sign up ([COMMISSIONER.md](COMMISSIONER.md#emails-and-phone-alerts)). It is addresses, not teams with a password, and it lives in that mailbox only. So the auction server never gets it, and being
-on it turns nothing on in the room. What it is good for is one message: **the auction opens then, here is the room, choose there how you want to be told.** That message is ready and switched off:
+Whoever signed up for the site's weekly email ([COMMISSIONER.md](COMMISSIONER.md#emails-and-phone-alerts)) can get one message: **the auction opens then, here is the room, choose there how you want to be told.** The auction server
+never gets that list. The message is ready and switched off:
 
 1. In `config/league.json`, under `alerts` → `auctionInvite`, fill in `opens` (in words: "Monday, July 6, 7 PM ET") and `link` (the room's https address), and set `on` to `true`.
 2. On GitHub: **Actions** → **Auction invitation** → **Run workflow** with **test**. It goes only to the league's own mailbox: read it there.
@@ -842,6 +816,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--proxy-hops` | `AUCTION_PROXY_HOPS` | without a header: how many proxies append to X-Forwarded-For (default 1) |
 | `--site` | `AUCTION_SITE=1` | also serve the site itself, for a test with no GitHub Pages |
 | `--down-pause-secs` | `AUCTION_DOWN_PAUSE_SECS` | after a server outage longer than this (default 60 s), the auction starts paused |
+| `--check-address` | `AUCTION_CHECK_ADDRESS` | the room's public address, for a server at home (`home.js` sets it): looked at every 15 seconds. While people can't get in, because the internet there or the address is gone, no clock runs out; back after more than `--down-pause-secs`, the auction is paused from that moment |
 | `--pause-at-start` | | a running auction comes back paused after any stop, however short (a test night uses it: its address is new each time) |
 | `--backup-cmd '<shell>'` | `AUCTION_BACKUP_CMD` | run after each backup with `AUCTION_BACKUP` set to the file, to copy it off the machine |
 | `--site-url` | `AUCTION_SITE_URL` | where the room is, for the link in alert emails (and the push contact address) |
@@ -879,6 +854,8 @@ One folder, one server: a second one started on the same folder stops itself wit
 
 ## Auction-day runbook
 
+(On your own computer: the tables in [`AUCTION_AT_HOME.md`](AUCTION_AT_HOME.md) instead of 4 to 9. The server does the same there.)
+
 1. **Two weeks before**
    - Start the server on the real host.
    - Open the link the server's setup prints: check the rules, the pool and the budgets, pick your own team if you have one, **Create the auction**.
@@ -901,14 +878,8 @@ One folder, one server: a second one started on the same folder stops itself wit
        seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
        manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
      - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
-   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses one (7 seconds) asks for the news
-     itself, and stops saying Live when that isn't answered within a second and a half; after two (12 seconds) it opens a
-     new stream.
-   - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
-     still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
-     or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries
-     a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
-     works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
+   - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself. If there's still none, the page says which it was
+     once it's back: ✅ it counted, ⛔ it was refused (and why), or ⚠️ it never reached the server and can't count later. Nothing counts twice.
 4. **If the server goes down**
    - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
      answered. A bid sent as it went down is sent again by the page and counts once.
@@ -950,15 +921,13 @@ One folder, one server: a second one started on the same folder stops itself wit
    - `--verify` checks the saved state against the record file.
 9. **If the machine is lost, or you move to another one**
    - **Moving**: stop the server, copy the whole data folder, start the server on the new machine, point the name at it.
-     Everything comes along, sign-ins included. (A folder copied while the server ran works too, as it was at the copy.)
-   - **Lost**: set the new machine up, copy the off-machine backups into its data folder's `backups/`, run
+     Everything comes along, sign-ins included.
+   - **Lost**: set the new machine up, stop its server, copy the off-machine backups into its data folder's `backups/`, run
      `--restore latest`, start the server, point the name at it. The auction is back **paused**, as of the last copy:
      what happened after it is lost (up to 20 minutes: a backup every 10, copied within 10). Say so, let managers look
      at their players and maxes, then resume. Open pages pick it up by themselves.
-   - With only one backup file and no `access-copy.json`, nobody's password came along: the log prints a new commissioner
-     password. Sign in with it, change it, and give each team a new one.
-   - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
-     on again.
+   - Passwords, sign-ins and alerts come back with the folder (`access-copy.json`, `alerts-copy.json`). With only one backup file, the log prints a
+     new commissioner password: sign in with it, give each team a new one, and managers turn 🔔 Alerts on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
 10. **After**: **Last players** (now, or at a time you set) ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
@@ -1026,38 +995,38 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_core.js` | the rules: bids, maxes, clocks, nominations, the cap, results, every commissioner tool | |
 | `check_auction_random.js` | random auctions with every kind of move, for 40 seconds; `--seed N` plays a failure again | |
 | `check_auction_mocks.js` | 39 whole mock auctions with other rules each; `--table 20 --seed 101` makes the table in `AUCTION_DECISIONS.md` | |
-| `check_auction_referee.js` | a second opinion on the rules: some of the random and mock auctions, played again by `auction_referee.py`, which was written from this page and never from the room's code. After every move both must agree; planted faults must be noticed. `--count 60 --seed 100` makes others | needs `python3` 3.9 or newer |
+| `check_auction_referee.js` | a second opinion on the rules: auctions played again by `auction_referee.py`, written from this page and never from the room's code | needs `python3` 3.9 or newer |
 | `check_auction_server.js` | the server: sign-in, limits, privacy, records, backups, outages, a full disk | |
 | `check_auction_security.js` | holes that were found and closed | Playwright for its last part |
-| `check_auction_crash.js` | killed at every file operation, damaged files, a jumping clock | |
+| `check_auction_crash.js` | killed at every file operation, damaged files, a jumping clock, a move to another machine, the internet at home gone |  |
 | `check_auction_days.js` | a slow auction of three days in a minute, on the real server | |
 | `check_auction_alerts.js`, `check_auction_invite.py` | notifications and emails, the bell on one player, against stand-ins; the invitation to the weekly email's list | the second: Python |
-| `check_auction_testnight.js`, `auction_testnight_browser_check.js` | a test evening, from the printed link to the second round | Playwright for the second |
+| `check_auction_testnight.js`, `auction_testnight_browser_check.js` | a test evening, from the printed link to the second round; the first also the real auction at home (`home.js`) | Playwright for the second |
 | `auction_browser_check.js` | 15 browsers on one server | Playwright |
-| `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; every auction a phone shows held against the server's (`STALE=1` plants phones that show old sales: it must fail) | Playwright |
+| `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; no phone ever shows an old auction | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
-| `auction_tour_browser_check.js` | "Show me around" in the auction room: every step on phones, a tablet, a laptop with the keyboard alone and a layout of one's own; the clocks stand still, every way in and out, and signed in to a real server nothing is sent to it | Playwright |
-| `auction_tour_admin_browser_check.js` | "Show the commissioner around": every step on eight screens, one with the largest text, the pause, the clock and the undo done by hand and with the keyboard, every name in quotes looked for on the page, left in the middle of a pause, signed in to a real server as a manager and as the commissioner | Playwright |
-| `auction_practice_browser_check.js` | the practice auction as somebody from outside meets it: its own link, "Yours", number boxes on a phone, away and back, results that say they are made up | Playwright |
-| `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
+| `auction_tour_browser_check.js` | "Show me around" in the auction room, on four kinds of screens and with the keyboard; nothing is sent to a real server | Playwright |
+| `auction_tour_admin_browser_check.js` | "Show the commissioner around" on eight screens, every step and every name in quotes; signed in to a real server too | Playwright |
+| `auction_practice_browser_check.js` | the practice auction as somebody from outside meets it | Playwright |
+| `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
-| `auction_novalues_browser_check.js` | no estimate, projection or suggested price on any auction page or window, before and while it runs, for a manager, the commissioner, a phone and the practice room; none sent by the server; the comparison appears once it's over (about a minute) | Playwright |
-| `auction_clock_check.js` | the time a bid adds, with 42 players up: eleven settings against a rule written down a second time, to the millisecond, then a server with a phone, a laptop and the board (two bids at once, one in the last second, one just after it, a pause, a reload) | Playwright |
-| `auction_speed_check.js` | how long a bid takes to every other screen: fifteen pages, 42 players up, single bids and ten within a second; `--long`: also over a line of 80 and 250 ms (a minute, or two and a half) | Playwright |
-| `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
-| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", in a full room: all 18 pieces at three window sizes, bids from the big card, the bid box and "What needs me", who stands on the big card and the bell, the league's room (set, picked against, broken, on a phone), a tap meant for the player before, what a layout leaves out, the menu, a link, a phone (about a minute) | Playwright |
-| `auction_onetap_browser_check.js` | one press, one player: after a bid neither the cursor nor the list lands on another player's Bid button (keyboard, mouse, finger), two quick taps on two players, the queue's arrows, the default for the contract calls left by both rules (40 s) | Playwright |
-| `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
-| `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |
+| `auction_novalues_browser_check.js` | no estimate, projection or suggested price on any auction page, or from the server, before it is over | Playwright |
+| `auction_clock_check.js` | the time a bid adds, to the millisecond, with 42 players up, against a rule written down a second time | Playwright |
+| `auction_speed_check.js` | how long a bid takes to every other screen; `--long`: over slow lines too | Playwright |
+| `auction_layout_browser_check.js` | the room on laptops and larger screens, full (42 players up) | Playwright |
+| `auction_ownroom_browser_check.js` | the room in layouts out of "Build your room", full, on three window sizes and a phone | Playwright |
+| `auction_onetap_browser_check.js` | one press, one player: no bid lands on another one than the one meant | Playwright |
+| `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again | Playwright |
+| `auction_monkey_check.js` | random taps by six people at once on every page: nothing breaks, no secret gets out (`--seed=7 --minutes=30` for longer) | Playwright, Python |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
-| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room), and every auction shown held against the server's (`SOAK_STALE=1` plants an old one) | Playwright; the first also Docker |
+| `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory and answer time | Playwright; the first also Docker |
 
 **Where things are:** the rules `assets/js/auction-core.js` (one auction is one state object, every move a record: the same records give the same auction), the server
 `tools/auction-server/server.js` (plain Node 22, no packages; every change is on the disk before it is answered), the pages `assets/js/pages-auction*.js`. The quick guide is rebuilt

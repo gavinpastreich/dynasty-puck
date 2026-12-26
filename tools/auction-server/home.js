@@ -14,7 +14,8 @@
    end, with the auction stopped: --new-commish-password, --restore latest (or a backup's name), --verify. A test night: test-night.js */
 'use strict';
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; }, has = (k) => argv.includes(k);
+// ("D:\copy\" in a Windows window: the last \" arrives as part of the folder's name)
+const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] && !/^--/.test(argv[i + 1]) ? argv[i + 1].replace(/"+$/, '') : d; }, has = (k) => argv.includes(k);
 const KNOWN = '--address --copy-to --from --port --dir --site-url --new-setup-key --new-commish-password --restore --verify --every-ms --copy-ms --check-outside --tick-ms --down-pause-secs'.split(' ');
 const say = (x) => { console.log(x); try { fs.appendFileSync(path.join(DIR, 'host.log'), x.replace(/^/gm, day(Date.now()) + '  ') + '\n'); } catch (e) { /* the window has it */ } };
 const day = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -70,6 +71,7 @@ if (has('--from')) {
   if (fs.existsSync(DIR)) { let to = DIR + '-before'; for (let i = 2; fs.existsSync(to); i++) to = DIR + '-before-' + i; fs.renameSync(DIR, to); if (isAuction(own)) took = 'The older auction that was on this computer is kept in ' + to + '.\n'; }
   fs.mkdirSync(BK, { recursive: true, mode: 0o700 });
   copiesIn(d).concat(['access-copy.json', 'alerts-copy.json']).forEach((f) => { try { fs.copyFileSync(path.join(d, f), path.join(BK, f)); } catch (e) { if (/^access/.test(f)) took += 'The copy has no access-copy.json: every team needs a new password (Commissioner, Teams).\n'; } });
+  if (!has('--copy-to') && !isAuction(whole) && /^auction-\d{4}$/.test(path.basename(d))) set.copyTo = path.dirname(d);   // (this one's copies go there from now on, and the other computer sees it)
   if (copy === whole) fs.writeFileSync(path.join(BK, good), JSON.stringify(whole));
   took += 'Going on with the copy of ' + day(stampOf(good) || lastMove(copy)) + '. What was bid after that is gone: tell the league.';
 }

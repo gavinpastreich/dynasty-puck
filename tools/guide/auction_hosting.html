@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>Dynasty Puck auction room: where it could run</title>
 <!-- Three pages about where the auction could run, for others in the league: node tools/guide/pdf.js tools/guide/auction_hosting.html docs/AUCTION_HOSTING_OPTIONS.pdf
-     The same facts with links: docs/AUCTION_ROOM.md, "Could it run on GitHub alone?". Prices looked up on 2026-12-24. -->
+     The same facts with links: docs/AUCTION_ROOM.md, "Where it can run"; the steps for a home PC: docs/AUCTION_AT_HOME.md. Prices looked up on 2026-12-24. -->
 <style>
 @font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
 /* The auction guide's page: tall and narrow, so a phone shows it full width without zooming; it still prints on Letter. */
@@ -93,8 +93,8 @@ table.cmp { font-size: 9.6pt; } table.cmp th { text-align: left; font-size: 8.4p
   <div class="b">
     <div class="o now"><h3>A home PC <b>Free</b></h3>
       <p>A PC or an old laptop at somebody's home. <i>This is the plan for now.</i></p>
-      <p><i>The catch:</i> if it drops out for more than a minute, the auction comes back paused and no bid is lost, but nobody can bid until it's back.</p>
-      <p><i>Status:</i> the program is ready. The free link that lets the league reach the PC hasn't been tried for real yet.</p></div>
+      <p><i>The catch:</i> if the PC or its internet drops out for more than a minute, the auction comes back paused and no bid is lost, but nobody can bid until it's back.</p>
+      <p><i>Status:</i> the program and its steps are ready. The free link that lets the league reach the PC hasn't been tried for real yet.</p></div>
     <div class="o" style="border-top:0"><h3>A small rented server <b>about €5.50–6.50 a month</b></h3>
       <p>A computer in a data center, made to stay on. Nobody's PC is tied up. Rent it for the auction, then cancel.</p>
       <p><i>The catch:</i> somebody signs up and pays. Tax comes on top.</p>
@@ -135,7 +135,7 @@ table.cmp { font-size: 9.6pt; } table.cmp th { text-align: left; font-size: 8.4p
       <li>A Windows PC, Mac or Linux computer that can stay on for the whole auction. An old laptop will do, since the program is small.</li>
       <li>Sleep turned off, and automatic restarts for updates put off until it's over.</li>
       <li>Home internet that rarely drops. A cable to the router beats Wi-Fi.</li>
-      <li>Two free programs installed, and one line typed to start it.</li>
+      <li>Two free programs installed, and a few lines typed, once. Every step is written down (AUCTION_AT_HOME.md).</li>
       <li>Somebody who can get to the computer the same day if it stops.</li>
       <li>An evening beforehand to try it with a few managers.</li>
     </ul>
@@ -147,7 +147,7 @@ table.cmp { font-size: 9.6pt; } table.cmp th { text-align: left; font-size: 8.4p
     <ul>
       <li><b>That person could read the private max bids.</b> The room never shows them to anyone, the commissioner included, but they are in files on that computer. The same goes for whoever rents a server. Pick someone the league trusts with that.</li>
       <li><b>If the computer stops, the auction stops.</b> Every bid is saved before the room confirms it, so nothing is lost. The auction waits, paused, until the program is started again.</li>
-      <li><b>It can move.</b> If someone else takes over, copy one folder to the other computer and start it there. Everything comes along.</li>
+      <li><b>It can move.</b> The auction is copied every minute to a folder two people share. If the PC breaks, the other one goes on from there.</li>
     </ul>
   </div>
 
@@ -155,11 +155,11 @@ table.cmp { font-size: 9.6pt; } table.cmp th { text-align: left; font-size: 8.4p
     <h2>The one piece still open: the link</h2>
     <p>A home PC needs a public link so the league can reach it. There are three ways:</p>
     <table>
-      <tr><td>Cloudflare quick link</td><td><b>Free, no account.</b> Built in already. The link changes each time the program starts, and Cloudflare means it for testing. Fine for one evening.</td></tr>
-      <tr><td>Tailscale Funnel</td><td><b>Free, with an account.</b> The PC gets a link of its own, and managers install nothing. It's still in beta, and we haven't tried it.</td></tr>
+      <tr><td>Cloudflare quick link</td><td><b>Free, no account.</b> Built in already. The link changes each time the program starts, and Cloudflare means it for testing. For a test night only.</td></tr>
+      <tr><td>Tailscale Funnel</td><td><b>Free, with an account.</b> The PC gets a link of its own that stays, and managers install nothing. The steps are written for this one. It's still in beta, and we haven't tried it.</td></tr>
       <tr><td>Our own web address</td><td><b>A yearly fee for the address.</b> A steady link. We haven't tried it.</td></tr>
     </table>
-    <p style="margin-top:6px">For our usual auction the link shouldn't change halfway, so one of the last two needs a trial first.</p>
+    <p style="margin-top:6px">For our usual auction the link mustn't change halfway, so one of the last two needs a trial in spring.</p>
   </div>
 
   <div class="b src"><b>Where the prices and limits come from</b> (looked up December 24, 2026; they can change):

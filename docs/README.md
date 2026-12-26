@@ -35,7 +35,8 @@
 | The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |
 | An evening to try the auction with people | [AUCTION_TEST_NIGHT.md](AUCTION_TEST_NIGHT.md) |
 | Summer 2027, from April to the first day of the new season | [AUCTION_SUMMER.md](AUCTION_SUMMER.md) |
-| How any part of the auction room works, and where to run it | [AUCTION_ROOM.md](AUCTION_ROOM.md) |
+| The real auction runs on somebody's own computer | [AUCTION_AT_HOME.md](AUCTION_AT_HOME.md) |
+| How any part of the auction room works, and where else to run it | [AUCTION_ROOM.md](AUCTION_ROOM.md) |
 | You want something new | [IDEAS.md](IDEAS.md) |
 
 ## Not for reading, kept for the work
