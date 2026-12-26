@@ -1023,7 +1023,7 @@ if (PART) (async () => {
       const gp = await gc.newPage(); const gerr = []; gp.on('pageerror', (e) => gerr.push(e.message));
       await gp.goto(URL + 'live'); await gp.waitForTimeout(3500);
       const txt = await gp.$$eval('.lv-net', (els) => els.map((e) => e.innerText).join(' | '));
-      ok(txt.indexOf(mod.name) >= 0 && /confirmed starter/.test(txt) && /Daily Faceoff/.test(txt), 'starting goalies: the live card shows the confirmed starter and the source (' + txt.slice(0, 140) + ')');
+      ok(txt.indexOf(mod.name) >= 0 && /confirmed starter/.test(txt) && /Daily Faceoff/.test(txt) && txt.indexOf('Kalamazoo Kangaroo: ') >= 0, 'starting goalies: the live card shows the confirmed starter, his team by its name and the source (' + txt.slice(0, 140) + ')');
       ok(await gp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'starting goalies: no sideways scroll on a phone');
       ok(gerr.length === 0, 'starting goalies: no page errors (' + gerr.slice(0, 2).join(' | ') + ')');
       await gc.close();

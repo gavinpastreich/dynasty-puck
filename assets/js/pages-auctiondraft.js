@@ -277,7 +277,7 @@
     box.innerHTML = '<div class="adr-ch"><h2 tabindex="-1">Commissioner tools</h2><a class="btn sm ghost" href="#/auction-admin">Everything else</a><button type="button" class="btn sm" data-cmo="1" aria-label="Close the commissioner tools">✕</button></div><div class="adr-cb"><div id="aur-cs"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><h3>Players up</h3><div id="aur-cl"></div><h3>Sales</h3><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(h.saleQ()) + '"></p><div id="aur-cd"></div></div>';
     root.appendChild(box); h.adminEvents(box);
     cmDraw = function () { if (!box.isConnected) { cmDraw = null; return; } h.paint(U.qs('#aur-cs', box), h.controlsHtml()); h.paint(U.qs('#aur-csaid', box), h.saidHtml()); h.paint(U.qs('#aur-cl', box), h.lotsAdminHtml()); h.paint(U.qs('#aur-cd', box), h.salesAdminHtml()); };
-    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cmPanel(root); } });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cmPanel(root); } });   // (preventDefault: Firefox empties a search box on Escape, also one that has just left the page, and the sales' search was forgotten)
     AU.redraw(); U.qs('h2', box).focus();
   }
 
