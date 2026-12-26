@@ -579,7 +579,7 @@ function setupDoc() {
     [[['--data', DIR], /no option --data/], [['--dir'], /--dir needs a value/], [['--dir', '--verify'], /--dir needs a value/], [['--port=8810'], /write --port 8810/], [['--dir', DIR, 'verify'], /no option verify/]].forEach((x) => { const r = run(...x[0]); ok(r.status === 2 && x[1].test(r.stderr), 'started with ' + x[0].join(' ') + ': refused (' + r.status + ' ' + r.stderr.trim() + ')'); });
     ok(!fs.readdirSync(at).length, 'and none of them made a folder');
     // started twice (a double click): a sentence that says so, not the program's own error
-    const n = require('net').createServer(); await new Promise((r) => n.listen(0, '0.0.0.0', r)); const two = run('--port', String(n.address().port), '--dir', path.join(at, 'x')); n.close();
+    const n = require('net').createServer(); await new Promise((r) => n.listen(0, '127.0.0.1', r)); const two = run('--port', String(n.address().port), '--host', '127.0.0.1', '--dir', path.join(at, 'x')); n.close();   // (the same address for both, as with two of them: a Mac lets one program have a port on 0.0.0.0 and another on 127.0.0.1)
     ok(two.status === 1 && /is in use already/.test(two.stderr) && /another window/.test(two.stderr) && !/\n\s+at /.test(two.stderr), 'on a port that is taken: said in a sentence (' + two.stderr.trim() + ')'); fs.rmSync(at, { recursive: true, force: true }); }
   fs.rmSync(DIR, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
