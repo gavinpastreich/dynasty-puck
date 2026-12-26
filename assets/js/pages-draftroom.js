@@ -164,13 +164,13 @@
   function wake() { if (R && R.mode === 'server' && !document.hidden) { R.next = 0; if (R.es && Date.now() - R.heard > 7000) fail(R); if (!R.es) listen(); } }
   document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
   // news: the draft as it is now, and the lines of its history since. False: it is from before the draft was put back from a backup, or started over,
-  // and comes after the news of that (an answer that was long on its way): it brought the old board back, until somebody's next move
-  function born0(v) { return Math.max(v.created || 0, v.rid || 0); }
+  // and comes after the news of that (an answer that was long on its way): it brought the old board back, until somebody's next move.
+  // (now: when the server made it. Made later and yet with a lower version: the server's folder was put back to an older one, and the page goes with it)
   function take(r, j) {
     var v = j.view, c = r.v; if (!v || v.room !== A.ROOM || !Array.isArray(v.order) || !Array.isArray(v.teams)) return;
-    var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [];
-    if (k !== r.key && c && v.v < c.v && born0(v) < born0(c)) return false;
-    if (k !== r.key) { r.key = k; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && (v.my && c.my && v.my.n < c.my.n || (v.cn || 0) < (c.cn || 0))))) v = c;
+    var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [], less = !!c && v.v < c.v, late = !!c && v.now <= c.now;
+    if (k !== r.key && less && late) return false;
+    if (k !== r.key || less && !late) { r.key = k; r.nth = (r.nth || 0) + 1; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && (v.my && c.my && v.my.n < c.my.n || (v.cn || 0) < (c.cn || 0))))) v = c;
     if (v !== c) { r.skew = v.now - Date.now(); r.v = v; v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
     var gap = L.length && L[0].s > last(r) + 1; if (!gap) L.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } });
     if (gap || j.more || last(r) < v.seq) setTimeout(function () { if (R === r && last(r) < r.v.seq) lines(r); }, gap || j.more ? 0 : 700);
@@ -179,7 +179,7 @@
   }
   // (the list of players or the history didn't come: asked for again. Until the next pick, which can be a day, the room stood there without them. Lines from before a backup was put back, or a try-out started over, aren't this history's)
   function more(r) { r.again = Date.now() + 3000; }
-  function lines(r) { if (r.lining) return; r.lining = 1; var k = r.key; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r) return; if (k !== r.key) return last(r) < r.v.seq ? lines(r) : 0; if (!Array.isArray(j.log)) return more(r); j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); else if (last(r) < r.v.seq) more(r); changed(); }); }
+  function lines(r) { if (r.lining) return; r.lining = 1; var k = r.nth; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r) return; if (k !== r.nth) return last(r) < r.v.seq ? lines(r) : 0; if (!Array.isArray(j.log)) return more(r); j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); else if (last(r) < r.v.seq) more(r); changed(); }); }
 
   // ------------------------------------------------------------------ a move. What went wrong is said here; answers true when it counted
   // A pick on its way is said on the page until the server has it: it stands on the board only then. A move that got no answer is asked

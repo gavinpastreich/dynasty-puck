@@ -6408,8 +6408,8 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **An open room empties its history when a copy is put back** and fetches the other one a moment later (up to 0.7 seconds): a check that looks at once sees none.
 
 ## The draft room, read by an outsider (December 26, 2026)
-- **An answer can be older than the draft on the screen.** After a backup was put back (or a try-out started over) a view with another key and a lower `v` is from before it: `take()` in pages-draftroom.js answers false and `send()` asks the
-  server what became of the move. `/api/log` has no key of its own, so `lines()` remembers for which draft it asked. Anything new that fetches something and keeps it needs one of the two.
+- **An answer can be older than the draft on the screen.** After a backup was put back (or a try-out started over) a view with another key, a lower `v` and an earlier `now` is from before it: `take()` in pages-draftroom.js answers false and `send()` asks the
+  server what became of the move. A lower `v` made later is a server whose folder was put back to an older one: the page goes with it (the auction's does too). `/api/log` has no key of its own, so `lines()` remembers for which draft it asked. Anything new that fetches something and keeps it needs one of the two.
 - **The queue's moves of one page go one after the other** (`send()`): each says "on" or "off", not "the other one", so two in the wrong order leave the wrong one standing. Picks, skips and undos name what they are about and don't need that.
 - **A checkbox keeps what was pressed**: the page is only drawn again when its HTML changes, and a refused move changes nothing. Whoever adds one has to put it back when `send()` says false.
 - **`{ F: ..., D: ..., G: ... }[x]` is true for "constructor".** What comes from a request is looked up with `own()`.
