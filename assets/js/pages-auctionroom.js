@@ -13,7 +13,7 @@
   var CK = 'aur_conn', PK = 'aur_practice';
   var AU = DP.AU = { conn: U.store.get(CK, null), v: null, pool: {}, pv: -1, log: [], seq: 0, off: 0, live: 'off', err: '', S: null, heard: null, notes: [] };
   var subs = [], gen = 0, beatT = null, practT = null, saveT = null;
-  AU.now = function () { return Date.now() + AU.off; };
+  AU.now = function () { return pNow() + AU.off; };
   // how long ago something was, by this device's time of day and by the page's own clock, whichever says longer: the page's
   // clock stands still while a phone sleeps, and the time of day moves when somebody sets the phone's clock
   function mono() { return window.performance && performance.now ? performance.now() : Date.now(); }
@@ -402,7 +402,7 @@
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
     if (c.mode === 'practice') {
       var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
-      var r = A.apply(P, { at: Date.now(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
+      var r = A.apply(P, { at: pNow(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
     }
@@ -737,14 +737,14 @@
   function practiceStart() {
     var P = AU.P || U.store.get(PK, null);
     if (P && P.fmt !== A.FORMAT) P = null;
-    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0;
+    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0; stood = 0;
     if (!P) { AU.v = null; emit(); return; }
     practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
     var P = AU.P, me = AU.conn.me, v = A.view(P, me.t);
-    v.now = Date.now(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
+    v.now = pNow(); v.me = { t: me.t, c: true }; if (v.paused && P.paused.away) v.paused.away = 1;
     var pv = AU.v; AU.v = v; if (AU.pv !== v.pv || !pv || pv.id !== v.id) AU.pool = A.poolFor(P); AU.pv = v.pv; AU.log = P.log; AU.seq = P.seq; AU.off = 0;
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
@@ -768,14 +768,30 @@
     if (!A.apply(P, { at: at, by: { t: null, c: 1 }, a: { type: 'cm.pause', why: 'nobody was here', auto: 1 } }).ok) return false;
     P.paused.away = 1; savePractice(); return true;
   }
-  function practiceSeen() { if (AU.P && !hidP) AU.P.seen = Date.now(); }
+  function practiceSeen() { if (AU.P && !hidP) AU.P.seen = pNow(); }
+  // "Show me around the auction room" (auction-tour.js) talks over a practice auction whose time stands still while somebody reads: no clock
+  // runs down, the computer's teams wait, and a bid counts as always (a pause locks the buttons and takes the money line away). Let go, every
+  // clock goes on from where it stood, with minSecs at least, by the pause the engine has. The page closed, reloaded or left meanwhile:
+  // "Paused while you were away" as of then, as ever
+  var stood = 0;
+  function pNow() { return stood && AU.conn && AU.conn.mode === 'practice' ? stood : Date.now(); }
+  AU.hold = function (on, minSecs) {
+    var P = AU.P, by = { t: null, c: 1 }, h0 = stood; if (!P || !AU.conn || AU.conn.mode !== 'practice') { stood = 0; return false; }
+    if (on) { if (!stood) { practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
+    stood = 0; if (!h0 || outP() || P.status !== 'live' || P.paused) return false;
+    if (A.apply(P, { at: h0, by: by, a: { type: 'cm.pause', why: 'the clocks waited for the tour', auto: 1 } }).ok) A.apply(P, { at: Date.now(), by: by, a: { type: 'cm.resume', minSecs: minSecs || 0 } });
+    practiceSeen(); savePractice(); syncPractice(); emit(); return true;
+  };
+  // ... and a team does what the tour is about to talk about: one of the computer's bids more
+  AU.put = function (t, a) { var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
+  AU.toPractice = toPractice; AU.offPractice = offPractice;
   window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
   // (another page of the site is somewhere else too: a few minutes on Players were a few minutes of auction)
   function outP() { return document.visibilityState === 'hidden' || !/^#\/auction-/.test(location.hash); }
   function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
     if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
-    if (practiceAway(4000)) { syncPractice(); emit(); }
+    if (!stood && practiceAway(4000)) { syncPractice(); emit(); }
     hidP = 0;
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
@@ -783,7 +799,7 @@
   // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o !== null) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you || AU.conn.me.t, AU.P.o || { each: 3, openSecs: 300, ahead: 270 }); if (AU.P.status === 'setup') location.hash = '#/auction-calls'; } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
-    var P = AU.P; if (!P) return;
+    var P = AU.P; if (!P || stood) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
     if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
@@ -1457,6 +1473,7 @@
       '<p class="small muted">The file reminds you a day and an hour before. If the commissioner moves a time, add it again: your calendar doesn\'t change by itself.</p>');
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cal]'); if (b) calModal(b.dataset.cal ? JSON.parse(b.dataset.cal) : null); });
+  var SHOWME = '<a class="btn ghost" href="#/auction-room?show=1">' + ui.icon('pointer') + 'Show me around</a>';   // (the tour: auction-tour.js)
   function doorHtml() {
     var c = AU.conn, url = (c && c.url) || U.store.get('aur_url', '') || '', j = door.url === url ? door.j : null, prac = !!c && c.mode === 'practice';
     if (url && !prac && (door.url !== url || Date.now() - door.at > 60000)) {
@@ -1468,7 +1485,7 @@
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again|ask the commissioner/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
-      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
+      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a>' + SHOWME + '</div>' +
       '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
   }
 
@@ -2031,9 +2048,16 @@
     roomEvents(el, { draw: draw, filter: function (k, b) { var far = b.closest('.aur-since'); AU.filter = k; if (upf.p && far) upSet('p', ''); AU.lotSig = null; draw(); if (far) U.qs('#aur-filter', el).scrollIntoView({ block: 'start' }); } });
     if (hsh.q.nom) setTimeout(function () { var qi = U.qs('#aur-q', el); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } }, 50);
   }
+  // the tour's code comes with its first start, like the site's own tour (pages-tour.js)
+  DP.showRoom = function (k) {
+    var late = setTimeout(function () { U.toast('One moment: the tour is on its way', 4000); }, 600);
+    DP.loadPart('show', function (ok) { clearTimeout(late); if (!ok || !DP.auctionTour) U.toast('The tour couldn\'t be loaded. Check your connection and try again.', 5000); else if (/^#\/auction-room/.test(location.hash)) DP.auctionTour(k); });
+  };
   DP.pages['auction-room'] = {
     title: 'Auction room',
     render: function (el, hsh) {
+      // "Show me around the auction room" (auction-tour.js), by its link
+      if (hsh.q.show === '1') { delete hsh.q.show; try { history.replaceState(history.state, '', location.hash.replace(/([?&])show=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* it opens all the same */ } setTimeout(function () { DP.showRoom(); }, 0); }
       ensureStarted(); (narrow() ? phoneRoom : AU.wideRoom)(el, hsh);
       // a phone turned on its side, a window made narrow: the other room
       if (MQ.addEventListener) { var mq = function () { MQ.removeEventListener('change', mq); if (document.contains(el)) DP.render(); }; MQ.addEventListener('change', mq); }
@@ -2723,7 +2747,7 @@
         paint(U.qs('#aur-bar', el), barHtml());
         paint(U.qs('#aur-rl0', el), AU.v ? 'The rules below come from this auction\'s settings, so they\'re always the ones in force.' : 'Bidding, budgets, nominations and contracts, in plain words.');
         var set = AU.v ? AU.v.settings : (plan = plan || hqSetup({ noPool: 1 }).settings), S = AU.state(), sl = set.sleep, noNom = A.noNoms(set);
-        var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + '</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
+        var h = '<p class="small">' + guideLink('The quick guide with pictures (PDF)') + (set.test ? ' is written for the real auction. This is a test: its clocks and nominations are the ones below.' : ': two pages for managers, one for the commissioner.') + ' New to it? <a href="#/auction-room?show=1">Show me around</a>: a tour of the room that lets you try things as you go, on a practice auction.</p><div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
           '<li>A nomination opens a player at the nominator\'s opening bid (at least <b>' + fm(set.minBid) + '</b>). The nominator leads.</li>' +
           '<li>Each bid is at least <b>' + fm(set.step) + '</b> over the current one' + (set.stepTiers || []).map(function (r) { return ', from ' + fm(r[0]) + ' at least <b>' + fm(r[1]) + '</b>'; }).join('') + '. You can\'t outbid yourself.</li>' +
           (AU.conn && AU.conn.mode === 'practice' ? '' : '<li><b>A wrong bid?</b> Tap <b>Report</b> at the top at once and say so: only the commissioner can take a bid back.</li>') +
@@ -3700,7 +3724,7 @@
         paint(box, h);
       }
       function drawPractice() {
-        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p>';
+        var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p><p class="aur-first">' + SHOWME + ' <span class="small muted">First time? A few short steps in a practice auction, and you bid in it as you go.</span></p>';
         h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === ((P && P.you) || DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn' + (hsh.q.practice && !P ? ' primary' : '') + '">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn' + (c.was ? '' : ' primary') + '" href="#/auction-room">Back to the practice auction</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
         paint(U.qs('#aur-pr0', el), h);
       }
@@ -3972,7 +3996,7 @@
       '<p class="controls">' + (p.test ? '<button class="btn primary" id="aur-pwgc">Copy a message for the group chat</button>' : '') + '<button class="btn' + (p.test ? '' : ' primary') + '" id="aur-pwdl">' + ui.icon('download') + ' Save them all to a file</button><button class="btn" id="aur-pwcp">Copy them all</button><button class="btn' + (p.first ? '' : ' ghost') + '" id="aur-pwdone">' + (p.first ? 'Done: to the Commissioner page' : 'Done') + '</button></p>' +
       '<div class="tbl-wrap"><table class="t aur-pwt"><tbody>' + [[p.mine ? 'Commissioner' : 'Commissioner (you)', p.cm]].concat(rows).map(function (r, i) { var k = i - 1; return '<tr><td>' + (i ? esc(r[0]) + (r[2] === p.mine ? ' <b>(you)</b>' : '') : '<b>' + esc(r[0]) + '</b>') + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + k + '" aria-label="Copy ' + esc(i ? U.poss(r[0]) + ' sign-in message' : 'the commissioner\'s password') + '">' + (p.sent[k] ? '✓ Copied' : 'Copy') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. Everyone in one room? <b>Board for a second screen</b>, a button in the room, shows it as a QR code until the auction opens. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
-    var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck test auction: nothing counts\nIt\'s the room that would replace CouchManagers. Bid, win players, try to break it.\n\n1. Open this on your phone or computer:\n' + link + '\n2. Pick your team and type its password (they\'re below). You stay signed in.\n3. ' + (p.calls ? 'Before it starts, say which of your players you keep: the "Contract calls" page. ' : '') + 'When it starts, tap Bid on anyone. "Things to try", on the same page, is a short list.\nSomething odd? Tap Report at the top and say what happened.\n\nHow it works, with pictures:\n' + new URL(GUIDE, location.href.replace(/[?#].*$/, '')).href + '\n(It\'s about the real auction in the summer. This test has quicker clocks' + (p.calls ? '' : ' and no contract calls') + '.)\n\nPasswords\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
+    var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck test auction: nothing counts\nIt\'s the room that would replace CouchManagers. Bid, win players, try to break it.\n\n1. Open this on your phone or computer:\n' + link + '\n2. Pick your team and type its password (they\'re below). You stay signed in.\n3. ' + (p.calls ? 'Before it starts, say which of your players you keep: the "Contract calls" page. ' : '') + 'When it starts, tap Bid on anyone. "Things to try", on the same page, is a short list.\nSomething odd? Tap Report at the top and say what happened.\n\nHow it works, with pictures:\n' + new URL(GUIDE, location.href.replace(/[?#].*$/, '')).href + '\n(It\'s about the real auction in the summer. This test has quicker clocks' + (p.calls ? '' : ' and no contract calls') + '.)\nNever used it? This shows you around, in a practice auction of your own:\n' + location.href.replace(/[?#].*$/, '') + '#/auction-room?show=1\n\nPasswords\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
     U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([-1].concat(teams)); });
     U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () {
       var k = +b.dataset.pwone, r = rows[k];

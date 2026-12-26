@@ -1054,6 +1054,12 @@ video.film { display: block; width: 100%; max-height: 72vh; margin: 0 auto; bord
 @media (max-height: 300px) { .shm-b, .shm-b.many { display: grid; grid-template: auto / minmax(0, 1fr) auto; column-gap: 6px; padding: 6px 12px 10px; } .shm-b > *, .shm-b.many > ul { grid-column: 1 / -1; } .shm-b.many { grid-template-rows: auto minmax(36px, 1fr); }
   .shm-b > .shm-t, .shm-b.many > .shm-t { grid-area: 1 / 1; } .shm-b > .shm-f, .shm-b.many > .shm-f { grid-area: 1 / 2; } .shm-b:has([data-a="team"]) > .shm-f { grid-area: auto / 1 / auto / -1; } .shm-t, .shm-f { gap: 6px; } .shm-t .btn, .shm-f .btn { padding-inline: 10px; } .shm-f .btn.primary { min-width: 70px; }
   .shm-b.many > :is(h2, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .shm-b.many > ul { margin: 4px -4px 0; } }
+/* the auction room's tour (auction-tour.js): what to try stands out, small print under it; beside a window the reader opened only a line is left. Messages come at the top, not over its buttons */
+.shm-go { display: block; margin-top: 8px; color: var(--ink); } .shm-b p small { display: block; margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); } .shm-m { display: none; } .shm-b.mini { padding: 8px 12px; } .shm-b.mini > * { display: none; } .shm-b.mini > .shm-m { display: block; margin: 0; font-size: var(--fs-md); color: var(--ink); }
+/* (a small phone, or one held sideways: everything a size smaller, and the heading beside "End tour", so that the player's card above it stays whole) */
+@media (max-width: 700px) and (max-height: 640px), (max-height: 480px) { .shm-b.room { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 8px 12px 12px; } .shm-b.room > * { grid-column: 1 / -1; } .shm-b.room > .shm-t { grid-area: 1 / 2; } .shm-b.room > .shm-t label { display: none; } .shm-b.room > h2 { grid-area: 1 / 1; align-self: center; margin: 0; font-size: var(--fs-lg); } .shm-b.room p { margin: 4px 0 8px; font-size: var(--fs-sm); line-height: 1.4; } .shm-b.room p :is(small, .shm-go) { margin-top: 4px; } .shm-b.room .shm-f .btn { min-height: 40px; } }
+@media (max-height: 300px) { .shm-b.room > .shm-f { grid-area: auto / 1 / auto / -1; } }
+body.showing #toast { top: 8px; bottom: auto; margin: 0; }
 @media (prefers-reduced-motion: no-preference) { .shm-r { transition: left .22s, top .22s, width .22s, height .22s; } }
 @media print { #showme { display: none; } }
 .pc-trend { display: none; margin: 10px 0 2px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); }
@@ -2297,6 +2303,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
   #arc-sum .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } #arc-team .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .aur-nsl { list-style: none; margin: 0 0 var(--s-3); padding: 0; } .aur-nsl li { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line2); font-size: var(--fs-md); } .aur-nsl li:first-child { border-top: 0; } .aur-nsl li span { min-width: 0; overflow-wrap: anywhere; } .aur-nsl .gi { flex: none; margin-top: 2px; color: var(--good); } .aur-nsl .warn .gi { color: var(--warn); } .aur-nsl .warn span { color: var(--ink); }
 @media print { .yr.arc { display: block; } .yr.arc .yr-card { break-inside: auto; margin-bottom: 14px; } .yr.arc li { break-inside: avoid; } }
+.aur-first { display: flex; align-items: center; gap: var(--s-2) var(--s-3); } .aur-first .btn { flex: none; }
 .aur-door { max-width: 520px; margin: var(--s-4) auto; padding: var(--s-5); text-align: center; }
 .aur-door > .gi { width: 40px; height: 40px; color: var(--accent); }
 .aur-door h2 { justify-content: center; margin: var(--s-2) 0; font-size: var(--fs-xl); text-wrap: balance; }

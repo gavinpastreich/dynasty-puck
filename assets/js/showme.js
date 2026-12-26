@@ -3,6 +3,7 @@
    ringed, the rest is dimmed. The box is never the only way on: the ringed tabs and menu lines can be clicked, and the tour goes
    along. It takes its pages from the menu itself (DP.NAV), so a page that moves moves here too; a page without a line in FOR
    below is caught by the check. The short film shows the same tour (tools/guide/build_video.js tour).
+   The box, the rings, the keys and the ways on are DP.showTour(T), and the auction room's own tour (auction-tour.js) is another T with the same.
    On the published site this file loads with the first tour (index.html, part "show").
    How it works: docs/BUILD_NOTES.md "Show me around". Test: tools/test/showme_check.js */
 (function () {
@@ -116,14 +117,32 @@
     S.push({ k: 'yours', n: 'Make it yours', r: 'yours', h: 'Make it yours',
       t: 'The palette<span class="sr-only"> button at the top right</span> has ' + DP.LOOKS.reduce(function (n, g) { return n + g[2].length; }, DP.SCHEMES.length + DP.CLEAR.length) + ' color schemes, ' + (DP.CLEAR.length < 10 ? ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][DP.CLEAR.length] : DP.CLEAR.length) + ' for color-blind eyes. The star next to a page\'s name puts it at the top of the menu. This page has the rest.',
       at: function () { return [one('#main .pg-star'), U.qs('#themebtn')]; } });
-    S.push({ k: 'bye', n: 'The end', r: 'home', h: 'That\'s the tour', t: 'It stays in the menu, next to the video and the league guide. Lineups, pickups and trades are still made in Fantrax: this site tells you which ones are worth it.', last: true });
+    S.push({ k: 'bye', n: 'The end', r: 'home', h: 'That\'s the tour', t: 'It stays in the menu, next to the video and the league guide. Lineups, pickups and trades are still made in Fantrax: this site tells you which ones are worth it.', last: true,
+      x: '<button type="button" class="btn sm" data-a="film">Watch the video</button> <a class="btn sm" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">League guide (PDF)</a>' });
     return S;
   }
 
-  var root = null, S = [], at = 0, sub = null, want = '', here = true, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false, nav0 = 0;
-  DP.showMe = function (k) {   // k: a step to start at
+  // the site's tour: what the engine below asks of a tour
+  var nav0 = 0, SITE = {
+    make: make, bye: '“Show me around” stays in the menu, whenever you want it',
+    start: function () { nav0 = U.qs('#nav').scrollTop; },
+    leave: function (s) { if (!s.card) card(false); },   // (before the next step's page is asked for)
+    enter: function (s) { if (small()) DP.menuOpen(!!s.menu); inMenu(s); if (s.card) card(true); },   // the page is there
+    end: function () { card(false); if (small()) DP.menuOpen(false); U.store.set('toured', 1); U.store.set('tourSeen', true); DP.menuDraw(); U.qs('#nav').scrollTop = nav0; }   // (from now on its lines stand further down in the menu)
+  };
+  DP.showMe = function (k) { DP.showTour(SITE, k); };   // k: a step to start at
+
+  // ------------------------------------------------------------ the engine: one tour at a time, T. Beside make, enter, leave, end and bye (above) a tour can have
+  //   ready()       is its page drawn?
+  //   room: true    it stays on one page (the auction room), whose address may change what stands behind the "?"; the box leaves what is ringed free, on
+  //                 a phone too, and gets out of the way of a window the reader opens
+  // and a step:     done() -> true once the reader has done what it asks for (s.did), t as a function (the words as it stands then), x (a line of buttons),
+  //                 tip (the line beside a window the reader opened)
+  var root = null, T = null, S = [], at = 0, sub = null, want = '', here = true, timer = 0, drawn = '', turn = 0, first = null, wide = null, moved = false, land = false, said = '', ringed = [], FOCUS = 'select, input, summary, button:not(:disabled), a[href]';
+  function is(r) { return (T.room ? location.hash.split('?')[0] : location.hash) === '#/' + r; }
+  DP.showTour = function (tour, k) {
     if (root) stop(true);
-    S = make(); at = Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)); sub = null; moved = false; first = document.activeElement; wide = small(); nav0 = U.qs('#nav').scrollTop;
+    T = tour; if (T.start) T.start(); S = T.make(); at = Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)); sub = null; moved = false; first = document.activeElement; wide = small();
     root = document.createElement('div'); root.id = 'showme'; root.innerHTML = '<svg aria-hidden="true"><path class="shm-d"/><path class="shm-c"/></svg><i class="shm-r"></i><i class="shm-r"></i><section role="dialog" aria-modal="true" aria-labelledby="shm-h"></section>';
     document.body.appendChild(root); document.body.classList.add('showing');
     root.addEventListener('click', onClick); root.addEventListener('change', onPick);
@@ -152,31 +171,31 @@
   // step i, with one of its pages (key) open
   function go(i, key) {
     var s = S[i], r = key ? DP.pageFront(key) : s.r, my = ++turn; at = i; sub = key || null; want = r; drawn = '';
-    if (!s.card) card(false);
-    here = location.hash === '#/' + r; if (here) { if (!key) window.scrollTo(0, 0); } else if (moved) location.replace('#/' + r); else { moved = true; location.hash = '#/' + r; }   // (one step in the browser's history for the whole tour: Back leads to where it was started)
+    if (T.leave) T.leave(s);
+    here = is(r); if (here) { if (!key && !T.room) window.scrollTo(0, 0); } else if (moved) location.replace('#/' + r); else { moved = true; location.hash = '#/' + r; }   // (one step in the browser's history for the whole tour: Back leads to where it was started)
     draw();
     // once the page is there: its menu, its card, and the box takes the keyboard (the page's heading had it for a moment)
     var ms = 0; (function ready() {
       if (!root || my !== turn) return;
-      if ((!here || !U.qs('#main .foot')) && ms < 9000) { ms += 80; setTimeout(ready, 80); return; }
-      if (small()) DP.menuOpen(!!s.menu);
-      inMenu(s);
-      if (s.card) card(true);
-      place(); focus(); if (key) U.say(DP.pageName(key) + ' is open behind this box');   // (for somebody who can't see it change)
+      if ((!here || !(T.ready ? T.ready() : U.qs('#main .foot'))) && ms < 9000) { ms += 80; setTimeout(ready, 80); return; }
+      T.enter(s); if (T.room) draw();   // (its words are about what is there now)
+      place(); focus(T.room); if (key) U.say(DP.pageName(key) + ' is open behind this box');   // (for somebody who can't see it change)
       setTimeout(function () { if (root && my === turn) { place(); focus(); } }, 90);
     })();
   }
-  function focus() { var h = root && (sub && U.qs('li .on', root) || U.qs('#shm-h', root)); if (h && !root.contains(document.activeElement) && !root.hidden) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } } }
+  function focus(now) { var h = root && (sub && U.qs('li .on', root) || U.qs('#shm-h', root)); if (h && (now || !root.contains(document.activeElement)) && !root.hidden) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } } }
 
+  function say(s, k) { return typeof s[k] === 'function' ? s[k]() : s[k]; }
   function draw() {
-    var s = S[at], b = U.qs('section', root), had = b.contains(document.activeElement) && document.activeElement.dataset.k || '';
-    b.className = s.L ? 'shm-b many' : 'shm-b';
+    if (T.room) said = say(S[at], 'h') + say(S[at], 't');
+    var s = S[at], b = U.qs('section', root), had = b.contains(document.activeElement) && document.activeElement.dataset.k || '', todo = s.done && !s.did;
+    b.className = 'shm-b' + (s.L ? ' many' : '') + (T.room ? ' room' : ''); if (s.done) b.removeAttribute('aria-modal'); else b.setAttribute('aria-modal', 'true');
     b.innerHTML = '<div class="shm-t"><label><span class="sr-only">Go to a part of the tour</span><select>' + S.map(function (x, i) { return '<option value="' + i + '"' + (i === at ? ' selected' : '') + '>' + (i + 1) + ' of ' + S.length + ': ' + esc(x.n) + '</option>'; }).join('') + '</select></label><button type="button" class="btn sm ghost" data-a="end">End tour</button></div>' +
-      '<h2 id="shm-h" tabindex="-1" aria-describedby="shm-t">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(s.h) + '</h2><p id="shm-t">' + s.t + '</p>' +   // (s.t is this file's own text)
+      '<h2 id="shm-h" tabindex="-1" aria-describedby="shm-t">' + (s.L ? (ui.icon(s.k) || '') + ' ' : '') + esc(say(s, 'h')) + '</h2><p id="shm-t">' + say(s, 't') + '</p>' +   // (s.t is the tour's own text)
       (s.L ? '<ul>' + s.L.map(function (x, i) { var on = sub ? x[0] === sub : !i; return '<li><button type="button" data-a="page" data-k="' + esc(x[0]) + '"' + (on ? ' class="on" aria-current="true"' : '') + '><b>' + esc(x[1]) + '</b> <span>' + esc(says(x[0], FOR, FOR2)) + '</span></button></li>'; }).join('') + '</ul>' : '') +
-      (s.last ? '<p class="shm-x"><button type="button" class="btn sm" data-a="film">Watch the video</button> <a class="btn sm" href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener">League guide (PDF)</a></p>' : '') +
-      '<div class="shm-f"><button type="button" class="btn" data-a="back"' + (at ? '' : ' disabled') + '>Back</button>' + (s.team ? '<button type="button" class="btn" data-a="team">Pick your team</button>' : '') + '<button type="button" class="btn primary" data-a="' + (s.last ? 'done">Done' : 'next">' + (at ? 'Next' : 'Start')) + '</button></div>' +
-      '<i class="shm-p" aria-hidden="true"><i style="width:' + Math.round(100 * (at + 1) / S.length) + '%"></i></i>';
+      (s.x ? '<p class="shm-x">' + s.x + '</p>' : '') +
+      '<div class="shm-f"><button type="button" class="btn" data-a="back"' + (at ? '' : ' disabled') + '>Back</button>' + (s.team ? '<button type="button" class="btn" data-a="team">Pick your team</button>' : '') + '<button type="button" class="btn' + (todo ? '' : ' primary') + '" data-a="' + (s.last ? 'done">Done' : 'next">' + (todo ? 'Skip' : at || T.room ? 'Next' : 'Start')) + '</button></div>' +
+      '<i class="shm-p" aria-hidden="true"><i style="width:' + Math.round(100 * (at + 1) / S.length) + '%"></i></i>' + (T.room ? '<p class="shm-m">' + (s.tip ? s.tip() : 'Close this to go on with the tour.') + '</p>' : '');
     var f = had && U.qs('[data-k="' + had + '"]', b); if (f) f.focus({ preventScroll: true });
   }
 
@@ -188,16 +207,52 @@
     return x - l > 8 && y - t > 8 ? { l: l, t: t, r: x, b: y } : null;
   }
   function hole(r) { var k = 10; return 'M' + (r.l + k) + ' ' + r.t + 'H' + (r.r - k) + 'Q' + r.r + ' ' + r.t + ' ' + r.r + ' ' + (r.t + k) + 'V' + (r.b - k) + 'Q' + r.r + ' ' + r.b + ' ' + (r.r - k) + ' ' + r.b + 'H' + (r.l + k) + 'Q' + r.l + ' ' + r.b + ' ' + r.l + ' ' + (r.b - k) + 'V' + (r.t + k) + 'Q' + r.l + ' ' + r.t + ' ' + (r.l + k) + ' ' + r.t + 'Z'; }
+  function rings(R, W, H, live, pg) {
+    var all = 'M0 0H' + W + 'V' + H + 'H0Z', q = U.qsa('path', root); U.qs('svg', root).setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    q[0].setAttribute('d', pg ? all + hole(pg) + (R[1] ? hole(R[0]) : '') : all + R.map(hole).join(''));   // (a section's page isn't dimmed at all, and its tabs are on it)
+    q[1].setAttribute('d', all + (live ? R.map(hole).join('') : ''));
+    U.qsa('.shm-r', root).forEach(function (x, i) { var r = R[i]; x.hidden = !r; if (r) x.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px'; });
+  }
+  // a tour in one room: the page moves under it (a bid came in, a line above went), the reader presses things, and may open a window
+  function inRoom() {
+    var s = S[at], W = document.documentElement.clientWidth, H = window.innerHeight, b = U.qs('section', root), win = U.qs('#modal-bg.open .modal'), M = win && rect(win, W, H), VV = window.visualViewport, V = VV ? Math.min(H, VV.offsetTop + VV.height) : H;
+    if (s.done && !s.did && s.done()) { s.did = land = true; draw(); drawn = ''; if (T.did) T.did(s); }
+    else if (said !== say(s, 'h') + say(s, 't')) draw();   // (what it says about a price, or who leads, isn't so any more)
+    if (land && !M) { land = false; focus(true); }
+    var R = M ? [] : (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), key = JSON.stringify([at, s.did, W, H, V, R, M, b.offsetHeight]); if (key === drawn) return;
+    if (M && !b.classList.contains('mini')) { var old = U.qs('#toast'); if (old) old.style.display = 'none'; }   // (a message from before lay over his window)
+    b.classList.toggle('mini', !!M); b.style.maxWidth = b.style.width = '';
+    var w, h, x, y, seen = true, clamp = function (v, most) { return Math.min(most, Math.max(10, v)); };
+    if (M) {   // his window has the floor: one line under it (above a phone's keyboard), else beside it, over it, or not at all
+      b.style.width = M.r - M.l - 8 + 'px'; h = b.offsetHeight; x = M.l + 4;
+      if (M.b + 6 + h <= V - 6) y = M.b + 6; else if (W - M.r >= 214) { b.style.width = Math.min(300, W - M.r - 24) + 'px'; x = M.r + 12; y = clamp(M.t + 60, H - b.offsetHeight - 10); } else if (M.t - h - 6 >= 6) y = M.t - h - 6; else seen = false;
+      U.qs('svg', root).style.display = 'none'; U.qsa('.shm-r', root).forEach(function (r) { r.hidden = true; });
+    } else {
+      var m = R[0], one = W <= 700, side = one && H <= 480 && m ? Math.max(m.l, W - m.r) - 24 : 0;
+      if (side >= 270) { b.style.maxWidth = side + 'px'; one = false; }   // (a low, narrow window, a browser at 200%: beside a card in the other column)
+      w = b.offsetWidth; h = b.offsetHeight; var mid = (W - w) / 2, low = T.floor ? T.floor(H) : H, L = one ? [[mid, low - h - 8], [mid, H - h - 8], [mid, 8]]
+        : !m ? [[mid, clamp((H - h) * 0.4, H - h - 10)]] : [[m.r + 18, clamp(m.t, H - h - 12)], [clamp(m.l, W - w - 12), m.b + 14], [m.l - w - 18, clamp(m.t, H - h - 12)], [clamp(m.l, W - w - 12), m.t - h - 14], [W - w - 22, H - h - 22], [22, H - h - 22], [W - w - 22, 10], [22, 10]];
+      var ok = L.filter(function (p) { return p[0] >= 4 && p[1] >= 6 && p[0] + w <= W - 4 && p[1] + h <= H - 4 && !R.some(function (r) { return p[0] < r.r + 6 && p[0] + w > r.l - 6 && p[1] < r.b + 6 && p[1] + h > r.t - 6; }); })[0];
+      // no such place (a long list on a phone): the box at the bottom, and the ring ends where it begins
+      if (!ok) { ok = one ? L[1] : [clamp(W - w - 22, W), H - h - 12]; R = R.map(function (r) { return r.b > ok[1] - 8 && r.r > ok[0] - 8 ? { l: r.l, t: r.t, r: r.r, b: ok[1] - 8 } : r; }).filter(function (r) { return r.b - r.t > 24; }); }
+      x = ok[0]; y = ok[1]; U.qs('svg', root).style.display = ''; rings(R, W, H, s.live);
+    }
+    ringed = R; drawn = JSON.stringify([at, s.did, W, H, V, M ? [] : (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), M, b.offsetHeight]);
+    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; b.style.visibility = seen ? 'visible' : 'hidden';
+  }
+  // what can be pressed in the ringed part, for the keyboard
+  function inRing() {
+    var s = S[at]; if (!T.room || !s.live || !s.at) return [];
+    return [].concat.apply([], s.at().map(function (e) { return Array.isArray(e) ? e : [e]; })).filter(Boolean).reduce(function (o, e) { return o.concat(U.qsa(FOCUS, e)); }, []).filter(function (e) { var r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return r.width && ringed.some(function (z) { return x > z.l && x < z.r && y > z.t && y < z.b; }); });
+  }
   function place() {
     if (!root) return;
-    var pick = U.qs('#picker-bg').classList.contains('open') || !!U.qs('dialog.ask'); if (root.hidden !== pick) { root.hidden = pick; if (!pick) { redo(); return; } } if (pick) return;   // (the team is being picked: the tour waits, and knows it afterwards)
+    var pick = U.qs('#picker-bg').classList.contains('open') || !!U.qs('dialog.ask'); if (root.hidden !== pick) { root.hidden = pick; if (!pick) { drawn = ''; if (!T.room) { redo(); return; } } } if (pick) return;   // (the team is being picked: the tour waits, and knows it afterwards)
+    if (T.room) { inRoom(); return; }
     var s = S[at], W = document.documentElement.clientWidth, H = window.innerHeight, b = U.qs('section', root), R = (s.at ? s.at() : []).map(function (e) { return rect(e, W, H); }).filter(Boolean), pg = s.page && rect(U.qs('#main').parentNode, W, H);
     var key = JSON.stringify([at, sub, W, H, R, pg, b.offsetHeight]); if (key === drawn) return; drawn = key;
     if (small() && s.menu && R[1] && R[0].r > R[1].l) R[0].b = R[1].t - 6;   // (a very narrow phone: the menu reaches over “More”, and where two holes meet it would be dim again)
-    var all = 'M0 0H' + W + 'V' + H + 'H0Z', q = U.qsa('path', root); U.qs('svg', root).setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    q[0].setAttribute('d', pg ? all + hole(pg) + (R[1] ? hole(R[0]) : '') : all + R.map(hole).join(''));   // (a section's page isn't dimmed at all, and its tabs are on it)
-    q[1].setAttribute('d', all + (s.live ? R.map(hole).join('') : ''));
-    U.qsa('.shm-r', root).forEach(function (x, i) { var r = R[i]; x.hidden = !r; if (r) x.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px'; });
+    rings(R, W, H, s.live, pg);
     // the box: on a phone at the bottom (above the bar where “More” is), or at the top when that is where the ring is; else beside what is ringed, or in the
     // corner. A page's tabs are never under it: the list is as long as there is room below them (--room). Low: a phone held sideways, a browser zoomed far in
     // (flat: so low that its buttons are all in one line, app.css)
@@ -222,7 +277,7 @@
     }
     b.style.left = Math.round(Math.max(8, x)) + 'px'; b.style.top = Math.round(Math.max(8, y)) + 'px'; b.style.visibility = 'visible';
   }
-  function redo() { var k = S[at].k; S = make(); go(Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)), sub); }
+  function redo() { var k = S[at].k, was = {}; S.forEach(function (s) { was[s.k] = s.did; }); S = T.make(); S.forEach(function (s) { s.did = was[s.k]; }); go(Math.max(0, S.map(function (s) { return s.k; }).indexOf(k)), sub); }
   function onSize() { if (small() !== wide) { wide = small(); redo(); } else place(); }
 
   // ------------------------------------------------------------ the ways on
@@ -234,15 +289,18 @@
     else if (a === 'page') go(at, b.dataset.k);
     else if (a === 'team') { DP.openPicker(); place(); }
     else if (a === 'film') DP.film();
+    else if (T.press) T.press(a);
   }
   function onPick(e) { if (e.target.tagName === 'SELECT') go(+e.target.value); }
   function onKey(e) {   // before the site's own keys (/, Ctrl+K, Escape for a dialog)
-    if (!root || root.hidden) return; var t = e.target, inside = root.contains(t);
+    if (!root || root.hidden) return; var t = e.target, inside = root.contains(t), more = inRing();
+    if (T.room && (U.qs('#modal-bg.open') || more.indexOf(t) >= 0 && !/^(Escape|Tab)$/.test(e.key))) return;   // (a window the reader opened, or a button he was asked to press)
     if (t.tagName === 'SELECT' && !e.ctrlKey && !e.metaKey && !/^(Escape|Tab)$/.test(e.key)) return;   // (the list of steps: its keys are the site's, where an arrow opens a list instead of picking at once: app.js)
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); stop(); }
     else if (e.key === 'Tab') {
       var F = U.qsa('select, button:not(:disabled), a[href]', U.qs('section', root)), i = F.indexOf(document.activeElement);
+      if (more.length) { F = more.concat(F); i = F.indexOf(document.activeElement); e.preventDefault(); F[i < 0 ? e.shiftKey ? F.length - 1 : 0 : (i + (e.shiftKey ? F.length - 1 : 1)) % F.length].focus(); return; }
       if (!inside || (e.shiftKey ? i <= 0 : i === F.length - 1)) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); }
     } else if (e.ctrlKey || e.metaKey || e.altKey) return;
     else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !(inside && t.matches('button, a')))) { e.preventDefault(); if (!e.repeat && !S[at].last) step(1); else if (e.key === 'Enter' && !e.repeat) stop(); }
@@ -256,15 +314,14 @@
   }
   function stepOf(r) { return S.map(function (s) { return !!s.L && s.L.some(function (x) { return x[0] === r; }); }).indexOf(true); }
   // the address changed: to the page that was asked for, or away from it (Back in the browser), which ends the tour
-  function onMove() { if (!root) return; if (location.hash === '#/' + want) here = true; else stop(true); }   // (the site draws the page first: app.js listens from the start)
+  function onMove() { if (!root) return; if (is(want)) here = true; else stop(true); }   // (the site draws the page first: app.js listens from the start)
   function stop(quiet) {
     var s = S[at]; if (!root) return;
     clearInterval(timer); root.remove(); root = null; turn++; document.body.classList.remove('showing');
     window.removeEventListener('keydown', onKey, true); window.removeEventListener('hashchange', onMove); document.removeEventListener('click', onRing, true); window.removeEventListener('scroll', place); window.removeEventListener('resize', onSize);
-    card(false); if (small()) DP.menuOpen(false);
-    U.store.set('toured', 1); U.store.set('tourSeen', true); DP.menuDraw(); U.qs('#nav').scrollTop = nav0;   // (from now on its lines stand further down in the menu)
+    T.end(s, quiet);
     if (quiet) return;
-    if (!s.last) U.toast('“Show me around” stays in the menu, whenever you want it', 3500);
+    if (!s.last && T.bye) U.toast(T.bye, 3500);
     var f = first && first !== document.body && first.isConnected && first.getClientRects().length && !first.closest('#nav') ? first : U.qs('#main h1') || U.qs('#main'); if (f.tagName === 'H1') f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ }
   }
 })();

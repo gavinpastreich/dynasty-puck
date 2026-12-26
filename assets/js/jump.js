@@ -48,6 +48,7 @@
   var SMALL = { a: 1, the: 1, my: 1, me: 1, to: 1, go: 1, open: 1, show: 1, page: 1, of: 1, for: 1, is: 1, please: 1 };
   // questions typed as a sentence, and the words the page for it answers to ("help" had "Which one player would help most?" first, "start sit" the settings)
   var SAID = { help: 'start here', 'how do i': 'start here', 'how does this work': 'start here', 'start sit': 'try a lineup', 'sit start': 'try a lineup', 'who should i start': 'try a lineup', 'who to start': 'try a lineup', 'who do i start': 'try a lineup', 'who should i sit': 'try a lineup', 'who should i pick up': 'free agents', 'who should i add': 'free agents', 'who to pick up': 'free agents', 'who should i drop': 'make room', 'who to drop': 'make room' };
+  if (!DP.auctionQuiet()) ['how do i bid', 'how to bid', 'how do you bid', 'how does bidding work', 'how do i nominate', 'how to nominate'].forEach(function (x) { SAID[x] = 'show me around the auction room'; });
   function ask(q) { var f = norm(q); f = SAID.hasOwnProperty(f) ? SAID[f] : f; var all = f.split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); w = w.length ? w : all; w.full = f; return w; }
   function rate(ws, it, fuzzy) {
     var t = 0, hit = false, i, s;
@@ -139,6 +140,8 @@
     add('went', 'tour', 'Where did it go?', 'old menu old page pages missing moved new name place find a page whats different changed new version look', function () { DP.go('tour', null, { at: 'went-list' }); }, 'pages with a new place');
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
     if (DP.report && !/^auction-/.test(r || '')) add('report', 'alert', 'Report a problem with this page', 'bug broken something wrong here number error mistake screenshot feedback tell commissioner', function () { DP.report(); });
+    add('showme', 'pointer', 'Show me around', 'tour of the site tutorial help learn', function () { DP.showAround(); }, 'a tour of the site');
+    if (!DP.auctionQuiet()) add('aurshow', 'gavel', 'Show me around the auction room', 'how does the auction work bid bidding tutorial tour learn practice explain help max outbid nominate put a player up', function () { DP.go('auction-room', null, { show: 1 }); }, 'a tour on a practice auction');
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
   }
