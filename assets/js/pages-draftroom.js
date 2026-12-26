@@ -320,9 +320,9 @@
   function st(i) { return function (p) { return p.s && (i === 0 || (p.g === 'G') === (look.pos === 'G')) ? p.s.l[i] : -1; }; }
   function sortName(k) { return look.pos === 'G' && GN[k] || SORT[k][0]; }
   function typedName() { return look.q.replace(/\s+/g, ' ').replace(/[\u2018\u2019\u02BC]/g, '\'').trim(); }   // (a phone types a curly apostrophe: it went into the file for Fantrax like that)
-  function words() { return A.nameKey(look.q) ? look.q.trim().split(/\s+/).map(A.nameKey).filter(Boolean) : []; }
+  function typedWords() { return A.nameKey(look.q) ? look.q.trim().split(/\s+/).map(A.nameKey).filter(Boolean) : []; }
   function rows(all) {
-    var L = A.left(R.v), w = words(), f = SORT[look.sort][2];
+    var L = A.left(R.v), w = typedWords(), f = SORT[look.sort][2];
     if (look.pos && !all) L = L.filter(function (p) { return p.g === look.pos; });
     if (w.length) L = L.filter(function (p) { var k = A.nameKey(p.n + ' ' + (p.team || '') + ' ' + (p.lg || '') + ' ' + (p.club || '') + ' ' + (p.nat || '')); return w.every(function (y) { return k.indexOf(y) >= 0; }); });
     if (f) { var d = look.desc ? -1 : 1; L = L.map(function (p, i) { return [f(p), i, p]; }).sort(function (a, b) { var e = a[0] === -1 || a[0] === '', g = b[0] === -1 || b[0] === ''; return e - g || (a[0] < b[0] ? -d : a[0] > b[0] ? d : 0) || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
@@ -355,7 +355,7 @@
   // Nobody on the list by what was typed. Why is said first: under another position than the one that is pressed, or on a team already (it
   // offered both as somebody new, and "mckenna" alone was then a pick). Somebody new needs a first and a last name
   function nobody(typed, k, to, went) {
-    var w = words(), other = look.q && look.pos ? rows(1) : [], all = other.length ? '' : k.length > 2 ? owned(w).filter(function (x) { return !went.some(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n) === A.nameKey(x.n); }); }) : [];
+    var w = typedWords(), other = look.q && look.pos ? rows(1) : [], all = other.length ? '' : k.length > 2 ? owned(w).filter(function (x) { return !went.some(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n) === A.nameKey(x.n); }); }) : [];
     if (other.length) return '<p>Not under ' + G1[look.pos] + ', but on the list: ' + other.slice(0, 3).map(function (p) { return '<b>' + esc(p.n) + '</b>, ' + G1[p.g]; }).join('; ') + (other.length > 3 ? ' and ' + (other.length - 3) + ' more' : '') + '.</p><div class="controls">' + b('pos:', 'Show all positions', 'sm primary') + '</div>';
     var h = all.length ? '<p>' + all.slice(0, 5).map(function (x) { return '<b>' + esc(x.n) + '</b> is on ' + esc(tn(x.t)) + ' already'; }).join('. ') + (all.length > 5 ? '. And ' + many(all.length - 5, 'more', 'more') : '') + '.</p>' : '';
     if (k.length < 3 || to < 0) return h || '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>';
