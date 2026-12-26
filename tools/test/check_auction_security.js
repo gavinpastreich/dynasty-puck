@@ -380,6 +380,20 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(r.ok && /Team ROO \$50\.0M → \$65\.0M; Team SPG open spots 8 → 7\)/.test(x), 'an HQ update names the teams it changed: ' + (r.err || x));
   }
 
+  // whose address the limits count, for each kind of front in docs/AUCTION_ROOM.md: one the visitor writes in the request themselves never counts
+  {
+    const seen = async (name, args, H, want) => {
+      const D = fs.mkdtempSync(path.join(TMP, 'ip-')), P = PORT + 2, p = cp.spawn(process.execPath, [SERVER, '--port', String(P), '--dir', D, '--no-alerts'].concat(args), { stdio: 'ignore' }); let got = null;
+      for (let i = 0; i < 100 && got === null; i++) { await sleep(100); try { got = (await (await fetch('http://127.0.0.1:' + P + '/api/status', { headers: H })).json()).ip; } catch (e) { /* not up yet */ } }
+      ok(got === want, 'the visitor\'s address with ' + name + ': ' + got + (got === want ? '' : ', not ' + want)); await new Promise((r) => { if (p.exitCode !== null) return r(); p.once('exit', r); p.kill(); });
+    };
+    await seen('no front', [], { 'X-Forwarded-For': '9.9.9.9', 'Fly-Client-IP': '8.8.8.8' }, '127.0.0.1');
+    await seen('one proxy', ['--trust-proxy'], { 'X-Forwarded-For': '9.9.9.9, 5.5.5.5', 'Fly-Client-IP': '8.8.8.8' }, '5.5.5.5');
+    await seen('two proxies', ['--trust-proxy', '--proxy-hops', '2'], { 'X-Forwarded-For': '9.9.9.9, 5.5.5.5, 10.0.0.1' }, '5.5.5.5');
+    await seen('the host\'s own header', ['--trust-proxy', '--ip-header', 'Fly-Client-IP'], { 'X-Forwarded-For': '9.9.9.9, 7.7.7.7', 'Fly-Client-IP': '5.5.5.5' }, '5.5.5.5');
+    await seen('that header missing', ['--trust-proxy', '--ip-header', 'Fly-Client-IP'], { 'X-Forwarded-For': '9.9.9.9, 7.7.7.7' }, '7.7.7.7');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

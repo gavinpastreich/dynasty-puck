@@ -49,6 +49,22 @@ const doc = { id: 'once', settings: { name: 'The summer', openSecs: 600, extSecs
     ok(await cm.evaluate(() => window.__same === 1 && document.querySelector('#aur-addt').value === 'BOS'), dev + ': the Enter key in "Add by hand" doesn\'t load the page again'); await cm.click('[data-pool=addnew]');
     const y = await until(cm, (w) => Object.values(DP.AU.pool).some((p) => p.n === w) && [...document.querySelectorAll('#aur-pr [data-pool=remove]')].length === 1, who), x = Object.values(state().pool).filter((p) => p.n === who); ok(y && x.length === 1 && x[0].pos === 'D' && x[0].nhl === 'BOS', dev + ': somebody who is missing is added by hand, and stands in the list', x);
 
+    // ---- the bid rules: each kind of auction filled in and saved, a bigger step and a contract band added and taken away
+    const unfold = () => cm.evaluate(() => { const f = document.querySelector('#aur-set'); for (let d = f.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; f.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+    const save = async () => { await cm.click('#aur-set .controls button.primary'); await cm.waitForTimeout(500); return state().settings; };
+    await go(cm, 'auction-admin', '#aur-pq'); await unfold(); await cm.waitForSelector('#aur-set [data-rows=slow]');
+    for (const [k, want] of [['live', { openSecs: 60, extSecs: 15, nomMode: 'turns', maxLots: 1, nomSecs: 120 }], ['test', { openSecs: 180, extSecs: 45, nomMode: 'tokens', maxLots: 8, nomPerTeam: 1, nomSecs: 0 }], ['slow', { openSecs: 86400, extSecs: 43200, nomMode: 'tokens', maxLots: 0, nomPerTeam: 3, nomSecs: 0 }]]) {
+      await cm.click('#aur-set [data-rows=' + k + ']'); const said = await cm.innerText('#aur-set .aur-filled'), g = await save(), off = Object.keys(want).filter((x) => g[x] !== want[x]);
+      ok(!off.length && g.sleep.on === (k === 'slow') && /Save settings/.test(said), dev + ': "' + k + '" fills in its clocks and saves', off.map((x) => [x, g[x], want[x]]));
+    }
+    const nb = state().settings.bands.length, last = (t) => '#aur-set [data-rowsof=' + t + '] tbody tr:last-child ';
+    await cm.click('#aur-set [data-rows=tiers]'); await cm.fill(last('tiers') + 'td:nth-child(1) input', '5'); await cm.fill(last('tiers') + 'td:nth-child(2) input', '0.25'); ok(JSON.stringify((await save()).stepTiers) === '[[500,25]]', dev + ': a bigger step from $5M', state().settings.stepTiers);
+    await cm.click('#aur-set [data-rows=tiers]'); ok(JSON.stringify((await save()).stepTiers) === '[[500,25]]', dev + ': an empty row counts for nothing'); await unfold();
+    while (await cm.$(last('tiers') + '[data-rows=del]')) await cm.click(last('tiers') + '[data-rows=del]'); ok(!(await save()).stepTiers.length, dev + ': ... and none again', state().settings.stepTiers);
+    const b0 = JSON.stringify(state().settings.bands); await cm.fill(last('bands') + 'td:nth-child(2) input', '19.9'); await cm.click('#aur-set [data-rows=bands]'); await cm.fill(last('bands') + 'td:nth-child(1) input', '20'); await cm.fill(last('bands') + 'td:nth-child(3) input', '7'); const b1 = (await save()).bands;
+    ok(b1.length === nb + 1 && JSON.stringify(b1.slice(-2)) === '[[1400,1990,6],[2000,null,7]]', dev + ': a contract band added', b1.slice(-2)); await cm.click(last('bands') + '[data-rows=del]'); await cm.fill(last('bands') + 'td:nth-child(2) input', ''); ok(JSON.stringify((await save()).bands) === b0, dev + ': ... and taken away', state().settings.bands.slice(-2));
+    ok(await fits(), dev + ': the rules fit');
+
     // ---- when the contract calls close: set, shown to a manager, taken off again
     await go(cm, 'auction-calls', '[data-cx=deadline]'); await cm.click('[data-cx=deadline]'); await cm.waitForSelector('#aur-cdt'); const t = new Date(Date.now() + 3 * 864e5); t.setSeconds(0, 0); const lo = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     await cm.fill('#aur-cdt', '2020-01-01T10:00'); await cm.click('#aur-cdk'); ok(await heard(cm, /Pick a time that hasn't passed/) && !state().settings.callsBy, dev + ': a deadline that has passed is refused');
