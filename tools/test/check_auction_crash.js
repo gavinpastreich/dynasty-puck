@@ -206,6 +206,12 @@ const parts = {
     await s.start(); const lt = mid(), q1 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt }); await s.kill(); await s.start();
     const lr = await s.act('T4', { type: 'chat', text: 'an hour late' }, lt), q2 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt });
     ok(q1.ok && !q1.known && !lr.ok && /too late/.test(lr.err) && !q2.known && !q2.done && !(await chats('an hour late')), 'a move that was crossed out stays out after a restart: ' + JSON.stringify([lr.ok, lr.err, q2.known])); await s.kill();
+    // ...with 4,000 others crossed out since, and when the machine stopped in the middle of writing one; and the file doesn't grow for ever
+    const LF = path.join(s.dir, 'late.jsonl'), more = (n) => fs.appendFileSync(LF, Array.from({ length: n }, (x, i) => JSON.stringify({ k: 'other-' + i, at: Date.now() }) + '\n').join('')), late = async (m, t) => { const r = await s.act('T4', { type: 'chat', text: t }, m); return !r.ok && /too late/.test(r.err) && !(await chats(t)); };
+    more(4000); fs.appendFileSync(LF, '{"k":"cut off he'); await s.start(); ok(await late(lt, 'a day late'), '...also with 4,000 others crossed out since'); const l2 = mid(); await s.call('POST', '/api/moved', s.tok.T4, { mid: l2 }); await s.kill();
+    await s.start(); ok(await late(l2, 'after a cut'), 'a move crossed out after a stop in the middle of writing one stays out as well'); await s.kill();
+    more(20000); const size = fs.statSync(LF).size; await s.start(); const l3 = mid(); await s.call('POST', '/api/moved', s.tok.T4, { mid: l3 }); await s.kill();
+    ok(fs.statSync(LF).size < size / 4, 'a long list of crossed-out moves is cut to the last ones at a start: ' + size + ' -> ' + fs.statSync(LF).size + ' bytes'); await s.start(); ok(await late(l3, 'after the trim'), '...and still works'); await s.kill();
     // a folder from before the server kept this file: it starts, and the moves in its records count once
     fs.rmSync(path.join(s.dir, 'moves.json'), { force: true }); await s.start(); const n = mid(); await s.act('T4', { type: 'chat', text: 'an older folder' }, n); await s.kill(); fs.rmSync(path.join(s.dir, 'moves.json'), { force: true });
     await s.start(); ok((await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, 'a folder without moves.json starts, and a move in its records counts once'); await s.kill();

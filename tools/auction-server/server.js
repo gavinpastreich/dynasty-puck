@@ -15,6 +15,7 @@
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
      late.jsonl      moves that never arrived and were crossed out, so one can't come in late after a restart
+                     (the last 5,000)
      moves.json      the ids of the moves that counted before the records last started again (a restore), for resends
      setup.json      a test auction's setup, for starting it over
      reports.jsonl   problems managers reported from the room (the last 2,000)
@@ -730,7 +731,13 @@ function dropSessions(pred, why, next) {
 }
 const moveKey = (sess, mid) => sha(sess.sid + ':' + mid.slice(0, 64)).slice(0, 24);
 const F_LATE = F('late.jsonl');   // the moves crossed out (POST /api/moved): still refused after a restart
-try { fs.readFileSync(F_LATE, 'utf8').split('\n').filter(Boolean).slice(-500).forEach((l) => { try { const x = JSON.parse(l); if (!moved.has(x.k)) moved.set(x.k, { ok: false, late: 1, err: LATE }); } catch (e) { /* cut off part way */ } }); } catch (e) { /* none yet */ }
+// (as many as `moved` holds: with the last 500 only, one crossed out before 500 others counted after a restart. The file itself is
+// cut to those at a start once it has twice as many. A last line cut off part way is ended, or the next one was glued onto it and lost)
+try {
+  const txt = fs.readFileSync(F_LATE, 'utf8'), all = txt.split('\n').filter(Boolean), l = all.slice(-MOVED);
+  l.forEach((x) => { try { const m = JSON.parse(x); if (!moved.has(m.k)) moved.set(m.k, { ok: false, late: 1, err: LATE }); } catch (e) { /* cut off part way */ } });
+  if (all.length > 2 * MOVED && !waits()) writeAtomic(F_LATE, l.join('\n') + '\n'); else if (txt && !txt.endsWith('\n')) fs.appendFileSync(F_LATE, '\n');
+} catch (e) { /* none yet, or a disk that can't be written */ }
 function remember(k, r) { moved.set(k, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
 // the auction's dates still ahead as a calendar file: when it opens, and when the teams' contract calls close. (The site links to

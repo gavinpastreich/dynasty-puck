@@ -864,7 +864,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
 | `access.json` | password hashes, device key hashes, the setup key, the team whose manager opened the commissioner's tools |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
-| `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
+| `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either (the last 5,000) |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
 | `alerts-out.json` | how far the auction's changes were looked at for alerts, and the alerts on their way (nothing to back up) |
