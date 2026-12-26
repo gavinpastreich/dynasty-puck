@@ -1,6 +1,6 @@
-// node tools/test/auction_tour_admin_browser_check.js [phone small laptop tablet sideways zoomed big ways real]   (needs Playwright; PORT=8879; about three minutes; SHOTS_DIR=folder keeps a picture of every step)
+// node tools/test/auction_tour_admin_browser_check.js [phone small larger laptop tablet sideways zoomed big ways real]   (needs Playwright; PORT=8879; about two minutes; SHOTS_DIR=folder keeps a picture of every step)
 // "Show the commissioner around" (assets/js/auction-tour-admin.js), by its link #/auction-admin?show=1. On a phone with every task done by hand, on a laptop with the
-// keyboard alone, and on a very small phone, a tablet, a phone held sideways, a browser at 200% and a wide screen without doing any. At every step: the box is whole on the
+// keyboard alone, on a very small one with the largest text, and on a very small phone, a tablet, a phone held sideways, a browser at 200% and a wide screen without doing any. At every step: the box is whole on the
 // screen, something is ringed and not under the box, the words are few, no clock has moved, and every name in “quotes” stands on the page (what only a real auction has: on
 // the real commissioner's page). A pause left in the middle ends with the step. At the end the practice auction runs as before: open, not paused, not in its last players.
 // Then a real server, as a manager and as its commissioner: asked first, nothing is sent to it, and every end leads back to the same sign-in.
@@ -49,8 +49,9 @@ async function walk(p, w, o, asks) {
   const B = await K.chromium.launch(), dev = async (o) => { const asks = [], S = await K.open(Object.assign({ browser: B, team: 'ROO', first: 'rules', ask: async (d) => { asks.push(...await S.page.evaluate(() => [...document.querySelectorAll('dialog.ask button, dialog.ask h2')].map((e) => e.textContent.trim()))); return S.no ? d.dismiss() : d.accept(); } }, o)); S.asks = asks; S.page.setDefaultTimeout(15000); errs.push([o.w || '', S.errs]); return S; };
   const ONLY = process.argv.slice(2), want = (x) => !ONLY.length || ONLY.includes(x);
   // ---- the way through, on every kind of screen
-  for (const o of [{ name: 'phone', phone: true, hand: 1 }, { name: 'small', phone: true, size2: { width: 320, height: 568 }, theme: 'light' }, { name: 'laptop', size: { width: 1366, height: 768 }, keys: 1 }, { name: 'tablet', size: { width: 768, height: 1024 }, theme: 'light' }, { name: 'sideways', phone: true, size2: { width: 844, height: 390 }, hand: 1 }, { name: 'zoomed', size: { width: 683, height: 384 } }, { name: 'big', size: { width: 1920, height: 1080 }, hand: 1 }].filter((o) => want(o.name))) {
+  for (const o of [{ name: 'phone', phone: true, hand: 1 }, { name: 'small', phone: true, size2: { width: 320, height: 568 }, theme: 'light' }, { name: 'larger', phone: true, size2: { width: 320, height: 640 }, text: 'xl', hand: 1 }, { name: 'laptop', size: { width: 1366, height: 768 }, keys: 1 }, { name: 'tablet', size: { width: 768, height: 1024 }, theme: 'light' }, { name: 'sideways', phone: true, size2: { width: 844, height: 390 }, hand: 1 }, { name: 'zoomed', size: { width: 683, height: 384 } }, { name: 'big', size: { width: 1920, height: 1080 }, hand: 1 }].filter((o) => want(o.name))) {
     const S = await dev(Object.assign({ w: o.name }, o)), p = S.page, w = o.name + ': '; if (o.size2) await p.setViewportSize(o.size2);
+    if (o.text) { await p.evaluate((t) => DP.U.store.set('look', { text: t }), o.text); await p.reload(); await K.settle(p); }   // (Settings, Text)
     await p.evaluate((h) => { location.hash = h; }, LINK); await walk(p, w, o, S.asks); ok(await p.evaluate(() => !/show=/.test(location.hash)), w + 'the address no longer starts it');
 
     if (o.name === 'phone' || o.name === 'laptop') {
