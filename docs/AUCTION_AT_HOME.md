@@ -1,6 +1,6 @@
 # The real auction on your own computer
 
-For whoever hosts it: a Windows PC or a Mac that stays on, awake and online for about two weeks. You needn't be a programmer: every line to type is here, and when something
+For whoever hosts it: a Windows PC or a Mac that stays on, awake and online for the whole auction, a week or two. You needn't be a programmer: every line to type is here, and when something
 doesn't look as it says here, give Claude what the window says. (A test night is simpler and needs none of this: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).)
 
 **Do steps 1 to 6 in spring, with a test auction** (about an hour). They were rehearsed with stand-ins; Tailscale itself, a real Windows PC and a real Mac are **not tried yet**.
@@ -30,12 +30,13 @@ Whoever can open the auction's folder on your computer, or its copy, could read 
    Then open your address with `/api/status` behind it on a phone with Wi-Fi off: a line that begins with `{"ok":true` is right.
 5. **Keep the computer on.** Charger in, a cable to the router if you can.
    - Windows Settings: System, Power, never sleep when plugged in (a laptop: and do nothing when the lid closes). Accounts, Sign-in options, "Use my sign-in info to automatically finish setting up" on. The day before the auction:
-     Windows Update, "Pause updates", as far as it goes (five weeks). To have the room start by itself: in `tools\auction-server`, right-click `start-at-home.bat` (Windows 11: then "Show more options"), "Send to", "Desktop (create shortcut)"; press the Windows key and R, type `shell:startup`, Enter; move the shortcut into that folder.
+     Windows Update, "Pause updates", as far as it goes (five weeks). To have the room start by itself: in `tools\auction-server`, double-click `start-at-home.bat` once. If Windows warns, untick "Always ask before opening this file" and run it (it says the auction is running already: right). Then right-click it (Windows 11: "Show more options"), "Send to", "Desktop (create shortcut)"; press the Windows key and R, type `shell:startup`, Enter; move the shortcut into that folder.
    - Mac: keep the lid open; the program keeps it awake. Switch automatic updates off for these weeks. After a restart, type the line of step 4 again, up to `home.js`.
 6. **Try the bad days now.** Restart the computer: the window comes back (Mac: start it), the link is the same, your phone is still signed in, the auction is paused. Press **Resume** on the Commissioner page. Pull the internet cable for two minutes: the
    window says so, nobody is sold, and it comes back paused.
 
 **The real auction, in June:** Ctrl+C in the window, then `node tools/auction-server/home.js --new-setup-key`. It prints a new setup link: open it signed in as the commissioner. The rest is in [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
+Notifications on phones work from here; emails don't without a mailbox to send from (ask Claude, if the league wants them).
 
 ## While it runs
 
@@ -49,9 +50,9 @@ Look at the window once a day: every ten minutes it writes a line, "all is well"
 | "CAN'T SAVE" | The disk is full, mostly. Free some space: it goes on by itself. |
 | "THE COPY DOESN'T WORK" | The auction goes on. Is the cloud program running, the folder still there? |
 | "The auction is running already" | Fine: it was started twice. Close this window, leave the other open. |
-| Windows: no new line for an hour, the title says "Select" | A click into the window stops its writing. Press Esc. |
+| Windows: no new line for an hour, the title says "Select" | A click into the window stops its writing, and the copies with it. The auction goes on. Press Esc. |
 | The commissioner's password is lost | Ctrl+C, then `node tools/auction-server/home.js --new-commish-password`, then start it again. |
-| The code needs an update | Claude says when. The commissioner presses **Pause**. Download the project again and unpack it beside the old one, Ctrl+C, start it in the **new** folder, look the sales over, **Resume**. The auction isn't in the project's folder, so it comes along. Windows: make the shortcut of step 5 again. |
+| The code needs an update | Claude says when. The commissioner presses **Pause**. Download the project again and unpack it beside the old one, Ctrl+C, start it in the **new** folder, look the sales over, **Resume**. The auction isn't in the project's folder, so it comes along. Windows: the shortcut of step 5 again, in place of the old one. |
 
 ## The computer breaks: somebody else goes on
 

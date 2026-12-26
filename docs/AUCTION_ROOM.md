@@ -611,13 +611,8 @@ the bids they made are in the history.
 The site is on GitHub Pages (HTTPS), so the server must also be on **HTTPS**: a browser won't let an HTTPS page talk to
 a plain-HTTP server.
 
-The server needs to be:
-
-- **always on** for the whole auction, which runs for days (the clocks run on the server);
-- on a **disk that survives restarts and updates**.
-
-It needs no database and little of a machine. Anything that sleeps when idle or has no lasting disk won't do (free tiers usually
-have one or both).
+The server has to be **always on** for the whole auction (the clocks run on it), with a **disk that survives restarts**. It needs no database and
+little of a machine. Free tiers mostly sleep when idle or have no lasting disk: they won't do.
 
 ### Where it can run
 
@@ -666,9 +661,8 @@ The links in alert emails go to the preview site. Once the site is live, set `AU
 Running the script again updates the code and restarts the server. That takes seconds, and the auction and every
 sign-in are kept, but **don't update during the auction**.
 If a fault forces one, pause first and download a backup (Commissioner page), run the script, look the sales over, then
-resume. The auction loads as it was saved, and only the moves after it follow the new code. `--verify` replays the whole
-record with the new code, so from then on it can say the record doesn't rebuild the auction; the saved state is the one
-that counts.
+resume. Only the moves after it follow the new code, so `--verify` may say from then on that the record doesn't rebuild the
+auction: the saved state is the one that counts.
 
 | Task | Command (in `/opt/dynasty-puck/tools/auction-server/deploy`) |
 | --- | --- |
@@ -690,9 +684,6 @@ docker compose --profile offsite up -d
 
 From then on, every backup is copied there within 10 minutes. The commissioner's page can also download the auction
 at any time.
-
-What Caddy adds: HTTPS with automatic renewal, HTTP sent to HTTPS, HSTS, compressed answers. The live stream is never
-compressed or held back: the HTTPS test measured a bid reaching another room through Caddy in under 10 ms.
 
 ### Fly.io
 
@@ -758,9 +749,8 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
   **Who's signed in** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
-  the teams with none yet, and the last problem sending, if there was one (what the push or mail server said, with
-  any address taken out). It shows no running count of what was sent: one that went up each time a player was put up
-  would tell the commissioner who had a hidden max on him.
+  the teams with none yet, and the last problem sending, if there was one. It shows no count of what was sent: that
+  would tell the commissioner who had a hidden max on a player.
 - **Off**: `AUCTION_ALERTS=0` or `--no-alerts`. Without `AUCTION_SMTP` email is simply not offered.
 
 What it keeps is in `alerts.json` (see "Files in the data folder"): at most 8 devices a team, dropped when that device signs out, its sign-in runs out or the push service says it's gone; a browser
@@ -846,6 +836,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed. With `access-copy.json` and `alerts-copy.json` in it, this folder alone brings the whole room back |
 | `no-contact` | since when nobody could reach a server at home (`--check-address`) |
 | `alive` | when the server last ran, and which process on which machine it was |
+| `home.json`, `host.log` | at home only: what `home.js` remembers, and what its window said |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
 | `reports.jsonl` | problems managers reported from the room (the last 2,000; `done`: when the commissioner ticked it off); a new setup puts the old ones aside |
 | `...bad-<time>` | a file that couldn't be read, kept aside |
@@ -857,16 +848,10 @@ One folder, one server: a second one started on the same folder stops itself wit
 
 (On your own computer: the tables in [`AUCTION_AT_HOME.md`](AUCTION_AT_HOME.md) instead of 4 to 9. The server does the same there.)
 
-1. **Two weeks before**
-   - Start the server on the real host.
-   - Open the link the server's setup prints: check the rules, the pool and the budgets, pick your own team if you have one, **Create the auction**.
-   - Send each team its password (**Copy** next to it makes the whole message), and save your own.
-   - Set the deadline for contract calls (or paste them in from the sheet).
-   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Who's
-     signed in** on the Commissioner page (under Server) names the teams that haven't.
+1. **Two weeks before** (what to set up, in order: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md)): have every manager sign in, turn on 🔔 Alerts and send
+   themselves a test. **Who's signed in** on the Commissioner page (under Server) names the teams that haven't.
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
-   - Check settings and the Rules page.
    - **Set a start time** (next to the Start button), or plan to press Start.
    - Back up now, and check the off-machine copy arrived.
 3. **During**
@@ -887,21 +872,15 @@ One folder, one server: a second one started on the same folder stops itself wit
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
      Announce, then resume.
    - If the start time went by while it was down, the auction opens as soon as the server is back, not paused: every clock starts then.
-   - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
-     itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
-     history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
-     seconds, and its clock jumping seconds ahead.
+   - After a shorter stop (3 seconds or more) with a player due within a minute, the clocks go on from where they stood, with at least
+     15 seconds on each, and every page says so. The same after a few seconds of a disk that couldn't save or a machine that stood still.
 5. **If the server can't save (a full or failing disk)**
-   - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
-     to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
-   - Free space (`df -h`; old backups are in the data folder's `backups/`) or move the data folder, and read the log
-     (`docker compose logs auction`). The server picks up again by itself as soon as it can write.
-   - If it couldn't save for more than a minute, the auction is then **paused** at the moment saving stopped, like
-     after a server outage. Announce, then resume.
-   - Restarted with the disk still full, the room comes up and says the same.
+   - Every page shows "The auction server can't save right now". A move is answered "didn't count", and no player is sold, until it can.
+   - Free space (`df -h`; old backups are in the data folder's `backups/`) or move the data folder. The server goes on by itself as soon as it
+     can write; after more than a minute **paused**, from the moment saving stopped. Announce, then resume.
 6. **If the machine's clock jumps** (or the whole machine stood still for a while)
    - More than a minute ahead or back: the auction **pauses** itself and says so, and each player keeps the time he had left.
-     Nothing is sold because of it, and an automatic start doesn't happen by mistake (the commissioner starts it).
+     Nothing is sold because of it.
    - Check the machine's time (`date -u`; `timedatectl` should say "synchronized: yes"), then resume. If it's put right
      later, the auction pauses once more: resume again.
 7. **If a file is damaged**: restart the server and read its log. It says what it did.
@@ -966,16 +945,10 @@ One folder, one server: a second one started on the same folder stops itself wit
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
 - **What stays private**: a max bid, a queue, the ★ list, the players a team hides, alert choices and quiet hours. When one changes, only that team's own devices
-  hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
-  the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
-  commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it
+  hear of it, and no number anyone else can read moves. (A backup made only for such a change is marked `-own` and isn't in the commissioner's list.) A max shows when it
   bids, never before. The commissioner's Devices list does say when each device last talked to the server.
-- **Rate limits**:
-  - 8 wrong passwords per team per 15 minutes;
-  - 40 wrong passwords per address per 15 minutes (all of a home's or a phone's IPv6 addresses count as one);
-  - 60 sign-ins per address per minute;
-  - 60 moves per device per 10 seconds, 150 per team, and at most 20 KB each (the commissioner's HQ update can be bigger);
-  - 15 chat messages per team per minute.
+- **Rate limits**: 8 wrong passwords per team and 40 per address in 15 minutes; 60 sign-ins per address and 15 chat messages per team a minute;
+  60 moves per device and 150 per team in 10 seconds.
 - **What it doesn't stop**:
   - a manager who shares their password. Every move is logged with the team that made it;
   - the commissioner signing in as a team that still uses its first password (they sent it), or whoever runs the server

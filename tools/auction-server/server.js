@@ -280,7 +280,7 @@ function load() {
   }
   for (const f of backupsByTime().reverse()) {
     const B = readJson(path.join(DIR, 'backups', f), null); if (!good(B)) continue;
-    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused');
+    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused. What was bid after it is gone: tell the league before you resume');
     restoreTo(B, f); return S;
   }
   return null;
@@ -320,7 +320,7 @@ function record(r) {
   try { writeAll(F_REC, 'a', JSON.stringify(r) + '\n'); }
   catch (e) { try { fs.truncateSync(F_REC, size); } catch (e2) { /* the start-up drops a cut-off last line */ } throw e; }
   S._rn = (S._rn || 0) + 1;
-  if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
+  if (disk) { console.log('Saving works again (it didn\'t from ' + new Date(disk.since).toISOString().replace(/\.\d+Z/, 'Z') + '). Nothing confirmed was lost. If the auction is paused, the commissioner resumes it.'); disk = null; }
 }
 function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && !/-copy\.json$/.test(x)).sort(); } catch (e) { return []; } }
 // is a backup a test's? (the settings are at the front of the file, so the list needn't read a hundred whole auctions; a file never changes)
