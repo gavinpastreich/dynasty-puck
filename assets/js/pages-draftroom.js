@@ -382,10 +382,10 @@
       (v.settings.ahead && v.status !== 'done' ? '<label class="tog drr-auto"><input type="checkbox" data-dr="auto"' + (my.on ? ' checked' : '') + '><span>Pick from my queue when I\'m on the clock<span class="drr-bio">' + (my.on ? 'On: a few seconds after your turn starts, the first player still there is yours' + (R.mode === 'server' ? ', even with this page closed.' : '.') : 'Off: you make every pick yourself.') + '</span></span></label>' : '');
   }
   function mineHtml() {
-    var v = R.v, t = R.me.t; if (!t) return '<p class="muted">No team.</p>'; var L = []; v.order.forEach(function (x, i) { if (x.t === t) L.push(i); });
-    return L.length ? '<ol class="drr-q">' + L.map(function (i) {
+    var v = R.v, t = R.me.t; if (!t) return '<p class="muted">No team.</p>'; var L = [], more = '<p class="small muted drr-went">' + (R.mode === 'server' && v.status !== 'done' ? (cm() ? 'A pick is traded? "Enter a trade of picks" is ' + (page.wide ? 'under More' : 'in the menu beside the bell') + '.' : 'Trading a pick? Agree with the other team and tell the commissioner, who enters it here.') + ' ' : '') + 'The players you have already: <a href="' + U.hash('team', t, { view: 'roster' }) + '" target="_blank" rel="noopener">your roster and minors</a> (a new tab).</p>'; v.order.forEach(function (x, i) { if (x.t === t) L.push(i); });
+    return (L.length ? '<ol class="drr-q">' + L.map(function (i) {
       var x = v.order[i], p = v.pool[x.p]; return '<li><span class="num drr-qn">' + lab(i) + '</span><div class="drr-pl">' + (p ? posName(p) + '<span class="drr-bio">' + esc([p.club, from(p)].filter(Boolean).join(' · ')) + '</span>' : x.x === 1 ? '<b>Skipped</b><span class="drr-bio">Still yours to make, whenever you like</span>' : x.x === 2 ? '<span class="muted">Given up</span>' : v.turn && v.turn.i === i ? '<b>On the clock now</b>' : '<span class="muted">' + (v.status === 'live' ? 'in ' + many(A.until(v, i), 'pick') : 'to come') + '</span>') + (x.t !== x.f ? '<span class="drr-bio">from ' + esc(tn(x.f)) + '</span>' : '') + '</div></li>';
-    }).join('') + '</ol>' : '<p class="muted">Your team has no pick in this draft.</p>';
+    }).join('') + '</ol>' : '<p class="muted">Your team has no pick in this draft.</p>') + more;
   }
   function logHtml() {
     var L = R.log.slice(-150).reverse(), can = R.me.t || cm();
@@ -514,6 +514,8 @@
       else if (a === 'csv') U.download('draft-' + y + '.csv', A.resultsCsv(v), 'text/csv'); else U.download('draft-' + y + '-history.csv', A.historyCsv({ order: v.order, teams: v.teams, log: R.log }), 'text/csv');
     };
   }
+  // what one team is sent: the link, and its own password (never the list with everybody's)
+  function invite(url, draft, name, pw) { return draft + '\n' + location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: url }) + '\n\n' + name + '\nPassword: ' + pw; }
   // the commissioner: who is here, who hears that it's up with the page closed, and a new password for somebody who lost theirs
   function teamsBox() {
     var m = ui.modal('<h2>Teams and passwords</h2><div id="dr-tm"><p class="muted">Asking the server…</p></div>'), box = U.qs('#dr-tm', m), nw = {}, both = R.v.same;
@@ -524,8 +526,6 @@
         return '<li>' + U.teamBadge(x.t, 'sm') + '<div class="drr-pl"><b>' + esc(x.name) + '</b><span class="drr-bio">' + (live ? '<span class="good">here now</span>' : used ? 'last here ' + clockT(used) : 'not signed in' + (D.length ? '' : ' yet')) + (can ? ' · ' + (a ? 'gets ' + [a.web ? 'a notification' : '', a.mail ? 'an email' : ''].filter(Boolean).join(' and ') : 'no message when it\'s up') : '') + '</span>' +
           (nw[x.t] ? '<span class="drr-newpw">New password: <b class="num">' + esc(nw[x.t]) + '</b> <button type="button" class="btn sm" data-c="' + esc(x.t) + '">Copy, with the link</button></span>' : '') + '</div><button type="button" class="btn sm" data-t="' + esc(x.t) + '">New password</button></li>';
       }).join('');
-  // what one team is sent: the link, and its own password (never the list with everybody's)
-  function invite(url, draft, name, pw) { return draft + '\n' + location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: url }) + '\n\n' + name + '\nPassword: ' + pw; }
       box.innerHTML = '<p>' + here + ' of ' + R.v.teams.length + ' are here now.' + (can ? deaf ? ' ' + many(deaf, 'team') + ' won\'t hear with the page closed that ' + (deaf === 1 ? 'it is' : 'they are') + ' up: only the team can switch that on, with the bell in the room.' : ' Every team hears it when it\'s up.' : ' This server sends no messages, so a team has to keep the page open (docs/wip/DRAFT_ROOM.md).') + '</p><ul class="drr-q">' + L + '</ul>' + (both ? '<p class="small muted">The passwords came from the auction. A new one counts here only: the auction keeps the one it has.</p>' : '');
     }); }; draw();
     m.onclick = function (e) {
@@ -628,6 +628,7 @@
       put('dr-top', topHtml() + (wide && !tv ? '' : '<div class="drr-notes">' + stateHtml() + '</div>')); put('dr-next', nextHtml());
       if (tv) { put('dr-mid', boardHtml(true)); return; }
       put('dr-note', (wide ? stateHtml() : '') + sinceHtml() + DP.draftBell.note()); var hears = R.me.t && DP.draftBell.sound() || DP.draftBell.reached(R), of = R.me.t ? 'When it\'s your turn' : 'When a team doesn\'t answer'; put('dr-bl', !R.me.t && !(cm() && R.mode === 'server') ? '' : '<button type="button" class="btn sm ghost drr-bl' + (hears ? ' on' : '') + '" data-dr="bell" aria-label="' + of + ': ' + (hears ? 'you are told' : R.me.t ? 'no sound or message yet' : 'no message yet') + '" title="' + of + '">' + ui.icon('bell') + '</button>');
+      if ((wide ? side : midv) === 'log') readIt(); var un = newN(unread());
       var qt = 'My queue' + (qn ? ' <span class="drr-n">' + qn + '</span>' : '');
       put('dr-view', wide ? seg('mid', [['', ui.icon('list') + 'Players'], ['board', ui.icon('table') + 'Board']], look.mid === 'board' ? 'board' : '', 'What stands in the middle') : seg('ph', [['players', 'Players'], ['queue', 'Mine' + (qn ? ' <span class="drr-n">' + qn + '</span>' : ''), 'My queue and my picks'], ['board', 'Board'], ['log', 'History' + un]].filter(own), midv, 'What to show'));
       if (!$('dr-menu').open) put('dr-menu', menuHtml());
@@ -638,7 +639,6 @@
     }
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
     if (R.was === null) { R.was = undefined; visitAt = 0; } visited(); page.draw();   // (back from another page of the site: a visit too)
-      if ((wide ? side : midv) === 'log') readIt(); var un = newN(unread());
     // (the menu ends above the bar at the bottom of a phone)
     if ($('dr-menu')) $('dr-menu').addEventListener('toggle', function () { var m = U.qs('.drr-mp', this), bar = U.qs('#tabbar').getBoundingClientRect(), end = bar.height ? bar.top : window.innerHeight; if (this.open && m) m.style.maxHeight = Math.max(180, end - m.getBoundingClientRect().top - 8) + 'px'; });
     el.addEventListener('click', function (e) { var y = e.target.closest('[data-dr]'), d = $('dr-menu'); if (d && d.open && !e.target.closest('summary')) { d.open = false; if (R && R.v) put('dr-menu', menuHtml()); } if (!y || y.type === 'checkbox' || !R) return; var k = y.dataset.dr, c = k.indexOf(':'); act(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); });
@@ -721,6 +721,8 @@
   DP.draftRoom = { now: function () { return R; }, draw: function () { if (shown()) page.draw(); }, name: tn, linked: linked, picks: picks, players: players, setup: setupOf, hurry: hurry, who: who };   // (for the tests)
   DP.pages['draft-room'] = { title: 'Draft room', render: function (el, hsh) {
     var q = hsh.q || {}, c = U.store.get(CK, null), srv = cleanUrl(q.server); if (!(c && c.url && c.token && c.me)) c = null;
+    // (the link to watch opens the board for a TV. On a phone that is 14 teams on 390 pixels with half the names cut off: there it is the room, at its board)
+    var tv = q.v === 'tv' && !(q.watch && !wideNow());
     if (q.watch && srv && !(c && c.url === srv)) {   // a view-only link: straight in
       el.innerHTML = '<p class="muted">Opening the draft…</p>'; var go = function () { api('POST', '/api/watch', { key: q.watch }, srv, null).then(function (j) { if (!el.isConnected) return; if (!j.ok) { door.why = j.err; DP.go('draft-room'); return; } connect({ url: srv, token: j.token, me: j.me }); if (!tv) look.ph = 'board'; DP.go('draft-room', null, { v: tv ? 'tv' : undefined }); }); };
       if (c) ui.ask('Watch another draft?\nIt signs this device out of ' + c.url + '.', 'Watch it', { careful: true }).then(function (y) { if (y) go(); else DP.go('draft-room'); }); else go(); return;
@@ -730,5 +732,3 @@
     close(); var gone = lost(); if (gone) door.why = gone; doorPage(el, q);
   } };
 })();
-    // (the link to watch opens the board for a TV. On a phone that is 14 teams on 390 pixels with half the names cut off: there it is the room, at its board)
-    var tv = q.v === 'tv' && !(q.watch && !wideNow());
