@@ -126,7 +126,7 @@
 
   // ------------------------------------------------------------------ in its place
   function kept() { return U.store.get(KEY, {}) || {}; }
-  function put(el, html) { if (el._nr === html) return; el._nr = html; var y = el.scrollTop, D = U.qsa('details', el).map(function (d) { return d.open; }), sel = U.qs('select', el), f = sel && document.activeElement === sel; (DP.keepFocus || function (r, fn) { fn(); })(el, function () { el.innerHTML = html; }); U.qsa('details', el).forEach(function (d, i) { if (D[i]) d.open = true; }); if (y) el.scrollTop = y; if (f && (sel = U.qs('select', el))) sel.focus({ preventScroll: true }); }
+  function put(el, html) { if (el._nr === html || (DP.AU && DP.AU.listOpen && DP.AU.listOpen(el))) return; el._nr = html; var y = el.scrollTop, D = U.qsa('details', el).map(function (d) { return d.open; }), sel = U.qs('select', el), f = sel && document.activeElement === sel; (DP.keepFocus || function (r, fn) { fn(); })(el, function () { el.innerHTML = html; }); U.qsa('details', el).forEach(function (d, i) { if (D[i]) d.open = true; }); if (y) el.scrollTop = y; if (f && (sel = U.qs('select', el))) sel.focus({ preventScroll: true }); }
   // somebody picked a team elsewhere in the room (its line in "Everybody's money"): the picture kept under that key shows it with its next drawing
   NR.show = function (key, t) { (ST[key] = ST[key] || { q: {} }).t = t; };
   NR.mount = function (box, o) {

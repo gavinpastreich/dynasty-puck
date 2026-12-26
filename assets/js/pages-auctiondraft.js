@@ -85,7 +85,7 @@
   // o.all: a place without the filters (one line of cards, a TV: pages-auctionmine.js), so one chosen elsewhere doesn't leave players out there
   BLOCKS.lots = function (box, o) {
     box.innerHTML = '<h2 class="sr-only">Up for bids</h2><div class="adr-f"><div id="aur-filter"></div><input type="search" id="adr-q" placeholder="Find a player up" aria-label="Find a player who is up" autocomplete="off"></div><div class="adr-scroll" id="aur-lots" tabindex="0" role="region" aria-label="Players up for bids, the least time left first"></div><div class="adr-more"></div>';
-    var grid = U.qs('#aur-lots', box), more = U.qs('.adr-more', box), qi = U.qs('#adr-q', box), q = '', shown = [], hold = null, holdT = null, moved = 0, top0 = null;
+    var grid = U.qs('#aur-lots', box), more = U.qs('.adr-more', box), qi = U.qs('#adr-q', box), shown = [], hold = null, holdT = null, moved = 0, top0 = null;
     // while a mouse is over the players they keep their places: somebody sold stays as a card that says so, a new one goes to the end. It
     // ends when the mouse leaves, or lies still for 8 seconds
     function still() { return hold && Date.now() - moved < 8000; }
@@ -97,7 +97,7 @@
     grid.addEventListener('click', function (e) { var k = e.target.closest('.adr-lot[data-l]'); if (!k || e.target.closest('button, a, [data-tm]')) return;
       // (his name has the keyboard when the window closes: after an amount and Enter it was the whole list, with an orange frame around it)
       var nb = U.qs('.adr-nm [data-bidm]', k); if (nb) nb.focus({ preventScroll: true }); h.bidModal(k.dataset.l); });
-    qi.addEventListener('input', function () { q = qi.value; AU.redraw(); });
+    qi.addEventListener('input', function () { AU.redraw(); });
     function below() {
       var y = grid.scrollTop + grid.clientHeight + 4, n = 0, all = U.qsa('.adr-lot[data-l]', grid); all.forEach(function (k) { if (k.offsetTop + k.offsetHeight * 0.6 > y) n++; });
       h.paint(more, !shown.length ? '' : '<span>' + (h.plural(all.length, 'player') + (all.length === AU.v.lots.length ? ' up' : ' of ' + AU.v.lots.length)) + ', the least time left first</span>' + (n ? '<button type="button" class="linkbtn" data-down="1">' + n + ' more below ↓</button>' : ''));
@@ -105,13 +105,13 @@
     var sf = 0; grid.addEventListener('scroll', function () { if (!sf) sf = requestAnimationFrame(function () { sf = 0; if (AU.v) below(); }); }, { passive: true });
     more.addEventListener('click', function (e) { if (e.target.dataset.down) grid.scrollBy({ top: grid.clientHeight * 0.8, behavior: U.glide() }); });
     return function (c) {
-      var v = c.v, me = c.me, every = !!(o && o.all), f = !every && (me || AU.filter === 'soon') ? AU.filter || 'all' : 'all', pos = every ? '' : AU.deskPos || '', ql = q.trim().toLowerCase(), hid = {};
+      var v = c.v, me = c.me, every = !!(o && o.all), f = !every && (me || AU.filter === 'soon') ? AU.filter || 'all' : 'all', pos = every ? '' : AU.deskPos || '', ql = qi.value.trim().toLowerCase(), hid = {};
       if (f === 'mine') f = v.lots.some(function (L) { return AU.FILT.out(L, c); }) ? 'out' : 'lead';
       var cnt = function (k) { return v.lots.filter(function (L) { return AU.FILT[k](L, c); }).length; };
       h.paint(U.qs('#aur-filter', box), v.status === 'done' || !v.lots.length ? '' : '<div class="aur-chips" role="group" aria-label="Which players to show">' + [['all', 'All', v.lots.length]].concat(me ? [['lead', 'I\'m high', cnt('lead')], ['out', 'Outbid', cnt('out')]] : [], [['soon', 'Ending soon', cnt('soon')]], me ? [['none', 'No bid from me', cnt('none')], ['list', '★', cnt('list')]] : []).map(function (x) {
         return '<button type="button" class="btn sm' + (f === x[0] ? ' on' : '') + (x[0] === 'out' && x[2] ? ' adr-red' : '') + '" data-filter="' + x[0] + '" aria-pressed="' + (f === x[0]) + '"' + (x[0] === 'soon' ? ' title="Under ' + esc(A.secsTxt(AU.soonMs(v) / 1000)) + ' left"' : x[0] === 'list' ? ' title="My list" aria-label="My list, ' + x[2] + '"' : '') + '>' + x[1] + ' <span class="adr-c">' + x[2] + '</span></button>';
       }).join('') + '<select data-dpos="1" aria-label="Position">' + [['', 'Position'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']].map(function (x) { return '<option value="' + x[0] + '"' + (pos === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>');
-      qi.hidden = v.lots.length < 7 && !q;
+      qi.hidden = v.lots.length < 7 && !qi.value;
       var lots = byTime(v.lots).filter(function (L) { var p = AU.pool[L.pid] || { n: L.pid }; return AU.FILT[f](L, c) && (!pos || A.sheetPos(p.pos) === pos) && (!ql || h.matches(p, ql)); });
       lots.forEach(function (L) { if (AU.isHid(v, L, me)) hid[L.id] = 1; });
       var away = lots.filter(function (L) { return hid[L.id]; }); lots = lots.filter(function (L) { return !hid[L.id]; }).concat(AU.hidOpen ? away : []);
@@ -202,12 +202,13 @@
   // ------------------------------------------------------------------ a bar or the strip: its tabs, folding it away, what is new
   // what came in on a tab that isn't on the screen; seen: up to where it was
   var seen = {};
+  function seenIn(c) { if (seen.id !== c.v.id) seen = { id: c.v.id }; return seen; }   // (each auction its own: after a practice auction the real one's new sales weren't counted)
   var NEWS = {
     chat: function (c) { return h.chatNew(c.v, ''); },
-    activity: function (c) { var s = seen.activity, n = 0; if (s == null) { if (AU.seq && AU.seq >= c.v.seq) seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
-    sold: function (c) { var n = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length, s = seen.sold; if (s == null) { seen.sold = n; return ''; } return n > s ? n - s : ''; }
+    activity: function (c) { var s = seenIn(c).activity, n = 0; if (s == null) { if (AU.seq && AU.seq >= c.v.seq) seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
+    sold: function (c) { var n = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length, s = seenIn(c).sold; if (s == null) { seen.sold = n; return ''; } return n > s ? n - s : ''; }
   };
-  function sawIt(k, c) { if (k === 'activity') seen.activity = AU.seq; else if (k === 'sold') seen.sold = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length; }
+  function sawIt(k, c) { seenIn(c); if (k === 'activity') seen.activity = AU.seq; else if (k === 'sold') seen.sold = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length; }
   // on a laptop's screen the strip starts as its line of tabs, with what is new counted and the latest thing that happened written beside
   // them: that is a row of players more. Once somebody opened or folded it, it stays that way on this device
   var LOW = 960;
@@ -273,7 +274,7 @@
   function cmPanel(root) {
     var box = U.qs('.adr-cm', root), by = U.qs('[data-cmo]', root); if (box) { box.remove(); cmDraw = null; AU.redraw(); if ((by = U.qs('[data-cmo]', root))) by.focus(); return; }
     box = document.createElement('aside'); box.className = 'adr-cm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Commissioner tools');
-    box.innerHTML = '<div class="adr-ch"><h2 tabindex="-1">Commissioner tools</h2><a class="btn sm ghost" href="#/auction-admin">Everything else</a><button type="button" class="btn sm" data-cmo="1" aria-label="Close the commissioner tools">✕</button></div><div class="adr-cb"><div id="aur-cs"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><h3>Players up</h3><div id="aur-cl"></div><h3>Sales</h3><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off"></p><div id="aur-cd"></div></div>';
+    box.innerHTML = '<div class="adr-ch"><h2 tabindex="-1">Commissioner tools</h2><a class="btn sm ghost" href="#/auction-admin">Everything else</a><button type="button" class="btn sm" data-cmo="1" aria-label="Close the commissioner tools">✕</button></div><div class="adr-cb"><div id="aur-cs"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><h3>Players up</h3><div id="aur-cl"></div><h3>Sales</h3><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(h.saleQ()) + '"></p><div id="aur-cd"></div></div>';
     root.appendChild(box); h.adminEvents(box);
     cmDraw = function () { if (!box.isConnected) { cmDraw = null; return; } h.paint(U.qs('#aur-cs', box), h.controlsHtml()); h.paint(U.qs('#aur-csaid', box), h.saidHtml()); h.paint(U.qs('#aur-cl', box), h.lotsAdminHtml()); h.paint(U.qs('#aur-cd', box), h.salesAdminHtml()); };
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cmPanel(root); } });
@@ -282,7 +283,7 @@
 
   // ------------------------------------------------------------------ the page
   AU.wideRoom = function (el, hsh) {
-    if (AU.FILT[hsh.q.show]) AU.filter = hsh.q.show;
+    if (AU.FILT[hsh.q.show]) { AU.filter = hsh.q.show; AU.findOff(); }
     var key = layoutKey(hsh.q), lay = AU.LAYOUTS[key], L = [], areas = [], built = '', want = hsh.q.nom ? 'nominate' : { nom: 'nominate', team: 'roster', chat: 'chat' }[hsh.q.s] || '';
     var size = function () { var w = window.innerWidth; return w < 1200 ? 'two' : w < 1536 ? 'three' : 'full'; };
     function show(k) { return areas.some(function (a) { return a.show(k); }); }
@@ -320,7 +321,9 @@
     }
     AU.chatOn = function () { var a = areas.filter(function (x) { return x.names.indexOf('chat') >= 0; })[0]; return a ? a.on('chat') : !!U.qs('.adr'); };
     function draw() {
-      var c = AU.ctx(); if ((built !== 'door') !== !!c || !built || (c && built !== size())) build(!!c);
+      var c = AU.ctx(), cm = U.qs('.adr-cm', el), note = cm && U.qs('#aur-note input', cm), at = document.activeElement; if ((built !== 'door') !== !!c || !built || (c && built !== size())) build(!!c);
+      // (a window made wider or narrower: the commissioner's tools stay open, with the announcement being typed)
+      if (cm && c && !cm.isConnected) { cmPanel(U.qs('.adr', el)); var ni = U.qs('#aur-note input', el); ni.value = note.value; if (at === note) ni.focus(); else if (at.isConnected && at !== document.body) at.focus(); }
       if (!c) { h.paint(U.qs('#aur-bar', el), h.barHtml()); return; }
       L.forEach(function (d) { d(c); }); if (cmDraw) cmDraw();
     }
@@ -336,8 +339,8 @@
       if (d.board) openBoard(); else if (d.cmo) cmPanel(root); else if (d.show) show(d.show);
       // (links to parts of this very room)
       else if (/^#\/auction-room\?(nom=1|s=nom)$/.test(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); if (show('nominate')) toSearch(); }
-      else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.lotSig = null; if (!U.qs('#aur-lots', el)) show('lots'); draw(); }
+      else if (href === '#/auction-room?show=lead' && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); AU.filter = 'lead'; AU.findOff(); if (!U.qs('#aur-lots', el)) show('lots'); draw(); }
     });
-    h.roomEvents(el, { draw: draw, filter: function (k) { AU.filter = k; AU.lotSig = null; draw(); } });
+    h.roomEvents(el, { draw: draw, filter: function (k, b) { AU.filter = k; if (!b.closest('#aur-filter')) AU.findOff(); AU.lotSig = null; draw(); } });   // ("Show all", and "Show my bids" after a time away: a position or a name still chosen would leave some of them out)
   };
 })();

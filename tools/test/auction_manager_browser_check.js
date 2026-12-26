@@ -242,6 +242,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const kinds = await b2.evaluate(() => DP.AU.api('GET', '/api/alerts').then((j) => j.kinds));
   ok(kinds && kinds.won === false && kinds.bids === true, 'unticking "Players you win" is saved on the server');
   await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400);
+  // one that can't be saved goes back to what it was
+  await b2.route('**/api/alerts', (q) => q.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":false,"err":"Not now"}' })); await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400);
+  ok(await b2.isChecked('#aur-al [data-alk=won]') && /Not now/.test(await b2.textContent('#aur-almsg')), '... and one the server turns down goes back'); await b2.unroute('**/api/alerts');
   // email with a code
   let m0 = MS.mails.length;
   await b2.fill('#aur-alm', 'manager.b@example.com');

@@ -49,6 +49,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(cm, 'auction-admin', '[data-cm=clocks]'); await cm.click('[data-cm=clocks]'); await cm.fill('#aur-ckf [name=openH]', '0'); await cm.click('#aur-ckok');
   ok(await until(cm, () => window.__t.some((x) => /Clock for a new player can be from 10 seconds to 30 days/.test(x))), 'a clock out of range is refused in words');
   await cm.click('#aur-ckf .ghost');
+  // another device sets one clock while the window is open, this one changes the other: both count (saving put the first one back, December 26, 2026)
+  { const ck = () => cm.evaluate(() => { const s = DP.AU.v.settings; return [s.openSecs, s.extSecs, s.extMode, s.extMax]; }), was = await ck(); await cm.click('[data-cm=clocks]'); await cm.waitForSelector('#aur-ckf');
+    await act(cm, { type: 'cm.settings', patch: { openSecs: 7200 } }); await cm.fill('#aur-ckf [name=extH]', '7'); const n = await cm.evaluate(() => { const f = document.querySelector('#aur-ckf').elements; return f.extHU.value; }); await cm.click('#aur-ckok');
+    await until(cm, (x) => DP.AU.v.settings.extSecs !== x, was[1]); const now = await ck(); ok(now[0] === 7200 && now[1] !== was[1] && now[2] === was[2] && now[3] === was[3], 'a clock another device sets while the Clocks window is open isn\'t put back by saving the other one: ' + JSON.stringify([was, now, n]));
+    await act(cm, { type: 'cm.settings', patch: { openSecs: was[0], extSecs: was[1] } }); }
   const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind, opts: c.opts, proj: c.proj })) }));
   const of = (t) => st.calls.filter((c) => c.t === t), order = st.teams.map((x) => x[0]).sort((a, b) => of(b).length - of(a).length), [T1, T2, T3] = order, nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
   const login = async (t, o) => {
@@ -122,7 +127,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
 
   // ---- the commissioner undoes a bid: said as that, not "Outbid"
   // on a computer the same slip is asked about in the same window, with the max beside it
-  await go(a, 'auction-room', '.aur-lot [data-bidm]'); await R.open(a); await R.type(a, 8.5); await a.click('#aur-bmn'); await a.waitForTimeout(200);
+  // (a double click on the button, and Enter held down, are one press: they were the question and its answer in one, and the bid was in, December 26, 2026)
+  await go(a, 'auction-room', '.aur-lot [data-bidm]'); await R.open(a); await R.type(a, 8.5); await a.dblclick('#aur-bmn'); await a.waitForTimeout(400);
+  ok(/Tap again/.test(await text(a, '#aur-bmh')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a double click on "Bid $8.5M now" at $1.1M only asks'); await R.type(a, 30); await a.focus('#aur-bma');
+  for (let i = 0; i < 10; i++) { await a.keyboard.down('Enter'); await a.waitForTimeout(80); } await a.keyboard.up('Enter'); await a.waitForTimeout(300); ok(await a.evaluate((pid) => DP.AU.v.my.maxes[pid] !== 3000, p1[0].id) && /Tap again/.test(await text(a, '#aur-bmh')), 'Enter held down on a wild max only asks, too'); await R.shut(a);
+  await R.open(a); await R.type(a, 8.5); await a.click('#aur-bmn'); await a.waitForTimeout(200);
   ok(/takes the lead now/.test(await text(a, '#aur-bmh')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a computer: typing 8.5 at $1.1M asks first'); await a.click('#aur-bmx'); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
   await go(cm, 'auction-admin', '[data-undo]'); await cm.click('[data-undo]'); await until(a, (t) => DP.AU.v.lots[0].by === t, T2);
   await a.waitForTimeout(300); let ta = await toasts(a);
@@ -247,6 +256,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(n0 > 0 && has.spots > n0 && q0.indexOf(nameOf(T3) + ' has ' + has.won + ' player') === 0 && q0.indexOf('Stop it bidding? (open spots: ' + n0 + ')') > 0 && no0[0] === has.spots, 'open spots 0 for a team with players asks, and Cancel changes nothing: ' + q0);
   await cm.fill('[data-ts="' + T3 + '"]', '0'); await cm.click(ts); const got0 = await until(cm, ([t, n]) => { const x = DP.AU.v.teams.find((y) => y.t === t); return x.spots === n && !x.spotsLeft; }, [T3, n0]); ok(got0 && dialogs.length === 2, '... and yes leaves it no open spot: ' + JSON.stringify(await cm.evaluate(sp3, T3)));
   await act(cm, { type: 'cm.team', team: T3, spots: has.spots, force: true }); await cm.setViewportSize({ width: 1280, height: 900 }); await go(cm, 'auction-admin', '[data-bidfor]');
+  // ---- two teams in one browser: signed in as the other one in a second tab, the first tab follows. A bid window open there was the first team's, and
+  // its button bid for the second (December 26, 2026): it closes, and a line says who this is now
+  { const d = await login(T1), d2 = await d.context().newPage(); await go(d, 'auction-room', '.aur-lot [data-bidm]');
+    // (the first team was here before, an hour ago: "Since you were last here". The second never was)
+    await d.evaluate(() => { const v = DP.AU.v; DP.AU.seenSet(); const k = 'aur_seen_' + v.id + '_' + v.me.t, x = DP.U.store.get(k, null); x.s = 1; x.at -= 36e5; DP.U.store.set(k, x); DP.AU.redraw(); }); const sb = await d.waitForSelector('.aur-since', { state: 'attached' }).then(() => true, () => false);
+    await R.open(d); await R.type(d, 9);
+    await d2.goto(URL0 + '/#/auction-setup'); await d2.click('[data-si=out]'); await d2.waitForSelector('#aur-lt'); await d2.selectOption('#aur-lt', T2); await d2.fill('#aur-lp', pws.find((x) => x[0] === nameOf(T2))[1]); await d2.click('#aur-lf2 button');
+    ok(await until(d, (t) => DP.AU.v && DP.AU.me().t === t, T2), 'the first tab follows'); await d.waitForTimeout(300); const x = await d.evaluate(() => [document.querySelector('#modal-bg').classList.contains('open'), [...document.querySelectorAll('.toast, #toast')].map((e) => e.textContent).join(' ')]);
+    ok(!x[0] && x[1].indexOf('signed in as ' + nameOf(T2)) > 0, 'and its open bid window is closed, with a line that says why: ' + JSON.stringify(x)); await d.waitForSelector('.aur-lot'); await d.waitForTimeout(500); ok(sb && !await d.locator('.aur-since').count(), '"Since you were last here" was the first team\'s, not the second\'s: ' + sb); await d.context().close(); }
   // ---- the reminder about unused nominations: it names the teams it got to, and says how many it didn't (the server's part is in check_auction_alerts.js)
   await cm.route('**/api/remind', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, teams: [T1], miss: 2, free: {} }) }));
   // (all of it again until the message is there: what the server sends next puts the real state back, and a page drawn a moment ago draws again a moment later)

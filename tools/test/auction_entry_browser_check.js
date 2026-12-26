@@ -40,6 +40,14 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });
   ok((await act(cm, { type: 'cm.start', force: true })) === '', 'the auction opens');
   const S = [[st.pool[0], T1, 500], [st.pool[1], T1, 300], [st.pool[2], T2, 200]];
+  // a hometown discount the server turns down isn't shown as set
+  { await go(cm, 'auction-admin', '#aur-cs'); await cm.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; })); const n = await cm.evaluate((id) => DP.AU.pool[id].n, st.pool[4]), sel = `[data-htd="${st.pool[4]}"]`;
+    await cm.fill('#aur-pq', n); await cm.waitForSelector(sel); await cm.route('**/api/act', (q) => q.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":false,"err":"Not now"}' })); await cm.selectOption(sel, T1); await cm.waitForTimeout(500); const v1 = await cm.$eval(sel, (x) => x.value); await cm.unroute('**/api/act');
+    await cm.selectOption(sel, T1); const saved = await until(cm, (x) => DP.AU.pool[x[0]].htd === x[1], [st.pool[4], T1]); ok(v1 === '' && saved && await cm.$eval(sel, (x) => x.value) === T1, 'a hometown team the server turns down isn\'t left on the list; one it takes is'); await cm.selectOption(sel, '');
+    // a player added there has his hometown team, as those the setup puts in the pool (he went at full price to the team with a right to the discount, December 26, 2026)
+    const H = await cm.evaluate(() => { const p = DP.E.P.filter((x) => x.gm && !DP.AU.pool[String(x.id)] && DP.E.htdTeam(x) === x.gm)[0]; return [String(p.id), p.n, p.gm]; });
+    await cm.fill('#aur-pq', H[1]); await cm.click(`[data-pool=add][data-hq="${H[0]}"]`); const inP = await until(cm, (id) => !!DP.AU.pool[id], H[0]), hp = await cm.evaluate((id) => { const p = DP.AU.pool[id] || {}; return [p.from, p.htd]; }, H[0]);
+    ok(inP && hp[0] === H[2] && hp[1] === H[2], 'a player added to the pool has his hometown team: ' + JSON.stringify([H, hp])); await act(cm, { type: 'cm.pool', pid: H[0], remove: true }); await go(cm, 'auction-results', '#aur-rs .card'); }
   for (const x of S) { const e = await act(cm, { type: 'cm.assign', pid: x[0], team: x[1], amt: x[2], force: true }); if (e) ok(false, 'sale: ' + e); }
   const login = async (t, name, o) => { const pg = await mk(t, o); await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === name)[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); return pg; };
   const ph = await login(T1, N1, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -57,6 +65,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.check(`${card} [data-ent="${S[0][0]}"]`);
   ok(await until(cm, (n) => document.querySelector('#aur-ent h2').textContent.includes('1 of 3 bought, 0 of ' + (n - 3) + ' kept'), nL) && await cm.locator(card).evaluate((d) => d.open), 'a tick counts, and the team stays open');
   ok(await until(ph, (n) => /Enter on Fantrax/.test(document.querySelector('#aur-ent').textContent) && document.querySelector('#aur-ent h2').textContent.includes('1 of 3 bought, 0 of ' + (n - 3) + ' kept'), nL) && await ph.locator('#aur-ent [data-ent]').count() === 0, 'a manager follows it on a phone once the auction is over, without boxes to tick');
+  // turned down or no answer: the tick goes back (it stayed, on a player nobody had entered, December 26, 2026)
+  const refuse = (pg, on) => on ? pg.route('**/api/act', (q) => q.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":false,"err":"Not now"}' })) : pg.unroute('**/api/act');
+  { const b = `${card} [data-ent="${S[1][0]}"]`; await cm.waitForTimeout(400); await refuse(cm, 1); await cm.click(b); await cm.waitForTimeout(500); const off = await cm.isChecked(b); await refuse(cm); ok(!off && await cm.isChecked(`${card} [data-ent="${S[0][0]}"]`), 'a tick the server turns down doesn\'t stay, and the one before it does'); }
   await cm.click(card + ' [data-enta]'); ok(await until(cm, (s) => /3 of 3/.test(document.querySelector(s + ' summary').textContent), card), '"Tick all" finishes a team');
   await cm.click('[data-act=entleft]'); ok(await cm.locator(card).count() === 0 && await cm.locator('#aur-ent [data-entt]').count() > 0, '"Only what\'s left" hides the finished team'); await cm.click('[data-act=entleft]');
   await cm.click('[data-act=entcopy]'); const clip = await cm.evaluate(() => navigator.clipboard.readText());
