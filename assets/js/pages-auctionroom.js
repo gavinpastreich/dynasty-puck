@@ -1495,7 +1495,7 @@
     var q = function (x) { return U.qs('#aur-bm' + x, root); }, form = q('f'), inp = q('a'), done = function () { if (stays) { inp.value = ''; drawM(); } else shut(form); };
     var drawM = function () {
       var v = AU.v, S = AU.state(), L = lotOf(lid, pid); if (!v || !S) return;
-      if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; if (big) paint(q('i'), stays ? '' : bidsHtml(lid)); return; }
+      if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; if (big) paint(q('i'), stays ? '' : bidsHtml(lid)); if (me) paint(q(big ? 's' : 'l'), ''); return; }   // (the bell too: "Tell me" about somebody who is sold)
       if (big) paint(q('i'), dealHtml(S, v, L) + (stays ? '' : bidsHtml(lid))); if (me) { if (big) paint(q('s'), star(pid, p.n) + DP.bigOne.bell(pid, p.n, { small: true })); else paint(q('l'), DP.bigOne.bell(pid, p.n, { cls: 'sm' })); }
       if (!me) { paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + chip(L.by) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>'); return; }
       var lead = L.by === me, nx = A.nextBid(S, L), mx = myMax(v, L, me), no = shutTxt(v, AU.now()), amt = parseM(inp.value), typed = !!inp.value.trim(), ok = amt > 0 && !(amt % (v.settings.unit || 1)) && !no;
