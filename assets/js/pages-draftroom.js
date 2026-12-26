@@ -360,16 +360,22 @@
   // Nobody on the list by what was typed. Why is said first: under another position than the one that is pressed, or on a team already (it
   // offered both as somebody new, and "mckenna" alone was then a pick). Somebody new needs a first and a last name
   function nobody(typed, k, to, went) {
-    var w = typedWords(), other = look.q && look.pos ? rows(1) : [], taken = went.map(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n); }), all = other.length || k.length < 3 ? [] : owned(w).filter(function (x) { return taken.indexOf(A.nameKey(x.n)) < 0; });
+    var w = typedWords(), other = look.q && look.pos ? rows(1) : [], taken = went.map(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n); }), is = function (n) { return A.nameKey(n) === k; }, all = [], L = [], h, said;
     if (other.length) return '<p>Not under ' + G1[look.pos] + ', but on the list: ' + other.slice(0, 3).map(function (p) { return '<b>' + esc(p.n) + '</b>, ' + G1[p.g]; }).join('; ') + (other.length > 3 ? ' and ' + (other.length - 3) + ' more' : '') + '.</p><div class="controls">' + b('pos:', 'Show all positions', 'sm primary') + '</div>';
-    var h = all.length ? '<p>' + all.slice(0, 5).map(function (x) { return '<b>' + esc(x.n) + '</b> is on ' + esc(tn(x.t)) + ' already'; }).join('. ') + (all.length > 5 ? '. And ' + many(all.length - 5, 'more', 'more') : '') + '.</p>' : '';
-    var said = h || went.length;   // (the line above has who went, and where)
+    if (k.length > 2) {
+      all = owned(function (n) { return w.every(function (y) { return n.indexOf(y) >= 0; }); }).filter(function (x) { return taken.indexOf(A.nameKey(x.n)) < 0; });
+      if (taken.indexOf(k) < 0 && !all.some(function (x) { return is(x.n); })) L = A.left(R.v).filter(function (p) { return alike(p.n, w); });
+      if (!all.length && w.length > 1 && taken.indexOf(k) < 0) all = owned(function (n, full) { return n[0] === w[0][0] && alike(full, w); });
+    }
+    h = (all.length ? '<p>' + all.slice(0, 5).map(function (x) { return '<b>' + esc(x.n) + '</b> is on ' + esc(tn(x.t)) + ' already'; }).join('. ') + (all.length > 5 ? '. And ' + many(all.length - 5, 'more', 'more') : '') + '.</p>' : '') + (L.length ? '<p>On the list, spelled nearly like that: ' + L.slice(0, 5).map(posName).join(' ') + '</p>' : ''); said = h || went.length;   // (the line above has who went, and where)
     if (k.length < 3 || to < 0) return said ? h : '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>';
-    if (taken.indexOf(k) >= 0 || all.some(function (x) { return A.nameKey(x.n) === k; })) return h;
+    if (taken.indexOf(k) >= 0 || all.some(function (x) { return is(x.n); })) return h;
     return h + (w.length < 2 ? '<p' + (said ? ' class="muted"' : '') + '>' + (said ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Type the first and the last name.</p>' :
       '<p>' + (said ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Then pick <b>' + esc(typed) + '</b> as</p><div class="controls">' + ['F', 'D', 'G'].map(function (y) { return b('add:' + y, G1[y], 'sm'); }).join('') + '</div>');
   }
-  function owned(w) { var L = []; DP.E.teams.forEach(function (t) { (DP.E.rosters[t] || []).forEach(function (p) { var k = A.nameKey(p.n); if (w.every(function (y) { return k.indexOf(y) >= 0; })) L.push({ n: p.n, t: t }); }); }); return L; }
+  // a last name that begins with the same four letters: "Sergey Skvortsov" is Sergei Skvortsov on the list, and was picked beside him as somebody new
+  function alike(n, w) { var N = n.split(/[\s-]+/).map(A.nameKey); return (w.length > 1 ? w.slice(1) : w).some(function (y) { return y.length > 2 && N.some(function (z, i) { return (i || N.length < 2) && z.indexOf(y.slice(0, 4)) === 0; }); }); }
+  function owned(f) { var L = []; DP.E.teams.forEach(function (t) { (DP.E.rosters[t] || []).forEach(function (p) { if (f(A.nameKey(p.n), p.n)) L.push({ n: p.n, t: t }); }); }); return L; }
 
   // ------------------------------------------------------------------ my queue, my picks, what happened
   function queueHtml() {
