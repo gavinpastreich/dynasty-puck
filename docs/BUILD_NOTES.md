@@ -6295,3 +6295,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **"Reports (1)"** at the top of the page and the line in `saidHtml()` count `v.reports`, those not ticked off. `v.rep[0]` counts all of them.
 - **Copied one by one or all at once** are two things in the password window: `p.sent` marks a row (that team has its message), `p.all` only says that the passwords are safe.
 - The commissioner's own generated password has 16 characters, a team's 8: `variants()` in server.js takes both without dashes and in small letters.
+
+### Three things a commissioner missed on an auction night (Dec 26, 2026)
+- **A message taken off the chat** (`cm.msg`) stays in the history as a line without name and text; what it was is kept in that entry's `_o`, which `noG()` cuts from everything that leaves the server. An open page hears of it by a
+  history line of its own, kind `msg`, with the message's new form in `now`: it is never shown (`A.shownLog()`), only applied (`addLog()` in pages-auctionroom.js). A restore carries what was taken off since over to the restored auction (`A.keepOff()`).
+- **A max the commissioner enters** (`cm.max`) is news for the team it's for, not for who sent it: `A.apply` gives back whose it is (`t`), and the server's `commit()` tells only that team's rooms. The max carries `c: 1` until the team types
+  another number; the bids it makes are `auto` lines with `cm: 1`, and the team's own view lists it in `my.mc`.
+- **`cm.unsell` with `open: 1`** opens an auction that is over again and puts the sale back up, in one move: the server refuses both or does both.
+- `check_auction_random.js` makes these moves from dice of their own (`Q5`), but not with `--plain`, nor in a dump (`--dump`) without `--more`: the seeds the referee keeps play the same auctions as before.
+- **A button whose words are written again while the finger is on it isn't pressed** (Chrome sends no click when the text under it was replaced). A box's `change` comes at just that moment, when it is left for the button: write only what differs (`sayLine()`).

@@ -14,7 +14,8 @@
      much to it (extMode), up to a most a clock can hold.
    - A nomination queue: a team's private list of players, put up for it when it can nominate, or when its turn runs out.
    - A max bid bids for its team only as far as it must, one step over the next best, like a proxy bid on an auction
-     site. Of two equal maxes the earlier one leads. Max bids are private to their team (the commissioner can't see them).
+     site. Of two equal maxes the earlier one leads. Max bids are private to their team (the commissioner can't see them, but can
+     enter one for a team whose manager phones in).
    - A team can bid only what its budget allows while keeping the minimum bid for every other open roster spot.
    - Overnight pause ("sleep"): the clocks stop between two times of day; bids overnight can be allowed or not.
    - Bid rules set before the auction (and lockable once it starts): the minimum bid, the step (one step, or bigger steps
@@ -26,8 +27,8 @@
    - Contract calls: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated
      prospects; its cap sheet, open spots and the player pool follow. A call not made is the default one that came with the setup until the start.
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
-     (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid or
-     nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
+     (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid (once, or up
+     to a max) or nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
      history. A message in the chat can be taken off: its line then says only that. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -731,7 +732,7 @@
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
   function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { o[x.t] = sameMx(S.maxes[x.t][pid]); }); return o; }
-  function sameMx(m) { if (!m) return null; var o = { a: m.a, at: m.at }; if (m.b) o.b = m.b; return o; }
+  function sameMx(m) { if (!m) return null; var o = { a: m.a, at: m.at }; if (m.b) o.b = m.b; if (m.c) o.c = m.c; return o; }
   var sameMax = function (x, y) { return (!x && !y) || (!!x && !!y && x.a === y.a && x.at === y.at); };
   // before group g first changes lot L: what to put back if the commissioner undoes it
   function touch(S, L, g) {
@@ -751,11 +752,13 @@
   }
   // team t leads L with a bid typed at that moment
   function leadBy(S, L, t, at) { var m = madeAt(S, t, L.pid, at); L.by = t; L.leadAt = at; if (m > at) L._from = m; else delete L._from; }
-  function setMax(S, t, pid, a, at) {
+  // (c: the commissioner entered it, for a manager who isn't there: the history says so of each bid it makes. The team's next change makes it the team's own)
+  function setMax(S, t, pid, a, at, cm) {
     var cur = S.maxes[t][pid];
     if (!a) { delete S.maxes[t][pid]; return; }
-    if (!cur || cur.a !== a) S.maxes[t][pid] = { a: a, at: madeAt(S, t, pid, at) };
+    if (!cur || cur.a !== a) { cur = S.maxes[t][pid] = { a: a, at: madeAt(S, t, pid, at) }; if (cm) cur.c = 1; }
   }
+  function byCm(S, L, t) { var m = S.maxes[t][L.pid]; return !!m && !!m.c; }
   // a new high bid's time: at least extSecs left, or extSecs more ('add': once per move, however far the max bids carry it)
   function bump(S, L, at, g) {
     var set = S.settings, ext = set.extSecs * 1000;
@@ -825,15 +828,15 @@
       }
       touch(S, L, g);
       var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, nx(s2.eff));
-      bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
-      if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g);
+      bidLog(S, L, at, s2.t, s2.eff, 'auto', g, byCm(S, L, s2.t));
+      if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g, byCm(S, L, W.t));
       L.bid = p; L._from = W.at; bump(S, L, at, g);
       return true;
     }
     touch(S, L, g);
     var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(nx(old), s2 ? nx(s2.eff) : 0));
-    if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
-    bidLog(S, L, at, W.t, p2, 'auto', g);
+    if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g, byCm(S, L, s2.t));
+    bidLog(S, L, at, W.t, p2, 'auto', g, byCm(S, L, W.t));
     L.by = W.t; L.bid = p2; L.leadAt = at; L._from = W.at; bump(S, L, at, g);
     return true;
   }
@@ -1249,11 +1252,41 @@
     var seq0 = S.seq, r = act(S, at, t, cm, a);
     if (r) return { ok: false, err: r };
     // a max bid that didn't bid, or a change to a team's own queue, is that team's business: the version everybody sees
-    // stays, and only the team's own number (S.mn, in its own view) moves
-    if ((a.type === 'max' || a.type === 'queue') && S.seq === seq0) { S.mn = S.mn || {}; S.mn[t] = (S.mn[t] || 0) + 1; return { ok: true, own: 1 }; }
+    // stays, and only the team's own number (S.mn, in its own view) moves. t: whose (a max the commissioner entered is the team's too)
+    if ((a.type === 'max' || a.type === 'queue' || a.type === 'cm.max') && S.seq === seq0) { if (a.type === 'cm.max') t = a.team; S.mn = S.mn || {}; S.mn[t] = (S.mn[t] || 0) + 1; return { ok: true, own: 1, t: t }; }
     S.v++;
     return { ok: true };
   };
+  // team t's max on a player, typed by the team or (cm) entered for it by the commissioner: the same rules for both. '' or why not
+  function maxBid(S, at, t, pid, amt, auto, cm) {
+    var set = S.settings, p = S.pool[pid];
+    if (!p || p.out) return 'That player isn\'t in the pool';
+    if (!isInt(amt) || amt < 0) return 'Type a max bid in $M (0 clears it)';
+    if (soldOf(S, pid)) return p.n + ' is already sold';
+    var L = openLotOfPid(S, pid);
+    // (auto: the server takes the computer's maxes off when somebody signs in for its team, during a pause and overnight too)
+    if (L && !(auto && !amt)) {
+      var why = open(S, at, false); if (why) return why;
+      if (L.ends <= at) return 'Time is up on this player';
+      if (L.by === t) { if (amt && amt < L.bid) return (cm ? nameOf(S, t) + ' leads at ' : 'You lead at ') + A.fmtM(L.bid) + ': a max can\'t be under that'; if (!amt) amt = 0; }
+      else if (amt && amt < A.nextBid(S, L)) return 'To count, a max has to be at least ' + A.fmtM(A.nextBid(S, L)) + ' (the bid plus a step)';
+    } else if (!L && amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
+    if (amt > 1e6) return 'That max is too high';
+    if (amt % (set.unit || 1)) return unitWhy(set);
+    if (amt && set.maxBid && amt > set.maxBid) return topWhy(set);
+    var s0 = S.seq, u0 = L && L._u ? L._u.slice() : null, bidIt = false;
+    var g = ++S.ng;
+    if (L) touch(S, L, g);
+    setMax(S, t, pid, amt, at, cm);
+    if (L) {
+      resolveAll(S, at, g);
+      for (var li = S.log.length - 1; li >= 0 && S.log[li].s > s0; li--) if (S.log[li].l === L.id) bidIt = true;
+      if (!bidIt) { if (u0) L._u = u0; else delete L._u; }   // it made no bid here: nothing to undo, and every undo point it had is still there
+    }
+    sealGroup(S, g);
+    if (S.seq === s0) S.ng--;   // nobody else can see anything happened: the next bid's group number doesn't skip one either
+    return '';
+  }
   function act(S, at, t, cm, a) {
     var set = S.settings, g, L, why, amt, mx, x;
     switch (a.type) {
@@ -1270,36 +1303,8 @@
         amt = money(a.amt); mx = a.max == null ? null : money(a.max);
         why = bidCheck(S, t, L, amt, mx); if (why) return why;
         g = ++S.ng; doBid(S, at, t, L, amt, mx, g, false); sealGroup(S, g); return '';
-      case 'max': {
-        // a max on a player (open lot or not yet nominated); 0 clears it
-        var pid = String(a.pid), p = S.pool[pid]; amt = money(a.amt);
-        if (!p || p.out) return 'That player isn\'t in the pool';
-        if (!isInt(amt) || amt < 0) return 'Type a max bid in $M (0 clears it)';
-        if (soldOf(S, pid)) return p.n + ' is already sold';
-        L = openLotOfPid(S, pid);
-        // (auto: the server takes the computer's maxes off when somebody signs in for its team, during a pause and overnight too)
-        if (L && !(a.auto && !amt)) {
-          why = open(S, at, false); if (why) return why;
-          if (L.ends <= at) return 'Time is up on this player';
-          if (L.by === t) { if (amt && amt < L.bid) return 'You lead at ' + A.fmtM(L.bid) + ': a max can\'t be under that'; if (!amt) amt = 0; }
-          else if (amt && amt < A.nextBid(S, L)) return 'To count, a max has to be at least ' + A.fmtM(A.nextBid(S, L)) + ' (the bid plus a step)';
-        } else if (!L && amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
-        if (amt > 1e6) return 'That max is too high';
-        if (amt % (set.unit || 1)) return unitWhy(set);
-        if (amt && set.maxBid && amt > set.maxBid) return topWhy(set);
-        var s0 = S.seq, u0 = L && L._u ? L._u.slice() : null, bidIt = false;
-        g = ++S.ng;
-        if (L) touch(S, L, g);
-        setMax(S, t, pid, amt, at);
-        if (L) {
-          resolveAll(S, at, g);
-          for (var li = S.log.length - 1; li >= 0 && S.log[li].s > s0; li--) if (S.log[li].l === L.id) bidIt = true;
-          if (!bidIt) { if (u0) L._u = u0; else delete L._u; }   // it made no bid here: nothing to undo, and every undo point it had is still there
-        }
-        sealGroup(S, g);
-        if (S.seq === s0) S.ng--;   // nobody else can see anything happened: the next bid's group number doesn't skip one either
-        return '';
-      }
+      // a max on a player (open lot or not yet nominated); 0 clears it
+      case 'max': return maxBid(S, at, t, String(a.pid), money(a.amt), a.auto, false);
       case 'pass':
         if (set.nomMode !== 'turns') return 'Passing is for turn-by-turn nominations';
         if (!S.turn || S.order[S.turn.i] !== t) return 'It isn\'t your turn';
@@ -1713,6 +1718,11 @@
         if (L.ends <= at) return 'Time is up on this player';
         amt = money(a.amt); why = bidCheck(S, a.team, L, amt, null); if (why) return why;
         g = ++S.ng; doBid(S, at, a.team, L, amt, null, g, true); sealGroup(S, g); return '';
+      // "up to a max" for a team whose manager phones in (0 takes it off). Private like any other: only that team sees it, and the history has it when it bids
+      case 'cm.max':
+        L = lotOf(S, String(a.lot)); if (!L || (a.pid != null && String(a.pid) !== L.pid)) return 'He isn\'t up for bids any more';
+        if (!teamOf(S, a.team)) return 'Pick a team';
+        return maxBid(S, at, a.team, L.pid, money(a.amt), false, true);
       case 'cm.nominate':
         if (!teamOf(S, a.team)) return 'Pick a team';
         amt = money(a.amt); why = nomCheck(S, at, a.team, String(a.pid), amt, null, true); if (why) return why;
@@ -1896,6 +1906,7 @@
     if (S.trades) v.trades = S.trades;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row' && k !== 'v') o[k] = c[k]; o.now = callNow(c); return o; });
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t];
+      var mc = Object.keys(m).filter(function (pid) { return S.maxes[t][pid].c; }); if (mc.length) v.my.mc = mc;   // (the ones the commissioner entered for it)
       var g = S.done.filter(function (d) { return d._mx && d._mx.indexOf(t) >= 0; }).map(function (d) { return d.id; }); if (g.length) v.my.gone = g; }   // (sold to another team while this one had a max on him)
     return v;
   };

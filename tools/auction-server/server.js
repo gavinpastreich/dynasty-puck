@@ -656,7 +656,7 @@ function act(sess, a, ip, mid) {
     if (e.disk) return { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so it didn\'t count. Tell the commissioner, and try again in a minute' };
     throw e;
   }
-  if (res.ok) commit(res.own && !ticked ? sess.t : null);
+  if (res.ok) commit(res.own && !ticked ? res.t || sess.t : null);   // (res.t: whose it is. A max the commissioner enters is news for that team alone)
   else {
     if (ticked) commit();
     const big = JSON.stringify(a).length > 4000;   // (a refused move can be up to 512 KB: only its start is kept)
@@ -882,7 +882,7 @@ const routes = {
     // the players it leads or won stay
     if (wasBot) {
       const left = (acc.left || {})[team] || 0, mine = (at) => left && at <= left;
-      Object.keys(S.maxes[team] || {}).filter((pid) => !mine(S.maxes[team][pid].at)).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0, auto: 1 }, ip); });
+      Object.keys(S.maxes[team] || {}).filter((pid) => !mine(S.maxes[team][pid].at) && !S.maxes[team][pid].c).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0, auto: 1 }, ip); });
       // the computer spent their nominations: someone who just signed in can put a player up, not hear "none left"
       // (one they used themselves before signing out stays used)
       const spent = !left || S.lots.concat(S.done).some((x) => x.nomBy === team && x.at > left);
