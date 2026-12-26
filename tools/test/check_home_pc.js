@@ -87,15 +87,16 @@ setTimeout(() => { console.log('  ✗ not done after six minutes'); WINDOWS.forE
   if (WIN) {
     const f = path.join(dir(1), 'state.json'), stop = {}, b = bidOn(stop); await sleep(500);
     const r = cp.spawn('powershell', ['-NoProfile', '-Command', "$h = [IO.File]::Open('" + f.replace(/'/g, "''") + "', 'Open', 'Read', 'None'); Start-Sleep -Seconds 3; $h.Close()"], { stdio: 'ignore' }); await new Promise((d) => r.once('exit', d)); await sleep(2500); stop.now = true; const c = await b;
-    ok(!await kept() && c[0] > 5, 'the file held by another program for three seconds: no confirmed bid is lost (' + c[0] + ' confirmed)', w.out().slice(-600)); const l = (await view()).lots[0], one = await act(T.find((t) => t !== l.by), { type: 'bid', lot: l.id, amt: l.bid + 10, ok: 1 }); ok(one.ok, '... and the next bid goes through', one.err); if (one.ok) sure[l.pid] = l.bid + 10; console.log('  (said meanwhile: ' + (w.out().split('\n').filter((x) => /CAN'T SAVE|again/.test(x)).slice(-2).join(' | ') || 'nothing') + ')');
+    ok(!await kept() && c[0] > 5, 'the file held by another program for three seconds: no confirmed bid is lost (' + c[0] + ' confirmed)', w.out().slice(-600)); await sleep(11e3);   // (the bids came as fast as the machine could: the server lets nobody go on like that)
+    const l = (await view()).lots[0], one = await act(T.find((t) => t !== l.by), { type: 'bid', lot: l.id, amt: l.bid + 10, ok: 1 }); ok(one.ok, '... and the next bid goes through', one.err); if (one.ok) sure[l.pid] = l.bid + 10; console.log('  (said meanwhile: ' + (w.out().split('\n').filter((x) => /CAN'T SAVE|again/.test(x)).slice(-2).join(' | ') || 'nothing') + ')');
   }
 
   // ---- its own records, and going back to a backup; a lost password
   await ctrlC(1, w); const say = (...x) => { const r = cp.spawnSync(process.execPath, [path.join(SRV, 'home.js')].concat(x), { env: env(1), encoding: 'utf8', timeout: 30000 }); return r.status + ' ' + r.stdout + r.stderr; };
   o = say('--verify'); ok(/^0 [^]*rebuilds state\.json exactly/.test(o), 'the records rebuild the auction, every move of it', o); o = say('--new-commish-password'); const pw = (/NEW COMMISSIONER PASSWORD: (\S+)/.exec(o) || [])[1]; ok(/^0 /.test(o) && pw, 'a lost commissioner password: one line', o);
 
-  // ---- the computer breaks: another one goes on with the copy
-  w = open(1, [], WIN && 'start-at-home.bat'); o = await ready(w); cm = (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).token; ok(!!cm, '... and it works'); let v = await view(); if (v.paused) await act('cm', { type: 'cm.resume' }); await sleep(2500); await plug(1, w);
+  // ---- the computer breaks: another one goes on with the copy (which is made every half second here, not every minute as by the start file)
+  w = open(1, []); o = await ready(w); cm = (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).token; ok(!!cm, '... and it works'); let v = await view(); if (v.paused) await act('cm', { type: 'cm.resume' }); await sleep(2500); await plug(1, w);
   ok(fs.readdirSync(path.join(cloud, 'auction-' + YEAR)).filter((f) => /-now\.json$/.test(f)).length === 2, 'the copy is in the other folder', fs.readdirSync(path.join(cloud, 'auction-' + YEAR)));
   w = open(2, ['--address', NAME, '--port', String(PORT), '--from', cloud]); o = await ready(w); const bad = o ? await kept() : 'not started'; ok(!bad && /Going on with the copy of/.test(o), 'another computer goes on with the copy: every bid is there', [bad, w.out().slice(-900)]);
   ok((await call('POST', '/api/login', null, { team: 'BB', password: su.passwords.BB })).ok, '... and the passwords are the same'); { const x = open(1, [], WIN && 'start-at-home.bat'); ok(!!await until(() => /ANOTHER COMPUTER \(/.test(x.out()), 20000), '... and the first one, back again, doesn\'t open a second room', x.out()); }

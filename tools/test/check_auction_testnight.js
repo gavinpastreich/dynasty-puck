@@ -152,11 +152,12 @@ async function realAuction() {
   ok(rs.ok && np.ok && li.ok, 'a team only the restored backup has gets a password and signs in: ' + [rs.err, np.err, li.err].filter(Boolean).join(' / '));
 }
 async function starter() {
-  // a stand-in cloudflared: prints an address like the real one's; this process's fetch to it goes to the local server
-  const port = PORT + 2, cf = path.join(TMP, 'cloudflared'), hook = path.join(TMP, 'hook.js');
-  fs.writeFileSync(cf, '#!/usr/bin/env node\nif (process.argv[2] === "--version") { console.log("cloudflared version test"); process.exit(0); }\nconsole.error("INF Requesting new quick Tunnel on trycloudflare.com... https://api.trycloudflare.com/tunnel");\nsetTimeout(() => console.error("INF |  https://some-plain-words-here.trycloudflare.com  |"), 400);\nsetInterval(() => {}, 1000);\n', { mode: 0o755 });
+  // a stand-in cloudflared: prints an address like the real one's; this process's fetch to it goes to the local server. (Windows starts
+  // nothing but an .exe: there it's Node's own, which runs the file "tunnel" beside it when it's told to make one)
+  const port = PORT + 2, cf = W.WIN ? process.execPath : path.join(TMP, 'cloudflared'), hook = path.join(TMP, 'hook.js');
+  fs.writeFileSync(path.join(TMP, W.WIN ? 'tunnel' : 'cloudflared'), '#!/usr/bin/env node\nif (process.argv[2] === "--version") { console.log("cloudflared version test"); process.exit(0); }\nconsole.error("INF Requesting new quick Tunnel on trycloudflare.com... https://api.trycloudflare.com/tunnel");\nsetTimeout(() => console.error("INF |  https://some-plain-words-here.trycloudflare.com  |"), 400);\nsetInterval(() => {}, 1000);\n', { mode: 0o755 });
   fs.writeFileSync(hook, 'const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace("https://some-plain-words-here.trycloudflare.com", "http://localhost:' + port + '"), o);');
-  const go = (extra, env) => { const p = W.spawn(['--require', hook, path.join(SRV, 'test-night.js')].concat(extra, ['--port', String(port), '--dir', path.join(TMP, 'c')]), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, env) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
+  const go = (extra, env) => { const p = W.spawn(['--require', hook, path.join(SRV, 'test-night.js')].concat(extra, ['--port', String(port), '--dir', path.join(TMP, 'c')]), { cwd: W.WIN ? TMP : undefined, stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, env) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
   // without cloudflared each computer is told what works on it, and only that (a Mac without Homebrew too)
   const says = async (os, arch) => { const f = path.join(TMP, 'as-' + os + arch + '.js'); fs.writeFileSync(f, 'Object.defineProperty(process, "platform", { value: "' + os + '" }); Object.defineProperty(process, "arch", { value: "' + arch + '" });'); const no = go(['--cloudflared', '/nowhere/cloudflared'], { NODE_OPTIONS: '--require ' + f }); await new Promise((r) => no.once('exit', r)); return no.exitCode === 1 && no.out; };
   const win = await says('win32', 'x64') || '', mac = await says('darwin', 'arm64') || '', old = await says('darwin', 'x64') || '';
