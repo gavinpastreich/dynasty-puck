@@ -6234,3 +6234,15 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **One mark, two listeners**: "Copy a reminder for the group" and the button that sends the commissioner's reminder were both `data-remind`, and `check_names.js` had that down as meant. The copy is `data-remindcopy` now.
 - An alert about one player links to `#/auction-room?lot=L12` (`tools/auction-server/alerts.js`); the room opens his card once it is up to date, at most 8 seconds later, and takes `?lot=` out of the address (`fromAlert()`).
 - `ui.modal` gives the keyboard to its ✕ 30 ms after opening, which scrolls the window back to its top. Whoever wants it to open further down moves the focus there first (`goTo()` in the Alerts window).
+
+### Draft room: one browser, more than one of everything (Dec 26, 2026)
+- `send()` in pages-draftroom.js tries again only for the room it was called in (`r.call`, `R === r`): another team may have signed in on the same computer meanwhile, and the server would count the move for that one.
+- A sign-in that ended isn't deleted when the browser keeps a newer one from another tab: `signedOut()` goes on with that. Only "Sign out" (`out`) throws it away. The auction's page does the same.
+- `look.to` (the pick the commissioner has open) is let go of when that pick changes, `look.was` being the player it had when it was opened: comparing with "is there a player" closed "Change the player" before it opened.
+- "Let others go first" sends the number of the pick the question was about. Setup pressed again with the same contents sends the same `mid`: the passwords are in the answer and nowhere else.
+- A commissioner's change of player that is taken back restores the queues like a pick that is taken back (rule in docs/wip/DRAFT_ROOM.md, the core and the books).
+- The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
+- Check: `ONLY=mixed node tools/test/draft_network_check.js`.
+
+- The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
+- Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
