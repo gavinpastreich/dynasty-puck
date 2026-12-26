@@ -363,7 +363,7 @@
   // The first two come from the auction. The rest comes from HQ: who is on which roster now (Fantrax), and each deal's years
   // (last season's sheet). Deals that ended, and players let go and not won back, aren't on it.
   function deal(x) { return typeof x === 'number'; }
-  function nk(n) { return String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
+  function nk(n) { return A.plain(n); }   // (Kjær typed in as Kjaer is one player, not two rows)
   // {stop: why it can't be made} or {season, head, rows, calls: rows of the second tab, notes: [[level, text]], teams}
   // level: 'warn' (look at this first) or 'ok'
   AU.nextSheet = function (S) {

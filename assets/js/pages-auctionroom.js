@@ -3787,7 +3787,10 @@
           // (two players can have one name, so it asks: pressed again, he was in the pool twice and could have been sold twice)
           var twin = Object.keys(AU.pool).map(function (x) { return AU.pool[x]; }).filter(function (p) { return nameKey(p.n) === DP.jumpNorm(n); })[0];
           var byHand = function () { act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: ps, nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function (r) { if (r.ok) ['#aur-addp', '#aur-addt'].forEach(function (i) { var x = U.qs(i); if (x) x.value = ''; }); poolAgain(inp); }); };
-          if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
+          // (and one on somebody's roster, or one HQ has who isn't in the pool: added by hand as well he could be sold while he's there, and be in twice once
+          // he is let go. The line above adds the real one, with his team, his discount and his contract)
+          var hqs = !twin && (AU.v.calls || []).filter(function (c) { return nameKey(c.n) === DP.jumpNorm(n); }).map(function (c) { return 'he has a contract call: ' + tname(c.t); })[0] || !twin && DP.E && DP.E.P.filter(function (p) { return !AU.pool[String(p.id)] && nameKey(p.n) === DP.jumpNorm(n); }).map(function (p) { return [p.pos, p.nt || p.t].filter(Boolean).join(', ') + (p.gm ? ', on ' + U.teamName(p.gm) : '') + ': “Add to the pool” on his line adds him'; })[0];
+          if (hqs) sure('Add another ' + n + '? HQ has one already (' + hqs + ').', 'Add another one', byHand); else if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
         }
       });
       box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set').then(function (r) { if (!r.ok) s.value = (AU.pool[s.dataset.htd] || {}).htd || ''; }); });
