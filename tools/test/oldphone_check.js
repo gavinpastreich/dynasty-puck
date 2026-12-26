@@ -47,7 +47,8 @@ function lost(a, b) {
   const browser = await chromium.launch(), errs = [], said = [];
   const phone = async (as, who, more) => {
     const c = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1' }, more));
-    await c.route(/^https:/, (r) => r.abort()); if (as !== 'none') await old(c, as); await c.addInitScript(() => { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', '"ROO"'); localStorage.setItem('dp_newlook', '{"done":1}'); } });
+    await c.route(/^https:/, (r) => r.abort()); if (as !== 'none') await old(c, as); await c.addInitScript(() => { localStorage.setItem('dp_aur_link', '1'); if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', '"ROO"');   // (the link: else the first auction page opens anew, app.js, while it is read)
+      localStorage.setItem('dp_newlook', '{"done":1}'); } });
     const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => { p.errs.push(e.message); errs.push(who + ': ' + e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|status of/.test(m.text())) errs.push(who + ': ' + m.text()); });
     p.on('dialog', (d) => { said.push(d.message()); d.accept(); }); return p;
   };
