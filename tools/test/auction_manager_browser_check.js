@@ -244,7 +244,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400);
   // one that can't be saved goes back to what it was
   await b2.route('**/api/alerts', (q) => q.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":false,"err":"Not now"}' })); await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400);
-  ok(await b2.isChecked('#aur-al [data-alk=won]') && /Not now/.test(await b2.textContent('#aur-almsg')), '... and one the server turns down goes back'); await b2.unroute('**/api/alerts');
+  ok(await b2.isChecked('#aur-al [data-alk=won]') && /Not now/.test(await b2.textContent('#aur-almsg')), '... and one the server turns down goes back');
+  await b2.unroute('**/api/alerts'); let lostAl = cutOff = 1; await b2.route('**/api/alerts', async (q) => { if (!lostAl || q.request().method() !== 'POST') return q.fallback(); lostAl = 0; await q.fetch(); return q.abort('connectionreset'); }); await b2.click('#aur-al [data-alk=won]'); await b2.waitForFunction(() => /This is how your alerts stand now/.test(document.querySelector('#aur-almsg').textContent), null, { timeout: 9000 }).catch(() => {});
+  ok(!lostAl && !(await b2.isChecked('#aur-al [data-alk=won]')) && (await b2.evaluate(() => DP.AU.api('GET', '/api/alerts').then((j) => j.kinds.won))) === false, '... and one that was saved, its answer lost, shows as it is saved'); cutOff = 0; await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400); await b2.unroute('**/api/alerts');
   // email with a code
   let m0 = MS.mails.length;
   await b2.fill('#aur-alm', 'manager.b@example.com');

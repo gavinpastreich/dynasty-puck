@@ -91,6 +91,7 @@
   });
   function signedAs(c) {
     var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
+    if (other) { AU.notes = []; unsure = []; }   // (what became of the last team's max bid isn't for this one)
     AU.conn = c; AU.err = ''; AU.v = null; AU.start();
     if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
   }
@@ -173,7 +174,9 @@
   }
 
   // a new copy of the auction from the server. Returns 'reset' when it's a different auction (set up again, or a
-  // backup restored): the log and pool are then fetched again from the start
+  // backup restored): the log and pool are then fetched again from the start. 'late': it's from before that, and nothing of it is used
+  // stretch: how many there have been on this page. What was asked for in an earlier one (the history, the list of players) isn't this one's
+  var stretch = 0;
   function setView(v, log, live) {
     if (!v) return '';
     // the same auction: set up at the same moment, and not taken back to a backup since (rid)
@@ -185,9 +188,12 @@
     // (a team's own changes nobody else is told of, a max bid or its queue, move its own number, my.n, not v)
     var older = same && (v.v < pv.v || (v.v === pv.v && v.my && pv.my && v.my.n < pv.my.n));
     if (older && !(v.now > pv.now)) { if (log) addLog(log); return ''; }
+    // (another stretch of it, with a lower version and made earlier: from before a backup was put back, or a test started over, and long on its
+    // way. It brought the old board back on this page, and with a bad line it stayed there for up to a minute)
+    if (pv && !same && v.v < pv.v && v.now <= pv.now) return 'late';
     if (older) same = false;
     var reset = !!pv && (!same || v.seq < AU.seq);
-    if (reset) { AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
+    if (reset) { stretch++; AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
     AU.v = v;
     if (wantHeld) { var wh = wantHeld, wg = gen; wantHeld = null; wantN = wh.wn || 0; setTimeout(function () { if (wg === gen) wantFrom(wh); }, 0); }   // (once this view is all in)
     if (v.wn > wantN) { var w0 = wantN; wantN = v.wn; if (!wantBusy && (w0 || AU.alTok === AU.conn.token)) AU.alertsLoad(); }   // the ★ list changed on another of the team's devices
@@ -213,10 +219,11 @@
     });
   }
   function loadPool(my) {
-    return api('GET', '/api/pool').then(function (j) { if (my === gen && j.ok) { AU.pool = j.pool || {}; AU.pv = j.pv; } return j.ok; });
+    var n = stretch; return api('GET', '/api/pool').then(function (j) { if (my === gen && n !== stretch) return loadPool(my); if (my === gen && j.ok) { AU.pool = j.pool || {}; AU.pv = j.pv; } return j.ok; });
   }
   function catchUp(my) {
-    return api('GET', '/api/log?after=' + AU.seq).then(function (j) {
+    var n = stretch; return api('GET', '/api/log?after=' + AU.seq).then(function (j) {
+      if (my === gen && n !== stretch) return AU.seq < AU.v.seq ? catchUp(my) : true;   // (lines of the old history stood between the new one's, and the new ones with those numbers never came)
       if (my !== gen || !j.ok) return false;
       addLog(j.log || [], true);
       return j.more && j.log && j.log.length ? catchUp(my) : true;
@@ -227,9 +234,10 @@
     // player's number instead of his name)
     return Promise.all([api('GET', '/api/state'), AU.pv === -1 ? loadPool(my) : true]).then(function (r) {
       var j = r[0]; if (my !== gen) return false;
-      if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
+      // (after a reset the page has no names and no history yet: asked for again in seconds, not with the next change, hours away in a slow auction)
+      if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; if (AU.v && (AU.pv !== AU.v.pv || AU.seq < AU.v.seq)) lack = mark(); return false; }
       setView(j.view);
-      return fill(my, j.view).then(function () { return my === gen; });
+      return fill(my, AU.v).then(function () { return my === gen; });
     });
   }
   // the pool and the history lines a copy of the auction needs, if this page doesn't have them yet
@@ -244,7 +252,8 @@
   }
   // news from the server, on the live stream or in answer to "anything new?"
   function take(my, d) {
-    if (setView(d.view, d.log, true) === 'reset') return refresh(my);
+    var w = setView(d.view, d.log, true); if (w === 'reset') return refresh(my);
+    if (w === 'late') return Promise.resolve();
     emit();
     if (d.more || AU.pv !== d.view.pv || AU.seq < d.view.seq) return fill(my, d.view);
     return Promise.resolve();
@@ -415,6 +424,22 @@
     ownMax[pid] = Infinity;
     return act1(a).then(function (r) { ownMax[pid] = r.ok ? 0 : Date.now() + 6e4; return r; });   // (with an answer it's on the page already; with none it can still count)
   };
+  // Two moves of this page that set the same thing (the max on one player, a tick, a setting) go one after the other: each says what it is to be, so
+  // one that was lost and sent again came in after the newer one and stood in its place: a max of $9M that had been taken off since. A bid,
+  // a message and a pass wait for nothing (a bid too late or too low is refused)
+  var going = {};
+  function about(a) {
+    var t = a.type; if (/^(bid|chat|pass)$/.test(t)) return '';
+    if (/^(max|nominate|cm\.max)$/.test(t)) return 'max ' + (a.team || AU.me().t) + ' ' + a.pid;
+    return (/^cm\.(pause|resume)$/.test(t) ? 'cm.pause' : /^cm\.last/.test(t) ? 'cm.last' : t) + ' ' + (a.pid || a.lot || a.team || a.s || '');
+  }
+  function inTurn(k, tok, go) {
+    if (!k) return go();
+    // (the one before got no answer at all: it is crossed out first, or it could still turn up later)
+    var next = function (was) { return (AU.conn || {}).token !== tok ? { ok: false, http: 0, not: 1 } : was && was.mid && was.http === 0 ? api('POST', '/api/moved', { mid: was.mid }).then(function () { return next(); }) : go(); };
+    var p = going[k] ? going[k].then(next) : go(), q = going[k] = p.catch(function () { /* the next one goes all the same */ });
+    q.then(function (j) { if (going[k] === q && !(j && j.mid && j.http === 0)) delete going[k]; }); return p;
+  }
   function act1(a) {
     var c = AU.conn;
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
@@ -425,11 +450,14 @@
       return Promise.resolve(r);
     }
     var id = rid(), what = moveWords(a), my = gen, slow = setTimeout(function () { U.toast('Still sending your ' + what + ': the connection is weak. No need to tap again', 12000); }, 4000);
-    return resend('POST', '/api/act', { a: a, mid: id }, undefined, undefined, [1000, 2000, 4000], 10000).then(function (j) {
-      clearTimeout(slow);
+    return inTurn(about(a), c.token, function () { return resend('POST', '/api/act', { a: a, mid: id }, undefined, undefined, [1000, 2000, 4000], 10000).then(function (j) { j.mid = id; return j; }); }).then(function (j) {
+      clearTimeout(slow); if (j.not) return { ok: false, err: 'Your ' + what + ' wasn\'t sent: this page is signed in as somebody else now' };
       // your own move's answer can be the first to say that someone outbid you elsewhere (a manager's move only: a
       // commissioner's own changes aren't news to them)
-      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); } else if (j.miss && my === gen) { asking = 0; ask(my); }
+      var w = j.view && my === gen ? setView(j.view, null, !/^cm\./.test(a.type)) : '';
+      // (the backup came after the move and before its answer: whether it still counts is the server's to say)
+      if (w === 'late') { unsure.push({ id: id, what: what, tok: c.token, pid: '' }); settleMoves(); return { ok: false, err: 'The auction was put back, or started over, while your ' + what + ' was on its way. This page says here whether it counts as soon as it knows' }; }
+      if (j.view && my === gen) { if (w === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); } else if (j.miss && my === gen) { asking = 0; ask(my); }
       // no answer at all: this page can't know if it counted. The server is asked once it's back (settleMoves)
       if (j.http === 0) { unsure.push({ id: id, what: what, tok: c.token, pid: /^(bid|max|nominate)$/.test(a.type) ? a.pid || (lotOf(a.lot) || {}).pid : '', amt: a.amt }); askedAt = null; j.err = 'No answer from the auction server yet, so it isn\'t sure your ' + what + ' got through. This page says so here as soon as it knows'; }
       return { ok: !!j.ok, err: j.err };
@@ -483,11 +511,17 @@
   function wantAgain() { var k = wantKey(); if (!k || wantBusy || wantHeld || Date.now() - wantAt < 15000 || !U.store.get(k.replace('_want_', '_sent_'), null)) return; wantAt = Date.now(); AU.alertsLoad().then(function (j) { if (!j) setTimeout(wantAgain, 16000); }); }
   // o: {want: {pid: on}} or {hide: ...}, one of the two (the server takes one at a time). cb(its answer or null, what came, true with no answer): not when
   // another team signed in on this device meanwhile. again: sent once more, from the time it was tapped
+  // (everything this page sets about its alerts goes one after the other: a ★ put on and taken off at once stood there again when the first came in last)
+  var alLine = Promise.resolve();
+  function alPost(b) {
+    var tok = (AU.conn || {}).token;
+    return alLine = alLine.then(function () { return (AU.conn || {}).token === tok ? api('POST', '/api/alerts', b) : { ok: false, http: 0, err: 'Not signed in' }; });
+  }
   function wantSend(o, cb, again) {
     var k = wantKey(), n = o.want ? 'want' : 'hide', w = waiting(k), was = {}, at = Date.now();
     Object.keys(o[n]).forEach(function (p) { if (!again) { w[n][p] = [o[n][p], at]; if (n === 'want' && o[n][p]) delete w.hide[p]; } was[p] = w[n][p][1]; });
     if (!again) waitPut(k, w); wantBusy++;
-    return api('POST', '/api/alerts', o).then(function (j) {
+    return alPost(o).then(function (j) {
       var no = !(j.ok || (j.http && j.http < 500 && j.http !== 429 && j.http !== 401)); wantBusy--;
       if (no) setTimeout(wantAgain, 16000);
       else { w = waiting(k); Object.keys(was).forEach(function (p) { if (w[n][p] && w[n][p][1] === was[p]) delete w[n][p]; }); waitPut(k, w); wantAt = 0; }
@@ -506,7 +540,7 @@
   }
   // the bell on one player (auction-big.js): {pid: {up, out, hour}}, or {pid: null} without it. Its answer has the ★ list too, which he is on with it
   AU.tellSend = function (o) {
-    var tok = AU.conn.token; return api('POST', '/api/alerts', { tell: o }).then(function (j) {
+    var tok = AU.conn.token; return alPost({ tell: o }).then(function (j) {
       if (j && j.ok && AU.conn && AU.conn.token === tok) { AU.al = j; wantFrom(j); emit(); } return j;
     });
   };
@@ -564,9 +598,9 @@
   // The whole list is sent each time: changes go one after another, each built on the last one sent, so two quick taps
   // don't undo each other. was: the list as this device had it, so a change made on the team's other one meanwhile stays
   var qSent = null, qChain = Promise.resolve();
-  AU.queue = function () { var v = AU.v; return qSent || (v && v.my && v.my.nq) || { on: '', items: [] }; };
+  AU.queue = function () { var v = AU.v; return (qSent && qSent.tok === (AU.conn || {}).token ? qSent : null) || (v && v.my && v.my.nq) || { on: '', items: [] }; };
   AU.queueSet = function (items, on, ok, btn) {
-    var q0 = AU.queue(), was = { on: q0.on, items: q0.items }, mine = qSent = { on: on, items: items }, tok = (AU.conn || {}).token;
+    var q0 = AU.queue(), was = { on: q0.on, items: q0.items }, tok = (AU.conn || {}).token, mine = qSent = { on: on, items: items, tok: tok };   // (tok: whose. On its way still when another team signs in on this device, it isn't that team's)
     qChain = qChain.then(function () { return (AU.conn || {}).token !== tok ? { ok: false } : act({ type: 'queue', items: items, on: on, was: was }, ok, btn); }).then(function (r) { if (qSent === mine) { qSent = null; emit(); } return r; });
     emit();
     return qChain;
@@ -2476,7 +2510,7 @@
   // at: 'closed' from "Turn on alerts": the window opens at what comes with the room closed. On a phone that was two and a half screens under the sounds,
   // and a manager who switched those on thought it was done
   function notifySetup(at) {
-    var srv = AU.conn && AU.conn.mode === 'server' && AU.me().t;
+    var srv = AU.conn && AU.conn.mode === 'server' && AU.me().t, tok0 = (AU.conn || {}).token;
     // this device's sounds first (they need no server), then what the server sends with the room closed
     ui.modal('<h2>' + ui.icon('bell') + ' Alerts</h2><div id="aur-alnow"></div><div id="aur-al"><p class="muted">' + (srv ? 'Asking the auction server…' : '') + '</p></div>');
     var box = U.qs('#aur-al'); if (!box) return;
@@ -2546,10 +2580,18 @@
       DP.keepFocus(box, function () { box.innerHTML = h; had.forEach(function (x) { var i = U.qs('#' + x[0], box); if (i) i.value = x[1]; }); }); goTo();
     }
     var post = function (b, okMsg) {
-      return api('POST', '/api/alerts', b).then(function (j) {
-        if (j && j.ok && j.web) { st.v = j; AU.al = j; draw(); emit(); say(j.msg || okMsg || 'Saved', 'good'); }
-        else say(((j && j.err) || 'Couldn\'t reach the auction server'), 'bad');
-        return j;
+      return alPost(b).then(function (j) {
+        if ((AU.conn || {}).token !== tok0) return j;   // (another team is signed in here now: these aren't its alerts)
+        if (j && j.ok && j.web) { st.v = j; AU.al = j; draw(); emit(); say(j.msg || okMsg || 'Saved', 'good'); return j; }
+        if (j && j.http) { say(j.err || 'That didn\'t work', 'bad'); return j; }
+        // (no answer: it may be saved all the same. The tick went back, and a team took its outbid alerts for on that were off)
+        say('No answer yet. Asking how it stands…');
+        return resend('GET', '/api/alerts', undefined, undefined, undefined, [1000, 3000]).then(function (n) {
+          if ((AU.conn || {}).token !== tok0) return j;
+          if (n.ok && n.web) { st.v = n; AU.al = n; draw(); emit(); say('No answer came to that. This is how your alerts stand now'); }
+          else say(n.http ? n.err : 'No answer from the auction server, so it isn\'t sure that was saved. Open this window again when you\'re connected', 'bad');
+          return j;
+        });
       });
     };
     box.addEventListener('click', function (e) {
@@ -3004,7 +3046,7 @@
           AU.conn.me = j.me; saveConn(); AU.start();
         });
       } else if (id === 'aur-set') saveSettings(f);
-      else if (id === 'aur-note') { var ni = U.qs('input', f); if (ni.value.trim()) act({ type: 'chat', text: ni.value.trim(), note: true }, 'Announced: it\'s at the top of everyone\'s page', U.qs('button', f)).then(function (r) { if (r.ok) ni.value = ''; }); }
+      else if (id === 'aur-note') { var ni = U.qs('input', f), said = ni.value; if (said.trim()) act({ type: 'chat', text: said.trim(), note: true }, 'Announced: it\'s at the top of everyone\'s page', U.qs('button', f)).then(function (r) { if (r.ok && ni.value === said) ni.value = ''; }); }
       else if (id === 'aur-assign') {
         var pid = U.qs('[name=pid]', f).value, tm = U.qs('[name=team]', f).value, amt = parseM(U.qs('[name=amt]', f).value);
         if (!pid || !tm || !(amt > 0)) { U.toast('Pick a player and a team, and type the price'); return; }
@@ -3375,11 +3417,12 @@
   function newTeamPassword(t, b) {
     sure('Make a new password for ' + tname(t) + '? Its devices are signed out and the old password stops working.', 'Make a new one', function () { newPassword(t, b); });
   }
+  var PWNO = 'No answer from the auction server. The password may be changed already: if the old one is refused now, it is';
   function newPassword(t, b) {
     b.disabled = true;
     api('POST', '/api/team-password', { team: t }).then(function (j) {
       b.disabled = false;
-      if (!j.ok) { U.toast(j.err || 'That didn\'t work', 5000); return; }
+      if (!j.ok) { U.toast(j.http ? j.err || 'That didn\'t work' : 'No answer from the auction server. The new password may be made already, and then the old one doesn\'t work any more: make another one, so that you see it', j.http ? 5000 : 9000); return; }
       var p = pwHere(); if (p) p.rows.forEach(function (r, i) { if (r[2] === t) { r[1] = j.password; delete p.sent[i]; } });
       ui.modal('<h2>New password for ' + esc(tname(t)) + '</h2><p class="aur-pw">' + esc(j.password) + '</p><p class="small muted">Send it to the manager privately. It\'s shown only now' + (p ? '' : '; if it\'s lost, make another') + '.</p><p><button class="btn primary" id="aur-pwc">Copy a message with the link</button> <button class="btn ghost" onclick="DP.ui.closeModal()">Done</button></p>');
       U.qs('#aur-pwc').addEventListener('click', function () { U.copy(pwMsg(AU.v.settings.name, AU.conn.url, t, tname(t), j.password), 'Copied ' + U.poss(tname(t)) + ' sign-in message'); });
@@ -3787,7 +3830,10 @@
           // (two players can have one name, so it asks: pressed again, he was in the pool twice and could have been sold twice)
           var twin = Object.keys(AU.pool).map(function (x) { return AU.pool[x]; }).filter(function (p) { return nameKey(p.n) === DP.jumpNorm(n); })[0];
           var byHand = function () { act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: ps, nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function (r) { if (r.ok) ['#aur-addp', '#aur-addt'].forEach(function (i) { var x = U.qs(i); if (x) x.value = ''; }); poolAgain(inp); }); };
-          if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
+          // (and one on somebody's roster, or one HQ has who isn't in the pool: added by hand as well he could be sold while he's there, and be in twice once
+          // he is let go. The line above adds the real one, with his team, his discount and his contract)
+          var hqs = !twin && (AU.v.calls || []).filter(function (c) { return nameKey(c.n) === DP.jumpNorm(n); }).map(function (c) { return 'he has a contract call: ' + tname(c.t); })[0] || !twin && DP.E && DP.E.P.filter(function (p) { return !AU.pool[String(p.id)] && nameKey(p.n) === DP.jumpNorm(n); }).map(function (p) { return [p.pos, p.nt || p.t].filter(Boolean).join(', ') + (p.gm ? ', on ' + U.teamName(p.gm) : '') + ': “Add to the pool” on his line adds him'; })[0];
+          if (hqs) sure('Add another ' + n + '? HQ has one already (' + hqs + ').', 'Add another one', byHand); else if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
         }
       });
       box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set').then(function (r) { if (!r.ok) s.value = (AU.pool[s.dataset.htd] || {}).htd || ''; }); });
@@ -3889,7 +3935,7 @@
       ui.modal('<h2>Change the commissioner password</h2><form id="aur-cpf" class="aur-form"><label>Current <input type="password" id="aur-c0" autocomplete="current-password"></label><label>New (8+ characters) <input type="password" id="aur-c1" autocomplete="new-password"></label><p><button class="btn primary">Change</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
       U.qs('#aur-cpf').addEventListener('submit', function (e) {
         e.preventDefault();
-        api('POST', '/api/commish-password', { old: U.qs('#aur-c0').value, password: U.qs('#aur-c1').value }).then(function (j) { U.toast(j.ok ? 'Changed. Other commissioner devices were signed out.' : j.err, 5000); if (j.ok) ui.closeModal(); });
+        api('POST', '/api/commish-password', { old: U.qs('#aur-c0').value, password: U.qs('#aur-c1').value }).then(function (j) { U.toast(j.ok ? 'Changed. Other commissioner devices were signed out.' : j.http ? j.err : PWNO, j.http ? 5000 : 9000); if (j.ok) ui.closeModal(); });
       });
     }
   }
@@ -4129,13 +4175,15 @@
             btn.disabled = false;
             if (!j.ok && t !== '*commish*' && /^Wrong password/.test(j.err || '') && /^([a-z0-9]{4}[- ]?){3}[a-z0-9]{4}$/i.test(pw.trim())) { bad(j.err + '. That looks like the commissioner\'s password: it opens “Commissioner (no team)”, the last one in the list. A team has its own, half as long.'); return; }
             if (!j.ok) { bad((j.err || 'That didn\'t work') + (/^Wrong password/.test(j.err || '') && t !== '*commish*' ? '. Check it against the message it came in. Lost it? The commissioner makes you a new one in a few seconds.' : '')); return; }
-            AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me, bot: j.bot, test: j.test, room: j.room }; keepConn(); AU.err = '';
+            var nc = { mode: 'server', url: url0, token: j.token, me: j.me, bot: j.bot, test: j.test, room: j.room };
+            if (lastFor !== null && lastFor !== whose(nc)) { AU.notes = []; unsure = []; }   // (as in signedAs)
+            AU.conn = nc; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
             if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); if (DP.teamBtn) DP.teamBtn(); }   // (the header said "Pick your team" until a reload)
             AU.v = null; AU.start(); AU.cmNext = false; location.hash = cmNext && j.me.t ? '#/auction-admin' : '#/auction-room';
           });
         } else if (f.id === 'aur-pwf') {
-          api('POST', '/api/password', { old: U.qs('#aur-p0', f).value, password: U.qs('#aur-p1', f).value, others: U.qs('#aur-p2', f).checked }).then(function (j) { U.toast(j.ok ? 'Password changed' + (j.signedOut ? ', ' + j.signedOut + ' other device(s) signed out' : '') + (j.mailOff ? '. Email alerts were turned off too: turn them on again under Alerts' : '') : j.err, j.mailOff ? 8000 : 5000); if (j.ok) f.reset(); });
+          api('POST', '/api/password', { old: U.qs('#aur-p0', f).value, password: U.qs('#aur-p1', f).value, others: U.qs('#aur-p2', f).checked }).then(function (j) { U.toast(j.ok ? 'Password changed' + (j.signedOut ? ', ' + j.signedOut + ' other device(s) signed out' : '') + (j.mailOff ? '. Email alerts were turned off too: turn them on again under Alerts' : '') : j.http ? j.err : PWNO, j.mailOff || !j.http ? 9000 : 5000); if (j.ok) f.reset(); });
         } else if (f.id === 'aur-pf') {
           var P = AU.P || U.store.get(PK, null);
           var prac = function () { try { AU.practice(U.qs('#aur-pt', f).value, { all: U.qs('#aur-pall', f).checked, calls: U.qs('#aur-pcalls', f).checked }); location.hash = AU.P.status === 'setup' ? '#/auction-calls' : '#/auction-room'; } catch (er) { U.toast('Couldn\'t start it: ' + er.message, 6000); } };
@@ -4176,7 +4224,10 @@
         var b = e.target.closest('[data-si]'); if (!b) return;
         var k = b.dataset.si;
         if (k === 'out' || k === 'outall') {
-          var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
+          var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) {
+            // (a phone was lost, and there is no line: signed out here, nothing could sign that one out any more, and the page said it was)
+            if (k === 'outall' && !j.http) { U.toast('No answer from the auction server, so your other devices may still be signed in. Try again when you\'re connected', 9000); return; }
+            var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
           if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
         } else if (k === 'resume') {
           var P0 = AU.P || U.store.get(PK, null) || { teams: [] }, as = [P0.you, U.qs('#aur-pt', el).value, (P0.teams[0] || {}).t].filter(function (t) { return P0.teams.some(function (x) { return x.t === t; }); })[0];

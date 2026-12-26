@@ -1184,6 +1184,8 @@ function mkCalls(o) {
   eq(bad.slice(0, 12), [], 'odd input: every one answered, nothing half done');
   no(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'constructor', amt: 100 }), 'odd input: "constructor" isn\'t a player'); no(go(S, T0 + 1e3, 'B', { type: 'max', pid: '__proto__', amt: 100 }), 'odd input: nor is "__proto__"');
   no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { constructor: 5, firstSeason: ['2027-28'] } }, 1), 'odd input: settings', /First season/);
+  ['constructor', '__proto__', 'toString'].forEach((z) => no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { sleep: { on: true, from: 0, to: 480, tz: z } } }, 1), 'odd input: "' + z + '" is no time zone (it passed, and every move and clock after it failed)', /Unknown time zone/));
+  eq([['Nils Kjær', 'Nils Kjaer'], ['Jan Weiß', 'JAN WEISS'], ['Þór Eiðsson', 'Thor Eidsson'], ['Łukasz Đurić', 'Lukasz Duric'], ['Jørgen Œst', 'Jorgen Oest'], ['Jan WEIẞ', 'Jan Weiss']].filter((x) => A.plain(x[0]) !== A.plain(x[1])), [], 'a name is the same one, however its letters are typed');
   no(A.apply(S, { at: T0 + 1e3, by: {}, a: { type: 'chat', text: 'hello' } }), 'odd input: a guest can\'t write', /Sign in/);
 })();
 
