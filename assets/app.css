@@ -2294,6 +2294,9 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
   .aur-tadm .aur-tleft:not(:has(.bad))::after { content: " left"; color: var(--muted); } .aur-tadm td[data-l]::before { content: attr(data-l); display: block; font-size: var(--fs-xs); color: var(--muted); }
   .aur-tadm td[data-l] input { width: 100%; } #main .aur-tadm tr > .aur-tbtn { display: contents; }
   .aur-tadm .aur-tbtn [data-tsave] { grid-column: 4; grid-row: 2; min-height: 40px; margin: 0; } .aur-tadm .aur-tbtn .btn.ghost { grid-row: 3; margin: 0; justify-content: center; } .aur-tadm [data-tcap] { grid-column: 1 / 3; } .aur-tadm [data-tpw] { grid-column: 3 / 5; }
+  /* (narrow, or with larger text: two boxes a line. Three were too narrow for "Nominations", which lay over the next one, and cut a budget of $49.1M short) */
+  .tbl-wrap:has(> .aur-tadm) { container-type: inline-size; }
+  @container (max-width: 18rem) { .aur-tadm tr { grid-template-columns: repeat(4, minmax(0, 1fr)); } #main .aur-tadm tr > td[data-l] { grid-column: span 2; } .aur-tadm .aur-tbtn [data-tsave] { grid-column: 3 / 5; grid-row: 3; } .aur-tadm .aur-tbtn .btn.ghost { grid-row: 4; } }
   /* the setup form's teams the same way: the name, and under it what's on its books beside its two boxes */
   .tbl-wrap:has(> .aur-tset) { overflow: visible; } .aur-tset, .aur-tset tbody { display: block; min-width: 0; } .aur-tset thead { display: none; }
   .aur-tset tr { display: grid; grid-template-columns: minmax(0, 1fr) 76px 70px; gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid var(--line2); }
