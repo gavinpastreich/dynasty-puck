@@ -202,12 +202,13 @@
   // ------------------------------------------------------------------ a bar or the strip: its tabs, folding it away, what is new
   // what came in on a tab that isn't on the screen; seen: up to where it was
   var seen = {};
+  function seenIn(c) { if (seen.id !== c.v.id) seen = { id: c.v.id }; return seen; }   // (each auction its own: after a practice auction the real one's new sales weren't counted)
   var NEWS = {
     chat: function (c) { return h.chatNew(c.v, ''); },
-    activity: function (c) { var s = seen.activity, n = 0; if (s == null) { if (AU.seq && AU.seq >= c.v.seq) seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
-    sold: function (c) { var n = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length, s = seen.sold; if (s == null) { seen.sold = n; return ''; } return n > s ? n - s : ''; }
+    activity: function (c) { var s = seenIn(c).activity, n = 0; if (s == null) { if (AU.seq && AU.seq >= c.v.seq) seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
+    sold: function (c) { var n = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length, s = seenIn(c).sold; if (s == null) { seen.sold = n; return ''; } return n > s ? n - s : ''; }
   };
-  function sawIt(k, c) { if (k === 'activity') seen.activity = AU.seq; else if (k === 'sold') seen.sold = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length; }
+  function sawIt(k, c) { seenIn(c); if (k === 'activity') seen.activity = AU.seq; else if (k === 'sold') seen.sold = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length; }
   // on a laptop's screen the strip starts as its line of tabs, with what is new counted and the latest thing that happened written beside
   // them: that is a row of players more. Once somebody opened or folded it, it stays that way on this device
   var LOW = 960;
