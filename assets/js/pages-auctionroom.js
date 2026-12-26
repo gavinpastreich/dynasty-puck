@@ -2684,6 +2684,17 @@
   }
 
   // ================================================================== Teams: budgets, spots, who has what
+  // the order of its table: the heading tapped last, kept on this device ('-' before it: the other way round). Until then the most money left comes first
+  var TSORT = { name: function (x) { return x.name.toLowerCase(); }, max: function (x) { return Math.max(0, x.maxNow); }, money: function (x) { return x.money; }, spots: function (x) { return x.spotsLeft; } };
+  function tsort() { var s = String(U.store.get('aur_tsort', '') || ''), k = s.replace('-', ''); return TSORT[k] ? { k: k, back: s[0] === '-' } : { k: 'money', back: false }; }
+  function byTeam(list) {
+    var o = tsort(), f = TSORT[o.k], up = (o.k === 'name') !== o.back ? 1 : -1;
+    return list.slice().sort(function (a, b) { var x = f(a), y = f(b); return x < y ? -up : x > y ? up : TSORT.name(a) < TSORT.name(b) ? -1 : 1; });
+  }
+  function thSort(k, words, cls) {
+    var o = tsort(), on = o.k === k, down = (k === 'name') === o.back;
+    return '<th' + (cls ? ' class="' + cls + '"' : '') + ' aria-sort="' + (!on ? 'none' : down ? 'descending' : 'ascending') + '"><button type="button" class="aur-ths" data-tsort="' + k + '">' + words + (on ? '<span aria-hidden="true">\u00a0' + (down ? '▾' : '▴') + '</span>' : '') + '</button></th>';
+  }
   DP.pages['auction-teams'] = {
     title: 'Auction teams',
     render: function (el, hsh) {
@@ -2694,9 +2705,9 @@
         paint(U.qs('#aur-bar', el), barHtml());
         var v = AU.v, S = AU.state(); if (!v) { U.qs('#aur-tt', el).innerHTML = ''; U.qs('#aur-tp', el).innerHTML = ''; return; }
         var me = AU.me().t, set = v.settings, capsOn = A.capsOn(S), s1 = capsOn && set.caps.length > 1 ? A.season(S, 1) : '';
-        paint(U.qs('#aur-tt', el), '<div class="card"><h2>Every team</h2><p class="small muted">Tap a team for its cap sheet. "Can bid up to" is on one player: the money left' + (set.reserve ? ', less ' + fm(set.minBid) + ' for each other open spot' + (lowOn(set) ? ' (and the ' + fm(set.minBid - A.payFor({ settings: set, pool: { x: { htd: 'x' } } }, 'x', 'x', set.minBid)) + ' saved on a hometown player it leads at the minimum, until he\'s won)' : '') : '') + '.' + (capsOn ? ' "Going in" is the ' + esc(set.firstSeason) + ' cap space before the auction' + (A.tradesOn(S).length ? ', with the trades made since' : '') + '.' : '') + '</p>' +
-          '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Can bid up to</th><th class="num">Left now</th><th class="num">Open spots</th><th class="num">Won</th><th class="num">Leading</th><th class="num">Going in</th>' + (s1 ? '<th class="num">' + esc(s1) + ' left</th>' : '') + (set.nomMode === 'tokens' ? '<th class="num">Nominations</th>' : '') + '</tr></thead><tbody>' +
-          v.teams.map(function (x) {
+        paint(U.qs('#aur-tt', el), '<div class="card"><h2>Every team</h2><p class="small muted">Tap a team for its cap sheet, or a heading to sort by it. "Can bid up to" is on one player: the money left' + (set.reserve ? ', less ' + fm(set.minBid) + ' for each other open spot' + (lowOn(set) ? ' (and the ' + fm(set.minBid - A.payFor({ settings: set, pool: { x: { htd: 'x' } } }, 'x', 'x', set.minBid)) + ' saved on a hometown player it leads at the minimum, until he\'s won)' : '') : '') + '.' + (capsOn ? ' "Going in" is the ' + esc(set.firstSeason) + ' cap space before the auction' + (A.tradesOn(S).length ? ', with the trades made since' : '') + '.' : '') + '</p>' +
+          '<div class="tbl-wrap"><table class="t aur-tsr"><thead><tr>' + thSort('name', 'Team') + thSort('max', 'Can bid up to', 'num') + thSort('money', 'Left now', 'num') + thSort('spots', 'Open spots', 'num') + '<th class="num">Won</th><th class="num">Leading</th><th class="num">Going in</th>' + (s1 ? '<th class="num">' + esc(s1) + ' left</th>' : '') + (set.nomMode === 'tokens' ? '<th class="num">Nominations</th>' : '') + '</tr></thead><tbody>' +
+          byTeam(v.teams).map(function (x) {
             var nr = s1 ? A.seasonRoom(S, x.t, 1) : null;
             return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td><button class="linkbtn" data-team="' + esc(x.t) + '">' + chip(x.t, x.t === open) + '</button></td><td class="num"><b>' + fm(Math.max(0, x.maxNow)) + '</b></td><td class="num">' + under(x.money, capsOn ? 'over the cap' : 'over budget') + '</td><td class="num">' + x.spotsLeft + '</td><td class="num">' + x.won + (x.paid ? ' · ' + fm(x.paid) : '') + '</td><td class="num">' + x.leads + (x.leads ? ' · ' + fm(x.lead) : '') + '</td><td class="num">' + fm(x.budget) + '</td>' +
               (s1 ? '<td class="num">' + (nr == null ? '–' : under(nr, 'over the cap')) + '</td>' : '') + (set.nomMode === 'tokens' ? '<td class="num">' + (v.tok[x.t] || 0) + '</td>' : '') + '</tr>';
@@ -2706,7 +2717,10 @@
       draw(); live(el, draw);
       // "My cap": straight to that team's sheet when messages at the top (contract calls, a pause) push it off the screen
       if (hsh.q.team) setTimeout(function () { var c = U.qs('#aur-tp .card', el); if (c && el.isConnected && c.getBoundingClientRect().top > window.innerHeight / 3) c.scrollIntoView({ block: 'start' }); }, 60);
-      el.addEventListener('click', function (e) { var b = e.target.closest('[data-team]'); if (b) { open = b.dataset.team; draw(); var tp = U.qs('#aur-tp .card', el); if (tp) tp.scrollIntoView({ block: 'start' }); } });
+      el.addEventListener('click', function (e) {
+        var s = e.target.closest('[data-tsort]'), o = tsort(); if (s) { U.store.set('aur_tsort', (o.k === s.dataset.tsort && !o.back ? '-' : '') + s.dataset.tsort); draw(); return; }
+        var b = e.target.closest('[data-team]'); if (b) { open = b.dataset.team; draw(); var tp = U.qs('#aur-tp .card', el); if (tp) tp.scrollIntoView({ block: 'start' }); }
+      });
     }
   };
   // an amount under zero: red, and what that means in words under it (what: "over the cap")

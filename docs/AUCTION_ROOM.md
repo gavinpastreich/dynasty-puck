@@ -77,7 +77,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    cap, or without an open spot, you can't bid until you make room, and every page says so in red. **Full roster?** See "A team with a full roster" below.
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at if you want one (nothing is suggested). In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
-7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's cap sheet. How much
+7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's money, spots and cap sheet; tap a heading to sort by it. How much
    of a season's contracts isn't signed yet (an ELC or RFA decision at the default) stands under them, and a team over its cap is in red, with "over the cap".
    **Results**: who won whom, how it went, and every bid in order. **Board for a second screen** (in the Room's bar on a computer; it opens in a window
    of its own, to drag to another monitor or a TV): everybody who is up, the last sales, and every team's money and spots, up to 48 players without scrolling; once it is over, the biggest sales and what every team won and has left.
