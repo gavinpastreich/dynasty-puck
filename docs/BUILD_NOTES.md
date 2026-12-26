@@ -6252,3 +6252,11 @@ Three days of a slow auction played by touch, on a real server with the other te
 - What is ringed may be a button itself: `inRing()` in showme.js only looked inside, and Tab never reached it.
 - A name in “quotes” in these steps has to stand on the page: `auction_tour_admin_browser_check.js` looks for each, on the real commissioner's page for what practice hasn't got. Rename a button and it fails.
 - In a check, `cm.nominate` takes `amt`, not `bid`: the managers' tour's check had nobody up in its real auction and didn't notice. Both share `tools/test/tour_kit.js`.
+
+## Seven small things in the auction room (2026-12-26)
+- **The team whose manager runs the auction** is kept by the server (`acc.runs`, set at the first `/api/elevate` from a device signed in as a team; a new setup or a new commissioner password empties it). Only that team's view has `me.r`, and with
+  it "Commissioner" is in the menu on its other devices. It opens nothing: the page still asks for the password.
+- **"Find a player" on a phone** (`upq` in pages-auctionroom.js, null while the box is shut) looks among everybody who is up: position, "My bids" and hidden players wait until it is over. `#aur-find` stands beside `#aur-filter`, not in it: a box
+  inside a region that `paint()` draws again shuts an iPhone's keyboard.
+- **The arrow of that row of buttons** stays at the end, turned round, on a strip of its own (`.aur-chips::after`). The strip is always there: added only at the end it would move the row under the thumb.
+- **Messages on a phone** (`#toast`) are at the top on the auction's pages, over the site's own line. Not with a window open and not with big buttons, which have places of their own (`body:has(.aur-tabs a)` in app.css).
