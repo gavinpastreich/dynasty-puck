@@ -15,10 +15,16 @@ concurrency:
 
 jobs:
   iphone:
-    name: iPhone
+    name: ${{ matrix.name }}
     runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone, pages: 'pages' }               # every page, drawn once
+          - { name: 'iPhone, by touch', pages: 'touch' }   # a bid and a pick with a finger and the phone's own keyboard
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,12 +32,12 @@ jobs:
           node-version: '22'
       - run: xcrun simctl list devices available | grep -A9 'iOS' | head -30; sudo safaridriver --enable
       - run: |
-          SHOTS="$RUNNER_TEMP/shots" node tools/test/iphone_check.js "iPhone 17e" 2>&1 | tee out.txt || true
+          PAGES="${{ matrix.pages }}" SHOTS="$RUNNER_TEMP/shots" node tools/test/iphone_check.js "iPhone 17e" 2>&1 | tee out.txt || true
           grep -q '^✅' out.txt && echo success > result.txt || echo failure > result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: output-iPhone
+          name: output-${{ matrix.pages }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
           retention-days: 7
@@ -39,4 +45,4 @@ jobs:
         if: always()
         uses: ./.github/actions/say
         with:
-          name: iPhone
+          name: ${{ matrix.name }}
