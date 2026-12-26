@@ -39,7 +39,7 @@
     var q = function (s) { return U.qs(s, box); }, strip = BLOCKS.strip(q('.adr-strip')), turn = BLOCKS.turn(q('#aur-turn')), since = BLOCKS.since(q('#aur-since')), al = BLOCKS.alerts(q('#aur-alhint'));
     var line = q('.adr-nl'), all = q('.adr-notes'), RANK = { bad: 4, 'aur-ann': 3, warn: 2, 'aur-try': 1 };   // (what the commissioner says before what can wait)
     // (of the things to try, the first one that's still to do)
-    var said = function (e) { var x = e.cloneNode(true); U.qsa('li input[checked]', x).forEach(function (b) { b.closest('li').remove(); }); U.qsa('button, input, select, .sr-only, li:not(:first-child), ul ~ p', x).forEach(function (b) { b.remove(); }); U.qsa('summary, li, p, div', x).forEach(function (b) { b.append(b.tagName === 'SUMMARY' ? ': ' : ' '); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
+    var said = function (e) { var x = e.cloneNode(true); U.qsa('li input[checked]', x).forEach(function (b) { b.closest('li').remove(); }); U.qsa('button, input, select, .sr-only, li:not(:first-child), ul ~ p', x).forEach(function (b) { b.remove(); }); U.qsa('span + ul', x).forEach(function (u) { u.before(': '); }); U.qsa('summary, li, p, div', x).forEach(function (b) { b.append(b.tagName === 'SUMMARY' ? ': ' : ' '); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
     var rank = function (e) { return Object.keys(RANK).reduce(function (n, k) { return Math.max(n, e.classList.contains(k) ? RANK[k] : 0); }, 0); };
     function sum() {
       var L = U.qsa('.adr-notes > div > *', box).filter(function (e) { return e.textContent.trim() && !e.hidden && !e.classList.contains('aur-pz'); }).map(function (e) { return { x: said(e), k: rank(e) }; }).sort(function (a, b) { return b.k - a.k; });

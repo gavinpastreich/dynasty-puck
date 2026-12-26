@@ -110,8 +110,9 @@ const rand = (n) => crypto.randomBytes(n).toString('base64url');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
 const newPassword = () => { let s = ''; for (let i = 0; i < 8; i++) s += ABC[crypto.randomInt(ABC.length)]; return s.slice(0, 4) + '-' + s.slice(4); };
 const norm = (pw) => (typeof pw === 'string' || typeof pw === 'number' ? String(pw).trim() : '');
-// generated passwords can be typed in any case, with or without the dash; a team's own password is taken as typed
-const variants = (pw) => { const p = norm(pw), v = [p], g = p.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^[A-Z0-9]{8}$/.test(g)) v.push(g.slice(0, 4) + '-' + g.slice(4)); return v; };
+// generated passwords can be typed in any case, with or without the dashes: a team's (8 characters) and the commissioner's
+// (16); one somebody chose is taken as typed
+const variants = (pw) => { const p = norm(pw), v = [p], g = p.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^([A-Z0-9]{8}){1,2}$/.test(g)) v.push(g.match(/.{4}/g).join('-')); return v; };
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 function pwOk(rec, pw) { if (!rec || !rec.salt) return false; return variants(pw).some((v) => same(hashPw(v, rec.salt), rec.hash)); }
