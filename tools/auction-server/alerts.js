@@ -43,7 +43,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', soon: 'About an hour left on a ★ player, or one you were outbid on, if you don\'t lead (only with clocks of two hours or more)', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', nag: 'The commissioner\'s reminder that you have a nomination you haven\'t used', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
+const KINDS = { bids: 'You\'re outbid, or a player you set a max on is put up', want: 'Players on your ★ list put up', soon: 'About an hour left on a ★ player, or one you were outbid on, if you don\'t lead (only with clocks of two hours or more)', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', nag: 'The commissioner\'s reminder that you have a nomination you haven\'t used', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
 const DEF = { bids: true, want: true, soon: true, won: true, turn: true, nag: true, calls: true, home: true, room: true };
 const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5, SOON_MS = 36e5, SLOW_SECS = 7200, NAG_FREE = 36e5, NAG_MS = 12 * 36e5;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
@@ -381,7 +381,7 @@ function make(o) {
     const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
     if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
-    const msg = { title: ((S() && S().settings.name) || word('Auction')) + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || PAGE, tag: sha(t + '|' + it.k).slice(0, 24), n };
+    const msg = { title: ((S() && S().settings.name) || word('Auction')) + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || PAGE + (it.lot && !K ? '?lot=' + encodeURIComponent(it.lot) : ''), tag: sha(t + '|' + it.k).slice(0, 24), n };
     return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: it.ttl || 172800 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
       stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();

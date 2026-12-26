@@ -189,7 +189,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.waitForFunction(() => /[1-9]\d* of \d+ teams have signed in\. Not yet: /.test(document.querySelector('.aur-pre').innerText), null, { timeout: 14000 }).then(() => true, () => false), 'the checks before the start say who has signed in: "' + (/.*teams have signed in/.exec(await wText()) || [''])[0] + '"');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.fill('#aur-sat', await cm.evaluate((x) => DP.AU.dtl(x), open9)); await cm.click('#aur-sak');
   ok(await until(cm, (x) => DP.AU.v.settings.startAt === x && /Opens on its own/.test(document.querySelector('#aur-cs').innerText) && !document.querySelector('#aur-sa').offsetParent, open9), '"Set a start time", beside the Start button, sets when it opens');
-  await cm.click('[data-remind]'); await cm.waitForTimeout(200);
+  // (it only copies: the same mark as the button that sends the commissioner's reminder from the server had that one going off with it, and its "This auction
+  // has no reminders" was all the commissioner read)
+  let sentRem = 0; const onRem = (r) => { if (/\/api\/remind$/.test(r.url())) sentRem++; }; cm.on('request', onRem);
+  await cm.click('[data-remindcopy]'); await cm.waitForTimeout(400); cm.off('request', onRem);
+  const saidRem = await cm.evaluate(() => (document.querySelector('#toast') || {}).textContent || ''); ok(!sentRem && /^Copied: paste it in the group chat/.test(saidRem), '"Copy a reminder for the group" copies, says so and sends nothing: ' + saidRem);
   const rem = await cm.evaluate(() => navigator.clipboard.readText()), notIn = (/Not signed in yet: (.*)/.exec(rem) || ['', ''])[1].split(', ');
   ok(/ opens \w{3}, \w{3} \d+, .+\s\w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.click('#aur-sax'); ok(await until(cm, () => DP.AU.v.settings.startAt === 0 && /Opens when you start it/.test(document.querySelector('#aur-cs').innerText)), '... and takes it back');
@@ -250,6 +254,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const a2 = await login(T1); await go(a2, 'auction-room', '.aur-lot button[data-bidm]');
   await require('./room_kit').open(a2, q[0]); await a2.click('.aur-bidm .plink'); await a2.waitForSelector('.aur-pcard [data-cbid]');
   ok(/Up for bids/.test(await a2.locator('.aur-pcard').innerText()) && await a2.locator('#modal-body h2').count() > 0, 'a name in the room opens the larger view, and from there his card: where he stands here, then his seasons');
+  // (the league's line has points by defensemen there: a forward's card said "P 0" beside his goals and assists)
+  const pts = await a2.evaluate(() => DP.E.P.filter((x) => !x.G && x.ytd && x.ytd[0] && x.ytd[2] + x.ytd[3] > 9 && DP.AU.pool[x.id]).map((x) => { const d = document.createElement('div'); d.innerHTML = DP.AU.playerHtml(x); const v = (k) => { const y = [...d.querySelector('.qv-s').children].find((z) => z.querySelector('dt').textContent === k); return y ? +y.querySelector('dd').textContent.replace(/\D/g, '') : NaN; }; return [x.n, x.pos, v('P'), v('G') + v('A')]; }));
+  ok(pts.length > 20 && pts.some((x) => x[1] !== 'D') && pts.every((x) => x[2] === x[3]), 'the points on a card are goals and assists, a forward\'s too (' + pts.length + ' players): ' + JSON.stringify(pts.find((x) => x[2] !== x[3]) || pts[0]));
   await a2.click('.aur-pcard [data-cbid]');
   ok(await until(a2, () => /you lead/.test((document.querySelector('.aur-pcard') || {}).textContent || '')), 'a bid from the card counts, and the card follows it');
   await a2.evaluate(() => DP.ui.closeModal());

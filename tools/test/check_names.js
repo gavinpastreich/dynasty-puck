@@ -69,7 +69,7 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
 // A tap that the whole document listens for goes by a mark on the button (data-…). The same mark written by another file sets it off as well: on
 // 2026-12-24 "your turn" in the auction room (data-turn) also turned over a player's card that wasn't there. Marks used from several files on purpose:
 {
-  const SHARED = ['data-myteam', 'data-act', 'data-pid', 'data-remind', 'data-spot', 'data-report', 'data-flowbtn', 'data-watch', 'data-cmp', 'data-wrong', 'data-tip', 'data-words'], live = code.filter(([f]) => !APP.test(f)); let marks = 0;
+  const SHARED = ['data-myteam', 'data-act', 'data-pid', 'data-spot', 'data-report', 'data-flowbtn', 'data-watch', 'data-cmp', 'data-wrong', 'data-tip', 'data-words'], live = code.filter(([f]) => !APP.test(f)); let marks = 0;
   live.forEach(([f, s]) => { for (const m of s.matchAll(/document\.addEventListener\('(?:click|change|input|pointerdown|keydown|submit)', function \(\w*\) \{([\s\S]*?)\n {2}\}/g)) new Set([...m[1].matchAll(/(?:closest|matches)\('\[(data-[\w-]+)\]'\)/g)].map((x) => x[1])).forEach((d) => {
     marks++; if (!SHARED.includes(d)) live.filter(([g, t]) => g !== f && new RegExp('[ \'"]' + d + '(?:=|")').test(t)).forEach(([g]) => fail(g + '  writes ' + d + ', which ' + f + ' listens for on the whole page: give it another name'));
   }); });

@@ -133,6 +133,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const T0 = st.b[0][0], bud0 = await cm.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).budget, T0);
   await cm.click(`[data-tcap="${T0}"]`);
   await cm.waitForSelector('#aur-capf');
+  ok(await cm.$eval('#modal-body a[href*="auction-teams"]', (x) => x.getAttribute('href')) === '#/auction-teams?team=' + encodeURIComponent(T0), 'the cap sheet leads to that team\'s contracts, one by one');
   const com0 = await cm.$eval('[data-ccom="0"]', (i) => i.value);
   await cm.fill('[data-ccom="0"]', String((+com0 - 1).toFixed(2)));
   await cm.click('#aur-capok');

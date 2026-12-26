@@ -59,6 +59,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **One player only: the bell "Tell me"** beside his name (in his bid window, on the big card of a layout of your own, in **My list**). One tap, and you're told when he's put up, when somebody outbids you on
      him, and when about an hour is left and you don't lead; each of the three can be switched off. It counts for him alone and goes before what you chose for everybody: with "outbid" off for everybody you still hear about him. It puts him on your ★ list. It's never one
      message more for the same thing, and your quiet hours hold.
+   - **A tap on an alert about one player** opens the room with his card on it: the price, who leads, and the buttons to bid or set a max.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
