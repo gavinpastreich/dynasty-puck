@@ -49,6 +49,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(cm, 'auction-admin', '[data-cm=clocks]'); await cm.click('[data-cm=clocks]'); await cm.fill('#aur-ckf [name=openH]', '0'); await cm.click('#aur-ckok');
   ok(await until(cm, () => window.__t.some((x) => /Clock for a new player can be from 10 seconds to 30 days/.test(x))), 'a clock out of range is refused in words');
   await cm.click('#aur-ckf .ghost');
+  // another device sets one clock while the window is open, this one changes the other: both count (saving put the first one back, December 26, 2026)
+  { const ck = () => cm.evaluate(() => { const s = DP.AU.v.settings; return [s.openSecs, s.extSecs, s.extMode, s.extMax]; }), was = await ck(); await cm.click('[data-cm=clocks]'); await cm.waitForSelector('#aur-ckf');
+    await act(cm, { type: 'cm.settings', patch: { openSecs: 7200 } }); await cm.fill('#aur-ckf [name=extH]', '7'); const n = await cm.evaluate(() => { const f = document.querySelector('#aur-ckf').elements; return f.extHU.value; }); await cm.click('#aur-ckok');
+    await until(cm, (x) => DP.AU.v.settings.extSecs !== x, was[1]); const now = await ck(); ok(now[0] === 7200 && now[1] !== was[1] && now[2] === was[2] && now[3] === was[3], 'a clock another device sets while the Clocks window is open isn\'t put back by saving the other one: ' + JSON.stringify([was, now, n]));
+    await act(cm, { type: 'cm.settings', patch: { openSecs: was[0], extSecs: was[1] } }); }
   const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind, opts: c.opts, proj: c.proj })) }));
   const of = (t) => st.calls.filter((c) => c.t === t), order = st.teams.map((x) => x[0]).sort((a, b) => of(b).length - of(a).length), [T1, T2, T3] = order, nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
   const login = async (t, o) => {

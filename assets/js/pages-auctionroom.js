@@ -2981,7 +2981,7 @@
   AU.startNow = startNow;
   // the clocks on their own, from the Auction card: what changes most while it runs
   function clocksModal() {
-    var s = AU.v.settings;
+    var s = Object.assign({}, AU.v.settings);   // (as the window shows them, whatever another device sets while it's open)
     ui.modal('<h2>Clocks</h2><p class="small muted">Everyone\'s room follows at once. Players already up keep the time they have left; the next bid on each uses the new rule.' + (s.lockRules && AU.v.status !== 'setup' ? ' The rules were locked at the start, so the history will say this changed after it.' : '') + '</p><form id="aur-ckf" class="aur-form">' + clockFields(s) +
       (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time for each turn to put a player up (0 = no limit)') : '') +
       '<p><button class="btn primary" id="aur-ckok">Save the clocks</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
@@ -2995,7 +2995,8 @@
       if (p.extMax == null) bad = bad || 'Check the most time a clock can hold';
       if (f.elements.nomT) rd('nomT', 'nomSecs');
       if (bad) { U.toast(bad, 5000); return; }
-      Object.keys(p).forEach(function (k) { if (p[k] === now[k]) delete p[k]; else was[k] = 1; });
+      // only what was changed in this window: a clock another device set meanwhile isn't put back to what it was when this opened
+      Object.keys(p).forEach(function (k) { if (p[k] === s[k] || p[k] === now[k]) delete p[k]; else was[k] = 1; });
       if (!Object.keys(was).length) { ui.closeModal(); U.toast('Nothing changed'); return; }
       var a = { type: 'cm.settings', patch: p }; if (now.lockRules && AU.v.status !== 'setup') a.force = true;
       var ck = U.qs('#aur-ckok'); act(a, 'Clocks saved: every device has them', ck).then(function (r) { if (r.ok) shut(ck); });
