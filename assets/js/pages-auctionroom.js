@@ -2591,6 +2591,8 @@
       var t = e.target;
       if (t.dataset.alq) {
         var q = {}, qk = t.dataset.alq; q[qk] = qk === 'on' ? t.checked : +t.value; if (!st.v.quiet.tz) q.tz = here;
+        // both ends the same is no night at all: the other end keeps the hours there were between them (8 AM to 4 PM for somebody who works nights)
+        if (qk !== 'on' && +t.value === +st.v.quiet[qk === 'from' ? 'to' : 'from']) { var ln = ((+st.v.quiet.to - +st.v.quiet.from + 1440) % 1440) || 480; q[qk === 'from' ? 'to' : 'from'] = (+t.value + (qk === 'from' ? ln : 1440 - ln)) % 1440; }
         post({ quiet: q }).then(function (j) { if (!j || !j.ok) { var m = U.qs('#aur-almsg', box).textContent; draw(); say(m, 'bad'); } }); return;
       }
       if (t.dataset.alk) { var o = {}, on = t.checked; o[t.dataset.alk] = on; post({ kinds: o }).then(function (j) { if (!j || !j.ok) t.checked = !on; }); return; }
