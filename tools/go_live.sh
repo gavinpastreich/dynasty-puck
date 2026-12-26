@@ -115,7 +115,7 @@ after)
   say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md). What changed: [STAGING_REVIEW.md](STAGING_REVIEW.md) (pages kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side), [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf) (the eight changes to the models, [as text](MODEL_CHANGES.md) too) |"
   [ ! -f docs/README.md ] || sed -i '/^| Does the new site go live? |/d; /^| Eight changes to the models |/d' docs/README.md
   # the papers for the owner: what was "on staging" is on the site. Lines with the owner's own notes stay as they are
-  git ls-files 'docs/2026-12-24-*.md' 'docs/2026-12-25-*.md' docs/STAGING_REVIEW.md | while read -r f; do sed -i -E '/Your notes:/! {
+  git ls-files 'docs/2026-12-24-*.md' 'docs/2026-12-25-*.md' 'docs/2026-12-26-new*.md' docs/STAGING_REVIEW.md | while read -r f; do sed -i -E '/Your notes:/! {
     s/It goes live on Saturday, December 26, at 8 AM Eastern \(your word of December 25, evening\)\. You don.t have to do anything for that\./It went live on Saturday, December 26, 2026./
     s/ are on staging and go live together with the new site\./ went live with the new site./; s/It.s on staging and comes with the new site\./It came with the new site./
     s/Everybody on staging sees/Everybody sees/; s/the site on staging/the site/; s/(two|Two) things are left, both on staging:/\1 things are left to look at, both on the site now:/; s/, on staging\b/, on the site/g; s/\bon staging\b/on the site/g; s/\bOn staging\b/On the site/g }' "$f"; done
