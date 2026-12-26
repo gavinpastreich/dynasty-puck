@@ -650,7 +650,7 @@ PARTS.once = async (open) => {
   // the two runs with a button of their own: the button can be pressed again
   for (const [r, run, out] of [['deadline', '#pt-go', '#pt-prog'], ['playoffs?n=500', '#s-run', '#s-status']]) {
     await go(r); await p.evaluate(() => { const d = document.querySelector('#po-again'); if (d) d.open = true; }); await p.waitForSelector(run, { state: 'attached' }); await p.waitForFunction(() => !document.querySelector('#main [data-simw]'), null, { timeout: 15000 }).catch(() => 0); await idle(1500);
-    const said = await p.evaluate(async ([run, out]) => { const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => { if (++n > 5) throw new Error('broken on purpose'); return undefined; } })); };
+    const said = await p.evaluate(async ([run, out]) => { const E = DP.E, f = E.simSeason; E.simSeason = function (o) { let n = 0; return f.call(this, Object.defineProperty(Object.assign({}, o), 'round', { get: () => (++n > 5 && n % 2 === 0 ? null : {}) })); };   // (null at its second reading: the error is engine.js's own. In Firefox one thrown in here has another file's name, and the page listens to its own only)
       document.querySelector(run).click(); for (const t0 = Date.now(); Date.now() - t0 < 15000 && !(/broke off/.test((document.querySelector(out) || {}).innerText || '') && !document.querySelector(run).disabled);) await new Promise((r) => setTimeout(r, 100)); E.simSeason = f; return [(document.querySelector(out) || {}).innerText, document.querySelector(run).disabled]; }, [run, out]);
     ok(/broke off/.test(said[0] || '') && !said[1], 'once: ' + run + ' when its simulation breaks off: it says so and can be pressed again', said);
   }
@@ -788,7 +788,7 @@ PARTS.eyes = async (open) => {
     await ctx.addInitScript(([t, s]) => { try { if (!sessionStorage.getItem('qc')) { sessionStorage.setItem('qc', 1); if (t) localStorage.setItem('dp_team', JSON.stringify(t)); localStorage.setItem('dp_tourSeen', 'true'); Object.keys(s).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(s[k]))); } } catch (e) {} }, [team, more || {}]);
     await ctx.route(/^https?:/, (r) => r.abort());   // the build's own data only: no live rosters, no pictures
     const page = await ctx.newPage(); keepsStorage(page, () => { throw new Error('LOST'); });
-    page.on('pageerror', (e) => { if (e.message !== 'broken on purpose') errs.push(e.message); });
+    page.on('pageerror', (e) => { if (!/^broken on purpose$|\bnull\b.*\bwi\b|\bwi\b.*\bnull\b/.test(e.message)) errs.push(e.message); });   // (the second: 'round' read as null, in each engine's words)
     // (Firefox says only "Error" for an error written there: its message is asked for, to tell the planted one from a real one)
     page.on('console', async (m) => { if (m.type() !== 'error' || /Failed to load resource|net::ERR|^Error: broken on purpose/.test(m.text())) return; const t = /^(Error|JSHandle@error)$/.test(m.text()) ? await m.args()[0].evaluate((e) => String(e && e.message)).catch(() => 'Error') : m.text(); if (t !== 'broken on purpose') errs.push(t); });
     return page;
