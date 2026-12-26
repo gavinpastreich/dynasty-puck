@@ -6315,3 +6315,19 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **`cm.unsell` with `open: 1`** opens an auction that is over again and puts the sale back up, in one move: the server refuses both or does both.
 - `check_auction_random.js` makes these moves from dice of their own (`Q5`), but not with `--plain`, nor in a dump (`--dump`) without `--more`: the seeds the referee keeps play the same auctions as before.
 - **A button whose words are written again while the finger is on it isn't pressed** (Chrome sends no click when the text under it was replaced). A box's `change` comes at just that moment, when it is left for the button: write only what differs (`sayLine()`).
+
+### Known leftovers cleared (Dec 26, 2026)
+- **`late.jsonl`** (moves crossed out after a stop) is read back 5,000 lines deep, as many as the server keeps in memory: with 500 a move crossed out before 500 others counted after a restart. A start shortens it once it is over 10,000 lines and
+  no move is waiting. A last line cut off part way is closed first, or the next crossed-out move was glued to it and forgotten.
+- **Started on another machine after a hard kill** the server waits up to 11 seconds before it sells anybody, to be sure nobody else runs on the folder (`taking` and `waits()` in server.js). Nobody loses by it: away for more than 3 seconds, every clock gets at least 15 seconds back, and a bid
+  in the meantime counts. Away for less, the clock's end holds and only "Sold" comes late.
+- **A practice auction in two windows**: one runs it, the other follows (`runHere()` / `elsewhere()` in pages-auctionroom.js, kept under `aur_run` and `aur_also`). A move in the one that follows takes the running over.
+- **The sign-in and "Change my password"** are drawn again whenever the server's answer changes; `keep1()` puts back what was typed and ticked. A new field there needs an id, or it is emptied.
+- **The draft**: what is changed after its end (another player at a pick) and taken back leaves it over. `undo()` opens it again only when the end came after the change that is taken back.
+- **A number in a tile** (`.stat .v`) may break anywhere, so on 320 px with the largest text it did ("$8.48" / "M"): the size there follows the width (`min(..., 5.9vw)`), and look_check.js looks for it.
+- **The scores as a picture** (share.js): as soon as one line under a score reaches below a team's name, all names stand on the score's line. A canvas has no layout: `under()` measures it.
+- **What comes up once a summer has its own check** (`auction_once_browser_check.js`): the pool by hand, the calls' deadline, the view-only link, a new commissioner password, the
+  bid rules' presets and rows, the files. It found that a move's answer brings the new auction but not the new player pool (`AU.pv` is behind `AU.v.pv` for a moment): a list of
+  the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
+- **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody. The draft's download too: it came back
+  as a room no team's page opened in (no `nq` and `mn`), which `restoreTo()` puts right.
