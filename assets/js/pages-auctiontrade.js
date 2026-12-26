@@ -20,22 +20,25 @@
     return err ? { err: err } : { a: { type: 'cm.trade', sides: sides, note: F.note.trim() } };
   }
   function started(q) { return q.a && q.a.sides.some(function (s) { return s.pids.length || s.cap.some(function (v) { return v; }); }); }
-  // "$5.0M through 2029-30"; a prospect in the minors: "$0, $1.5M in 2028-29"
-  function deal(S, x) {
-    var last = x.c.length - 1; while (last > 0 && !x.c[last]) last--;
+  // "$5.0M through 2029-30"; a prospect in the minors: "$0, $1.5M in 2028-29". The cap sheet goes on after a contract with what his next one
+  // may cost (from season ek on): that is no contract, so it isn't in the years, and a player whose next one isn't signed yet has none
+  function deal(S, x, t) {
+    var T = A.team(S, t), r = x.w ? null : ((T && T.cap && T.cap.sheet) || []).filter(function (y) { return y.id === x.p; })[0], ek = r && r.est && r.ek != null ? r.ek : x.c.length;
+    if (x.a && !ek) return 'contract not signed yet';
+    var last = (x.a ? ek : x.c.length) - 1; while (last > 0 && !x.c[last]) last--;
     var k = 0; while (k < last && !x.c[k]) k++;
     return x.a ? fm(x.a) + ' through ' + A.season(S, last) : '$0' + (x.c[k] ? ', ' + fm(x.c[k]) + ' in ' + A.season(S, k) : '');
   }
   function sideHtml(S, i) {
     var t = F.t[i], caps = A.capsOn(S) ? S.settings.caps.length : 1, own = t ? A.tradable(S, t) : [], left = own.filter(function (x) { return F.pids[i].indexOf(x.p) < 0; });
-    var grp = function (fn, name) { var L = left.filter(fn); return L.length ? '<optgroup label="' + name + '">' + L.map(function (x) { return '<option value="' + esc(x.p) + '">' + esc(x.n + ' · ' + deal(S, x)) + '</option>'; }).join('') + '</optgroup>' : ''; };
+    var grp = function (fn, name) { var L = left.filter(fn); return L.length ? '<optgroup label="' + name + '">' + L.map(function (x) { return '<option value="' + esc(x.p) + '">' + esc(x.n + ' · ' + deal(S, x, t)) + '</option>'; }).join('') + '</optgroup>' : ''; };
     var o = '<fieldset class="aur-trs"><legend>' + (i ? 'The other team' : 'One team') + '</legend><label>Team <select data-tr="t" data-i="' + i + '"><option value="">Pick a team</option>' +
       S.teams.map(function (x) { return x.t === F.t[1 - i] ? '' : '<option value="' + esc(x.t) + '"' + (x.t === t ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
     if (!t) return o + '</fieldset>';
     o += '<label>Gives <select data-tr="p" data-i="' + i + '"><option value="">' + (own.length ? 'Add a player' : 'No contracts here') + '</option>' + grp(function (x) { return x.w; }, 'From this auction') + grp(function (x) { return !x.w && x.sp; }, 'On the cap sheet') + grp(function (x) { return !x.sp; }, 'Taking no roster spot') + '</select></label>';
     if (F.pids[i].length) o += '<ul class="aur-trl">' + F.pids[i].map(function (p) {
       var x = own.filter(function (y) { return y.p === p; })[0];
-      return '<li><span><b>' + esc(x ? x.n : h.pn(p)) + '</b> <span class="small muted">' + (x ? esc(deal(S, x)) + (x.sp ? '' : ', takes no roster spot') : 'not this team\'s any more') + '</span></span><button type="button" class="btn sm ghost" data-tr="x" data-i="' + i + '" data-p="' + esc(p) + '" aria-label="Take ' + esc(x ? x.n : p) + ' out">✕</button></li>';
+      return '<li><span><b>' + esc(x ? x.n : h.pn(p)) + '</b> <span class="small muted">' + (x ? esc(deal(S, x, t)) + (x.sp ? '' : ', takes no roster spot') : 'not this team\'s any more') + '</span></span><button type="button" class="btn sm ghost" data-tr="x" data-i="' + i + '" data-p="' + esc(p) + '" aria-label="Take ' + esc(x ? x.n : p) + ' out">✕</button></li>';
     }).join('') + '</ul>';
     F.cap[i].forEach(function (c, j) {
       o += '<div class="aur-trc"><label>' + (A.capsOn(S) ? 'Cap space' : 'Budget') + ' ($M) <input type="text" inputmode="decimal" autocomplete="off" placeholder="none" data-tr="c" data-i="' + i + '" data-j="' + j + '" value="' + esc(c[0]) + '"></label>' +

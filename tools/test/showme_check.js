@@ -109,6 +109,13 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     await p.click('#modal-body [data-act="showme"]'); await at(p, 'hello'); await p.waitForTimeout(700); ok(await step(p) === 'hello' && !(await p.evaluate(() => document.querySelector('.modal-bg.open'))), w + 'from the film to the tour', await step(p)); await p.keyboard.press('Escape');
     await S.ctx.close();
   }
+  // ---- the first step on the smallest phones before a team is picked: three buttons, each of them whole
+  for (const text of ['', 'xl']) {
+    const S = await K.open({ browser: B, size: { width: 320, height: 568 }, team: null, quiet: true, first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000);
+    if (text) { await p.evaluate((t) => localStorage.setItem('dp_look', JSON.stringify({ text: t })), text); await p.reload(); await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); }
+    await start(p); const v = await see(p), out = await p.evaluate(() => { const b = document.querySelector('#showme section').getBoundingClientRect(); return [...document.querySelectorAll('.shm-f button')].map((x) => x.getBoundingClientRect()).filter((r) => r.width && (r.right > b.right || r.left < b.left || r.bottom > b.bottom)).length; });
+    ok(v.whole && v.foot && !out && await p.evaluate(() => !!document.querySelector('#showme [data-a="team"]')), 'small phone, nobody\'s team yet' + (text ? ', larger text' : '') + ': "Pick your team" and "Start" are both whole', [v, out]); await S.ctx.close();
+  }
   // ---- low and narrow screens, larger text: the box whole with all its buttons, the tabs it talks about free, at every step
   for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
     const S = await K.open({ browser: B, size: o.size, team: 'ROO', quiet: true, first: 'rules' }), p = S.page, w = o.w + ': '; errs.push(S.errs); p.setDefaultTimeout(15000);
