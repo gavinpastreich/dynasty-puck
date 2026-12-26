@@ -41,7 +41,7 @@ process.on('exit', () => { if (srv) srv.kill('SIGKILL'); }); ['SIGINT', 'SIGTERM
   const press = (p, sel) => p._phone ? p.tap(sel) : p.click(sel);
   // the commissioner sets it up, everybody signs in
   const cm = await open('ROO', false); await cm.waitForSelector('#dr-key', { state: 'visible' }); await cm.fill('#dr-key', key); await cm.click('#dr-sf .btn.primary'); await cm.waitForSelector('.drr-pw');
-  const pw = {}; (await cm.innerText('.drr-pw')).split('\n').forEach((l) => { const m = /^(.+): (\S+)$/.exec(l); if (m) pw[m[1]] = m[2]; }); await cm.click('#dr-in2'); await cm.waitForSelector('[data-dr="start"]');
+  const pw = {}; (await cm.innerText('.drr-pw')).split('\n').forEach((l) => { const m = /^(.+): (\S+)$/.exec(l); if (m) pw[m[1]] = m[2]; }); await cm.click('#dr-cp'); await cm.click('#dr-in2'); await cm.waitForSelector('[data-dr="start"]');
   const order = await cm.evaluate(() => DP.draftRoom.now().v.order.map((x) => x.t)), teams = await cm.evaluate(() => DP.draftRoom.now().v.teams.map((x) => [x.t, x.name])); ok(teams.length === 14 && order.length === 42, 'a draft for 14 teams, 42 picks');
   const M = []; for (let i = 0; i < teams.length; i++) {   // (0, 1: the phones whose line is bad; 2 to 4: phones; 5 to 7: a queue that picks)
     const [t, name] = teams[i], p = await open(t, i < 5, i < 2 ? PORT + 1 + i : 0); await p.waitForSelector('#dr-lt'); await p.selectOption('#dr-lt', t); await p.fill('#dr-lp', pw[name]); await press(p, '#dr-in .btn'); await p.waitForSelector('#dr-top .drr-big'); M.push({ p, t, i, line: i < 2 ? lines[i] : null, say: [] }); say(t + ' is in');
