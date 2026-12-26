@@ -190,12 +190,29 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 - After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
 - A pick taken back puts the player on the list again and in the queues he was in, at his old place (also somebody the commissioner had put at a pick in another one's place), and switches off "Pick from my queue" for the team that is then up, or it would take him again.
 
+**Offers between two teams**
+
+- A team offers another one a trade of this draft's picks: any that aren't made or given up, also the one on the clock and one that was skipped. At least one pick, 60 at most, and one side may give nothing.
+  The draft may be waiting to start, running or paused, not over. A line can be written with it (200 characters). A team has 20 offers of its own open at most, and never the same one twice at the same time.
+- Until the other team answers, the one that made it can take it back. The other team says yes or no, once.
+- A yes goes to the commissioner, who enters the trade or says no. Entered, it is the commissioner's own trade of picks in everything: the clock, the history, the way back. The commissioner can switch this step off, only before
+  the draft starts: then the yes is the trade. In a pause that yes is refused, because it would change the board.
+- **After a yes the picks are promised** until the commissioner has answered. Nobody can give a promised pick, neither in a new offer nor by saying yes to another one. The two teams' own other offers that give one of them end with
+  the yes. Offers that ask one of them for such a pick stay, and can be answered once the commissioner has.
+- **An offer ends by itself**, before the yes or after it, as soon as one of its picks is made, given up, skipped (unless it was skipped already when it was offered), traded or at another place after a change of the order,
+  and when the draft is over or put back from a backup. It stays over, also when that is taken back.
+- Nothing waits for an offer: not the clock, not a queue that picks by itself, not the team that is up. Whoever makes a pick that is in an offer ends the offer.
+- Only the two teams see an offer, and the commissioner from the yes on. Nobody else learns that there is one: not from the history, not from the reason for a refused move, not from what the server sends. The history has the
+  trade. A team whose offer ended because the other one agreed on something else is told only that it is no longer open.
+- A trade taken back gives the picks back and stands beside the offer. The offer doesn't open again.
+- Of the offers that are over each team sees its last ten.
+
 **The commissioner**
 
 - **Skip**: others go first, the pick can be made later. **Give up**: nobody makes it. **Open again** undoes either.
 - **Clear a pick**: the player is free again. The pick is still to be made and holds nobody up. After the end this opens the draft again (**Open again** too); taken back, the draft is over as before.
 - **Another player at a pick** that was made: the turn doesn't change. After the end the draft stays over, also when that change is taken back.
-- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time.
+- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time. It ends every offer that had one of them.
 - **Another order**: only while no pick is made. The way back is empty after it.
 - **End** the draft at any time; **go on** as long as a pick is still to be made.
 - **A newer list of players**: who was picked or typed in stays, one person is never on it twice (the same name, and the same birthday when both have one), queues follow somebody to their new number.

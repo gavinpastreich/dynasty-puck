@@ -18,11 +18,12 @@ const WHY = {
   skipped: /is skipped already/, unknown: /isn't on the list any more/, gone: /went at \d+\.\d\d to /, halfname: /full name and choose the position/, onlist: /is on the list: pick from there/, held: / is on .* already$/, none: /nothing to take back/, since: /has (changed|happened) since|changed since/,
   notmine: /Only the commissioner/, toolate: /over for 10 minutes/, notrunning: /isn't running/, started: /started already/, twice: /paused already/, notpaused: /isn't paused/, noclock: /No clock is running/, notover: /isn't over/, full: /Every pick is made/, nobody: /Nobody was picked there/, notskipped: /isn't skipped/,
   twoteams: /two teams/, tick: /Tick at least one/, picksin: /Picks are in already/, once: /Every team has to be in the order once/, same: /is the order already|Nothing was changed/, badset: /time per pick is none|second message comes|after an hour to 14 days|run|Give the draft|year/, inq: /is in your queue already/, notinq: /isn't in your queue/,
+  nooffer: /offer isn't there any more/, offerover: /That offer is over: /, agreed: /Both teams agreed already/, notforyou: /Only the team that made|other team answers/, promised: /in another trade that waits for the commissioner/, offered: /made this offer already/, offers20: /have 20 offers open/, offerteam: /team you want to trade with/, offer60: /60 picks at most/, okset: /decided before the start/,
   forbidden: /makes its own picks/, notempty: /isn't empty/, few: /fewer players/, nomove: /doesn't know that move/, empty: /Write something/, server: /says that itself|Nobody waited/, qplace: /no such place/, nolist: /No list|None of them/, badpool: /on the list twice|can't be read|No players/
 };
 
 function Books(setup, at) {
-  const B = { phase: 'waiting', places: setup.order.map((x) => ({ round: x.r, from: x.f, owner: x.t, state: 'open', who: '' })), list: {}, names: {}, queues: {}, past: [], rule: Object.assign({ clock: 0, onTime: 'say', still: 3600, tell: (setup.settings || {}).clock ? 0 : DAY, ahead: true, takeBack: true }, setup.settings), held: Object.assign({}, setup.held), up: null, paused: false, away: false, byHand: false };
+  const B = { phase: 'waiting', places: setup.order.map((x) => ({ round: x.r, from: x.f, owner: x.t, state: 'open', who: '' })), list: {}, names: {}, queues: {}, past: [], rule: Object.assign({ clock: 0, onTime: 'say', still: 3600, tell: (setup.settings || {}).clock ? 0 : DAY, ahead: true, takeBack: true, offerOk: true }, setup.settings), deals: [], held: Object.assign({}, setup.held), up: null, paused: false, away: false, byHand: false };
   setup.pool.forEach((p) => { B.list[p.id] = { n: p.n, dob: p.dob }; });
   const T = {}; setup.teams.forEach((x) => { T[x.t] = x.name; B.queues[x.t] = { list: [], auto: false, at: 0 }; });
   const lab = (i) => { const r = B.places[i].round; return r + '.' + String(B.places.slice(0, i + 1).filter((x) => x.round === r).length).padStart(2, '0'); };
@@ -43,7 +44,46 @@ function Books(setup, at) {
   // how long that team has been up: the pauses and the times the room was away don't count
   B.waited = (now) => (B.phase === 'running' && B.up ? Math.max(0, (B.paused ? B.stopped : now) - B.up.came - B.up.lost) : 0);
   const lose = (from, now) => { if (B.up) B.up.lost += Math.max(0, now - Math.max(from, B.up.came)); };
-  let clock = at; const keep = (kind, who, more) => { B.past.push(Object.assign({ kind, who, at: clock, ends: B.ends || 0, places: cp(B.places), typed: '' }, more)); };
+  const keep = (kind, who, more) => { B.past.push(Object.assign({ kind, who, at: clock, ends: B.ends || 0, places: cp(B.places), typed: '' }, more)); };
+  let clock = at;
+  // ---- offers. A pick in one is written down as what it is (its round and the team it was), with its number then: its place can move
+  const same = (i) => B.places[i].round + '/' + B.places[i].from, where = (k) => B.places.findIndex((x) => x.round + '/' + x.from === k), on = (d) => d.state === 'asked' || d.state === 'agreed';
+  const note = (i) => ({ k: same(i), l: lab(i), late: B.places[i].state === 'skipped' });
+  const pledged = (k) => B.deals.some((d) => d.state === 'agreed' && d.give.concat(d.get).some((y) => y.k === k));
+  const over = (d, state, whys, who) => { d.state = state; d.whys = whys || []; d.self = who || ''; d.ended = clock; };
+  // everything that has happened to one of its picks (the room names one of them)
+  function broke(d) {
+    const w = [], look = (owner) => (y) => { const i = where(y.k), x = B.places[i], l = y.l + ' was '; if (lab(i) !== y.l) w.push('the order was changed'); if (x.state === 'made') w.push(l + 'made'); if (x.state === 'given up') w.push(l + 'given up'); if (x.state === 'skipped' && !y.late) w.push(l + 'skipped'); if (x.owner !== owner) w.push(l + 'traded'); };
+    d.give.forEach(look(d.from)); d.get.forEach(look(d.to)); if (!w.length && B.phase === 'over') w.push('the draft is over'); return w;
+  }
+  const look = (who) => B.deals.filter(on).forEach((d) => { const w = broke(d); if (w.length) over(d, 'ended', w, who); });
+  const lastTen = (t) => B.deals.filter((d) => !on(d) && (d.from === t || d.to === t)).reverse().sort((x, y) => y.ended - x.ended).slice(0, 10);   // (two that ended at once: the one made later is the later one)
+  // what somebody sees of them. t: a team, or nobody; cm: the commissioner
+  B.sees = (t, cm) => B.deals.filter((d) => (t && (d.from === t || d.to === t) ? on(d) || lastTen(t).indexOf(d) >= 0 : cm && d.state === 'agreed'));
+  B.now = (x) => { clock = x; };
+  B.restored = () => { B.deals.filter(on).forEach((d) => over(d, 'ended', ['the draft was put back from a backup'])); };
+  function deal(now, t, cm, a) {
+    const w = [], id = (d) => typeof a.id === 'string' && d.id === a.id, d = B.deals.find(id);
+    if (a.type === 'offer') {
+      if (B.phase === 'over') w.push('over'); if (!T[a.to] || a.to === t) return { why: w.concat('offerteam') }; const seen = new Set(), all = [];
+      const side = (L, owner) => (Array.isArray(L) ? L : []).map((y) => { const i = Array.isArray(y) ? y[0] : null, x = int(i) ? B.places[i] : null; all.push(1); if (!x || seen.has(i)) { w.push('noplace'); return null; } seen.add(i); if (x.from !== y[1]) w.push('since'); if (x.state === 'made' || x.state === 'given up') w.push('made', 'givenup'); if (x.owner !== owner) w.push('notyours'); return note(i); });
+      const give = side(a.give, t), get = side(a.want, a.to); if (!all.length) w.push('tick'); if (all.length > 60) w.push('offer60'); if (give.some((y) => y && pledged(y.k))) w.push('promised');
+      const mine = B.deals.filter((y) => y.from === t && y.state === 'asked'), set = (L) => L.map((y) => y && y.k).sort().join(); if (mine.some((y) => y.to === a.to && set(y.give) === set(give) && set(y.get) === set(get))) w.push('offered'); if (mine.length >= 20) w.push('offers20');
+      if (w.length) return { why: w }; B.deals.push({ at: now, from: t, to: a.to, give, get, line: typeof a.text === 'string' ? a.text.trim() : '', state: 'asked' }); return { ok: true };
+    }
+    // somebody else's offer is no offer at all; the commissioner knows of one from the yes on
+    if (!d || (cm ? !d.agreed : d.from !== t && d.to !== t)) return { why: ['nooffer'] };
+    if (!on(d)) return { why: lastTen(d.from).concat(lastTen(d.to)).indexOf(d) >= 0 && !cm ? ['offerover'].concat(lastTen(t).indexOf(d) < 0 ? 'nooffer' : []) : ['offerover', 'nooffer'] };
+    const make = (who) => { keep('trade', ''); d.give.forEach((y) => { B.places[where(y.k)].owner = d.to; }); d.get.forEach((y) => { B.places[where(y.k)].owner = d.from; }); over(d, 'traded', [], who); d.past = B.past[B.past.length - 1]; turn(now); return { ok: true }; };
+    if (cm) { if (a.ok) return make(''); over(d, 'commissioner said no', []); return { ok: true }; }
+    if (a.type === 'offer.back' ? d.from !== t : d.to !== t) return { why: ['notforyou'] }; if (d.state === 'agreed') return { why: ['agreed'] };
+    if (a.type === 'offer.back') { over(d, 'taken back', [], t); return { ok: true }; } if (a.type === 'offer.no') { over(d, 'refused', [], t); return { ok: true }; }
+    if (d.give.concat(d.get).some((y) => pledged(y.k))) w.push('promised'); if (!B.rule.offerOk && B.paused) w.push('paused'); if (w.length) return { why: w };
+    if (!B.rule.offerOk) return make(t);
+    d.state = 'agreed'; d.agreed = true;
+    B.deals.filter((y) => y.state === 'asked').forEach((y) => { const p = y.give.filter((q) => pledged(q.k)); if (p.length) { over(y, 'ended', p.map((q) => q.l + ' is in another trade you agreed on'), y.from === t ? t : ''); y.secret = true; } });
+    return { ok: true };
+  }
   const wasOver = () => ({ over: B.phase !== 'over' ? '' : B.byHand ? 'hand' : 'itself' });
   function take(i, id, p) {   // a player goes to a place: off every queue, a name that was typed in comes on the list
     if (p) { B.list[id] = p; B.past[B.past.length - 1].typed = id; }
@@ -52,7 +92,8 @@ function Books(setup, at) {
   }
 
   // the clock's own moves: what happened by itself up to now (asked before every move, as the server does). At most one
-  B.tick = (now) => { clock = now;
+  B.tick = (now) => { const r = alone(now); if (r) look(''); return r; };
+  const alone = (now) => { clock = now;
     if (B.phase !== 'running' || B.paused || !B.up) return false; const u = B.up, q = B.queues[u.t], x = B.places[u.i];
     if (B.rule.ahead && q.auto && q.list.length && now >= Math.max(u.since + QUEUE_WAIT, q.at + QUEUE_WAIT, (B.resumed || 0) + AFTER_PAUSE)) { keep('pick', u.t); take(u.i, q.list[0]); turn(now); return true; }
     if (!u.ends || now < u.ends) return false;
@@ -73,13 +114,16 @@ function Books(setup, at) {
     if (B.held[k]) return { why: 'held' }; return { id: 'x:' + k, p: { n: a.name.trim(), typed: true } };
   }
 
-  B.move = (now, by, a) => { clock = now;
+  B.move = (now, by, a) => { const r = moved(now, by, a); if (r.ok && a.type !== 'queue' && a.type !== 'chat') look(T[by.t] && !/^cm/.test(a.type) ? by.t : ''); return r; };
+  const moved = (now, by, a) => { clock = now;
     const t = T[by.t] ? by.t : null, cm = !!by.c, w = [], no = () => ({ why: w }), yes = () => ({ ok: true });
     if (typeof a.type !== 'string') return { why: ['nomove'] };
-    const team = /^(pick|skip|undo|queue|chat)$/.test(a.type); if (team ? !t && !(cm && a.type === 'chat') : !cm) return { why: ['who'] };
+    const team = /^(pick|skip|undo|queue|chat|offer|offer\.yes|offer\.no|offer\.back)$/.test(a.type); if (team ? !t && !(cm && a.type === 'chat') : !cm) return { why: ['who'] };
     const i = a.i, x = int(i) ? B.places[i] : null, L = B.past[B.past.length - 1];
     let p, q, ch;
     switch (a.type) {
+      case 'offer': case 'offer.yes': case 'offer.no': case 'offer.back': return deal(now, t, false, a);
+      case 'cm.offer': return deal(now, null, true, a);
       case 'pick': case 'cm.pick':
         if (a.type === 'cm.pick' && x && x.state === 'made' && B.phase !== 'waiting' && a.was === x.who) {   // another player at a pick that was made
           p = player(a); if (p.why) return { why: [p.why, p.also] }; keep('swap', ''); take(i, p.id, p.p); return yes();
@@ -90,7 +134,7 @@ function Books(setup, at) {
       case 'undo': case 'cm.undo': {
         if (!L) return { why: ['none'] }; if (a.s !== L.s) w.push('since');
         if (a.type === 'undo') { if (L.kind !== 'pick' || L.who !== t || !B.rule.takeBack || B.phase === 'over' && B.byHand) w.push('notmine'); if (B.paused) w.push('paused'); if (B.phase === 'over' && !B.byHand && now - L.at >= AFTER_LAST) w.push('toolate'); }   // (nobody comes after the last pick: ten minutes)
-        if (w.length) return no(); B.past.pop(); B.places = L.places; if (L.typed) { delete B.list[L.typed]; const y = (B.twin || {})[L.typed]; if (y && !B.list[y[0]]) B.list[y[0]] = y[1]; Object.values(B.queues).forEach((y) => { y.list = y.list.filter((k) => k !== L.typed); }); }
+        if (w.length) return no(); B.past.pop(); B.places = L.places; B.deals.forEach((d) => { if (d.past && d.past.s === L.s) d.undone = true; }); if (L.typed) { delete B.list[L.typed]; const y = (B.twin || {})[L.typed]; if (y && !B.list[y[0]]) B.list[y[0]] = y[1]; Object.values(B.queues).forEach((y) => { y.list = y.list.filter((k) => k !== L.typed); }); }
         // (somebody the list has dropped since, or has under a new number, back at a place)
         if (B.gone) B.places.forEach((y) => { if (y.state !== 'made' || B.list[y.who]) return; B.list[y.who] = B.gone[y.who]; Object.keys(B.list).forEach((k) => { if (k !== y.who && person(B.list[k], B.list[y.who])) delete B.list[k]; }); });
         const back = B.places.map((y) => (y.state === 'made' ? y.who : '')).filter(Boolean);
@@ -127,8 +171,8 @@ function Books(setup, at) {
         B.past = []; keep('order', ''); const R = [...new Set(B.places.map((y) => y.round))]; B.places = [].concat(...R.map((r) => N.map((f) => B.places.find((y) => y.round === r && y.from === f)).filter(Boolean))); B.up = null; turn(now); return yes();
       }
       case 'cm.settings': {
-        const P = a.patch || {}, N = {}; for (const k of ['clock', 'onTime', 'still', 'tell', 'ahead', 'takeBack']) if (k in P) N[k] = k === 'ahead' || k === 'takeBack' ? !!P[k] : P[k];
-        if ('clock' in N && N.clock !== 0 && !(int(N.clock) && N.clock >= 10 && N.clock <= 14 * 86400) || 'still' in N && N.still !== 0 && !(int(N.still) && N.still >= 60 && N.still <= 14 * 86400) || 'tell' in N && N.tell !== 0 && !(int(N.tell) && N.tell >= 3600 && N.tell <= 14 * DAY) || 'onTime' in N && !/^(say|skip)$/.test(N.onTime)) return { why: ['badset'] };
+        const P = a.patch || {}, N = {}; for (const k of ['clock', 'onTime', 'still', 'tell', 'ahead', 'takeBack', 'offerOk']) if (k in P) N[k] = k === 'ahead' || k === 'takeBack' || k === 'offerOk' ? !!P[k] : P[k];
+        if ('clock' in N && N.clock !== 0 && !(int(N.clock) && N.clock >= 10 && N.clock <= 14 * 86400) || 'still' in N && N.still !== 0 && !(int(N.still) && N.still >= 60 && N.still <= 14 * 86400) || 'tell' in N && N.tell !== 0 && !(int(N.tell) && N.tell >= 3600 && N.tell <= 14 * DAY) || 'onTime' in N && !/^(say|skip)$/.test(N.onTime)) return { why: ['badset'] }; if ('offerOk' in N && N.offerOk !== B.rule.offerOk && B.phase !== 'waiting') return { why: ['okset'] };
         if ('clock' in N && !('tell' in N) && !N.clock !== !B.rule.clock) N.tell = N.clock ? 0 : DAY;   // (a time per pick switched on or off)
         const D = Object.keys(N).filter((k) => N[k] !== B.rule[k]); if (!D.length) return { why: ['same'] }; Object.assign(B.rule, N); if (D.indexOf('clock') >= 0) time(now); return yes();   // (another time per pick: the team that is up starts it anew)
       }
@@ -151,11 +195,23 @@ function Books(setup, at) {
     }
   };
   // the line in the history a change got: the way back names it
-  B.named = (s) => { const L = B.past[B.past.length - 1]; if (L && L.s === undefined) L.s = s; };
+  B.named = (s, offers) => { const L = B.past[B.past.length - 1]; if (L && L.s === undefined) { L.s = s; B.deals.forEach((d) => { if (d.past && d.past.s === undefined) d.past.s = s; }); } (offers || []).forEach((o) => { const d = B.deals.find((y) => !y.id && y.at === o.at && y.from === o.a && y.to === o.z); if (d) d.id = o.id; }); };
   // how many picks come before place i, as a person counts them on the board: those still to be made in turn
   B.before = (i) => { const u = whoIsUp(); return B.places.filter((x, k) => k >= Math.max(0, u) && k < i && x.state === 'open' || k === u && x.state === 'skipped' && k < i).length; };
-  Object.assign(B, { whoIsUp, left, lab, name: (t) => T[t], letters, copy: () => { const C = Books(setup, at); ['phase', 'places', 'list', 'queues', 'past', 'rule', 'held', 'up', 'paused', 'away', 'byHand', 'ends', 'gone', 'twin', 'resumed', 'stopped'].forEach((k) => { C[k] = B[k] === undefined ? undefined : cp(B[k]); }); return C; } });
+  Object.assign(B, { whoIsUp, left, lab, name: (t) => T[t], letters, copy: () => { const C = Books(setup, at); ['phase', 'places', 'list', 'queues', 'past', 'rule', 'deals', 'held', 'up', 'paused', 'away', 'byHand', 'ends', 'gone', 'twin', 'resumed', 'stopped'].forEach((k) => { C[k] = B[k] === undefined ? undefined : cp(B[k]); }); return C; } });
 
+  // the offers somebody gets (L), against those they may see: who, which picks, the line, how far it is, and if it is over, why, in the words the room says it with
+  const HOW = { asked: 'open', agreed: 'yes', refused: 'no', 'taken back': 'back', 'commissioner said no': 'cmno', traded: 'done', ended: 'dead' };
+  B.offers = (A, L, t, cm) => {
+    const W = B.sees(t, cm), who = t || 'the commissioner'; if (L.length !== W.length) return who + ' sees ' + L.length + ' offers, the books say ' + W.length;
+    for (const d of W) {
+      const o = L.find((y) => y.id === d.id), l = (y) => y.map((q) => q.l).slice().sort().join(); if (!o) return who + ' doesn\'t see ' + d.id;
+      if (o.a !== d.from || o.z !== d.to || l(o.g) !== l(d.give) || l(o.w) !== l(d.get) || o.x !== d.line || o.st !== HOW[d.state] || !!o.un !== !!d.undone) return 'the offer ' + JSON.stringify(o) + ' is ' + JSON.stringify(d) + ' in the books';
+      if (d.state === 'ended') { const y = A.offerWhy(o), z = d.secret && t !== d.from ? ['it is no longer open'] : d.whys; if (z.indexOf(y) < 0) return who + ' is told "' + y + '", the books say ' + z.join(' / '); }
+      if (!!o.me !== (!!t && d.self === t) || 'by' in o) return 'who ended ' + d.id + ': ' + JSON.stringify(o) + ', the books say ' + (d.self || 'nobody of the two');
+    }
+    return '';
+  };
   // the engine's draft (or a view of it, with its pool and one team's queue) against these books
   B.differs = (A, S, V, now) => {
     const st = { setup: 'waiting', live: 'running', done: 'over' }[S.status], u = B.up; if (st !== B.phase) return 'it is ' + S.status + ', the books say ' + B.phase; if (!!S.paused !== B.paused) return 'paused: ' + !!S.paused;
@@ -166,7 +222,7 @@ function Books(setup, at) {
     for (let i = 0; i < B.places.length; i++) { const x = S.order[i], y = B.places[i], z = x.p ? 'made' : x.x === 1 ? 'skipped' : x.x === 2 ? 'given up' : 'open'; if (x.r !== y.round || x.f !== y.from || x.t !== y.owner || z !== y.state || (x.p || '') !== y.who || A.lab(S, i) !== lab(i) || x.p && x.n !== S.pool[x.p].n) return 'pick ' + lab(i) + ' is ' + JSON.stringify(x) + ', the books say ' + JSON.stringify(y); }
     const l = A.left(S).map((p) => p.id).sort().join(), m = left().sort().join(); if (l !== m) return 'left: ' + l.split(',').filter((k) => m.split(',').indexOf(k) < 0) + ' too many, ' + m.split(',').filter((k) => l.split(',').indexOf(k) < 0) + ' missing';
     for (const t of V || Object.keys(T)) {
-      const v = A.view(S, t), q = B.queues[t]; if (v.my.l.join() !== q.list.join() || !!v.my.on !== q.auto) return 'the queue of ' + t + ' is ' + v.my.l + ' (' + v.my.on + '), the books say ' + q.list + ' (' + q.auto + ')';
+      const v = A.view(S, t), q = B.queues[t], of1 = B.offers(A, v.of, t); if (of1) return of1; if (v.my.l.join() !== q.list.join() || !!v.my.on !== q.auto) return 'the queue of ' + t + ' is ' + v.my.l + ' (' + v.my.on + '), the books say ' + q.list + ' (' + q.auto + ')';
       const M = A.mine(S, t), of = (f) => B.places.map((x, i) => (x.owner === t && f(x, i) ? i : -1)).filter((i) => i >= 0), on = whoIsUp();
       if (M.on !== (on >= 0 && B.places[on].owner === t ? on : -1) || M.late.join() !== of((x, i) => x.state === 'skipped' && i !== on).join() || M.next.join() !== of((x, i) => x.state === 'open' && i !== on).join() || M.made.join() !== of((x) => x.state === 'made').join()) return 'the picks of ' + t + ': ' + JSON.stringify(M);
       if (B.phase === 'running' && M.next.length && A.until(S, M.next[0]) !== B.before(M.next[0])) return A.until(S, M.next[0]) + ' picks until ' + t + ' is up at ' + lab(M.next[0]) + ', the books count ' + B.before(M.next[0]);

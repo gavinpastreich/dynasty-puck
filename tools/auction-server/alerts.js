@@ -118,7 +118,7 @@ function make(o) {
   // ---- what a stop would lose (alerts-out.json). at: the auction and its version when changes were last looked at, written after every
   // look while anybody has alerts on (a look from longer ago would find what was told since: an email about every player won);
   // out: the alerts not yet taken by a push service. Both are written before anything is sent, in one go
-  const FO = path.join(o.dir, 'alerts-out.json'), stampOf = (X) => ({ id: X.id, c: X.created, r: X.rid || 0, v: X.v });
+  const FO = path.join(o.dir, 'alerts-out.json'), stampOf = (X) => Object.assign({ id: X.id, c: X.created, r: X.rid || 0, v: X.v }, K ? { ov: X.ov || 0 } : {});   // (ov: a draft's offers between two teams, which move no v)
   let box = { at: null, out: [] }, todo = [];
   const saveBox = () => { if (!noSave) try { put(FO, box); } catch (e) { console.error('alerts-out.json not saved (' + (e.code || e.message) + ')'); } };
   function mark() { box.at = S() ? stampOf(S()) : null; saveBox(); }
@@ -127,7 +127,7 @@ function make(o) {
     const X = S(), a = was && was.at, here = !!(X && a && a.id === X.id && a.c === X.created && a.r === (X.rid || 0));
     Object.keys(D.teams).forEach((t) => { const q = D.teams[t].q; if (q && q.going) { q.pend = q.going.filter((y) => !(q.pend || []).some((z) => z.k === y.k)).concat(q.pend || []); delete q.going; } });   // (an email the stop cut off goes with the next one)
     if (!here) { reset(); return; }
-    const p = a.v < X.v && o.past ? o.past(a.v, snap) : null; prev = p || snap(X); track();
+    const p = (a.v < X.v || K && (a.ov || 0) < (X.ov || 0)) && o.past ? o.past(a.v, snap, K ? a.ov || 0 : undefined) : null; prev = p || snap(X); track();
     // (n goes along: a phone that had it already shows it without a second buzz, assets/push-sw.js)
     (Array.isArray(was.out) ? was.out : []).forEach((e) => { const it = e && D.teams[e.t] && e.it && (e.it.long ? e.it : fresh(e.t, e.it)); if (it) out(e.t, it, e.n); });
     if (p) scan();
@@ -168,7 +168,7 @@ function make(o) {
     const X = S(); if (!X) { prev = null; return; }
     const cur = snap(X);
     if (!prev || prev.id !== X.id || cur.v < prev.v) { prev = cur; return; }
-    if (cur.v === prev.v) return;
+    if (cur.v === prev.v && !(K && cur.ov !== prev.ov)) return;
     const ev = [], P = prev; prev = cur;
     if (K) { K.events(P, cur, X).forEach((e) => deliver(e[0], e[1], e[2])); if (todo.length) go(); else if (Object.keys(D.teams).some(reach)) mark(); return; }
     const inLeague = (t) => !!t && X.teams.some((x) => x.t === t);

@@ -17,6 +17,9 @@
      on (off by default). Nobody else sees a queue, not even the commissioner.
    - The commissioner can pick for a team, skip, enter a trade of picks, set the order, pause, change the rules and take
      back anything, newest first. Every one of those is in the history everybody can read.
+   - Two teams can agree on a trade of picks: one offers, the other says yes or no, the commissioner enters it (or the yes is
+     the trade: settings.offerOk). Only the two see an offer, the commissioner from the yes on. It ends by itself when
+     something happens to one of its picks.
 
    The server is the auction's: it looks at lots, done and maxes of whatever it holds, so a draft has them too, always empty.
    Test: tools/test/check_draft_core.js. How it works: docs/wip/DRAFT_ROOM.md. */
@@ -33,6 +36,7 @@
   A.AUTO_MS = AUTO_MS;
   var LAST_MS = 600000;   // after the last pick nobody comes after it, so its team can take it back for ten minutes, not for good
   A.LAST_MS = LAST_MS;
+  var OFFERS_MAX = 20, OFFERS_KEEP = 10;   // offers a team can have open at once; of those that are over each team sees its last ten
   var TELL = 86400;       // the commissioner hears of a team that has been up this long: with no limit per pick, unless they say otherwise
 
   // ------------------------------------------------------------------ small helpers
@@ -65,12 +69,13 @@
       tell: TELL,          // the commissioner hears of a team that has been up for so many seconds; 0 = never (as it is with a time per pick, unless they say otherwise)
       ahead: true,         // may a team let its queue pick for it while it's away
       takeBack: true,      // may a team take its own pick back until something else happens
+      offerOk: true,       // a trade two teams agree on waits for the commissioner; false: the yes is the trade. Only before the start
       test: false,         // a try-out, which can be started over
       bots: false,         // (in a test only) the computer picks for every team nobody is signed in to
       botSecs: 4           // ... about this long after it comes up
     };
   };
-  var SECS_MAX = 14 * 86400, BOOL = { ahead: 1, takeBack: 1, test: 1, bots: 1 };
+  var SECS_MAX = 14 * 86400, BOOL = { ahead: 1, takeBack: 1, offerOk: 1, test: 1, bots: 1 };
   // the settings with a change in them, or a sentence that says what is wrong with it
   A.cleanSettings = function (patch, old) {
     var o = copy(old || A.defaults()), k;
@@ -105,6 +110,7 @@
     still: function (x) { return x ? 'a second message to a team still on the clock after ' + A.secsTxt(x) : 'no second message to a team on the clock'; },
     tell: function (x) { return x ? 'the commissioner hears of a team that is still up after ' + A.secsTxt(x) : 'the commissioner hears nothing of a team that is still up'; },
     ahead: function (x) { return x ? 'a queue may pick by itself' : 'no picks by a queue: every team makes its own'; }, takeBack: function (x) { return x ? 'a team can take its pick back until the next one (the last one: for 10 minutes)' : 'only the commissioner takes a pick back'; },
+    offerOk: function (x) { return x ? 'a trade two teams agree on waits for the commissioner' : 'a trade two teams agree on counts at once'; },
     bots: function (x) { return x ? 'the computer picks for teams nobody is signed in to' : 'the computer picks for nobody'; }, botSecs: function (x) { return 'the computer takes about ' + A.secsTxt(x); }, test: function () { return ''; }
   };
 
@@ -153,7 +159,7 @@
       by[x.t] = 1; return { t: x.t, name: word(x.name, 60) || x.t, abbr: word(x.abbr, 6), color: /^#[0-9a-f]{3,8}$/i.test(x.color || '') ? x.color : '' };
     });
     var S = { fmt: A.FORMAT, room: A.ROOM, id: word(s.id, 40).replace(/[^\w-]/g, '') || 'draft', created: at, v: 1, seq: 0, pv: 1, status: 'setup', settings: set, teams: teams, order: cleanOrder(s.order, by), turn: null, paused: null,
-      asof: word(s.asof, 30), pool: cleanPool(s.pool || []), held: cleanHeld(s.held, by), nq: {}, mn: {}, u: [], log: [], lots: [], done: [], maxes: {} };
+      asof: word(s.asof, 30), pool: cleanPool(s.pool || []), held: cleanHeld(s.held, by), nq: {}, mn: {}, of: [], ov: 0, u: [], log: [], lots: [], done: [], maxes: {} };
     if (Object.keys(S.pool).length < S.order.length) throw new Error('There are fewer players on the list than picks to make');
     logE(S, at, { k: 'setup' });
     return S;
@@ -220,7 +226,7 @@
       case 'time': return P + 'Time is up for ' + T;
       case 'open': return P + T + ' is no longer skipped' + cm;
       case 'gone': return P + T + ' gives this pick up' + cm;
-      case 'trade': return 'Trade: ' + e.x + cm;
+      case 'trade': return 'Trade: ' + e.x + (e.of ? ', agreed by both teams' + (e.cm ? ' and entered by the commissioner' : '') : cm);
       case 'order': return 'The order was changed' + cm;
       case 'set': return 'Changed: ' + e.x + cm;
       case 'pool': return 'The list of players was brought up to date' + cm;
@@ -333,6 +339,7 @@
     if (u.q0 && p0 && own(S.pool, p0)) Object.keys(u.q0).forEach(function (q) { var L = S.nq[q]; if (L && L.l.indexOf(p0) < 0) { L.l.splice(Math.min(u.q0[q], L.l.length), 0, p0); S.mn[q] = (S.mn[q] || 0) + 1; } });
     // (the change that is taken back had freed somebody who has gone since? It can't: the newest goes first)
     Object.keys(S.nq).forEach(function (q) { S.nq[q].l = S.nq[q].l.filter(function (k) { return g[k] === undefined && own(S.pool, k); }); });
+    (S.of || []).forEach(function (o) { if (o.s === u.s) { o.un = 1; touch(S, o); } });   // (the trade two teams had agreed on: said beside their offer)
     var e = { k: 'undo', us: us, x: e0 ? A.sayLog(S, e0) : 'the last change' }; if (t && !cm) e.t = t; if (cm) e.cm = 1; logE(S, at, e);
     // (a player changed after the end, and changed back: it is over still. It went on, or ended a second time in the history)
     if (S.status === 'done' && us.length > 1) { S.status = 'live'; delete S.endedAt; }
@@ -345,7 +352,8 @@
   }
 
   // ------------------------------------------------------------------ the clock's own moves
-  A.tick = function (S, at) {
+  A.tick = function (S, at) { told = {}; var r = byItself(S, at); if (r) sweep(S, at, null); return r; };
+  function byItself(S, at) {
     if (S.status !== 'live' || S.paused || !S.turn) return false;
     var T = S.turn, q = S.nq[T.t], x = S.order[T.i];
     if (S.settings.ahead && q && q.on && q.l.length && at - Math.max(T.at, q.at || 0) >= AUTO_MS) { doPick(S, at, T.i, { p: S.pool[q.l[0]] }, 'q'); S.v++; return true; }
@@ -354,18 +362,118 @@
     if (S.settings.onTime === 'skip' && x.x !== 1) { change(S, at, [T.i], function (y) { y.x = 1; }, { k: 'skip', auto: 1, i: T.i, l: A.lab(S, T.i), t: T.t }); turnOn(S, at); }
     else { T.up = T.ends; delete T.ends; logE(S, at, { k: 'time', i: T.i, l: A.lab(S, T.i), t: T.t }); }
     S.v++; return true;
+  }
+
+  // ------------------------------------------------------------------ offers: two teams agree on a trade of picks
+  // One: { id, at, a: who made it, z: to whom, g: the picks a gives, w: the picks a gets, x: a line, st, yat: the yes, end, why, by, s: the
+  // trade's line in the history, un: that was taken back }. A pick in it: { i: its place, l: '1.05', f: the team it was, x: 1 = skipped then }.
+  // st: open -> yes (both agreed, the commissioner is asked) -> done; or over: no, back (taken back), cmno (the commissioner said no),
+  // dead (why: what happened to one of its picks). by: the team that did that itself.
+  // Private: a change here moves no number everybody sees (S.v, S.seq), only S.mn of those it concerns ('*': the commissioner's) and S.ov,
+  // which never leaves the server (its alerts look at it). An id has the time in it, not a count, which would say how many others there are
+  var told = {};   // whom the last move was news for: only they are sent anything
+  function touch(S, o) { S.ov = (S.ov || 0) + 1; [o.a, o.z].concat(o.yat ? ['*'] : []).forEach(function (t) { S.mn[t] = (S.mn[t] || 0) + 1; told[t] = 1; }); }
+  function alive(o) { return o.st === 'open' || o.st === 'yes'; }
+  function offerOf(S, id) { for (var i = 0; i < S.of.length; i++) if (S.of[i].id === id) return S.of[i]; return null; }
+  A.offerOk = function (S) { return S.settings.offerOk !== false; };
+  // the last ten of a team's that are over; the newest first
+  function lastOver(S, t) { return (S.of || []).map(function (o, i) { return [o, i]; }).filter(function (x) { return !alive(x[0]) && (x[0].a === t || x[0].z === t); }).sort(function (x, y) { return y[0].end - x[0].end || y[1] - x[1]; }).slice(0, OFFERS_KEEP).map(function (x) { return x[0]; }); }
+  function endOffer(S, at, o, st, by, why) {
+    o.st = st; o.end = at; if (by) o.by = by; if (why) o.why = why; touch(S, o);
+    var K = {}; S.teams.forEach(function (x) { lastOver(S, x.t).forEach(function (y) { K[y.id] = 1; }); }); S.of = S.of.filter(function (x) { return alive(x) || K[x.id]; });   // (what no team sees any more goes)
+  }
+  // what has happened to one of its picks since it was made: { k, l: which pick }, or null. A pick that was skipped then can stay skipped
+  function broken(S, o) {
+    var L = o.g.map(function (p) { return [p, o.a]; }).concat(o.w.map(function (p) { return [p, o.z]; })), i, p, x;
+    for (i = 0; i < L.length; i++) {
+      p = L[i][0]; x = S.order[p.i];
+      if (x.f !== p.f) return { k: 'order', l: p.l };
+      if (x.p) return { k: 'made', l: p.l }; if (x.x === 2) return { k: 'gone', l: p.l }; if (x.x === 1 && !p.x) return { k: 'skip', l: p.l };
+      if (x.t !== L[i][1]) return { k: 'traded', l: p.l };
+    }
+    return S.status === 'done' ? { k: 'over' } : null;
+  }
+  // after every change to the board: the offers it ends. by: the team that made the change itself
+  function sweep(S, at, by) { (S.of || []).filter(alive).forEach(function (o) { var y = broken(S, o); if (y) endOffer(S, at, o, 'dead', by, y); }); }
+  // a draft put back from a backup: whoever made an offer may have taken it back since, so none of them is open any more
+  A.restored = function (S, at) { S.of = S.of || []; S.of.filter(alive).forEach(function (o) { endOffer(S, at, o, 'dead', null, { k: 'backup' }); }); };
+  // is this pick in a trade both teams have agreed on, which the commissioner hasn't answered yet?
+  function promised(S, i) { return S.of.some(function (o) { return o.st === 'yes' && o.g.concat(o.w).some(function (p) { return p.i === i; }); }); }
+  function bound(S, L) { var b = L.filter(function (p) { return promised(S, p.i); })[0]; return b ? b.l + ' is in another trade that waits for the commissioner' : ''; }
+  // "1.05, 2.03 and 3.03"
+  A.picksTxt = function (L) { var n = L.map(function (p) { return p.l; }); return n.length < 3 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
+  // why it is over, in words that go behind "The offer is over: "
+  A.offerWhy = function (o) {
+    var y = o.why || {}, l = y.l || '';
+    switch (o.st === 'dead' ? y.k : o.st) {
+      case 'made': return l + ' was made'; case 'gone': return l + ' was given up'; case 'skip': return l + ' was skipped'; case 'traded': return l + ' was traded';
+      case 'order': return 'the order was changed'; case 'over': return 'the draft is over'; case 'backup': return 'the draft was put back from a backup';
+      case 'promised': return l + ' is in another trade you agreed on'; case 'no': return 'the answer was no'; case 'back': return 'it was taken back';
+      case 'cmno': return 'the commissioner said no'; case 'done': return o.un ? 'the trade was made, and taken back by the commissioner' : 'the trade is made'; default: return 'it is no longer open';
+    }
   };
+  // an offer as t sees it (c: the commissioner): whether they ended it themselves, and why the other team can't keep to it only when that is theirs to know
+  function shown(o, t) { var y = copy(o); delete y.by; if (o.by && o.by === t) y.me = 1; if (o.why && o.why.k === 'promised' && t !== o.a) y.why = { k: 'closed' }; return y; }
+  A.offers = function (S, t, c) {
+    var L = t ? lastOver(S, t) : []; return (S.of || []).filter(function (o) { return t && (o.a === t || o.z === t) ? alive(o) || L.indexOf(o) >= 0 : c && o.st === 'yes'; }).map(function (o) { return shown(o, t); });
+  };
+  function newOffer(S, at, t, a) {
+    var z = a.to, seen = {}, n = 0, bad = '', key = function (o) { return o.z + ' ' + o.g.map(function (p) { return p.i; }) + ' ' + o.w.map(function (p) { return p.i; }); };
+    if (S.status === 'done') return 'The draft is over'; if (badId(z) || !teamOf(S, z) || z === t) return 'Pick the team you want to trade with';
+    // (each pick with the team it was, as the sender saw it: after another order the same place is another pick)
+    var read = function (L, who) {
+      return (Array.isArray(L) ? L.slice(0, 61) : []).map(function (y) {
+        if (bad) return null; var i = Array.isArray(y) ? y[0] : -1, x = isInt(i) ? S.order[i] : null, p; n++;
+        bad = !x || seen[i] ? 'There is no such pick' : x.f !== y[1] ? 'The order has changed since: look again' : x.p || x.x === 2 ? A.lab(S, i) + ' is made already, or given up' : x.t !== who ? A.lab(S, i) + ' belongs to ' + nameOf(S, x.t) + ' now: look again' : '';
+        if (bad) return null; seen[i] = 1; p = { i: i, l: A.lab(S, i), f: x.f }; if (x.x === 1) p.x = 1; return p;
+      }).sort(function (p, q) { return p && q ? p.i - q.i : 0; });
+    };
+    var o = { id: '', at: at, a: t, z: z, g: read(a.give, t), w: read(a.want, z), x: word(a.text, 200), st: 'open' }, mine;
+    if (bad) return bad; if (!n) return 'Tick at least one pick'; if (n > 60) return 'An offer holds 60 picks at most';
+    bad = bound(S, o.g); if (bad) return bad;
+    mine = S.of.filter(function (y) { return y.a === t && y.st === 'open'; }); if (mine.some(function (y) { return key(y) === key(o); })) return 'You have made this offer already, and it is still open';
+    if (mine.length >= OFFERS_MAX) return 'You have ' + OFFERS_MAX + ' offers open: take one back first';
+    o.id = t + ':' + z + ':' + at.toString(36); while (offerOf(S, o.id)) o.id += '0';
+    S.of.push(o); touch(S, o); return '';
+  }
+  // the answers. Whoever has nothing to do with it is told the same as about one that never was
+  function answer(S, at, t, cm, a) {
+    var o = typeof a.id === 'string' ? offerOf(S, a.id) : null, k = a.type, r;
+    if (!o || (cm ? !o.yat : o.a !== t && o.z !== t)) return 'That offer isn\'t there any more';
+    if (!alive(o)) return 'That offer is over: ' + A.offerWhy(shown(o, t));
+    if (cm) {
+      if (!a.ok) { endOffer(S, at, o, 'cmno'); return ''; }
+      return enter(S, at, o, 1);
+    }
+    if (k === 'offer.back' ? o.a !== t : o.z !== t) return k === 'offer.back' ? 'Only the team that made an offer can take it back' : 'The other team answers this offer';
+    if (o.st === 'yes') return 'Both teams agreed already: it waits for the commissioner';
+    if (k === 'offer.back') { endOffer(S, at, o, 'back', t); return ''; }
+    if (k === 'offer.no') { endOffer(S, at, o, 'no', t); return ''; }
+    r = bound(S, o.w.concat(o.g)); if (r) return r;
+    if (!A.offerOk(S)) return S.paused ? 'The draft is paused: say yes when it goes on' : enter(S, at, o, 0, t);
+    o.st = 'yes'; o.yat = at; touch(S, o);
+    // promised: what else the two teams had offered with these picks is over
+    [o.a, o.z].forEach(function (s, j) { var P = (j ? o.w : o.g).map(function (p) { return p.i; }); S.of.filter(function (y) { return y.st === 'open' && y.a === s; }).forEach(function (y) { var p = y.g.filter(function (q) { return P.indexOf(q.i) >= 0; })[0]; if (p) endOffer(S, at, y, 'dead', s === t ? t : null, { k: 'promised', l: p.l }); }); });
+    return '';
+  }
+  // both agreed: the same trade of picks the commissioner enters by hand
+  function enter(S, at, o, cm, by) {
+    var way = function (x, y) { return function (p) { return [p.i, x, y]; }; }, r = trade(S, at, { picks: o.g.map(way(o.a, o.z)).concat(o.w.map(way(o.z, o.a))) }, { of: 1, cm: cm });
+    if (r) return r; o.s = S.u[S.u.length - 1].s; endOffer(S, at, o, 'done', by); return '';
+  }
 
   // ------------------------------------------------------------------ the moves
-  var MGR = { pick: 1, skip: 1, undo: 1, queue: 1, chat: 1 };
+  var MGR = { pick: 1, skip: 1, undo: 1, queue: 1, chat: 1, offer: 1, 'offer.yes': 1, 'offer.no': 1, 'offer.back': 1 };
   // rec = {at, by: {t, c}, a: {type, ...}} -> {ok: true} or {ok: false, err}. A refused move changes nothing
   A.apply = function (S, rec) {
     var at = rec && rec.at, by = (rec && rec.by) || {}, a = (rec && rec.a) || {}, t = by.t || null, cm = !!by.c, me = t && teamOf(S, t);
     if (!isInt(at)) return { ok: false, err: 'No time on the move' };
     if (typeof a.type !== 'string') return { ok: false, err: 'The room doesn\'t know that move' };
     if (own(MGR, a.type) ? !me && !(cm && a.type === 'chat') : !cm) return { ok: false, err: own(MGR, a.type) ? 'Sign in as a team to do that' : 'Only the commissioner can do that' };
-    var r = act(S, at, me ? t : null, cm, a);
+    S.of = S.of || []; told = {}; var seq = S.seq, r = act(S, at, me ? t : null, cm, a);
     if (r) return { ok: false, err: r };
+    if (/^(offer|cm\.offer)/.test(a.type) && S.seq === seq) return { ok: true, own: 1, who: Object.keys(told).filter(function (k) { return k !== '*'; }), c: told['*'] || 0 };   // (theirs alone, as a queue is; a trade that came of it is everybody's)
+    if (a.type !== 'queue') sweep(S, at, /^cm\./.test(a.type) ? null : t);
     if (a.type === 'queue') { S.mn[t] = (S.mn[t] || 0) + 1; return { ok: true, own: 1 }; }   // (nobody else's business: the number everybody sees stays)
     S.v++; return { ok: true };
   };
@@ -383,6 +491,9 @@
         change(S, at, [i], function (y) { y.x = 1; }, { k: 'skip', i: i, l: A.lab(S, i), t: t }); turnOn(S, at); return '';
       case 'undo': return undo(S, at, a.s, t, false);
       case 'queue': return queue(S, at, t, a);
+      case 'offer': return newOffer(S, at, t, a);
+      case 'offer.yes': case 'offer.no': case 'offer.back': return answer(S, at, t, false, a);
+      case 'cm.offer': return answer(S, at, null, true, a);
       case 'chat':
         w = word(a.text, 500); if (a.note && cm) w = A.say(w); if (!w) return 'Write something first';
         e = { k: a.note && cm ? 'note' : 'chat', x: w }; if (t && !(a.note && cm)) e.t = t; logE(S, at, e); return '';
@@ -421,7 +532,7 @@
       case 'cm.order': return reorder(S, at, a);
       case 'cm.undo': return undo(S, at, a.s, null, true);
       case 'cm.settings': {
-        var was = S.settings, N = A.cleanSettings(a.patch, was); if (typeof N === 'string') return N; N.test = was.test; if (!N.test) N.bots = false;
+        var was = S.settings, N = A.cleanSettings(a.patch, was); if (typeof N === 'string') return N; if (S.status !== 'setup' && A.offerOk({ settings: N }) !== A.offerOk(S)) return 'Whether a trade waits for the commissioner is decided before the start'; N.test = was.test; if (!N.test) N.bots = false;
         L = Object.keys(N).filter(function (k) { return N[k] !== was[k]; }); if (!L.length) return 'Nothing was changed';
         S.settings = N; if (S.turn && L.indexOf('clock') >= 0) clockOn(S, at);
         logE(S, at, { k: 'set', x: L.map(function (k) { return SETS[k](N[k]); }).filter(Boolean).join('; '), cm: 1 }); return ''; }
@@ -466,8 +577,8 @@
     } else return 'The room doesn\'t know that move';
     q.at = at; S.nq[t] = q; return '';   // (at: a queue that picks by itself waits again after each change, or it would take somebody in the middle of putting it in order)
   }
-  // picks change hands: [[place, the team that has it, the team that gets it], ...]
-  function trade(S, at, a) {
+  // picks change hands: [[place, the team that has it, the team that gets it], ...]. o: two teams agreed on it (of), and who entered it (cm)
+  function trade(S, at, a, o) {
     var L = a.picks, seen = {}, by = {}, k, x;
     if (!Array.isArray(L) || !L.length || L.length > 60) return 'Tick at least one pick'; if (S.status === 'done') return 'The draft is over';
     for (k = 0; k < L.length; k++) {
@@ -479,7 +590,7 @@
     }
     var to = {}; L.forEach(function (z) { to[z[0]] = z[2]; });
     var txt = Object.keys(by).map(function (t) { return by[t].join(' and ') + ' to ' + nameOf(S, t); }).join(', ');
-    change(S, at, L.map(function (z) { return z[0]; }), function (z) { z.t = to[S.order.indexOf(z)]; }, { k: 'trade', x: txt, cm: 1 }); turnOn(S, at); return '';
+    change(S, at, L.map(function (z) { return z[0]; }), function (z) { z.t = to[S.order.indexOf(z)]; }, o ? o.cm ? { k: 'trade', x: txt, of: 1, cm: 1 } : { k: 'trade', x: txt, of: 1 } : { k: 'trade', x: txt, cm: 1 }); turnOn(S, at); return '';
   }
   // the first round's teams in a new order, the same in every round (a traded pick keeps its place). was: the order the sender saw
   A.firsts = function (S) { return S.order.filter(function (x) { return x.r === S.order[0].r; }).map(function (x) { return x.f; }); };
@@ -523,14 +634,16 @@
     logE(S, at, { k: 'pool', cm: 1 }); return '';
   }
 
-  // ------------------------------------------------------------------ what a team sees: everything but the other teams' queues
+  // ------------------------------------------------------------------ what a team sees: everything but the other teams' queues and offers
   A.pvOf = function (S) { return S.pv; };
   A.poolFor = function (S) { return S.pool; };
-  A.view = function (S, t) {
+  // c: the commissioner is looking (with t: a team that runs the draft too). Neither: a spectator or the TV, who get no word of offers
+  A.view = function (S, t, c) {
     var u = S.u[S.u.length - 1], v = { fmt: S.fmt, room: S.room, id: S.id, v: S.v, seq: S.seq, pv: S.pv, status: S.status, settings: S.settings, teams: S.teams, order: S.order, turn: S.turn, paused: S.paused, created: S.created, asof: S.asof, my: null };
     if (S.endedAt) v.endedAt = S.endedAt; if (S.away) v.away = S.away;
     if (u) v.last = { s: u.s, k: u.k, t: u.t, i: u.i, cm: u.cm };   // the newest change, the one that can be taken back
     if (t && teamOf(S, t)) { var q = S.nq[t] || { l: [], on: 0 }; v.my = { t: t, n: S.mn[t] || 0, l: q.l.slice(), on: q.on ? 1 : 0 }; }
+    if (v.my || c) v.of = A.offers(S, v.my ? t : null, c); if (c) v.cn = S.mn['*'] || 0;
     return v;
   };
   // (a draft's view is small, 5 KB: nothing is ever left out of it, as the auction's server can do)
@@ -573,6 +686,10 @@
       if (x.p) { if (seen[x.p]) bad.push(x.n + ' was picked twice'); seen[x.p] = 1; if (!own(S.pool, x.p)) bad.push(x.n + ' isn\'t on the list'); if (x.x) bad.push(A.lab(S, i) + ' is made and skipped'); }
     });
     Object.keys(S.nq).forEach(function (t) { if (S.nq[t].l.some(function (k) { return seen[k] || !own(S.pool, k); })) bad.push(nameOf(S, t) + ' has somebody in the queue who has gone'); });
+    var kept = {}; (S.of || []).forEach(function (o) {
+      if (!alive(o)) return; var y = broken(S, o); if (y) bad.push('an offer is open though ' + A.offerWhy({ st: 'dead', why: y }));
+      if (o.st === 'yes') o.g.concat(o.w).forEach(function (p) { if (kept[p.i]) bad.push(p.l + ' is promised twice'); kept[p.i] = 1; });
+    });
     var at = A.clockAt(S.order); if (S.status === 'live' ? !S.turn || S.turn.i !== at || S.turn.t !== S.order[at].t : S.turn) bad.push('the clock is on the wrong pick');
     if (S.status === 'live' && S.settings.clock && S.turn && !S.paused && !S.turn.ends && !S.turn.up) bad.push('the clock doesn\'t run');
     for (var i = 1; i < S.log.length; i++) if (S.log[i].s <= S.log[i - 1].s) { bad.push('the history is out of order at ' + S.log[i].s); break; }
@@ -586,8 +703,10 @@
   // one of the best few left on the public ranking, most often the first. r: a number from 0 to 1
   A.botPick = function (S, r) { var L = A.left(S), k = Math.min(L.length - 1, 7, Math.floor(-Math.log(1 - Math.min(0.999, r)) * 1.3)); return L[k] || null; };
   function hash01(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
-  // at most one move; doIt(team, move) makes it and answers whether it counted
+  // at most one move; doIt(team, move) makes it and answers whether it counted. To an offer they say no, always: they have no idea what a pick is
+  // to them, and the page says so before one is sent
   A.botStep = function (S, now, teams, mem, doIt) {
+    var O = (S.of || []).filter(function (o) { return o.st === 'open' && teams.indexOf(o.z) >= 0 && now - o.at >= AUTO_MS; })[0]; if (O && doIt(O.z, { type: 'offer.no', id: O.id })) return true;
     var T = S.turn; if (S.status !== 'live' || S.paused || !T || teams.indexOf(T.t) < 0) return false;
     var seed = S.id + S.created + '.' + T.i + T.t, wait = S.settings.botSecs * 1000 * (0.6 + 0.8 * hash01(seed + 'w')); if (S.turn.ends) wait = Math.min(wait, (T.ends - T.at) / 2);
     if (now - T.at < wait) return false;
