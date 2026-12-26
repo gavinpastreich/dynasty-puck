@@ -990,6 +990,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_days.js` | a slow auction of three days in a minute, on the real server | |
 | `check_auction_alerts.js`, `check_auction_invite.py` | notifications and emails, the bell on one player, against stand-ins; the invitation to the weekly email's list | the second: Python |
 | `check_auction_testnight.js`, `auction_testnight_browser_check.js` | a test evening, from the printed link to the second round; the first also the real auction at home (`home.js`) | Playwright for the second |
+| `check_home_pc.js` | `home.js` as its host uses it, on the system it runs on: the start files, Ctrl+C, the window closed, the plug pulled in the middle of bids, a file held by another program, the copy and a second computer. GitHub runs it on a real Windows and a real Mac (`.github/workflows/home-checks.yml`, marks "At home: Windows" and "At home: Mac") | nothing |
 | `auction_browser_check.js` | 15 browsers on one server | Playwright |
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; no phone ever shows an old auction | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |

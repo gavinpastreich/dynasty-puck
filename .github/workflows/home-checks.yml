@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 'lts/*'   # (what the button on nodejs.org gives)
       - run: |
-          node tools/test/all.js check_auction_testnight check_draft_home check_auction_server check_draft_server check_auction_crash --jobs=1 --retry --minutes=18 --status=result.txt | tee out.txt || true
+          node tools/test/all.js check_home_pc check_auction_server check_draft_server check_auction_crash check_auction_testnight check_draft_home --jobs=1 --retry --minutes=18 --status=result.txt | tee out.txt || true
           mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* "$RUNNER_TEMP/all/" || true
       - uses: actions/upload-artifact@v4
         if: always()
