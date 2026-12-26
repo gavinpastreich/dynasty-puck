@@ -187,6 +187,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // who has signed in, and the message for the rest
   const inN = await cm.evaluate(() => DP.AU.v.teams.length), wText = () => cm.evaluate(() => document.querySelector('.aur-pre').innerText);
   ok(await cm.waitForFunction(() => /[1-9]\d* of \d+ teams have signed in\. Not yet: /.test(document.querySelector('.aur-pre').innerText), null, { timeout: 14000 }).then(() => true, () => false), 'the checks before the start say who has signed in: "' + (/.*teams have signed in/.exec(await wText()) || [''])[0] + '"');
+  // the room in the site's menu for all: a setting in config/league.json, not one of the auction's own
+  ok(/isn't in everybody's menu yet/.test(await wText()) === await cm.evaluate(() => DP.meta.auctionRoom !== 'menu') && await cm.evaluate(() => { const was = DP.meta.auctionRoom; DP.meta.auctionRoom = 'menu'; const all = DP.AU.beforeHtml(); DP.meta.auctionRoom = 'link'; const few = DP.AU.beforeHtml(); DP.meta.auctionRoom = was; return /The room is in everybody's menu/.test(all) && /isn't in everybody's menu yet/.test(few); }), 'they say whether the room is in everybody\'s menu on the site');
   await cm.click('#aur-cs [data-cm=startat]'); await cm.fill('#aur-sat', await cm.evaluate((x) => DP.AU.dtl(x), open9)); await cm.click('#aur-sak');
   ok(await until(cm, (x) => DP.AU.v.settings.startAt === x && /Opens on its own/.test(document.querySelector('#aur-cs').innerText) && !document.querySelector('#aur-sa').offsetParent, open9), '"Set a start time", beside the Start button, sets when it opens');
   // (it only copies: the same mark as the button that sends the commissioner's reminder from the server had that one going off with it, and its "This auction

@@ -225,7 +225,7 @@ settled what such a team may do (question 24 in [`AUCTION_DECISIONS.md`](AUCTION
 
 The Commissioner page lists what's left before the start: teams that haven't signed in yet (and which have no alerts on for when the room is
 closed), with **Copy a reminder for the group**: when it opens, the sign-in link, who hasn't signed in and whose contract calls are still to make. Then calls not made, teams over the cap or without an open spot (they
-can't nominate or bid, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
+can't nominate or bid, and Start names them before it asks you to go on), whether the room is in everybody's menu on the site (`auctionRoom` in config/league.json), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
 own budget and cap-sheet changes, players you added or took out, hometown discounts you set, and everyone's max bids stay; a call on a player who has since

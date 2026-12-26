@@ -11,6 +11,7 @@ Whoever can open the auction's folder on your computer, or its copy, could read 
 
 1. **Two free programs and the code.** [Node](https://nodejs.org) (the big **LTS** button, then Next). [Tailscale](https://tailscale.com/download), which gives your computer its address: sign in
    with an account you could hand on, the league's mailbox for example. [The project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/main.zip): unpack it (Windows: right-click, **Extract All**).
+   (No file `tools/auction-server/home.js` in it? Then this program is still on staging only, waiting for the owner's yes. Ask Claude for that version.)
 2. **An address that stays.** Windows: Start, type `cmd`, right-click "Command Prompt", "Run as administrator". Mac: open Terminal, and type `/Applications/Tailscale.app/Contents/MacOS/Tailscale` where it says
    `tailscale` here. Type these two lines, Enter after each:
    ```

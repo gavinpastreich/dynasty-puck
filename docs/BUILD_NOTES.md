@@ -6355,6 +6355,14 @@ Three days of a slow auction played by touch, on a real server with the other te
 - "Something wrong here?" is on the auction's pages as well, except in an auction on a server, which has its own report to the commissioner. In a practice
   auction the message says where that auction stands.
 
+### The summer of 2027, rehearsed a second time (Dec 26, 2026)
+- **The summer rehearsed a second time (December 26, 2026)**, whole, with the clock set forward. What the room needs a home for longer than the auction: "Enter on Fantrax" checks the contracts only once HQ is on the new season,
+  so its server stays until September (AUCTION_SUMMER.md; check_docs.js holds the order of the rows). `home.js` takes the summer from the HQ settings of the folder it was downloaded in: a new download on the next season
+  looks for the next auction, unless this one is still live.
+- **What the auction runs from names `main` and the live site** (`home.js` `--site-url`, `setup-vps.sh`, the zip in AUCTION_AT_HOME.md), on the preview branch too: `go_live.sh after` had put it right on `main` once, and the next
+  merge from the preview would have brought the preview back. check_docs.js refuses it.
+- **An outage's end carries its day in the server's note when it is another UTC day** (`spanUtc()`: "2027-07-13 23:45 to 2027-07-14 00:10 UTC"). `myTime()` on the page and `pauseItem()` in alerts.js read both forms: older auctions have the short one.
+
 ### The draft room: players side by side, offers of picks (Dec 26, 2026)
 - **An offer never moves the public number `v`**, or everybody would see that something happened. It moves the private ones of the teams concerned (`S.mn[t]`, `S.mn['*']` for the commissioner) and `S.ov`, which only the server reads.
   Such a move comes back with `own` and `who`, and the server sends new views to those streams alone. Anything else private that is added to a view has to go through `A.view()` and into the private part of `check_draft_random.js`,
