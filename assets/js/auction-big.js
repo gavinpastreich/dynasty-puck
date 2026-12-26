@@ -78,6 +78,8 @@
     }
     function send(x) {
       var o = {}; o[pid] = x; return AU.tellSend(o).then(function (j) {
+        // (no answer: he may have his bell all the same)
+        if (j && !j.http) { var al0 = AU.al; return AU.alertsLoad().then(function (n) { if (!n) AU.al = al0; if (here()) { draw(); say(n ? 'No answer came to that. This is how it stands now' : 'No answer from the auction server, so it isn\'t sure that was saved', n ? '' : 'bad'); } }); }
         if (!here()) return; draw(); if (!(j && j.ok)) say(((j && j.err) || 'Couldn\'t reach the auction server') + ': nothing was changed', 'bad'); else say(x ? 'Saved' : 'Off' + (AU.want()[pid] ? '. He stays on your ★ list' : ''), 'good');
       });
     }
