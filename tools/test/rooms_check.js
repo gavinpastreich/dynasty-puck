@@ -211,7 +211,8 @@ async function build() {
       const can = await st('c.noms()'), put = await page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-put]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; e.click(); return 1; });
       ok(put, at + ': a button to put a player up');
       if (put && can > 0) { await page.waitForSelector('#rm-find'); await page.fill('#rm-find', 'g'); await page.waitForTimeout(380);   // (the second tap of a double tap puts nobody up)
-        const u = await st('X.S.lots.length'); await page.click('#rm-found [data-nompid] >> nth=0'); await page.waitForTimeout(80); ok(await st('X.S.lots.length') === u + 1 && await st('X.S.lots[X.S.lots.length-1].by===X.me'), at + ': put up, and you lead'); ok(!await page.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')), at + ': the box is closed again'); }
+        const u = await page.$eval('#rm-found [data-nompid]', (e) => e.dataset.nompid); await page.click('#rm-found [data-nompid] >> nth=0'); await page.waitForTimeout(80);
+        const L = await page.evaluate((p) => { const X = DP.rooms.state(), l = X.S.lots.find((x) => String(x.pid) === p); return l && { mine: l.nomBy === X.me, lead: l.by === X.me, n: l.n }; }, u); ok(L && L.mine && (L.lead || L.n > 1), at + ': put up, and you lead (until somebody bids more: they do, twice a second)', L); ok(!await page.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')), at + ': the box is closed again'); }
     }
     ok(tried >= rooms.length / 2, dev + ': the guard was tried in most rooms', tried);
     if (phone) { const say = () => page.locator('#main .sub').isVisible(); const was = await say(); await page.click('.sub-more'); ok(!was && await say(), 'phone: what the room is for comes with "More"'); }
