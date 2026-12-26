@@ -6280,3 +6280,14 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
 - What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
 - **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.
+
+### Known leftovers cleared (Dec 26, 2026)
+- **`late.jsonl`** (moves crossed out after a stop) is read back 5,000 lines deep, as many as the server keeps in memory: with 500 a move crossed out before 500 others counted after a restart. A start shortens it once it is over 10,000 lines and
+  no move is waiting. A last line cut off part way is closed first, or the next crossed-out move was glued to it and forgotten.
+- **Started on another machine after a hard kill** the server waits up to 11 seconds before it sells anybody, to be sure nobody else runs on the folder (`taking` and `waits()` in server.js). Nobody loses by it: away for more than 3 seconds, every clock gets at least 15 seconds back, and a bid
+  in the meantime counts. Away for less, the clock's end holds and only "Sold" comes late.
+- **A practice auction in two windows**: one runs it, the other follows (`runHere()` / `elsewhere()` in pages-auctionroom.js, kept under `aur_run` and `aur_also`). A move in the one that follows takes the running over.
+- **The sign-in and "Change my password"** are drawn again whenever the server's answer changes; `keep1()` puts back what was typed and ticked. A new field there needs an id, or it is emptied.
+- **The draft**: what is changed after its end (another player at a pick) and taken back leaves it over. `undo()` opens it again only when the end came after the change that is taken back.
+- **A number in a tile** (`.stat .v`) may break anywhere, so on 320 px with the largest text it did ("$8.48" / "M"): the size there follows the width (`min(..., 5.9vw)`), and look_check.js looks for it.
+- **The scores as a picture** (share.js): as soon as one line under a score reaches below a team's name, all names stand on the score's line. A canvas has no layout: `under()` measures it.
