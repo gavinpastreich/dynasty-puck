@@ -616,7 +616,8 @@ The build (`auction_records()` in tools/build_data.py) leaves out a test auction
 
 Results, **Every bid** → **Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → **Download everything**). Max bids and nomination queues are never in it, even after the end: they're private, and
-the bids they made are in the history.
+the bids they made are in the history. If the machine and all its backups were ever lost, `--restore <that file>` on a new server brings the auction back from it, paused: the
+players up, the bids, the sales and the money. The room then tells everybody to set their max bids and queues again, and the commissioner gives every team a new password.
 
 ## Hosting (needed before the real auction)
 
@@ -992,6 +993,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; no phone ever shows an old auction | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
+| `auction_once_browser_check.js` | what a commissioner does once a summer: a player out of the pool, back and added by hand, the calls' deadline, the view-only link made and turned off, a new commissioner password, everybody signed out, refused bids, the reports and the files | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
 | `auction_tour_browser_check.js` | "Show me around" in the auction room, on four kinds of screens and with the keyboard; nothing is sent to a real server | Playwright |

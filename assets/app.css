@@ -618,7 +618,7 @@ summary h2, summary h3, summary > b { color: var(--ink); }
 }
 @media (max-width: 430px) {
   h1 { font-size: 1.3rem; }
-  .stat .v { font-size: var(--fs-xl); }
+  .stat .v { font-size: min(var(--fs-xl), 5.9vw); }
   .modal .mbody { padding: 14px 12px 18px; }
   .phead img, .phead .noimg { width: 70px; height: 70px; }
 }
@@ -835,7 +835,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 }
 .stats.slim .stat { padding: 8px 12px; } .stats.slim .stat .d { display: none; } .stats.slim .stat .v { font-size: 1.125rem; }
 @media (max-width: 1180px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats.stats6.slim { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .stats.slim .stat { padding: 7px 8px; } .stats.slim .stat .v { font-size: 1rem; } .stats.slim .stat .v2 { font-size: var(--fs-sm); } .stats.slim .stat.go > .l::after { content: none; } }
+@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats.stats6.slim { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .stats.slim .stat { padding: 7px 8px; } .stats.slim .stat .v { font-size: min(1rem, 5.3vw); /* (320 px, largest text: "$8.48" and "M" on two lines) */ } .stats.slim .stat .v2 { font-size: var(--fs-sm); } .stats.slim .stat.go > .l::after { content: none; } }
 .stat .v .unit { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 /* week-by-week result chips */
 .wkchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1108,6 +1108,8 @@ body.showing #toast { top: 8px; bottom: auto; margin: 0; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
 .grcell .small { overflow-wrap: break-word; white-space: normal; text-align: left; }
 .grcell > .gr { margin-top: auto; }   /* a name on two lines ("Lineup calls"): the five letters stand on one line all the same */
+/* ... each part on its neighbours' line, so a number on two lines beside it doesn't pull a letter away from its name (320 px, largest text: "Trades") */
+@supports (grid-template-rows: subgrid) { .grcell { display: grid; grid-template-columns: minmax(0, 1fr); grid-row: span 3; grid-template-rows: subgrid; row-gap: 3px; justify-items: start; } .grcell > .gr { margin-top: 0; } }
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
 .grnotes li { margin-bottom: 4px; }
 .pmoves li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line2); }
@@ -2295,6 +2297,9 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
   .aur-tadm .aur-tleft:not(:has(.bad))::after { content: " left"; color: var(--muted); } .aur-tadm td[data-l]::before { content: attr(data-l); display: block; font-size: var(--fs-xs); color: var(--muted); }
   .aur-tadm td[data-l] input { width: 100%; } #main .aur-tadm tr > .aur-tbtn { display: contents; }
   .aur-tadm .aur-tbtn [data-tsave] { grid-column: 4; grid-row: 2; min-height: 40px; margin: 0; } .aur-tadm .aur-tbtn .btn.ghost { grid-row: 3; margin: 0; justify-content: center; } .aur-tadm [data-tcap] { grid-column: 1 / 3; } .aur-tadm [data-tpw] { grid-column: 3 / 5; }
+  /* (narrow, or with larger text: two boxes a line. Three were too narrow for "Nominations", which lay over the next one, and cut a budget of $49.1M short) */
+  .tbl-wrap:has(> .aur-tadm) { container-type: inline-size; }
+  @container (max-width: 18rem) { .aur-tadm tr { grid-template-columns: repeat(4, minmax(0, 1fr)); } #main .aur-tadm tr > td[data-l] { grid-column: span 2; } .aur-tadm .aur-tbtn [data-tsave] { grid-column: 3 / 5; grid-row: 3; } .aur-tadm .aur-tbtn .btn.ghost { grid-row: 4; } }
   /* the setup form's teams the same way: the name, and under it what's on its books beside its two boxes */
   .tbl-wrap:has(> .aur-tset) { overflow: visible; } .aur-tset, .aur-tset tbody { display: block; min-width: 0; } .aur-tset thead { display: none; }
   .aur-tset tr { display: grid; grid-template-columns: minmax(0, 1fr) 76px 70px; gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid var(--line2); }
@@ -2316,7 +2321,8 @@ main #aur-bar.aur-shut ~ #aur-rl { display: block; margin-top: 18px; }   /* the 
 main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520px; margin: 0 auto; }
 .arc :is(.yr-list li, h2) { flex-wrap: wrap; } .arc h2 { overflow-wrap: anywhere; } .arc .stat .l { overflow-wrap: anywhere; } .arc .yr-list + .stats { margin-top: var(--s-3); } #arc-team .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arc-sum .stats, #arc-est .stats, #arc-pos .stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 @media (min-width: 1000px) { .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) { grid-column: 1 / -1; } .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) .yr-list { columns: 2; column-gap: 32px; } .arc .yr-list li { break-inside: avoid; }
-  #arc-sum .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } #arc-team .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  #arc-team .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 539px) { #arc-sum .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arc-sum .stat .v { font-size: min(var(--fs-xl), 5.5vw); } } @media (min-width: 540px) { #arc-sum .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (min-width: 1280px) { #arc-sum .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }   /* (six in a row on a tablet: "$193.02" and "M" on two lines) */
 .aur-nsl { list-style: none; margin: 0 0 var(--s-3); padding: 0; } .aur-nsl li { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line2); font-size: var(--fs-md); } .aur-nsl li:first-child { border-top: 0; } .aur-nsl li span { min-width: 0; overflow-wrap: anywhere; } .aur-nsl .gi { flex: none; margin-top: 2px; color: var(--good); } .aur-nsl .warn .gi { color: var(--warn); } .aur-nsl .warn span { color: var(--ink); }
 @media print { .yr.arc { display: block; } .yr.arc .yr-card { break-inside: auto; margin-bottom: 14px; } .yr.arc li { break-inside: avoid; } }
 .aur-first { display: flex; align-items: center; gap: var(--s-2) var(--s-3); } .aur-first .btn { flex: none; }

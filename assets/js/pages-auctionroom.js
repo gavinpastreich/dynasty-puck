@@ -101,7 +101,7 @@
   }
   function offPractice() {
     var c = AU.conn; if (!c || !c.was) return false;
-    if (saveT) flushPractice();
+    if (saveT) flushPractice(); runNot();
     AU.conn = c.was; saveConn(); AU.v = null; AU.start(); return true;
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-auback]') && offPractice()) location.hash = '#/auction-room'; });
@@ -416,7 +416,7 @@
     var c = AU.conn;
     if (!c) return Promise.resolve({ ok: false, err: 'Sign in first' });
     if (c.mode === 'practice') {
-      var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
+      runHere(); var P = AU.P; if (!P) return Promise.resolve({ ok: false, err: 'Start the practice room first' });
       var r = A.apply(P, { at: pNow(), by: { t: c.me.t, c: 1 }, a: a }); practiceSeen();
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
@@ -755,7 +755,7 @@
     if (P && P.fmt !== A.FORMAT) P = null;
     AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0; stood = 0;
     if (!P) { AU.v = null; emit(); return; }
-    practiceAway(15000); syncPractice(); emit();
+    if (!elsewhere()) practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
@@ -765,19 +765,35 @@
     if (pv && pv.id === v.id) alerts(pv, v, AU.log.slice(-40));
   }
   function savePractice() {
-    clearTimeout(saveT);
+    clearTimeout(saveT); if (Date.now() - U.store.get(ALSO, 0) < 3000) { flushPractice(); return; }
     saveT = setTimeout(flushPractice, 800);
   }
   // writes the practice auction now: after a pause, and whenever the page is hidden, closed or reloaded
   // (a bot's move a moment before a reload was lost when the only save was the timer)
   function flushPractice() {
-    clearTimeout(saveT); saveT = null; if (newP) return;
+    clearTimeout(saveT); saveT = null; if (newP || elsewhere()) return;
     if (AU.P && AU.conn && AU.conn.mode === 'practice' && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it');
   }
   // the same practice auction in a second tab: one that nobody looks at takes over what the other one has saved, once somebody comes back to it.
   // (it went on from its own, older one and wrote that over the newer: bids and players won in the other tab were gone)
   var newP = 0;
-  window.addEventListener('storage', function (e) { if (/(^|_)aur_practice$/.test(e.key || '') && e.newValue && AU.P && (outP() || !AU.conn || AU.conn.mode !== 'practice')) newP = 1; });
+  window.addEventListener('storage', function (e) {
+    if (!/(^|_)aur_practice$/.test(e.key || '') || !e.newValue || !AU.P) return; var away = outP() || !AU.conn || AU.conn.mode !== 'practice';
+    if (away || elsewhere()) newP = 1; if (!away && takeP()) { syncPractice(); emit(); }
+  });
+  // Two windows side by side, both in sight: one runs the auction (its clocks, the computer's teams) and says so every second (RUN); the other
+  // shows what that one saves, at once while somebody follows (ALSO). A move made in the other one, or the first one shut or out of sight, and
+  // it's the other one's to run. (Each ran a copy of its own and saved it over the other's: a player won in one was gone after a reload)
+  var RUN = 'aur_run', ALSO = 'aur_also', win = rid();
+  function elsewhere() {
+    var x = U.store.get(RUN, null), at = Date.now(); if (!x || x.w === win || !(Math.abs(at - x.at) < 3000)) return false;
+    if (Math.abs(at - U.store.get(ALSO, 0)) > 1000) U.store.set(ALSO, at); return true;
+  }
+  function runHere() {
+    if (elsewhere()) newP = 1; takeP();
+    var x = U.store.get(RUN, null), at = Date.now(); if (!x || x.w !== win || Math.abs(at - x.at) > 1000) U.store.set(RUN, { w: win, at: at });
+  }
+  function runNot() { if ((U.store.get(RUN, null) || {}).w === win) U.store.del(RUN); }
   function takeP() {
     if (!newP) return false; newP = 0; var x = U.store.get(PK, null); if (!x || x.fmt !== A.FORMAT) return false;
     if (AU.P && AU.P.created !== x.created && x.you && AU.conn && AU.conn.mode === 'practice') AU.conn.me = { t: x.you, c: true };
@@ -802,22 +818,22 @@
   function pNow() { return stood && AU.conn && AU.conn.mode === 'practice' ? stood : Date.now(); }
   AU.hold = function (on, minSecs) {
     var P = AU.P, by = { t: null, c: 1 }, h0 = stood; if (!P || !AU.conn || AU.conn.mode !== 'practice') { stood = 0; return false; }
-    if (on) { if (!stood) { practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
-    stood = 0; if (!h0 || outP() || P.status !== 'live' || P.paused) return false;
+    if (on) { if (!stood) { runHere(); P = AU.P; practiceTick(); stood = Date.now(); practiceSeen(); } return P.status === 'live' && !P.paused; }
+    stood = 0; if (!h0 || outP() || elsewhere() || P.status !== 'live' || P.paused) return false;
     if (A.apply(P, { at: h0, by: by, a: { type: 'cm.pause', why: 'the clocks waited for the tour', auto: 1 } }).ok) A.apply(P, { at: Date.now(), by: by, a: { type: 'cm.resume', minSecs: minSecs || 0 } });
     practiceSeen(); savePractice(); syncPractice(); emit(); return true;
   };
   // ... and a team does what the tour is about to talk about: one of the computer's bids more
-  AU.put = function (t, a) { var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
+  AU.put = function (t, a) { runHere(); var P = AU.P, r = !P || !AU.conn || AU.conn.mode !== 'practice' ? { ok: false } : A.apply(P, { at: pNow(), by: { t: t }, a: a }); if (r.ok) { savePractice(); syncPractice(); emit(); } return r; };
   AU.toPractice = toPractice; AU.offPractice = offPractice;
-  window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
+  window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); runNot(); } });
   // (another page of the site is somewhere else too: a few minutes on Players were a few minutes of auction)
   function outP() { return document.visibilityState === 'hidden' || !/^#\/auction-/.test(location.hash); }
   function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
-    if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
+    if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); runNot(); } return; }
     var other = takeP(); if (other) AU.v = null;   // (as opened anew: no toast for what the other tab has said already)
-    if (!stood && practiceAway(4000) || other) { syncPractice(); emit(); }
+    if (!stood && !elsewhere() && practiceAway(4000) || other) { syncPractice(); emit(); }
     hidP = 0;
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
@@ -825,7 +841,7 @@
   // the practice auction once your roster is full or everybody is sold: another one of the same kind (two open spots were gone after two minutes, and nothing there said how to go on)
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b && AU.P && AU.P.o !== null) sure('Start a new practice auction? The one you have now is thrown away.', 'Start a new one', function () { try { AU.practice(AU.P.you || AU.conn.me.t, AU.P.o || { each: 3, openSecs: 300, ahead: 270 }); if (AU.P.status === 'setup') location.hash = '#/auction-calls'; } catch (x) { U.toast('Couldn\'t start it: ' + x.message, 6000); } }); });
   function practiceTick() {
-    var P = AU.P; if (!P || stood) return;
+    var P = AU.P; if (!P) return; if (elsewhere()) { practiceSeen(); return; } if (!hidP) runHere(); if (stood) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
     if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
@@ -863,7 +879,7 @@
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
     P.o = opts.from ? null : { all: opts.all, calls: opts.calls, each: opts.each, openSecs: opts.openSecs, extSecs: opts.extSecs, ahead: opts.ahead };   // for another one like it (null: the commissioner's own rules, tried from the setup; none: from before December 25, 2026)
-    newP = 0; AU.P = P; U.store.set(PK, P); toPractice(t0);
+    runHere(); newP = 0; AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
   // ------------------------------------------------------------------ an auction set up from HQ's data
@@ -1313,11 +1329,15 @@
       var c = card && document.getElementById(card.id), x = c && document.activeElement === document.body && !U.qs('#modal-bg.open') && U.qsa('button:not([disabled]), a[href]', c).filter(function (z) { return z.getClientRects().length; })[0]; if (x) x.focus({ preventScroll: true });
     };
     if (btn) btn.disabled = true;
+    // a commissioner's own moves aren't told to them as news (act1), but what one does to the team they also have is: a bid entered for another team, a bid taken back
+    var me = /^cm\./.test(a.type) && AU.v && AU.me().t, led = me ? AU.v.lots.filter(function (l) { return l.by === me; }) : [];
     return AU.act(a).then(function (r) {
       if (btn && document.body.contains(btn)) btn.disabled = false;
       if (mark) { setTimeout(back, 0); setTimeout(back, 350); }   // (the page may draw itself again in between)
       var late = !r.ok && AU.me().t ? lateTxt(a, r.err) : '';
-      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok; if (m) U.toast(m, /^Outbid|still leads|can't bid yet/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
+      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok, off = led.filter(function (l) { var x = lotOf(l.id); return x && x.by !== me; }).map(function (l) { return pn(l.pid); });
+        if (off.length) m = (m ? m + '. ' : '') + 'Your own team doesn\'t lead on ' + off.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' any more';
+        if (m) U.toast(m, /^Outbid|still leads|can't bid yet|any more$/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
       return r;
     });
   }
@@ -3703,6 +3723,11 @@
   // ---------------- pool search (the pool editor and the assign form)
   function assignLimits() { var f = U.qs('#aur-assign'); if (f) teamLimits(U.qs('[name=team]', f), U.qs('[name=pid]', f).value); }
   document.addEventListener('change', function (e) { if (e.target.name === 'pid' && e.target.closest('#aur-assign')) assignLimits(); });
+  // after a change to the pool: once more when the new pool is here, a moment after the answer (a player just taken out stood there as "available", with "Take out")
+  function poolAgain(inp) {
+    poolSearch(inp); if (!AU.v || AU.pv === AU.v.pv) return;
+    AU.on(function () { if (!inp.isConnected || !AU.v) return false; if (AU.pv === AU.v.pv) { poolSearch(inp); return false; } });
+  }
   function poolSearch(inp) {
     var q = DP.jumpNorm(inp.value), S = AU.state(); if (!S) return;
     var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && nameKey(p.n).indexOf(q) >= 0; }).sort(function (a, b) { return a.n.localeCompare(b.n); }).slice(0, 12);
@@ -3730,15 +3755,15 @@
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-pool]'); if (!b) return;
         var k = b.dataset.pool, pid = b.dataset.ap;
-        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out: ' + pn(pid), b);
-        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool: ' + pn(pid), b);
+        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out: ' + pn(pid), b).then(function () { poolAgain(inp); });
+        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool: ' + pn(pid), b).then(function () { poolAgain(inp); });
         if (k === 'add') {
           var hp = DP.E.P.filter(function (p) { return String(p.id) === b.dataset.hq; })[0]; if (!hp) return;
           var ap = DP.E.auctionPrice(hp, 1), x = { id: String(hp.id), n: hp.n, pos: String(hp.pos || '').slice(0, 12), nhl: String(hp.nt || hp.t || '').slice(0, 12) };
           if (typeof hp.age === 'number') x.age = Math.floor(U.ageNow(hp)); if (ap) x.v = Math.round(ap.mid * 100);
           // (his hometown team as the setup has it: added here he went at full price to the team with a right to the discount)
           var ht = DP.E.htdTeam(hp); if (ht && T(ht)) x.htd = ht; if (hp.gm) x.from = hp.gm; else if (x.htd) x.from = ht;
-          var put = function () { act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b); };
+          var put = function () { act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolAgain(inp); }); };
           // (somebody's player: he went in with one tap, and his salary and his spot stayed on that team's books without a word)
           if (hp.gm && T(hp.gm)) sure('Add ' + hp.n + ' to the pool? He\'s on ' + U.poss(tname(hp.gm)) + ' roster, and stays on its books until you change them: under Teams, his salary in its Cap sheet and one more open spot.', 'Add him', put); else put();
         }
@@ -3747,7 +3772,7 @@
           if (!ps) { U.toast('Type his position too, like F, D or G'); U.qs('#aur-addp').focus(); return; }
           // (two players can have one name, so it asks: pressed again, he was in the pool twice and could have been sold twice)
           var twin = Object.keys(AU.pool).map(function (x) { return AU.pool[x]; }).filter(function (p) { return nameKey(p.n) === DP.jumpNorm(n); })[0];
-          var byHand = function () { act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: ps, nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function (r) { if (r.ok) ['#aur-addp', '#aur-addt'].forEach(function (i) { var x = U.qs(i); if (x) x.value = ''; }); }); };
+          var byHand = function () { act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: ps, nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function (r) { if (r.ok) ['#aur-addp', '#aur-addt'].forEach(function (i) { var x = U.qs(i); if (x) x.value = ''; }); poolAgain(inp); }); };
           if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
         }
       });
@@ -3888,6 +3913,17 @@
       var hello = null, asking = 0, opened = false, lastIn = U.store.get('aur_in', ''), devs = 0;
       // (on a new device the Commissioner page isn't in the menu until its password was typed there, and nothing said so)
       var cmPage = '<a href="#/auction-admin">Commissioner page</a>', cmNext = AU.cmNext;   // cmNext: that page comes right after signing in (its box ticked, or it was where they wanted to go)
+      // what is typed or picked in it stays when it's drawn again: the auction opened, or the number of devices came, and the team, the password and
+      // "Show it" were empty again, and "Sign out my other devices" ticked again (only the box with the keyboard was kept). The address has its own button
+      function picked(t) {
+        if (t.id === 'aur-lcm') cmNext = t.checked;
+        else if (t.id === 'aur-lshow') U.qs('#aur-lp', el).type = t.checked ? 'text' : 'password';
+        else if (t.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = t.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
+      }
+      function keep1(box, h) {
+        var was = U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
+        paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
+      }
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>', mine = !!(c && c.mode === 'server' && c.token && !AU.watching());
         var moved = mine && url0 && url0 !== c.url;   // signed in to one server, and the link is for another (each test evening has its own address)
@@ -3899,7 +3935,7 @@
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           h += '<p class="small muted">' + esc(c.url) + '</p>';
-          paint(box, h); return;
+          keep1(box, h); return;
         }
         if (c && c.was && !(hsh.q.server && c.was.url !== url0)) {
           var wm = c.was.me || {};
@@ -3920,7 +3956,7 @@
         var addr = '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
         if (!url0 && !hello) h += '<p>Open the link the commissioner sent you: it brings you straight to your team\'s sign-in. Or type the address from it here.</p>' + addr;
         else if (hello) h += '<details class="aur-addr"' + (ok ? '' : ' open') + '><summary class="small">A different address?</summary>' + addr + '</details>';
-        paint(box, h); var nx = U.qs('#aur-lcm', box); if (nx) nx.checked = !!cmNext;
+        keep1(box, h); var nx = U.qs('#aur-lcm', box); if (nx) nx.checked = !!cmNext;
       }
       function drawPractice() {
         var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p><p class="aur-first">' + SHOWME + ' <span class="small muted">First time? A few short steps in a practice auction, and you bid in it as you go.</span></p>';
@@ -4063,11 +4099,7 @@
       else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; door = { url: url0, at: Date.now(), j: j }; menuNow(); drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       opened = true;
       if (hsh.q.practice && !prac) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
-      el.addEventListener('change', function (e) {
-        if (e.target.id === 'aur-lcm') cmNext = e.target.checked;
-        else if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password';
-        else if (e.target.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = e.target.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
-      });
+      el.addEventListener('change', function (e) { picked(e.target); });
       el.addEventListener('submit', function (e) {
         var f = e.target; e.preventDefault();
         if (f.id === 'aur-cf') check(U.qs('#aur-url', f).value);

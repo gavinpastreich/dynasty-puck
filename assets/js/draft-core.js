@@ -332,7 +332,8 @@
     // (the change that is taken back had freed somebody who has gone since? It can't: the newest goes first)
     Object.keys(S.nq).forEach(function (q) { S.nq[q].l = S.nq[q].l.filter(function (k) { return g[k] === undefined && own(S.pool, k); }); });
     var e = { k: 'undo', us: us, x: e0 ? A.sayLog(S, e0) : 'the last change' }; if (t && !cm) e.t = t; if (cm) e.cm = 1; logE(S, at, e);
-    if (S.status === 'done') { S.status = 'live'; delete S.endedAt; }
+    // (a player changed after the end, and changed back: it is over still. It went on, or ended a second time in the history)
+    if (S.status === 'done' && us.length > 1) { S.status = 'live'; delete S.endedAt; }
     turnOn(S, at);
     // (a queue that picks by itself would take the same player again three seconds later)
     var T = S.turn && S.nq[S.turn.t]; if (u.k === 'pick' && T && T.on) { T.on = 0; S.mn[S.turn.t] = (S.mn[S.turn.t] || 0) + 1; }

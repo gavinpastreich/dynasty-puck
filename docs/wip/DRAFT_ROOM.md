@@ -194,7 +194,7 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 
 - **Skip**: others go first, the pick can be made later. **Give up**: nobody makes it. **Open again** undoes either.
 - **Clear a pick**: the player is free again. The pick is still to be made and holds nobody up.
-- **Another player at a pick** that was made: the turn doesn't change.
+- **Another player at a pick** that was made: the turn doesn't change. After the end the draft stays over, also when that change is taken back.
 - **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time.
 - **Another order**: only while no pick is made. The way back is empty after it.
 - **End** the draft at any time; **go on** as long as a pick is still to be made.

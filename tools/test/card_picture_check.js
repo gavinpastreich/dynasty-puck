@@ -6,6 +6,7 @@
 // 2. the text for the chat says what the card says: every owned player and the others
 // 3. the button: in every look, the preview fits the screen with its buttons, the file is that picture, Share hands it
 //    over, "Copy as text"; and where the browser can't draw (or hands out noise instead) there is no button and the card is whole
+// 4. a week's scores as a picture (share.js): no team's name against the small line under the score, none over the score, whatever the names
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; if (fails < 40) console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } };
@@ -102,5 +103,18 @@ function look(ids) {
     const r = await page.evaluate(() => { const p = DP.E.P.find((x) => x.gm && x.ytd); DP.quickView(p.id); const m = document.querySelector('#modal-bg'); return [m.querySelectorAll('[data-cardpic]').length, m.querySelectorAll('[data-chat^=player]').length, !!m.querySelector('.qv-b'), DP.canDraw()]; });
     ok(r[0] === 0 && r[1] === 1 && r[2] && r[3] === false && !errs.length, why + ': no button, the card as ever', [r, errs.slice(0, 2)]); await ctx.close();
   }
+  // every team against every other, with the longest lines the scoreboard writes
+  { const S = await K.open({ browser, team: 'ROO', first: 'live' }), page = S.page; await page.waitForFunction(() => window.DP && DP.drawCard, null, { timeout: 30000 });
+    const r = await page.evaluate(() => {
+      const X = window.CanvasRenderingContext2D.prototype, t0 = X.fillText, T = DP.E.teams, near = [], cut = [], M = document.createElement('canvas').getContext('2d'); let box = [], n = 0;
+      X.fillText = function (s, x, y) { const m = this.measureText(s), up = m.actualBoundingBoxAscent, down = m.actualBoundingBoxDescent; box.push({ s: String(s), l: x - m.actualBoundingBoxLeft, r: x + m.actualBoundingBoxRight, t: y - up, b: y + down }); return t0.apply(this, arguments); };
+      try { T.forEach((a, i) => { const rows = T.filter((b) => b !== a).map((b, k) => ({ kind: 'game', a, b, sa: k % 2 ? 7 : '67%', sb: k % 2 ? 11 : '28%', win: k % 3 ? a : b, note: ['3 tied', '1 tied · ' + DP.U.teamName(b) + ' 69% to win', '3 tied · ' + DP.U.teamName(a) + ' 67% to win, 12 more games left', ''][(i + k) % 4] }));
+        box = []; DP.drawCard({ title: 'T', rows }); let at = box.findIndex((x) => x.s === 'T') + 1;
+        rows.forEach((g) => { const L = []; [a, g.b].forEach((t) => { if (!(window.Path2D && DP.U.badgeOf(t))) at++; }); for (let k = 0; k < (g.note ? 4 : 3); k++) L.push(box[at++]); n++;
+          // (330: what is there beside a score like 7 – 11; with a wider font, as on GitHub's machines, the longest name may lose its end)
+          M.font = '700 29px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; [a, g.b].forEach((t, j) => { if (g.sa === 7 && /…/.test(L[j].s) && M.measureText(DP.U.teamName(t)).width <= 330) cut.push(L[j].s); });
+          L.slice(0, 2).forEach((x) => L.slice(2).forEach((y) => { if (Math.min(x.r, y.r) - Math.max(x.l, y.l) > -8 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > -3) near.push(x.s + ' | ' + y.s); })); }); }); } finally { X.fillText = t0; }
+      return { n, near, cut }; });
+    ok(r.n > 150 && !r.near.length && !r.cut.length, 'a week as a picture: every name whole, and clear of the score and of the line under it', { n: r.n, near: r.near.length, first: r.near.slice(0, 3), cut: r.cut.slice(0, 2) }); await S.ctx.close(); }
   await browser.close(); console.log(fails ? fails + ' of ' + n + ' FAILED' : 'all ' + n + ' checks passed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
