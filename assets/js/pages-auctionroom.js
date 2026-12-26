@@ -2138,7 +2138,7 @@
   // ---- the big buttons, for a phone in one hand while the auction runs: one player at a time, with his price, who leads,
   // the seconds and one large button at the thumb. The choice is kept on this device. Its buttons are the cards' own
   // (data-quick, data-bidm), so every limit, question and refusal is the same
-  function bigOn() { return narrow() && !!AU.me().t && !!U.store.get('aur_big', false); }
+  function bigOn() { return narrow() && !!AU.me().t && U.store.get('aur_big', false) === true; }
   function bigSet(on) { U.store.set('aur_big', !!on); AU.bigLid = ''; AU.lotSig = null; }
   AU.bigShow = function (lid) { if (!bigOn() || !lotOf(lid)) return false; AU.bigLid = lid; AU.lotSig = null; AU.redraw(); return true; };   // (the "10 seconds left" line's Show)
   // the player it shows: the one picked, until he's sold; then the one that matters most (outbid, then the plan and the

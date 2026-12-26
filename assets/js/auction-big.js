@@ -8,9 +8,9 @@
    with the team's quiet hours and never two about one thing. In a practice room, and in the builder, nothing is sent, and the bell says so. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, esc = U.esc, ui = DP.ui, A = window.DPA, B = DP.bigOne = {}, KEY = 'aur_big';
+  var DP = window.DP, U = DP.U, esc = U.esc, ui = DP.ui, A = window.DPA, B = DP.bigOne = {}, KEY = 'aur_one';   // (its own name: 'aur_big' is a phone's Big buttons, and a laptop's choice in it made a narrow window open with those)
   var MODES = [['next', 'Closes next', 'Whoever closes next'], ['new', 'Newest', 'The newest nomination'], ['one', 'One player…', 'One player you pick, also somebody nobody has put up yet']];
-  B.get = function () { var x = U.store.get(KEY, null) || {}; return { m: x.m === 'new' || x.m === 'one' ? x.m : 'next', p: String(x.p || '') }; };
+  B.get = function () { var x = U.store.get(KEY, null) || U.store.get('aur_big', null) || {}; return { m: x.m === 'new' || x.m === 'one' ? x.m : 'next', p: String(x.p || '') }; };
   B.set = function (m, p) { U.store.set(KEY, { m: m, p: p === undefined ? B.get().p : p }); };
   B.who = function (S, L) {
     var x = B.get(), l, d;
