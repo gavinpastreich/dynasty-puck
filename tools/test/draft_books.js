@@ -8,7 +8,7 @@
 'use strict';
 const cp = (x) => JSON.parse(JSON.stringify(x));
 const int = (x) => Number.isInteger(x);
-const letters = (n) => String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[^a-zA-Z]/g, '').toLowerCase();
+const letters = (n) => String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe').replace(/[ßẞ]/g, 'ss').replace(/[đĐðÐ]/g, 'd').replace(/[þÞ]/g, 'th').replace(/ı/g, 'i').normalize('NFKD').replace(/[^a-zA-Z]/g, '').toLowerCase();
 const person = (p, y) => letters(p.n) === letters(y.n) && (!p.dob || !y.dob || p.dob === y.dob);   // one person, whatever the number
 const QUEUE_WAIT = 3000, AFTER_PAUSE = 1000, AFTER_LAST = 10 * 60000, DAY = 86400;
 
@@ -112,7 +112,7 @@ function Books(setup, at) {
   }
   function player(a) {
     if (a.pid !== undefined && a.pid !== null) return typeof a.pid !== 'string' || !Object.prototype.hasOwnProperty.call(B.list, a.pid) ? { why: 'unknown' } : takenAt(a.pid) >= 0 ? { why: 'gone' } : { id: a.pid };
-    const k = letters(a.name); if (typeof a.name !== 'string' || k.length < 3 || !/^[FDG]$/.test(a.g) || /[^\p{L}\p{M} .,'’-]/u.test(a.name)) return { why: 'halfname' };
+    const k = letters(a.name); if (typeof a.name !== 'string' || k.length < 3 || !['F', 'D', 'G'].includes(a.g) || /[^\p{L}\p{M} .,'’-]/u.test(a.name)) return { why: 'halfname' };
     const same = byName(a.name); if (same.length) return { why: same.some((id) => takenAt(id) < 0) ? 'onlist' : 'gone', also: 'gone' };
     if (B.held[k]) return { why: 'held' }; return { id: 'x:' + k, p: { n: a.name.trim(), typed: true } };
   }
@@ -208,10 +208,10 @@ function Books(setup, at) {
   B.offers = (A, L, t, cm) => {
     const W = B.sees(t, cm), who = t || 'the commissioner'; if (L.length !== W.length) return who + ' sees ' + L.length + ' offers, the books say ' + W.length;
     for (const d of W) {
-      const o = L.find((y) => y.id === d.id), l = (y) => y.map((q) => q.l).slice().sort().join(); if (!o) return who + ' doesn\'t see ' + d.id;
+      const o = L.find((y) => y.id === d.id), own = d.from === t || d.to === t, l = (y) => y.map((q) => q.l).slice().sort().join(); if (!o) return who + ' doesn\'t see ' + d.id;
       if (o.a !== d.from || o.z !== d.to || l(o.g) !== l(d.give) || l(o.w) !== l(d.get) || o.x !== d.line || o.st !== HOW[d.state] || !!o.un !== !!d.undone) return 'the offer ' + JSON.stringify(o) + ' is ' + JSON.stringify(d) + ' in the books';
       if (d.state === 'ended') { const y = A.offerWhy(o), z = d.secret && t !== d.from ? ['it is no longer open'] : d.whys; if (z.indexOf(y) < 0) return who + ' is told "' + y + '", the books say ' + z.join(' / '); }
-      if ((o.re || '') !== (t && d.reply || '') || !!o.ctr !== !!(t && d.answered) || t && d.answered && !/answered with another offer/.test(A.offerWhy(o))) return who + ' is told of ' + d.id + ' as an answer, or answered: ' + JSON.stringify(o);   // (the commissioner isn't)
+      if ((o.re || '') !== (own && d.reply || '') || !!o.ctr !== !!(own && d.answered) || own && d.answered && !/answered with another offer/.test(A.offerWhy(o))) return who + ' is told of ' + d.id + ' as an answer, or answered: ' + JSON.stringify(o);   // (the commissioner isn't, not even one with a team of their own)
       if (!!o.me !== (!!t && d.self === t) || 'by' in o) return 'who ended ' + d.id + ': ' + JSON.stringify(o) + ', the books say ' + (d.self || 'nobody of the two');
     }
     return '';

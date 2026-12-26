@@ -53,10 +53,11 @@
     if (typeof s !== 'string') return '';
     return s.slice(0, 20000).replace(ODD, ' ').replace(/([\u0300-\u036f]{2})[\u0300-\u036f]+/g, '$1').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, function (m) { return m.length === 2 ? m : ''; }).trim();
   }
-  // a name as letters only, accents dropped: the same player, however it is typed
-  A.nameKey = function (n) { return String(n || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  // a name as letters only, accents dropped: the same player, however it is typed (Kjær is Kjaer, Weiß is Weiss: typed the other way they could be taken twice)
+  var SPELT = { 'ø': 'o', 'ł': 'l', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ı': 'i' };
+  A.nameKey = function (n) { return String(n || '').replace(/[øłæœßẞđðþı]/gi, function (c) { return SPELT[c.toLowerCase()] || c; }).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
   var NONAME = /[<>{}()\[\]\\|\/=+*_~^$#@%&!?;:"\d\u2190-\u2bff\ud800-\udfff\ufe0f]/;   // what no name has: signs, digits, emoji
-  var POS1 = { F: 'forward', D: 'defenseman', G: 'goalie' };
+  var POS1 = { F: 'forward', D: 'defenseman', G: 'goalie' }, isPos = function (g) { return typeof g === 'string' && own(POS1, g); };   // ("constructor" is no position)
 
   // ------------------------------------------------------------------ settings
   A.defaults = function () {
@@ -119,7 +120,7 @@
   var STR = { pos: 6, club: 6, team: 60, lg: 24, nat: 24, ht: 10, dob: 10, css: 40 };
   function cleanPlayer(x) {
     if (!x || badId(x.id) || !PID_RE.test(x.id)) return null;
-    var n = word(x.n, 60); if (!n || !POS1[x.g]) return null;
+    var n = word(x.n, 60); if (!n || !isPos(x.g)) return null;
     var p = { id: x.id, n: n, g: x.g }, k;
     for (k in STR) { var s = word(x[k], STR[k]); if (s) p[k] = s; }
     if (intIn(x.rk, 1, 999)) p.rk = x.rk;
@@ -304,7 +305,7 @@
       return { p: p };
     }
     var n = word(a.name, 60); k = A.nameKey(n);
-    if (k.length < 3 || !POS1[a.g]) return { err: 'Type the player\'s full name and choose the position' };
+    if (k.length < 3 || !isPos(a.g)) return { err: 'Type the player\'s full name and choose the position' };
     if (NONAME.test(n)) return { err: 'Type the player\'s full name and choose the position. A name has letters, spaces, hyphens and apostrophes, nothing else' };   // ("Jan Novák (D)" was somebody else than Jan Novák on the list)
     for (var id in S.pool) if (A.nameKey(S.pool[id].n) === k) return { err: g[id] !== undefined ? S.pool[id].n + ' went at ' + A.lab(S, g[id]) + ' to ' + nameOf(S, S.order[g[id]].t) : S.pool[id].n + ' is on the list: pick from there' };
     if (own(S.held, k)) return { err: n + ' is on ' + nameOf(S, S.held[k]) + ' already' };
@@ -429,8 +430,8 @@
     }
   };
   // an offer as t sees it (c: the commissioner): whether they ended it themselves, and why the other team can't keep to it only when that is theirs to know
-  // (that it was an answer to another offer, or was answered with one, stays between the two: the commissioner hears of an offer from the yes on)
-  function shown(o, t) { var y = copy(o); delete y.by; if (!t) { delete y.re; delete y.ctr; } if (o.by && o.by === t) y.me = 1; if (o.why && o.why.k === 'promised' && t !== o.a) y.why = { k: 'closed' }; return y; }
+  // (that it was an answer to another offer, or was answered with one, stays between the two: the commissioner, with a team or without, hears of an offer from the yes on)
+  function shown(o, t) { var y = copy(o); delete y.by; if (o.a !== t && o.z !== t) { delete y.re; delete y.ctr; } if (o.by && o.by === t) y.me = 1; if (o.why && o.why.k === 'promised' && t !== o.a) y.why = { k: 'closed' }; return y; }
   A.offers = function (S, t, c) {
     var L = t ? lastOver(S, t) : []; return (S.of || []).filter(function (o) { return t && (o.a === t || o.z === t) ? alive(o) || L.indexOf(o) >= 0 : c && o.st === 'yes'; }).map(function (o) { return shown(o, t); });
   };
