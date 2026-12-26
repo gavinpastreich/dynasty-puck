@@ -6345,3 +6345,14 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
   pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
   In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.
+
+### The draft room: players side by side, offers of picks (Dec 26, 2026)
+- **An offer never moves the public number `v`**, or everybody would see that something happened. It moves the private ones of the teams concerned (`S.mn[t]`, `S.mn['*']` for the commissioner) and `S.ov`, which only the server reads.
+  Such a move comes back with `own` and `who`, and the server sends new views to those streams alone. Anything else private that is added to a view has to go through `A.view()` and into the private part of `check_draft_random.js`,
+  which reads the views of all the others after every such move.
+- **A refused move may not give an offer away** either: a team that isn't part of one gets the same answer as for an offer that doesn't exist.
+- **`DP.keepFocus` does nothing while a window is open**, so a window that follows the draft is drawn by `goAlong()` in pages-draftroom.js. It redraws only its middle part and puts the focus back by `data-a`; what is typed stays outside of that part.
+  When the focused button is gone (the offer ended) the focus goes to one that is left in the window.
+- **What became of an offer is written once**, in draft-core.js (`offerSay()`, `movesTxt()`, `swapTxt()`): the room and the messages to phones say the same.
+- **Class names in app.css are shared by the whole site**: `.went` was a list in two columns already and split "Went to ..." in half, and `.drr-cl` already hid the club in the players' list. Look a new name up first.
+- `page_kit.js` ignores `size` with `phone: true` (always 390 wide): for 320 call `page.setViewportSize()` after `K.open()`, as `draft_trade_check.js` does.
