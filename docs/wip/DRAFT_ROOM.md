@@ -181,7 +181,7 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 - The newest change first, one at a time. A team only its own pick (also one its queue made) as long as nothing came after it, if the rules allow it: not one the commissioner entered, not in a
   pause, not once the commissioner has ended the draft. The commissioner any change to the picks.
 - After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
-- A pick taken back puts the player on the list again and in the queues he was in, at his old place, and switches off "Pick from my queue" for the team that is then up, or it would take him again.
+- A pick taken back puts the player on the list again and in the queues he was in, at his old place (also somebody the commissioner had put at a pick in another one's place), and switches off "Pick from my queue" for the team that is then up, or it would take him again.
 
 **The commissioner**
 
@@ -225,7 +225,7 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `check_draft_deploy.js` | the hosting files, without a running Docker |
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
 | `draft_drill.js` | browser: 15 of them draft all 3 rounds |
-| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day |
+| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser |
 | `draft_mischief_check.js` | a team that tries to be another one or the commissioner, odd and endless texts |
 
 ## Questions for the league

@@ -13,7 +13,7 @@
   var CK = 'dr_conn', PK = 'dr_practice', UK = 'dr_url';
   // the room that is open: { mode, v: the draft as this device sees it (with its pool), log, me: {t, c}, S: practice's own state, ... }
   var R = null, page = null;   // page: { el, wide, tv, draw } on the screen
-  var look = { mid: '', side: 'queue', ph: 'players', q: '', pos: '', sort: 'slot', desc: 0, to: null, n: 40 };
+  var look = { mid: '', side: 'queue', ph: 'players', q: '', pos: '', sort: 'slot', desc: 0, to: null, was: '', n: 40 };   // (to: the place the commissioner opened, was: who stood there then)
   function many(n, a, b) { return n + ' ' + (n === 1 ? a : b || a + 's'); }
   function lab(i) { return A.lab(R.v, i); }
   function tn(t) { return A.name(R.v, t); }
@@ -102,7 +102,10 @@
   function rid() { var a = new Uint8Array(12); window.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function connect(conn) { close(); R = { mode: 'server', conn: conn, call: function (method, path, body) { return api(method, path, body, conn.url, conn.token); }, me: conn.me, v: null, pool: null, log: [], key: '', on: 0, bad: 0, next: 0, heard: Date.now(), off: Date.now(), asked: Date.now(), said: 0, out: null, unsure: [], notes: [] }; U.store.set(CK, conn); listen(); }
   function close() { if (R && R.es) R.es.close(); R = null; look.to = null; look.mid = ''; }
-  function signedOut(why) { if (why === 'Not signed in') why = 'This device isn\'t signed in to the draft any more. Sign in again below.'; close(); U.store.del(CK); door.why = why || ''; if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
+  function signedOut(why, out) { if (why === 'Not signed in') why = 'This device isn\'t signed in to the draft any more. Sign in again below.';
+    // (another tab has signed in anew while this one slept: it goes on with that, and doesn't throw it away)
+    var c = U.store.get(CK, null), mine = R && R.mode === 'server' ? R.conn.token : ''; if (!out && mine && c && c.url && c.token && c.me && c.token !== mine) { connect(c); if (shown()) DP.render(); return; }
+    close(); U.store.del(CK); door.why = why || ''; if (shown()) DP.render(); else U.toast(why || 'Signed out of the draft', 6000); }
   var last = function (r) { return r.log.length ? r.log[r.log.length - 1].s : 0; };
   function listen() {
     var r = R; if (r.es || r.busy) return; r.busy = 1;
@@ -192,8 +195,8 @@
       if (x.ok) { practiceView(); keep(); } else U.toast(x.err, 6000); changed(); return Promise.resolve(x.ok);
     }
     var r = R, mid = rid(), n = 0, go = function () {
-      return call('POST', '/api/act', { a: a, mid: mid }).then(function (j) {
-        if (j.http === 0 && n++ < 3) return new Promise(function (done) { setTimeout(done, 1000 * n); }).then(go);   // (the same move under the same number: it can't count twice)
+      return r.call('POST', '/api/act', { a: a, mid: mid }).then(function (j) {
+        if (j.http === 0 && R === r && n++ < 3) return new Promise(function (done) { setTimeout(done, 1000 * n); }).then(function () { return R === r ? go() : j; });   // (the same move under the same number: it can't count twice; and never under another sign-in: who signed out meanwhile and in as another team had it made for that one)
         return j;
       });
     };
@@ -219,13 +222,14 @@
     // "Undo" goes with the pick after it: another team has picked, so it can't be taken back by the team any more
     if (R && R.und && R.mode === 'server' && (!R.v.last || R.v.last.s !== R.und.s)) { var o = U.qs('#toast'); if (o && o.textContent === R.und.x) o.style.display = 'none'; R.und = null; }
     var v = R && R.v, T = v && v.status === 'live' && v.turn, mine = T && R.me.t && T.t === R.me.t && !v.paused, k = mine ? v.created + '.' + T.i + '.' + T.at : '';
-    if (look.to !== null && v && (v.status !== 'live' || !v.order[look.to] || v.order[look.to].p)) look.to = null;
+    if (look.to !== null && v && (v.status !== 'live' || !v.order[look.to] || (v.order[look.to].p || '') !== look.was)) look.to = null;
     if (k) DP.draftBell.ring(k);
     if (k && k !== told) { if (shown()) U.say('You\'re on the clock: pick ' + lab(T.i)); else if (R.mode === 'server') U.toastLink('You\'re on the clock in the draft: pick ' + lab(T.i), 'To the draft room', '#/draft-room'); }
     told = k; if (page && page.el.isConnected) { var t = document.title.replace(/^● Your pick · /, ''); if (mine) t = '● Your pick · ' + t; if (document.title !== t) document.title = t; page.draw(); }
   }
   function shown() { return !!(page && page.el.isConnected); }
-  window.addEventListener('storage', function (e) { if (R && R.mode === 'practice' && e.key && /_?dr_practice$/.test(e.key) && shown()) { var x = readPractice(); if (x && (x.S.v !== R.S.v || x.S.created !== R.S.created)) { R.S = x.S; R.me.t = x.t; practiceView(); changed(); } else if (!x && page.follow) DP.render(); } });
+  // (a tab that is on another page of the site lets go of what it has: it came back with its old board and wrote it over the newer one)
+  window.addEventListener('storage', function (e) { if (!R || R.mode !== 'practice' || !e.key || !/_?dr_practice$/.test(e.key)) return; if (!shown()) close(); else { var x = readPractice(); if (x && (x.S.v !== R.S.v || x.S.created !== R.S.created)) { R.S = x.S; R.me.t = x.t; practiceView(); changed(); } else if (!x && page.follow) DP.render(); } });
 
   // ------------------------------------------------------------------ facts about a player
   var MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), G1 = { F: 'Forward', D: 'Defense', G: 'Goalie' };
@@ -437,7 +441,7 @@
     m.onchange = function (e) { if (e.target.id !== 'dr-own') return; ui.closeModal(); send({ type: 'cm.trade', picks: [[i, x.t, e.target.value]] }).then(function (ok) { if (ok) U.toast(lab(i) + ' belongs to ' + tn(e.target.value) + ' now'); }); };
     m.onclick = function (e) {
       var y = e.target.closest('[data-a]'); if (!y) return; y = y.dataset.a; ui.closeModal();
-      if (y === 'who') setTimeout(function () { who(x.p); }, 30); else if (y === 'for' || y === 'other') { look.to = i; look.mid = ''; look.ph = 'players'; changed(); } else if (y === 'clear') send({ type: 'cm.clear', i: i, was: x.p }); else send({ type: 'cm.' + y, i: i });
+      if (y === 'who') setTimeout(function () { who(x.p); }, 30); else if (y === 'for' || y === 'other') { look.to = i; look.was = x.p || ''; look.mid = ''; look.ph = 'players'; changed(); } else if (y === 'clear') send({ type: 'cm.clear', i: i, was: x.p }); else send({ type: 'cm.' + y, i: i });
     };
   }
   function teamPick(id, sel, blank) { return '<select id="' + id + '" aria-label="Team">' + (blank ? '<option value="">' + esc(blank) + '</option>' : '') + R.v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>'; }
@@ -541,8 +545,8 @@
       case 'pos': look.pos = arg; look.n = 40; return page.draw(); case 'more': look.n += 40; return page.draw();
       case 'mid': look.mid = arg; return page.draw(); case 'side': look.side = arg; return page.draw(); case 'ph': look.ph = arg; return page.draw();
       case 'up': case 'dn': return void send({ type: 'queue', op: 'move', pid: arg, to: v.my.l.indexOf(arg) + (k === 'up' ? -1 : 1) });
-      case 'for': look.to = +arg; look.mid = ''; look.ph = 'players'; return changed(); case 'back': look.to = null; return changed();
-      case 'later': return void ui.ask('Let the others go first? The next team is up now. ' + lab(v.turn.i) + ' stays yours: you can make it at any moment.', 'Let them go first').then(function (y) { if (y && R && R.v.turn && R.v.turn.t === R.me.t) send({ type: 'skip', i: R.v.turn.i }); });
+      case 'for': look.to = +arg; look.was = ''; look.mid = ''; look.ph = 'players'; return changed(); case 'back': look.to = null; return changed();
+      case 'later': return void ui.ask('Let the others go first? The next team is up now. ' + lab(v.turn.i) + ' stays yours: you can make it at any moment.', 'Let them go first').then(function (y) { if (y && R) send({ type: 'skip', i: v.turn.i }); });   // (the pick that was asked about: the next one can be the same team's)
       case 'hurry': return hurry(); case 'start': return void send({ type: 'cm.start' }); case 'pause': return void (R.mode === 'practice' ? Promise.resolve('') : ui.ask('Pause the draft? Nobody can pick until you let it go on.', 'Pause', { input: '', label: 'Why, or until when? Everybody reads it (you can leave it empty)' })).then(function (y) { if (typeof y === 'string') send({ type: 'cm.pause', why: y.trim() || undefined }); }); case 'resume': return void send({ type: 'cm.resume' });
       case 'mineback': return !u || u.t !== R.me.t ? undefined : void ui.ask('Take ' + v.order[u.i].n + ' back? ' + lab(u.i) + ' is yours to make again, and the draft waits for you.', 'Take it back').then(function (y) { if (y) send({ type: 'undo', s: u.s }); });
       case 'undo': return !u ? U.toast('There is nothing to take back') : void ui.ask('Take back the last change? ' + lastTxt(), 'Take it back').then(function (y) { if (y) send({ type: 'cm.undo', s: u.s }); });
@@ -552,7 +556,7 @@
       case 'seen': R.since = null; visited(); return page.draw(); case 'note': R.notes.splice(+arg, 1); return page.draw(); case 'pool': return poolBox(); case 'elevate': return elevateBox();
       case 'again': endPractice(); return DP.render();
       case 'leave': return void ui.ask('End this practice? Its picks are gone.', 'End it').then(function (y) { if (y) act('again'); });
-      case 'out': return void ui.ask('Sign out of the draft on this device? You need your password to come back.', 'Sign out', { careful: true }).then(function (y) { if (y) { call('POST', '/api/logout', {}); signedOut('Signed out.'); } });
+      case 'out': return void ui.ask('Sign out of the draft on this device? You need your password to come back.', 'Sign out', { careful: true }).then(function (y) { if (y) { call('POST', '/api/logout', {}); signedOut('Signed out.', 1); } });
       case 'tvlink': return void call('POST', '/api/watch-link', {}).then(function (j) { if (j.key) U.copy(location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: R.conn.url, watch: j.key, v: 'tv' }), 'Copied: a link for a TV or a guest. Whoever has it can watch, nothing else'); else U.toast(j.err || 'That didn\'t work', 6000); });
       default:
     }
@@ -655,10 +659,12 @@
     var L = DP.draftDay.board(), d = A.defaults();
     box.innerHTML = '<p>Start the server once (docs/wip/DRAFT_ROOM.md), put its address above, then fill this in. The draft gets ' + (L.live && DP.draftDay.moved() ? '<b>the teams in no real order</b> (the site is on the new season and no longer has last season\'s finish: set the order on <a href="#/draft?tab=day">Draft day</a> first, or on the board before the first pick)' : L.live ? 'the order this site projects today' : 'the order that is on this device\'s Draft day tab') + ' and the players nobody has. The order can be changed until the first pick, a trade entered and the list of players brought up to date at any time.</p><form class="drr-form" id="dr-sf"><label>Setup key <input type="text" id="dr-key" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="small muted">The server prints it when it starts</span></label><label id="dr-samel" hidden>Passwords <select id="dr-same"><option value="same">The ones the teams have in the auction</option><option value="">New ones, only for this draft</option></select><span class="small muted">Taken over once, now. Whoever changes a password later changes it in that room only: the draft and the auction don\'t follow each other</span></label><label>Your commissioner password <input type="text" id="dr-cpw" autocomplete="off" minlength="8" placeholder="Leave it empty and one is made"><span class="small muted">8 characters or more</span></label>' + rulesHtml(d) + '<label class="tog"><input type="checkbox" id="dr-test">A try-out: the computer picks for teams nobody is signed in to, and it can be started over</label><button class="btn primary">Set it up</button><p class="bad small" id="dr-se" role="alert"></p></form>';
     U.qs('#dr-same', box).onchange = function () { U.qs('#dr-cpw', box).placeholder = !U.qs('#dr-samel', box).hidden && this.value ? 'Leave it empty for the auction\'s' : 'Leave it empty and one is made'; };
-    rulesLive(box); U.qs('#dr-sf', box).addEventListener('submit', function (e) {
+    var sent = { k: '', mid: '' }; rulesLive(box); U.qs('#dr-sf', box).addEventListener('submit', function (e) {
       e.preventDefault(); var er = U.qs('#dr-se', box), u = urlNow(), key = U.qs('#dr-key', box).value.trim(), pw = U.qs('#dr-cpw', box).value.trim(), test = U.qs('#dr-test', box).checked; er.textContent = !u ? 'The address of the server goes in the box above' : !key ? 'Type the setup key' : pw && pw.length < 8 ? 'The password needs 8 characters or more' : ''; if (er.textContent) return;
       var s = setupOf(Object.assign(rulesFrom(box), { test: test, bots: test }), (test ? 'try-' : 'draft-') + DP.draftDay.year());
-      api('POST', '/api/setup', { key: key, setup: s, commishPassword: pw || undefined, signIn: !U.qs('#dr-samel', box).hidden && U.qs('#dr-same', box).value || undefined, mid: rid() }, u, null).then(function (j) {
+      // (pressed again after an answer that was lost: under the same number, so the server gives that answer, passwords and all. Under a new one it said "already set up", and nobody had the passwords)
+      var doc = { key: key, setup: s, commishPassword: pw || undefined, signIn: !U.qs('#dr-samel', box).hidden && U.qs('#dr-same', box).value || undefined }, k = u + JSON.stringify(doc); if (sent.k !== k) sent = { k: k, mid: rid() }; doc.mid = sent.mid;
+      api('POST', '/api/setup', doc, u, null).then(function (j) {
         if (!box.isConnected) return; if (!j.ok) { er.textContent = j.err; return; } U.store.set(UK, u);
         var link = location.href.replace(/#.*$/, '') + U.hash('draft-room', null, { server: u }), kept = j.kept || [], fresh = s.teams.filter(function (x) { return j.passwords[x.t]; }), cpw = pw || j.commishPassword;
         var txt = s.settings.name + '\n' + link + '\n\n' + (kept.length ? (fresh.length ? many(kept.length, 'team') + ' sign' + (kept.length === 1 ? 's' : '') : 'Every team signs') + ' in with the password it has in the auction.\n' : '') + (cpw ? 'Commissioner: ' + cpw + '\n' : kept.length ? 'Commissioner: the auction\'s password too.\n' : '') + fresh.map(function (x) { return x.name + ': ' + j.passwords[x.t]; }).join('\n');

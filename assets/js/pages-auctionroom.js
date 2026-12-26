@@ -735,7 +735,7 @@
 
   // ------------------------------------------------------------------ the practice room: the same rules, in this browser, against bots
   function practiceStart() {
-    var P = AU.P || U.store.get(PK, null);
+    takeP(); var P = AU.P || U.store.get(PK, null);
     if (P && P.fmt !== A.FORMAT) P = null;
     AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0; stood = 0;
     if (!P) { AU.v = null; emit(); return; }
@@ -755,8 +755,17 @@
   // writes the practice auction now: after a pause, and whenever the page is hidden, closed or reloaded
   // (a bot's move a moment before a reload was lost when the only save was the timer)
   function flushPractice() {
-    clearTimeout(saveT); saveT = null;
+    clearTimeout(saveT); saveT = null; if (newP) return;
     if (AU.P && AU.conn && AU.conn.mode === 'practice' && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it');
+  }
+  // the same practice auction in a second tab: one that nobody looks at takes over what the other one has saved, once somebody comes back to it.
+  // (it went on from its own, older one and wrote that over the newer: bids and players won in the other tab were gone)
+  var newP = 0;
+  window.addEventListener('storage', function (e) { if (/(^|_)aur_practice$/.test(e.key || '') && e.newValue && AU.P && (outP() || !AU.conn || AU.conn.mode !== 'practice')) newP = 1; });
+  function takeP() {
+    if (!newP) return false; newP = 0; var x = U.store.get(PK, null); if (!x || x.fmt !== A.FORMAT) return false;
+    if (AU.P && AU.P.created !== x.created && x.you && AU.conn && AU.conn.mode === 'practice') AU.conn.me = { t: x.you, c: true };
+    AU.P = x; AU.botMem = {}; if (stood) stood = Date.now(); return true;
   }
   // Nobody there, nothing happens: closed, another app or tab in front, a computer asleep. It pauses as of the moment it was last
   // seen (P.seen), so no clock and no bot has moved meanwhile, and one button goes on. (A tester put his phone away for ten
@@ -791,7 +800,8 @@
   function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
     if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
-    if (!stood && practiceAway(4000)) { syncPractice(); emit(); }
+    var other = takeP(); if (other) AU.v = null;   // (as opened anew: no toast for what the other tab has said already)
+    if (!stood && practiceAway(4000) || other) { syncPractice(); emit(); }
     hidP = 0;
   }
   document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
@@ -837,7 +847,7 @@
     P.n0 = nomKey(P.settings);   // how players go up, as it starts (cautHtml)
     P.you = t0;   // whom you play, for "Go back to the practice auction"
     P.o = opts.from ? null : { all: opts.all, calls: opts.calls, each: opts.each, openSecs: opts.openSecs, extSecs: opts.extSecs, ahead: opts.ahead };   // for another one like it (null: the commissioner's own rules, tried from the setup; none: from before December 25, 2026)
-    AU.P = P; U.store.set(PK, P); toPractice(t0);
+    newP = 0; AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
   // ------------------------------------------------------------------ an auction set up from HQ's data

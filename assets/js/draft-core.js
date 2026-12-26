@@ -327,7 +327,7 @@
     if (u.np) { delete S.pool[u.np]; var tw = S.tw && own(S.tw, u.np) ? S.tw[u.np] : null; if (tw && !own(S.pool, tw.id)) S.pool[tw.id] = tw; S.pv++; }
     // (back at a place: somebody a newer list has dropped since, or has under another number)
     S.order.forEach(function (x) { if (!x.p || own(S.pool, x.p) || !S.ex || !own(S.ex, x.p)) return; var p = S.pool[x.p] = S.ex[x.p]; Object.keys(S.pool).forEach(function (k) { if (k !== x.p && one(p, S.pool[k])) delete S.pool[k]; }); S.pv++; });
-    var g = A.gone(S), p0 = e0 && e0.k === 'pick' ? e0.p : null;
+    var g = A.gone(S), p0 = e0 && (e0.k === 'pick' || e0.k === 'swap') ? e0.p : null;
     if (u.q0 && p0 && own(S.pool, p0)) Object.keys(u.q0).forEach(function (q) { var L = S.nq[q]; if (L && L.l.indexOf(p0) < 0) { L.l.splice(Math.min(u.q0[q], L.l.length), 0, p0); S.mn[q] = (S.mn[q] || 0) + 1; } });
     // (the change that is taken back had freed somebody who has gone since? It can't: the newest goes first)
     Object.keys(S.nq).forEach(function (q) { S.nq[q].l = S.nq[q].l.filter(function (k) { return g[k] === undefined && own(S.pool, k); }); });

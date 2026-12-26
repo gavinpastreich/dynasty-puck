@@ -166,6 +166,9 @@
     }
   };
 
+  // (a phone's Big buttons are only set aside while the tour is on: with the page closed or reloaded in the middle of it they stayed off for good)
+  window.addEventListener('pagehide', function () { if (big) U.store.set('aur_big', big); }); window.addEventListener('pageshow', function (e) { if (big && e.persisted) U.store.set('aur_big', false); });
+
   // ------------------------------------------------------------ the way in
   // who is in the team's picker answers it first; then on with it, picked or not (the first team then)
   function withTeam(go) {
