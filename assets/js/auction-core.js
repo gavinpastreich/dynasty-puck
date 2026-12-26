@@ -922,6 +922,12 @@
   // a time set for them is said again this long before (not when it was set only a little earlier than that)
   var SOON = 15 * 60000;
   function utc(ms) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+  // reopened to put something right: after the last players still nobody new, and not over again at once
+  function reopen(S, at) {
+    if (S.last) S.last.end = 0;
+    S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
+    if (S.settings.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
+  }
   // the auction is over: the commissioner ended it, or (auto) the last of the last players is sold (or was taken down, or nobody was up)
   function endAuction(S, at, auto) {
     var none = auto && !S.done.some(function (d) { return d.soldAt >= S.last.at && !d.ret && !d.void; });
@@ -1489,10 +1495,7 @@
       }
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
-        if (S.last) S.last.end = 0;   // (reopened to put something right: still nobody new, and not over again at once)
-        S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
-        if (set.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
-        return '';
+        reopen(S, at); return '';
       case 'cm.trade': {
         // two teams trade while the auction is on: contracts, players from the auction and cap space, all at once
         if (S.status === 'setup') return 'The auction hasn\'t opened yet: make the trade on Fantrax, and once HQ has read it press "Bring in HQ\'s changes". Entered here as well, it would count twice';
@@ -1574,13 +1577,16 @@
         if (!d) return 'No sale to give back';
         if (d.to) return goneTxt(S, plName(S, d.pid), d.to);
         if (a.how === 'reopen') {
-          if (S.status !== 'live') return 'Reopen the auction first';
+          // (open: 1: after the end, the auction opens again with it, in one move. Refused, neither happens: the money below is looked at first)
+          var over = S.status === 'done' && !!a.open;
+          if (S.status !== 'live' && !over) return 'Reopen the auction first';
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
           d.ret = 1;
           var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: 0, n: d.n || 1 };
           // what he costs is worked out again (the discount or the bands may have changed since): not past the team's money or a later cap, nor further past it
           delete d.ret; var pre1 = leftOf(S, d.by); d.ret = 1; S.lots.push(R); var post1 = leftOf(S, d.by); S.lots.pop();
           if (!a.force && post1.some(function (x, k) { return x != null && x < 0 && x < pre1[k]; })) { delete d.ret; return 'Reopened, his winning bid would cost ' + nameOf(S, d.by) + ' ' + A.fmtM(A.payFor(S, d.by, d.pid, d.bid)) + ' (sold at ' + A.fmtM(d.pay) + '), over its cap: put the discount or contract years back first, or give the sale back to the pool'; }
+          if (over) { delete d.ret; reopen(S, at); d.ret = 1; }   // (whose turn it is: with the sale still his)
           setLeft(S, R, at, backSecs(set) * 1000);
           if (d.cm || d.noTok) R.noTok = 1;
           S.done.splice(S.done.indexOf(d), 1);

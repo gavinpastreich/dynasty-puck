@@ -19,14 +19,14 @@
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
      --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py);
-       trades are left out of those unless --trades is given
+       trades are left out of those unless --trades is given, and the moves of December 26 (a sale put back up after the end) unless --more is
      --plain                         without the moves added since (the seldom ones, rare below; the last players at a set time): an auction kept by its number
    (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
 const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
-const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), TRADES = !PLAIN && (!process.argv.includes('--dump') || process.argv.includes('--trades')), V = process.argv.indexOf('-v') > 0;
+const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), TRADES = !PLAIN && (!process.argv.includes('--dump') || process.argv.includes('--trades')), MORE = !PLAIN && (!process.argv.includes('--dump') || process.argv.includes('--more')), V = process.argv.indexOf('-v') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
 const VK = require('./view_kit.js'); let stale = process.argv.includes('--stale');
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
@@ -179,7 +179,7 @@ function step(C, rec) {
   if (!rec.tick && !res.ok && !(typeof res.err === 'string' && res.err)) bad('refused without a reason');
   if (rec.tick && J(S) === was && res.ok) bad('the clock says something changed, and nothing did');
   if (!res.ok) { if (J(S) !== was) bad(rec.tick ? 'the clock says nothing changed, and something did' : 'refused (' + res.err + ') but it changed something'); if (rec.tick) after(C, rec, pre, room0, bad); return res; }
-  const kind = rec.tick ? 'tick' : a.trade != null ? 'cm.untrade' : a.type; C.kept.push(rec); C.n[kind] = (C.n[kind] || 0) + 1;
+  const kind = rec.tick ? 'tick' : a.trade != null ? 'cm.untrade' : a.type === 'cm.unsell' && pre.status === 'done' && S.status === 'live' ? 'cm.unsell after the end' : a.type; C.kept.push(rec); C.n[kind] = (C.n[kind] || 0) + 1;
   if (S.v !== pre.v + (res.own ? 0 : 1)) bad('the version went from ' + pre.v + ' to ' + S.v);
   // a private move: no other team, and no guest, sees anything change
   if (priv) {
@@ -348,7 +348,7 @@ function run(seed) {
   lined = stale || seed % 4 === 1;
   const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), recs = []; let now = T0;
   // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
-  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8), Q4 = rng(seed + 11e8), swaps = TRADES ? Q4.pick([0, 0.03, 0.08]) : 0;
+  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]), Q3 = rng(seed + 9e8), Q4 = rng(seed + 11e8), swaps = TRADES ? Q4.pick([0, 0.03, 0.08]) : 0, Q5 = rng(seed + 15e8);
   contracts(rng(seed + 13e8), setup);
   if (!PLAIN && Q3.p(0.2)) setup.lastAt = { at: Math.max(T0, setup.settings.startAt || 0) + Q3.pick([1, 2 * M, 3 * H, 2 * DAY, 89 * DAY]) + Q3.n(900), end: Q3.p(0.5) ? 0 : 1 };   // (already in the setup)
   const C = start(setup);
@@ -363,6 +363,7 @@ function run(seed) {
       if (L && L.at > was && L.at < now && Q.p(0.5)) { if (Q.p(0.5)) go({ at: L.at, tick: 1 }); go({ at: L.at, by: { t: C.S.turn ? C.S.order[C.S.turn.i] : Q.pick(C.S.teams).t }, a: { type: 'nominate', pid: Q.pick(Object.keys(C.S.pool)) || 'p1', amt: 200 } }); }
       go({ at: now, tick: 1 }); if (Q.p(often)) go({ at: now, by: { t: null, c: 1 }, a: timed(C.S) });
       if (Q4.p(swaps)) go(Object.assign({ at: now }, deal(Q4, C.S)));
+      if (MORE && C.S.status === 'done' && Q5.p(0.15)) { const d = C.S.done.filter((x) => !x.ret && !x.void); if (d.length) go({ at: now, by: { t: null, c: 1 }, a: { type: 'cm.unsell', lot: Q5.pick(d).id, how: 'reopen', open: 1 } }); }
       const m = (!PLAIN && Q2.p(0.12) && rare(Q2, C.S)) || move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
     }
     // to the end: queues off, running, every clock down
@@ -401,7 +402,7 @@ if (!ONE && !stale) {   // the same with a page that keeps an old list of sales 
   console.log('  views put together from parts: ' + pv.put + ', whole ones: ' + pv.whole + '; messages lost on the way: ' + pv.lost + ', parts found missing and asked for again: ' + pv.miss + '. Planted wrong: ' + (got ? 'caught in auction ' + k + ' (' + got + ')' : 'NOT caught'));
   if (!got || pv.put < 1000 || !pv.miss) { fails++; console.log('FAIL the parts of a view were not put to the test'); }
 }
-const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered', 'cm.trade', 'cm.untrade'].filter((k) => !tot[k]);
+const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.unsell after the end', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered', 'cm.trade', 'cm.untrade'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
 console.log((fails ? '❌' : '✅') + ' random auctions: ' + runs + ' auctions from seed ' + (ONE || FROM) + ', ' + moves + ' moves counted, ' + refused + ' refused, ' + sales + ' sales, ' + fails + ' problem' + (fails === 1 ? '' : 's') + ' (' + Math.round((Date.now() - t1) / 1000) + ' s)');

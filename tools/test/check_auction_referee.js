@@ -21,7 +21,7 @@ const J = JSON.stringify, lines = (f) => fs.readFileSync(f, 'utf8').split('\n').
 const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--seed', +process.env.RANDOM_FROM || 1), T = path.join(DIR, 'traces');
 
 // the auctions: random ones, and mocks by next summer's setup (the defaults, turns, a live night, tiers, every kind of correction)
-node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--from', SEED);
+node('check_auction_random.js', '--dump', T, '--trades', '--more', '--count', COUNT, '--from', SEED);
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
@@ -57,6 +57,9 @@ const hand = (name, setup, steps) => {
 const lead = (by, bid) => ({ p1: { by, bid } });
 hand('equal-maxes', league(), [[0, { type: 'cm.start' }], ['A', { type: 'max', pid: 'p1', amt: 500 }], ['B', { type: 'max', pid: 'p1', amt: 500 }], ['C', { type: 'nominate', pid: 'p1', amt: 100 }, lead('A', 500)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 500)],
   ['C', { type: 'bid', lot: 'L1', amt: 510 }, lead('C', 510)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 500)], [700, { p1: { by: 'A', now: 'A', pay: 500 } }]]);
+// after the end, a sale goes back up in one move: the auction is open again, he's at his winning bid, and sold once more a minute later it stays open
+hand('back-up-after-the-end', league(), [[0, { type: 'cm.start' }], [0, { type: 'cm.nominate', pid: 'p1', team: 'A', amt: 300 }], [0, { type: 'cm.last' }], [700, { p1: { by: 'A', pay: 300 } }], ['B', { type: 'max', pid: 'p2', amt: 300 }], [0, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }, /^Reopen the auction first/],
+  [0, { type: 'cm.unsell', lot: 'L1', how: 'reopen', open: 1 }, lead('A', 300)], ['B', { type: 'bid', lot: 'L1', amt: 350 }, lead('B', 350)], [100, { p1: { by: 'B', pay: 350 }, A: { money: 1400 } }], [0, { type: 'cm.nominate', pid: 'p2', team: 'C', amt: 100 }, { p2: { by: 'B', bid: 110 } }]]);
 // the server's clock put back 20 seconds between two equal bids: the first one made leads all the same (max and max, max and a typed bid, a max set before he's up)
 const on = (pid, by, bid) => ({ [pid]: { by, bid } });
 hand('clock-put-back', league(), [[0, { type: 'cm.start' }], [60], ['C', { type: 'nominate', pid: 'p1', amt: 100 }], ['C', { type: 'nominate', pid: 'p2', amt: 100 }], ['B', { type: 'max', pid: 'p1', amt: 500 }, on('p1', 'B', 110)], ['B', { type: 'max', pid: 'p2', amt: 500 }], ['B', { type: 'max', pid: 'p3', amt: 200 }], [-20],

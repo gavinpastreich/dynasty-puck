@@ -231,6 +231,8 @@ function make(o) {
     });
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
     if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', form: 'open', ic: '🔨', t: 'The auction is open: players can be put up and bid on' + (cur.lastAt ? '. Last players ' + when(cur.lastAt) + ': nobody new goes up after that' : '') });
+    // (opened again after the end: whoever left then isn't looking any more. With the player put back up, if there is one)
+    if (cur.status === 'live' && P.status === 'done') { const L = X.lots.find((x) => did[x.id] === 'reopen'); all({ k: 'room', ic: '🔨', t: 'The commissioner opened the auction again' + (L ? ': ' + pn(L.pid) + ' is back up for bids at ' + fm(L.bid) + ', ends ' + when(L.ends) : '') }); }
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
     else if (cur.paused && !P.paused) { D.paused = pauseKey(X); save(); all(pauseItem(X)); }
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', form: 'resume', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });

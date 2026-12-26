@@ -998,6 +998,9 @@ class Referee:
         if holder(s) != s['by']:
             raise No('traded away: the trade is taken back first')
         if a.get('how') == 'reopen':
+            was = self.keep() if self.status == 'done' and a.get('open') else None
+            if was:                 # (after the end, with open: the auction opens again in the same move. Refused, neither happens)
+                self.do_cm_reopenAuction(a, by, now)
             if self.status != 'live':
                 raise No('not running')
             l = s.get('lot')
@@ -1011,6 +1014,8 @@ class Referee:
             if self.worse(l.by, rooms) and not a.get('force'):      # (the discount or the years were changed since: he would cost more than he was sold for. OPEN: "anyway", which no page offers)
                 self.lots.remove(l)
                 self.sales.insert(k, s)
+                if was:
+                    self.back_to(was)
                 raise No('it would cost the team more than it has')
             self.fresh_clock(l, now)
             self.empty = 0

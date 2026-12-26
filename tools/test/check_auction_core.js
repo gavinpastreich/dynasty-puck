@@ -1161,7 +1161,7 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs', 's', 'off'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs', 's', 'off', 'open'];
   const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'cm.msg', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
@@ -1636,6 +1636,19 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   cm(T0, { type: 'cm.settings', patch: { nomMode: 'turns' } }); cm(T0, { type: 'cm.settings', patch: { nomMode: 'tokens', nomPerTeam: 2 } }); eq(S.tok, { A: 1, B: 2, C: 2, D: 2 }, 'odd: back to tokens, two each: A has one out'); A.tick(S, T0 + H); eq([S.done.length, S.tok.A], [2, 2], 'odd: both sold, A has its two');
   S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C'].forEach((t) => must(go(S, T0 + 1, t, { type: 'pass' }), 'odd: ' + t + ' passes')); cm(T0 + 2, { type: 'cm.end' }); cm(T0 + H, { type: 'cm.reopenAuction' });
   ['A', 'B', 'C'].forEach((t) => { must(go(S, T0 + H, t, { type: 'pass' }), 'odd: reopened, ' + t + ' passes'); ok(!S.paused, 'odd: ... and it goes on'); }); must(go(S, T0 + H, 'D', { type: 'pass' }), 'odd: D too'); ok(!!S.paused, 'odd: everybody passed: paused');
+})();
+
+// after the end, a sale put back up opens the auction again in the same move: the same as Reopen and then the sale, or nothing at all
+(function () {
+  [{}, { nomMode: 'turns', nomSecs: 600 }].forEach((set) => [0, 1].forEach((last) => {
+    const w = 'after the end' + (set.nomMode ? ', turns' : '') + (last ? ', last players: ' : ': '), S = mk({ budget: 1000, spots: 1, settings: Object.assign({ openSecs: 600, extSecs: 60 }, set) }), cm = (at, a) => go(S, at, null, a, 1), back = { type: 'cm.unsell', lot: 'L1', how: 'reopen' };
+    must(cm(T0, { type: 'cm.start' }), w + 'start'); must(cm(T0 + 1, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 300 }), w + 'p1 up for A'); if (last) must(cm(T0 + 2, { type: 'cm.last' }), w + 'the last one'); A.tick(S, T0 + 11 * M); if (!last) must(cm(T0 + 11 * M, { type: 'cm.end' }), w + 'ended'); eq([S.status, S.done.length], ['done', 1], w + 'over');
+    const was = JSON.stringify(S), two = JSON.parse(was); no(cm(T0 + 12 * M, back), w + 'without saying so it\'s still refused', /^Reopen the auction first$/); no(go(S, T0 + 12 * M, 'A', Object.assign({ open: 1 }, back)), w + 'not by a team', /Only the commissioner/);
+    must(cm(T0 + 12 * M, Object.assign({ open: 1 }, back)), w + 'both in one'); must(go(two, T0 + 12 * M, null, { type: 'cm.reopenAuction' }, 1), w + 'or one'); must(go(two, T0 + 12 * M, null, back, 1), w + 'and the other'); two.v = S.v; eq(S, two, w + 'the same auction either way');
+    const L = S.lots[0]; eq([S.status, S.lots.length, L.pid, L.by, L.bid, L.ends, S.log.slice(-3).map((e) => e.k).join().replace(/^.*start/, 'start').replace('turn,', '')], ['live', 1, 'p1', 'A', 300, T0 + 13 * M, 'start,reopen'], w + 'he is up at his winning bid, for as long as a bid leaves'); eq(A.audit(S), [], w + 'sums fine'); A.tick(S, T0 + 14 * M); eq([S.status, A.sale(S, 'p1').by], ['live', 'A'], w + 'sold again, and it stays open');
+  }));
+  const S = mk({ budget: 1000, spots: 2, htd: { 1: 'A' }, settings: { openSecs: 600 } }), cm = (at, a) => go(S, at, null, a, 1); cm(T0, { type: 'cm.start' }); cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 1000 }); cm(T0, { type: 'cm.assign', pid: 'p2', team: 'A', amt: 100 }); must(cm(T0 + 1, { type: 'cm.settings', patch: { htdPct: 0 } }), 'after the end: the discount off'); must(cm(T0 + 2, { type: 'cm.end' }), 'after the end: over');
+  const was = JSON.stringify(S); no(cm(T0 + 3, { type: 'cm.unsell', lot: 'L1', how: 'reopen', open: 1 }), 'after the end: he can\'t go back up at that bid', /over its cap/); eq(JSON.stringify(S), was, 'after the end: so the auction stays over'); no(cm(T0 + 3, { type: 'cm.unsell', lot: 'L9', how: 'reopen', open: 1 }), 'after the end: no such sale', /No sale/); eq(JSON.stringify(S), was, 'after the end: nothing moved');
 })();
 
 // put up, taken down, then kept after all: the exported history still says who the bids were on

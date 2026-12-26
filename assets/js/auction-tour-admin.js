@@ -62,7 +62,7 @@
           return 'Somebody typed a wrong price? “Undo last bid” takes back the newest bid on a player. The price and the leader are what they were before it.' + go('“Undo last bid”, then “Undo it”.');
         } });
       add({ k: 'sale', n: 'A wrong sale', live: false, h: 'Correct a sale, or take it back', at: function () { var li = U.qs('#aur-cd li'); return [li ? inner(li) : U.qs('#aur-cd')]; },
-        t: function () { return (U.qs('#aur-cd li') ? '' : 'Every sale will stand here with three buttons. ') + '“Correct the sale” changes the team or the price, and the years follow. “Back up for bids” puts him up again at his winning bid. “Back to the pool” takes the sale back altogether.'; } });
+        t: function () { return (U.qs('#aur-cd li') ? '' : 'Every sale will stand here with three buttons. ') + '“Correct the sale” changes the team or the price, and the years follow. “Back up for bids” puts him up again at his winning bid, after the end too. “Back to the pool” takes the sale back altogether.'; } });
       add({ k: 'for', n: 'For a manager', live: false, h: 'Act for a manager who isn\'t there', at: function () { var c = U.qs('#aur-assign').closest('.card'); return [low() ? U.qs('h2', c) : K.phone() ? [U.qs('h2', c), U.qs('[name=mode]', c)] : c]; },   // (a phone has room for the part it is about)
         t: '“Bid for a team”, beside every player who is up, enters a bid for them. With this form you put a player up for them (“Put him up for bids, as this team”), or enter a sale made outside the room. The history says that it was you.' });
       add({ k: 'say', n: 'Write to all', live: false, h: 'Write to everybody', at: function () { return [U.qs('#aur-note')]; },
