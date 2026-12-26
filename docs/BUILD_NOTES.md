@@ -6294,4 +6294,5 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **What comes up once a summer has its own check** (`auction_once_browser_check.js`): the pool by hand, the calls' deadline, the view-only link, a new commissioner password, the
   bid rules' presets and rows, the files. It found that a move's answer brings the new auction but not the new player pool (`AU.pv` is behind `AU.v.pv` for a moment): a list of
   the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
-- **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody.
+- **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody. The draft's download too: it came back
+  as a room no team's page opened in (no `nq` and `mn`), which `restoreTo()` puts right.

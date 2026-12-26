@@ -359,6 +359,7 @@ function madeAt(name, B) {
 function restoreTo(B, name) {
   if (S) backup('before-restore');
   const R = JSON.parse(JSON.stringify(B)); delete R._rn;
+  if (DRAFT) { R.nq = R.nq || {}; R.mn = R.mn || {}; }   // (not in "Download everything"; without them no team's page opened and no pick counted)
   const now = Math.max(Date.now(), (R.log.length ? R.log[R.log.length - 1].at : 0));
   if (R.status === 'live' && !R.paused) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.pause', why: 'Restored from a backup (' + name + ')', auto: 1 } });
   else {
