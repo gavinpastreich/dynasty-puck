@@ -6423,7 +6423,9 @@ Three days of a slow auction played by touch, on a real server with the other te
 - In draft_network_check.js `L.turned` is a move that never arrives (an error page on the way): one whose line only breaks (`L.never = 1`) is sent again by the browser itself, and the page never knows.
 
 ### The home programs on GitHub's real Windows and Mac (Dec 26, 2026)
-`.github/workflows/home-checks.yml`, `tools/test/check_home_pc.js`, `tools/test/windows.js`.
+`.github/workflows/home-checks.yml` (Windows, with every push that touches them), `mac-checks.yml` (by hand), `tools/test/check_home_pc.js`, `tools/test/windows.js`.
+- **No Mac in a workflow that starts by itself.** GitHub had none to give for 15 minutes, dropped the job ("not acquired by Runner") and called the run failed, `continue-on-error` or not: the owner got the email all the marks are there to avoid.
+  `mac-checks.yml` starts by hand only, and its job "Enough Macs" stops the run before the 15 minutes are over. A job that runs into its own `timeout-minutes` counts as cancelled: put the limit on the steps.
 - **Windows has no signals.** `kill('SIGINT')` there ends a program at once, so what it does at Ctrl+C was never tried by it. `windows.js` opens a console window as a double click does and presses Ctrl+C in it; a program without a window of its own
   gets it as a message (`W.spawn`). `SIGSTOP` is NtSuspendProcess there.
 - **Whoever is started by a program that ignores Ctrl+C ignores it too.** GitHub's steps do; the helper takes that off before it opens a window. The first run hung on it: the check went on bidding until the server stopped, and it never did.

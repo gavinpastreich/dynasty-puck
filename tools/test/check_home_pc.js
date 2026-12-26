@@ -2,7 +2,7 @@
 /* The program for somebody's own computer (tools/auction-server/home.js) as that person uses it, on the system it runs on: a home folder with a space
    and an accent in its name, on Windows the start files in a console window of their own (a double click), a real Ctrl+C, the window closed, the plug
    pulled in the middle of bids, a file held by another program (a virus scanner, OneDrive), the copy, another computer that goes on with it. After each
-   of them every bid that was confirmed is there. GitHub runs it on a real Windows and a real Mac (.github/workflows/home-checks.yml); on Linux it goes
+   of them every bid that was confirmed is there. GitHub runs it on a real Windows (.github/workflows/home-checks.yml) and a real Mac (mac-checks.yml); on Linux it goes
    the Mac's way. The address is a stand-in, as in check_draft_home.js; nothing goes to the internet.
    Usage: node tools/test/check_home_pc.js (about two minutes; PORT= for the first of ten ports) */
 'use strict';

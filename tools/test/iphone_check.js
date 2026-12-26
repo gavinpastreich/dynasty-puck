@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* The site in the real Safari of an iPhone: Apple's simulator, which has the phone's own browser with its bars, its keyboard and its notch, driven by
-   Apple's safaridriver. Only on a Mac with Xcode; GitHub lends one (.github/workflows/iphone-checks.yml, by hand and when this file changes). Every page
+   Apple's safaridriver. Only on a Mac with Xcode; GitHub lends one (.github/workflows/mac-checks.yml, by hand). Every page
    of the menu: does it draw, does it say an error, is it wider than the screen, is something hidden under the bars; then the practice auction and the
    practice draft by touch. A picture of the whole phone after each step goes to SHOTS.
-   Usage: node tools/test/iphone_check.js ["iPhone 17e"]     (SHOTS=<folder>, PAGES=home,team,touch for only these)
+   Usage: node tools/test/iphone_check.js ["iPhone 17e"]     (SHOTS=<folder>, PAGES=home,team,touch for only these; "Mac" for the Mac's own Safari in a laptop's window)
    Elsewhere: STAND_IN=1 takes Playwright's Chromium in a phone's size in its place, to try the steps out before a Mac runs them (it has no keyboard on the screen) */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -17,7 +17,7 @@ const site = http.createServer((q, r) => { if (q.url === '/bare') { r.writeHead(
 let sid = '', udid = '';
 async function wd(method, url, body, ms) { const r = await fetch('http://localhost:' + WD + (url.startsWith('/session') || url === '/status' ? url : '/session/' + sid + url), { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(ms || 60000) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; }
 let js = (f, ...a) => wd('POST', '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a });
-const find = async (css) => { const v = await wd('POST', '/element', { using: 'css selector', value: css }); return Object.values(v)[0]; }, IN = process.env.STAND_IN === '1';
+const find = async (css) => { const v = await wd('POST', '/element', { using: 'css selector', value: css }); return Object.values(v)[0]; }, IN = process.env.STAND_IN === '1', MAC = PHONE === 'Mac';
 let tap = async (css) => wd('POST', '/element/' + await find(css) + '/click', {}), type = async (css, t) => wd('POST', '/element/' + await find(css) + '/value', { text: t });
 // What the finger set off is written down with its times: the machine is slow, so a tap can last as long as a slow finger's, and it has to press then too
 const press = async (css) => {
@@ -36,9 +36,14 @@ const drawn = (ms) => until(() => js(() => !!(window.DP && DP.E && DP.E.P && doc
   if (process.platform !== 'darwin' && !IN) { console.log('Not run: this needs a Mac with Xcode'); process.exit(0); }
   await new Promise((r) => site.listen(PORT, r)); let load = () => wd('POST', '/refresh', {});
   if (IN) {
-    const b = await require(process.env.PW_PATH || 'playwright').chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })).newPage(); process.on('exit', () => b.close()); p.setDefaultTimeout(15000);
-    js = (f, ...a) => p.evaluate(([f, a]) => (0, eval)('(' + f + ')').apply(null, a), [String(f), a]); tap = (css) => p.locator(css).first().tap(); type = (css, t) => p.locator(css).first().pressSequentially(t); load = () => p.reload();
+    const b = await require(process.env.PW_PATH || 'playwright').chromium.launch(), p = await (await b.newContext(MAC ? { viewport: { width: 1280, height: 720 } } : { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })).newPage(); process.on('exit', () => b.close()); p.setDefaultTimeout(15000);
+    js = (f, ...a) => p.evaluate(([f, a]) => (0, eval)('(' + f + ')').apply(null, a), [String(f), a]); tap = (css) => p.locator(css).first()[MAC ? 'click' : 'tap'](); type = (css, t) => p.locator(css).first().pressSequentially(t); load = () => p.reload();
     pic = (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); p.screenshot({ path: path.join(SHOTS, String(++shot).padStart(3, '0') + '-' + name.replace(/[^\w-]+/g, '_') + '.png') }).catch(() => {}); } }; await p.goto(SITE);
+  } else if (MAC) {
+    const drv = cp.spawn('safaridriver', ['-p', String(WD)], { stdio: 'inherit' }); process.on('exit', () => drv.kill()); await until(() => wd('GET', '/status'), 15000);
+    const s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } }, 120000); sid = s.sessionId; await wd('POST', '/window/rect', { x: 0, y: 0, width: 1366, height: 860 });
+    pic = (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const f = path.join(SHOTS, String(++shot).padStart(3, '0') + '-' + name.replace(/[^\w-]+/g, '_') + '.png'); wd('GET', '/screenshot').then((x) => fs.writeFileSync(f, Buffer.from(x, 'base64'))).catch(() => {}); };
+    console.log('Safari ' + s.capabilities.browserVersion + ' on ' + s.capabilities.platformName); await wd('POST', '/url', { url: SITE }); console.log('  ' + JSON.stringify(await js(() => [innerWidth, innerHeight, window.devicePixelRatio])));
   } else {
     cp.spawnSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);
     // the phone is started first: its first start takes minutes, longer than the driver waits for it (on simulators since iOS 14 nothing has to be allowed in Safari's settings)
@@ -66,9 +71,9 @@ const drawn = (ms) => until(() => js(() => !!(window.DP && DP.E && DP.E.P && doc
   await press('.aur-lot [data-bidm]:not([disabled])'); await wait(() => !!document.querySelector('#aur-bma'), 8000); await sleep(1200); pic('auction-bid-box'); await press('#aur-bma'); await sleep(1500); let k = await js(KEYS, '#aur-bma', '#aur-bmx'); pic('auction-bid-keyboard'); ok(inView(k), 'a bid is typed with the keyboard open: the box and its button stay in sight, nothing is zoomed', k); console.log('  ' + JSON.stringify(k));
   const lot = await js(() => document.querySelector('.aur-bidm').dataset.l), much = await js((l) => String(DP.AU.v.lots.find((y) => String(y.id) === l).bid / 100 + 2), String(lot)); await type('#aur-bma', much); await sleep(500); k = await js(KEYS, '#aur-bma', '#aur-bmx'); ok(k.val === much, 'what is typed arrives', [much, k]); await press('#aur-bmx'); await sleep(900); if (await js(() => !!document.querySelector('dialog.ask'))) { pic('auction-asks'); await press('dialog.ask [value=ok]'); }
   ok(await wait((l) => { const v = DP.AU.v, me = DP.AU.me().t, L = v.lots.find((y) => String(y.id) === l); return !!L && (L.by === me || !!(v.my && JSON.stringify(v.my).indexOf(L.pid) >= 0)) || !document.querySelector('#modal-bg.open'); }, 12000, String(lot)), 'the bid is in'); await sleep(800); pic('auction-after-the-bid');
-  for (const sec of ['nom', 'team', 'bids']) { await press('#aur-tabs [data-sec=' + sec + ']').catch((e) => ok(false, 'the tab ' + sec, e.message)); await sleep(1200); x = await js(LOOK); ok(x.wide <= 1 && !x.err.length, 'the room\'s tab "' + sec + '" fits', x); pic('auction-tab-' + sec); }
+  for (const sec of MAC ? [] : ['nom', 'team', 'bids']) { await press('#aur-tabs [data-sec=' + sec + ']').catch((e) => ok(false, 'the tab ' + sec, e.message)); await sleep(1200); x = await js(LOOK); ok(x.wide <= 1 && !x.err.length, 'the room\'s tab "' + sec + '" fits', x); pic('auction-tab-' + sec); }
 
   await js(() => { window.ERRS = []; location.hash = '#/draft-room'; return 1; }); ok(await wait(() => !!document.querySelector('#dr-go') && document.querySelector('#dr-go').offsetHeight > 0, 30000), 'the way in to the draft room'); await sleep(800); pic('draft-way-in'); await press('#dr-go'); ok(await wait(() => !!document.querySelector('#dr-top .drr-big'), 15000), 'a practice draft starts with a tap'); await sleep(900); pic('draft-room');
   await js(() => { DP.draftRoom.hurry(); return 1; }); ok(await wait(() => { const r = DP.draftRoom.now(); return !!(r.v.turn && r.v.turn.t === r.me.t && document.querySelector('#dr-mid .drr-go')); }, 20000), 'your turn'); await sleep(700); pic('draft-your-turn'); await press('#dr-find'); await sleep(1400); k = await js(KEYS, '#dr-find', null); ok(inView(k), 'a name is looked for with the keyboard open', k); await type('#dr-find', 'a'); await sleep(700); pic('draft-find-keyboard'); await js(() => { const e = document.querySelector('#dr-find'); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); return 1; }); await sleep(900);
   const made = await js(() => DP.draftRoom.now().v.order.filter((y) => y.p && y.t === DP.draftRoom.now().me.t).length); await press('#dr-mid .drr-go'); await wait(() => !!document.querySelector('#dr-yes'), 6000); await sleep(600); pic('draft-asks'); await press('#dr-yes'); ok(await wait((n) => DP.draftRoom.now().v.order.filter((y) => y.p && y.t === DP.draftRoom.now().me.t).length > n, 10000, made), 'two taps make the pick'); await sleep(700); pic('draft-picked'); x = await js(LOOK); ok(x.wide <= 1 && !x.err.length, 'the draft room fits the screen, no errors', x);
-})().catch((e) => { fail++; console.log('  ✗ stopped: ' + (e.stack || e)); pic('stopped'); }).then(async () => { try { if (sid) await wd('DELETE', '/session/' + sid); } catch (e) { /* gone */ } console.log((fail ? '❌ ' : '✅ ') + 'on an iPhone: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });
+})().catch((e) => { fail++; console.log('  ✗ stopped: ' + (e.stack || e)); pic('stopped'); }).then(async () => { try { if (sid) await wd('DELETE', '/session/' + sid); } catch (e) { /* gone */ } console.log((fail ? '❌ ' : '✅ ') + (MAC ? 'on a Mac: ' : 'on an iPhone: ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });
