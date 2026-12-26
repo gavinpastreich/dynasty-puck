@@ -6,6 +6,7 @@
 //   words with it) · run a line of text past what an eye can follow back · make the page scroll sideways · hide some of a row
 //   of buttons without saying so (it fades, or has an arrow: ui.moreRow) · split a clock time over two lines · let the numbers of one column start at another place
 //   on every line (Power's ranks side by side, the standings with this week so far; a lineup's games, a week's scores) · cut off a phone's table that has to fit
+//   and on the smallest phone (320), with normal and with the largest text, on more pages: all of that, and one text over another in a list
 //   and the auction's pages with a practice auction running, on the phone and the tablet, and its board on a TV (letters large
 //   enough to read from the couch, nothing below the screen)
 //   node tools/test/look_check.js              the pages these were found on, a minute or two
@@ -14,18 +15,19 @@
 const K = require('./page_kit.js');
 const TEAM = 'ROO', t0 = Date.now(), arg = process.argv[2];
 const PAGES = ['home', 'cats?v=next', 'cats', 'race?at=rc-whatif', 'pickup', 'aging', 'schedule', 'fixtures', 'windows', 'records', 'injuries', 'wjc', 'team', 'live', 'playoffs', 'fa', 'mypage', 'tour'];
-const LOOKS = [[390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1024, 'dark', null, 768], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
+const SMALL = ['lines?view=ice', 'team?view=roster', 'team-colors', 'cap?view=room', 'grades', 'standings', 'power', 'rivals', 'weekly', 'weekly?w=next', 'matchup', 'yours', 'settings', 'draft', 'prospects', 'trade', 'commish'];
+const LOOKS = [[320, 'dark'], [320, 'light', { text: 'xl' }], [360, 'dark', { text: 'l' }], [390, 'dark'], [390, 'light', { text: 'xl' }], [768, 'dark'], [768, 'light'], [1024, 'dark', null, 768], [1180, 'light', null, 820], [1366, 'dark'], [1920, 'dark', null, 1080]];
 const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', 'auction-market', 'auction-results', 'auction-recap?example=1', 'auction-log', 'auction-rules', 'auction-setup', 'auction-admin', ...['draft', 'list', 'inbox', 'stage', 'clock', 'holes', 'thumb', 'chat', 'board', 'sheet', 'steps', 'desk', 'arena'].map((r) => 'try-rooms?r=' + r)];
 (async () => {
   let browser = null, n = 0; const bad = {}, add = (k, h) => { (bad[k] = bad[k] || []).push(h); };
   for (const [w, theme, look, tall] of LOOKS) {
-    const S = await K.open({ browser, team: TEAM, theme, phone: w < 600, size: { width: w, height: tall || 900 } }), P = S.page; browser = S.browser;
+    const S = await K.open({ browser, team: TEAM, theme, phone: w < 600, size: { width: w, height: tall || 900 } }), P = S.page; browser = S.browser; if (w < 390) await P.setViewportSize({ width: w, height: 700 });
     if (look) await P.evaluate((L) => { DP.U.store.set('look', L); DP.applyLook(); }, look);
-    let pages = arg === 'all' ? await K.routes(P) : arg ? arg.split(',') : PAGES;
+    let pages = arg === 'all' ? await K.routes(P) : arg ? arg.split(',') : w < 390 ? PAGES.concat(SMALL) : PAGES;
     // the best prospect's report and player page too: their curves were drawn for a wide card and shrunk to 6 px letters at 1024
     if (!arg || arg === 'all') { const id = await P.evaluate(() => encodeURIComponent(DP.players.filter((p) => p._pros && p.gm && p.ct === 'MNR').sort((a, b) => b.DV - a.DV)[0].id)); pages = pages.concat('radar?p=' + id, 'player/' + id); }
-    const at = ' at ' + w + (look ? ' larger text' : theme === 'light' ? ' light' : '');
-    if (w < 900 && (w < 600 ? !look || arg : theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
+    const at = ' at ' + w + (look ? ' text ' + look.text : theme === 'light' ? ' light' : '');
+    if (w >= 390 && w < 900 && (w < 600 ? !look || arg : theme === 'light')) { const a = arg && arg !== 'all' ? pages.filter((h) => /^auction-/.test(h)) : AUCTION; pages = pages.filter((h) => a.indexOf(h) < 0).concat(a.length ? ['practice'] : [], a); }
     if (w === 1920 && (!arg || arg === 'all' || /auction-board/.test(arg))) pages = pages.filter((h) => h !== 'auction-board').concat('practice', 'auction-board', 'sold out', 'auction-board');
     for (const h of pages) {
       if (h === 'practice') { await K.go(P, 'auction-setup?practice=1'); await P.click('#aur-pf button'); await P.waitForFunction(() => DP.AU && DP.AU.v && DP.AU.live === 'practice', null, { timeout: 15000 }); await P.waitForTimeout(500); continue; }
@@ -63,6 +65,9 @@ const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', '
         document.querySelectorAll('#main :is(.tn, .scn-nm, .plink)').forEach((e) => { if (seen(e)) words(e, (word, R) => { if (!/[-.]/.test(word) && new Set([...R].map((r) => Math.round(r.top))).size > 1) say('"' + word + '" breaks in the middle'); }); });
         // a clock time with its AM or PM and its zone (U.tie in util.js)
         { const W = document.createTreeWalker(document.getElementById('main'), NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/\d{1,2}(:\d\d)?\s([AP]M\b|[ap]\.m\.)(\s([A-Z]{2,4}\b|your time))?/g)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1 && seen(t.parentElement)) say('the time "' + m[0] + '" stands on two lines'); } }
+        // a list's lines: a number lay over the end of a name (Ice Time's underused scorers, 320 px and the largest text)
+        if (innerWidth < 600) document.querySelectorAll('#main :is(.list-plain, .uslist, .gw-l) > li').forEach((li) => { if (!seen(li)) return; const L = [...li.children].filter((x) => seen(x) && !/absolute|fixed/.test(getComputedStyle(x).position)).map((x) => { const r = []; words(x, (word, R, t) => { if (!t.closest('.sr-only, .clamp') && !/hidden|clip/.test(getComputedStyle(t).overflowX)) r.push(...R); }); return r; });
+          L.forEach((A, i) => L.slice(i + 1).forEach((B) => { if (A.some((p) => B.some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > Math.min(p.height, q.height) * 0.45))) say('one text over another in "' + txt(li) + '"'); })); });
         // cards: air between one and the next, and between the text and its own card's edge
         const box = '.card, .callout, .hero, .tile', nm = (e) => '"' + (txt(e.querySelector('h2, h3, summary, b') || e) || e.className).slice(0, 30) + '"', flows = (e) => !/absolute|fixed/.test(getComputedStyle(e).position);
         document.querySelectorAll('#main :is(' + box + ')').forEach((e) => {
@@ -97,7 +102,7 @@ const AUCTION = ['try-rooms', 'auction-room', 'auction-plan', 'auction-teams', '
         if (tv) { words(tv, (word, R, e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (R.length && !e.closest('.tbadge, .sr-only') && f < innerWidth * 0.011) say('"' + word + '" on the TV board is ' + Math.round(f) + ' px'); }); if (tv.getBoundingClientRect().bottom > innerHeight + 1) say('the TV board is taller than the screen'); }
         if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) say('the page scrolls sideways');
         document.querySelectorAll('#famtabs *, #main *').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 4 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !/more-/.test(e.className) && !e.matches('table, select, textarea, pre') && !e.querySelector('table') && e.querySelector('button, a') && seen(e)) say('a row of buttons goes on past the side and nothing says so: ' + e.textContent.trim().slice(0, 50)); });
-        document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
+        if (innerWidth >= 390) document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
         return out;
       })).forEach((f) => add(f, h + at));
       S.errs.splice(0).forEach((e) => add(e, h + at));

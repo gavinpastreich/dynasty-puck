@@ -4,6 +4,7 @@
 //  - a link to a file of the site (calendars, PDFs) has that file; a link out is a well-formed address (not fetched)
 //  - a button does something when pressed: the page, the address, the clipboard, a download, a window, focus or saved data
 //    changes. Each kind of button once a page.
+//  - no name is escaped twice ("Beginner&#39;s Luck")
 //  - no page has more than three different links or buttons with the same short name, or a heading that skips a level
 //   node tools/test/links_check.js [ROO]          (about two minutes; exit 1 on a finding)
 //   node tools/test/links_check.js --pages=cap,trade  only these pages;  --links / --buttons  only that half
@@ -50,6 +51,12 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
         document.querySelectorAll('#main h1, #main h2, #main h3, #main h4, #main h5, #main [role=heading]').forEach((h) => { if (!vis(h)) return; const l = +(h.getAttribute('aria-level') || h.tagName[1]); if (l > last + 1) o.push('heading level ' + l + ' right after ' + last + ': "' + h.textContent.trim().slice(0, 40) + '"'); last = l; });
         return o;
       })).forEach((x) => say('for a screen reader', x, r));
+      // a name escaped twice: "Beginner&#39;s Luck" in a tooltip of Contracts & Cap
+      if (LINKS) (await page.evaluate(() => {
+        const o = new Set(), E = /.{0,30}&(amp|lt|gt|quot|#\d+);.{0,20}/, at = (t) => { const m = E.exec(t || ''); if (m) o.add(m[0]); };
+        document.querySelectorAll('#main [title], #main [aria-label], #main [placeholder]').forEach((e) => { at(e.title); at(e.getAttribute('aria-label')); at(e.placeholder); }); document.querySelectorAll('#main [data-tip]').forEach((e) => { const d = document.createElement('div'); d.innerHTML = e.dataset.tip; at(d.textContent); }); at(document.querySelector('#main').textContent);
+        return [...o];
+      })).forEach((x) => say('escaped twice', x, r + who));
       if (LINKS) {
         const L = await page.evaluate(() => {
           document.querySelectorAll('[data-more="all"]').forEach((b) => { if (b.getClientRects().length) b.click(); });

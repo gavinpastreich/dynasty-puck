@@ -400,7 +400,7 @@
     if (extra.length) h += '<p class="small warn">Active in Fantrax but not expected to play: ' + extra.map(function (p) { return ui.plink(p) + why(p); }).join(', ') + '.</p>';
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has ' + U.an(U.odds(chk.gFailSet)) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP (optimal: ' + U.odds(chk.gFailOpt) + ').</p>';
     var capL = chk.irCap ? DP.callUpCap(team, chk) : 0;
-    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
+    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.sal(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
     if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradIn(x.g, x.p) + ')'; }).join(', ') + '. A player on the active roster when he graduates can\'t be moved back down to the minors.</p>';
     if (chk.start.some(function (x) { return x.p.fs === 'M'; })) h += '<p class="small muted">Players in Minors slots have to be moved up in Fantrax first (Active + Bench max ' + DP.E.rosterLimit() + ').</p>';
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
@@ -411,7 +411,7 @@
   };
 
   // ------------------------------------------------------------ shared: traded cap space
-  // 'own cap $108.0M: league $104M +$4.0M from Bethesda Bullies (Nov 12)' for a team whose cap isn't the league cap, else ''
+  // 'own cap $108.0M: league $104M +$4.0M from Bethesda Bullies (Nov 12)' for a team whose cap isn't the league cap, else ''. As HTML: names are escaped here, not again where it's used
   DP.capTradeNote = function (team) {
     var E = DP.E, adj = E.capAdj(team)[0] || 0;
     if (Math.abs(adj) < 0.001) return '';
@@ -445,7 +445,7 @@
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = E.tradeOf(m);
       if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li>' + day(m) + '<span>' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</span></li>'); } return; }
-      var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
+      var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.sal(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;

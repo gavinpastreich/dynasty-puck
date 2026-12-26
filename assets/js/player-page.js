@@ -303,7 +303,7 @@
     var tn = function (t) { return U.teamChip(t, { link: 1 }); };
     var when = function (x) { return x.w + (x.season && x.season !== DP.sy(0) ? ', ' + String(x.d).slice(0, 4) : ''); };   // (last season's "Dec 26" read as a day still to come)
     var li = function (x) {
-      var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.m(x.sal / 1e6, 1) : '') + '</span>' : '')
+      var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.sal(x.sal / 1e6) : '') + '</span>' : '')
         : x.k === 'drop' ? '🗑️ Dropped by ' + tn(x.from)
         : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(when(x)) + '</span><span>' + what + '</span></li>';

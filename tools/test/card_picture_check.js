@@ -74,6 +74,9 @@ function look(ids) {
     }, !scheme && theme === 'dark');
     for (let i = 0; i < ids.length; i += 40) for (const r of await page.evaluate(look, ids.slice(i, i + 40))) ok(!r.bad.length, dev + ', ' + r.n + ' ' + r.id, r.bad);
     ok(ids.length > (scheme || theme === 'light' ? 40 : 400), dev + ': enough players', ids.length);
+    // a team may call itself anything: a name that is too long at the smallest size ends in "…" before the salary
+    const long = await page.evaluate(() => { const p = DP.E.P.find((x) => x.gm && x.sal26 > 0), N = DP.E.teamName, was = N[p.gm]; return ['THE GREAT WHITE NORTH WARRIORS OF MILWAUKEE', "L'Équipe Fantôme d'Île-à-la-Crosse", 'A'].map((n) => { N[p.gm] = n; const w = DP.cardPicture(p).words, t = w.find((x) => x.t === 'Team'), c = w.find((x) => x.t === 'Contract'), l = w.filter((x) => x.y > t.y + 10 && x.y < t.y + 30 && x.x < c.x)[0]; N[p.gm] = was; return [l.t, n.startsWith(l.t.replace('…', '')) && l.x + l.w < c.x - 5 && (l.t === n || l.t.length > 14)]; }); });
+    ok(long.every((x) => x[1]) && long[0][0].endsWith('…') && long[2][0] === 'A', dev + ': a very long team name stops before the salary', long);
     // its ground is the page's, and what is written on it can be read
     const px = await page.evaluate((id) => { const c = DP.cardPicture(DP.E.byId[id]), d = c.getContext('2d').getImageData(4, c.height - 4, 1, 1).data; return ['rgb(' + d[0] + ', ' + d[1] + ', ' + d[2] + ')', getComputedStyle(document.body).backgroundColor]; }, ids[0]); ok(px[0] === px[1], dev + ': the reader\'s own colors', px);
     if (scheme) { ok(!errs.length, dev + ': no errors', errs.slice(0, 3)); await S.ctx.close(); continue; }

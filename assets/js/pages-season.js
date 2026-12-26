@@ -115,7 +115,7 @@
     var asOf = ((DP.research || {}).injuries || {}).updated || null;
     return '<details class="u-mb card flush fold"><summary><h2>IR slots around the league <span class="small muted">' + rows.length + ' player' + (rows.length === 1 ? '' : 's') + ' on IR</span></h2></summary><div class="hint">Every player in a Fantrax IR slot (off this season\'s cap) and what activating him would do to his team\'s cap space. "Not on the injury report" = not on Daily Faceoff\'s lists' + (asOf ? ' as of ' + esc(U.date(new Date(asOf + 'T12:00:00Z'))) : '') + '.</div><div class="u-pad u-padb tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Team space if activated</th></tr></thead><tbody>' +
       rows.sort(function (a, b) { return a.r.after - b.r.after; }).map(function (x) {
-        return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td>' + U.teamChip(x.t, { link: 1 }) + '</td><td>' + ui.pcell(x.r.p, { pos: 1 }) + '</td><td>' + statusText(x.r, asOf) + '</td><td class="num">' + U.m(x.r.p.sal26) + '</td><td class="num ' + (x.r.after < 0 ? 'bad' : '') + '">' + U.m(x.r.after) + '</td></tr>';
+        return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td>' + U.teamChip(x.t, { link: 1 }) + '</td><td>' + ui.pcell(x.r.p, { pos: 1 }) + '</td><td>' + statusText(x.r, asOf) + '</td><td class="num">' + U.sal(x.r.p.sal26) + '</td><td class="num ' + (x.r.after < 0 ? 'bad' : '') + '">' + U.m(x.r.after) + '</td></tr>';
       }).join('') + '</tbody></table></div></details>';
   };
 
@@ -165,7 +165,7 @@
     var nw = ['', 'one', 'two', 'three', 'four'][S.wks.length] || S.wks.length;
     return 'Title odds ' + U.ord(tr) + ' (' + DP.poPct(r.champ, 1) + ') ' + (sd ? 'from the ' + U.ord(sd.indexOf(t) + 1) + ' seed, with ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + ' left to win. '
       : 'with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ') +
-      'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.teamName(t)) + '\'s') + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + (sd ? 'the ' + S.inn.length + ' still in' : S.inn.length) + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
+      'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.poss(U.teamName(t)))) + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + (sd ? 'the ' + S.inn.length + ' still in' : S.inn.length) + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
       top.map(function (u) { return esc(U.teamName(u)) + ' ' + U.fmt(S.ap[u], 1); }).join(', ') + ').' +
       (h2h ? ' A final against ' + esc(U.teamName(fav)) + ', the title favorite: ' + U.odds(h2h.win) + ' to win (both best lineups, week ' + (wF + 1) + ').' : t === fav ? ' That makes it the title favorite.' : '');
   };

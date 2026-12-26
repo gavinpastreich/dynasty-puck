@@ -191,7 +191,7 @@
       var n = x.ir.back.length, b0 = x.ir.back[0], alone = x.ir.back.filter(function (b) { return x.ir.space - b.sal < -0.0005; })[0], one = n > 1 ? alone : b0, you = x.t === DP.state.team;
       var less = x.was.low < x.ir.low - 0.0005;   // (over then without the deal too, and by more: it helps)
       return '<li>' + ui.icon('money') + ' <span>' + (less ? '<b>Helps the cap once injured players return, but not all the way</b>: ' : '<b class="warn">Legal today, but not once injured players return</b>: ') + (you ? 'you' : esc(U.teamName(x.t))) + ' would be ' + U.m(-x.ir.low) + ' over the cap once ' +
-        (n > 1 ? n + ' IR players are back' + (one ? ' (' + esc(one.p.n) + ' alone is enough, ' + esc(DP.irBackWhen(one)) + ')' : '') : esc(b0.p.n) + ' is (' + U.m(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ')') +
+        (n > 1 ? n + ' IR players are back' + (one ? ' (' + esc(one.p.n) + ' alone is enough, ' + esc(DP.irBackWhen(one)) + ')' : '') : esc(b0.p.n) + ' is (' + U.sal(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ')') +
         (x.was.low < -0.0005 ? '. Without the deal ' + (you ? 'you are ' : 'it is ') + U.m(-x.was.low) + ' over then' : '') + '.</span></li>';
     });
     // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability

@@ -62,6 +62,7 @@
     var chip = dd.querySelector('.teamchip'), run = [].slice.call((dd.querySelector('a') || (chip && chip.querySelector('.tn')) || dd).childNodes).map(function (q) { return [q.textContent.replace(/\s+/g, ' '), q.nodeType === 1 ? 700 : 400]; });
     at += 23; e = x; if (chip) { ops.push(function (g) { DP.draw.badge(g, p.gm, x, at - 14.5, 19); }); e += 25; }
     var px = 14.5, long = function () { return run.reduce(function (s, r) { return s + wide(r[0], r[1], px); }, e - x); }; while (px > 9 && long() > HALF) px -= 0.5;
+    var z = run[run.length - 1]; while (long() > HALF && z[0].length > 3) z[0] = z[0].slice(0, -2).trim() + '…';   // (a team's name in 30 capitals ran into the salary beside it)
     run.forEach(function (r) { var n = wide(r[0], r[1], px); say(r[0].trim(), e + (r[0][0] === ' ' ? wide(' ', r[1], px) : 0), at, r[1], px, col.ink); e += n; }); return at;
   }
   function halves(a, b, p) { y = Math.max(half(a, M, y, p), half(b, M + HALF + 10, y, p)); }

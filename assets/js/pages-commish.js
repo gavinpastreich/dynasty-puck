@@ -136,7 +136,7 @@
       DP.chat.make.cmweek = function (k) {
         if (k !== 'all') return U.teamName(W[+k].to) + ': ' + W[+k].say;
         var by = {}, ord = []; told.forEach(function (x) { if (!by[x.to]) { by[x.to] = []; ord.push(x.to); } by[x.to].push(x.say); });
-        return [(wn ? (wn.po ? 'Playoff round ' + wn.po : 'Week ' + wn.n) + ' ' + DP.lockText(X.wi).replace(/(, [^(]*your time)? \(in .*/, '') + '. ' : '') + 'To look at before then:', ''].concat(ord.map(function (t) { return U.teamName(t) + ': ' + by[t].map(function (s) { return s.replace(/^(Week \d+|Playoff round \d+) locks [^.]*\. /, ''); }).join(' '); })).join('\n');
+        return [(wn && E.lockTime(X.wi) ? (wn.po ? 'Playoff round ' + wn.po : 'Week ' + wn.n) + ' locks ' + U.leagueTime(E.lockTime(X.wi), { weekday: 'short', month: 'short', day: 'numeric' }) + '. ' : '') + 'To look at before then:', ''].concat(ord.map(function (t) { return U.teamName(t) + ': ' + by[t].map(function (s) { return s.replace(/^(Week \d+|Playoff round \d+) locks [^.]*\. /, ''); }).join(' '); })).join('\n');
       };
       // a phone shows what needs somebody, and the notes after it behind "Show all"
       var shown = Math.max(8, W.filter(function (x) { return x.lv >= 1; }).length);

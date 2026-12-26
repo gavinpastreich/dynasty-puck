@@ -111,6 +111,12 @@ const server = http.createServer((q, r) => {
     await p.evaluate(() => { location.hash = '#/standings'; }); await up(p, '#main .tbl-wrap.wide'); await p.waitForTimeout(500); const wide = () => p.evaluate(() => [...document.querySelectorAll('#main .tbl-wrap')].map((x) => Math.round(x.scrollLeft)).join());
     await p.evaluate(() => { document.querySelector('#main .tbl-wrap.wide').scrollLeft = 60; }); await p.waitForTimeout(300); const s1 = await wide(); await p.evaluate(() => { document.querySelector('#main h1').setAttribute('data-old', 1); DP.renderSoon(); }); await p.waitForFunction(() => !document.querySelector('#main h1[data-old]')); await p.waitForTimeout(600);
     ok(/60/.test(s1) && s1 === await wide(), 'late: and a wide table stays where it was scrolled to', [s1, await wide()]);
+    // a page that has not changed, drawn again while somebody reads further down: it stands still (the browser's own holding on moved the Schedule by 70 px, the Weekly Report by 157)
+    for (const r of ['calendar', 'weekly']) {
+      await p.evaluate((r) => { DP.state.team = DP.state.team || DP.meta.gms[0].code; location.hash = '#/' + r; }, r); await up(p, '#main .tbl-wrap'); await p.waitForTimeout(900); const y = [];
+      for (const f of [0.3, 0.75]) { await p.evaluate((f) => window.scrollTo(0, Math.round((document.documentElement.scrollHeight - innerHeight) * f)), f); await p.waitForTimeout(600); const y1 = await p.evaluate(() => { const y0 = Math.round(scrollY); document.querySelector('#main h1').setAttribute('data-old', 1); DP.renderSoon(); return y0; }); await p.waitForFunction(() => !document.querySelector('#main h1[data-old]')); await p.waitForTimeout(1200); y.push([y1, await p.evaluate(() => Math.round(scrollY))]); }
+      ok(y.every((x) => x[0] > 100 && Math.abs(x[0] - x[1]) < 3), 'late: ' + r + ' on a phone, drawn again further down: it doesn\'t move', y);
+    }
     await p.evaluate(() => { DP.renderSoon(); location.hash = '#/schedule'; }); await p.waitForTimeout(1600); ok(await p.evaluate(() => document.querySelector('#main').style.minHeight === '' && /schedule/.test(location.hash)), 'late: a page opened right after that has its own height'); await p.context().close();
     // the Dashboard without the code that comes later, and Back to it once it is there
     S.rest = false; p = await device({ dp_visitAt: String(Date.now() - 9 * 864e5) }); await p.goto(AT); await up(p); await p.waitForFunction(() => window.dpParts && DP.E && !DP.partDue('rest'), null, { timeout: 9000 }).catch(() => 0);
