@@ -143,7 +143,7 @@ of what that device had, with Undo. Practice drafts are not offered.
 **A practice draft that is lost** (the browser's data was cleared, a private window) is said once at the way in, instead of starting over silently.
 
 **Side by side.** "Compare" puts two or three players next to each other: from the list (on a phone the button beside the sort), from the queue ("Compare the first three") and from a player's card. A line for each fact the site has:
-position, birthday and age, size, shoots or catches, country, NHL club, NHL draft, the rankings in the scouting files, club and league, this season and last, the scouts' word for the style, and your own note.
+position, birthday and age, size, shoots or catches, country, NHL club, NHL draft, the rankings in the scouting files, club and league, this season and last, the scouts' word for the style (not for goalies: theirs is a forecast), and your own note.
 When it is your turn a Pick button stands under each name, and it asks once more like every pick. When somebody else takes one of them, that place says who and at which pick, and the button is gone. Left out on purpose:
 the site's own longer notes, ceilings and comparisons with NHL players, because they are opinions about fantasy use.
 
