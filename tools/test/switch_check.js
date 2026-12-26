@@ -108,13 +108,15 @@ const server = http.createServer((q, r) => {
   ok(ch.every((k) => may.includes(k)), 'a second visit writes over nothing', ch);
   const c1 = await saved(p); ok(c1.filter((x) => /app\.min/.test(x)).length === 1 && !c1.some((x) => /^assets\/js\//.test(x)), 'the offline copy holds the code once', c1.filter((x) => /^assets/.test(x)));
 
-  { const c = await browser.newContext(), q = await c.newPage(); await q.goto(AT + 'manifest.json'); await q.evaluate(async () => { const x = await caches.open('dp-v1'); await x.put('a', new Response('a')); }); await q.goto('about:blank'); await q.waitForTimeout(3000); await q.goto(AT + 'manifest.json');
-    const n = (await saved(q)).length; console.log('  (one file saved, the site closed for three seconds: ' + n + ' left' + (n ? ')' : '. This browser forgets the offline copy when nothing holds it: see device())')); await c.close(); }
   // ---- 3. offline
-  S.down = true; const off = await visit(p, 'matchup');
+  S.down = true; let off = await visit(p, 'matchup');
+  // (Safari's engine in private mode can forget the whole copy even so, files that were there a moment ago (c1): then it's filled once more, by a visit with a connection)
+  if (!off && c1.length > 10 && browser.browserType().name() === 'webkit' && !(await saved(p).catch(() => [])).length) { console.log('  (this browser forgot the offline copy, all ' + c1.length + ' files of it: filled once more)'); S.down = false; await visit(p, 'home'); await visit(p, 'home'); S.down = true; off = await visit(p, 'matchup'); }
   // what was missing, when it doesn't open: Safari's engine failed here every other time on GitHub, and nothing said why
   const why = off ? '' : await p.evaluate(async () => { const c = await caches.open('dp-v1'), k = (await c.keys()).map((x) => x.url), need = [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((x) => x.src || x.href).filter((u) => u.indexOf(location.origin) === 0); return { at: location.href, worker: !!navigator.serviceWorker.controller, saved: k.length, page: k.some((u) => /\/dynasty-puck\/$/.test(u)), notSaved: need.filter((u) => !k.includes(u)).map((u) => u.split('/dynasty-puck/')[1]), app: !!window.DP, text: document.body.innerText.slice(0, 160) }; }).catch((e) => String(e).slice(0, 200));
   ok(off, 'opens without a connection', off ? undefined : [said, why, c1]); for (const r of ['home', 'team/SPG', 'trade']) ok(!broke(await to(p, r)), 'offline: #/' + r); S.down = false;
+  { const c = await browser.newContext(), q = await c.newPage(); await q.goto(AT + 'manifest.json'); await q.evaluate(async () => { const x = await caches.open('dp-v1'); await x.put('a', new Response('a')); }); await q.goto('about:blank'); await q.waitForTimeout(3000); await q.goto(AT + 'manifest.json');
+    const n = (await saved(q)).length; console.log('  (one file saved, the site closed for three seconds: ' + n + ' left' + (n ? ')' : '. This browser forgets the offline copy when nothing holds it: see device())')); await c.close(); }
   ok(!errs.length, 'no page errors on a second visit or offline', errs.splice(0)); await A.ctx.close();
 
   // ---- 4. the slow phone. Its offline copy has the older page; the new one takes longer than sw.js waits
