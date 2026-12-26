@@ -1231,7 +1231,9 @@
   function upSet(k, x) { upf[k] = x; U.store.set(UPF, upf); AU.lotSig = null; }
   function upPos(L) { return A.sheetPos((AU.pool[L.pid] || {}).pos); }
   function upSort(lots, o) { var k = { F: 1, D: 2, G: 3 }, at = lots.slice(); return !o ? lots : lots.sort(function (a, b) { return (o === 'bid' ? b.bid - a.bid : (k[upPos(a)] || 4) - (k[upPos(b)] || 4)) || at.indexOf(a) - at.indexOf(b); }); }
-  AU.reveal = function () { AU.filter = 'all'; AU.hidOpen = true; upSet('p', ''); AU.redraw(); };   // (a line elsewhere goes to one player's card: nothing leaves him out)
+  // (what else leaves players out besides the filter: the position, on a phone and on a wide screen, and the name typed in the wide screen's search)
+  AU.findOff = function () { var q = U.qs('#adr-q'); if (q) q.value = ''; AU.deskPos = ''; upSet('p', ''); };
+  AU.reveal = function () { AU.filter = 'all'; AU.hidOpen = true; AU.findOff(); AU.redraw(); };   // (a line elsewhere goes to one player's card: nothing leaves him out)
   function lotOf(id, pid) { return AU.v ? AU.v.lots.filter(function (l) { return l.id === id && (!pid || l.pid === pid); })[0] : null; }   // pid: only if it's still him (after a restore the numbers begin again)
   // phones and small tablets: the room shows one part at a time (the bar at the bottom), and a card has one row of buttons
   var MQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
