@@ -562,7 +562,7 @@
   function again() {
     var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, born = performance.now(), all = U.qsa('.xall', was).map(xname), spots = y > 2 ? heads(was) : [];
     nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); alone = true; try { render(); } finally { alone = false; }
-    var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
+    var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px'; m.style.overflowAnchor = 'none';   // (the browser's own holding on too: it moved a page that had not changed by 70 px or more, and hold() below took that for the reader's finger)
     var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { if (!a.own) return; var w = b.x.value; b.x.value = a.on; if (b.x.value !== a.on) b.x.value = w; else b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
       if (all.length) U.qsa('[data-xrows]', m).forEach(function (x) { var c = xbox(x), i = all.indexOf(xname(c)); if (i >= 0) { all.splice(i, 1); c.classList.add('xall'); x.remove(); } });
       side = side.filter(function (s) { var x = alike(s[0], m)[s[1]]; if (!x || x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight) return true; x.scrollLeft = s[2][0]; x.scrollTop = s[2][1]; });
@@ -574,7 +574,7 @@
     var hold = function () { if (!spots.length || U.qs('#main') !== m) return; if (Math.abs(window.scrollY - y) > 2) { spots = []; return; } var N = {}; heads(m).forEach(function (x) { N[x[0]] = x[1]; }); var s = spots.filter(function (x) { return x[0] in N; })[0], d = s ? N[s[0]] - s[1] : 0; if (Math.abs(d) > 2 && Math.abs(d) < window.innerHeight) { window.scrollTo(0, y + d); y = window.scrollY; } };
     back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); y = window.scrollY; hold(); [0, 60, 300, 900].forEach(function (ms) { setTimeout(function () { back(); hold(); }, ms); });
     var mo = spots.length && window.MutationObserver ? new MutationObserver(function () { requestAnimationFrame(hold); }) : null; if (mo) mo.observe(m, { childList: true, subtree: true });
-    setTimeout(function () { if (mo) mo.disconnect(); m.style.minHeight = U.qs('#main').style.minHeight = ''; }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
+    setTimeout(function () { if (mo) mo.disconnect(); [m, U.qs('#main')].forEach(function (x) { x.style.minHeight = x.style.overflowAnchor = ''; }); }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
