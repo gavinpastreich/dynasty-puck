@@ -7,8 +7,10 @@ let n = 0, bad = 0, proc = null; const ok = (c, m, x) => { n++; if (!c) { bad++;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), step = (p) => p.evaluate(() => (window.DP && DP.showStep ? DP.showStep() : null));
 const until = (p, f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 12000 }).then(() => true, () => false);
 const on = (p, k) => until(p, (k) => window.DP && DP.showStep && (k ? DP.showStep() === k : DP.showStep()) && document.querySelector('#shm-h'), k || '');
-// the box, the rings (once they stand still), and what it says
+// the box, the rings (once they are there and stand still), and what it says. (On a slow machine the ring came 0.8 s after the box, and the bid box had
+// the keyboard for a tenth of a second before the tour's box took it back: a look in between said they were missing. What never comes is still missed.)
 const see = (p) => p.evaluate(async () => {
+  const there = () => [...document.querySelectorAll('#showme .shm-r')].some((x) => !x.hidden) && document.activeElement && document.activeElement.closest('#showme section') || document.querySelector('.modal-bg.open'); for (let i = 0; i < 50 && !there(); i++) await new Promise((r) => setTimeout(r, 50));
   const now = () => [...document.querySelectorAll('.shm-r, #showme section, .modal')].map((x) => Object.values(x.getBoundingClientRect().toJSON()).join()).join('|'); let a = now(), same = 0;
   for (let i = 0; i < 40 && same < 3; i++) { await new Promise((r) => setTimeout(r, 60)); const b = now(); same = a === b ? same + 1 : 0; a = b; }
   const s = document.querySelector('#showme section'), b = s.getBoundingClientRect(), R = [...document.querySelectorAll('#showme .shm-r')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()), W = document.documentElement.clientWidth;
