@@ -13,6 +13,8 @@ They need nothing else: no account, no password, and nothing to start on your si
 > For those, tick the boxes and send me a photo, or just reply with the numbers.
 > If something is odd, a photo of the screen and three words are enough.
 
+Rather look than read? [Show the commissioner around](https://gavinpastreich.github.io/dynasty-puck/#/auction-admin?show=1) goes over the commissioner's tools in nine short steps, on a practice auction. It isn't in the PDF.
+
 ## What's in it
 
 | Page | |

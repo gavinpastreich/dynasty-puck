@@ -2826,7 +2826,7 @@
           if (formsDrawn || !U.qs('#aur-elev', box)) { formsDrawn = false; box.innerHTML = '<div class="card"><h2>Commissioner sign-in</h2><p class="small muted">You\'re signed in as ' + esc(tname(AU.me().t)) + '. The commissioner password unlocks these tools on this device.</p><form id="aur-elev" class="aur-form"><label>Commissioner password <input type="password" id="aur-cpw" autocomplete="current-password"></label><p><button class="btn primary">Unlock</button></p></form></div>'; }
           return;
         }
-        if (!formsDrawn) { box.innerHTML = adminHtml(); formsDrawn = true; fillSettings(); }
+        if (formsDrawn !== c.mode) { box.innerHTML = adminHtml(); formsDrawn = c.mode; mode0 = ''; fillSettings(); }   // (from a real auction to practice, or back: the other one's cards and rules)
         jumpRow();
         paint(U.qs('#aur-cs', box), controlsHtml()); paint(U.qs('#aur-csaid', box), saidHtml());
         freeDraw(box);

@@ -151,6 +151,12 @@ goes back to the draft room and to yours again. Same rules as everywhere:
 
 ## For the commissioner
 
+**"Show the commissioner around"** leads through the Commissioner page on a practice auction, in nine short steps: the rules before the start, pause and resume, one player's
+clock, a wrong bid, a wrong sale, acting for a manager who isn't there, writing to everybody, teams with passwords and backups, the end. It asks you to pause and resume, to
+set a clock and to take back a bid, and goes on without it too (**Skip**). The button **Show me around** is at the top of the Commissioner page, the auction room's first page
+has a line under its buttons, and the search box knows it. The link to send: `https://gavinpastreich.github.io/dynasty-puck/#/auction-admin?show=1`. A real auction is never
+touched: somebody signed in to one is asked first, and is back there at the end.
+
 ### Bid rules (set before the start, on the setup form or the Commissioner page)
 
 The setup form has the whole rules form, folded under **Bid rules and settings** with a line that says what's in it, so the
@@ -1032,6 +1038,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
 | `auction_tour_browser_check.js` | "Show me around" in the auction room: every step on phones, a tablet, a laptop with the keyboard alone and a layout of one's own; the clocks stand still, every way in and out, and signed in to a real server nothing is sent to it | Playwright |
+| `auction_tour_admin_browser_check.js` | "Show the commissioner around": every step on seven screens, the pause, the clock and the undo done by hand and with the keyboard, every name in quotes looked for on the page, left in the middle of a pause, signed in to a real server as a manager and as the commissioner | Playwright |
 | `auction_practice_browser_check.js` | the practice auction as somebody from outside meets it: its own link, "Yours", number boxes on a phone, away and back, results that say they are made up | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
