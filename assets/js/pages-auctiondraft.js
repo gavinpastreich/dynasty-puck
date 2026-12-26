@@ -321,7 +321,9 @@
     }
     AU.chatOn = function () { var a = areas.filter(function (x) { return x.names.indexOf('chat') >= 0; })[0]; return a ? a.on('chat') : !!U.qs('.adr'); };
     function draw() {
-      var c = AU.ctx(); if ((built !== 'door') !== !!c || !built || (c && built !== size())) build(!!c);
+      var c = AU.ctx(), cm = U.qs('.adr-cm', el), note = cm && U.qs('#aur-note input', cm), at = document.activeElement; if ((built !== 'door') !== !!c || !built || (c && built !== size())) build(!!c);
+      // (a window made wider or narrower: the commissioner's tools stay open, with the announcement being typed)
+      if (cm && c && !cm.isConnected) { cmPanel(U.qs('.adr', el)); var ni = U.qs('#aur-note input', el); ni.value = note.value; if (at === note) ni.focus(); else if (at.isConnected && at !== document.body) at.focus(); }
       if (!c) { h.paint(U.qs('#aur-bar', el), h.barHtml()); return; }
       L.forEach(function (d) { d(c); }); if (cmDraw) cmDraw();
     }

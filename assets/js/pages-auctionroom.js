@@ -1947,13 +1947,19 @@
     };
   };
   var CHATBOX = '<form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form>';
+  // the message being typed, for this auction and this team: the room is laid out anew when a phone is turned or a window is made wider
+  var draft = {};
+  function drafter() { return AU.v.id + ' ' + (AU.me().t || ''); }
   // which: '' both in one list (a phone), 'act' without the messages, 'chat' only them and the commissioner's
   function feedBlock(box, which, n) {
     return function (c) {
       var rows = [], i, e; for (i = AU.log.length - 1; i >= 0 && rows.length < n; i--) { e = AU.log[i]; if (!which || (which === 'chat') === (e.k === 'chat' || e.k === 'note')) rows.push(e); }
       // (the box you type in is made once and never drawn again: a new one closes an iPhone's keyboard, and drops a letter with
       // an accent half typed. The same in Nominate)
-      if (!U.qs('.aur-feedp', box)) box.innerHTML = '<h2>' + (which === 'act' ? 'Activity' : which ? 'Chat' : 'Activity & chat') + ' <span class="faint small aur-tz">times in ' + esc(zone()) + '</span></h2>' + (which !== 'act' && (c.me || AU.me().c) ? CHATBOX : '') + '<div class="aur-feedp"' + (which === 'chat' ? '' : ' id="aur-feedp"') + '></div>';
+      if (!U.qs('.aur-feedp', box)) {
+        box.innerHTML = '<h2>' + (which === 'act' ? 'Activity' : which ? 'Chat' : 'Activity & chat') + ' <span class="faint small aur-tz">times in ' + esc(zone()) + '</span></h2>' + (which !== 'act' && (c.me || AU.me().c) ? CHATBOX : '') + '<div class="aur-feedp"' + (which === 'chat' ? '' : ' id="aur-feedp"') + '></div>';
+        var ci = U.qs('[data-keep=chat]', box); if (ci) { ci.addEventListener('input', function () { draft = { of: drafter(), x: ci.value }; }); if (draft.x && draft.of === drafter()) ci.value = draft.x; }
+      }
       // (it scrolls, so a keyboard can reach it)
       paintRows(U.qs('.aur-feedp', box), 'ol', '<ol class="aur-feed"' + (which === 'chat' ? '' : ' id="aur-feedl"') + ' tabindex="0" aria-label="' + (which === 'chat' ? 'Messages' : 'Latest activity') + ', newest first">', rows.map(function (e) { return [e.s, feedRow(e)]; }), '</ol>' + (which === 'chat' ? rows.length ? '' : '<p class="small muted">No messages yet.</p>' : '<a href="#/auction-log" class="small">Every bid</a>'));
     };
@@ -1996,7 +2002,7 @@
       var f = e.target, d = f.dataset; if (!d.form) return; e.preventDefault();
       if (d.form === 'chat') {
         var ci = U.qs('input', f), said = ci.value, txt = said.trim(); if (!txt) return;
-        act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat', said); });
+        act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) { if (draft.x === said) draft = {}; clearKeep(document, 'chat', said); } });
       }
     });
   }
