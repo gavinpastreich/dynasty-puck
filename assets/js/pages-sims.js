@@ -127,7 +127,7 @@
   DP.weekLuNeeds = function (t, wi) {
     var E = DP.E, c = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; if (!c) return '';
     var up = c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'IR' || p.fs === 'M'; }); if (!up.length) return '';
-    return 'Needs ' + up.map(function (p) { return ui.plink(p) + (p.fs === 'IR' ? ' activated from his IR slot' : ' called up from the minors'); }).join(' and ') + ' (' + (c.irCap ? U.m(c.irCap.sal) + ' of cap, ' : '') + (up.length > 1 ? up.length + ' roster spots' : 'a roster spot') + (c.room ? '; ' + (c.room.over > 1 ? c.room.over + ' players have' : 'one player has') + ' to go' : '') + ').';
+    return 'Needs ' + up.map(function (p) { return ui.plink(p) + (p.fs === 'IR' ? ' activated from his IR slot' : ' called up from the minors'); }).join(' and ') + ' (' + (c.irCap ? U.sal(c.irCap.sal) + ' of cap, ' : '') + (up.length > 1 ? up.length + ' roster spots' : 'a roster spot') + (c.room ? '; ' + (c.room.over > 1 ? c.room.over + ' players have' : 'one player has') + ' to go' : '') + ').';
   };
   function side(agg, t, wi, key, best) {
     var E = DP.E, lu = agg.lu;
@@ -281,7 +281,7 @@
       var h2 = '<div class="grid g2"><div class="card"><h2>Your plan</h2>';
       if (stale.length) h2 += '<p class="small warn">Removed from your saved plan (the league moved on): ' + stale.map(function (p) { return ui.plink(p) + (p.gm ? ' (now on ' + esc(U.teamName(p.gm)) + ')' : ' (no longer on your roster)'); }).join(', ') + '.</p>';
       if (!st.adds.length && !st.drops.length) h2 += '<p class="muted">No moves yet. Add signings or drops above.</p>';
-      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
+      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.sal(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
         drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">-' + U.sal(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
       h2 += '<div class="u-mt stats">' + DP.statTile('Cap ' + DP.sy(0), U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +

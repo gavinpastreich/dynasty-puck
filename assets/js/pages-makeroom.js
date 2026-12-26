@@ -196,7 +196,7 @@
     if (d) h += 'To ' + U.teamBadge(d.to) + ' ' + esc(U.teamName(d.to)) + ', ' + (d.get.length ? 'for about ' + d.get.map(function (k) { return esc(DP.E.pickLabel(k)); }).join(' and ') : 'for a late pick or nothing') + '. Worth ' + U.sgn(d.theirs, 1) + ' to them and ' + U.sgn(d.mine, 1) + ' to ' + (own ? 'you' : 'this team') + '. <a class="nw" href="' + (own ? U.hash('finder', null, { mode: 'give', p: x.p.id }) : U.hash('finder', null, { mode: 'get', p: x.p.id })) + '">Other deals →</a><br>';
     return h + '<span class="muted">' + costs(x) + '</span></div></div>';
   }
-  function person(p, y) { return '<div class="mr-p">' + ui.pcell(p, { pos: 1, more: num(p.cy[y]) ? U.m(p.cy[y]) + ' ' + esc(p.ct) : 'no contract for ' + DP.sy(y) + ' yet' }) + '</div>'; }
+  function person(p, y) { return '<div class="mr-p">' + ui.pcell(p, { pos: 1, more: num(p.cy[y]) ? U.sal(p.cy[y]) + ' ' + esc(p.ct) : 'no contract for ' + DP.sy(y) + ' yet' }) + '</div>'; }
   // one <li> a player: his cheapest way, and the other ones under it
   function byPlayer(L) {
     var at = {}, out = []; L.forEach(function (s) { var x = s.parts[0], k = x.p.id; if (!at[k]) out.push(at[k] = { p: x.p, L: [] }); at[k].L.push(x); }); return out;
@@ -264,7 +264,7 @@
       var sale = D.filter(function (x) { return !DP.core(x.p); }); if (sale.length && E.sum(sale.map(sal)) >= gap) D = sale;
       var alone = D.filter(function (x) { return sal(x) >= gap; }).sort(function (p, q) { return p.v - q.v; }), all = alone.length ? alone : D.slice().sort(function (p, q) { return sal(q) - sal(p); });
       return '<div class="callout"><b>Not without trading somebody good.</b> ' + (sum > EPS ? 'Everybody else ' + (own ? 'you' : 'this team') + ' could let go frees ' + U.m(sum) + ' together, ' + U.m(gap) + ' too little. ' : '') + 'To drop one of the others, or not to sign him, costs what a first-round pick is worth or more, so none of them is listed. ' + (alone.length ? 'A trade for players who earn less does it: ' : 'It takes trades of more than one of them for players who earn less, the highest salaries here first: ') +
-        all.slice(0, 3).map(function (x) { return '<a class="nw" href="' + U.hash('finder', null, { mode: own ? 'give' : 'get', p: x.p.id }) + '">' + esc(x.p.n) + ' (' + U.m(sal(x)) + ') →</a>'; }).join(', ') + (alone.length > 3 ? (alone.length === 4 ? ', or one other' : ', or one of ' + (alone.length - 3) + ' more') : '') + '.</div>';
+        all.slice(0, 3).map(function (x) { return '<a class="nw" href="' + U.hash('finder', null, { mode: own ? 'give' : 'get', p: x.p.id }) + '">' + esc(x.p.n) + ' (' + U.sal(sal(x)) + ') →</a>'; }).join(', ') + (alone.length > 3 ? (alone.length === 4 ? ', or one other' : ', or one of ' + (alone.length - 3) + ' more') : '') + '.</div>';
     }
     // this league trades cap space itself: who has it to spare, and what that much is worth to this team for the rest of the season
     function capTrade(amt) {

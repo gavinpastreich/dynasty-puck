@@ -69,7 +69,7 @@
   function owe(p, gm) {
     var a = DP.E && DP.E.deadCap && p.cy ? DP.E.deadCap(p) : [], L = DP.league.penalties = DP.league.penalties || [];
     if (!a.some(function (v) { return v > 0; }) || L.some(function (x) { return x.gm === gm && x.n === p.n; })) return;
-    L.push({ gm: gm, n: p.n, amt: a.map(function (v) { return Math.round(v * 1e3) / 1e3; }), src: 'dropped since the nightly update', live: p.id, ct: p.ct, note: p.ct + ' ' + U.m(p.sal / 1e6) + ' dropped' });
+    L.push({ gm: gm, n: p.n, amt: a.map(function (v) { return Math.round(v * 1e3) / 1e3; }), src: 'dropped since the nightly update', live: p.id, ct: p.ct, note: p.ct + ' ' + U.sal(p.sal / 1e6) + ' dropped' });
   }
   // back on a team with that same contract (the drop was undone, or a claim took it over): nobody pays
   function forgive(p, ct) { DP.league.penalties = (DP.league.penalties || []).filter(function (x) { return x.live !== p.id || x.ct !== ct; }); }

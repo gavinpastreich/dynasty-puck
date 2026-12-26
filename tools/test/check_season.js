@@ -2108,6 +2108,9 @@ if (E.actual() && !E.actual().odd) {
   ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
   const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share|^player|^quick|^card/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win|loss|tie|pw|pd|pNhl|gFail)\b[^()]*\)|U\.pct\((?:\w+\.)?(?:pr|pros|_pros)\.p\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
   ok(!bad.length, 'no page writes a playoff, title, win, tie or career chance with U.pct (use DP.poPct, U.odds, DP.catPct) ' + bad.join('; '));
+  // a salary somebody signed for goes through U.sal: beside "BID $10.85M" the planner's seasons said $10.8M, and Contracts & Cap $13.1M for $13.05M
+  const pay = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^(pages-)?auction|^fx-/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.m\((?:sal\(\w+\)|(?:\w+\.)*(?:p\.sal26|(?:m|x|p)\.sal \/ 1e6|cy\[\w+\]|b0\.sal|irCap\.sal|cost\[0\] \|\| 0))(?:, 1)?\)/g); if (m) pay.push(f + ' ' + m.join(' ')); });
+  ok(!pay.length, 'no page writes one player\'s salary with U.m, which rounds from $10M on (use U.sal) ' + pay.join('; ')); const pl = fs.readFileSync(path.join(ROOT, 'assets/js/pages-planner.js'), 'utf8'); ok(/c-off' : ''\), U\.sal\(c\)/.test(pl), 'and the planner\'s cells of a deal that is signed');
   // counted in 300 mock drafts, "still there: 100%" stood for a pick months away
   ['pages-draft.js', 'pages-yourpicks.js'].forEach((f) => ok(!/U\.pct\((?:o\.s|p|\([^;]{0,30}\/ odds\.N)\)|U\.pct\(p\.r1\) \+ ' R1/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ': who is still there at a pick is a chance (U.odds)'));
 }

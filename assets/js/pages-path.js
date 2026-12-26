@@ -84,7 +84,7 @@
           // a change under half a point reads as no change, not "0 → 100%" (eighth HQ usability test)
           var chg = function (d, base, dig) { return Math.abs(d) < 0.005 ? '<span class="faint">' + DP.poPct(cl(base + d), dig) + ', no change</span>' : '<b>' + ui.delta(d * 100, dig) + '</b> <span class="faint">→ ' + DP.poPct(cl(base + d), dig) + '</span>'; };
           return '<tr><td>' + ui.pcell(r.p, { pos: 1 }) + '</td><td class="num nowrap">' + chg(r.dCh, site[t].champ, 1) + '</td><td>' + ui.owner(r.p) + '</td>' +
-            '<td class="num">' + (r.p.gm ? U.m(sal) : '<span class="faint">' + U.m(sal) + '</span>') + '</td><td class="small nowrap">' + (over <= 1e-9 ? '<span class="good">fits</span>' : back && sal <= ir.space + 1e-9 ? '<span class="warn">fits today, ' + U.m(over) + ' over with IR back</span>' : '<span class="bad">' + U.m(over) + ' over</span>') + '</td>' +
+            '<td class="num">' + (r.p.gm ? U.sal(sal) : '<span class="faint">' + U.m(sal) + '</span>') + '</td><td class="small nowrap">' + (over <= 1e-9 ? '<span class="good">fits</span>' : back && sal <= ir.space + 1e-9 ? '<span class="warn">fits today, ' + U.m(over) + ' over with IR back</span>' : '<span class="bad">' + U.m(over) + ' over</span>') + '</td>' +
             '<td class="num">' + U.fmt(r.p.WAR, 1) + '</td><td class="num">' + U.fmt(v, 1) + '</td><td class="num nowrap">' + chg(r.dPo, site[t].po, 0).replace('<b>', '').replace('</b>', '') + '</td>' +
             '<td class="small">' + (r.from ? ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
         }).join('');
