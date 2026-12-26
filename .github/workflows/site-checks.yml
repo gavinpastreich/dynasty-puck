@@ -11,6 +11,8 @@ on:
       - 'sw.js'
       - 'config/**'
       - 'tools/**'
+      - '!tools/test/iphone_check.js'      # these two have runs of their own (iphone-checks.yml, home-checks.yml)
+      - '!tools/test/check_home_pc.js'
       - '.github/workflows/site-checks.yml'
   workflow_dispatch:
 permissions:
