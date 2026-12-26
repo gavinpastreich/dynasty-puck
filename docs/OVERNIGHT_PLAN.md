@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 00:20** (6:20 PM Central on the 25th) *Spare usage goes into the auction room* (the owner, this evening), on the version for after the switch. *Read with fresh eyes:* the auction's server and network code. Three faults, none in the money: the server
+  started twice on one computer could sell a player twice in its first two seconds, the auction's private folder could have been committed by accident, and a bid sent again after a dropped connection could count for another team signed in on the same browser.
+  *Its own live tour:* "Show me around the auction room", ten steps in a practice auction whose clocks wait, three of them done on the spot. *Three days of a slow auction by phone alone:* every errand can be done from the screen; twelve things that made
+  people stumble are fixed (an alert opens the player's card now, and the box for more time starts with the time he has). *Seven small leftovers of the site* are done too. *One of the finds is in Saturday's version as well,* because it was a wrong number: the player card in the
+  auction room said 0 points for every forward. *In progress:* a tour for the commissioner, small ideas from the phone test, a fresh reader for the draft room. *Next:* a full round on the later version, and from 08:00 UTC on only light work until the switch at 13:00.
 - **Dec 25, 22:21** (4:21 PM Central) *Latvia named its last 25, so all ten World Juniors rosters are final,* on the live site and on staging. *Two real faults found by Safari's engine:* on a page that redraws itself, the keyboard was put back on a list the
   reader had just left, which took away the words they were marking; it goes back once only now. *Four checks were impatient,* not wrong: they read a page before it had drawn itself again on GitHub's slow machines. They wait now. *A second tester looked at the two model
   changes that wait for a yes* (9 and 10, not part of Saturday): 9 holds in full. 10 pointed the right way, but was too kind to players from 28 to 33, so that part was cut back. *A full round of 156 checks here:* 153 passed. Two stumbled over one
