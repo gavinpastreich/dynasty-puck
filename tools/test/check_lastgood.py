@@ -73,8 +73,8 @@ with tempfile.TemporaryDirectory() as tmp:
     put("league.js", "window.DP=window.DP||{};\nDP.players=[{\"id\":\"a\"")
     ok(last(tmp)["players"] == {}, "a file cut short: nothing taken from it")
 
-real, off = API.get_paged, API.OFFLINE
-API.OFFLINE = False
+real, off, cache = API.get_paged, API.OFFLINE, API.CACHE
+API.OFFLINE, API.CACHE = False, tempfile.mkdtemp()   # (an empty report takes last season's file out of the cache: not this checkout's, the next build without a network needs it)
 try:
     API.get_paged = lambda *a, **k: {"data": [], "total": 0}
     try:
@@ -84,7 +84,7 @@ try:
         ok(True, "an empty report for a finished season stops the build")
     ok(API.stats_report("skater", "summary", API.SEASON) == [], "... for this season it is just early")
 finally:
-    API.get_paged, API.OFFLINE = real, off
+    API.get_paged, API.OFFLINE, API.CACHE = real, off, cache
 
 print(f"check_lastgood: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

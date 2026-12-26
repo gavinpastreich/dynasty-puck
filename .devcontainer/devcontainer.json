@@ -1,0 +1,8 @@
+{
+  "name": "Auction test night",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "curl -fsSL -o /tmp/cloudflared.deb \"https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$(dpkg --print-architecture).deb\" && sudo dpkg -i /tmp/cloudflared.deb || true",
+  "portsAttributes": { "8810": { "label": "The auction (it has its own public address)", "onAutoForward": "ignore" } },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postAttachCommand": "node tools/auction-server/test-night.js"
+}

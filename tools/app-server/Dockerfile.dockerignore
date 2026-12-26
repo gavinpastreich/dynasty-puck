@@ -1,0 +1,15 @@
+# What the league server's image leaves out (tools/app-server/Dockerfile; read by docker build for that Dockerfile)
+.git
+.github
+raw
+legacy
+fa
+prospects
+docs
+config
+_site
+league-data
+tools/*
+!tools/app-server
+**/node_modules
+**/__pycache__

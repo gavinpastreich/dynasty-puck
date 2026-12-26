@@ -49,4 +49,6 @@ jobs:
       - name: Follow tonight's games
         env:
           GH_TOKEN: ${{ github.token }}
+          DP_LEAGUE_SERVER: ${{ vars.DP_LEAGUE_SERVER }}   # the league server's locked lineups instead of Fantrax's, if set
+          DP_LEAGUE_KEY: ${{ secrets.DP_LEAGUE_KEY }}
         run: python3 tools/scoreboard.py --session --out score.json --publish "bash tools/live_publish.sh score.json"

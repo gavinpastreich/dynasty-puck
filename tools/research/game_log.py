@@ -37,7 +37,10 @@ CFG = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-
 RAW = os.path.join(ROOT, *CFG.get("rawFolder", "raw/2026-27").split("/"), "gamelog")
 OUT_DIR = os.path.join(ROOT, "data", "gl")
 REFETCH = 3
-COLS_S = ["team", "opp", "home", "g", "a", "pim", "sog", "stp", "hit", "blk", "tk", "sat", "pp", "shtoi", "toi"]
+COLS_S = ["team", "opp", "home", "g", "a", "pim", "sog", "stp", "hit", "blk", "tk", "sat", "pp", "shtoi", "toi", "att"]
+# att: all his shot attempts, blocked and wide ones too, for the projection's backtest (asof.py). Days filed before
+# December 24, 2026 don't have it and get it a few nights at a time (patch_att).
+ATT_DAYS = 8
 # sv: the NHL's saves (its save % is saves / shots; now and then a goal isn't counted as a shot, so 1 - GA/SA would be
 # a little low; data audit, 2026-12-13). Days filed before then get it from one goalie report each (patch_saves).
 COLS_G = ["team", "opp", "home", "gs", "w", "ga", "sa", "sho", "toi", "sv"]
@@ -53,11 +56,11 @@ def published():
     return meta, players, nhl
 
 
-def day_report(kind, rep, day):
+def day_report(kind, rep, day, age=0.25):
     """One NHL stats report for one game day, one row per player per game (isAggregate=false keeps the team,
     opponent and home/road of each game, which the aggregated rows drop)."""
     url = f"{API.STATS}/{kind}/{rep}?isAggregate=false&isGame=true&cayenneExp={API.date_exp(day, day)}"
-    d = API.get_paged(url, f"gl_{kind}_{rep}_{day}", max_age_days=0.25, uniq=("playerId", "gameId"))
+    d = API.get_paged(url, f"gl_{kind}_{rep}_{day}", max_age_days=age, uniq=("playerId", "gameId"))
     return {r["playerId"]: r for r in (d or {}).get("data", [])}
 
 
@@ -73,6 +76,8 @@ def day_rows(day):
                         re_.get("hits") or 0, re_.get("blockedShots") or 0, re_.get("takeaways") or 0, sh.get("satTotal") or 0,
                         round((ti.get("ppTimeOnIce") or 0) / 60.0, 2), round((ti.get("shTimeOnIce") or 0) / 60.0, 2),
                         round((ti.get("timeOnIce") or 0) / 60.0, 2)]
+        if re_.get("totalShotAttempts") is not None:
+            rs[str(pid)].append(re_["totalShotAttempts"])
     rg = {}
     for pid, r in day_report("goalie", "summary", day).items():
         if not r.get("gamesPlayed"):
@@ -100,6 +105,24 @@ def patch_saves(path, day):
     return True
 
 
+def patch_att(path, day):
+    """A day filed before the skater rows kept all shot attempts: add them from that day's report. None:
+    nothing to do; else whether every row has them now."""
+    rec = json.load(open(path, encoding="utf-8"))
+    rows = rec.get("s") or {}
+    if not rows or all(len(v) >= len(COLS_S) for v in rows.values()):
+        return None
+    rep = day_report("skater", "realtime", day, age=30)   # (a day this old doesn't change any more)
+    for pid, v in rows.items():
+        r = rep.get(int(pid)) or {}
+        if len(v) < len(COLS_S) and r.get("totalShotAttempts") is not None:
+            v.append(r["totalShotAttempts"])
+    if any(len(v) < len(COLS_S) for v in rows.values()):
+        return False
+    json.dump(rec, open(path, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
+    return True
+
+
 def scheduled_days(nhl, day0):
     """Dates with NHL games from the schedule in data/league.js (rows [day index, opponent, home])."""
     days = set()
@@ -114,7 +137,7 @@ def fetch(meta, nhl, today):
     games_on = scheduled_days(nhl, day0)
     last = today - dt.timedelta(days=1)   # yesterday's games are over by the nightly run
     os.makedirs(RAW, exist_ok=True)
-    got, skipped = 0, []
+    got, skipped, att = 0, [], []
     d = day0
     while d <= last:
         key = d.isoformat()
@@ -131,6 +154,12 @@ def fetch(meta, nhl, today):
                     print(f"  saves added to the goalie rows of {key}")
             except Exception as e:
                 print(f"  ! saves for {key}: {e}")
+            try:
+                # (a day the NHL's report never completes is asked again each night: it must not take the turn of the ones after it)
+                if att.count(True) < ATT_DAYS and len(att) < 3 * ATT_DAYS:
+                    att += [x for x in [patch_att(path, key)] if x is not None]
+            except Exception as e:
+                print(f"  ! shot attempts for {key}: {e}")
         if (not os.path.exists(path) or fresh) and key in games_on and not API.OFFLINE:
             rs, rg = day_rows(key)
             if rs or rg:
@@ -142,6 +171,8 @@ def fetch(meta, nhl, today):
             else:
                 skipped.append(key)
         d += dt.timedelta(days=1)
+    if att:
+        print(f"  shot attempts added to {sum(att)} older days")
     return got, skipped
 
 

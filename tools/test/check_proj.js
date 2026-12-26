@@ -1,7 +1,7 @@
 // One projected season per player: the pages that show a season total, a rate from here or a shooting % must all say what
-// the player's own page says. Draws Players (each view and its CSV), the player page, Compare, Leaderboards, Free Agents and
-// Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection; then each
-// team's projected record on the Season Sim against the Standings. Exits non-zero on failure.
+// the player's own page says. Draws Players (each view and its CSV), the player page, Compare, Leaderboards (put away), Free
+// Agents and Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection; then
+// each team's projected record on the Standings against the simulated seasons. Exits non-zero on failure.
 //   node tools/test/check_proj.js        (a few seconds)
 // What the fields mean (2026-12-23: Players and Leaderboards had Draisaitl for 50 goals, his own page 58, and Buy Low / Sell
 // High had the projection expecting 1.4% shooting from Luke Hughes, not 8.4%):
@@ -12,12 +12,13 @@
 const fs = require('fs'), path = require('path');
 const load = require('./load.js');
 const ROOT = path.join(__dirname, '..', '..');
-global.location = { hash: '', href: '' }; global.addEventListener = () => {};
+global.location = { hash: '', href: '' }; global.addEventListener = () => {}; global.requestAnimationFrame = () => 0;
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, getElementById() { return null; }, createElement() { return { getContext() { return null; }, style: {} }; }, head: { appendChild() {} }, body: { contains() { return true; } }, documentElement: { dataset: {} } };
 const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
   .filter((f) => !/auction|live\.js|app\.js|jump\.js|needs\.js/.test(f) && fs.existsSync(path.join(ROOT, f)));
-load(scripts);
+load(scripts.concat('assets/js/parked/leaders.js'));   // Leaderboards is put away, but kept right
 const E = DP.E, U = DP.U; E.init();
+DP.pageHead = (r) => r;   // (app.js, which knows the pages' names, isn't loaded)
 DP.state = Object.assign(DP.state || {}, { team: null });
 DP.live = { state: 'off', changes: [] };   // live.js isn't loaded: the nightly data as published
 let fails = 0, n = 0;
@@ -72,6 +73,15 @@ P.forEach((p) => {
   ok(near(val(proj, 'GP', p), p.projGP), `${p.n}: projected games are the season's`);
 });
 ok(pageCells > 3000, `player pages read (${pageCells} cells)`);
+// a veteran projected for a handful of games (out for the season): the model gives him no later seasons at all, and his page says that
+// the zeros mean unknown (Igor Shesterkin, 5 games and on IR: 0.0 through 2032-33 with nothing beside it. 2026-12-25)
+{
+  const says = (p) => /under 20 the model makes no forecast for the later seasons/.test(txt(DP.playerHtml(p, true))), blank = (p) => !p._pros && p.yWar.slice(1).every((w) => w === 0);
+  const v = P.filter((p) => p.G && !p._pros && p.projGP >= 40 && p.yWar[1] > 1)[0], q = Object.assign(Object.create(v), { projGP: 5 }); q.yWar = E.projectYears(q).war;
+  ok(v && !says(v), `${v && v.n}: a full season projected, no such line`);
+  ok(says(q) === blank(q), `${q.n} with 5 games: later seasons ${q.yWar.slice(1, 4)}, the line ${says(q) ? 'stands' : 'is missing'}`);
+  P.forEach((p) => ok((DP.laterNote(p) !== '') === (p.projGP < 20 && blank(p)), `${p.n}: the line about later seasons where they are blank, and only there`));
+}
 E.P.filter((p) => p.s25[0] > 0).slice(0, 400).forEach((p) => (p.G ? GK : SK).forEach((l, i) => ok(val(last, l, p) === p.s25[i], `${p.n} ${l}: last season's total`)));
 
 // ---- Compare, four at a time: the players with the most to disagree about (furthest from a season at their rates), and goalies
@@ -81,11 +91,21 @@ const gk = P.filter((p) => p.G && p.ytd).sort((a, b) => b.projGP - a.projGP).sli
 cmp.forEach((four) => {
   const h = draw('compare', { ids: four.map((p) => p.id).join(',') }).el.innerHTML, R = {};
   [...h.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].forEach((m) => { const c = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => txt(x[1])); if (c.length) R[c[0]] = c.slice(1); });
-  (four[0].G ? GK.slice(1) : SK.slice(1).concat(['2G+A'])).forEach((l) => {
+  (four[0].G ? GK.slice(1) : SK.slice(1).concat(['2G+A'])).filter((l) => l !== 'Pt-D' || four.some((p) => p.D)).forEach((l) => {
     const c = R[l + ' (proj)']; ok(c && c.length === four.length, `compare: a ${l} row`);
     if (c) four.forEach((p, i) => { cmpCells++; const a = parseFloat(c[i].replace(/,/g, '')), v = val(proj, l, p), d = (c[i].split('.')[1] || '').length; ok(near(a, v, 0.5 * Math.pow(10, -d) + 1e-6), `${p.n} ${l}: Compare says ${c[i]}, the Players list ${cell(proj, l, p)}`); });
   });
 });
+
+// its other two views: what he has, and what is left (the two add up to the season; a goalie's rates are the rest-of-season ones)
+{
+  const rows = (four, s) => { const R = {}; [...draw('compare', { ids: four.map((p) => p.id).join(','), s }).el.innerHTML.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].forEach((m) => { const c = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => txt(x[1])); if (c.length) R[c[0]] = c.slice(1).map((x) => parseFloat(x.replace(/,/g, ''))); }); return R; };
+  [far.slice(0, 4), far.slice(4, 8), gk.slice(0, 4)].forEach((four) => {
+    const all = rows(four, ''), left = rows(four, 'rest'), so = rows(four, 'far');
+    (four[0].G ? ['W', 'SHO'] : SK.slice(1).filter((l) => l !== 'Pt-D' || four.some((p) => p.D))).concat(['Games']).forEach((l) => four.forEach((p, i) => ok(near(left[l + ' (left)'][i] + so[l + ' (so far)'][i], all[l + ' (proj)'][i], 1.01), `${p.n} ${l}: ${so[l + ' (so far)'][i]} so far + ${left[l + ' (left)'][i]} left = ${all[l + ' (proj)'][i]}`)));
+    if (four[0].G) four.forEach((p, i) => ok(near(left['GAA (left)'][i], p.r.gaa, 0.006) && near(so['SV% (so far)'][i], p.ytd[3], 0.0006), `${p.n}: rates left and so far`));
+  });
+}
 
 // ---- Leaderboards (or the Dashboard, where they're shown there): the top five of every category are the Players list's
 {
@@ -117,7 +137,7 @@ cmp.forEach((four) => {
     const p = r.p, want = val(rates, 'G', p) / val(rates, 'SOG', p), dg = season(p, 'G') - p.ytd[2], ds = season(p, 'SOG') - p.ytd[5];
     ok(near(r.ros, want, 1e-9), `buy low: ${p.n} the projection assumes ${(100 * r.ros).toFixed(1)}%, his per-game projection says ${(100 * want).toFixed(1)}%`);
     if (ds > 5) ok(near(r.ros, dg / ds, 0.004), `buy low: ${p.n} ${(100 * r.ros).toFixed(1)}% = the goals over the shots still to come (${(100 * dg / ds).toFixed(1)}%)`);
-    ok(DP.luckWhy(r).includes('the projection assumes ' + U.pct(want, 1) + ' from here'), `buy low: ${p.n}'s line on the Team Hub and The Weekly`);
+    ok(DP.luckWhy(r).includes('projected at ' + U.pct(want, 1) + ' from here'), `buy low: ${p.n}'s line on the Team Hub and The Weekly`);
   });
 }
 
@@ -128,20 +148,17 @@ cmp.forEach((four) => {
   G.forEach((x) => ok(near(x.f.svP, x.r[3], 1e-9) && near(x.f.gaaP, x.r[2], 1e-9), `hot & cold: ${x.p.n} projected ${x.f.svP.toFixed(4)}, ${x.f.gaaP.toFixed(2)}, the Player Rater says ${x.r[3].toFixed(4)}, ${x.r[2].toFixed(2)}`));
 }
 
-// ---- a team's projected final record: the Season Sim on tonight's run shows the Standings' (7 of 14 teams were a category
-// apart: one was the average of 1,500 simulated seasons, the other the expected result of every matchup left)
+// ---- a team's projected final record on the Standings (the expected result of every matchup left) and the average of the
+// simulated seasons say about the same
 {
-  E.baseSim();
-  const T = draw('season').t[0], X = {}; E.expStandings.forEach((r) => { X[r.t] = r; });
-  ok(T.rows.length === E.teams.length && T.cols.some((c) => c.l === 'Proj final'), 'season sim: a projected final record on the first view');
-  T.rows.forEach((r) => ok(cell(T, 'Proj final', r) === U.wlt(X[r.t]) && cell(T, 'Win%', r) === U.rate(X[r.t].pct), `season sim: ${U.teamName(r.t)} ${cell(T, 'Proj final', r)}, the Standings say ${U.wlt(X[r.t])}`));
-  T.rows.forEach((r) => ok(Math.abs(r.W - X[r.t].W) < 2 && Math.abs(r.pct - X[r.t].pct) < 0.006, `season sim: ${U.teamName(r.t)}'s simulated average is within two categories of it (${r.W.toFixed(1)} and ${X[r.t].W.toFixed(1)} wins)`));
+  const X = {}; const T = E.baseSim(); E.expStandings.forEach((r) => { X[r.t] = r; });
+  T.forEach((r) => ok(Math.abs(r.W - X[r.t].W) < 2 && Math.abs(r.pct - X[r.t].pct) < 0.006, `season sim: ${U.teamName(r.t)}'s simulated average is within two categories of its projected record (${r.W.toFixed(1)} and ${X[r.t].W.toFixed(1)} wins)`));
 }
 
 // ---- nothing else shows p.p26: a new page that reads it is asked to use DP.finProj (a season total) or p.r (from here)
 {
-  const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
-    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-catmap.js': 'per-game rates, labelled so', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
+  const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'player-page.js': 'players like him: both at their current rates', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
+    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
     'pages-info.js': 'reading in an uploaded projection', 'pages-overview.js': 'only when an older offline copy has no DP.finProj' };
   const dir = path.join(ROOT, 'assets', 'js');
   fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !FINE[f]).forEach((f) => ok(!/\bp26\b/.test(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${f} reads p.p26, a whole season at the rest-of-season rates: show DP.finProj(p, i) for a season total or p.r for a rate from here (or list it in check_proj.js with the reason)`));

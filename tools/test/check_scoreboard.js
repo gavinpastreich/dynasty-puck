@@ -81,6 +81,8 @@ ok(S.wA >= 0 && S.wA < 1, 'blend weight on actual results is in [0,1)');
 E.teams.forEach((t) => {
   const fits = E.teams.filter((u) => u !== t).map((u) => E.partnerFit(t, u, S));
   ok(fits.length === E.teams.length - 1 && fits.every((f) => f.score >= 0), `${t}: a fit score for all 13 partners`);
+  const two = fits.filter((f) => f.getScore > 0.5 && f.giveScore > 0.5), oneWay = fits.filter((f) => !f.getScore || !f.giveScore);
+  ok(two.every((f) => oneWay.every((o) => f.score > o.score)), `${t}: a partner with something to swap both ways comes before one with nothing to give or to want`);
   fits.forEach((f) => { f.get.forEach((x) => ok(x.theirs < x.mine, `${t}<-${f.t}: "get" categories are ones they are better in`)); f.give.forEach((x) => ok(x.mine < x.theirs, `${t}->${f.t}: "give" categories are ones I am better in`)); });
 });
 
@@ -123,7 +125,7 @@ if (sc && sc.teams && sc.week) {
     { // goalie totals in the live draw: per-start spread only (the starts are drawn separately), goals against with the shots
       const sc0 = Object.assign({}, sc, { final: false, to: null, live: null }), o4 = E.liveOdds(g[1], g[2], sc0, 200), R = o4.restA, gs = R.gs;
       ok(gs && E.LIVE_GS === true, 'live odds: the rest of the week keeps the goalie per-start spread (agg.gs) and uses it');
-      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9 && gs.SHO <= R.v.SHO + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
+      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
       ok(!gs || !(gs.SA > 0) || (gs.GASA > 0 && gs.GASA * gs.GASA <= gs.GA * gs.SA + 1e-9), 'live odds: goals and shots against covary, within what their spreads allow');
     }
   }
@@ -172,6 +174,7 @@ if (sc && sc.teams && sc.week) {
     ok(near(mate.m, base.m - a, 1e-9) && mate.pmf.length === base.Ni, 'starting goalies: a teammate confirmed = no start tonight');
     ok(near(likely.m, base.m, 1e-9) && likely.pmf === undefined, 'starting goalies: a "Likely" listing leaves the model share');
     ok(near(older.m, him.m, 1e-9), 'starting goalies: the latest listing counts');
+    ok([him, mate].every((x) => near(x.v, (base.N - 1) * a * (1 - a), 1e-9)), 'starting goalies: only the other games are left to chance');
     ok(near(him.pmf.reduce((x, y) => x + y, 0), 1, 1e-9) && near(him.pmf.reduce((x, y, k) => x + k * y, 0), base.Ni - 1 ? (base.Ni - 1) * a + 1 : 1, 1e-9), 'starting goalies: the start distribution adds up');
     const mid = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] }, { [T]: 0.5 }));
     ok(near(mid.m, (base.N - 1 + 0.5 - 0.5) * a + 0.5, 1e-9) && mid.Ni === base.Ni - 1, 'starting goalies: a game in progress counts its share left for the confirmed starter');
@@ -198,10 +201,78 @@ if (sc && sc.teams && sc.week) {
 // ---- the live feed: estimated lineups never replace the locked ones of the same week, whatever games they add (Dec 22, 2026)
 {
   load(['assets/js/util.js', 'assets/js/pages-live.js']);
-  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, est = { period: 12 };
-  const nw = (o) => Object.assign({}, cur, { asOf: '2026-12-23T01:50+00:00' }, o), on = { games: [{ st: 'live' }] };
-  ok(![{ est }, { est, live: on }, { est, to: '2026-12-22' }, { est, to: '2026-12-22', live: on }].some((o) => F.better(nw(o), cur)), 'live feed: an estimated file never replaces locked lineups, even with more games');
+  const F = DP.scoreFeed, Y = DP.yr(0), cur = { week: 13, to: Y + '-12-21', asOf: Y + '-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, { tot: {} }])) }, est = { period: 12 };
+  const nw = (o) => Object.assign({}, cur, { asOf: Y + '-12-23T01:50+00:00' }, o), on = { games: [{ st: 'live' }] };
+  ok(!F.better(nw({ teams: Object.fromEntries(DP.meta.gms.slice(1).map((g) => [g.code, { tot: {} }])) }), cur), 'live feed: a file with a team left out is refused');
+  ok(!F.better(nw({ teams: Object.assign({}, cur.teams, { [DP.meta.gms[0].code]: {} }) }), cur) && !F.better(nw({ week: 40 }), cur) && !F.better(nw({ live: {} }), cur), 'live feed: nor one with an empty team, a week the season doesn\'t have or a night without its games: the scoreboard didn\'t open');
+  ok(![{ est }, { est, live: on }, { est, to: Y + '-12-22' }, { est, to: Y + '-12-22', live: on }].some((o) => F.better(nw(o), cur)), 'live feed: an estimated file never replaces locked lineups, even with more games');
   ok(F.better(nw({ live: on }), cur) && F.better(nw({}), Object.assign({ est }, cur)) && F.better(nw({ est }), Object.assign({ est }, cur)) && F.better(nw({ est, week: 14 }), cur), 'live feed: locked lineups replace either kind; an estimate only an estimate or an earlier week');
+}
+// ---- a favourite that is behind says why: how many more games it has left
+{
+  const c = (a, b) => ({ a: a, b: b, pa: a, pb: b, pw: 0.5, pt: 0, pl: 0.5 }), NC = E.NC, od = (up, win, sk, more) => Object.assign({ cats: Array.from({ length: NC }, (_, i) => i < up ? c(2, 1) : c(1, 2)), win: win, loss: 1 - win, tie: 0, ggpA: 2, ggpB: 2, left: [{ sk: sk[0], g: 1 }, { sk: sk[1], g: 1 }] }, more), [A, B] = DP.meta.gms.map((g) => g.code), nm = DP.U.teamName;
+  const t = (o, me) => DP.oddsText(A, B, o, me);
+  ok(t(od(9, 0.45, [19, 25])) === nm(B) + ' ' + DP.U.odds(0.55) + ' to win, 6 more games left', 'odds in words: the team behind is the favourite, with its extra games (' + t(od(9, 0.45, [19, 25])) + ')');
+  ok(t(od(9, 0.45, [19, 25]), true) === DP.U.odds(0.45) + ' to win the week: they have 6 more games left' && t(od(4, 0.55, [25, 19]), true) === DP.U.odds(0.55) + ' to win the week, with 6 more games left', 'odds in words: said to either team');
+  ok([od(9, 0.55, [25, 19]), od(9, 0.45, [23, 25]), od(9, 0.45, [25, 19]), od(4, 0.45, [19, 25])].every((o) => !/more games/.test(t(o) + t(o, true))), 'odds in words: nothing added when the favourite leads, or when games are not the reason');
+  ok(!/more games/.test(t(od(9, 0.45, [19, 25], { final: true }))) && DP.oddsMore(null) === 0 && DP.oddsMore({ left: [] }) === 0, 'odds in words: nor once the week is over');
+}
+// ---- a week that is over, on the scoreboard until the next one locks (the Monday): the score there is the one the standings
+// and The Weekly have (Fantrax's official score), in either order of the two teams, not the count of the categories
+{
+  const sc0 = DP.league.score, off = H.weeks.filter((w) => w.games && w.games.some((g) => g.off));
+  off.forEach((w) => {
+    const h = DP.league.hist.find((x) => x.n === w.n), teams = {};
+    Object.keys(h.teams).forEach((t) => { teams[t] = { tot: h.teams[t], pl: {}, active: [] }; });
+    DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams };
+    ok(DP.finalWeek() && DP.finalWeek().n === w.n, `week ${w.n} over: the scoreboard shows the archived week`);
+    ok(w.games.every((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].every(([a, b, x, y]) => DP.scoreNow(a, b, DP.liveNow(a, b)).join() === [x.W, y.W, x.T].join())), `week ${w.n} over: every matchup shows Fantrax's score`);
+    ok(w.games.some((g) => E.liveScore(DP.liveNow(g.a, g.b)).join() !== [g.sa.W, g.sb.W, g.sa.T].join()), `week ${w.n}: the count of the categories differs in one (or this test is empty)`);
+    DP.league.score = Object.assign({}, DP.league.score, { final: false });
+    ok(!DP.finalWeek(), `week ${w.n} while it is played: no final result`);
+  });
+  DP.league.score = sc0;
+}
+// ---- the goalie game being played (E.goalieOn), worked out by hand for a made-up goalie: 30 shots and 3 goals against a
+// game, a 5% shutout, wins half his games, starts 60% of his team's; the league's goalies allow 3 a game
+{
+  const gaa = E.lg.gaa, D = 9999;   // (a day no schedule has, so no opponent's numbers come into it)
+  const G = (o) => Object.assign({ G: 1, n: 'A', nhl: 1, nt26: 'BOS', avail: 0.6, r: { w: 0.5, sa: 30, ga: 3, gaa: 3, sv: 0.9, sho: 0.05 } }, o);
+  // a line in the feed: team, opponent, period, started, win, goals and shots against, shutout, minutes
+  const line = (st, ga, min) => ['BOS', 'NYR', 2, st, 0, ga, 15, 0, min];
+  const T = (o) => Object.assign({ d: D, left: { BOS: 0.5 }, games: [{ a: 'BOS', h: 'NYR', as: 0, hs: 0, st: 'live' }], gl: { 1: line(1, 0, 30) } }, o);
+  const at = (as, hs, home) => [{ a: home ? 'NYR' : 'BOS', h: home ? 'BOS' : 'NYR', as, hs, st: 'live' }], is = (a, b) => near(a, b, 1e-4);
+  E.lg.gaa = 3;
+  const o = E.goalieOn(G(), T(), true);
+  ok(o && o.p === 1 && o.cur === true && o.lf === 0.5 && is(o.w, 0.5) && is(o.sho, 0.2236), 'goalie on, half the game left at 0-0: in net, an even chance of the win, the shutout sqrt(5%): ' + JSON.stringify(o));
+  // shots: 15 to come, variance 30 x 1.1 x 0.5 = 16.5; goals: 1.5 to come, variance (0.1 x 0.1 x 33 + 30 x 0.9 x 0.1) x 1.35 x 0.5 = 2.04525
+  ok(is(o.sa, 15) && is(o.ga, 1.5) && is(o.vSA, 16.5) && is(o.vGA, 2.04525) && is(o.cv, 0.1), 'goalie on: the shots and goals still to come, and how far they spread');
+  // two goals up with half a game left: 2 / sqrt(2 x 3 x 0.5) = 1.1547 standard deviations = 87.59%
+  ok(is(E.goalieOn(G(), T({ games: at(2, 0) }), true).w, 0.8759) && is(E.goalieOn(G(), T({ games: at(2, 0, 1) }), true).w, 0.1241) && is(E.goalieOn(G(), T({ games: at(0, 2, 1) }), true).w, 0.8759), 'goalie on, two goals up 88%, two down 12%, at home and away');
+  // a goalie who wins 84.13% (one standard deviation): at 0-0 half way through, 0.5 x sqrt(6) / sqrt(3) = 0.7071 of one = 76.02%
+  ok(is(E.goalieOn(G({ r: Object.assign(G().r, { w: 0.841345 }) }), T(), true).w, 0.7602), 'goalie on: a strong team\'s edge shrinks with the time left');
+  ok(is(E.goalieOn(G(), T({ left: { BOS: 0 }, games: at(3, 3) }), true).lf, 0.05) && is(E.goalieOn(G(), T({ left: { BOS: 0 }, games: at(3, 3) }), true).w, 0.5), 'goalie on, tied after 60 minutes: three minutes left, even');
+  ok(E.goalieOn(G(), T({ gl: { 1: line(1, 1, 30) } }), true).sho === 0, 'goalie on: no shutout once a goal is in');
+  // a goalie change: the one who came in plays on, the starter is done; the shutout is gone either way
+  const two = { 1: line(1, 0, 30), 2: line(0, 0, 5) }, out = E.goalieOn(G(), T({ gl: two }), true), rel = E.goalieOn(G({ nhl: 2 }), T({ gl: two }), true);
+  ok(out === null && rel && rel.p === 1 && rel.cur && rel.sho === 0, 'goalie pulled: the one who came in is in net, the starter isn\'t, no shutout for either: ' + JSON.stringify([out, rel]));
+  const three = Object.assign({ 3: line(0, 1, 5) }, two), third = [1, 2, 3].map((i) => E.goalieOn(G({ nhl: i }), T({ gl: three }), true));
+  ok(third.every((x) => x && is(x.p, 1 / 3)), 'three goalies used: any of them may be the one in net: ' + third.map((x) => x && x.p));
+  ok(E.goalieOn(G({ nhl: 4 }), T(), true) === null, 'a goalie with no line while a teammate has one: on the bench');
+  ok(E.goalieOn(G({ nhl: 4 }), T({ gl: { 5: ['NYR', 'BOS', 2, 1, 0, 0, 9, 0, 30] } }), true).p === 0.6, 'the other team\'s goalie says nothing about ours');
+  // the puck has dropped and no goalie has a line yet: the confirmed starter, else his share of the starts
+  const none = (o2) => T(Object.assign({ gl: {} }, o2)), sg = (id, c) => ({ sg: { BOS: [['t', 'x', c, id]] } });
+  ok(E.goalieOn(G(), none(), true).p === 0.6 && E.goalieOn(G(), none(sg(1, 'C')), true).p === 1 && E.goalieOn(G(), none(sg(2, 'C')), true) === null && E.goalieOn(G(), none(sg(2, 'L')), true).p === 0.6 && !E.goalieOn(G(), none(), true).cur, 'no goalie line yet: his share of starts, 1 when he is confirmed, nothing when a teammate is');
+  // on the injury list: 50% back tonight by the curve, he starts 80% when healthy. Day-to-day in a locked lineup: another
+  // 40% of the other half, (0.5 + 0.4 x 0.5) x 0.8 = 0.56; before the lock he counts as healthy: 0.8. Out for the season: 0.4
+  const hurt = (x) => G({ _ib: { [D]: 0.5 }, _al: 0.8, inj: ['DTD', '', x] });
+  const inj = [E.goalieOn(hurt('Day-to-day'), none(), true), E.goalieOn(hurt('Day-to-day'), none(), false), E.goalieOn(hurt('Season'), none(), true)].map((x) => x && x.p);
+  ok(is(inj[0], 0.56) && is(inj[1], 0.8) && is(inj[2], 0.4), 'an injured goalie: the chance he is back, times his share of starts: ' + inj);
+  ok(E.goalieOn(G({ _ib: {}, _al: 0.8, inj: ['OUT', '', 'Season'] }), none(), true) === null && E.goalieOn(hurt('Season'), T(), true).p === 1, 'not back yet: nothing; on the list but playing: he is in net');
+  // nothing to add: the game is over, hasn't started, or is somebody else's
+  ok([T({ games: [{ a: 'BOS', h: 'NYR', as: 2, hs: 1, st: 'final' }] }), T({ left: {} }), T({ games: null, left: { BOS: 0 } }), null].every((x) => E.goalieOn(G(), x, true) === null) && E.goalieOn(G({ r: null }), T(), true) === null, 'a game over or not started, no projection: nothing');
+  ok(E.goalieOn(G(), T({ games: null }), true).w === 0.5, 'no score in the feed: his usual win chance');
+  E.lg.gaa = gaa;
 }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,7 @@
 """Checks for what keeps the timed jobs honest and quiet: which troubles of the nightly refresh email somebody
 (tools/nightly_health.py), saving to main while others push (tools/push_main.sh), the watch over the jobs that never fail a
-run (tools/run_watch.py), starting the live scoreboard (tools/live_wake.py), and the workflow files themselves. No network:
+run (tools/run_watch.py), starting the live scoreboard (tools/live_wake.py), the workflow files themselves, and no
+subscriber's address in the alert emails' log (tools/alerts_email.py). No network:
 the repositories are folders made here and GitHub is a stand-in. A few seconds.
 
     python tools/test/check_nightly.py
@@ -156,6 +157,28 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
         got.append(r.stdout.strip().splitlines()[-1:])
     ok(got == [["KEYS ['checks:check_dfo']"], ["KEYS ['checks:check_dfo', 'checks:check_trade']"]], f"after the last regular week's lock only the data checks run ({got}, {r.stderr[-300:]})")
+    # what compares two sources is told in the run, never by email, and not after the season; a check that failed is named with its line
+    for x, say in (("check_facts.py", "✗ cap: payroll (615 facts, 1 different)\\n    ✗ BHHC: 1.5"), ("check_sheetfeeds.js", "✗ rosters: a team is missing\\n❌ 171/172 ok")):
+        with open(os.path.join(tmp, "tools", "test", x), "w", encoding="utf-8") as f:
+            f.write(f"print('{say}'); raise SystemExit(1)" if x.endswith("py") else f"console.log('{say}'); process.exit(1)")
+    code2 = code.replace("('check_trade.js', 'check_dfo.py')", "('check_sheetfeeds.js',) + H.REPORTS").replace("if k[:3] == 'che'))", "if 'fact' in k or 'sheet' in k), H.notes()['problems'].get('checks:check_sheetfeeds'))")
+    got = []
+    for t in ("2027-03-16T00:00+00:00", "2027-03-14T00:00+00:00"):
+        os.remove(os.path.join(tmp, "tools", "cache", "nightly_notes.json"))
+        r = subprocess.run([sys.executable, "-c", code2, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True, encoding="utf-8")
+        got.append((r.stdout.strip().splitlines()[-1:], [x for x in r.stdout.splitlines() if x.startswith("::warning")]))
+    ok(got == [(["KEYS [] None"], []), (["KEYS ['checks:check_sheetfeeds'] check_sheetfeeds.js: ✗ rosters: a team is missing"], ["::warning title=check_facts.py::✗ cap: payroll (615 facts, 1 different) | ✗ BHHC: 1.5"])],
+       f"a fact that differs is a line in the run, not a problem for the next job ({got}, {r.stderr[-300:]})")
+    with open(os.path.join(tmp, "data", "league.js"), "w") as f:
+        f.write(",".join('{"n":%d,"po":0,"start":"2027-10-01","end":"2027-10-07","lock":"%s"}' % (i + 1, x) for i, x in enumerate(
+            ("2027-09-28T19:00:00-04:00", "2027-10-04T19:00:00-04:00", "2027-10-11T19:00:00-04:00", "2027-10-18T19:00:00-04:00", "2027-10-25T19:00:00-04:00", "2028-03-20T19:00:00-04:00"))))
+    got = []
+    for t in ("2027-08-10T00:00+00:00", "2027-10-25T22:59+00:00", "2027-10-25T23:01+00:00"):
+        os.remove(os.path.join(tmp, "tools", "cache", "nightly_notes.json"))
+        r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
+        got.append((r.stdout.strip().splitlines()[-1:], "check_trade.js: not counted" in r.stdout))
+    ok(got == [(["KEYS ['checks:check_dfo']"], True)] * 2 + [(["KEYS ['checks:check_dfo', 'checks:check_trade']"], False)],
+       f"a new season's first four weeks: what the season's own checks miss is shown, nobody is emailed ({got}, {r.stderr[-300:]})")
     r = go("verdict", NOTES="", DP_NOW="2027-01-08T12:00Z")
     ok(r.returncode == 0 and "stopped before its end" in r.stdout, "a refresh job that died without a word: noted, no email the first time")
 
@@ -276,6 +299,25 @@ if yaml:
     for w, job in (("alerts.yml", "alerts"), ("live-score.yml", "score")):
         ok(W[w]["jobs"][job].get("continue-on-error"), f"{w}: a failed run is made up for by the next one, no email")
         ok(any(re.search(rf"run_watch\.py {re.escape(w)} {job}\b", json.dumps(x)) for x in W.values()), f"... and somebody watches {w}")
+
+    # what a person types into a job's form reaches a command as a variable, never as a piece of the command itself
+    for w, d in W.items():
+        typed = [x.get("name", "?") for j in d["jobs"].values() for x in j.get("steps", []) if re.search(r"\$\{\{[^}]*(inputs\.|github\.event\.|github\.head_ref)", str(x.get("run", "")))]
+        ok(not typed, f"{w}: typed text stands inside the command of {typed}")
+    push = [x for x in W["alerts.yml"]["jobs"]["alerts"]["steps"] if "tools/alerts.js" in str(x.get("run", ""))][0]
+    for mode, args in (("", ""), ("weekly", "--force weekly"), ("x; echo ran $(echo ran)", "--force x; echo ran $(echo ran)")):
+        r = subprocess.run(["bash", "-e", "-c", 'node() { shift; printf "%s" "$*"; }\n' + push["run"]], env=dict(os.environ, MODE=mode), capture_output=True, text=True)
+        ok(r.stdout == args, f"alerts.yml, started with {mode!r}: the script gets {r.stdout!r}")
+
+# ---------------------------------------------------------------- 6. nobody's address in a public log
+import smtplib  # noqa: E402
+import alerts_email as AE  # noqa: E402
+
+said = AE.no_addresses(smtplib.SMTPRecipientsRefused({"some.one+x@example.com": (550, b"5.1.1 <some.one+x@example.com>: no such user")}))
+ok("example.com" not in said and "some.one" not in said and "550" in said and "no such user" in said, f"a refused address isn't in the log, the reason is: {said}")
+ok(AE.no_addresses(TimeoutError("timed out")) == "timed out", "an error without an address stays as it is")
+src = open(os.path.join(ROOT, "tools", "alerts_email.py"), encoding="utf-8").read()
+ok(not re.search(r"print\([^\n]*[ ,(]e[,)]", src.replace("no_addresses(e)", "")), "alerts_email.py prints no error with the addresses in it")
 
 print(f"check_nightly: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

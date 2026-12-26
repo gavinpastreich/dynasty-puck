@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; }, head: { appendChild() {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js', 'assets/js/pages-luck.js', 'assets/js/pages-weekly.js']));
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js', 'assets/js/pages-luck.js', 'assets/js/pages-weekly.js', 'assets/js/pages-extras.js']));
 const E = DP.E; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -36,6 +36,20 @@ L.rows.forEach((r) => {
 });
 ok(L.rows.some((r) => r.sig === 'sell') && L.rows.some((r) => r.sig === 'buy'), 'there are both sell-high and buy-low flags');
 ok(L.rows.filter((r) => r.sig).every((r) => /goals|save %/.test(DP.luckWhy(r))), 'every flag has a plain-language reason');
+
+// ---- who a team misses next week (the preview): counted out by the injury rule, and one of the starters if healthy
+(() => {
+  const wi = E.lockWeek(); if (wi === null || wi === undefined) return;
+  let all = 0;
+  E.teams.forEach((t) => {
+    const ros = E.rosters[t], m = DP.missing(t, wi), fit = (ids) => ros.map((p) => (ids.includes(p.id) ? Object.assign({}, p, { inj: null, _ib: null, avail: p._al || p.avail }) : p));
+    const starts = (ids) => { const l = E.lineup(fit(ids), wi, { injuries: true }); return l.F.concat(l.D, l.G).map((x) => x.p.id); };
+    const out = ros.filter((p) => p.inj && p.r && E.injuredOut(p, wi) && E.games(p, wi).N); all += m.length;
+    ok(m.every((p) => out.includes(p)), `${t}: everybody named is out in week ${wi + 1}`);
+    const on = starts(out.map((p) => p.id)); ok(out.every((p) => on.includes(p.id) === m.includes(p)), `${t}: named = the ones who would start`);
+  });
+  ok(all > 0 || !E.P.some((p) => p.gm && p.inj && E.injuredOut(p, wi) && p.WAR > 2), 'a good player who is out is somebody\'s loss');
+})();
 
 // ---- The Weekly
 const H = E.history(), weeks = H.weeks.filter((w) => w.games && w.games.length), W = DP._weekly;
@@ -69,8 +83,42 @@ weeks.forEach((w) => {
   ok(DP.U.moveDate(gap) === 'Dec 15\u201322' && DP.U.moveDate({ d: '2026-12-14' }) === 'Dec 14' && DP.U.moveDate({ d: '2027-01-02', prev: '2026-12-30T12:00:00Z', seen: '2027-01-02T12:00:00Z' }) === 'Dec 30\u2013Jan 2' && DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T10:00:00Z' }) === 'Dec 23', 'a move first seen after a gap shows the gap, any other its day');
   ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
+// ---- the sentences of The Weekly, read by somebody who doubts them (2026-12-24)
+load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-movers.js', 'assets/js/pages-power.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-flow.js']));
+weeks.forEach((w) => {
+  load(opt('data/weeks/d' + String(w.n).padStart(2, '0') + '.js').concat(opt('data/weeks/w' + String(w.n).padStart(2, '0') + '.js')));
+  const D = DP.weeklyData(w.n), res = {}, U = DP.U, tn = (t) => U.teamName(t);
+  w.games.forEach((g) => { if (g.sa.W < g.sa.L && g.sb.W < g.sb.L) return; res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });   // (two teams short of the goalie minimum both lose GAA and SV%: both can have lost the week, and nothing is asked of their sentences)
+  // odds that went against the result say so (week 4: "Kalamazoo Kangaroo 25% -> 58%" after a lost week)
+  const nx = new Date(Date.parse(w.to + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10), O = DP.oddsBetween && DP.oddsBetween(w.from, nx, true);
+  if (O && DP.powerAfter) { const P = DP.powerAfter(w.n); E.teams.forEach((t) => { if (res[t] === undefined) return; const b = DP.powerBlurb(t, w.n, P, null, null, O), m = /Playoff odds /.test(b), against = m && res[t] && Math.sign(O[t].d) !== res[t]; ok(!!against === /despite the (win|loss) \(/.test(b), `week ${w.n}, power rankings: ${tn(t)}'s odds ${O[t].a} -> ${O[t].b} after a ${res[t]}: ${b.slice(0, 200)}`); }); }
+  if (O) { const M = W.oddsMoves(D, O); M.up.concat(M.dn).forEach((x) => { if (res[x.t] === undefined) return; const against = res[x.t] && Math.sign(x.b - x.a) !== res[x.t]; ok(against ? new RegExp(res[x.t] > 0 ? '^won \\d' : '^lost \\d').test(x.why) : !x.why, `week ${w.n}: ${tn(x.t)}'s odds went ${x.a} -> ${x.b}, its result ${res[x.t]}: "${x.why}"`); }); }
+  // "biggest" is only said of one team, or of two that moved two places or more
+  const mv = E.teams.map((t) => D.before.by[t].rank - D.after.by[t].rank), same = (d) => mv.filter((x) => x === d).length;
+  [D.ups, D.downs].forEach((L) => L.length && ok(L.length === same(L[0].d) && (L.length === 1 || (L.length === 2 && Math.abs(L[0].d) > 1)) && Math.abs(L[0].d) === Math.max(...mv.map((x) => Math.max(0, x * Math.sign(L[0].d)))), `week ${w.n}: the biggest move is shared by ${same(L[0].d)} teams`));
+  // a close call is close to read, too (Corsi 7 vs -4)
+  W.closest(w).forEach((x) => ok(Math.abs(x.vw - x.vl) <= (x.c === 10 ? 5 : x.c === 12 ? 0.3 : 4), `week ${w.n}: "${DP.closeTxt(x)}" is no close call`));
+  D.adds.forEach((x) => ok(!/-\d|\(0\.0/.test(W.pickTxt(x)), `week ${w.n}: a pickup worth less than nothing: ${x.p.n}${W.pickTxt(x)}`));
+  D.trades.forEach((t) => ok(!/ and .* and /.test(W.dealTxt(t)), `week ${w.n}: ${W.dealTxt(t)}`));
+  // upset: the lowest odds of a winner as the site gave them before the lock (League History's "Against the odds" tells
+  // the same number); comeback: the lowest during the week, never the one before it
+  const F = DP.matchFlow ? D.sorted.map((x) => { const f = DP.matchFlow(w.n, x.g.a, x.g.b, 300); return f && f.ok && f.done ? { f, s: DP.flowSwing(f), x } : null; }).filter((y) => y && y.s && y.s.low) : [];
+  const B = W.swingBits(w.n, F), C = (DP.modelCalls ? DP.modelCalls() || [] : []).filter((m) => m.n === w.n && m.res === 0 && !m.re).map((m) => m.pd);
+  ok(!C.length || Math.min(...C) >= 0.35 ? !B.upset : B.upset && B.upset.pd === Math.min(...C), `week ${w.n}: the upset of the week is the site's own longest odds (${B.upset && B.upset.pd} of ${C.join(' ')})`);
+  ok(!B.comeback || (B.comeback.low.d && B.comeback.low.p < 0.35 && res[B.comeback.t] === 1), `week ${w.n}: a comeback is a winner who was behind during the week`);
+  { // the odds before the week are not part of it: 8% before it and never under 60% in it is no comeback, 8% and then 30% is one from 30%
+    const F1 = (ps) => [{ f: { a: 'A', b: 'B', pts: ps.map((p, i) => ({ d: i ? '2026-10-0' + i : null, win: p, loss: 1 - p })) }, s: { t: 'A' } }], a = W.swingBits(-1, F1([0.08, 0.6, 0.7, 1])), b = W.swingBits(-1, F1([0.08, 0.3, 0.7, 1]));
+    ok(!a.comeback && a.low.low.p === 0.6 && b.comeback && b.comeback.low.p === 0.3 && b.comeback.low.d === '2026-10-01', 'a comeback counts from the first day of the week, not from the odds before it');
+  }
+  ok(!B.wire || B.wire.z.f.pts.slice(0, -1).every((p) => p.d === null || (B.wire.t === B.wire.z.f.a ? p.win : p.loss) >= Math.max(0.5, B.wire.low.p)), `week ${w.n}: wire to wire`);
+  ok(U.an('8%') === 'an 8%' && U.an('18%') === 'an 18%' && U.an('80%') === 'an 80%' && U.an('22%') === 'a 22%' && U.an('1%') === 'a 1%', 'a or an before a chance');
+  const txt = W.chatText(D, {}, []);
+  ok(!/undefined|NaN|null/.test(txt) && (!/Stole one/.test(txt) || D.lucky.sw < 0.45), `week ${w.n}: the text for the chat`);
+});
 const last = weeks[weeks.length - 1], fin = W.standingsAfter(H, last.n);
 ok(E.teams.every((t) => fin.by[t].W === H.wl[t].W && fin.by[t].L === H.wl[t].L && fin.by[t].T === H.wl[t].T), 'standings after the last week = the season totals');
+ok(!DP.weeklyData(weeks[0].n).up && !DP.weeklyData(weeks[0].n).down, 'week 1: no climb or drop, everyone started level');
+ok(weeks.length < 3 || weeks.slice(1).some((w) => DP.weeklyData(w.n).up), 'later weeks have a biggest climb');
 ok(weeks.length < 2 || DP.weeklyData(weeks[0].n).before.list.every((r) => r.W + r.L + r.T === 0), 'standings before week 1 are empty');
 // players of the week, from the locked starters' lines of the latest week
 const wf = path.join(ROOT, 'data', 'weeks', 'w' + String(last.n).padStart(2, '0') + '.js');
@@ -81,13 +129,40 @@ if (fs.existsSync(wf)) {
   ok(st.skater && all.every((l) => l[1] + l[2] <= st.skater.l[1] + st.skater.l[2]), 'star of the week has the most points among locked starters');
   ok(!st.d || st.d.p.D, 'top defenseman is a defenseman');
   ok(!st.goalie || st.goalie.p.G, 'goalie of the week is a goalie');
+  { // three wins at .879 don't beat two at .950; one good night doesn't beat a week of two games; a shutout and a win count (one week each)
+    const g = (id, t, l) => ({ p: { n: id, G: true }, t, l }), T = E.teams, rest = T.slice(4).map((t, i) => g('r' + i, t, [2, 1, 5 + (i % 3), 56, 0, 120])), who = (...L) => W.goalieOfWeek(L.concat(rest)).p.n;
+    ok(who(g('wins', T[0], [3, 3, 7, 58, 0, 186]), g('good', T[1], [2, 2, 3, 60, 0, 121])) === 'good', 'goalie of the week: .879 on three wins is no week of a .950');
+    ok(who(g('one', T[0], [1, 1, 0, 30, 1, 60]), g('two', T[1], [2, 2, 4, 60, 0, 120])) === 'two', 'goalie of the week: two games at least where anybody has them');
+    ok(who(g('no', T[0], [2, 1, 4, 60, 0, 120]), g('so', T[1], [2, 1, 4, 60, 1, 120])) === 'so' && who(g('w1', T[0], [2, 1, 4, 60, 0, 120]), g('w2', T[1], [2, 2, 4, 60, 0, 120])) === 'w2', 'goalie of the week: shutouts and wins count');
+    ok(who(g('few', T[0], [2, 2, 5, 50, 0, 120]), g('lot', T[1], [2, 2, 5, 70, 0, 120])) === 'lot' && who(g('gaa', T[0], [2, 2, 3, 45, 0, 125]), g('leak', T[1], [2, 2, 5, 75, 0, 118])) === 'gaa', 'goalie of the week: save percentage and goals against count');
+  }
 }
 const X = W.nowBits(last.n);
 // each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add
 // up to less than 15 (never more), and B's side is A's computed with the teams swapped
+// (the page's own lineups: on a Monday before the lock the next week's are the ones to set, not the projection's: red every Monday morning)
 const exC = (P) => E.sum(P.map((z) => z.w + z.t / 2)), mq = X.next && X.next.marquee, nwi = last.n;
 ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && mq.ea + mq.eb > E.NC - 2.5 &&
-  near(mq.eb, exC(E.matchupProbs(E.baseline[mq.b][nwi], E.baseline[mq.a][nwi])), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
+  near(mq.eb, exC(E.matchupProbs(DP.weekLu(mq.b, nwi), DP.weekLu(mq.a, nwi))), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
+
+// ---- shutouts are counted (cv.sho), not rounded from a bell curve: the expected number is still the projection's, the odds in a
+// matchup are the exact ones of two such counts, and the draws of the simulations follow the same counts
+{
+  const w = Math.max(0, E.openFrom()), S = E.CATS.findIndex((c) => c.k === 'SHO'), H = DP.meta.h2h.filter((g) => g[0] === Math.min(E.REG_WEEKS, w + 1));
+  const cv = {}; E.teams.forEach((t) => { cv[t] = E.catVec(E.baseline[t][Math.min(E.REG_WEEKS, w + 1) - 1]); });
+  ok(E.teams.every((t) => near(E.sum(cv[t].sho.p), 1, 1e-9) && cv[t].sho.p.every((x) => x > -1e-12) && near(E.sum(cv[t].sho.p.map((x, k) => k * x)), cv[t].mu[S], 1e-6)), 'shutouts: chances add to 1 and average to the projected shutouts, every team');
+  H.forEach((g) => {
+    const x = E.matchupProbs(E.baseline[g[1]][g[0] - 1], E.baseline[g[2]][g[0] - 1])[S], a = cv[g[1]].sho.p, b = cv[g[2]].sho.p;
+    ok(near(x.w + x.t + x.l, 1, 1e-9) && near(x.t, E.sum(a.map((v, k) => v * (b[k] || 0))), 1e-9), `shutouts ${g[1]}-${g[2]}: won, level and lost add to 1, level = both have the same number`);
+  });
+  const r = E.rng(5), nr = E.normalSampler(r), t0 = E.teams.slice().sort((x, y) => cv[y].mu[S] - cv[x].mu[S])[0], pm = cv[t0].gpmf, N = 60000, got = [0, 0, 0];
+  for (let i = 0; i < N; i++) { let u = r(), g = 0, acc = pm[0]; while (g < pm.length - 1 && u > acc) acc += pm[++g]; const k = g ? E.shoDraw(cv[t0].sho, g, nr()) : 0; got[Math.min(2, k)]++; }
+  ok(near(got[0] / N, cv[t0].sho.p[0], 0.01) && near(got[1] / N, cv[t0].sho.p[1], 0.01), `shutouts: drawn as often as the chances say (${got.map((x) => (x / N).toFixed(3)).join(' ')} vs ${cv[t0].sho.p.slice(0, 2).map((x) => x.toFixed(3)).join(' ')})`);
+  // the draw itself, start by start: from a bell-curve z to the number of shutouts whose chance (binomial) that z falls in
+  let off = 0; [0.05, 0.2, 0.5].forEach((w) => { for (let g = 1; g < 5; g++) { const c = []; for (let k = 0, m = 1, q = 0; k <= g; m = m * (g - k) / ++k) { q += m * w ** k * (1 - w) ** (g - k); c.push(q); } const S = { w, z: [] }; for (let z = -3.505; z < 3.5; z += 0.01) if (E.shoDraw(S, g, z) !== c.findIndex((q, k) => k === g || E.Phi(z) <= q)) off++; } });
+  ok(!off, `shutouts: one to four starts drawn as the binomial chances say (${off} draws off)`);
+  ok(E.W8.SHO > 0 && E.W8.SHO <= 0.5, `one more shutout is worth at most half a category win (${E.W8.SHO.toFixed(3)})`);
+}
 
 // ---- Opponent factors in the weekly projections (DP.nhl.opp from the build, E.om / E.omDay in the engine)
 const O = DP.nhl.opp;
@@ -163,7 +238,7 @@ if (O && O.t) {
     ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
     // takeaways: this season's league level scales the preseason Tk rate (the NHL's 2024-25 tracking change, BUILD_NOTES)
     const tk = R.tk || {};
-    ok(tk.env > 0.6 && tk.env < 1.3 && tk['20232024'] > tk['20252026'], `takeaway levels published (this season x${tk.env} vs 2025-26; 2023-24 on the old scale)`);
+    ok(tk.env > 0.6 && tk.env < 1.3 && (!tk['20232024'] || tk['20232024'] > (tk['20252026'] || 0)), `takeaway levels published (this season x${tk.env} vs ${DP.sy(-1)}; 2023-24, while it is loaded, on the old scale)`);
     // goalies: preseason SV% and GAA moved by this season's goalie level (league.ros.tk.proj)
     const zg = zero.filter((p) => p.G && p.pre[0] > 0);
     ok(lv.GoalsPerShot > 0.7 && lv.GoalsPerShot < 1.4 && lv.GAA > 0.7 && lv.GAA < 1.4, `goalie levels published (goals per shot x${lv.GoalsPerShot}, GAA x${lv.GAA})`);
@@ -171,6 +246,7 @@ if (O && O.t) {
     // every rest-of-season rate pulled toward its category's average (BUILD_NOTES "Projection spread")
     const SH = R.shrink || {}, MU = R.shrinkMu || {}, IX = { PtD: 1, G: 2, A: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10 };
     ok(Object.keys(IX).every((k) => SH[k] > 0.5 && SH[k] <= 1) && Object.keys(SH).every((k) => SH[k] === 1 || typeof MU[k] === 'number'), 'shrink factors and their averages published for every skater category');
+    if (R.ice) ok(Object.keys(R.ice).length > 3 && Object.keys(R.ice).every((k) => IX[k] && R.ice[k] > 0.4 && R.ice[k] <= 1), `the pull toward players with his ice time published (${Object.keys(R.ice).join(', ')})`);
     ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => Object.keys(IX).every((k) => {
       const c = IX[k], base = p.pre[c] / p.pre[0] * (c === 5 ? lv.SOG : c === 8 ? lv.Blk : c === 9 ? tk.env : 1);
       if (k === 'PtD' && p.pos !== 'D') return p.p26[c] === 0;
@@ -178,6 +254,15 @@ if (O && O.t) {
       const want = SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]);
       return near(p.p26[c] / p.p26[0], want, 0.006 * (1 + Math.abs(want)) / p.p26[0] + 1e-9);
     })), 'no NHL games yet: every rate = average + shrink x (preseason rate x level - average)');
+    // little NHL history: the preseason number counts for less (ROS_K_NEW). Hits have no level and no pull, so the blend shows
+    // (games are rounded to 0.1, totals to 0.01)
+    if (SH.Hit === 1 && R.k) {
+      const y3 = E.Y0 - 3, share = (p) => !R.kNew ? 1 : Math.min(1, R.kNew[0] + (1 - R.kNew[0]) * (p.h || []).reduce((s, h) => s + (h[0] >= y3 * 10000 + y3 + 1 ? h[1] : 0), 0) / R.kNew[1]);
+      const sk = withAv.filter((p) => !p.G && p.ytd && p.ytd[0] > 0 && p.pre && p.pre[0] > 0 && p.p26[0] - p.ytd[0] > 5);
+      const off = sk.filter((p) => { const k = R.k.Hit * share(p), w = (k * p.pre[7] / p.pre[0] + p.ytd[7]) / (k + p.ytd[0]); return !near(p.p26[7] / p.p26[0], w, (0.006 + 0.055 * w) / p.p26[0]); });
+      ok(sk.length > 300 && !off.length, `hits: the preseason rate counts as k games, fewer with little NHL history (${sk.filter((p) => share(p) < 1).length} of ${sk.length} skaters; off: ${off.slice(0, 3).map((p) => p.n).join(', ') || 'none'})`);
+      ok(!R.kNew || (R.kNew[0] > 0 && R.kNew[0] <= 1 && R.kNew[1] > 0), 'the share for little NHL history is published for the Rules page');
+    }
     const sg = R.shrinkG || {};
     ok(sg.SV > 0.3 && sg.SV <= 1 && typeof MU.SV === 'number', `goalie SV% pulled toward ${MU.SV} (x${sg.SV})`);
     ok(zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000, b = 1 - (1 - sv0) * lv.GoalsPerShot; return near(p.p26[3], MU.SV + sg.SV * (b - MU.SV), 0.0006); }), 'no NHL games yet: goalie SV% = average + shrink x (level-adjusted preseason - average)');
@@ -218,8 +303,10 @@ if (DP.league.ros && DP.league.ros.inj) {
   // a lineup already set keeps an injured starter (with those games); one the app chooses leaves him out while the rule says so
   const out = listed.find((p) => p.gm && E.injuredOut(p, lw) && E.games(p, lw).N > 0);
   if (out) {
-    const set = E.lineup([out], lw, { only: { [out.id]: 1 }, injuries: true }), pick = E.lineup([out], lw, { injuries: true });
-    ok(set.F.concat(set.D, set.G).some((q) => q.p === out) && !pick.F.concat(pick.D, pick.G).some((q) => q.p === out), `${out.n}: kept in a set lineup, left out of a suggested one`);
+    // (from the bench: with nobody healthy for the place, one in the lineup already keeps it. Without this the check failed on the nights the first such player is a starter: December 21, 2026)
+    const fs0 = out.fs, by = (slot, o) => { out.fs = slot; const l = E.lineup([out], lw, o); out.fs = fs0; return l.F.concat(l.D, l.G).some((q) => q.p === out); };
+    ok(by('A', { only: { [out.id]: 1 }, injuries: true }) && !by('R', { injuries: true }), `${out.n}: kept in a set lineup, left out of a suggested one`);
+    ok(!(E.weeklyValue(out, lw) > 0) || by('A', { injuries: true }), `${out.n}: a starter with a chance to be back keeps a place nobody healthy is there for`);
   }
   // managers know more than the list (E.INJ_ADJ): before the lock a day-to-day listing counts as healthy; in a set
   // lineup a short-term listing moves 0.4 of the way from the curve to full health; longer listings keep the curve
@@ -281,5 +368,9 @@ if (DP.league.ros && DP.league.ros.inj) {
   ok(moved.every((p) => p.t === p.nt && p.ft !== p.nt), 'labels: a second E.init keeps the export\'s team in p.ft');
 }
 
+// ---- the league's goalie starts and shots in a playoff week (what a goalie's GAA and SV% weigh in a lineup): the regular
+// season's average for its number of days, not week 1's (six days: 2.9 starts a team against 3.6)
+{ const R = E.REG_WEEKS, day = E.sum(E.weeks.slice(0, R).map((w) => w.days)); let g = 0, s = 0; E.teams.forEach((t) => { for (let w = 0; w < R; w++) { const x = E.teamWeek(E.rosters[t], w).m; g += x.GGP; s += x.SA; } });
+  for (let w = R; w < E.NW; w++) { const k = E.weeks[w].days / day / E.teams.length; ok(near(E.lg.teamGGP[w] / (g * k), 1, 0.03) && near(E.lg.teamSA[w] / (s * k), 1, 0.03), `playoff week ${w + 1}: an average team's goalie starts (${E.lg.teamGGP[w].toFixed(2)}) and shots`); } }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

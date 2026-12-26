@@ -3,6 +3,9 @@
 Everything the league owner has asked for across sessions, plus extras. Check items off in this file
 as you ship them, and add any new ideas you come up with.
 
+The list keeps the names pages had when they were built. On staging since 2026-12-24 the menu has about 30 pages instead of 69: many of the
+features below are now part of another page, and a few are put away. `docs/wip/staging-pages.md` says where each one went.
+
 ## A. Must-haves (explicitly requested)
 - [x] ONE merged app replacing the FA app and Prospect app. Static HTML/JS that loads in about a second,
       works on phones, and needs no R.
@@ -74,7 +77,7 @@ as you ship them, and add any new ideas you come up with.
 
 ## D. Built beyond the checklist (2026-09-26)
 - [x] League-implied valuation lens fitted to the league's 17 real trades; Trade History page scoring every deal.
-- [x] Draft-pick ownership replayed from the trade log (commissioner-confirmed for M.M); pick values from the real
+- [x] Draft-pick ownership replayed from the trade log (checked by hand for one team); pick values from the real
       2026 rookie draft; 2027 draft slots simulated with the league's draft-order rule.
 - [x] League drafts (2025 initial minors, 2026 rookie) with draft grades and steals/reaches.
 - [x] Dynasty Trade Value Chart (players + picks, tiers), Contention Windows, Weekly Preview generator (copy for chat).
@@ -90,7 +93,7 @@ as you ship them, and add any new ideas you come up with.
 - [x] Commissioner settings file (config/league.json) + rebuild on edit; cap hit penalties; division seeding.
 - [x] Opt-in alerts run by GitHub Actions: ntfy phone push, per-team calendar feeds, weekly email digest (Alerts page).
 - [x] Live Scoreboard (week-to-date totals + simulated rest of week) and rest-of-season projections.
-- [x] 2027 Auction War Room, league Mock Draft, Awards race & Team Wrapped, GM trade personas.
+- [x] 2027 Auction War Room, league Mock Draft, Awards race & Team Wrapped. (GM trade personas: the card on Trade History had stood empty since November 14 and is gone.)
 - [x] Team-context trade model (2026-09-26): win-now weight per team from the title odds (steep for the few real
       contenders), roster fit via re-optimized lineups, "use value" per team in the Trade Machine and Trade Finder
       (player and pick returns ranked by mutual fit), contender / bubble / not-contending status on Windows, the
@@ -114,6 +117,8 @@ as you ship them, and add any new ideas you come up with.
 - [x] Draft Center and Mock Draft, live (2026-11-14): the 2027 class tracked nightly on Tankathon's board (Central
       Scouting when it publishes), risers and fallers, this season's stats, headlines, a report per player, a draft
       news wire; mock draft with a personal queue, odds of a player lasting to your next pick, grades, copy results.
+- [x] Draft day (2026-12-23, staging): the Draft Center's tab for the league's own draft: picks entered by hand, best available with
+      queue, tags and odds, skipped, forfeited and traded picks, undo, results for the group chat, a board for a TV.
 - [x] Buy Low / Sell High (2026-11-14): shooting % and save % regression watch with sell-high candidates on your
       roster, buy-low targets elsewhere, cold free agents, and whether the projection already expects regression.
 - [x] The Weekly (2026-11-14): auto-written recap of every finished week (results, luck, standings movers, players of
@@ -154,4 +159,9 @@ as you ship them, and add any new ideas you come up with.
       17-18. Later the same day: goalie comps (save % against the league), Breakout Watch History column, "Comps fell"
       for your veterans, Aging Curves option to count players who leave the NHL (survivor bias), jump buttons on
       player pages, the build fills a missing history season at the rollover.
+- [x] From the commissioner to everybody (2026-12-24, staging): a notice above the Dashboard and the Team Hub until its last day; what changed in the rules, and when; the league's
+      own dates in every calendar feed and on the Weekly Calendar. All three are written in config/league.json (docs/COMMISSIONER.md).
+- [x] "New to this team?" on the Team Hub (2026-12-24, staging): for whoever takes a team over, its roster, cap, summer, prospects and picks, and three things to do first.
+- [x] Easier to find (2026-12-24, staging): the Google Sheet formulas from Contracts & Cap and Standings, "What became of it" from your saved deals and the League Feed, both by more words
+      in the search box.
 - [ ] Next ideas: see docs/IDEAS.md (trade block when a storage option is chosen).

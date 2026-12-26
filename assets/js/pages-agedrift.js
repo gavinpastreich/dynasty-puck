@@ -32,12 +32,12 @@
   DP.ageDriftCard = function (CV, me) {
     var E = DP.E, D = DP.ageDrift(CV), lab = {}; E.CATS.forEach(function (c) { lab[c.k] = c.l; });
     var rows = E.teams.slice().sort(function (a, b) { return D[b].avg - D[a].avg; });
-    var cell = function (x) { var p = x * 100, a = Math.min(1, Math.abs(p) / 6); return '<td class="num adr" style="--a:' + a.toFixed(2) + ';--c:' + (p >= 0 ? 'var(--good)' : 'var(--bad)') + '">' + U.chg(p, 1) + '%</td>'; };
+    var cell = function (x) { var p = x * 100, a = Math.min(1, Math.abs(p) / 6); return '<td class="num agd" style="--a:' + a.toFixed(2) + (p >= 0 ? ';--c:var(--good);--c-n:var(--good-n)' : ';--c:var(--bad);--c-n:var(--bad-n)') + '">' + U.chg(p, 1) + '%</td>'; };
     var mine = me && D[me] ? MAP.map(function (m) { return { k: m[0], d: D[me][m[0]] }; }).sort(function (a, b) { return a.d - b.d; }) : null;
-    return '<div class="card flush" style="margin-top:14px"><h3 style="padding:12px 14px 0">⏳ Age drift: next season from age alone</h3><div class="hint" style="padding:0 14px">Each roster\'s projected category totals with every skater one year older (the curves above), same roster and roles. Young cores drift up, veteran rosters down.' +
+    return '<div class="u-mt card flush" data-fold="' + (mine ? esc(U.teamName(me)) + ': ' + U.sgn(D[me].avg * 100, 1) + '% on average, and every other team' : 'Which rosters gain or lose the most from one more year') + '"><h3 class="u-pad u-padt">Age drift: next season</h3><div class="u-pad hint">Each roster\'s projected category totals with every skater one year older (the curves above): same roster and roles, no trades, no prospects arriving. Young cores drift up, veteran rosters down.' +
       (mine ? ' <b>' + esc(U.teamName(me)) + '</b>: ' + U.sgn(D[me].avg * 100, 1) + '% on average; most at risk ' + mine.slice(0, 2).map(function (x) { return esc(lab[x.k]) + ' ' + U.sgn(x.d * 100, 1) + '%'; }).join(', ') + '.' : '') + '</div>' +
       '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Team</th><th class="num">Avg</th>' + MAP.map(function (m) { return '<th class="num">' + esc(lab[m[0]]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nw">' + U.teamChip(t, { link: 1 }) + '</td>' + cell(D[t].avg) + MAP.map(function (m) { return cell(D[t][m[0]]); }).join('') + '</tr>'; }).join('') +
-      '</tbody></table></div><p class="small muted" style="padding:0 14px 12px">Per-game change for a typical player of the same position and age, applied to each skater\'s projected totals. No trades, no call-ups, no prospects arriving: it isolates what one more year does to the same roster.</p></div>';
+      '</tbody></table></div></div>';
   };
 })();

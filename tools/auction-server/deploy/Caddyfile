@@ -1,0 +1,17 @@
+# HTTPS in front of the auction server (docker-compose.yml). Caddy gets the certificate for AUCTION_DOMAIN by itself;
+# ports 80 and 443 must be open to the internet and the name must point at this machine.
+{$AUCTION_DOMAIN} {
+	# compress everything but the live stream (it is flushed as it is written either way)
+	@notstream not path /api/events
+	encode @notstream zstd gzip
+
+	reverse_proxy auction:8810 {
+		# every write goes straight out: the rooms get each bid within a second
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

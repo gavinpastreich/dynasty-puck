@@ -9,6 +9,8 @@ none given, its status (IR, OUT, DTD).
 
     python tools/research/injury_return.py           (needs the git history of injuries.json: a full clone)
     python tools/research/injury_return.py --write   (the return curves the data build uses: injury_return.json)
+    python tools/research/injury_return.py --check   (do newer curves beat older ones? Curves from the lists and games
+                                                      known by a date, scored on the lists after 2026-12-10)
 """
 import glob
 import json
@@ -151,11 +153,11 @@ OUT = os.path.join(HERE, "injury_return.json")
 MIN_PRE, MIN_RISK = 40, 50
 
 
-def build_curves(min_pre=MIN_PRE, cap=84, min_risk=MIN_RISK):
+def build_curves(min_pre=MIN_PRE, cap=84, min_risk=MIN_RISK, until="9999"):
     """Return curves for the data build: players projected for 40+ games before the season (the ones a rest-of-season
     number matters for; fringe players who heal and go to the AHL never 'come back' in the NHL logs). Each curve is
     kept while at least min_risk nights are still being followed; past that the last ten games' return rate carries on."""
-    by, _, miss, last = samples(min_pre)
+    by, _, miss, last = samples(min_pre, until)
     out = {}
     for g, v in by.items():
         c = km_surv(v, cap)
@@ -185,7 +187,68 @@ def write_curves():
               f"{missed_in(c, 10):4.1f} / {missed_in(c, 30):4.1f} / {missed_in(c, 54):4.1f}")
 
 
+def check(split="2026-12-11"):
+    """Games missed from each list to the last game stored, expected against actual, for the lists from split on."""
+    import random
+    _, _, _, last = samples(MIN_PRE)
+    rows, days = [], defaultdict(set)
+    for f in glob.glob(os.path.join(RAW, "gamelog", "*.json")):
+        for kind in ("s", "g"):
+            for row in (json.load(open(f, encoding="utf-8")).get(kind) or {}).values():
+                days[row[0]].add(os.path.basename(f)[:10])
+    ids, pre = _CACHE["ids"]
+    for day, items in _CACHE["lists"].items():
+        if not split <= day <= last:
+            continue
+        for it in items:
+            g, pid = group(it.get("status"), it.get("ret")), ids.get((it.get("name") or "").lower())
+            if not g or not pid or pre.get(pid, 0) < MIN_PRE or it.get("team") not in days:
+                continue
+            ahead = sorted(x for x in days[it["team"]] if x >= day)
+            if ahead:
+                rows.append((g, pid, len(ahead), day))
+    back = defaultdict(list)
+    for f in glob.glob(os.path.join(RAW, "gamelog", "*.json")):
+        d = json.load(open(f, encoding="utf-8"))
+        for kind in ("s", "g"):
+            for pid in (d.get(kind) or {}):
+                back[int(pid)].append(os.path.basename(f)[:10])
+    team = {}
+    for day, items in _CACHE["lists"].items():
+        for it in items:
+            team[(day, ids.get((it.get("name") or "").lower()))] = it.get("team")
+    act = []
+    for g, pid, n, day in rows:
+        r = min((x for x in back[pid] if x >= day), default="9999")
+        act.append(sum(1 for x in days[team[(day, pid)]] if day <= x < r))
+    print(f"\n{len(rows)} player-nights on the lists from {split}, {len({r[1] for r in rows})} players, games to {last}")
+    err = {}
+    for u in ("2026-11-01", "2026-11-15", "2026-12-01", "2026-12-11"):
+        C = build_curves(until=u)[0]
+        p = [missed_in(C[g], n) if g in C else n for g, _, n, _ in rows]
+        err[u] = [(a - b) ** 2 for a, b in zip(p, act)]
+        print(f"  curves as known on {u}: squared error {sum(err[u]) / len(rows):.3f} games^2 a player, expected {sum(p) / len(p):.2f} games missed, actual {sum(act) / len(act):.2f}")
+        if u == "2026-12-11":
+            for g in C:
+                ix = [i for i, r in enumerate(rows) if r[0] == g]
+                if ix:
+                    print(f"      {g:<20} {len(ix):4d} nights: of {sum(rows[i][2] for i in ix) / len(ix):.1f} games expected to miss {sum(p[i] for i in ix) / len(ix):.2f}, missed {sum(act[i] for i in ix) / len(ix):.2f}")
+    P = sorted({r[1] for r in rows}); rnd = random.Random(1); at = defaultdict(list)
+    for i, r in enumerate(rows):
+        at[r[1]].append(i)
+    for u in ("2026-11-01", "2026-11-15", "2026-12-01"):
+        q = []
+        for _ in range(1000):
+            ix = [i for _ in P for i in at[rnd.choice(P)]]
+            q.append(sum(err["2026-12-11"][i] for i in ix) / sum(err[u][i] for i in ix))
+        q.sort()
+        print(f"  Dec 11 curves against {u}'s: {sum(err['2026-12-11']) / sum(err[u]):.3f} (90%, players resampled: {q[50]:.3f}-{q[950]:.3f})")
+
+
 def main():
+    if "--check" in sys.argv:
+        check()
+        return 0
     if "--write" in sys.argv:
         write_curves()
         return 0

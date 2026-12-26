@@ -124,8 +124,8 @@ def plain(prop, value, known):
         a, pct = (m.group(1), m.group(2)) if m else (a, '50%')
         pct = '%g' % (float(pct[:-1]) / 100) if pct[-1] == '%' else re.sub(r'([\d.]+)%', lambda x: '%g' % (float(x.group(1)) / 100), pct)
         name = re.match(r'var\((--[\w-]+)', a)
-        if not name:                                   # currentColor
-            return a
+        if not name:                                   # currentColor: a line takes it whole; a ground of it would hide the text on it
+            return 'transparent' if prop.startswith('background') else a
         n = name.group(1)
         fall = re.match(r'var\(--[\w-]+\s*,\s*var\((--[\w-]+)\)\)$', a)
         if n not in known and fall:                    # var(--info, var(--link)) with no --info anywhere

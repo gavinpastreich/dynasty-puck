@@ -11,10 +11,7 @@
 
   DP.loadDays = function (n, done) {
     if (DP.weekDays[n]) return done(DP.weekDays[n]);
-    var s = document.createElement('script');
-    s.src = 'data/weeks/d' + (n < 10 ? '0' : '') + n + '.js';
-    s.onload = function () { done(DP.weekDays[n] || null); }; s.onerror = function () { done(null); };
-    document.head.appendChild(s);
+    U.dataFile('data/weeks/d' + (n < 10 ? '0' : '') + n + '.js', function () { done(DP.weekDays[n] || null); });
   };
   function dates(w) {
     var out = [], t1 = Date.parse(w.end + 'T12:00:00Z');
@@ -120,7 +117,7 @@
   };
   function dayLab(d) { return d === null ? 'Start' : d === 'now' ? 'Now' : DOW[new Date(d + 'T12:00:00Z').getUTCDay()]; }
   DP.flowChart = function (F) {
-    var W = 640, H = 190, padL = 46, padR = 46, padT = 12, padB = 40, n = F.days + 1 + (F.pts.length && F.pts[F.pts.length - 1].d === 'now' ? 1 : 0);
+    var W = DP.C.w(640), H = 190, padL = W < 400 ? 36 : 46, padR = W < 400 ? 22 : 46, padT = 12, padB = 40, n = F.days + 1 + (F.pts.length && F.pts[F.pts.length - 1].d === 'now' ? 1 : 0);
     var px = function (i) { return padL + i / Math.max(1, n - 1) * (W - padL - padR); }, py = function (v) { return padT + (1 - v) * (H - padT - padB); };
     var ca = U.teamColor(F.a), cb = U.teamColor(F.b), id = 'fl' + F.n + F.a.replace(/\W/g, '') + F.b.replace(/\W/g, '');
     var pt = F.pts.map(function (p, i) { return [px(i), py(p.win + p.tie / 2)]; });
@@ -128,14 +125,14 @@
     var area = line + 'L' + pt[pt.length - 1][0].toFixed(1) + ',' + py(0.5) + 'L' + pt[0][0].toFixed(1) + ',' + py(0.5) + 'Z';
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow" role="img" aria-label="' + esc(U.teamName(F.a) + ' win chance after each day') + '">' +
       '<defs><clipPath id="' + id + 'u"><rect x="0" y="0" width="' + W + '" height="' + py(0.5) + '"/></clipPath><clipPath id="' + id + 'd"><rect x="0" y="' + py(0.5) + '" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
-      '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(0.5) + '" y2="' + py(0.5) + '" stroke-dasharray="4 4"/>' +
+      '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(0.5) + '" y2="' + py(0.5) + '" stroke-dasharray="5 4"/>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + (py(1) + 8) + '" text-anchor="end" style="fill:' + ca + ';font-weight:700">' + esc(U.teamAbbr(F.a)) + '</text>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + (py(0.5) + 4) + '" text-anchor="end">50%</text>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + py(0) + '" text-anchor="end" style="fill:' + cb + ';font-weight:700">' + esc(U.teamAbbr(F.b)) + '</text>' +
       '<path d="' + area + '" fill="' + ca + '" opacity=".28" clip-path="url(#' + id + 'u)"/><path d="' + area + '" fill="' + cb + '" opacity=".28" clip-path="url(#' + id + 'd)"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>';
     F.pts.forEach(function (p, i) {
-      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.odds(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.pct(p.tie) : '') + (p.d === null ? '' : '<br>' + (p.official ? 'official score (Fantrax) ' : 'categories led ') + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
+      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.odds(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.odds(p.tie) : '') + (p.d === null ? '' : '<br>' + (p.official ? 'official score (Fantrax) ' : 'categories led ') + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
       s += '<g data-tip="' + esc(tip) + '"><circle cx="' + pt[i][0].toFixed(1) + '" cy="' + pt[i][1].toFixed(1) + '" r="4.5" fill="' + (fav ? ca : cb) + '" stroke="var(--card)" stroke-width="2"/><rect x="' + (pt[i][0] - 18).toFixed(1) + '" y="0" width="36" height="' + H + '" fill="transparent"/></g>' +
         '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle">' + esc(dayLab(p.d)) + '</text>' +
         (p.d === null ? '' : '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" style="font-variant-numeric:tabular-nums">' + p.ls[0] + '-' + p.ls[1] + '</text>');
@@ -148,13 +145,13 @@
     box.innerHTML = '<p class="small muted">Rebuilding the week day by day…</p>';
     var go = function () {
       DP.loadDays(n, function (D) {
-        if (!D) { box.innerHTML = '<p class="small muted">Day-by-day numbers for this week aren\'t published yet (they come with the nightly build).</p>'; return; }
+        if (!D) { box.innerHTML = '<p class="small muted">Day-by-day numbers for this week aren\'t published yet (they come with the nightly update).</p>'; return; }
         DP.matchFlow(n, a, b, null, function (F) {
           if (!document.body.contains(box)) return;
           if (!F || F.pts.length < 2) { box.innerHTML = '<p class="small muted">No finished days to show yet.</p>'; return; }
           var sw = DP.flowSwing(F);
           box.innerHTML = DP.flowChart(F) + '<p class="small muted">' + esc(U.poss(U.teamName(a))) + ' chance to win the matchup after each day (above the line = ' + esc(U.teamAbbr(a)) + ' favored), from the totals so far plus the rest of the week simulated with the locked lineups and today\'s projections. Numbers under the days = categories each side led.' +
-            (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.pct(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
+            (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.odds(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
             (F.ok ? '' : ' <b>The days don\'t add up to the week\'s final totals yet</b> (a day may be missing), so read it as approximate.') + '</p>';
         }, function () { return document.body.contains(box); });
       });
@@ -172,7 +169,8 @@
         if (i >= ns.length) return;
         var n = ns[i++];
         DP.loadDays(n, function (D) {
-          var todo = D ? boxes.filter(function (b) { return +b.dataset.wf.split('|')[0] === n; }) : [], j = 0;
+          var mine = boxes.filter(function (b) { return +(b.dataset.wf || '').split('|')[0] === n; }), todo = D ? mine : [], j = 0;
+          if (!D) mine.forEach(function (b) { b.removeAttribute('data-wf'); });   // (no line for that week: its place goes)
           (function one() {
             if (j >= todo.length) { setTimeout(next, 0); return; }
             var b = todo[j++];
@@ -184,7 +182,7 @@
                 b.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><line x1="0" x2="' + w + '" y1="' + h / 2 + '" y2="' + h / 2 + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2"/><polyline points="' +
                   F.pts.map(function (p, i) { return (1 + i / k * (w - 2)).toFixed(1) + ',' + (1 + (1 - p.win - p.tie / 2) * (h - 2)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
                 b.title = 'Win chance after each day';
-              }
+              } else b.removeAttribute('data-wf');
               one();
             }, function () { return document.body.contains(b); });
           })();
@@ -192,10 +190,20 @@
       })();
     });
   };
+  var up = {};   // the charts that are open, by week and matchup: new scores draw the page again, and they stay open
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-flowbtn]'); if (!b) return;
     var box = document.getElementById(b.dataset.flowbtn); if (!box) return;
-    box.hidden = !box.hidden;
+    box.hidden = !box.hidden; up[box.dataset.week + box.id] = !box.hidden; b.setAttribute('aria-expanded', !box.hidden);
     if (!box.hidden && !box.dataset.done) { box.dataset.done = '1'; DP.flowFill(box); }
+    if (!box.hidden) U.bringUp(box, b);
   });
+  // after the matchups are drawn: open the charts that were, and yours when a link asks for it (#/live?flow=1), once
+  DP.flowOpen = function (el, hsh) {
+    U.qsa('[data-flowbtn]', el).forEach(function (b) { var x = document.getElementById(b.dataset.flowbtn); if (x && x.hidden && up[x.dataset.week + x.id]) b.click(); });
+    if (!hsh.q.flow) return;
+    delete hsh.q.flow; try { U.setQuery({ flow: '' }); } catch (e) { /* the address keeps it */ }
+    var b = U.qs('.mine-card [data-flowbtn]', el), x = b && document.getElementById(b.dataset.flowbtn); if (!x) return;
+    if (x.hidden) b.click(); b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70);   // (under the header)
+  };
 })();

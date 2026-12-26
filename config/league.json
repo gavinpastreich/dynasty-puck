@@ -1,7 +1,7 @@
 {
   "_README": [
     "Dynasty Puck HQ commissioner settings. Edit this file on GitHub (pencil icon), then 'Commit changes'.",
-    "The site rebuilds itself about 3 minutes after you commit (GitHub Actions > 'Nightly data refresh').",
+    "The site rebuilds itself about 10 minutes after you commit (GitHub Actions > 'Nightly data refresh').",
     "Money is in $ millions. Seasons are written like '2026-27'. Keep the quotes, commas and brackets as they are;",
     "if a commit breaks the file, the rebuild fails and the site keeps the last good version (you'll get an email).",
     "See docs/COMMISSIONER.md for what every setting does and the once-a-year checklist."
@@ -23,9 +23,31 @@
   },
   "capNote": "2026-27 $104.0M and 2027-28 $113.5M: NHL/NHLPA agreement. 2028-29 $127.5M: NHL projection to the Board of Governors (Elliotte Friedman, Sportsnet). Later seasons held at $127.5M (assumption; no published figure).",
 
+  "notice": {
+    "_what": "One line from the commissioner on top of everybody's Dashboard and Team Hub. text: plain text, 200 characters at most. until: the last day it stands there (\"2027-01-15\"). link: optional, an address (https://...) or a page of the site (#/cap). Empty text = no notice.",
+    "text": "",
+    "until": "",
+    "link": ""
+  },
+
+  "datesNote": "The league's own dates: in every team's calendar feed (Alerts), on Schedule, My week and, from three days before, in What needs me today. date: \"2027-06-15\", or \"2027-06-15T19:00\" with an Eastern time. name: 60 characters at most. note: optional, 200. The lineup locks and the trade deadline are there anyway.",
+  "dates": [],
+
+  "ruleChangesNote": "Shown on Rules & Methods as \"What changed in the rules, and when\". One line for each change: its date and a plain sentence, 300 characters at most. Add new ones anywhere in the list; the site sorts them. The numbers themselves are the settings below.",
+  "ruleChanges": [
+    { "date": "2026-11-13", "text": "Settled: the salary of a player in a Minors slot doesn't count against this season's cap, only Active and Bench do." },
+    { "date": "2026-11-13", "text": "Settled: traded cap space counts for the season it is traded in and no longer." },
+    { "date": "2026-09-26", "text": "Changed: a minor leaguer graduates at 84 career NHL games, a goalie at 42. It was 82 and 41." },
+    { "date": "2026-09-26", "text": "Settled: the salary of a player in an IR slot doesn't count against this season's cap." },
+    { "date": "2026-09-26", "text": "Settled: dropping an RFA1 contract leaves dead cap, as dropping a BID or an ELC1 does." },
+    { "date": "2026-09-26", "text": "Settled: the two division winners are seeds 1 and 2 in the playoffs." }
+  ],
+
   "minSalary": 1.0,
   "deadCapPct": 0.5,
   "deadCapContracts": ["BID", "ELC1", "RFA1"],
+  "irSlots": 3,
+  "irSlotsNote": "IR slots per team in Fantrax: three, confirmed by the owner on 2026-12-24.",
   "irCapExempt": true,
   "irNote": "Players in an IR slot in Fantrax don't count against the current season's cap (commissioner 2026-09-26). Moving one back to the active roster adds his salary back.",
   "minorsCapExempt": true,
@@ -100,6 +122,12 @@
   ],
   "oldTeamNames": { "Cawlidge Hockey": "ROO", "Gavitron": "M.M", "Lsleeves": "BULLIES", "btsay45": "btsay45", "mertin": "mertin", "nbracken": "nbracken" },
 
+  "auctionRoom": "link",
+  "auctionRoomNote": "Who sees the auction room on the live site. \"link\": only somebody who opens a link to it (nothing in the menu, the search or What's new). \"menu\": everybody. The owner, 2026-12-24: the league isn't told about it yet.",
+
+  "auctionLayout": "",
+  "auctionLayoutNote": "The arrangement the auction room opens in for everybody, from \"Build your room\": its code, or the whole link \"Copy it all\" gives. Empty: the draft room. Whoever has picked a layout keeps it; a phone has the phone's room either way.",
+
   "alerts": {
     "_what": "Opt-in alerts sent by GitHub Actions (.github/workflows/alerts.yml). Phone push topics are '<ntfyPrefix>-<team code letters>'. Email needs the league Gmail address below plus the repository secret DP_EMAIL_APP_PASSWORD (see docs/COMMISSIONER.md); leave emailAddress empty to hide email sign-up.",
     "ntfyPrefix": "dynastypuck-7q2",
@@ -107,7 +135,13 @@
     "emailAddress": "dynastypucknotifications@gmail.com",
     "lockReminderHours": 3,
     "weeklyDigestDay": "Monday",
-    "weeklyDigestHourET": 9
+    "weeklyDigestHourET": 9,
+    "auctionInvite": {
+      "_what": "One email to the weekly email's list when the auction is set up: when it opens, where, and that everybody chooses there how they want to be told (tools/auction_invite.py, docs/AUCTION_ROOM.md 'The weekly email's list'). Nothing sends it by itself: a person starts the action 'Auction invitation'. on: false = it goes to nobody but the league's own mailbox, as a test. opens: when, in words ('Monday, July 6, 7 PM ET'). link: the room's address.",
+      "on": false,
+      "opens": "",
+      "link": ""
+    }
   },
 
   "live": {

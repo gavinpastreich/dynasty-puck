@@ -93,6 +93,7 @@ ok(core(b) && says(b, /whole calendar/), 'half a calendar');
 const extra = (f, change) => { const D = load(f); change(D); return G.check(night({ [f]: text(D) }), last); };
 const cut = (o, k) => { const x = {}; Object.keys(o).slice(0, k).forEach((i) => { x[i] = o[i]; }); return x; };
 [['data/mp.js', (D) => { D.mp.sk = cut(D.mp.sk, 50); }, /MoneyPuck/, () => len(D('data/mp.js').mp.sk) > 100],
+  ['data/mplines.js', (D) => { D.mpl.u = D.mpl.u.slice(0, 20); }, /how lines have done/, () => D('data/mplines.js').mpl.u.length > 60],
   ['data/edge.js', (D) => { D.edge.sk = {}; }, /EDGE/, () => len(D('data/edge.js').edge.sk) > 1],
   ['data/nhlteams.js', (D) => { delete D.nhlteams.t.ANA; delete D.nhlteams.t.BOS; }, /NHL standings/, () => builtIn],
   ['data/streaks.js', (D) => { D.streaks.sk = {}; }, /game logs/, () => len(D('data/streaks.js').streaks.sk) > 1],
@@ -162,6 +163,40 @@ if (builtIn && inj.items.length >= 20) {
 }
 ok(inputs({ [INJ]: JSON.stringify(Object.assign({}, inj, { items: [] })) }, y0 + '-07-05').length === 0, 'inputs: an empty injury list in July is fine');
 ok(inputs({ [INJ]: '{"items": [' })[0].hard, 'inputs: a list that doesn\'t parse');
+
+// ---- the league's own dates in the calendar feeds (`dates` in config/league.json), written by the build's own function from the
+// published schedule: without any the feeds are the same to the letter, with some the gate has nothing to say, and a date that can't
+// be used is named and left out alone
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-dates-')), json = path.join(dir, 'in.json'), y = +CFG.season.slice(0, 4) + 1;
+  fs.writeFileSync(json, JSON.stringify({ weeks: D0.meta.weeks, h2h: D0.meta.h2h }));
+  const PY = `import json, os, sys; sys.path.insert(0, "tools"); import build_data as B, league_notes as N
+d = json.load(open(sys.argv[1])); B.OUT = os.path.join(sys.argv[2], sys.argv[3]); B.LEAGUE_NOTES = N.read(json.loads(sys.argv[4]), B._y0)
+B.write_calendars(d["weeks"], d["h2h"]); print("NOTES" + json.dumps(B.LEAGUE_NOTES))`;
+  const feeds = (name, cfg) => {
+    const r = cp.spawnSync('python3', ['-W', 'ignore', '-c', PY, json, dir, name, JSON.stringify(cfg)], { cwd: ROOT, encoding: 'utf8', env: Object.assign({}, process.env, { DP_OFFLINE: '1', PYTHONDONTWRITEBYTECODE: '1' }) });
+    const at = path.join(dir, name, 'cal'), out = {}; if (r.status === 0) fs.readdirSync(at).sort().forEach((f) => { out['data/cal/' + f] = fs.readFileSync(path.join(at, f), 'utf8'); });
+    return { out, notes: r.status === 0 ? JSON.parse(r.stdout.split('NOTES').pop()) : {}, err: r.stderr.trim().split('\n').pop() };
+  };
+  const none = feeds('none', {}), empty = feeds('empty', { dates: [], notice: { text: '', until: '', link: '' }, ruleChanges: [] }), names = Object.keys(none.out);
+  ok(names.length === D0.meta.gms.length + 1 && JSON.stringify(none.out) === JSON.stringify(empty.out) && !Object.keys(empty.notes).length, 'dates: an empty list and no list write the same feeds, ' + names.length + ' of them ' + none.err);
+  const F = feeds('some', { dates: [{ date: y + '-08-14T13:00', name: 'Free-agent auction opens', note: 'In the auction room; bring a snack, or two, and the list of everybody you would like to have.' }, { date: y + '-06-15', name: 'Contract calls due' },
+    { date: y + '-07-10', name: 'Rookie draft\r\nEND:VCALENDAR' }, { date: y + '-07-11', name: 'Rookie draft\r\nEND:VCALENDAR' },
+    { date: y + '-02-30', name: 'No such day' }, { date: 'next week', name: 'Some day' }, { date: y + '-07-01' }, 'draft', { date: '1927-06-15', name: 'A typo' }] });
+  const said = F.notes.setNotes || [];
+  ok((F.notes.dates || []).map((d) => d.date.slice(5)).join() === '06-15,07-10,07-11,08-14' && said.length === 5 && ['No such day', 'Some day', 'entry 7', 'entry 8', 'A typo'].every((x) => said.filter((m) => m.includes(x)).length === 1), 'dates: five that can\'t be used are named, the other four stay ' + JSON.stringify(said) + F.err);
+  b = files(F.out); ok(Object.keys(F.out).join() === names.join() && b.length === 0, 'dates: the gate has nothing to say about the feeds with them (' + list(b) + ')');
+  // each feed: what it had before, then the four; every line whole, none too long, one end, no event's id twice
+  names.forEach((f) => {
+    const L = (F.out[f] || '').split('\r\n'), own = (F.out[f] || '').replace(/\r\n /g, ''), was = none.out[f].replace(/\r\n /g, ''), ev = own.split('BEGIN:VEVENT').slice(1), uid = ev.map((e) => (/\r\nUID:(.*)\r\n/.exec(e) || [])[1]);
+    ok(own.startsWith(was.replace(/END:VCALENDAR\r\n$/, '')) && ev.length === was.split('BEGIN:VEVENT').length - 1 + 4, f + ': everything it had, and four more events');
+    ok(L.every((l) => Buffer.byteLength(l) <= 75 && !/[\r\n]/.test(l)) && L.filter((l) => l === 'END:VCALENDAR').length === 1 && L.slice(-2).join() === 'END:VCALENDAR,', f + ': every line is a calendar line, and it ends once');
+    ok(uid.every(Boolean) && new Set(uid).size === uid.length, f + ': every event has an id of its own');
+  });
+  const lg = (F.out['data/cal/league.ics'] || '').replace(/\r\n /g, ''), day = (x) => x.replace(/-/g, '');
+  ok(lg.includes('DTSTART;VALUE=DATE:' + day(y + '-06-15') + '\r\nDTEND;VALUE=DATE:' + day(y + '-06-16') + '\r\n') && lg.includes('DTSTART:' + day(y + '-08-14') + 'T170000Z\r\n') && lg.includes('SUMMARY:Dynasty Puck: Contract calls due\r\n') && lg.includes('In the auction room\\; bring a snack\\, or two'), 'dates: a whole day without a time, 1 PM Eastern as 17:00 UTC in August, the note escaped');
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 // ---- the whole run in a scratch copy: what goes back, what stays, and the exit codes
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-gate-')), at = (f) => path.join(tmp, f);

@@ -13,17 +13,70 @@
   }
   function fit(ctx, text, max) { text = String(text); if (ctx.measureText(text).width <= max) return text; while (text.length > 1 && ctx.measureText(text + '…').width > max) text = text.slice(0, -1); return text + '…'; }
   // spec: { title, sub, accent, rows: [{ kind: 'head', text } | { kind: 'game', a, b, sa, sb, win, note } | { kind: 'team', t, text, right } | { kind: 'text', text, muted }], foot }
+  // and, for the season review: { kind: 'lead', t, top, text, sub } (the card's big line), { kind: 'nums', per, list: [[number, label]] },
+  // { kind: 'item', t, top, text, sub }, { kind: 'bars', list: [{ t, v, s }] } (from 0, both ways), { kind: 'path', list: [{ n, p, r }], of, line, title }
   function wrap(ctx, text, max) { // words onto lines no wider than max
     var out = [], line = '';
     String(text).split(/\s+/).forEach(function (w) { var t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; });
     if (line) out.push(line);
     return out;
   }
+  // the review's rows: how tall each is (its lines are wrapped here), and how it is drawn from y down
+  function font(ctx, w, px, col) { ctx.font = w + ' ' + px + 'px ' + FONT; if (col) ctx.fillStyle = col; }
+  function lines(ctx, w, px, text, max, most) { font(ctx, w, px); var L = wrap(ctx, text || '', max); if (L.length > most) { L = L.slice(0, most); L[most - 1] = fit(ctx, L[most - 1] + ' …', max); } return L; }
+  function put(ctx, L, x, y, lh) { L.forEach(function (l, i) { ctx.fillText(l, x, y + i * lh); }); return y + L.length * lh; }
+  var IN = W - 2 * PAD, TALL = {
+    lead: function (r, c) { r._a = lines(c, 800, 58, r.text, IN - 124, 3); r._b = lines(c, 400, 29, r.sub, IN, 4); return 62 + Math.max(96, 34 + r._a.length * 64) + r._b.length * 40; },
+    nums: function (r) { return 24 + Math.ceil(r.list.length / (r.per || 2)) * 132; },
+    item: function (r, c) { r._x = r.t ? 72 : 0; r._a = lines(c, 700, 33, r.text, IN - r._x, 3); r._b = lines(c, 400, 26, r.sub, IN - r._x, 6); return 56 + r._a.length * 42 + r._b.length * 36; },
+    bars: function (r) { return 26 + r.list.length * 46; },
+    path: function () { return 356; }
+  };
+  var DRAW = {
+    lead: function (ctx, r, y) {
+      badge(ctx, r.t, PAD, y + 34, 96); font(ctx, 700, 25, '#8b949e'); ctx.fillText(r.top, PAD + 124, y + 56);
+      font(ctx, 800, 58, '#e6edf3'); var e = put(ctx, r._a, PAD + 124, y + 116, 64) - 64; font(ctx, 400, 29, '#b1bac4'); put(ctx, r._b, PAD, Math.max(y + 130, e) + 52, 40);
+    },
+    nums: function (ctx, r, y) {
+      var per = r.per || 2, w = (IN - (per - 1) * 16) / per;
+      r.list.forEach(function (x, i) {
+        var a = PAD + (i % per) * (w + 16), b = y + 24 + Math.floor(i / per) * 132, v = typeof x[0] === 'number' ? U.fmt(x[0]) : x[0], px = 48;
+        ctx.fillStyle = 'rgba(255,255,255,0.055)'; rr(ctx, a, b, w, 116, 16); ctx.fill();
+        font(ctx, 800, px, '#e6edf3'); while (px > 30 && ctx.measureText(v).width > w - 36) font(ctx, 800, --px);
+        ctx.fillText(v, a + 18, b + 56); font(ctx, 400, 23, '#b1bac4'); var L = lines(ctx, 400, 23, x[1], w - 30, 2); if (L.length > 1) L = lines(ctx, 400, 20, x[1], w - 30, 2);
+        put(ctx, L, a + 18, b + (L.length > 1 ? 82 : 92), 23);
+      });
+    },
+    item: function (ctx, r, y) {
+      if (r.t) badge(ctx, r.t, PAD, y + 26, 50);
+      var x = PAD + r._x; font(ctx, 700, 23, '#8b949e'); ctx.fillText(r.top, x, y + 36);
+      font(ctx, 700, 33, '#e6edf3'); var e = put(ctx, r._a, x, y + 76, 42); font(ctx, 400, 26, '#b1bac4'); put(ctx, r._b, x, e - 4, 36);
+    },
+    bars: function (ctx, r, y) {
+      var mx = Math.max.apply(null, r.list.map(function (x) { return Math.abs(x.v); })) || 1, x0 = PAD + 660, half = 210;
+      r.list.forEach(function (x, i) {
+        var t = y + 26 + i * 46, w = Math.max(2, Math.abs(x.v) / mx * half), up = x.v >= 0;
+        badge(ctx, x.t, PAD, t, 34); ctx.textBaseline = 'middle'; font(ctx, 400, 26, '#e6edf3'); ctx.fillText(fit(ctx, U.teamName(x.t), 310), PAD + 48, t + 18);
+        ctx.fillStyle = up ? '#3987e5' : '#e66767'; ctx.fillRect(up ? x0 : x0 - w, t + 6, w, 24);
+        font(ctx, 700, 23, '#b1bac4'); ctx.textAlign = up ? 'left' : 'right'; ctx.fillText(x.s, up ? x0 + w + 10 : x0 - w - 10, t + 18); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      });
+      ctx.fillStyle = '#484f58'; ctx.fillRect(x0 - 1, y + 22, 2, r.list.length * 46 - 4);
+    },
+    path: function (ctx, r, y) {
+      var n = r.list.length, L = PAD + 66, R = W - PAD - 14, T = y + 84, B = y + 300, px = function (i) { return L + i / Math.max(1, n - 1) * (R - L); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (B - T); }, hue = U.hue('green red').split(' '), col = { W: { green: '#3fb950', blue: '#35bdf2', teal: '#2fe6cf' }[hue[0]], L: hue[1] === 'orange' ? '#f07b28' : '#ff6b63', T: '#868f9b' };
+      font(ctx, 700, 23, '#8b949e'); ctx.fillText(r.title, PAD, y + 44);
+      [1, r.line, r.of].forEach(function (p) { ctx.strokeStyle = '#30363d'; ctx.lineWidth = 2; ctx.setLineDash(p === r.line ? [12, 10] : []); ctx.beginPath(); ctx.moveTo(L, py(p)); ctx.lineTo(R, py(p)); ctx.stroke(); font(ctx, 400, 22, '#8b949e'); ctx.textAlign = 'right'; ctx.fillText(U.ord(p), L - 14, py(p) + 8); ctx.textAlign = 'left'; });
+      ctx.setLineDash([]); ctx.strokeStyle = '#b1bac4'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath(); r.list.forEach(function (x, i) { ctx[i ? 'lineTo' : 'moveTo'](px(i), py(x.p)); }); ctx.stroke();
+      r.list.forEach(function (x, i) { ctx.fillStyle = col[x.r]; ctx.beginPath(); ctx.arc(px(i), py(x.p), n > 18 ? 9 : 12, 0, 7); ctx.fill(); });
+      font(ctx, 400, 21, '#8b949e'); ctx.fillText('Week ' + r.list[0].n, L, y + 342); ctx.textAlign = 'right'; ctx.fillText('Week ' + r.list[n - 1].n, R, y + 342);
+      ctx.textAlign = 'center'; ctx.fillText(U.hue('green') + ' won, ' + U.hue('red') + ' lost; dashed: the last playoff place', (L + R) / 2, y + 342); ctx.textAlign = 'left';
+    }
+  };
   DP.drawCard = function (spec) {
     var H = { head: 66, game: 74, team: 60, text: 40 }, h = PAD + 118 + (spec.sub ? 34 : 0);
     var mctx = document.createElement('canvas').getContext('2d'); mctx.font = '400 27px ' + FONT;
     spec.rows.forEach(function (r) { if (r.kind === 'text') r._lines = wrap(mctx, r.text, W - 2 * PAD).slice(0, 3); });
-    spec.rows.forEach(function (r) { h += r.kind === 'text' ? 40 * r._lines.length + 6 : H[r.kind] || 44; });
+    spec.rows.forEach(function (r) { h += r.kind === 'text' ? 40 * r._lines.length + 6 : TALL[r.kind] ? (r._h = TALL[r.kind](r, mctx)) : H[r.kind] || 44; });
     h += 96;
     var cv = document.createElement('canvas'); cv.width = W; cv.height = h;
     var ctx = cv.getContext('2d'), acc = spec.accent || '#f0883e';
@@ -37,6 +90,7 @@
     if (spec.sub) { y += 40; ctx.fillStyle = '#b1bac4'; ctx.font = '400 27px ' + FONT; ctx.fillText(fit(ctx, spec.sub, W - 2 * PAD), PAD, y); }
     y += 32;
     spec.rows.forEach(function (r) {
+      if (DRAW[r.kind]) { DRAW[r.kind](ctx, r, y); y += r._h; return; }
       if (r.kind === 'head') {
         y += 50; ctx.fillStyle = acc; ctx.font = '700 25px ' + FONT; ctx.fillText(String(r.text).toUpperCase(), PAD, y); y += 16; return;
       }
@@ -60,7 +114,7 @@
         ctx.textBaseline = 'alphabetic'; y += H.team; return;
       }
       ctx.font = '400 27px ' + FONT; ctx.fillStyle = r.muted ? '#8b949e' : '#e6edf3';
-      r._lines.forEach(function (ln, i) { y += 40; ctx.fillText(i === 2 && r._lines.length === 3 ? fit(ctx, ln, W - 2 * PAD) : ln, PAD + (i ? 22 : 0), y - 10); });
+      r._lines.forEach(function (ln, i) { y += 40; ctx.fillText(i === 2 && r._lines.length === 3 ? fit(ctx, ln, W - 2 * PAD) : ln, PAD + (i && !r.flat ? 22 : 0), y - 10); });
       y += 6;
     });
     ctx.fillStyle = '#6e7681'; ctx.font = '400 21px ' + FONT;
@@ -72,9 +126,11 @@
     var cv;
     try { cv = DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
     var url = cv.toDataURL('image/png'), canFiles = !!(navigator.canShare && window.File);
-    var body = DP.ui.modal('<h2>🖼️ ' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
+    var body = DP.ui.modal('<h2>' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
       '<img src="' + url + '" alt="' + esc(spec.title) + '" style="width:100%;max-width:540px;border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
-      '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">⬇ Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">📤 Share</button>' : '') + '</div>');
+      '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">' + DP.ui.icon('download') + 'Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">' + DP.ui.icon('swap') + 'Share</button>' : '') +
+      '<button type="button" class="btn" id="sh-text">' + DP.ui.icon('copy') + 'Copy as text</button></div>');
+    U.qs('#sh-text', body).addEventListener('click', function () { DP.chat.copy(spec.chat || DP.chat.card(spec)); });
     var sb = U.qs('#sh-share', body);
     if (sb) sb.addEventListener('click', function () {
       cv.toBlob(function (b) {

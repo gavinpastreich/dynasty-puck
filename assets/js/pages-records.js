@@ -1,6 +1,7 @@
-/* Dynasty Puck HQ - Record Book: this season's records from the real weekly results (each team's locked Fantrax lineup x
+/* Dynasty Puck HQ - League History, "This season" and "Records" (it was the Record Book): this season's records from the real weekly results (each team's locked Fantrax lineup x
    NHL stats): best single weeks by category, matchup records, all-play bests, streaks, and individual weekly highs from
-   the locked starters' lines (data/weeks/wNN.js). */
+   the locked starters' lines (data/weeks/wNN.js), every team's badges (pages-trophies.js) and the season in review
+   (pages-review.js). */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
@@ -145,51 +146,79 @@
   };
 
   DP.pages.records = {
-    title: 'Record Book',
-    render: function (el) {
+    title: 'League History',
+    render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, R = DP.recordData();
-      var h = '<div class="page-head"><h1>📚 Record Book</h1><p class="sub">This season\'s records from the real weekly results: each team\'s locked Fantrax lineup × NHL stats, ' + R.weeks.length + ' week' + (R.weeks.length === 1 ? '' : 's') + ' so far. Updated every night.</p></div>';
-      if (!R.weeks.length) { el.innerHTML = h + '<div class="callout">Records start after week 1.</div>'; return; }
+      var past = DP.pastSeasons && DP.pastSeasons(), q = (hsh && hsh.q) || {};
+      // two of the buttons of League History are this page (HUBS in app.js): "This season" (view=review) and "Records", whose
+      // records are a list to choose from. Only the one that is open is worked out. view=badges: a card of "This season" (app.js)
+      var KIND = [['teams', 'Team weeks'], ['days', 'Single days'], ['runs', 'Streaks'], ['players', 'Players and lineups']].concat(past ? [['past', 'Past seasons']] : []);
+      var season = q.view === 'review', view = season ? 'review' : KIND.some(function (k) { return k[0] === q.view; }) ? q.view : 'teams';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('records') + '</h1><p class="sub">' + (season ? (E.poSeeds() ? 'The season in review: ' : 'The season so far: ') + 'what happened, and one team\'s year. Every card can go to the chat as a picture.' : view === 'past' ? 'The seasons before this one, as they ended.' : 'This season\'s records from the real weekly results: each team\'s locked Fantrax lineup × NHL stats, ' + R.weeks.length + ' week' + (R.weeks.length === 1 ? '' : 's') + ' so far. Updated every night.') + '</p></div>';
+      if (!R.weeks.length) {   // the summer and the first week of a season: the seasons before it, if there are any
+        el.innerHTML = h + '<div class="callout">The records of ' + esc(DP.sy(0)) + ' start after week 1.' + (past ? ' Until then: the seasons before it.' : '') + '</div>' + (past ? '<div id="rb-past" class="u-mt"></div>' : '');
+        if (past) DP.pastView(U.qs('#rb-past', el), q);
+        return;
+      }
       var fmtV = function (c, v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : c === 10 ? U.fmt(v, 0) : U.fmt(v, 0); };
-      var wk = function (n) { return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>'; };
-      h += '<div class="card"><h2>🏆 Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
-        R.cats.map(function (x) {
-          var b = x.best; if (!b) return '';
-          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + (b.tied.length ? '; tied by ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + ' · avg ' + fmtV(x.c, x.avg) + '</div></div>';
-        }).join('') + '</div></div>';
-      var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="small muted" style="margin-left:auto">' + label + ' · ' + wk(x.n) + '</span></li>'; };
-      var blow = R.games.slice().sort(function (a, b) { return b.margin - a.margin || b.top - a.top; }).slice(0, 5);
-      var ties = R.games.slice().sort(function (a, b) { return b.ties - a.ties; }).slice(0, 3);
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>💥 Biggest wins</h2><div class="hint">Widest category margins in a matchup.</div><ul class="list-plain">' + blow.map(function (x) { return gl(x, 'by ' + x.margin); }).join('') + '</ul>' +
-        '<h3 class="small" style="margin-top:12px">Most tied categories</h3><ul class="list-plain">' + ties.map(function (x) { return gl(x, x.ties + ' tied'); }).join('') + '</ul></div>';
-      var apl = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small muted" style="margin-left:auto">' + wk(x.n) + ' · beat <b class="num">' + U.pct(x.v) + '</b> of the league</span></li>'; };
-      h += '<div class="card"><h2>📊 Best and worst weeks (all-play)</h2><div class="hint">A team week\'s 15 categories against every other team\'s that week: the share it would have beaten.</div><ul class="list-plain">' + R.ap.slice(0, 5).map(apl).join('') + '</ul><h3 class="small" style="margin-top:12px">Toughest weeks</h3><ul class="list-plain">' + R.ap.slice(-3).reverse().map(apl).join('') + '</ul></div></div>';
-      var st = R.streaks.slice().sort(function (a, b) { return b.bestW - a.bestW; });
-      var cur = R.streaks.filter(function (x) { return x.cur >= 2 && x.curK !== 'T'; }).sort(function (a, b) { return b.cur - a.cur; });
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🔥 Streaks</h2><div class="hint">Matchup results in a row (won or lost the week).</div><ul class="list-plain">' +
-        st.slice(0, 4).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small muted" style="margin-left:auto">longest winning streak <b class="num">' + x.bestW + '</b></span></li>'; }).join('') + '</ul>' +
-        '<h3 class="small" style="margin-top:12px">On a run right now</h3>' + (cur.length ? '<ul class="list-plain">' + cur.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small ' + (x.curK === 'W' ? 'good' : 'bad') + '" style="margin-left:auto">' + (x.curK === 'W' ? 'won ' : 'lost ') + x.cur + ' straight</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Nobody has two in a row right now.</p>') + '</div>';
-      h += '<div class="card"><h2>⭐ Individual weekly highs</h2><div class="hint">The best single weeks by players in a locked starting lineup (the lines that counted).</div><div id="rb-ind"><p class="small muted">Loading the weekly lines…</p></div></div></div>';
-      var cc = []; R.weeks.forEach(function (w) { cc = cc.concat(DP.closeCalls ? DP.closeCalls(w) : []); });
-      cc.sort(function (a, b) { return a.z - b.z; });
-      var perCat = {}; cc = cc.filter(function (x) { perCat[x.c] = (perCat[x.c] || 0) + 1; return perCat[x.c] <= 2; });   // at most two per category
-      if (cc.length) h += '<div class="card" style="margin-top:14px"><h2>🤏 Closest calls</h2><div class="hint">Categories won by the smallest margins of the season, measured against how spread out the league was in that category that week. Ties not included.</div><ul class="list-plain">' +
-        cc.slice(0, 8).map(function (x) { return '<li><span class="small">' + DP.closeTxt(x) + '</span><span class="small muted" style="margin-left:auto">' + wk(x.n) + '</span></li>'; }).join('') + '</ul></div>';
-      var CS = DP.catStreaks(), cl = function (c) { return esc(E.CATS[c].l || E.CATS[c].k); };
-      var csW = CS.cur.filter(function (x) { return x.k === 'W' && x.n >= 3; }), csL = CS.cur.filter(function (x) { return x.k === 'L' && x.n >= 3; });
-      var csLi = function (x, lost) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small" style="margin-left:auto">' + (lost ? 'lost ' : 'won ') + '<b>' + cl(x.c) + '</b> <b class="num ' + (lost ? 'bad' : 'good') + '">' + x.n + '</b> weeks running</span></li>'; };
-      h += '<div class="card" style="margin-top:14px" id="rb-cstreak"><h2>🧩 Category streaks</h2><div class="hint">Weeks in a row a team won (or lost) a category in its matchup. A goalie category forfeited under the goalie minimum counts as lost; a tie ends a streak.</div><div class="grid g3">' +
-        '<div><h3 class="small">Winning runs now</h3>' + (csW.length ? '<ul class="list-plain">' + csW.slice(0, 8).map(function (x) { return csLi(x); }).join('') + '</ul>' : '<p class="small muted">None of 3+ weeks.</p>') + '</div>' +
-        '<div><h3 class="small">Losing runs now</h3>' + (csL.length ? '<ul class="list-plain">' + csL.slice(0, 8).map(function (x) { return csLi(x, 1); }).join('') + '</ul>' : '<p class="small muted">None of 3+ weeks.</p>') + '</div>' +
-        '<div><h3 class="small">Longest this season</h3><ul class="list-plain">' + CS.best.slice(0, 8).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small" style="margin-left:auto"><b>' + cl(x.c) + '</b> <b class="num good">' + x.n + '</b> <span class="faint">wk ' + x.from + '–' + x.to + '</span></span></li>'; }).join('') + '</ul></div></div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>🏆 MVP race</h2><div class="hint">The most category impact from locked starters this season: each week\'s line measured against how spread out the 14 teams were in each category that week, summed over the weeks he started (see Rules & Methods).</div><div id="rb-mvp"><p class="small muted">Loading the weekly lines…</p></div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>🪑 Biggest lineup regrets</h2><div class="hint">The one swap that would have changed a week most: a bench player (or a minor-leaguer who played NHL games that week) in place of a starter at the same position, the week re-scored like the standings.</div><div id="rb-regret"><p class="small muted">Loading the weekly lines…</p></div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>📅 Best single days</h2><div class="hint">The best one-day team total in each counting category (one NHL game day, the locked starters), next to the average team day.</div><div id="rb-days"><p class="small muted">Loading the days…</p></div></div>';
+      var fmtA = function (c, v) { return c === 12 || c === 13 ? fmtV(c, v) : U.fmt(v, v < 10 ? 1 : 0); };   // "avg 0" shutouts said nothing
+      // a matchup two weeks long holds about twice the games: said beside its records
+      var wk = function (n) { var d = (E.weeks[n - 1] || {}).days || 7; return '<a href="' + U.hash('weekly', null, { w: n }) + '">week\u00a0' + n + '</a>' + (d > 10 ? ' (' + Math.round(d / 7) + ' weeks long)' : ''); };
+      if (season) {
+        // a link to the badges: they come first, and the story of the season after them (it fills in for a second or two, and pushed them down)
+        var bf = DP.atNow() === 'rb-badges', rv = '<div id="rb-review"></div>', bh = '<details class="' + (bf ? 'u-mb' : 'u-mt') + ' card fold" id="rb-badges"' + (bf ? ' open' : '') + '><summary><h2>Badges <span class="small muted">what every team has earned</span></h2></summary><div></div></details>';
+        el.innerHTML = h + (bf ? bh + rv : rv + bh);
+        var bd = U.qs('#rb-badges', el), story = function () { var b = U.qs('#rb-review', el); if (b && !b.firstChild) DP.reviewView(b, q.team); };
+        if (bf) DP.badgesView(bd.lastChild, story); else { story(); bd.addEventListener('toggle', function () { if (bd.open && !bd.lastChild.innerHTML) DP.badgesView(bd.lastChild); }); }
+        return;
+      }
+      h += '<div class="controls"><label>Records of <select id="rb-kind">' + KIND.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === view ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></label></div>';
+      var kinds = function () { U.qs('#rb-kind', el).addEventListener('change', function (e) { DP.go('records', null, { view: e.target.value }); }); };
+      if (view === 'past') { el.innerHTML = h + '<div id="rb-past"></div>'; kinds(); DP.pastView(U.qs('#rb-past', el), q); return; }
+      if (view === 'teams') {
+        h += '<div class="card"><h2>Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
+          R.cats.map(function (x) {
+            var b = x.best; if (!b) return '';
+            return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + ' · avg ' + fmtA(x.c, x.avg) + (b.tied.length ? '<br>Tied: ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + '</div></div>';
+          }).join('') + '</div></div>';
+        var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="u-right nw small muted">' + label + ' · ' + wk(x.n) + '</span></li>'; };
+        var blow = R.games.slice().sort(function (a, b) { return b.margin - a.margin || b.top - a.top; }).slice(0, 5);
+        var ties = R.games.slice().sort(function (a, b) { return b.ties - a.ties; }).slice(0, 3);
+        h += '<div class="u-mt grid g2"><div class="card"><h2>Biggest wins</h2><div class="hint">Widest category margins in a matchup.</div><ul class="list-plain">' + blow.map(function (x) { return gl(x, 'by ' + x.margin); }).join('') + '</ul>' +
+          '<h3 class="u-mt small">Most tied categories</h3><ul class="list-plain">' + ties.map(function (x) { return gl(x, x.ties + ' tied'); }).join('') + '</ul></div>';
+        var apl = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted">' + wk(x.n) + ' · beat <b class="num">' + U.pct(x.v) + '</b> of the league</span></li>'; };
+        h += '<div class="card" data-fold="The share of the league each team week would have beaten"><h2>Best and worst weeks (all-play)</h2><div class="hint">A team week\'s 15 categories against every other team\'s that week: the share it would have beaten.</div><ul class="list-plain">' + R.ap.slice(0, 5).map(apl).join('') + '</ul><h3 class="u-mt small">Toughest weeks</h3><ul class="list-plain">' + R.ap.slice(-3).reverse().map(apl).join('') + '</ul></div></div>';
+        var cc = []; R.weeks.forEach(function (w) { cc = cc.concat(DP.closeCalls ? DP.closeCalls(w) : []); });
+        cc.sort(function (a, b) { return a.z - b.z; });
+        var perCat = {}; cc = cc.filter(function (x) { perCat[x.c] = (perCat[x.c] || 0) + 1; return perCat[x.c] <= 2; });   // at most two per category
+        if (cc.length) h += '<div class="u-mt card" data-fold="Categories decided by the smallest margins"><h2>Closest calls</h2><div class="hint">Categories won by the smallest margins of the season, measured against how spread out the league was in that category that week. Ties not included.</div><ul class="list-plain two">' +
+          cc.slice(0, 8).map(function (x) { return '<li><span class="small">' + DP.closeTxt(x) + '</span><span class="u-right small muted">' + wk(x.n) + '</span></li>'; }).join('') + '</ul></div>';
+      } else if (view === 'runs') {
+        var st = R.streaks.slice().sort(function (a, b) { return b.bestW - a.bestW; });
+        var cur = R.streaks.filter(function (x) { return x.cur >= 2 && x.curK !== 'T'; }).sort(function (a, b) { return b.cur - a.cur; });
+        h += '<div class="card"><h2>Streaks</h2><div class="hint">Matchup results in a row (won or lost the week).</div><div class="grid g2"><div><h3 class="small">Longest winning streaks</h3><ul class="list-plain">' +
+          st.slice(0, Math.max(4, Math.min(8, cur.length))).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted"><b class="num">' + x.bestW + '</b> week' + (x.bestW === 1 ? '' : 's') + '</span></li>'; }).join('') + '</ul></div>' +
+          '<div><h3 class="small">On a run right now</h3>' + (cur.length ? '<ul class="list-plain">' + cur.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small ' + (x.curK === 'W' ? 'good' : 'bad') + '">' + (x.curK === 'W' ? 'won ' : 'lost ') + x.cur + ' straight</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Nobody has two in a row right now.</p>') + '</div></div></div>';
+        var CS = DP.catStreaks(), cl = function (c) { return esc(E.CATS[c].l || E.CATS[c].k); };
+        var csW = CS.cur.filter(function (x) { return x.k === 'W' && x.n >= 3; }), csL = CS.cur.filter(function (x) { return x.k === 'L' && x.n >= 3; });
+        var csLi = function (x, lost) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small">' + (lost ? 'lost ' : 'won ') + '<b>' + cl(x.c) + '</b> <b class="num ' + (lost ? 'bad' : 'good') + '">' + x.n + '</b> weeks running</span></li>'; };
+        h += '<div class="u-mt card" id="rb-cstreak"><h2>Category streaks</h2><div class="hint">Weeks in a row a team won (or lost) a category in its matchup. A goalie category forfeited under the goalie minimum counts as lost; a tie ends a streak.</div><div class="grid g3">' +
+          '<div><h3 class="small">Winning runs now</h3>' + (csW.length ? '<ul class="list-plain">' + csW.slice(0, 8).map(function (x) { return csLi(x); }).join('') + '</ul>' : '<p class="small muted">None of 3+ weeks.</p>') + '</div>' +
+          '<div><h3 class="small">Losing runs now</h3>' + (csL.length ? '<ul class="list-plain">' + csL.slice(0, 8).map(function (x) { return csLi(x, 1); }).join('') + '</ul>' : '<p class="small muted">None of 3+ weeks.</p>') + '</div>' +
+          '<div><h3 class="small">Longest this season</h3><ul class="list-plain">' + CS.best.slice(0, 8).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small"><b>' + cl(x.c) + '</b> <b class="num good">' + x.n + '</b> <span class="faint">wk ' + x.from + '–' + x.to + '</span></span></li>'; }).join('') + '</ul></div></div></div>';
+      } else if (view === 'players') {
+        h += '<div class="card"><h2>Individual weekly highs</h2><div class="hint">The best single weeks by players in a locked starting lineup (the lines that counted).</div><div id="rb-ind"><p class="small muted">Loading the weekly lines…</p></div></div>';
+        h += '<div class="u-mt card" data-fold="The most category impact from locked starters"><h2>MVP race</h2><div class="hint">The most category impact from locked starters this season: each week\'s line measured against how spread out the ' + E.teams.length + ' teams were in each category that week, summed over the weeks he started (see Rules & Methods).</div><div id="rb-mvp"><p class="small muted">Loading the weekly lines…</p></div></div>';
+        h += '<div class="u-mt card" data-fold="The one swap that would have changed a week most"><h2>Biggest lineup regrets</h2><div class="hint">The one swap that would have changed a week most: a bench player (or a minor-leaguer who played NHL games that week) in place of a starter at the same position, the week re-scored like the standings.</div><div id="rb-regret"><p class="small muted">Loading the weekly lines…</p></div></div>';
+      } else {
+        h += '<div class="card"><h2>Best single days</h2><div class="hint">The best one-day team total in each counting category (one NHL game day, the locked starters), next to the average team day.</div><div id="rb-days"><p class="small muted">Loading the days…</p></div></div>';
+      }
       el.innerHTML = h;
-      DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {
+      kinds();
+      if (view === 'players') DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {
         var box = U.qs('#rb-ind', el); if (!box) return;
         var P = DP.playerRecords(details);
-        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + ' <span class="small muted">' + esc(U.teamName(x.t)) + ', wk ' + x.n + '</span>' + (i ? '</span>' : '</b>'); }).join('<br>') + (r.more ? '<br><span class="faint small">+' + r.more + ' more tied at ' + (fmt ? fmt(r.top[2].v) : r.top[2].v) + '</span>' : '') + '</span></li>' : ''; };
+        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + (i ? '' : '</b>') + ' <span class="small muted">' + esc(U.teamName(x.t)) + ', wk ' + x.n + '</span>' + (i ? '</span>' : ''); }).join('<br>') + (r.more ? '<br><span class="faint small">+' + r.more + ' more tied at ' + (fmt ? fmt(r.top[2].v) : r.top[2].v) + '</span>' : '') + '</span></li>' : ''; };
         box.innerHTML = '<ul class="list-plain recind">' + P.sk.map(function (r) { return one(r); }).join('') + P.gk.map(function (r, i) { return one(r, i === 3 ? U.rate : null); }).join('') + '</ul>';
         var rgb = U.qs('#rb-regret', el);
         if (rgb && DP.lineupRegrets) {
@@ -197,15 +226,16 @@
           var all = [];
           U.inTurns(R.weeks, function (w) { (DP.lineupRegrets(w.n) || []).forEach(function (x) { all.push(x); }); }, function () {
             all.sort(function (a, b) { return (b.flip - a.flip) || b.gain - a.gain || b.n - a.n; });
-            rgb.innerHTML = all.length ? '<ul class="list-plain">' + all.slice(0, 6).map(function (x) { return '<li><span class="small">' + DP.regretText(x) + '</span><span class="small muted" style="margin-left:auto;white-space:nowrap">' + wk(x.n) + '</span></li>'; }).join('') + '</ul><p class="small muted">' + all.filter(function (x) { return x.flip; }).length + ' matchups this season would have flipped with one different start.</p>' : '<p class="small muted">Bench lines aren\'t published for these weeks yet.</p>';
+            rgb.innerHTML = all.length ? '<ul class="list-plain">' + all.slice(0, 6).map(function (x) { return '<li><span class="small">' + DP.regretText(x) + '</span><span class="u-right nw small muted">' + wk(x.n) + '</span></li>'; }).join('') + '</ul><p class="small muted">' + all.filter(function (x) { return x.flip; }).length + ' matchups this season would have flipped with one different start.</p>' : '<p class="small muted">Bench lines aren\'t published for these weeks yet.</p>';
           }, function () { return document.body.contains(rgb); });
         }
         var mb = U.qs('#rb-mvp', el);
         if (mb) {
-          var MV = DP.mvpRace(R.weeks, details), row = function (o, i) { return '<li><div class="fml">' + ui.pcell(o.p, { pos: 1 }) + '<div class="fmd small muted">' + (i + 1) + '. ' + o.teams.map(function (t) { return U.teamLabel(t); }).join(', ') + ' · ' + o.wk + ' weeks · ' + o.gp + ' GP</div></div><span class="fmr num"><b>' + U.fmt(o.v, 1) + '</b><br><span class="faint small">' + U.fmt(o.per, 2) + '/wk</span></span></li>'; };
+          var MV = DP.mvpRace(R.weeks, details), row = function (o, i) { return '<li><div class="fml">' + ui.pcell(o.p, { pos: 1 }) + '<div class="fmd small muted">' + (i + 1) + '. ' + o.teams.map(function (t) { return U.teamLabel(t); }).join(', ') + ' · ' + o.wk + ' week' + (o.wk === 1 ? '' : 's') + ' · ' + o.gp + ' GP</div></div><span class="fmr num"><b>' + U.fmt(o.v, 1) + '</b><br><span class="faint small">' + U.fmt(o.per, 2) + '/wk</span></span></li>'; };
           mb.innerHTML = '<div class="grid g2"><div><h3 class="small">Skaters</h3><ol class="list-plain fmlist">' + MV.sk.slice(0, 10).map(row).join('') + '</ol></div><div><h3 class="small">Goalies</h3><ol class="list-plain fmlist">' + MV.gk.slice(0, 6).map(row).join('') + '</ol></div></div>';
         }
-        if (!DP.loadDays) return;
+      });
+      if (view === 'days' && DP.loadDays) {
         var ns = R.weeks.map(function (w) { return w.n; }), sc = DP.league.score; if (sc && sc.week && ns.indexOf(sc.week) < 0) ns.push(sc.week);
         var got = [], i = 0;
         (function next() {
@@ -214,10 +244,10 @@
           if (!got.length) { db.innerHTML = '<p class="small muted">Day-by-day numbers aren\'t published yet.</p>'; return; }
           db.innerHTML = '<div class="recgrid">' + DP.dayRecords(got).map(function (r) {
             var b = r.best; if (!b) return '';
-            return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(r.l) + '</div><div class="rv num">' + U.fmt(b.v, r.k === 'Cor' ? 1 : 0) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + esc(U.date(new Date(b.d + 'T12:00:00Z'))) + (r.ties > 1 ? ' (first of ' + r.ties + ')' : '') + ' · avg ' + U.fmt(r.avg, 1) + '</div></div>';
+            return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(r.l) + '</div><div class="rv num">' + (r.k === 'Cor' ? U.fmt1(b.v) : U.fmt(b.v, 0)) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + esc(U.date(new Date(b.d + 'T12:00:00Z'))) + (r.ties > 1 ? ' (first of ' + r.ties + ')' : '') + ' · avg ' + U.fmt(r.avg, 1) + '</div></div>';
           }).join('') + '</div>';
         })();
-      });
+      }
     }
   };
 })();

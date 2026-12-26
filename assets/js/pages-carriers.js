@@ -30,7 +30,7 @@
   DP.carriersHtml = function (C, n) {
     if (!C.weeks) return '<p class="small muted">After the first week.</p>';
     return '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Cat</th><th class="num">Total</th><th>Carried by</th></tr></thead><tbody>' + C.cats.map(function (c) {
-      return '<tr><td><b>' + esc(c.l) + '</b></td><td class="num">' + U.fmt(c.tot, c.k === 'Cor' ? 1 : 0) + '</td><td>' + (c.ps.length ? c.ps.slice(0, n || 3).map(function (x) { return ui.plink(x.p) + ' <span class="faint">' + (c.k === 'Cor' ? U.sgn(x.v, 1) : U.pct(x.share)) + '</span>'; }).join(', ') : '<span class="faint">–</span>') + '</td></tr>';
+      return '<tr><td><b>' + esc(c.l) + '</b></td><td class="num">' + U.fmt(c.tot, c.k === 'Cor' ? 1 : 0) + '</td><td>' + (c.ps.length ? c.ps.slice(0, n || 3).map(function (x) { return '<span class="nw">' + ui.plink(x.p) + ' <span class="faint">' + (c.k === 'Cor' ? U.sgn(x.v, 1) : U.pct(x.share)) + '</span></span>'; }).join(', ') : '<span class="faint">–</span>') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   };
 })();

@@ -1,0 +1,85 @@
+name: Site checks
+# The whole site's checks on every push to staging, and the auction room and every page once more in Safari's and Firefox's
+# engines (an iPhone uses Safari's; Claude's own machine only has Chrome's). One line per check, in the run's summary.
+# A failure is a red mark on the commit and a warning on the run, not an email to the league's owner (.github/actions/say).
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'assets/**'
+      - 'index.html'
+      - 'sw.js'
+      - 'config/**'
+      - 'tools/**'
+      - '.github/workflows/site-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.browser }}, ${{ matrix.what }} ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, what: numbers }
+          - { browser: chromium, what: pages, part: 1/2 }
+          - { browser: chromium, what: pages, part: 2/2 }
+          - { browser: webkit, what: room }
+          - { browser: webkit, what: pages, part: 1/2 }
+          - { browser: webkit, what: pages, part: 2/2 }
+          - { browser: firefox, what: room }
+          - { browser: firefox, what: pages, part: 1/2 }
+          - { browser: firefox, what: pages, part: 2/2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install openpyxl numpy   # (numpy: the goalie study's own test, check_advanced.py)
+      - name: The browser
+        id: browser
+        if: matrix.what != 'numbers'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: ESLint, for the check that every name the code uses exists
+        if: matrix.what == 'numbers'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm install --no-save --no-package-lock eslint@10.1.0
+      # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
+      - name: The browser, once more
+        if: matrix.what != 'numbers' && steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --minutes=30 --status=result.txt | tee out.txt || true
+      # what a check can't tell: does it look right on an iPhone. Pictures to look at, in the run's files for a week; they fail nothing
+      - name: Pictures of the pages
+        if: always() && matrix.what == 'room'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tools/test/eyes.js ${{ matrix.browser }} pictures
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.what == 'room'
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: "Site: ${{ matrix.what }}, ${{ matrix.browser }}${{ matrix.part && format(' {0}', matrix.part) || '' }}"

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Send now instead of waiting: lock, daily, deadline or weekly. emailtest = send this week's digest only to the league inbox itself. Leave empty for the normal schedule check."
+        description: "Send now instead of waiting: lock, daily, deadline, dates or weekly. emailtest = send this week's digest only to the league inbox itself. Leave empty for the normal schedule check."
         required: false
         default: ""
 permissions:
@@ -38,7 +38,8 @@ jobs:
       - name: Push alerts (ntfy) and weekly digest
         env:
           GH_TOKEN: ${{ github.token }}   # reads which commit the last morning message was built from
-        run: node tools/alerts.js ${{ inputs.mode == 'emailtest' && '--force weekly' || inputs.mode && format('--force {0}', inputs.mode) || '' }}
+          MODE: ${{ inputs.mode == 'emailtest' && 'weekly' || inputs.mode }}   # (typed by a person: a value for the script, never part of the command)
+        run: node tools/alerts.js ${MODE:+--force "$MODE"}
       - name: Email (league Gmail)
         if: always()
         env:

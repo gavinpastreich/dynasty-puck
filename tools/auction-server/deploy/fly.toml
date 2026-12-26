@@ -1,0 +1,50 @@
+# The auction server on Fly.io (docs/AUCTION_ROOM.md, "Hosting"). From the repository's top folder, once:
+#
+#   fly apps create <app name>                                   (e.g. dp-auction-2027; it becomes <app name>.fly.dev)
+#   fly volumes create auction_data --region ord --size 1 -a <app name>
+#   fly deploy . --config tools/auction-server/deploy/fly.toml --dockerfile tools/auction-server/Dockerfile -a <app name>
+#   fly logs -a <app name>                                       (the setup key)
+#
+# Alerts by email (optional; docs/AUCTION_ROOM.md, "Alerts"): a secret, never in this file:
+#   fly secrets set AUCTION_SMTP='smtps://you%40gmail.com:the-app-password@smtp.gmail.com:465' -a <app name>
+#
+# One machine, always on (the clocks run on the server), one volume for the auction. Fly's proxy gives the HTTPS
+# address and the visitor's address in Fly-Client-IP.
+app = "dp-auction"
+primary_region = "ord"            # Chicago
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
+
+[env]
+  AUCTION_ORIGIN = "https://gavinpastreich.github.io"
+  AUCTION_TRUST_PROXY = "1"
+  AUCTION_IP_HEADER = "Fly-Client-IP"
+  AUCTION_DOWN_PAUSE_SECS = "60"
+  AUCTION_SITE_URL = "https://gavinpastreich.github.io/dynasty-puck/staging/"   # the room, for the link in alert emails
+
+[mounts]
+  source = "auction_data"
+  destination = "/auction"
+
+[http_service]
+  internal_port = 8810
+  force_https = true
+  auto_stop_machines = "off"     # never stopped for being idle: the clocks and the downtime pause need it running
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    # every open room keeps one long request (the live stream): the defaults (25) would turn rooms away
+    type = "requests"
+    soft_limit = 500
+    hard_limit = 800
+
+[[http_service.checks]]
+  grace_period = "20s"
+  interval = "30s"
+  method = "GET"
+  path = "/api/status"
+  timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

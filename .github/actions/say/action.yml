@@ -1,0 +1,30 @@
+name: Say how the checks went
+# Puts the result of tools/test/all.js (out.txt, result.txt) on the commit as a green or red mark, on the run as a warning and in its
+# summary, and keeps each check's whole output for a week. The run itself stays green, so nobody gets an email about staging.
+inputs:
+  name:
+    description: What was checked, as the commit's list of marks should say it
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NAME: ${{ inputs.name }}
+      run: |
+        state=$(cat result.txt 2>/dev/null || true); [ "$state" = success ] || state=failure
+        said=$(tail -1 out.txt 2>/dev/null | sed 's/ (output: .*//' | cut -c1-130) || true; [ -n "$said" ] || said='The checks did not finish'
+        # (no output at all: they never started. GitHub's own package server was too slow for the browser twice, 2026-12-24)
+        [ -f out.txt ] || { state=error; said='Not run: GitHub could not install the browser. The next push tries again'; }
+        [ "$state" = success ] || echo "::warning title=$NAME::$said. $(grep '^✗' out.txt 2>/dev/null | cut -c1-80 | paste -sd';' || true)"
+        { echo "### $NAME"; echo '```'; cat out.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="$NAME" -f description="$said" \
+          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null || echo "::warning::couldn't put the mark on the commit"
+        echo "slug=$(echo "$NAME" | tr -cs 'a-zA-Z0-9' '-')" >> "$GITHUB_ENV"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: output-${{ env.slug }}
+        path: /tmp/dp-checks-*
+        if-no-files-found: ignore
+        retention-days: 7

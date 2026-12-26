@@ -34,7 +34,7 @@ import openpyxl
 warnings.filterwarnings("ignore")   # openpyxl on the sheet's data validation
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from team_names import old_names  # noqa: E402
+from team_names import earlier, league_files, old_names  # noqa: E402
 
 
 def load(path):
@@ -153,6 +153,10 @@ for p in P:
     for key, lo, hi in spans:
         site = p.get(key)
         t = goalie(pid, lo, hi) if g else skater(pid, p["pos"] == "D", lo, hi)
+        # a refresh while that night's games are on (0:17 AM Eastern, out West): the logs have the night, the season line has it
+        # for the games the NHL has counted by then. Without that game or with it, but then every number (2026-12-22)
+        if key == "ytd" and last_i > upto and t["GP"] == (site or [0])[0] + 1:
+            t = goalie(pid, lo, form["to"]) if g else skater(pid, p["pos"] == "D", lo, form["to"])
         what = f"{p['n']} {'season to date' if key == 'ytd' else 'last 14 days'}"
         if not site or not t["GP"]:
             ck("stats", what + " GP", site[0] if site else 0, t["GP"])
@@ -210,14 +214,21 @@ have = collections.defaultdict(set)   # what each name is on now: team, contract
 for i, r in SNAP["rosters"].items():
     if i in BY:
         have[plain(BY[i]["n"])].add((r["gm"], r["ct"], r["sal"]))
+unsure = set()
 for r in SHEET:
     key, ct, sal = key_of(r[0]), r[6], r[5]
-    if len(rows_of[key]) > 1 or not r[3] or ct not in CFG["deadCapContracts"]:
+    if not r[3] or ct not in CFG["deadCapContracts"]:
         continue
-    if any(g == r[3] or (c == ct and abs(s - sal) < 1) for g, c, s in have[key]):
-        continue   # still there, or traded with his contract
+    his = lambda x: any(c == x[6] and abs(s - x[5]) < 1 for _, c, s in have[key])
+    if his(r):
+        continue   # his deal, on the sheet's team or traded with it
+    if len(rows_of[key]) == 1 and any(g == r[3] for g, _, _ in have[key]):
+        continue   # still there
+    if len(rows_of[key]) > 1 and not any(his(x) for x in rows_of[key]):
+        unsure.add(key)   # none of his rows is what Fantrax has him on: this check can't tell which is the older one
+        continue
     dead[(old_name.get(r[3], r[3]), key)] = [v * CFG["deadCapPct"] if isinstance(v, (int, float)) else 0 for v in r[11:18]]
-pen_path = os.path.join(RAW, "league", "cap_penalties.csv")
+pen_path = league_files(RAW).get("cap_penalties.csv", "")
 if os.path.exists(pen_path):
     with open(pen_path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
@@ -226,7 +237,7 @@ if os.path.exists(pen_path):
 site_dead = {(x["gm"], key_of(x["n"])): x["amt"] for x in L["penalties"]}
 logged = {(m["from"], plain(BY[m["id"]]["n"])) for m in MOVES if m["type"] == "drop" and m["id"] in BY and m.get("ct") in CFG["deadCapContracts"]}
 for k in sorted(set(dead) | set(site_dead)):
-    if k not in dead and k in logged:
+    if k not in dead and (k in logged or k[1] in unsure):
         continue   # a deal that was never on the sheet, dropped in the nightly log
     for y, a, b in zip(M["years"], site_dead.get(k, [0] * 7), dead.get(k, [0] * 7)):
         ck("dead cap", f"{k[0]}, {k[1]} {y}", a, b, .0006)
@@ -306,7 +317,7 @@ if games == done * len(TEAMS) // 2:
 # ------------------------------------------------------------------ picks, trades, moves
 PICK = re.compile(r"(\d{4}) Draft Pick, Round (\d) \((.+)\)")
 csv_rows = set()
-for path in glob.glob(os.path.join(RAW, "league", "trades_*.csv")):
+for path in [p for n, p in league_files(RAW).items() if n.startswith("trades") and n.endswith(".csv")]:
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             when = dt.datetime.strptime(re.sub(r"^\w+ ", "", r["Date (EDT)"]), "%b %d, %Y, %I:%M%p")
@@ -324,7 +335,8 @@ for when, a, b, label in sorted(csv_rows):
     ck("picks and trades", f"{when.date()} {a} to {b}, {label}: times on the site", shown[(when.date().isoformat(), a, b, what)], 1)
     if m and what in own:
         own[what] = b
-for m in MOVES:
+before = [os.path.join(d, "fantrax", "moves.json") for d in reversed(earlier(RAW))]   # (used picks: the seasons before)
+for m in [m for f in before if os.path.exists(f) for m in load(f)] + MOVES:
     if m["type"] == "pick" and (m["year"], m["round"], m["orig"]) in own:
         own[(m["year"], m["round"], m["orig"])] = m["to"]
 fx_picks = {(q["year"], q["round"], q["orig"]): q["owner"] for q in SNAP["picks"]}

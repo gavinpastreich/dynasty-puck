@@ -2,11 +2,12 @@
 // and report page errors, "Something went wrong" renders and junk text (NaN, undefined, [object Object], Infinity).
 //   PW_PATH=... node tools/test/interact_check.js [routes...]
 //   DP_PHONE=1 node tools/test/interact_check.js [routes...]   (at phone width)
+const onAsk = require('./ask_kit'), { settle } = require('./page_kit');   // (settle: until the page has stopped changing, at most so many ms)
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
-const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ['home', 'team/ROO', 'team/SPG', 'players', 'fa', 'compare', 'leaders', 'matchup', 'season', 'trade', 'trade?t=SPG,CGN', 'finder', 'finder?mode=get', 'signing', 'cap', 'offseason', 'offseason?tab=league', 'offseason?tab=dec', 'prospects', 'draft', 'draft?tab=news', 'draft?p=brockcripps', 'luck', 'weekly', 'deadline', 'playoffs', 'commish', 'scout', 'wjc', 'pickup', 'form', 'rivals', 'records', 'power', 'grades', 'scorecard', 'mypage', 'stacks', 'feed', 'trophies', 'fixtures', 'rater', 'calendar', 'scenarios', 'elo', 'breakout', 'usage', 'aging', 'draftrace', 'punt', 'adp', 'rankings', 'outlook', 'moves', 'movers', 'lines', 'tape', 'tour', 'schedule', 'injuries', 'rules', 'data', 'history', 'picks', 'values', 'windows', 'preview', 'standings', 'radar', 'radar?tab=rank', 'radar?tab=news', 'radar?p=n8484170', 'cats', 'alerts', 'live', 'live?w=2', 'auction', 'mock', 'awards', 'player/*04lc0*'];
+const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ['home', 'team/ROO', 'team/SPG', 'players', 'fa', 'compare', 'matchup', 'matchup?view=try', 'trade', 'trade?t=SPG,CGN', 'finder', 'finder?mode=get', 'offseason?tab=try', 'cap', 'offseason', 'offseason?tab=league', 'offseason?tab=dec', 'prospects', 'draft', 'draft?tab=news', 'draft?p=brockcripps', 'luck', 'weekly', 'deadline', 'playoffs', 'commish', 'wjc', 'pickup', 'form', 'rivals', 'records', 'power', 'grades', 'scorecard', 'mypage', 'feed', 'fixtures', 'rater', 'calendar', 'breakout', 'aging', 'cats?v=next', 'feed?view=moves', 'movers', 'lines', 'tour', 'schedule', 'injuries', 'rules', 'data', 'history', 'picks', 'values', 'windows', 'weekly?w=next', 'standings', 'radar', 'radar?tab=rank', 'radar?tab=news', 'radar?p=n8484170', 'cats', 'alerts', 'live', 'live?w=2', 'offseason?tab=auction', 'mock', 'player/*04lc0*'];
 const JUNK = /\bNaN\b|\bundefined\b|\[object Object\]|\bInfinity\b/;
 const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|clear all|delete|📥|email/i; // network, clipboard, destructive
 
@@ -21,7 +22,7 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  onAsk(page, (d) => d.dismiss().catch(() => {}));
   let problems = 0, actions = 0;
   const check = async (label) => {
     const st = await page.evaluate((re) => {
@@ -36,7 +37,7 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
     if (out.length) { problems++; console.log('✗', label); out.forEach((o) => console.log('    ', o)); }
   };
   for (const r of ROUTES) {
-    await page.goto(URL + r); await page.waitForTimeout(r.startsWith('team') || r === 'home' ? 2500 : 1200);
+    await page.goto(URL + r); await page.waitForFunction(() => window.DP && document.querySelector('#main .foot')); await settle(page, 2500);
     await check(r + ' (load)');
     const base = await page.evaluate(() => location.hash);
     // describe controls once; re-find them by index after each action (renders replace the DOM)
@@ -61,11 +62,11 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
         }, a);
         if (!did) continue;
         actions++;
-        await page.waitForTimeout(a.kind === 'btn' ? 1200 : 450);
+        await settle(page, a.kind === 'btn' ? 2500 : 1500);
         await check(label);
         const now = await page.evaluate(() => location.hash);
-        if (now !== base || a.kind === 'select' || a.kind === 'tab') { await page.goto(URL + r); await page.waitForTimeout(900); errs.length = 0; }
-      } catch (e) { problems++; console.log('✗', label, 'threw', e.message.slice(0, 160)); await page.goto(URL + r); await page.waitForTimeout(900); }
+        if (now !== base || a.kind === 'select' || a.kind === 'tab') { await page.goto(URL + r); await settle(page, 1500); errs.length = 0; }
+      } catch (e) { problems++; console.log('✗', label, 'threw', e.message.slice(0, 160)); await page.goto(URL + r); await settle(page, 1500); }
     }
     console.log('·', r, plan.length, 'controls');
   }

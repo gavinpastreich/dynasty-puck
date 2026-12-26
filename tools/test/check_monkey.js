@@ -9,6 +9,7 @@
 'use strict';
 const path = require('path');
 const { chromium } = require('playwright');
+const { appOn } = require('../app-server/apppage.js');   // the app is hidden on the site for now: these checks open it with the app on
 const ROOT = path.resolve(__dirname, '..', '..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
 const STEPS = +opt('steps', 1200), SEED = +opt('seed', 3), WIDTH = opt('width', 'both'), VERBOSE = argv.includes('--verbose'), HQ = argv.includes('--hq');
@@ -26,6 +27,7 @@ async function run(width) {
     window.print = () => {}; window.open = () => null;
   });
   await ctx.route(/^https?:\/\//, (r) => r.abort());   // nothing from the network: the app runs from the local files
+  await appOn(ctx);
   const page = await ctx.newPage();
   const errs = [], trail = [], found = [], wide = {};
   let step = 0;
@@ -94,8 +96,8 @@ async function run(width) {
     if (step % 25 === 0) {
       // a wide page also names the innermost elements that stick out past the screen, to find the culprit
       const w = await page.evaluate(() => {
-        const r = location.hash.split('?')[0]; if (document.documentElement.scrollWidth <= innerWidth + 1) return '';
-        const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 2 && ![...e.children].some((c) => c.getBoundingClientRect().right > innerWidth + 2))
+        const r = location.hash.split('?')[0]; if (document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1) return '';
+        const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 2 && ![...e.children].some((c) => c.getBoundingClientRect().right > document.documentElement.clientWidth + 2))
           .slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '') + ' "' + (e.innerText || '').slice(0, 60).replace(/\s+/g, ' ') + '"');
         return r + ' (' + document.documentElement.scrollWidth + ' px)' + (out.length ? ' sticking out: ' + out.join(' | ') : '');
       }).catch(() => '');

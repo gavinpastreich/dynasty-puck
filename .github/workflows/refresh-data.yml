@@ -61,6 +61,11 @@ jobs:
       - name: Sync Fantrax, refresh research (injuries, depth charts) and rebuild data
         id: build
         continue-on-error: true
+        env:
+          # a league living on the app's league server: its address (repository variable) and feed key (secret);
+          # both unset = Fantrax (tools/fantrax_api.py)
+          DP_LEAGUE_SERVER: ${{ vars.DP_LEAGUE_SERVER }}
+          DP_LEAGUE_KEY: ${{ secrets.DP_LEAGUE_KEY }}
         run: |
           mkdir -p tools/cache
           timeout 300 python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
@@ -78,6 +83,7 @@ jobs:
           # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
           timeout 300 python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
           timeout 300 python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
+          timeout 300 python tools/research/mp_lines.py || echo "MoneyPuck lines fetch failed; keeping the previous file"
           timeout 900 python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
           timeout 300 python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
           timeout 600 python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
@@ -90,6 +96,7 @@ jobs:
           timeout 600 python tools/research/scrape_news.py || echo "prospect news scrape failed; keeping the previous headlines"
           timeout 300 node tools/prospect_radar.js || echo "prospect radar build failed; keeping the previous file"
           timeout 1200 node tools/value_history.js || echo "market movers build failed; keeping the previous file"
+          timeout 300 node tools/season_book.js || echo "the season's book failed; the past seasons stay as they are"
           timeout 300 node tools/presim.js || echo "precomputed season simulation failed; the site simulates on the device instead"
           timeout 600 node tools/qc_sources.js || echo "source check failed; keeping the previous result"
           timeout 120 python tools/research/draft_tracker.py publish || echo "draft tracker publish failed; keeping the previous file"
@@ -99,7 +106,7 @@ jobs:
         continue-on-error: true
         run: |
           timeout 300 node tools/data_gate.js --publish || { python tools/nightly_health.py note gate "The data gate itself stopped, so nothing was published"; exit 1; }
-          python tools/nightly_health.py gate
+          python tools/nightly_health.py gate || { python tools/nightly_health.py note gate "What the data gate decided couldn't be read, so nothing was published"; exit 1; }
       - name: Commit if data changed
         id: commit
         if: steps.gate.outcome == 'success'
@@ -109,7 +116,8 @@ jobs:
           # this season's raw folder comes from config/league.json (a new season's folder may not have every part yet)
           raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
           git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
-          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc; do
+          if [ -d raw/seasons ]; then git add raw/seasons; fi
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc moneypuck teamshots; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi

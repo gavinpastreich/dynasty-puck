@@ -11,43 +11,51 @@
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
   var FX = DP.league && DP.league.fantrax;
+  if (FX && FX.source === 'league-server') FX = null;   // the league lives on the app's league server: nothing to sync from Fantrax
   var SLOT = { ACTIVE: 'A', RESERVE: 'R', MINORS: 'M', INJURED_RESERVE: 'IR' };
   DP.SLOT_NAME = { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' };
   var OLD_MS = 30 * 36e5;   // the same 30 hours after which U.fxStale calls the nightly copy old
   var live = DP.live = { state: FX ? 'idle' : 'off', changes: [], unknown: [], standings: null, at: null, period: null };
 
+  var seenBy = (FX && FX.fetched) || '';   // when Fantrax was last read before the changes that come next: the nightly's own read, then each live one
+
   // fx.json sits next to score.json on the live-data branch; GitHub serves it through a 5-minute cache, and the job
   // rewrites it at most every 15 minutes, so the cache costs little
-  live.url = function () {
+  live.url = function (f) {   // (f: another file there, wjc.json in pages-wjcday.js)
     var u = ((DP.meta || {}).live || {}).url || '';
-    return /\/score\.json$/.test(u) ? u.replace(/score\.json$/, 'fx.json') : null;
+    return /\/score\.json$/.test(u) ? u.replace(/score\.json$/, f || 'fx.json') : null;
   };
+  live.file = getFx;
   function getFx(url, ms) {
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);
     return fetch(url + '?t=' + Math.floor(Date.now() / 120000), { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then(function (r) { clearTimeout(timer); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) {
+        clearTimeout(timer); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status);
+        timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);   // (the file itself can stop halfway too)
+        return r.json().then(function (x) { clearTimeout(timer); return x; });
+      });
   }
 
   function chip() {
     var fp = U.qs('#fx-live'); if (fp) fp.innerHTML = live.panel();   // the Data page's copy of the panel follows the state
     var b = U.qs('#livebtn'); if (!b) return;
     var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    var n = live.changes.length;
+    var n = live.lines().length;
     // Fantrax data days old (no key): the chip shows its date, on a phone too, where the other labels hide (fourth HQ
     // usability test: a bare dot said nothing)
     var old = st !== 'ok' && st !== 'loading' && U.fxStale() && U.fxDate();
     b.className = 'livebtn ' + st + (old ? ' stale' : '');
-    var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
+    var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Checking' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
     // "Fantrax " hides on a phone, where the full label squeezed the search box to 18px (fifth HQ usability test)
     b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' + (old ? '<span class="lt-pre">Fantrax </span>' + esc(lab.replace(/^Fantrax /, '')) : esc(lab)) + '</span>';
-    b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Fantrax sync: ' + lab);
+    b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Rosters: ' + lab + ' (details)');
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + t + '. ' +
-      (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
-      : st === 'loading' ? 'Syncing with Fantrax…'
-      : st === 'fail' ? 'Could not load the latest Fantrax rosters' + (live.err ? ' (' + live.err + ')' : '') + '; showing Fantrax data from ' + (U.fxText() || U.builtText()) + '. Click to retry.'
-      : st === 'nightly' ? 'Showing Fantrax data from the nightly build (' + (U.fxText() || U.builtText()) + '): nothing newer has been published. Click for details.'
-      : 'Live sync is off; showing the nightly build. Click to turn it on.';
+      (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly update (click for details).' : 'No changes since the nightly update.')
+      : st === 'loading' ? 'Looking for newer rosters…'
+      : st === 'fail' ? 'Today\'s newest rosters didn\'t load; you see Fantrax as of ' + (U.fxText() || U.builtText()) + '. Click for details.'
+      : st === 'nightly' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + (U.fxText() || U.builtText()) + ' (read every night, more often on game days). Click for details.'
+      : 'The rosters of the nightly update: this device doesn\'t look for newer ones. Click to change that.';
   }
 
   function teamCode(tid, name) {
@@ -127,6 +135,18 @@
     DP.league.capAdj = next;
   };
 
+  // Traded picks: fx.picks = the rounds Fantrax listed whole and the picks in them another team owns now (tools/scoreboard.py,
+  // fx_picks). Every other pick of those rounds is with its first owner; rounds it doesn't list stay as the build has them
+  live.picks = function (fx, changes) {
+    var P = fx && fx.picks, now = {}; if (!P || !Array.isArray(P.rounds) || !Array.isArray(P.moved)) return;
+    P.moved.forEach(function (m) { var o = teamCode(m[2]), w = teamCode(m[3]); if (o && w) now[m[0] + '-' + m[1] + '-' + o] = w; });
+    (DP.league.picks || []).forEach(function (pk) {
+      if (P.rounds.indexOf(pk.year + '-' + pk.round) < 0) return;
+      var w = now[pk.year + '-' + pk.round + '-' + pk.orig] || pk.orig;
+      if (w !== pk.owner) { changes.push({ type: 'pick', pk: pk, from: pk.owner, to: w }); pk.owner = w; }
+    });
+  };
+
   live.start = function (force) {
     if (!FX || !window.fetch) { live.state = 'off'; chip(); return; }
     if (!force && U.store.get('liveOff', false)) { live.state = 'off'; chip(); return; }
@@ -135,9 +155,11 @@
     // the nightly build hasn't read Fantrax with a key yet, so the live job (same key) has published nothing: no
     // request that can only answer 404 (a console error on every visit)
     if (!FX.keyed) { live.state = 'nightly'; live.why = 'nokey'; chip(); return; }
+    var had = live.state === 'ok', run = live.run = (live.run || 0) + 1;   // had: newer rosters read earlier on this visit
     live.state = 'loading'; chip();
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
     getFx(url).then(function (fx) {
+      if (run !== live.run) return;   // asked again, or switched off meanwhile
       // nothing published (no Fantrax key yet), nothing newer than the nightly build, or rosters for a lock that has
       // passed since (the job catches up within half an hour on a game day): stay on the nightly data
       var at = fx && Date.parse(fx.at), built = Date.parse(FX.fetched || '') || 0;
@@ -147,6 +169,7 @@
       if (fx.period && +fx.period !== period) { live.state = 'nightly'; live.why = 'period'; chip(); return; }
       var res = [fx, fx.standings];
       var r = live.apply(res[0]);
+      if (!(fx.picksAt && !(Date.parse(fx.picksAt) > built))) live.picks(fx, r.changes);   // (carried over from an earlier read, like the standings below: only when newer than the build's)
       live.period = res[0].period || period;
       // standings carried over from an earlier read (the job's last standings call failed): only when newer than the build's
       if (Array.isArray(res[1]) && !(fx.standingsAt && !(Date.parse(fx.standingsAt) > built))) {
@@ -155,34 +178,112 @@
           return { t: teamCode(x.teamId, x.teamName), rank: x.rank, W: w[0] || 0, L: w[1] || 0, T: w[2] || 0, gb: x.gamesBack, pct: x.winPercentage };
         }).filter(function (x) { return x.t; });
       }
-      live.changes = r.changes; live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
+      r.changes.forEach(function (c) { c.prev = seenBy; c.seen = new Date(at).toISOString(); }); seenBy = new Date(at).toISOString();   // (made some time between the two reads, as in the nightly log)
+      live.changes = live.changes.concat(r.changes); live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
       // the last read is days old (a key that expired, a job that stopped) and still the newest there is: use it, but
       // show its date like any other old Fantrax copy instead of "Live"
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
-      if (r.changes.length || stChanged) { E.init(); DP.simCache = null; }
+      if (r.changes.length) live.log();
+      if (r.changes.length || stChanged) E.init();
       if (r.changes.length || stChanged || r.slots) DP._ts = null;   // (a player on or off IR changes a team's cap space without a change of roster: DP.teamSummary)
       chip();
       var route = U.parseHash().route;
       if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings|cap|deadline|commish|injuries|prospects)$/.test(route || 'home'))) {
-        if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
+        // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
+        // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
+        if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
+        else { var box = U.page; DP.getSim(function () { if (U.page === box) DP.renderSoon(); }); }   // the season simulated with the new rosters first, in slices (a page that needs it would do it in one piece); not under a dialog or while something is typed: right after. A page opened meanwhile has them already
       }
-      if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
+      var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)
+      if (told) U.toast('Fantrax: ' + told + ' change' + (told > 1 ? 's' : '') + ' since the nightly update');
     }).catch(function (e) {
+      if (run !== live.run) return;
+      if (had) { live.state = 'ok'; chip(); U.toast('Newer rosters couldn\'t be read just now.'); return; }
       live.state = 'fail'; live.err = e && e.message; chip();
       if (window.console) console.info('Latest Fantrax rosters unavailable:', e && e.message);
     });
   };
 
   live.describe = function (c) {
+    if (c.type === 'cap' && c.of) return '<span class="pos">$</span> ' + U.m(c.amt, 1) + ' of cap space: ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its ' + DP.sy(0) + ' cap is now ' + U.m(c.cap, 1);
+    if (c.type === 'pick') return esc(DP.E.pickLabel(c.pk)) + ': ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
     if (c.type === 'add') return esc(U.teamName(c.to)) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
     if (c.type === 'drop') return esc(U.teamName(c.from)) + ' dropped ' + DP.ui.plink(p);
     if (c.type === 'move') return DP.ui.plink(p) + ': ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     return DP.ui.plink(p) + ' (' + esc(U.teamName(c.to)) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
   };
+
+  // the changes, a trade as one ("A got X, Y; B got Z") and not one for every player in it: [{ L: its changes, tr: the trade, null for
+  // a change on its own }]. Assets going both ways between two teams are a trade; so are the ones left over among teams that each gave
+  // and got something (three teams)
+  live.group = function () {
+    var C = live.changes || [], caps = capMoves(C), told = [], out = [];
+    var mv = C.filter(function (c) { return c.type === 'move' || c.type === 'pick'; }).concat(caps), of = function (c) { return caps.filter(function (x) { return x.of.indexOf(c) >= 0; })[0] || c; };
+    var trade = function (L) {
+      return { teams: U.uniq(L.map(function (c) { return c.from; }).concat(L.map(function (c) { return c.to; }))).sort(), moves: L.map(function (c) {
+        return c.type === 'cap' ? { kind: 'cap', amt: c.amt, label: 'Cap space', from: c.from, to: c.to } : c.pk ? { kind: 'pick', year: c.pk.year, round: c.pk.round, orig: c.pk.orig, label: c.pk.year + ' R' + c.pk.round + ' (' + c.pk.orig + ')', from: c.from, to: c.to }
+          : { kind: 'player', id: c.p.id, label: c.p.n, from: c.from, to: c.to };
+      }) };
+    };
+    var pair = function (c) { var L = mv.filter(function (x) { return (x.from === c.from && x.to === c.to) || (x.from === c.to && x.to === c.from); }); return L.some(function (x) { return x.from === c.to; }) ? L : null; };
+    var rest = mv.filter(function (c) { return !pair(c); });
+    var ring = function (c) {
+      var L = [c], T = [c.from, c.to], n = 0; while (n !== L.length) { n = L.length; rest.forEach(function (x) { if (L.indexOf(x) < 0 && (T.indexOf(x.from) >= 0 || T.indexOf(x.to) >= 0)) { L.push(x); T.push(x.from, x.to); } }); }
+      return L.length > 2 && T.every(function (t) { return L.some(function (x) { return x.from === t; }) && L.some(function (x) { return x.to === t; }); }) ? L : null;
+    };
+    C.forEach(function (c0) {
+      var c = of(c0); if (told.indexOf(c) >= 0) return;
+      var L = mv.indexOf(c) >= 0 ? pair(c) || ring(c) : null;
+      if (L) told = told.concat(L); else told.push(c);
+      out.push({ L: L || [c], tr: L ? trade(L) : null });
+    });
+    return out;
+  };
+  // cap space that changed hands: a team up by just as much as one other team is down (Fantrax gives every team's cap, not who sent it)
+  function capMoves(C) {
+    var L = C.filter(function (c) { return c.type === 'cap'; }), by = function (d) { return L.filter(function (b) { return Math.abs(b.adj - b.was - d) < 0.0005; }); };
+    return L.filter(function (a) { var d = a.adj - a.was; return d > 0 && by(d).length === 1 && by(-d).length === 1; }).map(function (a) {
+      var d = a.adj - a.was, b = by(-d)[0]; return { type: 'cap', from: b.to, to: a.to, amt: Math.round(d * 1e3) / 1e3, prev: a.prev, seen: a.seen, of: [a, b] };
+    });
+  }
+  live.lines = function () {
+    return live.group().map(function (x) { return x.tr && DP.tradeGot ? DP.tradeGot(x.tr, function (t) { return esc(U.teamName(t)); }) : x.L.map(live.describe).join('; '); });
+  };
+
+  // the changes as the log will have them after the next nightly build (add_logged_trades in tools/build_data.py), marked `live`: trades in
+  // DP.league.trades, the rest in DP.league.moves too. The League Feed, Past trades with what each side is worth, a player's own page and
+  // "since your last visit" know of a trade once Fantrax has it, not the morning after (2026-12-24: Hagel for Iginla, seen 09:28 UTC)
+  live.log = function () {
+    var L = DP.league, T = [], M = [], span = function (l) { var s = l.map(function (c) { return c.seen; }).sort(), p = l.map(function (c) { return c.prev; }).sort(); return { prev: p[0], seen: s[s.length - 1] }; };
+    live.group().forEach(function (x) {
+      if (x.tr) { var w = span(x.L), d = w.seen.slice(0, 10); T.push(Object.assign({ date: d, period: 0, obj: 0, season: DP.meta.season, src: 'Fantrax, since the nightly update', live: 1 }, w, x.tr)); }
+      x.L.forEach(function (c) {
+        var m = { d: c.seen.slice(0, 10), type: c.type, prev: c.prev, seen: c.seen, live: 1 };
+        if (c.type === 'cap') Object.assign(m, c.of ? { from: c.from, to: c.to, amt: Math.round(c.amt * 1e6) } : c.adj > c.was ? { to: c.to, amt: Math.round((c.adj - c.was) * 1e6) } : { from: c.to, amt: Math.round((c.was - c.adj) * 1e6) });
+        else if (c.type === 'pick') Object.assign(m, { from: c.from, to: c.to, year: c.pk.year, round: c.pk.round, orig: c.pk.orig, id: 'pick-' + c.pk.year + '-' + c.pk.round + '-' + c.pk.orig, n: c.pk.year + ' R' + c.pk.round + ' (' + c.pk.orig + ')' });
+        else { Object.assign(m, { id: c.p.id, n: c.p.n, to: c.to, ct: c.ct, sal: c.sal }); if (c.from) m.from = c.from; if (c.was) m.was = c.was; }
+        M.push(m);
+      });
+    });
+    var old = function (x) { return !x.live; };
+    L.trades = T.concat((L.trades || []).filter(old)); L.moves = (L.moves || []).filter(old).concat(M);
+    // when this device first had each of them: the next nightly build has the same moves with a later time, and "since your last visit"
+    // told a daily visitor every trade and pickup twice
+    var K = told0(), now = Date.now(), O = {};
+    Object.keys(K).forEach(function (k) { if (now - K[k] < 5 * 864e5) O[k] = K[k]; });
+    L.trades.concat(L.moves).forEach(function (x) { if (x.live && !O[toldKey(x)]) O[toldKey(x)] = now; });
+    U.store.set('liveTold', O);
+  };
+  function told0() { var K = U.store.get('liveTold', null), O = {}; if (K && typeof K === 'object') Object.keys(K).forEach(function (k) { if (typeof K[k] === 'number') O[k] = K[k]; }); return O; }
+  function toldKey(x) {
+    return x.teams ? ['trade', x.teams.slice().sort().join(), (x.moves || []).map(function (m) { return m.kind === 'player' ? String(m.id).replace(/\*/g, '') : m.kind === 'pick' ? m.year + '-' + m.round + '-' + m.orig : ''; }).filter(Boolean).sort().join()].join('|')
+      : [x.type, String((x.type === 'cap' ? x.amt : x.id) || '').replace(/\*/g, ''), x.from || '', x.to || ''].join('|');
+  }
+  live.toldAt = function (x) { return told0()[toldKey(x)] || null; };
 
   // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")
   live.ago = function () {
@@ -200,32 +301,38 @@
       '<li>NHL stats, games, injuries, line changes and the projections are current.</li></ul>';
   };
   live.panel = function () {
-    var h = '<h2>Fantrax live sync</h2>';
-    if (!FX) return h + '<p class="small">No Fantrax league is set up.</p>';
+    var h = '<h2>How fresh are the rosters?</h2>';
+    if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so nothing comes from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
     if (live.state === 'ok') {
-      h += '<p class="small">As Fantrax had them at ' + esc(live.at.toLocaleString()) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
-        (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';
-      if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
-      if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';
+      h += '<p class="small">Rosters, lineups and standings as Fantrax had them at <b>' + esc(U.leagueTime(live.at, { month: 'short', day: 'numeric' })) + '</b> (lineups for week ' + live.period + '). On game days they are read again every half hour, and every 15 minutes while games are on. ' +
+        (live.changes.length ? live.lines().length + ' change' + (live.lines().length > 1 ? 's' : '') + ' since the nightly update:' : 'Nothing changed since the nightly update.') + '</p>';
+      if (live.changes.length) h += '<ul class="small">' + live.lines().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+      if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly update; they appear here after the next one.</p>';
     } else if (live.state === 'fail' || live.state === 'nightly') {
-      h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
-        : '<p class="small">Showing the rosters and standings from ' + (live.why === 'stale' ? 'the live job\'s last read' : 'the nightly build') + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
-          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'stale' ? 'Nothing newer has come in since then.' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+      h += live.state === 'fail' ? '<p class="small"' + (live.err ? ' title="' + esc(live.err) + '"' : '') + '><span class="bad">Today\'s newest rosters didn\'t load (no signal?).</span> You see the ones from ' + (U.fxText() ? '<b>' + esc(U.fxText()) + '</b>' : 'the nightly update') + '. "Check again" tries once more.</p>'
+        : '<p class="small">Rosters, lineups and standings as Fantrax had them at <b>' + (U.fxText() ? esc(U.fxText()) : 'the nightly update') + '</b>. ' +
+          (live.why === 'nokey' ? 'Newer ones during the day come once the commissioner has put the league\'s Fantrax key in place (below).' : live.why === 'stale' ? 'Nothing newer has come in since then.' : live.why === 'older' ? 'Fantrax is read every night, and on game days again every half hour (every 15 minutes while games are on).' : live.why === 'period' ? 'The new week\'s lineups come with the next read, within half an hour on a game day.' : 'They are read every night, and more often on game days.') + '</p>';
       if (U.fxStale()) h += live.meaning();
-      h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</p>';
+      h += '<details class="fine"' + (U.fxLag() > 30 ? ' open' : '') + '><summary>For the commissioner</summary><div class="small">Your visit never asks Fantrax anything: that needs the league\'s key, and a key on a public page would be everybody\'s. The key is saved on GitHub (the secret <code>FANTRAX_API_KEY</code>); the nightly update and the live scoreboard\'s job read Fantrax with it and publish what the site shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</div></details>';
     }
-    else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
-    else h += '<p class="small muted">Syncing…</p>';
-    h += '<p><button class="btn sm" data-live="sync">↻ Sync now</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Turn live sync on' : 'Turn live sync off') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';
+    else if (live.state === 'off') h += '<p class="small">This device shows the rosters of the nightly update and doesn\'t look for newer ones during the day.</p>';
+    else h += '<p class="small muted">Checking…</p>';
+    h += '<p><button class="btn sm" data-live="sync">Check again</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Look for newer rosters during the day' : 'Only use the nightly update') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';
     return h;
   };
 
+  // the panel closes by a step back in the browser's history, and Safari drops a reload asked for while that is under way: first
+  // the step, then the reload (with no step to wait for, a moment later)
+  function reload() {
+    var t, go = function () { window.removeEventListener('popstate', go); clearTimeout(t); setTimeout(function () { location.reload(); }, 0); };
+    window.addEventListener('popstate', go); t = setTimeout(go, 500);
+  }
   if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
     var b = e.target.closest('#livebtn');
     if (b) { DP.ui.modal(live.panel()); return; }
     var a = e.target.closest('[data-live]'); if (!a) return;
     if (a.dataset.live === 'sync') { DP.ui.closeModal(); live.start(true); }
-    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.state = 'off'; chip(); } }
+    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); if ((live.changes || []).length) reload(); } }   // (off: back to the nightly's rosters)
   });
   live.chip = chip;
 })();

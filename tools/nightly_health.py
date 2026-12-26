@@ -40,11 +40,18 @@ HEALTH = os.path.join(ROOT, "data", "health.json")
 CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draft.js", "check_weekly.js", "check_season.js",
           "check_fantrax.py", "check_depthlog.py", "check_nhlmoves.py", "check_gamelog.py", "check_nhlteams.py", "check_wjclog.py",
           "check_wjcresults.py", "check_live.py", "check_pbpcor.py", "check_avail.py", "check_dfo.py", "check_gate.js",
-          "check_nightly.py", "check_lastgood.py")
+          "check_nightly.py", "check_lastgood.py", "check_sheetfeeds.js")
+# run after them, and only told in the run itself, never by email: they compare two sources that can be a night apart
+REPORTS = ("check_facts.py",)
 # these look at a season that is being played (odds, weights, the next lock): after the last regular week's lock their
-# questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
-IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")
+# questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July;
+# the Google Sheet files' and the facts' go by Fantrax's standings, which start over with its new league)
+IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js", "check_sheetfeeds.js", "check_facts.py")
+# from the day the site moves to a new season until EARLY weeks are played these have too little to look at (no games, no
+# results, no draft board): they run and the run shows what they say, but nobody is emailed about it
+EARLY, YOUNG = 4, IN_SEASON + ("check_draft.js", "check_gamelog.py", "check_nhlteams.py", "check_pbpcor.py")
 CHECK_SECS = 240
+SAY = 700      # the longest a problem may be told: a half-done season set-up names every file and setting that is missing
 AGAIN = 7      # days between two emails about the same thing
 # hours a problem may last before anyone is told. The refresh runs two to four times a day, so 40 hours is two nights and
 # several tries. What only an extra page shows (shot quality, game logs ...) can wait longer
@@ -89,7 +96,7 @@ def write_notes(x):
 
 def note(key, say):
     x = notes()
-    x["problems"][key] = clean(say, 320)
+    x["problems"][key] = clean(say, SAY)
     write_notes(x)
 
 
@@ -110,14 +117,15 @@ def gate_notes():
     ran("held")
 
 
-def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
+def run_checks(names=CHECKS + REPORTS, secs=CHECK_SECS, now=None):
     """Runs the checks and notes the failures by name. Never stops the job: the site has its data by now."""
     try:
         with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
-            last = published(f.read())["last_lock"]
+            pub = published(f.read())
     except OSError:
-        last = None
-    over = last and (now or dt.datetime.now(dt.timezone.utc)) >= last
+        pub = {}
+    now, last, full = now or dt.datetime.now(dt.timezone.utc), pub.get("last_lock"), pub.get("full_lock")
+    over, young = last and now >= last, full and now < full
     for name in names:
         if over and name in IN_SEASON:
             print(f"{name}: not run, the regular season's last week has locked")
@@ -134,9 +142,14 @@ def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
         except OSError as e:
             text, code = str(e), 1
         print(text.rstrip(), flush=True)
-        if code:
+        if code and young and name in YOUNG:
+            print(f"{name}: not counted, the season has fewer than {EARLY} weeks to check")
+        elif code:
             rows = [x.strip() for x in text.splitlines() if x.strip()]
-            bad = [x for x in rows if x.startswith("FAIL")] or [x for x in rows if "Error" in x] or rows[-1:]
+            bad = [x for x in rows if x.startswith(("FAIL", "✗ "))] or [x for x in rows if "Error" in x] or rows[-1:]
+            if name in REPORTS:
+                print(f"::warning title={name}::" + clean(" | ".join(bad[:3])))
+                continue
             note("checks:" + name.split(".")[0], f"{name}: " + " | ".join(bad[:2]))
     ran("checks")
 
@@ -152,12 +165,12 @@ def moment(s):
 
 def published(text):
     """{built, fetched (Fantrax's last answer), end (the fantasy season's last day), last_lock (of the regular season's last
-    week)} from a data/league.js."""
+    week), full_lock (of the week after the first EARLY ones)} from a data/league.js."""
     built = re.search(r'"built":"([^"]+)"', text)
     fx = re.search(r'"fantrax":\{.*?"fetched":"([^"]+)"', text, re.S)
     ends = re.findall(r'"end":"(\d{4}-\d\d-\d\d)"', text.split("DP.nhl=")[0])
-    locks = [moment(x) for x in re.findall(r'\{"n":\d+,"po":0,[^{}]*"lock":"([^"]+)"', text)]
-    return {"last_lock": max([x for x in locks if x], default=None), "built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
+    locks = sorted(x for x in map(moment, re.findall(r'\{"n":\d+,"po":0,[^{}]*"lock":"([^"]+)"', text)) if x)
+    return {"last_lock": max(locks, default=None), "full_lock": locks[EARLY] if len(locks) > EARLY else None, "built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
             "end": max(ends) if ends else None}
 
 
@@ -202,16 +215,16 @@ def merge(health, tonight, pub, site_built, now):
     for k, say in new.items():
         if family(k) in ("held", "checks"):
             p = old.get(k) or {"since": f"{now:%Y-%m-%dT%H:%MZ}"}
-            out[k] = dict(p, runs=once_more(p), say=clean(say))
+            out[k] = dict(p, runs=once_more(p), say=clean(say, SAY))
     # the two that have their own clock: the data's age. Whatever stopped it tonight is the reason given
     seen = [t for t in (pub.get("built"), site_built) if t]
     if seen and (now - min(seen)).total_seconds() > 24 * 3600:
         t = min(seen)
-        why = [clean(new[k], 320) for k in ("build", "gate", "publish", "died") if new.get(k)]
+        why = [clean(new[k], SAY) for k in ("build", "gate", "publish", "died") if new.get(k)]
         if site_built and pub.get("built") and pub["built"] - site_built > dt.timedelta(hours=12):
             why.append("newer data is ready but isn't on the site (the deployment)")
         out["site"] = dict(old.get("site") or {}, since=f"{t:%Y-%m-%dT%H:%MZ}", runs=once_more(old.get("site")),
-                           say=clean(f"The site's data is from {when(t)}: every refresh since then stopped. " + " | ".join(why), 500))
+                           say=clean(f"The site's data is from {when(t)}: every refresh since then stopped. " + " | ".join(why), SAY + 200))
     f = pub.get("fetched")
     if f and (now - f).total_seconds() > 24 * 3600:
         out["fantrax"] = dict(old.get("fantrax") or {}, since=f"{f:%Y-%m-%dT%H:%MZ}", runs=once_more(old.get("fantrax")),
@@ -250,10 +263,10 @@ def verdict(tonight, health, pub, site_built, now, event, actor):
     stopped = [k for k in ("build", "gate", "publish", "died") if probs.get(k)]
     for k in stopped:
         if person and not fail and not SOURCE_DOWN.search(probs[k]):
-            lines.append(f"::error title=Nothing published::{clean(probs[k], 320)}")
+            lines.append(f"::error title=Nothing published::{clean(probs[k], SAY)}")
             fail = True
         elif "site" not in tell:
-            lines.append(f"::warning title=Nothing published this time, the site keeps its last good data::{clean(probs[k], 320)}")
+            lines.append(f"::warning title=Nothing published this time, the site keeps its last good data::{clean(probs[k], SAY)}")
     for k, p in new["problems"].items():
         if k not in tell and k != "site":
             lines.append(f"::warning title=Since {when(moment(p['since']))}, no email yet::{p['say']}" if not p.get("told") else

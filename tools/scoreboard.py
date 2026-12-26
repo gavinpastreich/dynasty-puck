@@ -63,6 +63,7 @@ def skater_rows(summ, real, shot, toi):
             "stp": (r.get("ppPoints") or 0) + (r.get("shPoints") or 0),
             "hit": re_.get("hits") or 0, "blk": re_.get("blockedShots") or 0, "tk": re_.get("takeaways") or 0,
             "gv": re_.get("giveaways") or 0,
+            "att": re_.get("totalShotAttempts") or 0,   # every try, on net or not (none on file before 2022-23)
             "sat": sh.get("satTotal") or 0, "satf": sh.get("satFor") or 0, "sata": sh.get("satAgainst") or 0,
             "pp": (ti.get("ppTimeOnIce") or 0) / 60.0, "shtoi": (ti.get("shTimeOnIce") or 0) / 60.0,
             "toi": (ti.get("timeOnIce") or 0) / 60.0, "team": r.get("teamAbbrevs"), "pos": r.get("positionCode"),
@@ -107,6 +108,8 @@ def range_stats(start, end, max_age_days=0.02):
 def period_lineups(period, teams, snap=None):
     """{team code: [(fantrax id, slot position F/D/G)]} for the Active slots of a Fantrax period (the locked lineup)."""
     import fantrax_api as FX
+    if FX.LEAGUE_SERVER or (snap or {}).get("source") == "league-server":   # the league lives on the app's server
+        return FX.server_lineups(period, snap)
     code = lambda tid: (teams.get(tid) or {}).get("code") or tid
     if not API.OFFLINE:
         try:
@@ -197,8 +200,8 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
     """Rewrites fx.json from Fantrax (only with an API key); True when its contents changed. A read that fails or
     sends less than a whole league leaves the file as it was."""
     import fantrax_api as FX
-    if not FX.API_KEY or API.OFFLINE:
-        return False
+    if not FX.API_KEY or API.OFFLINE or FX.LEAGUE_SERVER or (snap or {}).get("source") == "league-server":
+        return False   # (a league living on the app's league server has nothing to sync from Fantrax)
     try:
         fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch, (snap or {}).get("teams"))
     except Exception as e:
@@ -295,10 +298,11 @@ def kept_lineups(sc, teams):
 
 def period_bench(period, teams):
     """{team code: {'bench': [(fantrax id, position)], 'minors': [...]}} for a Fantrax period: the players who were not in
-    the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed)."""
+    the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed). The app's
+    league server keeps only the starters at each lock, so a league living there has none."""
     import fantrax_api as FX
     code = lambda tid: (teams.get(tid) or {}).get("code") or tid
-    if API.OFFLINE:
+    if API.OFFLINE or FX.LEAGUE_SERVER:
         return None
     try:
         d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
@@ -577,7 +581,7 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
     if est:
         base["est"] = est
     if not lineups:
-        log(f"  ! Scoreboard: no Fantrax lineups for period {w['n']}")
+        log(f"  ! Scoreboard: no {'locked lineups from the league server' if (snap or {}).get('source') == 'league-server' else 'Fantrax lineups'} for period {w['n']}")
         return base
     sk, gk = {}, {}
     if last_done >= start:

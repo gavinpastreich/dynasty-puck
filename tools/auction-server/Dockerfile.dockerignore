@@ -1,0 +1,19 @@
+# What the auction server's image leaves out (tools/auction-server/Dockerfile; read by docker build for that Dockerfile)
+.git
+.github
+raw
+legacy
+fa
+prospects
+docs
+config
+_site
+auction-data
+league-data
+tools/*
+!tools/auction-server
+!tools/app-server/webpush.js
+!tools/app-server/mail.js
+**/node_modules
+**/__pycache__
+tools/auction-server/deploy

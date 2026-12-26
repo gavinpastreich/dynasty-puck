@@ -128,6 +128,7 @@ const extras = {   // DP key -> its rows
   aging: (x) => [['aging curve players', x.players, 0.7]],
   comps: (x) => [['players with comps', len(x.by), 0.7]],
   mp: (x) => [['skaters', len(x.sk), 0.7], ['goalies', len(x.gk), 0.6]],
+  mpl: (x) => [['lines and pairs with ' + x.min + ' minutes', len(x.u), 0.85]],
   edge: (x) => [['skaters', len(x.sk), 0.7], ['goalies', len(x.gk), 0.6]],
   nhlmoves: (x) => [['NHL teams', x.teams, 0.9], ['NHL players', x.players, 0.6]],
   nhlteams: (x) => [['NHL teams', len(x.t), 0.95], ['games', sum(Object.values(x.t || {}).map((t) => t.gp)), 0.95], ['goals', sum(Object.values(x.t || {}).map((t) => t.gf)), 0.95]],
@@ -138,6 +139,7 @@ const extras = {   // DP key -> its rows
     ['players valued tonight', Object.values(x.p || {}).filter((p) => Number.isFinite((p.v || [])[(p.v || []).length - 1])).length, 0.6]],
   simPre: (x) => [['teams', len(x.res), 0.9, true], ['odds', (x.res || []).filter((r) => [r.W, r.po, r.champ].every(Number.isFinite)).length, 0.9, true]],
   streaks: (x) => [['skaters', len(x.sk), 0.8], ['goalies', len(x.gk), 0.7]],
+  seasons: (x) => [['past seasons', len(x), 0.9]],
   wjcLog: (x) => [['players with games', len(x.now.s) + len(x.now.g), 0.8], ['game days', len(x.days), 0.9]],
   gl: (x) => [['game lines', sum(Object.values(x).map((t) => sum(Object.values(t.p || {}).map(len)))), 0.95]],
 };
@@ -148,11 +150,12 @@ const inputRows = {
 
 // ---- the groups that go back together: [name, its paths], in this season's raw folder R. Everything else = the core.
 const groups = (R) => [
-  ['shot quality (MoneyPuck)', ['data/mp.js']],
+  ['shot quality (MoneyPuck)', ['data/mp.js', R + '/moneypuck']],
+  ['how lines have done (MoneyPuck)', ['data/mplines.js']],
   ['skating and shot speed (NHL EDGE)', ['data/edge.js']],
   ['NHL roster moves', ['data/nhlmoves.js', R + '/rosters']],
   ['game logs', ['data/gl', 'data/streaks.js', R + '/gamelog']],
-  ['NHL standings', ['data/nhlteams.js']],
+  ['NHL standings', ['data/nhlteams.js', R + '/teamshots']],
   ['line changes', ['data/depthlog.js', R + '/depth']],
   ['starting goalies', [R + '/startgoalies']],
   ['draft tracker', ['data/draft.js', R + '/draft']],
@@ -163,11 +166,12 @@ const groups = (R) => [
   ['aging curves', ['data/aging.js', 'raw/nhl-history']],
   ['comps', ['data/comps.js']],
   ['World Juniors nights', ['data/wjclog.js', R + '/wjc']],
+  ['past seasons', ['data/seasons.js', 'data/seasons', 'raw/seasons']],
 ];
 const CORE = 'players, rosters and stats';
 /** Every path the nightly commits (refresh-data.yml "Commit if data changed"). */
-const published = (R) => ['data', 'raw/nhl-history', 'tools/research/injuries.json', 'tools/research/depth.json', 'tools/build_report.txt']
-  .concat(['fantrax', 'weekly', 'prospects', 'draft', 'values', 'depth', 'avail', 'rosters', 'gamelog', 'cor', 'startgoalies', 'wjc'].map((d) => R + '/' + d));
+const published = (R) => ['data', 'raw/nhl-history', 'raw/seasons', 'tools/research/injuries.json', 'tools/research/depth.json', 'tools/build_report.txt']
+  .concat(['fantrax', 'weekly', 'prospects', 'draft', 'values', 'depth', 'avail', 'rosters', 'gamelog', 'cor', 'startgoalies', 'wjc', 'moneypuck', 'teamshots'].map((d) => R + '/' + d));
 
 /** Compares two sides (each {list, read}) -> [{group, file, msg, hard}]; hard = never let through. */
 function check(now, last, opt) {

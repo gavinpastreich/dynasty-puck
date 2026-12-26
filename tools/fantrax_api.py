@@ -16,6 +16,11 @@ same data) and appends roster changes versus the previous snapshot to raw/2026-2
 the standings as they stood after each finished week in raw/2026-27/fantrax/standings_weeks.json: one week's change in
 a team's W-L-T is Fantrax's official score for its matchup that week (archive_week, week_scores). Weeks that can't be
 scored that way (several weeks between two snapshots) come from getMatchupScores into matchup_weeks.json (fill_weeks).
+
+A league that lives on the app's league server instead (tools/app-server): set DP_LEAGUE_SERVER to the server's
+address and DP_LEAGUE_KEY to its feed key (the commissioner makes it on the app's League server page), and sync() reads
+the same snapshot from the server's feed (tools/app-server/feed.js: rosters with each contract's years, lineup slots,
+picks, team caps, standings, and each week's locked lineups) instead of Fantrax. Everything after that is unchanged.
 """
 import datetime as dt
 import email.utils
@@ -40,8 +45,12 @@ MOVES = os.path.join(DIR, "moves.json")
 WEEKS = os.path.join(DIR, "standings_weeks.json")
 MATCHUPS = os.path.join(DIR, "matchup_weeks.json")          # weeks scored from getMatchupScores (fill_weeks)
 MATCHUPS_UNREAD = os.path.join(DIR, "matchup_unread.json")  # the last such answer that couldn't be read, to fix the reader
+SLOTS = os.path.join(DIR, "minors_slots.json")  # where each MNR player was, from when (note_slots)
 NCAT = 15  # category results per team per week (11 skater + 4 goalie categories)
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
+# the app's league server, when the league lives there (see above); empty = Fantrax
+LEAGUE_SERVER = os.environ.get("DP_LEAGUE_SERVER", "").strip().rstrip("/")
+LEAGUE_KEY = os.environ.get("DP_LEAGUE_KEY", "").strip()
 
 
 ADP_FILE = os.path.join(DIR, "adp.json")
@@ -102,6 +111,8 @@ def pause_for(retry_after):
 
 
 def _fetch(ep):
+    if _pause.get("off"):   # build_data.py --no-fantrax: the scoreboard's code asks through here too
+        raise FantraxRefused("not asked (--no-fantrax)")
     left = _pause["until"] - time.time()
     if left > 0:   # Fantrax said to wait: no request, and the caller goes on without Fantrax (nothing sleeps here)
         raise FantraxRefused(f"waiting {left / 60:.0f} more min after HTTP 429 (too many requests)")
@@ -306,6 +317,60 @@ def fetch_snapshot():
     }
 
 
+def check_feed(snap, min_rostered=100):
+    """Refuse a feed that isn't the league server's or doesn't hold a whole league (a wiped or half-set-up server
+    would otherwise drop every player in the nightly build). Returns the snapshot."""
+    if not isinstance(snap, dict) or snap.get("source") != "league-server":
+        raise ValueError("not a league server feed")
+    for k in ("fetched", "league", "teams", "periods", "rosters", "names", "caps", "picks", "standings"):
+        if k not in snap:
+            raise ValueError(f"the feed has no {k}")
+    teams = set(snap["teams"])
+    bad = [fid for fid, r in snap["rosters"].items()
+           if r.get("gm") not in teams or not isinstance(r.get("sal"), int) or r.get("slot") not in ("A", "R", "M", "IR")
+           or not isinstance(r.get("cy"), list) or len(r["cy"]) != 7]
+    if bad:
+        raise ValueError(f"{len(bad)} rostered players in the feed have a team, salary, slot or contract years that don't fit "
+                         f"(e.g. {bad[0]})")
+    if len(snap["rosters"]) < min_rostered:
+        raise ValueError(f"the feed has only {len(snap['rosters'])} rostered players")
+    return snap
+
+
+def fetch_league_server(url=None, key=None):
+    """The league's state from the app's league server (GET /api/feed), in fetch_snapshot()'s shape."""
+    url, key = (url or LEAGUE_SERVER).rstrip("/"), key or LEAGUE_KEY
+    local = url.startswith(("http://localhost:", "http://127.0.0.1:"))
+    if not (url.startswith("https://") or local):
+        raise ValueError("DP_LEAGUE_SERVER must be an https:// address (the feed key goes with every request)")
+    if not key:
+        raise ValueError("DP_LEAGUE_KEY (the league server's feed key) is not set")
+    req = urllib.request.Request(url + "/api/feed", headers={"User-Agent": API.UA, "Accept": "application/json",
+                                                             "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return check_feed(json.loads(r.read().decode("utf-8")))
+
+
+_FEED = {"at": 0.0, "feed": None}
+
+
+def server_lineups(period, snap=None):
+    """{team: [(fantrax id, slot position F/D/G)]} that locked for a period on the league server: from the build's
+    snapshot, or a fresh read of the feed for a lock since then (the live scoreboard between builds; read again at most
+    every 10 minutes while the week's lineups aren't there)."""
+    lu = ((snap or {}).get("lineups") or {}).get(str(period))
+    if lu is None and LEAGUE_SERVER and not API.OFFLINE:
+        lu = ((_FEED["feed"] or {}).get("lineups") or {}).get(str(period))
+        if lu is None and time.time() - _FEED["at"] > 600:
+            _FEED["at"] = time.time()
+            try:
+                _FEED["feed"] = fetch_league_server()
+            except Exception as e:
+                print(f"  ! league server feed failed: {e}")
+            lu = ((_FEED["feed"] or {}).get("lineups") or {}).get(str(period))
+    return {c: [(fid, pos) for fid, pos in rows] for c, rows in lu.items()} if lu else None
+
+
 def gap_days(a, b):
     """Days between two snapshot times (ISO, with or without a zone); 0 when either can't be read."""
     try:
@@ -342,6 +407,21 @@ def diff_moves(old, new, when):
     if (old or {}).get("caps") and new.get("caps"):  # no caps in the older snapshot = nothing to compare against
         ev += cap_moves(old["caps"], new["caps"], when)
     return ev
+
+
+def note_slots(snap, slots):
+    """The Fantrax slot of every MNR player over time: {id: [[from when, team, slot], ...]}, a new entry only when the team
+    or the slot changes. The graduation rule needs it: a graduated player who has been on the active roster can't go back
+    down (build_data.py graduates()). True when something was added."""
+    new = False
+    for pid, p in snap["rosters"].items():
+        if p["ct"] != "MNR":
+            continue
+        log = slots.setdefault(pid, [])
+        if not log or log[-1][1:] != [p["gm"], p["slot"]]:
+            log.append([snap["fetched"], p["gm"], p["slot"]])
+            new = True
+    return new
 
 
 def cap_base(caps):
@@ -517,6 +597,25 @@ def newer_season(fetch=None):
     return {"year": new["year"], "leagueId": new["leagueId"]} if new["year"] > mine[0] else None
 
 
+def hold_season(prev, snap, year=None):
+    """Summer: Fantrax has renewed the league and `fantraxLeagueId` points at the new one, while `season` is still last
+    season's (the auction is set up from that season's books). Rosters, contracts and picks come from the new league. The
+    calendar, the standings and that season's team caps stay as they were, or HQ would jump to a season without games
+    and read every cap that went back to normal as a trade. The new league's team caps go under snap["ahead"]: cap
+    space traded there is next season's. Returns the snapshot (changed in place)."""
+    year = year or int(str(_CFG.get("season") or "0")[:4])
+    got = (snap.get("league") or {}).get("season")
+    if not prev or not year or not isinstance(got, int) or got <= year:
+        return snap
+    codes = lambda s: {t.get("code") for t in s["teams"].values()}
+    if codes(snap) != codes(prev):   # no short names there yet (no schedule): every player would look traded
+        raise FantraxRefused(f"the {got} league's teams don't have this league's short names yet")
+    snap["ahead"] = {"year": got, "id": snap["league"].get("id"), "caps": snap["caps"]}
+    for k in ("league", "periods", "period", "current", "standings", "caps"):
+        snap[k] = prev.get(k)
+    return snap
+
+
 def sync(offline=False, log=print):
     """Return the league snapshot (live if reachable, else the committed one) and the moves log."""
     prev = _load(SNAP, None)
@@ -525,14 +624,17 @@ def sync(offline=False, log=print):
         if prev:
             log(f"Fantrax: offline, using snapshot from {prev['fetched']}")
         return prev, moves
+    src = "League server" if LEAGUE_SERVER else "Fantrax"
     try:
-        snap = fetch_snapshot()
+        snap = fetch_league_server() if LEAGUE_SERVER else fetch_snapshot()
         # an answer without a whole league in it is an outage, not 600 drops (Dec 16, 2026: the key error became an
         # empty league, every rostered player was logged as dropped and the site showed no rosters for two days)
         if len(snap["rosters"]) < MIN_ROSTERED or not snap["teams"]:
             raise FantraxRefused(f"the feed holds {len(snap['rosters'])} rostered players and {len(snap['teams'])} teams, not a whole league")
-    except Exception as e:  # Fantrax down, refused (no key) or the league went private: keep the last good snapshot
-        log(f"  ! Fantrax sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
+        if not LEAGUE_SERVER:
+            snap = hold_season(prev, snap)
+    except Exception as e:  # Fantrax (or the league server) down, refused (no key), the league went private: keep the last good snapshot
+        log(f"  ! {src} sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
         return prev, moves
     if prev:
         new = diff_moves(prev, snap, snap["fetched"][:10])
@@ -546,9 +648,9 @@ def sync(offline=False, log=print):
             if e["type"] not in ("pick", "cap") and e["id"] not in snap["names"] and e["id"] in prev.get("names", {}):
                 e["n"] = prev["names"][e["id"]]["n"]
         if new:
-            log(f"Fantrax: {len(new)} roster changes since {prev['fetched']}")
+            log(f"{src}: {len(new)} roster changes since {prev['fetched']}")
             moves.extend(new)
-    new_id = newer_season()
+    new_id = None if LEAGUE_SERVER else newer_season()  # a league on the server has no Fantrax seasons
     if new_id:  # shown on Data & Updates: the commissioner moves the site to it in config/league.json
         snap["newer"] = new_id
         log(f"  ! Fantrax lists a newer season of this league: {new_id['year']}, league id {new_id['leagueId']} (config/league.json has {LEAGUE_ID})")
@@ -561,7 +663,12 @@ def sync(offline=False, log=print):
     if archive_week(snap, weeks):
         with open(WEEKS, "w", encoding="utf-8") as f:
             json.dump(weeks, f, indent=0, sort_keys=True)
-    fill_weeks(snap, weeks, log=log)
-    log(f"Fantrax: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
+    slots = _load(SLOTS, {})
+    if note_slots(snap, slots):
+        with open(SLOTS, "w", encoding="utf-8") as f:
+            json.dump(slots, f, indent=0, sort_keys=True)
+    if not LEAGUE_SERVER and not snap.get("ahead"):  # Fantrax's matchup scores (a league on the server has its own weekly results)
+        fill_weeks(snap, weeks, log=log)
+    log(f"{src}: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
         f"{len(snap['standings'])} teams in standings")
     return snap, moves
