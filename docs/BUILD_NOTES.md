@@ -6244,3 +6244,13 @@ Three days of a slow auction played by touch, on a real server with the other te
 - The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
 - The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
 - Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
+
+### The site after the first release, read as one piece (Dec 26, 2026)
+- `again()` in app.js (a page drawn again by itself) turns the browser's own scroll anchoring off for a second. It holds an element that is taken away and moves the page by up to 157 px; `heads()` / `hold()` already do that work.
+- One player's salary goes through `U.sal` (to the cent), sums and rooms through `U.m`; a team's name with an 's through `U.poss`. `check_season.js` reads the page files for both.
+- What a device keeps about its team's look (`teamcolor`, `mybadge`) is in `DP.SETUP`, so "Take it with you" and "Everything back" have it; `U.badgeAgain()` draws the badges again after either.
+- A past week's score is `E.seat()` on every page, Trophies too: a week in which a goalie minimum was missed isn't the raw category count.
+- Text for the whole league (copied on Commissioner Checks) has league time only: "your time" is the time of the one who copies. `commish_check.js` copies from three time zones.
+- `DP.capTradeNote()` gives HTML: don't escape it again. `links_check.js` looks for `&amp;#39;` and the like in every text, title and label.
+- A check that compares with "New on the site" asks `DP.news()` (what this visitor may see), not `DP.NEWS`.
+- `look_check.js` looks at 320 px (normal and largest text) and 360 px too. The styles for it are the two blocks after `.uslist` in app.css.
