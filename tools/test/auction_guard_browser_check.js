@@ -147,7 +147,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.fill('#aur-aq', p1[1].n); await cm.waitForFunction((id) => Array.from(document.querySelectorAll('#aur-assign [name=pid] option')).some((o) => o.value === id), p1[1].id);
   await cm.selectOption('#aur-assign [name=pid]', p1[1].id); await cm.selectOption('#aur-assign [name=team]', T1); await cm.fill('#aur-assign [name=amt]', '25');
   dialogs.length = 0; cm._no = 1; await cm.click('#aur-assign button.primary'); await cm.waitForTimeout(300);
-  ok(/Enter a sale at \$25\.0M/.test(dialogs[0] || '') && !(await cm.evaluate((id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id)), 'a $25M sale typed by the commissioner is questioned');
+  ok(/^Sell .* for \$25\.0M\?[^]*without any bidding[^]*\d-year deal/.test(dialogs[0] || '') && !(await cm.evaluate((id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id)), 'a $25M sale typed by the commissioner is questioned');
   await cm.waitForFunction(() => !document.querySelector('dialog.ask'));   // (typed while the question was still closing, the 4 went behind the 25: $254M, refused)
   await cm.fill('#aur-assign [name=amt]', '4'); await cm.click('#aur-assign button.primary'); await cm.waitForSelector('[data-fixs]');
   await act(b, { type: 'queue', items: [{ pid: p1[1].id }], on: 'now' }).catch(() => {});

@@ -349,7 +349,7 @@ the box they reported it in. The reports aren't part of the auction's public his
   one gives none back.
 - When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
   says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
-- Enter a sale made outside the room. A price far over the minimum asks first, like a bid.
+- Enter a sale made outside the room. It asks first (who, to whom, the price and the years): he's sold at once, without bidding. Opening the bidding for a team asks when the price is far over the minimum, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
   leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
@@ -376,7 +376,7 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Go back to a backup (**Server** → **Backups…**): each shows when it was made, and the ones from a test are marked (they can't be put
   back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
   nominations and sales after it don't count.
-- Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing (his hometown team comes with him, if HQ knows one), change the hometown discount.
+- Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing (his hometown team comes with him, if HQ knows one; one who is on a team's roster stays on its books, and it says so first), change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
 

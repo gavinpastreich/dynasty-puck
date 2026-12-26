@@ -6280,3 +6280,11 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
 - What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
 - **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.
+
+### A whole auction run from the Commissioner page by somebody who hadn't seen it (Dec 26, 2026)
+- **A new pool comes after the answer to the button that changed it** (the view says `pv`, the page then fetches `/api/pool`). So `poolSearch()` is called from the page's `draw()`, never from the button's `.then()`: there it drew the old pool, and
+  "Add by hand", pressed again, put one player in twice. The boxes in that list carry `data-keep`, with the search in the key, so a redraw keeps what is typed.
+- **A sale entered by hand always asks** (`#aur-assign`; it is final at once and every team is told). `cm.assign` sent by a script doesn't. A check that presses the button needs `ask_kit.js`.
+- **"Reports (1)"** at the top of the page and the line in `saidHtml()` count `v.reports`, those not ticked off. `v.rep[0]` counts all of them.
+- **Copied one by one or all at once** are two things in the password window: `p.sent` marks a row (that team has its message), `p.all` only says that the passwords are safe.
+- The commissioner's own generated password has 16 characters, a team's 8: `variants()` in server.js takes both without dashes and in small letters.

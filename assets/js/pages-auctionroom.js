@@ -2918,11 +2918,12 @@
         if (!!sb !== !!(v && c && AU.isCm())) { if (sb) sb.remove(); else U.qs('.page-head h1', el).insertAdjacentHTML('afterend', SHOWCM.replace('btn', 'btn sm')); }
         if (!v || !c) { AU.cmNext = !c || !c.token && c.mode === 'server'; box.innerHTML = ''; formsDrawn = false; return; }   // (signed out: after signing in it comes back here)
         if (!AU.isCm()) {
-          if (formsDrawn || !U.qs('#aur-elev', box)) { formsDrawn = false; box.innerHTML = '<div class="card"><h2>Commissioner sign-in</h2><p class="small muted">You\'re signed in as ' + esc(tname(AU.me().t)) + '. The commissioner password unlocks these tools on this device.</p><form id="aur-elev" class="aur-form"><label>Commissioner password <input type="password" id="aur-cpw" autocomplete="current-password"></label><p><button class="btn primary">Unlock</button></p></form></div>'; }
+          if (formsDrawn || !U.qs('#aur-elev', box)) { formsDrawn = false; box.innerHTML = '<div class="card"><h2>Commissioner sign-in</h2><p class="small muted">You\'re signed in as ' + esc(tname(AU.me().t)) + '. The commissioner password unlocks these tools on this device.</p><form id="aur-elev" class="aur-form"><label>Commissioner password <input type="password" id="aur-cpw" autocomplete="current-password" autocapitalize="characters" spellcheck="false"></label><label class="aur-alk"><input type="checkbox" id="aur-cshow"> Show it</label><p><button class="btn primary">Unlock</button></p></form></div>'; }
           return;
         }
         if (formsDrawn !== c.mode) { box.innerHTML = adminHtml(); formsDrawn = c.mode; mode0 = ''; fillSettings(); }   // (from a real auction to practice, or back: the other one's cards and rules)
         jumpRow();
+        var rj = U.qs('[data-cjump=aur-crep]', box), rn = v.reports || 0; if (rj) { rj.textContent = 'Reports' + (rn ? ' (' + rn + ')' : ''); rj.classList.toggle('ghost', !rn); }
         paint(U.qs('#aur-cs', box), controlsHtml()); paint(U.qs('#aur-csaid', box), saidHtml());
         freeDraw(box);
         paint(U.qs('#aur-cpre', box), DP.AU.beforeHtml ? DP.AU.beforeHtml() : '');
@@ -2931,6 +2932,7 @@
         if (AU.testCard) { paint(U.qs('#aur-ctest', box), AU.testCard(v)); paint(U.qs('#aur-crep', box), AU.reportsCard(v, draw)); }
         paint(U.qs('#aur-ct', box), teamsAdminHtml()); if (AU.tradeDraw) AU.tradeDraw(U.qs('#aur-trd', box));
         paint(U.qs('#aur-cd', box), salesAdminHtml()); assignLimits();
+        var pq = U.qs('#aur-pq', box); if (pq && pq.value.trim()) poolSearch(pq);   // (the new pool comes after the answer to the button that changed it)
         paint(U.qs('#aur-co', box), orderHtml());
         paint(U.qs('#aur-setl', box), esc(rulesLine(v.settings)));
         var trn = v.settings.nomMode === 'turns'; paint(U.qs('#aur-col', box), trn ? 'teams put players up in this order' : 'not used: every team puts players up when it likes');
@@ -2965,8 +2967,11 @@
           });
         };
         // (more than the team can bid is turned down anyway: said at once, not after "are you sure?")
-        if (mode === 'sell' ? !U.qs('[name=force]', f).checked && AU.state() && amt > A.capFor(AU.state(), tm, pid) : turnedDown(tm, pid, amt)) enter();
-        else sureBid(pid, amt, mode === 'sell' ? 'Enter a sale at' : 'Open the bidding at', enter);
+        var S2 = AU.state();
+        if (mode === 'sell' ? !U.qs('[name=force]', f).checked && S2 && amt > A.capFor(S2, tm, pid) : turnedDown(tm, pid, amt)) enter();
+        else if (mode !== 'sell' || !S2) sureBid(pid, amt, 'Open the bidding at', enter);
+        // (a sale always asks, like everything else here that every team is told: it's done at once, and the form was easily taken for the one that puts him up)
+        else { var fo = farOver(pid, amt), py2 = A.payFor(S2, tm, pid, amt); sure('Sell ' + pn(pid) + ' to ' + tname(tm) + ' for ' + fm(amt) + '? He\'s sold right away, without any bidding' + (py2 !== amt ? ', and it pays ' + fm(py2) + ' (its hometown discount)' : '') + '. Contract: ' + plural(A.term(S2, amt), 'year') + '.' + (fo ? '\n\n' + fo : ''), 'Enter the sale', enter, { careful: !!fo }); }
       }   // aur-pool: Enter in its search box does nothing (its rows have their own buttons)
     });
     el.addEventListener('click', function (e) {
@@ -2993,6 +2998,7 @@
       else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, function () { var L = lotOf(d.clockl); return 'Clock set' + (L && !AU.v.paused ? ': ' + pn(d.ap) + ' closes ' + clockZ(L.ends) : ''); }, b); }); }, { input: minsNow(v, d.clockl), label: 'New time left, in minutes', num: true }), clockNow(d.clockl);
       else if (d.bidfor) bidForModal(d.bidfor);
       else if (d.fixs) fixSaleModal(d.fixs);
+      else if (d.unsell && d.how === 'reopen' && v.status !== 'live') U.toast(v.status === 'done' ? 'The auction is over: press Reopen at the top first, then put him back up' : 'The auction isn\'t open yet', 6000);   // (said before the question, not after its answer)
       else if (d.unsell) sure((d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.') + shortTxt(d.unsell, d.how), d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, Object.assign({ careful: !!shortTxt(d.unsell) }, WHY));
       else if (d.tsave) saveTeam(d.tsave, b);
       else if (d.tpw) newTeamPassword(d.tpw, b);
@@ -3013,6 +3019,7 @@
       else if (d.cm === 'rules') { var sd = U.qs('#aur-setd', el); sd.open = true; toView(sd); U.qs('summary', sd).focus({ preventScroll: true }); }
     });
     el.addEventListener('input', function (e) { if (e.target.id === 'aur-pq' || e.target.id === 'aur-aq') poolSearch(e.target); });
+    el.addEventListener('change', function (e) { if (e.target.id === 'aur-cshow') U.qs('#aur-cpw', el).type = e.target.checked ? 'text' : 'password'; });
     el.addEventListener('change', function (e) { var f = e.target.form; if (f && f.id === 'aur-assign' && e.target.name === 'mode') U.qs('button.primary', f).textContent = e.target.value === 'sell' ? 'Enter the sale' : 'Put him up'; });
     el.addEventListener('invalid', openFor, true);
   }
@@ -3121,16 +3128,16 @@
       '<div class="grid g2 aur-two"><div class="pstack"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form><div id="aur-csaid"></div><details id="aur-cfree" hidden><summary class="small"></summary><div></div></details></div>' +
       '<div class="card o3"><h2>Sales</h2><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(saleQ) + '"></p><div id="aur-cd"></div></div>' +
       '<div class="card o4"><h2>Enter a sale, or put a player up for a team</h2>' +
-      '<form id="aur-assign" class="aur-form"><input type="search" id="aur-aq" placeholder="Find a player in the pool" aria-label="Find a player" autocomplete="off"><select name="pid" aria-label="Player"><option value="">Pick a player above</option></select>' +
+      '<form id="aur-assign" class="aur-form"><label>What to do <select name="mode"><option value="sell">Enter a sale made outside the room (no bidding)</option><option value="nom">Put him up for bids, as this team</option></select></label><input type="search" id="aur-aq" placeholder="Find a player in the pool" aria-label="Find a player" autocomplete="off"><select name="pid" aria-label="Player"><option value="">Pick a player above</option></select>' +
       '<select name="team" aria-label="Team"><option value="">Team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' +
-      '<label>Price or opening bid ($M) <input type="text" name="amt" inputmode="decimal"></label><select name="mode" aria-label="What to do"><option value="sell">A sale made outside the room</option><option value="nom">Put him up for bids, as this team</option></select>' +
+      '<label>Price or opening bid ($M) <input type="text" name="amt" inputmode="decimal"></label>' +
       '<label><input type="checkbox" name="force"> Even if it\'s more than the team can bid</label><input type="text" name="why" placeholder="Reason, for the history (optional)" aria-label="Reason"><p><button class="btn primary">Enter the sale</button></p></form></div></div><div class="pstack"><div class="card o2"><h2>Players up</h2><div id="aur-cl"></div></div></div></div>' +
       '<div class="grid g2"><div id="aur-ctest"></div><div id="aur-crep"></div></div>' +
       '<div class="card"><h2>Teams</h2>' + (AU.tradeBox ? AU.tradeBox() : '') + '<p class="small muted">Change a budget or open spots (for a penalty, a mistake), then Save. Both are what the team came in with: what it has won or leads still comes off. (To stop a team bidding, set its open spots to 0.)' + (A.capsOn(AU.state()) ? ' The budget is the team\'s cap space for ' + esc(v.settings.firstSeason) + '. <b>Cap sheet</b> has what\'s on its books each season: change that when it drops a player, and give it the open spot here.' : '') + (c.mode === 'server' ? ' <b>New password</b> makes a new one for that team and signs its devices out.' : '') + '</p><div id="aur-ct"></div></div>' +
       '<div class="card" id="aur-setc"><details id="aur-setd"><summary><h2 class="aur-sumh">Bid rules and settings</h2> <span class="small muted" id="aur-setl"></span></summary><form id="aur-set" class="aur-form aur-setf"></form></details></div>' +
       '<div class="card"><details id="aur-cod"' + (v.settings.nomMode === 'turns' ? ' open' : '') + '><summary><h2 class="aur-sumh">Nomination order</h2> <span class="small muted" id="aur-col"></span></summary><div id="aur-co"></div></details></div>' +
       '<div class="card"><h2>Player pool</h2><p class="small muted">Take a player out (retired, signed elsewhere), put one back, add one who\'s missing, or change who gets the hometown discount.</p><form id="aur-pool" class="aur-form"><input type="search" id="aur-pq" placeholder="Find a player (pool or HQ)" aria-label="Find a player" autocomplete="off"><div id="aur-pr"></div></form></div>' +
-      (c.mode === 'server' ? '<div class="card"><h2>Server</h2><p class="small muted">Backups are taken on their own every few minutes while anything changes, and before any restore. Restoring puts the auction back to that moment and pauses it.</p><div class="controls"><button class="btn sm" data-srv="signin">Sign-in page</button><button class="btn sm" data-srv="devices">Who\'s signed in</button><button class="btn sm" data-srv="backups">Backups…</button><button class="btn sm" data-srv="backup">Back up now</button><button class="btn sm" data-srv="export">' + ui.icon('download') + ' Download everything (a file for safekeeping)</button><button class="btn sm" data-srv="watch">' + ui.icon('eye') + ' View-only link</button><button class="btn sm" data-srv="cmpw">Change commissioner password</button></div><div id="aur-srv"></div></div>'
+      (c.mode === 'server' ? '<div class="card"><h2>Server</h2><p class="small muted">Backups are taken on their own about every 10 minutes while anything changes, and before any restore. Restoring puts the auction back to that moment and pauses it.</p><div class="controls"><button class="btn sm" data-srv="signin">Sign-in page</button><button class="btn sm" data-srv="devices">Who\'s signed in</button><button class="btn sm" data-srv="backups">Backups…</button><button class="btn sm" data-srv="backup">Back up now</button><button class="btn sm" data-srv="export">' + ui.icon('download') + ' Download everything (a file for safekeeping)</button><button class="btn sm" data-srv="watch">' + ui.icon('eye') + ' View-only link</button><button class="btn sm" data-srv="cmpw">Change commissioner password</button></div><div id="aur-srv"></div></div>'
         : '<div class="card"><h2>Practice room</h2><p class="small muted">Everything here is on this device only.</p><button class="btn sm danger" data-srv="preset">Throw away this practice auction</button></div>');
   }
   // when it opens by itself, next to the Start button (it was only in the rules form, folded away further down)
@@ -3152,13 +3159,16 @@
     if (v.status === 'live') h += '<button class="btn ghost" data-cm="end">End the auction</button>';
     if (v.status === 'done') h += '<a class="btn primary" href="#/auction-results">Results</a><button class="btn ghost" data-cm="reopen">Reopen</button>';
     var lp = lastTxt(v), la = lastAtTxt(v);
-    return h + '</div>' + (la ? '<div class="callout' + (la[2] ? ' warn' : '') + '" id="aur-clat"><b>' + esc(la[0]) + '</b> ' + esc(la[1] + (la[3] ? ' ' + la[3] : '')) + '<span class="controls u-mts"><button class="btn sm" data-cm="last">Change the time</button><button class="btn sm ghost" data-cm="lastatoff">Take it back</button></span></div>' : '') + (lp ? '<div class="callout warn" id="aur-clast"><b>' + lp[0] + '</b> ' + (v.lots.length ? lp[1] + ' You can still put a player up for a team below.' : 'Nobody is up: let teams nominate again, put a player up for a team below, or end the auction.') + '<span class="controls u-mts"><button class="btn sm" data-cm="lastoff">Let teams nominate again</button>' + (v.lots.length ? '<button class="btn sm ghost" data-cm="' + (v.last.end ? 'laststay' : 'lastend') + '">' + (v.last.end ? 'Don\'t end it by itself' : 'End it when they\'re sold') + '</button>' : '') + '</span></div>' : '') + (noRoom(v, AU.state()) ? '<p class="callout good">Every team is out of open spots or cap space and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : !v.lots.length && !v.last && poolOut(v, AU.state()) ? '<p class="callout good">Nobody is left in the pool and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : '') + (v.status === 'done' ? '' : '<p class="small aur-ckl">' + ui.icon('clock') + ' <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '.' + (AU.noMax(v.settings) ? ' <span class="warn">' + ui.icon('alert') + ' ' + esc(noMaxTxt(v.settings)) + '</span>' : '') + ' <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>' + cautHtml(v.settings, v.teams.map(function (x) { return { spots: A.room(S, x.t).spotsLeft }; }), Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); }).length));
+    return h + '</div>' + (la ? '<div class="callout' + (la[2] ? ' warn' : '') + '" id="aur-clat"><b>' + esc(la[0]) + '</b> ' + esc(la[1] + (la[3] ? ' ' + la[3] : '')) + '<span class="controls u-mts"><button class="btn sm" data-cm="last">Change the time</button><button class="btn sm ghost" data-cm="lastatoff">Take it back</button></span></div>' : '') + (lp ? '<div class="callout warn" id="aur-clast"><b>' + lp[0] + '</b> ' + (v.lots.length ? lp[1] + ' You can still put a player up for a team below.' : 'Nobody is up: let teams nominate again, put a player up for a team below, or end the auction.') + '<span class="controls u-mts"><button class="btn sm" data-cm="lastoff">Let teams nominate again</button>' + (v.lots.length ? '<button class="btn sm ghost" data-cm="' + (v.last.end ? 'laststay' : 'lastend') + '">' + (v.last.end ? 'Don\'t end it by itself' : 'End it when they\'re sold') + '</button>' : '') + '</span></div>' : '') + (noRoom(v, AU.state()) ? '<p class="callout good">Every team is out of open spots or cap space and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : !v.lots.length && !v.last && poolOut(v, AU.state()) ? '<p class="callout good">Nobody is left in the pool and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : '') + (v.status === 'done' ? '' : '<p class="small aur-ckl">' + ui.icon('clock') + ' <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '.' + (AU.noMax(v.settings) ? ' <span class="warn">' + ui.icon('alert') + ' ' + esc(noMaxTxt(v.settings)) + '</span>' : '') + ' <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>' + (v.last ? '' : cautHtml(v.settings, v.teams.map(function (x) { return { spots: A.room(S, x.t).spotsLeft }; }), Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); }).length)));
   }
   // what the managers wrote in the last half hour, next to the buttons it's usually about ("can you undo my bid?"): the chat
   // is on the room's page, and the commissioner is on this one
   function saidHtml() {
-    var m = AU.log.filter(function (e) { return e.k === 'chat' && e.t && e.at > AU.now() - 18e5; }).slice(-3).reverse(); if (!m.length) return '';
-    return '<div class="aur-said"><p class="small muted">Latest in the chat (<a href="#/auction-log?show=chat">all of it</a>)</p><ul class="small">' + m.map(function (e) { return '<li><b>' + esc(tname(e.t)) + '</b> <span class="faint">' + esc(clock(e.at)) + '</span><br>' + esc(e.x || '') + '</li>'; }).join('') + '</ul></div>';
+    var m = AU.log.filter(function (e) { return e.k === 'chat' && e.t && e.at > AU.now() - 18e5; }).slice(-3).reverse(), n = AU.isCm() && AU.v.reports || 0;
+    // (a report from a manager was a message of five seconds: looking away, nothing near the top said there was one)
+    var rep = n ? '<p class="callout warn small aur-repn"><b>' + plural(n, 'problem') + ' reported</b> by the managers, not ticked off yet. ' + (U.qs('#aur-crep') ? '<button type="button" class="btn sm" data-cjump="aur-crep">Read ' + (n === 1 ? 'it' : 'them') + '</button>' : '<a href="#/auction-admin">On the Commissioner page</a>') + '</p>' : '';
+    if (!m.length) return rep;
+    return rep + '<div class="aur-said"><p class="small muted">Latest in the chat (<a href="#/auction-log?show=chat">all of it</a>)</p><ul class="small">' + m.map(function (e) { return '<li><b>' + esc(tname(e.t)) + '</b> <span class="faint">' + esc(clock(e.at)) + '</span><br>' + esc(e.x || '') + '</li>'; }).join('') + '</ul></div>';
   }
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">Nobody is up right now' + (v.status === 'setup' ? ': the auction isn\'t open yet' : '') + '.</p>';
@@ -3505,7 +3515,7 @@
       '<label>When he\'s sold, the next one is put up by ' + sel('tokenTo', s.tokenTo, [['nominator', 'the team that put him up'], ['winner', 'the team that won him']]) + '</label>' +
       '<label>Most players up at once (0 = no limit) <input type="number" name="maxLots" min="0" max="500" value="' + s.maxLots + '"></label>' +
       durIn('nomT', s.nomSecs, 'Time for each turn (0 = no limit)') +
-      '<label><input type="checkbox" name="remind"' + (s.remind ? ' checked' : '') + '> Remind teams that haven\'t used a nomination (you get a button for it; nothing goes out by itself, and each team can switch it off)</label></div>' +
+      '<label><input type="checkbox" name="remind"' + (s.remind ? ' checked' : '') + '> Remind teams that haven\'t used a nomination (with clocks of 2 hours or more: you get a button for it; nothing goes out by itself, and each team can switch it off)</label></div>' +
       '<h3 class="aur-h3 aur-calln">Contract calls before it opens</h3><div class="aur-setg aur-calln">' +
       '<label>Keep-or-let-go calls are made by ' + sel('callsWho', s.callsWho, [['teams', 'each team, in the room'], ['cm', 'the commissioner (from a shared sheet, say)']]) + '</label>' +
       '<label>They close at (empty = when the auction opens) <input type="datetime-local" name="callsBy" value="' + dtl(s.callsBy) + '"></label>' +
@@ -3547,7 +3557,7 @@
       put('openH', lv ? 60 : tst ? 3 : 24, lv ? 's' : tst ? 'm' : 'h'); put('extH', lv ? 15 : tst ? 45 : 12, lv || tst ? 's' : 'h'); f.elements.extMode.value = 'least'; put('extMax', '', 'h');
       f.elements.sleepOn.checked = !lv && !tst; f.elements.nomMode.value = lv ? 'turns' : 'tokens'; put('maxLots', lv ? 1 : tst ? 8 : 0); put('nomPerTeam', tst ? 1 : A.defaults().nomPerTeam); put('nomT', lv ? 2 : 0, 'm'); extFields(f);
       var fl = U.qs('.aur-filled', f); if (fl && !b.dataset.quiet) { fl.hidden = false; fl.innerHTML = '<b>Filled in below: ' + esc(b.textContent) + '.</b> Nothing changes until you press <b>' + (f.id === 'aur-set' ? 'Save settings' : 'Create the auction') + '</b>, at the bottom.'; }
-      if (!b.dataset.quiet) U.toast((lv ? 'A live night: one player at a time, 60 seconds, at least 15 left after a bid, teams nominate in turn' : tst ? 'A quick test: 8 players up at once, 3 minutes each, at least 45 seconds left after a bid' : 'A slow auction: 24 hours a player, at least 12 left after a bid, clocks stop overnight') + '. Change anything, then save', 6000);
+      if (!b.dataset.quiet) U.toast((lv ? 'A live night: one player at a time, 60 seconds, at least 15 left after a bid, teams nominate in turn' : tst ? 'A quick test: 8 players up at once, 3 minutes each, at least 45 seconds left after a bid' : 'A slow auction: 24 hours a player, at least 12 left after a bid, clocks stop overnight') + '. Change anything you like, then ' + (f.id === 'aur-set' ? 'save' : 'create the auction'), 6000);
       return true;
     }
     var tb = f && U.qs('[data-rowsof="' + k + '"] tbody', f); if (!tb) return false;
@@ -3652,7 +3662,9 @@
     var box = U.qs('#aur-pr'), E = DP.E, inPool = {};
     hits.forEach(function (p) { inPool[p.id] = 1; });
     var extra = q.length > 2 && E ? E.P.filter(function (p) { return !AU.pool[String(p.id)] && nameKey(p.n).indexOf(q) >= 0; }).slice(0, 6) : [];
-    box.innerHTML = '<ul class="aur-adm">' + hits.map(function (p) {
+    // (what is typed in the boxes of "by hand" stays while the list is drawn again, until the search is another one)
+    var kp = ' data-keep="' + esc(q) + '-';
+    paint(box, '<ul class="aur-adm">' + hits.map(function (p) {
       var st = A.sale(S, p.id) ? 'sold' : A.openLot(S, p.id) ? 'up now' : p.out ? 'out of the pool' : 'available';
       return '<li><div><b>' + esc(p.n) + '</b> <span class="faint small">' + pline(p.id) + ' · ' + st + '</span></div><div class="controls">' +
         (p.out ? '<button type="button" class="btn sm" data-pool="restore" data-ap="' + esc(p.id) + '">Put back</button>' : st === 'available' ? '<button type="button" class="btn sm ghost" data-pool="remove" data-ap="' + esc(p.id) + '">Take out</button>' : '') +
@@ -3660,25 +3672,31 @@
     }).join('') + extra.map(function (p) {
       return '<li><div><b>' + esc(p.n) + '</b> <span class="faint small">' + esc([p.pos, p.nt || p.t].filter(Boolean).join(' · ')) + ' · not in the pool' + (p.gm ? ' (on ' + esc(U.teamName(p.gm)) + ')' : '') + '</span></div><div class="controls"><button type="button" class="btn sm" data-pool="add" data-hq="' + esc(String(p.id)) + '">Add to the pool</button></div></li>';
     }).join('') + '</ul>' + (q ? '<p class="small muted">' + (hits.length || extra.length ? 'Not the one you mean?' : 'No match.') + ' Add someone by hand:</p>' : '') +
-      (q ? '<div class="controls"><input type="text" id="aur-addn" placeholder="Name" value="' + esc(inp.value.trim()) + '" aria-label="Name"><input type="text" id="aur-addp" placeholder="Pos" style="width:60px" aria-label="Position"><input type="text" id="aur-addt" placeholder="NHL team" style="width:104px" aria-label="NHL team"><button type="button" class="btn sm" data-pool="addnew">Add by hand</button></div>' : '');
+      (q ? '<div class="controls"><input type="text" id="aur-addn"' + kp + 'n" placeholder="Name" value="' + esc(inp.value.trim()) + '" aria-label="Name"><input type="text" id="aur-addp"' + kp + 'p" placeholder="Pos" style="width:60px" aria-label="Position"><input type="text" id="aur-addt"' + kp + 't" placeholder="NHL team" style="width:104px" aria-label="NHL team"><button type="button" class="btn sm" data-pool="addnew">Add by hand</button></div>' : ''));
     if (!box.dataset.wired) {
       box.dataset.wired = 1;
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-pool]'); if (!b) return;
         var k = b.dataset.pool, pid = b.dataset.ap;
-        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out', b).then(function () { poolSearch(inp); });
-        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool', b).then(function () { poolSearch(inp); });
+        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out: ' + pn(pid), b);
+        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool: ' + pn(pid), b);
         if (k === 'add') {
           var hp = DP.E.P.filter(function (p) { return String(p.id) === b.dataset.hq; })[0]; if (!hp) return;
           var ap = DP.E.auctionPrice(hp, 1), x = { id: String(hp.id), n: hp.n, pos: String(hp.pos || '').slice(0, 12), nhl: String(hp.nt || hp.t || '').slice(0, 12) };
           if (typeof hp.age === 'number') x.age = Math.floor(U.ageNow(hp)); if (ap) x.v = Math.round(ap.mid * 100);
           // (his hometown team as the setup has it: added here he went at full price to the team with a right to the discount)
           var ht = DP.E.htdTeam(hp); if (ht && T(ht)) x.htd = ht; if (hp.gm) x.from = hp.gm; else if (x.htd) x.from = ht;
-          act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolSearch(inp); });
+          var put = function () { act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b); };
+          // (somebody's player: he went in with one tap, and his salary and his spot stayed on that team's books without a word)
+          if (hp.gm && T(hp.gm)) sure('Add ' + hp.n + ' to the pool? He\'s on ' + U.poss(tname(hp.gm)) + ' roster, and stays on its books until you change them: under Teams, his salary in its Cap sheet and one more open spot.', 'Add him', put); else put();
         }
         if (k === 'addnew') {
-          var n = U.qs('#aur-addn').value.trim(); if (!n) { U.toast('Type a name'); return; }
-          act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: U.qs('#aur-addp').value.trim().slice(0, 12), nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function () { poolSearch(inp); });
+          var n = U.qs('#aur-addn').value.trim(), ps = U.qs('#aur-addp').value.trim().slice(0, 12); if (!n) { U.toast('Type a name'); return; }
+          if (!ps) { U.toast('Type his position too, like F, D or G'); U.qs('#aur-addp').focus(); return; }
+          // (two players can have one name, so it asks: pressed again, he was in the pool twice and could have been sold twice)
+          var twin = Object.keys(AU.pool).map(function (x) { return AU.pool[x]; }).filter(function (p) { return nameKey(p.n) === DP.jumpNorm(n); })[0];
+          var byHand = function () { act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: ps, nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function (r) { if (r.ok) ['#aur-addp', '#aur-addt'].forEach(function (i) { var x = U.qs(i); if (x) x.value = ''; }); }); };
+          if (twin) sure('Add another ' + n + '? There is one already (' + [twin.pos, twin.nhl].filter(Boolean).join(', ') + (twin.out ? ', out of the pool: “Put back” on his line brings him back' : '') + ').', 'Add another one', byHand); else byHand();
         }
       });
       box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set').then(function (r) { if (!r.ok) s.value = (AU.pool[s.dataset.htd] || {}).htd || ''; }); });
@@ -4009,6 +4027,7 @@
           bad(''); btn.disabled = true;
           resend('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
             btn.disabled = false;
+            if (!j.ok && t !== '*commish*' && /^Wrong password/.test(j.err || '') && /^([a-z0-9]{4}[- ]?){3}[a-z0-9]{4}$/i.test(pw.trim())) { bad(j.err + '. That looks like the commissioner\'s password: it opens “Commissioner (no team)”, the last one in the list. A team has its own, half as long.'); return; }
             if (!j.ok) { bad((j.err || 'That didn\'t work') + (/^Wrong password/.test(j.err || '') && t !== '*commish*' ? '. Check it against the message it came in. Lost it? The commissioner makes you a new one in a few seconds.' : '')); return; }
             AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me, bot: j.bot, test: j.test, room: j.room }; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
@@ -4025,7 +4044,8 @@
           var s = setupFromForm(); if (!s) return;
           if (AU.hqAhead() && !s.settings.test) { ui.modal('<h2>Not yet</h2><p>' + esc(AU.aheadText(AU.hqAhead())) + '</p>'); return; }
           var u = cleanUrl(U.qs('#aur-surl', f).value), key = U.qs('#aur-skey', f).value.trim(), cp = U.qs('#aur-scp', f).value;
-          if (!u || !key) { U.qs('#aur-ssrv', f).open = true; U.toast('Type the server address and the setup key'); return; }
+          var toKey = function (i) { U.qs('#aur-ssrv', f).open = true; var kb = U.qs(i, f); kb.focus({ preventScroll: true }); kb.scrollIntoView({ block: 'center' }); };   // (it's at the top of a long form, the button at the bottom)
+          if (!u || !key) { toKey(u ? '#aur-skey' : '#aur-surl'); U.toast(u ? 'Type the setup key: the server shows it when it starts' : 'Type the server address and the setup key', 5000); return; }
           if (cp && cp.length < 8) { U.toast('The commissioner password is at least 8 characters'); return; }
           var body = { key: key, setup: s, commishPassword: cp || undefined, mid: rid() }, tok = AU.conn && AU.conn.mode === 'server' && AU.conn.url === u ? AU.conn.token : null;
           var go = function () {
@@ -4036,7 +4056,7 @@
                 }, { input: '', label: 'Type START OVER' });
                 return;
               }
-              if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
+              if (!j.ok) { if (/isn't the setup key/.test(j.err || '')) toKey('#aur-skey'); U.toast(j.err || 'That didn\'t work', 6000); return; }
               asMine(j, u, U.qs('#aur-smine', f).value, function (token, me) {
               AU.conn = { mode: 'server', url: u, token: token, me: me, test: j.test, room: j.room }; keepConn(); U.store.set('aur_url', u);
               if (me.t && !DP.state.team) { DP.state.team = me.t; U.store.set('team', me.t); }
@@ -4092,10 +4112,11 @@
   // by accident (a click beside it, Esc, Back) and opened again, and leaving the tab before they're copied or downloaded asks first
   var pwLeave = function (e) { e.preventDefault(); e.returnValue = ''; };
   // sent: which were copied, by row (-1: the commissioner's; typed: they chose it on the form, so they know it)
-  function pwSent(ks) {
-    var p = AU.pw; if (!p) return; ks.forEach(function (k) { p.sent[k] = 1; });
+  // all: every password copied or saved at once. They're safe then, but no team has its message yet, so the rows don't say "Copied"
+  function pwSent(ks, all) {
+    var p = AU.pw; if (!p) return; ks.forEach(function (k) { if (!all) p.sent[k] = 1; }); if (all) { p.sent[-1] = 1; p.all = 1; }
     U.qsa('[data-pwone]').forEach(function (b) { if (p.sent[b.dataset.pwone]) b.textContent = '✓ Copied'; });
-    if (!p.saved && (p.sent[-1] || p.typed) && p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; })) { p.saved = true; window.removeEventListener('beforeunload', pwLeave); emit(); }
+    if (!p.saved && (p.sent[-1] || p.typed) && (p.all || p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; }))) { p.saved = true; window.removeEventListener('beforeunload', pwLeave); emit(); }
   }
   function pwForget() { AU.pw = null; window.removeEventListener('beforeunload', pwLeave); }
   function pwHere() { var p = AU.pw; return p && AU.conn && AU.conn.url === p.url && AU.me().c ? p : null; }
@@ -4127,13 +4148,13 @@
       '<div class="tbl-wrap"><table class="t aur-pwt"><tbody>' + [[p.mine ? 'Commissioner' : 'Commissioner (you)', p.cm]].concat(rows).map(function (r, i) { var k = i - 1; return '<tr><td>' + (i ? esc(r[0]) + (r[2] === p.mine ? ' <b>(you)</b>' : '') : '<b>' + esc(r[0]) + '</b>') + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + k + '" aria-label="Copy ' + esc(i ? U.poss(r[0]) + ' sign-in message' : 'the commissioner\'s password') + '">' + (p.sent[k] ? '✓ Copied' : 'Copy') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. Everyone in one room? <b>Board for a second screen</b>, a button in the room, shows it as a QR code until the auction opens. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
     var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck test auction: nothing counts\nIt\'s the room that would replace CouchManagers. Bid, win players, try to break it.\n\n1. Open this on your phone or computer:\n' + link + '\n2. Pick your team and type its password (they\'re below). You stay signed in.\n3. ' + (p.calls ? 'Before it starts, say which of your players you keep: the "Contract calls" page. ' : '') + 'When it starts, tap Bid on anyone. "Things to try", on the same page, is a short list.\nSomething odd? Tap Report at the top and say what happened.\n\nHow it works, with pictures:\n' + new URL(GUIDE, location.href.replace(/[?#].*$/, '')).href + '\n(It\'s about the real auction in the summer. This test has quicker clocks' + (p.calls ? '' : ' and no contract calls') + '.)\nNever used it? This shows you around, in a practice auction of your own:\n' + location.href.replace(/[?#].*$/, '') + '#/auction-room?show=1\n\nPasswords\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
-    U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([-1].concat(teams)); });
+    U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([], true); });
     U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () {
       var k = +b.dataset.pwone, r = rows[k];
       if (k < 0) U.copy(p.cm, 'Copied the commissioner\'s password: paste it somewhere safe'); else U.copy(pwMsg(p.name, p.url, r[2], r[0], r[1]), 'Copied ' + U.poss(r[0]) + ' sign-in message');
       pwSent([k]);
     }); });
-    U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); pwSent([-1].concat(teams)); });
+    U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); pwSent([], true); });
     U.qs('#aur-pwdone').addEventListener('click', function () {
       if (!p.sent[-1] && !p.typed) sure('Go on without saving your own password? Without it (the commissioner\'s) you can\'t run the auction from another device, or from this one after signing out. You can still show the passwords until you close or reload this page.', 'Go on', onward, { careful: true, no: 'Back to the passwords' }); else onward();
     });
