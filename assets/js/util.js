@@ -327,6 +327,7 @@
     if (v === undefined) { if (trying === undefined) { var k = U.store.get('mybadge', null); trying = k && typeof k === 'object' && typeof k.b === 'string' ? k : null; } return trying; }
     trying = v; if (v) return U.store.set('mybadge', v); U.store.del('mybadge'); return true;
   };
+  U.badgeAgain = function () { trying = undefined; };   // (what is kept has changed under it: a setup from another device)
   U.badgeCode = function (code) { var b = ts(code).badge; return typeof b === 'string' ? b : ''; };
   U.badgeOf = function (code) {
     var B = window.BADGE, b = U.badgeCode(code), m = !back && U.tryBadge(); if (m && m.t === code && (m.was || '') === b) b = m.b;
