@@ -2111,6 +2111,9 @@ if (E.actual() && !E.actual().odd) {
   // a salary somebody signed for goes through U.sal: beside "BID $10.85M" the planner's seasons said $10.8M, and Contracts & Cap $13.1M for $13.05M
   const pay = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^(pages-)?auction|^fx-/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.m\((?:sal\(\w+\)|(?:\w+\.)*(?:p\.sal26|(?:m|x|p)\.sal \/ 1e6|cy\[\w+\]|b0\.sal|irCap\.sal|cost\[0\] \|\| 0))(?:, 1)?\)/g); if (m) pay.push(f + ' ' + m.join(' ')); });
   ok(!pay.length, 'no page writes one player\'s salary with U.m, which rounds from $10M on (use U.sal) ' + pay.join('; ')); const pl = fs.readFileSync(path.join(ROOT, 'assets/js/pages-planner.js'), 'utf8'); ok(/c-off' : ''\), U\.sal\(c\)/.test(pl), 'and the planner\'s cells of a deal that is signed');
+  // "Cake Eaters's roster": a team's name in the possessive goes through U.poss
+  const of = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/teamName\([^()]*\)\)* ?\+ '(?:<\/\w+>)*\\'s\b.{0,20}/g); if (m) of.push(f + ' ' + m.join(' ')); });
+  ok(!of.length, 'no page puts \'s behind a team\'s name by itself (use U.poss: Cake Eaters\' roster) ' + of.join('; '));
   // counted in 300 mock drafts, "still there: 100%" stood for a pick months away
   ['pages-draft.js', 'pages-yourpicks.js'].forEach((f) => ok(!/U\.pct\((?:o\.s|p|\([^;]{0,30}\/ odds\.N)\)|U\.pct\(p\.r1\) \+ ' R1/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ': who is still there at a pick is a chance (U.odds)'));
 }
