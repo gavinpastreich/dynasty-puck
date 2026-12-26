@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The auction room on bad networks, in real browsers (Playwright), about a minute. Every phone reaches the auction server
+/* The auction room on bad networks, in real browsers (Playwright), about two minutes. Every phone reaches the auction server
    (tools/auction-server/server.js) through a network of its own (net() below) that can be cut, go silent, lose an answer after
    the server got the move, answer with an error page, hold live streams back, let them through late, or crawl:
    - a bid whose answer is lost counts once, and the phone says the right thing; one that never got there says so;
@@ -284,8 +284,10 @@ function net(port) {
     ok(await h.sees(M.id, 140) && await k.sees(M.id, 140), '...and a bid'); await sale(byHand++); await chat('twice'); await chat('and twice'); await sleep(900); const a = await h.parts(), b = await k.parts(); ok(a.put > 3 && !a.miss && b.put === 0 && !b.miss && b.whole > 3, '...one with parts left out, one with all of it each time: ' + JSON.stringify([a, b])); ok(await until(async () => { const x = await doneNow(); return x === await h.evaluate(() => DP.AU.v.done.length) && x === await k.evaluate(() => DP.AU.v.done.length); }, 6000), '...and both have the sale'); await h.ctx.close(); await k.ctx.close(); held = false;
   });
 
+  await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
+
   // ================================================================ two moves on the same thing, the first lost or stuck on the way
-  const pTurn = part('turn', async () => {
+  await part('turn', async () => {
     const g = await phone('T13'), mx = async (p) => ((await call('GET', '/api/state', tok.T13)).view.my.maxes || {})[p] || 0, two = (a, b) => g.evaluate(async ([x, y]) => { const p = DP.AU.act(x); await new Promise((r) => setTimeout(r, 150)); const q = DP.AU.act(y); return [(await p).ok, (await q).ok]; }, [a, b]);
     g.net.drop = '/api/act'; let r = await two({ type: 'max', pid: 'p100', amt: 9000 }, { type: 'max', pid: 'p100', amt: 0 }); ok(r[0] && r[1] && !g.net.drop && await mx('p100') === 0, 'a max of $90M lost on the way, then "take it off": there is none (' + await mx('p100') + ')');
     g.net.drop = '/api/act'; r = await two({ type: 'max', pid: 'p100', amt: 5000 }, { type: 'max', pid: 'p100', amt: 2000 }); ok(r[0] && r[1] && await mx('p100') === 2000, '...and a lower one after a higher one that was lost: the lower one stands (' + await mx('p100') + ')');
@@ -302,8 +304,6 @@ function net(port) {
     ok(await c.is(() => DP.AU.log.some((e) => e.x === 'The first one'), 8000), 'an announcement is out'); await sleep(1300); ok(await c.inputValue('#aur-note input') === 'The second', '...and what was typed meanwhile is still there'); await c.ctx.close();
   });
 
-  await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow, pTurn]);
-
   // ================================================================ the server goes, comes back, goes back in time: all rooms open
   await part('server', async () => {
     const g = await phone('T1'), h = await phone('T2', { streams: 'hold' }), both = async (f) => (await Promise.all([g, h].map(f))).every(Boolean); let L = await lot(); await both((x) => x.sees(L.id, 100));
@@ -311,7 +311,7 @@ function net(port) {
     await act('T11', { type: 'bid', lot: L.id, amt: 210 }); ok(await both((x) => x.sees(L.id, 210, 15000)), 'the server killed and started: the next bid is in both rooms in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     const r = await call('POST', '/api/restore', cm, { file: bk }); t = Date.now(); ok(r.ok && await both((x) => x.sees(L.id, 100, 9000)) && await both((x) => x.is(() => !!DP.AU.v.paused && DP.AU.log.length === DP.AU.v.seq && /put back to how it stood/.test(document.querySelector('#aur-bar').textContent))), 'taken back to a backup: both rooms follow, paused, history and all, in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     await call('POST', '/api/act', cm, { a: { type: 'cm.resume' } }); for (let i = 0; i < 5; i++) await act(i % 2 ? 'T12' : 'T11', { type: 'bid', lot: L.id, amt: 300 + 10 * i }); await both((x) => x.sees(L.id, 340));
-    await kill(); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now');
+    await kill(); await h.evaluate(() => { DP.AU.v.now += 3e5; }); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now, the one too for which its clock is five minutes behind (another computer)');
     await act('T11', { type: 'bid', lot: L.id, amt: 130 }); ok(await both((x) => x.sees(L.id, 130, 9000)), 'and go on from there'); await g.ctx.close(); await h.ctx.close();
   });
 
