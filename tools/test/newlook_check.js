@@ -49,6 +49,12 @@ const DAY = 864e5;
   S = await visit(Object.assign({}, OLD, { newlook: { at: Date.now() - 4 * DAY } })); p = S.page;
   ok(!(await boxes(p)).some((x) => x !== '#tour-nudge') && (await kept(p, 'newlook')).ok === 1, 'after three days it goes by itself', await boxes(p));
 
+  // the update put away is one of the auction or the draft room (on the preview, where everybody sees those), and this device isn't let in there: only what came after it is new
+  const again = await p.evaluate(() => { const K = ['dp_aur_link', 'dp_dr_link', 'dp_newsTop'], was = K.map((k) => localStorage.getItem(k)), bad = []; K.slice(0, 2).forEach((k) => localStorage.removeItem(k));
+    const N = DP.news(), hidden = DP.NEWS.filter((x) => !N.includes(x)); hidden.forEach((x) => { localStorage.setItem('dp_newsTop', JSON.stringify(x[1])); const want = DP.NEWS.slice(0, DP.NEWS.indexOf(x)).filter((y) => N.includes(y)).length, got = (DP.newsCard().match(/<li>/g) || []).length; if (got !== Math.min(3, want)) bad.push([x[1], got, want]); });
+    K.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); return [hidden.length, bad]; });
+  ok(!again[1].length, 'put away on the preview, "New on the site" doesn\'t come back here (' + again[0] + ' updates of the two rooms)', again[1]);
+
   // ---- 3 (the same phone: it knew the old menu)
   await p.tap('#menubtn'); await p.waitForTimeout(250); await p.tap('#nav a[href="#/tour?at=went-list"]'); await K.settle(p); await p.waitForTimeout(400);
   const seen = (q) => p.evaluate((q) => { const e = document.querySelector(q), b = e && e.getBoundingClientRect(); return !!b && b.height > 0 && b.top > 40 && b.top < innerHeight / 2; }, q);
