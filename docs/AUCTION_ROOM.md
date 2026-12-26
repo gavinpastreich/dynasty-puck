@@ -1038,6 +1038,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones; every auction a phone shows held against the server's (`STALE=1` plants phones that show old sales: it must fail) | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
+| `auction_once_browser_check.js` | what a commissioner does once a summer: a player out of the pool, back and added by hand, the calls' deadline, the view-only link made and turned off, a new commissioner password, everybody signed out, refused bids, the reports and the files | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
 | `auction_tour_browser_check.js` | "Show me around" in the auction room: every step on phones, a tablet, a laptop with the keyboard alone and a layout of one's own; the clocks stand still, every way in and out, and signed in to a real server nothing is sent to it | Playwright |

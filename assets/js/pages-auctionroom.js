@@ -3661,6 +3661,11 @@
   // ---------------- pool search (the pool editor and the assign form)
   function assignLimits() { var f = U.qs('#aur-assign'); if (f) teamLimits(U.qs('[name=team]', f), U.qs('[name=pid]', f).value); }
   document.addEventListener('change', function (e) { if (e.target.name === 'pid' && e.target.closest('#aur-assign')) assignLimits(); });
+  // after a change to the pool: once more when the new pool is here, a moment after the answer (a player just taken out stood there as "available", with "Take out")
+  function poolAgain(inp) {
+    poolSearch(inp); if (!AU.v || AU.pv === AU.v.pv) return;
+    AU.on(function () { if (!inp.isConnected || !AU.v) return false; if (AU.pv === AU.v.pv) { poolSearch(inp); return false; } });
+  }
   function poolSearch(inp) {
     var q = DP.jumpNorm(inp.value), S = AU.state(); if (!S) return;
     var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && nameKey(p.n).indexOf(q) >= 0; }).sort(function (a, b) { return a.n.localeCompare(b.n); }).slice(0, 12);
@@ -3686,19 +3691,19 @@
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-pool]'); if (!b) return;
         var k = b.dataset.pool, pid = b.dataset.ap;
-        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out', b).then(function () { poolSearch(inp); });
-        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool', b).then(function () { poolSearch(inp); });
+        if (k === 'remove') act({ type: 'cm.pool', pid: pid, remove: true }, 'Taken out', b).then(function () { poolAgain(inp); });
+        if (k === 'restore') act({ type: 'cm.pool', pid: pid, restore: true }, 'Back in the pool', b).then(function () { poolAgain(inp); });
         if (k === 'add') {
           var hp = DP.E.P.filter(function (p) { return String(p.id) === b.dataset.hq; })[0]; if (!hp) return;
           var ap = DP.E.auctionPrice(hp, 1), x = { id: String(hp.id), n: hp.n, pos: String(hp.pos || '').slice(0, 12), nhl: String(hp.nt || hp.t || '').slice(0, 12) };
           if (typeof hp.age === 'number') x.age = Math.floor(U.ageNow(hp)); if (ap) x.v = Math.round(ap.mid * 100);
           // (his hometown team as the setup has it: added here he went at full price to the team with a right to the discount)
           var ht = DP.E.htdTeam(hp); if (ht && T(ht)) x.htd = ht; if (hp.gm) x.from = hp.gm; else if (x.htd) x.from = ht;
-          act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolSearch(inp); });
+          act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolAgain(inp); });
         }
         if (k === 'addnew') {
           var n = U.qs('#aur-addn').value.trim(); if (!n) { U.toast('Type a name'); return; }
-          act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: U.qs('#aur-addp').value.trim().slice(0, 12), nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function () { poolSearch(inp); });
+          act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: U.qs('#aur-addp').value.trim().slice(0, 12), nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function () { poolAgain(inp); });
         }
       });
       box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set').then(function (r) { if (!r.ok) s.value = (AU.pool[s.dataset.htd] || {}).htd || ''; }); });
