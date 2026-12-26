@@ -38,7 +38,14 @@ Under 20 games in a season, the site gave a veteran nothing for all the years af
 
 <img src="draft-room.png" alt="The draft room: You're on the clock, pick 1.08, the players with a Pick button each, your queue on the right" width="820">
 
-It needs the same kind of computer the auction needs, and eight answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
+Two things came in on Saturday morning:
+
+- **Compare** puts two or three players side by side: age, size, club, rankings, this season and last. From the list, your queue or a player's card.
+- **Offer a trade**: pick a team, tick the picks each side gives, send it. Only that team sees it. After a yes the commissioner enters it with one press. It covers this draft's picks; players and later picks still go through Fantrax. In a practice draft the computer always says no.
+
+<img src="draft-room-compare.png" alt="Three players side by side, with a Pick button for each" width="820">
+
+It needs the same kind of computer the auction needs, and ten answers from the league: [the questions](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/DRAFT_ROOM.md#questions-for-the-league). On the live site it would stay out of the menu until the league is told, like the auction room.
 
 **Your notes:**
 

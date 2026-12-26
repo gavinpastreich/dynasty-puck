@@ -670,6 +670,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 26, 15:05** (10:05 AM Eastern) *Staging has its second version since the switch.* In the draft room two or three players can be put side by side, and a team can offer another one a trade of this draft's picks; the commissioner enters it with one press. GitHub's first round on
+  staging found one real fault there: whoever used "I run this draft too" lost the commissioner's buttons again with the next news. Fixed. *The summer of 2027 was rehearsed a second time,* April to September with the clock set forward: a week's auction with 116 sales, 13 hometown discounts, a ten-hour
+  power cut and a second computer. A second count agrees on every price, contract length, discount, cap space and roster spot. The papers had three gaps, now closed: when to show the room to everybody (June), that its server is needed until the September check against Fantrax, and links that led to
+  staging. *Live:* two small fixes (the Trade Finder's count of players left out by your tags; the TV view of a room to try cut its cards) and three checks that were red for reasons of their own. *At work:* the draft from somebody's own computer with one program; four first-timers in the draft room;
+  its pages in Safari's and Firefox's engines. *Next:* the first World Juniors scores at 18:00.
 - **Dec 26, 13:20** (8:20 AM Eastern) *The new site is live* since 13:02 UTC, as the owner set it. The morning's refresh came early (11:40) and was brought in first. The checks were run once more with its numbers and two of them stopped: a bid in a practice room
   met another team's max of exactly the same amount, which leads because it was there first, and Firefox has its own words for a file cut off. The site was right both times, the checks have learned it, and all nine marks were green before the switch. GitHub took no
   tag from here, so `main` went alone; the way back finds the old version (`9f44a60f`) without it. *After it:* the first refresh with the new formulas is clean (14 rosters, 14 records and 427 players' stats agree with their sources), and the first hour's list is good to the
