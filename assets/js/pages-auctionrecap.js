@@ -582,6 +582,8 @@
     var b = e.target.closest && e.target.closest('[data-nsheet]'); if (!b) return;
     if (b.dataset.nsheet === 'check') { checkModal(); return; }
     var S = AU.state(), pre = pretend(); if (!S || !NS || NS.stop) return;
+    // (a sale corrected or put back up since the window opened, on another device say: the file still had the old one, without a word)
+    if (JSON.stringify(AU.nextSheet(S)) !== JSON.stringify(NS)) { checkModal(); U.toast('Something has changed since you opened this. Here is the check as it is now', 7000); return; }
     U.download('Contract Sheet ' + NS.season + (pre ? ' (' + pre + ')' : '') + '.xlsx', AU.nextSheetFile(S, NS), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 })();

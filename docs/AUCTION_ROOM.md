@@ -349,7 +349,8 @@ the box they reported it in. The reports aren't part of the auction's public his
   its players up again too: a nomination the team has free goes, and comes back when he's sold. If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - After the end, **Back up for bids** does both in one step: one question, then the auction is open again and he's up at his winning bid. If he can't go
-  back up (at that bid he'd cost more than his team has, since you changed a discount), nothing happens and the auction stays over. End the auction again once it's put right.
+  back up (at that bid he'd cost more than his team has, since you changed a discount), nothing happens and the auction stays over. End the auction again once it's put right,
+  and download the contract sheet and the record again if you have them already.
 - When a sale goes, by any of these, and its team has since spent what it saved with a hometown discount, that team may be too short to bid. The question before it
   says so, by how much, and what helps (more budget, or an open spot less, under Teams). It's up to you: nothing is refused.
 - Enter a sale made outside the room. It asks first (who, to whom, the price and the years): he's sold at once, without bidding. Opening the bidding for a team asks when the price is far over the minimum, like a bid.
@@ -395,7 +396,7 @@ the box they reported it in. The reports aren't part of the auction's public his
 The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
 their 🔔 Alerts, never as "Outbid".
 
-Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
+Each of these is logged with who and why (a max entered for a team only when it bids: until then that team alone knows of it). Settings changes are logged in words, old → new (e.g. "clock for a new
 player 24 h → 2 h").
 
 ### A trade while the auction is on

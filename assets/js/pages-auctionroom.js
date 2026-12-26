@@ -87,12 +87,13 @@
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
     var c = U.store.get(CK, null), was = AU.conn;
-    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) {
-      var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
-      AU.conn = c; AU.err = ''; AU.v = null; AU.start();
-      if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
-    }
+    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) signedAs(c);
   });
+  function signedAs(c) {
+    var other = lastFor !== null && lastFor !== whose(c), q = U.qs('dialog.ask');
+    AU.conn = c; AU.err = ''; AU.v = null; AU.start();
+    if (other) { if (q) q.close('no'); if (U.qs('#modal-bg.open')) ui.closeModal(); U.toast('In another tab this browser ' + (c.me && (c.me.t || c.me.c) ? 'signed in as ' + (c.me.t ? U.teamName(c.me.t) : 'the commissioner') : 'opened a view-only link') + ': this one follows', 9000); }
+  }
   // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
   function toPractice(t) {
     var c = AU.conn, was = !c ? null : c.mode === 'practice' ? c.was : c.token ? c : null;
@@ -163,8 +164,10 @@
   function signedOut(why) {
     if (!AU.conn) return;
     // (another tab signed in anew while this one slept: it goes on with that sign-in, and doesn't write over it)
-    var c = U.store.get(CK, null); if (c && c.mode === 'server' && c.token && AU.conn.token && c.token !== AU.conn.token) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); return; }
-    AU.conn.token = null; AU.conn.me = null; if (!(c && c.mode === 'practice')) saveConn();   // (nor over a practice auction in another tab)
+    var c = U.store.get(CK, null); if (c && c.mode === 'server' && c.token && AU.conn.token && c.token !== AU.conn.token) { signedAs(c); return; }   // (its bid window closes here too: the server's "not signed in" can come before the browser says that the other tab has signed in)
+    // (nor over a practice auction in another tab, nor over nothing: that tab signed out, and may be signing in this very moment. What it had
+    // just kept was wiped: this tab stayed out, with its old bid window open, and that one was signed out at its next reload)
+    AU.conn.token = null; AU.conn.me = null; if (c && c.mode === 'server' && c.token) saveConn();
     stop(); AU.v = null; AU.live = 'out'; AU.err = why || 'Your sign-in ended';
     emit();
   }
@@ -1732,7 +1735,8 @@
   function annKey(v) { return 'aur_ann_' + v.id; }
   function annHtml(v) {
     if (v.me && v.me.c) return '';
-    var seen = U.store.get(annKey(v), 0), end = v.status === 'done' ? AU.log.filter(function (e) { return e.k === 'end'; }).pop() : null;
+    // (over once, everything up to its last word was said for then, also when a sale goes back up: "That's the auction: 5 players sold" came up on every page as it opened again)
+    var seen = U.store.get(annKey(v), 0), end = AU.log.filter(function (e) { return e.k === 'end'; }).pop();
     // (a TV has nobody to press Got it: there each shows for ten minutes)
     if (end) seen = Math.max(seen, end.at); if (/^#\/auction-board/.test(location.hash)) seen = Math.max(seen, AU.now() - 6e5);
     var L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
@@ -2936,7 +2940,7 @@
             '<li>A call nobody made by the start: ' + (set.callsDef === 'pool' ? 'he is <b>let go</b>.' : 'the <b>default call</b> stands: each one says what it is under Contract calls.') + '</li></ul></div>' : '') + '<div class="card"><h2>Contract length</h2><p class="small muted">The winning bid sets the years:</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th><th>Through</th></tr></thead><tbody>' +
           (set.minBid < set.bands[0][0] ? '<tr><td>Under ' + fm(set.bands[0][0]) + '</td><td class="num">1</td><td>' + esc(A.thru(S || { settings: set }, 1)) + '</td></tr>' : '') +
           set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + esc(A.thru(S || { settings: set }, b[2])) + '</td></tr>'; }).join('') +
-          '</tbody></table></div><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', enter a trade between two teams, edit budgets, cap sheets and spots, undo a bid, take a player down, give a sale back, enter a sale by hand, bid for a team (once, or up to a max) or nominate for it, take a chat message off, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li>' + (AU.conn && AU.conn.mode === 'server' && AU.me().t && !AU.isCm() ? '<li>Running the auction? The <a href="#/auction-admin">Commissioner page</a> opens with the commissioner\'s password.</li>' : '') + '</ul></div>' +
+          '</tbody></table></div><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', enter a trade between two teams, edit budgets, cap sheets and spots, undo a bid, take a player down, give a sale back, enter a sale by hand, bid for a team (once, or up to a max) or nominate for it, take a chat message off, and set a clock.</li><li>Every change is in the public history with the reason given. Only a max entered for a team isn\'t, until it bids: that team alone sees it.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li>' + (AU.conn && AU.conn.mode === 'server' && AU.me().t && !AU.isCm() ? '<li>Running the auction? The <a href="#/auction-admin">Commissioner page</a> opens with the commissioner\'s password.</li>' : '') + '</ul></div>' +
           '<div class="card"><h2>What only you see</h2><ul class="aur-rules">' + (AU.planLine ? '<li><b><a href="#/auction-plan">My plan</a>:</b> the players you want in order, with a target price and the price you stop at. Each one\'s card in the room shows both, in amber or red once the bidding passes them. It stays on your device.</li>' : '') +
           '<li><b>My list:</b> tap ☆ by a player to follow him under My team.</li><li><b>Alerts</b> (the bell): sounds when you\'re outbid, ' + (set.nomMode === 'turns' ? 'when it\'s your turn ' : '') + 'and in the last 10 seconds, and notifications or emails with the room closed.</li>' +
           '<li><b>The last 10 seconds</b> of a player you lead or were outbid on: a ring around his card, ' + U.hue('green or red') + '. If he isn\'t on your screen, a line at the bottom takes you to him.</li><li>With clocks of 30 minutes or less, your screen stays on while the room is open (most phones).</li></ul></div>' +
@@ -3042,7 +3046,7 @@
       else if (d.fixs) fixSaleModal(d.fixs);
       else if (d.unsell && d.how === 'reopen' && v.status === 'setup') U.toast('The auction isn\'t open yet', 6000);   // (said before the question, not after its answer)
       // (after the end: one question and one move for both, so there's no auction opened again with its sale still made)
-      else if (d.unsell && d.how === 'reopen' && v.status === 'done') sure('Put ' + pn(d.ap) + ' back up for bids?\n\nThe auction is over: it opens again, and his sale is taken back.' + reopenTxt(d.unsell) + ' ' + (v.last ? 'Nobody new goes up until you let teams nominate again.' : 'Teams can nominate again too.') + ' Once it\'s put right, end the auction again.' + shortTxt(d.unsell, d.how), 'Reopen and put him up', function () { act({ type: 'cm.unsell', lot: d.unsell, how: 'reopen', open: 1 }, 'The auction is open again, and ' + pn(d.ap) + ' is back up for bids: every team is told', b); }, { careful: !!shortTxt(d.unsell) });
+      else if (d.unsell && d.how === 'reopen' && v.status === 'done') sure('Put ' + pn(d.ap) + ' back up for bids?\n\nThe auction is over: it opens again, and his sale is taken back.' + reopenTxt(d.unsell) + ' ' + (v.last ? 'Nobody new goes up until you let teams nominate again.' : 'Teams can nominate again too.') + ' Once it\'s put right, end the auction again, and download the contract sheet and the record again if you have them already.' + shortTxt(d.unsell, d.how), 'Reopen and put him up', function () { act({ type: 'cm.unsell', lot: d.unsell, how: 'reopen', open: 1 }, 'The auction is open again, and ' + pn(d.ap) + ' is back up for bids: every team is told', b); }, { careful: !!shortTxt(d.unsell) });
       else if (d.unsell) sure((d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.') + shortTxt(d.unsell, d.how), d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, Object.assign({ careful: !!shortTxt(d.unsell) }, WHY));
       else if (d.tsave) saveTeam(d.tsave, b);
       else if (d.tpw) newTeamPassword(d.tpw, b);
@@ -3406,7 +3410,7 @@
   // may have set itself can't be shown here, only that this one takes its place
   function bidForModal(lid) {
     var v = AU.v, L = v.lots.filter(function (x) { return x.id === lid; })[0], me = AU.me().t; if (!L) return;
-    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. It goes in the history as entered by the commissioner.</p><p id="aur-bfn"></p><form id="aur-bff" class="aur-form"><label>Team <select id="aur-bft"><option value="">Pick the team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
+    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. What it bids is in the history, as entered by the commissioner.</p><p id="aur-bfn"></p><form id="aur-bff" class="aur-form"><label>Team <select id="aur-bft"><option value="">Pick the team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
       '<fieldset class="aur-why"><legend>What to enter</legend><label><input type="radio" name="how" value="bid" checked> <span><b>A bid</b>: once, at your number</span></label><label><input type="radio" name="how" value="max"> <span><b>Up to a max</b>: it bids by itself, only as high as it takes to lead</span></label></fieldset>' +
       '<label><span id="aur-bfl">Bid ($M)</span> <input type="text" id="aur-bfa" inputmode="decimal" value="' + inM(A.nextBid(AU.state(), L)) + '"></label><p class="small" id="aur-bfh" aria-live="polite"></p><p><button class="btn primary" id="aur-bfok">Bid</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var bf = U.qs('#aur-bff'), ba = U.qs('#aur-bfa'), sel = U.qs('#aur-bft'), own = false, isMax = function () { return bf.elements.how.value === 'max'; };
@@ -3920,9 +3924,11 @@
         else if (t.id === 'aur-lshow') U.qs('#aur-lp', el).type = t.checked ? 'text' : 'password';
         else if (t.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = t.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
       }
+      // (not into the form of another server: the password typed for the first stood in the other one's, a press away from being sent there)
+      var formAt = '';
       function keep1(box, h) {
-        var was = U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
-        paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
+        var was = formAt !== url0 ? [] : U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
+        formAt = url0; paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
       }
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>', mine = !!(c && c.mode === 'server' && c.token && !AU.watching());

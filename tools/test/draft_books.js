@@ -44,6 +44,7 @@ function Books(setup, at) {
   B.waited = (now) => (B.phase === 'running' && B.up ? Math.max(0, (B.paused ? B.stopped : now) - B.up.came - B.up.lost) : 0);
   const lose = (from, now) => { if (B.up) B.up.lost += Math.max(0, now - Math.max(from, B.up.came)); };
   let clock = at; const keep = (kind, who, more) => { B.past.push(Object.assign({ kind, who, at: clock, ends: B.ends || 0, places: cp(B.places), typed: '' }, more)); };
+  const wasOver = () => ({ over: B.phase !== 'over' ? '' : B.byHand ? 'hand' : 'itself' });
   function take(i, id, p) {   // a player goes to a place: off every queue, a name that was typed in comes on the list
     if (p) { B.list[id] = p; B.past[B.past.length - 1].typed = id; }
     const x = B.places[i], q0 = {}; x.state = 'made'; x.who = id;
@@ -95,7 +96,7 @@ function Books(setup, at) {
         const back = B.places.map((y) => (y.state === 'made' ? y.who : '')).filter(Boolean);
         if (/^(pick|cm|swap)$/.test(L.kind) && B.list[L.player]) Object.keys(L.from || {}).forEach((k) => { const y = B.queues[k].list; if (y.indexOf(L.player) < 0) y.splice(Math.min(L.from[k], y.length), 0, L.player); });
         Object.values(B.queues).forEach((y) => { y.list = y.list.filter((k) => back.indexOf(k) < 0 && B.list[k]); });
-        if (B.phase === 'over' && B.ends > L.ends) { B.phase = 'running'; B.byHand = false; } turn(now);   // (a change made after the end leaves it over)
+        if (B.phase === 'over' && B.ends > L.ends) { B.phase = 'running'; B.byHand = false; } if (L.over) { B.phase = 'over'; B.byHand = L.over === 'hand'; B.up = null; B.paused = false; B.away = false; } turn(now);   // (a change made after the end leaves it over, also one that had opened it again)
         // (the queue would take the same one again by itself: it is switched off)
         if (/^(pick|cm)$/.test(L.kind) && B.up) B.queues[B.up.t].auto = false;
         return yes();
@@ -112,8 +113,8 @@ function Books(setup, at) {
       }
       case 'chat': return typeof a.text === 'string' && a.text.replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, ' ').trim() ? yes() : { why: ['empty'] };
       case 'cm.start': if (B.phase !== 'waiting') return { why: ['started'] }; B.phase = 'running'; turn(now); return yes();
-      case 'cm.clear': if (!x || x.state !== 'made') return { why: ['nobody'] }; if (a.was !== x.who) return { why: ['since'] }; keep('clear', ''); x.state = 'skipped'; x.who = ''; if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } turn(now); return yes();
-      case 'cm.open': if (!x || !/skipped|given up/.test(x.state)) return { why: ['notskipped'] }; if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } keep('open', ''); x.state = 'open'; turn(now); return yes();
+      case 'cm.clear': if (!x || x.state !== 'made') return { why: ['nobody'] }; if (a.was !== x.who) return { why: ['since'] }; keep('clear', '', wasOver()); x.state = 'skipped'; x.who = ''; if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } turn(now); return yes();
+      case 'cm.open': if (!x || !/skipped|given up/.test(x.state)) return { why: ['notskipped'] }; keep('open', '', wasOver()); if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } x.state = 'open'; turn(now); return yes();
       case 'cm.gone': if (B.phase === 'over') w.push('over'); if (!x) w.push('noplace', 'made'); else if (x.state === 'made' || x.state === 'given up') w.push('made', 'givenup'); if (w.length) return no(); keep('gone', ''); x.state = 'given up'; turn(now); return yes();
       case 'cm.trade': {
         const P = a.picks; if (B.phase === 'over') w.push('over'); if (!Array.isArray(P) || !P.length || P.length > 60) return { why: w.concat('tick') };

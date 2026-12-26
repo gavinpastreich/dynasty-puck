@@ -2159,7 +2159,10 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   const Z = mk({}); recs.forEach((r) => A.apply(Z, JSON.parse(JSON.stringify(r)))); eq(JSON.stringify(Z), JSON.stringify(S), w + 'the record played again gives the same');
   // a backup from before: what was taken off since stays off. One from an auction that went another way isn't touched
   { const B = mk({}); recs.slice(0, 4).forEach((r) => A.apply(B, JSON.parse(JSON.stringify(r)))); ok(JSON.stringify(A.logAfter(B, 0)).includes(RUDE), w + 'a backup has it'); const n0 = B.log.length; A.keepOff(B, S); ok(!JSON.stringify(A.logAfter(B, 0)).includes(RUDE) && B.log.length === n0, w + 'put back, it stays off'); must(go(B, T0 + 20, null, back, 1), w + 'and can be put back there');
-    const D = mk({}); go(D, T0, null, { type: 'cm.start' }, 1); go(D, T0 + 2, 'C', { type: 'chat', text: 'another one' }); const d0 = JSON.stringify(D); A.keepOff(D, S); eq(JSON.stringify(D), d0, w + 'a message with the same number in another auction stays'); }
+    const D = mk({}); go(D, T0, null, { type: 'cm.start' }, 1); go(D, T0 + 2, 'C', { type: 'chat', text: 'another one' }); const d0 = JSON.stringify(D.log); A.keepOff(D, S); eq(JSON.stringify(D.log), d0, w + 'a message with the same number in another auction stays');
+    // a backup from before the message was written, then a later one that has it (the first was too old): it came back to every page
+    const old = mk({}), late = mk({}), at = (Z, k) => recs.slice(0, k).forEach((r) => A.apply(Z, JSON.parse(JSON.stringify(r)))); at(old, 1); at(late, 4); ok(!A.logAfter(old, 0).some((e) => e.k === 'chat') && JSON.stringify(A.logAfter(late, 0)).includes(RUDE), w + 'two backups, the later one has it');
+    A.keepOff(old, S); A.keepOff(late, JSON.parse(JSON.stringify(old))); ok(!JSON.stringify(A.logAfter(late, 0)).includes(RUDE) && !late.offs && old.offs.length === 1 && !JSON.stringify([old.offs, A.view(old, 'A')]).includes(RUDE), w + 'put back one after the other, it stays off'); must(go(late, T0 + 20, null, back, 1), w + '... until the commissioner puts it back'); }
   { const X = JSON.parse(JSON.stringify(S)); X.log = X.log.map(A.noG); no(go(X, T0 + 30, null, back, 1), w + 'an auction started from a download has no text to put back', /isn't kept here/); }
 })();
 

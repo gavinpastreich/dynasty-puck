@@ -269,6 +269,8 @@
     S.u.push(u); if (S.u.length > UNDO_KEEP) S.u.shift();
     return u;
   }
+  // a change that opens a draft again which was over (u.over: since when, for the way back)
+  function goOn(S) { if (S.status !== 'done') return; S.u[S.u.length - 1].over = S.endedAt; S.status = 'live'; delete S.endedAt; }
   // a player who has gone leaves every queue (u.q remembers the place, for the way back)
   function offQueues(S, pid, u) {
     Object.keys(S.nq).forEach(function (t) { var q = S.nq[t], i = q.l.indexOf(pid); if (i < 0) return; q.l.splice(i, 1); (u.q0 = u.q0 || {})[t] = i; S.mn[t] = (S.mn[t] || 0) + 1; });
@@ -334,6 +336,8 @@
     var e = { k: 'undo', us: us, x: e0 ? A.sayLog(S, e0) : 'the last change' }; if (t && !cm) e.t = t; if (cm) e.cm = 1; logE(S, at, e);
     // (a player changed after the end, and changed back: it is over still. It went on, or ended a second time in the history)
     if (S.status === 'done' && us.length > 1) { S.status = 'live'; delete S.endedAt; }
+    // (the same for a pick emptied or opened again after the end: one ended early went on, with a team on the clock)
+    if (u.over) { S.status = 'done'; S.endedAt = u.over; S.paused = null; S.turn = null; delete S.away; }
     turnOn(S, at);
     // (a queue that picks by itself would take the same player again three seconds later)
     var T = S.turn && S.nq[S.turn.t]; if (u.k === 'pick' && T && T.on) { T.on = 0; S.mn[S.turn.t] = (S.mn[S.turn.t] || 0) + 1; }
@@ -403,13 +407,13 @@
         if (!x || !x.p) return 'Nobody was picked there'; if (a.was !== x.p) return A.lab(S, i) + ' has changed since: it is ' + x.n + ' now';
         e = { k: 'clear', i: i, l: A.lab(S, i), t: x.t, n: x.n, cm: 1 };
         change(S, at, [i], function (y) { ['p', 'n', 'g', 'at', 'late', 'how'].forEach(function (k) { delete y[k]; }); y.x = 1; }, e);
-        if (S.status === 'done') { S.status = 'live'; delete S.endedAt; } turnOn(S, at); return '';
+        goOn(S); turnOn(S, at); return '';
       case 'cm.skip':
         why = placeBad(S, i, null, true); if (why) return why; if (x.x === 1) return A.lab(S, i) + ' is skipped already';
         change(S, at, [i], function (y) { y.x = 1; }, { k: 'skip', i: i, l: A.lab(S, i), t: x.t, cm: 1 }); turnOn(S, at); return '';
       case 'cm.open':
-        if (!x || x.p || !x.x) return 'That pick isn\'t skipped'; if (S.status === 'done') { S.status = 'live'; delete S.endedAt; }
-        change(S, at, [i], function (y) { delete y.x; }, { k: 'open', i: i, l: A.lab(S, i), t: x.t, cm: 1 }); turnOn(S, at); return '';
+        if (!x || x.p || !x.x) return 'That pick isn\'t skipped';
+        change(S, at, [i], function (y) { delete y.x; }, { k: 'open', i: i, l: A.lab(S, i), t: x.t, cm: 1 }); goOn(S); turnOn(S, at); return '';
       case 'cm.gone':
         if (!x || x.p || x.x === 2) return 'That pick is made, or given up already'; if (S.status === 'done') return 'The draft is over';
         change(S, at, [i], function (y) { y.x = 2; }, { k: 'gone', i: i, l: A.lab(S, i), t: x.t, cm: 1 }); turnOn(S, at); return '';

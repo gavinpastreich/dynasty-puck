@@ -6331,3 +6331,17 @@ Three days of a slow auction played by touch, on a real server with the other te
   the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
 - **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody. The draft's download too: it came back
   as a room no team's page opened in (no `nq` and `mn`), which `restoreTo()` puts right.
+
+### The night's auction changes read once more, together (Dec 26, 2026)
+- **A message taken off, over several restores**: a backup older than the message doesn't have it, and one taken after it was sent does. `A.keepOff()` therefore keeps the removed ones the restored backup lacks in `offs`
+  ([number, time] of each), for the next restore: put back to an older backup first and then to a newer one, the message was on every page again.
+- **"That's the auction: …" is read from the last `end` line whatever the status** (`annHtml()`): read only while the auction is over, it came up as news on every page once a sale was put back up after the end.
+- **`keep1()` remembers which server the sign-in form was drawn for** (`formAt`). Another address typed: the form starts empty, or a password typed for one server stood ready to go to another.
+- **"Make the sheet" works the sheet out again when the file is asked for**, and shows the check once more if anything is different: the window can stand open while a sale is corrected on another device.
+- **The draft: a pick emptied or opened again after the end, and that taken back, leaves it over too** (`goOn()` in draft-core.js, `u.over`; the second books have it as well). One the commissioner had ended early went on, with a team on the
+  clock and a message to it; a full one ended a second time in the history.
+- **A stream asked for without `seq` begins with the first 500 lines of the history** (the page always sends its own): check_auction_server.js counted what a page had got before a message was taken off as a leak, or didn't, by a few moves more or
+  less before it.
+- **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
+  pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
+  In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.

@@ -71,7 +71,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await w.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&watch=' + wl.key); await w.waitForFunction(() => window.DP && DP.AU && DP.AU.v, null, { timeout: 20000 }); await go(w, 'auction-setup', '#aur-lt');
     await w.selectOption('#aur-lt', '*commish*'); await w.click('#aur-lp'); await w.keyboard.type('half a pass'); await w.click('#aur-lshow'); await w.evaluate(() => { document.getElementById('aur-lf2')._was = 1; }); const b4 = await boxes(), early = Date.now() < at;
     const redrawn = await until(w, () => !document.getElementById('aur-lf2')._was, null, 25000), now = await boxes();
-    ok(early && redrawn && now === b4 && /^\*commish\*\|half a pass\|text\|true\|The commissioner/.test(now), 'the auction opens while somebody is signing in: the team, the password and "Show it" stay: ' + JSON.stringify([early, redrawn, b4, now])); await w.context().close(); }
+    ok(early && redrawn && now === b4 && /^\*commish\*\|half a pass\|text\|true\|The commissioner/.test(now), 'the auction opens while somebody is signing in: the team, the password and "Show it" stay: ' + JSON.stringify([early, redrawn, b4, now]));
+    // ... but not into another server's form (the same one under its other name here): the password typed for this one stood in it
+    await w.click('.aur-addr summary'); await w.fill('#aur-url', URL0.replace('localhost', '127.0.0.1')); await w.click('#aur-cf button'); await until(w, () => /127\.0/.test(document.getElementById('aur-url').defaultValue) && !!document.getElementById('aur-lp'), null, 10000);
+    const else1 = await boxes(); ok(/^[^|*]*\|\|password\|false\|Its password/.test(else1), 'another server\'s address typed: its form is empty: ' + else1); await w.context().close(); }
   await act(cm, { type: 'cm.start', force: true }); await cm.waitForFunction(() => DP.AU.v.status === 'live');
   const st = await cm.evaluate((V) => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), pool: Object.values(DP.AU.pool).filter((p) => !p.out && V[p.id] < 900).sort((a, b) => V[b.id] - V[a.id]).slice(0, 24).map((p) => p.id) }), require('./auction_bots').prices());
   const rich = st.teams.slice().sort((a, b) => b[2] - a[2]), [T1, T2, T3] = rich.map((x) => x[0]), nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
