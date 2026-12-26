@@ -127,6 +127,7 @@
     if (r.es && t - r.heard > 13000) fail(r); if (!r.es && t >= r.next) listen();
     if (!r.on && t - (r.asked || 0) > 3500) { r.asked = t; call('POST', '/api/since', { tag: r.v ? r.v.tag : '', seq: last(r) }).then(function (j) { if (R !== r) return; if (j.http === 401) return signedOut(j.err); if (j.view || j.same) r.got = Date.now(); if (j.view) take(r, j); }); }
     if (r.unsure.length && fine(r)) settle(r);
+    if (r.again && t >= r.again && r.v) { r.again = 0; take(r, { view: r.v }); }
     var no = !fine(r) && t - lostAt(r) > 4000 ? 1 : 0, due = r.v ? (A.silent(r.v, now()) ? 'late' : '') + (lastBack() ? 'last' : '') : ''; if (no !== r.said || due !== r.due) { r.said = no; r.due = due; if (shown()) page.draw(); }   // (due: what the time alone changes on the page)
   }, 1000);
   // A draft without a clock is a week of short visits. What this device has seen (how far, and my queue then) is kept, so the next visit
@@ -166,10 +167,12 @@
     if (v !== c) { r.skew = v.now - Date.now(); r.v = v; v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
     var gap = L.length && L[0].s > last(r) + 1; if (!gap) L.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } });
     if (gap || j.more || last(r) < v.seq) setTimeout(function () { if (R === r && last(r) < r.v.seq) lines(r); }, gap || j.more ? 0 : 700);
-    if (r.pv !== v.pv && !r.pooling) { r.pooling = 1; call('GET', '/api/pool').then(function (p) { r.pooling = 0; if (R !== r || !p.pool) return; r.pool = p.pool; r.pv = p.pv; r.v.pool = p.pool; changed(); if (r.pv !== r.v.pv) take(r, { view: r.v }); }); }
+    if (r.pv !== v.pv && !r.pooling) { r.pooling = 1; call('GET', '/api/pool').then(function (p) { r.pooling = 0; if (R !== r) return; if (!p.pool) return more(r); r.pool = p.pool; r.pv = p.pv; r.v.pool = p.pool; changed(); if (r.pv !== r.v.pv) take(r, { view: r.v }); }); }
     changed();
   }
-  function lines(r) { if (r.lining) return; r.lining = 1; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r || !Array.isArray(j.log)) return; j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); changed(); }); }
+  // (the list of players or the history didn't come: asked for again. Until the next pick, which can be a day, the room stood there without them)
+  function more(r) { r.again = Date.now() + 3000; }
+  function lines(r) { if (r.lining) return; r.lining = 1; call('GET', '/api/log?after=' + last(r)).then(function (j) { r.lining = 0; if (R !== r) return; if (!Array.isArray(j.log)) return more(r); j.log.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } }); if (j.more) lines(r); else if (last(r) < r.v.seq) more(r); changed(); }); }
 
   // ------------------------------------------------------------------ a move. What went wrong is said here; answers true when it counted
   // A pick on its way is said on the page until the server has it: it stands on the board only then. A move that got no answer is asked
