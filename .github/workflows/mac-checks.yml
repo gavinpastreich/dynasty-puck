@@ -1,0 +1,79 @@
+name: Mac and iPhone checks
+# The site in the real Safari of an iPhone (Apple's simulator) and of a Mac (tools/test/iphone_check.js), and the programs for somebody's own computer
+# on a Mac (docs/AUCTION_AT_HOME.md, docs/DRAFT_AT_HOME.md). By hand only (Actions, "Run workflow", and choose the branch): GitHub has few Macs to lend,
+# drops a job that got none within 15 minutes and calls the whole run failed, which emails the owner (December 26, 2026). "Enough Macs" stops the run
+# before that. What fails is a red mark on the commit, as with the other checks. The pictures are in the run's "output".
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+  actions: write
+concurrency:
+  group: mac-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: Enough Macs
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          for i in $(seq 1 60); do
+            n=$(gh api "$RUN/jobs" --jq '[.jobs[] | select(.status == "queued")] | length' || echo 9)
+            [ "$n" = 0 ] && { echo "Every job has its machine."; exit 0; }
+            sleep 10
+          done
+          echo "::warning::GitHub has no Mac free: stopped. Try again in an hour."
+          gh api -X POST "$RUN/cancel"
+
+  mac:
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone, where: 'iPhone 17e', pages: 'pages' }               # every page, drawn once
+          - { name: 'iPhone, by touch', where: 'iPhone 17e', pages: 'touch' }   # a bid and a pick with a finger and the phone's own keyboard
+          - { name: 'Safari on a Mac', where: 'Mac', pages: '' }                # both, in a laptop's window
+          - { name: 'At home: Mac', where: 'home', pages: '' }                  # home.js, start and stop, the copies, two computers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+      - name: The site in Safari
+        if: matrix.where != 'home'
+        timeout-minutes: 35
+        continue-on-error: true
+        run: |
+          sudo safaridriver --enable
+          PAGES="${{ matrix.pages }}" SHOTS="$RUNNER_TEMP/all" node tools/test/iphone_check.js "${{ matrix.where }}" 2>&1 | tee out.txt || true
+          grep -q '^✅' out.txt && echo success > result.txt || echo failure > result.txt
+      - name: The home programs
+        if: matrix.where == 'home'
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          node tools/test/all.js check_home_pc check_auction_testnight check_draft_home check_auction_server check_draft_server check_auction_crash --jobs=1 --retry --minutes=20 --status=result.txt | tee out.txt || true
+          mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* "$RUNNER_TEMP/all/" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: output-${{ matrix.where == 'home' && 'home' || matrix.where == 'Mac' && 'mac' || matrix.pages }}
+          path: ${{ runner.temp }}/all
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: ${{ matrix.name }}
