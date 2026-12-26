@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 26, 2026, 17:10 UTC.
+**Last updated:** Dec 26, 2026, 18:29 UTC.
 
 ## The live site, step by step
 
@@ -415,7 +415,7 @@ Every step, with its time and its result, is in the plan, `docs/OVERNIGHT_PLAN.m
 - **A real-time test of the auction:** 31 hours in real time, two pauses for a stopped machine included, on a 4-hour clock instead of the league's 24. 48 players were sold, and a second set of books kept beside it never differed.
 - **Your message on Christmas morning:** a tutorial in the menu, twice: "Show me around", a live tour over the real pages, and "Watch the video".
 - **The switch, December 26, 8 AM Eastern:** the new site is live since 8:02, with that morning's data. Then its first refresh with the new formulas, and an hour of looking at it on the real address.
-- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 22): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, trade offers in the draft room, the auction and the draft on your own computer, and three model changes that wait for your yes.
+- **On staging since that morning** (`docs/2026-12-26-new-on-staging`, 17 to 22): a draft room for the minor league draft, tours of the auction room for managers and for the commissioner, badges for the teams, a player's card as a picture, trade offers in the draft room, the auction and the draft on your own computer (tried on GitHub's Windows and Mac), and three model changes that wait for your yes. Both rooms were tried once more on bad connections, with lost answers, restored backups and damaged files; nine faults at the edges of the draft room and ten at those of the auction room are fixed.
 
 ## How each change was checked
 
@@ -4566,7 +4566,7 @@ Staging only, 127:
 
 ### Sat Dec 26, 2026
 
-Live site (`main`), 25:
+Live site (`main`), 27:
 
 - Auction: a player's card counts a forward's points (it said 0 P beside his goals and assists)
 - Plan: the evening's log
@@ -4593,8 +4593,10 @@ Live site (`main`), 25:
 - New on staging, 22: tonight's listed starting goalie counts before he is confirmed; the speed check waits for the bidder's own answer
 - Live scores: a team by its name in "In net tonight", not by its code
 - Tests on a Mac and in an iPhone's Safari, started by hand only (they belong to the test version; GitHub offers the button only for what is on main)
+- Today's log and report: the failed-run email explained, the draft room's paper, what passed on a real Windows and Mac
+- Mac tests: one at a time, mostly there is only one Mac for us
 
-Staging only, 195:
+Staging only, 214:
 
 - Notes: the auction room's tour
 - Auction: who stands on a laptop's big card and a phone's Big buttons no longer share one setting
@@ -4791,3 +4793,22 @@ Staging only, 195:
 - A paper for the commissioner to try the draft room, four pages
 - The iPhone check writes down what each tap sets off, next to a bare button's; its touch part is a job of its own. Notes from the draft room's outside look
 - The home programs' checks do the real thing on Windows: a console window, Ctrl+C in it, a frozen program, its own shell; the draft room's check doesn't look at a phone it has just signed out
+- Tests on a Mac start by hand only: GitHub had none free, called the run failed and emailed the owner. The iPhone check knows a Mac's own Safari too
+- The home programs' checks on Windows: no faster than a person bids, a stand-in for cloudflared that Windows can start
+- The papers say what was tried on a real Windows and Mac; the draft paper's box too; Windows' question after Ctrl+C
+- A damaged line in the records with the auction's file lost: the room comes back paused and says what is gone, instead of going on by itself
+- The table of damaged files: the new row
+- Auction rules: "constructor" is no time zone (every move and clock failed after it), and a name is the same one however its letters are typed
+- Auction room: a player typed in by hand whom HQ or a contract call has already asks first, and the season's sheet matches names in every spelling
+- Auction room on a bad line: an answer from before a backup was put back is not used, a newer max, tick or star stands over an older one that was lost, and no answer is never "nothing was changed"
+- Mac tests: one at a time; the crash check says more when a clock's jump goes wrong
+- Notes: the auction room's nine
+- Auction room: the server's folder put back on a computer whose clock is behind: the page asks how it stands instead of taking every copy from there for an old one
+- The auction's network check: the two-moves part runs by itself, so the clock part isn't looked at on a busier machine
+- Draft room: follows a server put back on a computer whose clock is behind
+- iPhone check: a short touch where the driver's own tap is a long press; compared on a bare button first
+- Random drafts: with nobody left on the list, whoever runs it types one in
+- No answer isn't "nothing was changed": the draft room's bell and passwords, a restore, a try-out started over
+- iPhone check: real taps through a bid and a pick, around three habits of the simulator
+- Notes: taps in an iPhone's Safari
+- Test of the data in two parts: doesn't wait for a file it holds back itself (Home with a World Juniors game on)
