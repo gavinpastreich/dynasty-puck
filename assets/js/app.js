@@ -664,7 +664,7 @@
   // list only matters where it is listed, a deal kept from the Trade Finder's list not on that list, a card opened only on
   // pages of its own kind; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
-    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|toured|newsTop|newlook|went|tradeWith|radarShow|alertTeam)$/.test(k)) return;
+    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|toured|newsTop|newlook|went|tradeWith|radarShow|alertTeam|aur_run|aur_also)$/.test(k)) return;
     var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : k === 'deals' ? /^#\/(home|team|trade|mypage|settings)?([/?]|$)|^$/ : k === 'folds' ? new RegExp('^#/(settings|' + String(current).replace(/\W/g, '.') + ')([/?]|$)') : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
