@@ -411,7 +411,7 @@
   };
 
   // ------------------------------------------------------------ shared: traded cap space
-  // 'own cap $108.0M: league $104M +$4.0M from Bethesda Bullies (Nov 12)' for a team whose cap isn't the league cap, else ''
+  // 'own cap $108.0M: league $104M +$4.0M from Bethesda Bullies (Nov 12)' for a team whose cap isn't the league cap, else ''. As HTML: names are escaped here, not again where it's used
   DP.capTradeNote = function (team) {
     var E = DP.E, adj = E.capAdj(team)[0] || 0;
     if (Math.abs(adj) < 0.001) return '';
