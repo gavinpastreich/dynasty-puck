@@ -3,7 +3,8 @@
 For whoever hosts it: a Windows PC or a Mac that stays on, awake and online for the whole auction, a week or two. You needn't be a programmer: every line to type is here, and when something
 doesn't look as it says here, give Claude what the window says. (A test night is simpler and needs none of this: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).)
 
-**Do steps 1 to 6 in spring, with a test auction** (about an hour). They were rehearsed with stand-ins; Tailscale itself, a real Windows PC and a real Mac are **not tried yet**.
+**Do steps 1 to 6 in spring, with a test auction** (about an hour). They were rehearsed with stand-ins; Tailscale itself, a real Windows PC and a real Mac are **not tried yet** (and Tailscale's own
+pages don't agree on whether step 2 works with its Mac app: of two computers, take the Windows PC).
 Whoever can open the auction's folder on your computer, or its copy, could read the private max bids there.
 
 ## Set it up
@@ -32,7 +33,7 @@ Whoever can open the auction's folder on your computer, or its copy, could read 
    - Windows Settings: System, Power, never sleep when plugged in (a laptop: and do nothing when the lid closes). Accounts, Sign-in options, "Use my sign-in info to automatically finish setting up" on. The day before the auction:
      Windows Update, "Pause updates", as far as it goes (five weeks). To have the room start by itself: in `tools\auction-server`, double-click `start-at-home.bat` once. If Windows warns, untick "Always ask before opening this file" and run it (it says the auction is running already: right). Then right-click it (Windows 11: "Show more options"), "Send to", "Desktop (create shortcut)"; press the Windows key and R, type `shell:startup`, Enter; move the shortcut into that folder.
    - Mac: keep the lid open; the program keeps it awake. Switch automatic updates off for these weeks. After a restart, type the line of step 4 again, up to `home.js`.
-6. **Try the bad days now.** Restart the computer: the window comes back (Mac: start it), the link is the same, your phone is still signed in, the auction is paused. Press **Resume** on the Commissioner page. Pull the internet cable for two minutes: the
+6. **Try the bad days now.** Start the test (Commissioner page), put a player up, then restart the computer: the window comes back (Mac: start it), the link is the same, your phone is still signed in, and the auction is paused if it was off for over a minute. Press **Resume**. Pull the internet cable for two minutes: the
    window says so, nobody is sold, and it comes back paused.
 
 **The real auction, in June:** Ctrl+C in the window, then `node tools/auction-server/home.js --new-setup-key`. It prints a new setup link: open it signed in as the commissioner. The rest is in [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
