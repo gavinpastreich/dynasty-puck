@@ -2023,7 +2023,8 @@
       }).join('') + (many ? Object.keys(POSN).map(function (k) { return '<button type="button" class="btn sm' + (pos === k ? ' on' : '') + '" data-upp="' + k + '" aria-pressed="' + (pos === k) + '" aria-label="Only ' + POSN[k] + '">' + k + '</button>'; }).join('') +
         '<button type="button" class="btn sm" data-upo="1" title="Tap for another order">' + ui.icon('updown') + ' ' + ({ bid: 'Highest bid first', pos: 'By position' }[upf.o] || (AU.still(v) ? 'As put up' : 'Ending soonest')) + '</button>' : '') + '</div>', 'pj aur-chr') : '') +
         (pos ? '<p class="small muted aur-upl">Only ' + POSN[pos] + ': ' + lots.length + ' of ' + inAll + '. <button type="button" class="linkbtn" data-upp="' + pos + '">Show every position</button></p>' : '') + '</div>');
-      fbx.hidden = !(find && (upq !== null || !me)); if (fin.value !== (upq || '')) fin.value = upq || '';
+      fbx.hidden = !(find && (upq !== null || !me)); U.qs('.btn', fbx).hidden = !me && !upq;   // (without a team there is no row of buttons to open it from: it's always there)
+      if (fin.value !== (upq || '')) fin.value = upq || '';
       paint(U.qs('p', fbx), !ql ? '' : lots.length ? lots.length + ' of ' + v.lots.length + ' who are up' : '<b>Nobody who\'s up</b> fits "' + esc(upq.trim()) + '"');
       var fresh = fb._pk !== fk && U.qs('.aur-chips', fb), bl = big ? bigLot(S, v, me) : null;
       guard(S, (big ? bl ? [bl] : [] : AU.hidOpen ? lots.concat(away) : lots).map(function (L, i) { return [L, big ? 'b' : i]; }));
