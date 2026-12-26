@@ -16,7 +16,7 @@ node tools/auction-server/server.js --room draft --site
 ```
 
 It prints an address (port 8811 unless `--port` says otherwise) and a **setup key**. Open `<address>/#/draft-room`, then "For the commissioner: set the league's draft up": type the key and
-choose the rules. You get a password for each team, shown once, and a link to send. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
+choose the rules. You get a password for each team, shown once, and a link to send: under the list, a press on a team's name copies what to send that team, the link with its own password. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
 Everything is kept in the folder `draft-data` (`--dir` for another one).
 
 **With the auction's passwords.** Add `--passwords-from <the auction's folder>` to the line above (or set `AUCTION_PASSWORDS_FROM`). The setup form then offers
@@ -94,9 +94,16 @@ What a manager sees: who is on the clock and how many picks until theirs; the pl
 chat; the board. When it is their turn: "You're on the clock", a Pick button beside every player, and the first of the queue one press away. A pick asks once more.
 On other pages of the site a message says it is their turn, and the browser tab says "Your pick".
 
+**Looked for and not on the list.** The page says why: the team that has him already, the pick he went at, or that he plays another position than the one pressed. Only then can somebody new be typed in,
+with a first and a last name (that is the page's; the rule is the one below, "The rules, exactly").
+
+**Messages.** A number on History counts what the others wrote since it was last on the screen of that device.
+
+**The link to watch** (More, for the commissioner) opens the board for a TV; on a phone it opens the room at its board.
+
 **Short visits.** Without a time limit most visits are a look: whose turn it is, how many picks until yours. The room also says what happened since this device was last here ("Since you were
 here, Thu 7:52 AM: 6 picks"), with the last of them and who of your queue went to whom. The history has the day beside the time. Your own pick can be taken back from the top of the page for as long
-as the rules allow it, not only for the few seconds after it.
+as the rules allow it, not only for the few seconds after it, and from the window of the player you took. Once something came after it, that window says that only the commissioner can change it.
 
 **A pick on its way.** Until the server has answered, the room says "Sending: ... It counts once it is on the board". When no answer comes it says that it doesn't know, asks the server, and then says
 which it was: it counts, or it never arrived and won't any more.

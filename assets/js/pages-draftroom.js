@@ -360,13 +360,14 @@
   // Nobody on the list by what was typed. Why is said first: under another position than the one that is pressed, or on a team already (it
   // offered both as somebody new, and "mckenna" alone was then a pick). Somebody new needs a first and a last name
   function nobody(typed, k, to, went) {
-    var w = typedWords(), other = look.q && look.pos ? rows(1) : [], all = other.length ? '' : k.length > 2 ? owned(w).filter(function (x) { return !went.some(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n) === A.nameKey(x.n); }); }) : [];
+    var w = typedWords(), other = look.q && look.pos ? rows(1) : [], taken = went.map(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n); }), all = other.length || k.length < 3 ? [] : owned(w).filter(function (x) { return taken.indexOf(A.nameKey(x.n)) < 0; });
     if (other.length) return '<p>Not under ' + G1[look.pos] + ', but on the list: ' + other.slice(0, 3).map(function (p) { return '<b>' + esc(p.n) + '</b>, ' + G1[p.g]; }).join('; ') + (other.length > 3 ? ' and ' + (other.length - 3) + ' more' : '') + '.</p><div class="controls">' + b('pos:', 'Show all positions', 'sm primary') + '</div>';
     var h = all.length ? '<p>' + all.slice(0, 5).map(function (x) { return '<b>' + esc(x.n) + '</b> is on ' + esc(tn(x.t)) + ' already'; }).join('. ') + (all.length > 5 ? '. And ' + many(all.length - 5, 'more', 'more') : '') + '.</p>' : '';
-    if (k.length < 3 || to < 0) return h || '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>';
-    if (all.some(function (x) { return A.nameKey(x.n) === k; })) return h;
-    return h + (w.length < 2 ? '<p' + (h ? ' class="muted"' : '') + '>' + (h ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Type the first and the last name.</p>' :
-      '<p>' + (h ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Then pick <b>' + esc(typed) + '</b> as</p><div class="controls">' + ['F', 'D', 'G'].map(function (y) { return b('add:' + y, G1[y], 'sm'); }).join('') + '</div>');
+    var said = h || went.length;   // (the line above has who went, and where)
+    if (k.length < 3 || to < 0) return said ? h : '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>';
+    if (taken.indexOf(k) >= 0 || all.some(function (x) { return A.nameKey(x.n) === k; })) return h;
+    return h + (w.length < 2 ? '<p' + (said ? ' class="muted"' : '') + '>' + (said ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Type the first and the last name.</p>' :
+      '<p>' + (said ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Then pick <b>' + esc(typed) + '</b> as</p><div class="controls">' + ['F', 'D', 'G'].map(function (y) { return b('add:' + y, G1[y], 'sm'); }).join('') + '</div>');
   }
   function owned(w) { var L = []; DP.E.teams.forEach(function (t) { (DP.E.rosters[t] || []).forEach(function (p) { var k = A.nameKey(p.n); if (w.every(function (y) { return k.indexOf(y) >= 0; })) L.push({ n: p.n, t: t }); }); }); return L; }
 
