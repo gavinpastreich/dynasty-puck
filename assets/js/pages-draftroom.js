@@ -129,7 +129,7 @@
   setInterval(function () {
     if (!R || R.mode !== 'server') return; var r = R, t = Date.now();
     if (r.es && t - r.heard > 13000) fail(r); if (!r.es && t >= r.next) listen();
-    if (!r.on && t - (r.asked || 0) > 3500) { r.asked = t; call('POST', '/api/since', { tag: r.v ? r.v.tag : '', seq: last(r) }).then(function (j) { if (R !== r) return; if (j.http === 401) return signedOut(j.err); if (j.view || j.same) r.got = Date.now(); if (j.view) take(r, j); }); }
+    if (!r.on && t - (r.asked || 0) > 3500) { r.asked = t; call('POST', '/api/since', { tag: r.v ? r.v.tag : '', seq: last(r) }).then(function (j) { if (R !== r) return; if (j.http === 401) return signedOut(j.err); if (j.view || j.same) r.got = Date.now(); if (j.view) take(r, j, t); }); }
     if (r.unsure.length && fine(r)) settle(r);
     if (r.again && t >= r.again && r.v) { r.again = 0; take(r, { view: r.v }); }
     var no = !fine(r) && t - lostAt(r) > 4000 ? 1 : 0, due = r.v ? (A.silent(r.v, now()) ? 'late' : '') + (lastBack() ? 'last' : '') : ''; if (no !== r.said || due !== r.due) { r.said = no; r.due = due; if (shown()) page.draw(); }   // (due: what the time alone changes on the page)
@@ -166,16 +166,24 @@
   // news: the draft as it is now, and the lines of its history since. False: it is from before the draft was put back from a backup, or started over,
   // and comes after the news of that (an answer that was long on its way): it brought the old board back, until somebody's next move.
   // (now: when the server made it. Made later and yet with a lower version: the server's folder was put back to an older one, and the page goes with it)
-  function take(r, j) {
+  // asked: when this page asked for it. Asked for since it took over what it shows, it is the newer one whatever the two clocks say (the draft's folder put on
+  // another computer, whose clock is behind: every copy from there looked late, and the old board stood until that clock had caught up)
+  function take(r, j, asked) {
     var v = j.view, c = r.v; if (!v || v.room !== A.ROOM || !Array.isArray(v.order) || !Array.isArray(v.teams)) return;
-    var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [], less = !!c && v.v < c.v, late = !!c && v.now <= c.now;
+    var k = [v.id, v.created, v.rid || 0].join('.'), L = Array.isArray(j.log) ? j.log : [], less = !!c && v.v < c.v, late = !!c && v.now <= c.now && !(asked && asked >= (r.took || 0));
+    if (less && late) standing(r);
     if (k !== r.key && less && late) return false;
     if (k !== r.key || less && !late) { r.key = k; r.nth = (r.nth || 0) + 1; r.log = []; r.pv = 0; look.to = null; } else if (c && (v.v < c.v || (v.v === c.v && (v.my && c.my && v.my.n < c.my.n || (v.cn || 0) < (c.cn || 0))))) v = c;
-    if (v !== c) { r.skew = v.now - Date.now(); r.v = v; v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
+    if (v !== c) { r.skew = v.now - Date.now(); r.v = v; r.took = Date.now(); v.pool = r.pool || {}; if (v.me) r.me = r.conn.me = v.me; DP.draftBell.load(); }
     var gap = L.length && L[0].s > last(r) + 1; if (!gap) L.forEach(function (e) { if (e.s > last(r)) { r.log.push(e); A.markUndone(r.log, e); } });
     if (gap || j.more || last(r) < v.seq) setTimeout(function () { if (R === r && last(r) < r.v.seq) lines(r); }, gap || j.more ? 0 : 700);
     if (r.pv !== v.pv && !r.pooling) { r.pooling = 1; call('GET', '/api/pool').then(function (p) { r.pooling = 0; if (R !== r) return; if (!p.pool) return more(r); r.pool = p.pool; r.pv = p.pv; r.v.pool = p.pool; changed(); if (r.pv !== r.v.pv) take(r, { view: r.v }); }); }
     changed();
+  }
+  // late, or so it looks: how does it stand now? Once at a time
+  function standing(r) {
+    if (r.looking || r.mode === 'practice') return; r.looking = 1; var t = Date.now();
+    call('POST', '/api/since', { tag: '', seq: last(r) }).then(function (j) { r.looking = 0; if (R === r && j.view) { r.got = Date.now(); take(r, j, t); } });
   }
   // (the list of players or the history didn't come: asked for again. Until the next pick, which can be a day, the room stood there without them. Lines from before a backup was put back, or a try-out started over, aren't this history's)
   function more(r) { r.again = Date.now() + 3000; }
