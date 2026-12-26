@@ -3600,8 +3600,10 @@
         if (k === 'add') {
           var hp = DP.E.P.filter(function (p) { return String(p.id) === b.dataset.hq; })[0]; if (!hp) return;
           var ap = DP.E.auctionPrice(hp, 1), x = { id: String(hp.id), n: hp.n, pos: String(hp.pos || '').slice(0, 12), nhl: String(hp.nt || hp.t || '').slice(0, 12) };
-          if (typeof hp.age === 'number') x.age = Math.floor(U.ageNow(hp)); if (ap) x.v = Math.round(ap.mid * 100); if (hp.gm) x.from = hp.gm;
-          act({ type: 'cm.pool', add: x }, hp.n + ' added', b).then(function () { poolSearch(inp); });
+          if (typeof hp.age === 'number') x.age = Math.floor(U.ageNow(hp)); if (ap) x.v = Math.round(ap.mid * 100);
+          // (his hometown team as the setup has it: added here he went at full price to the team with a right to the discount)
+          var ht = DP.E.htdTeam(hp); if (ht && T(ht)) x.htd = ht; if (hp.gm) x.from = hp.gm; else if (x.htd) x.from = ht;
+          act({ type: 'cm.pool', add: x }, hp.n + ' added' + (x.htd ? ', hometown discount: ' + tname(ht) : ''), b).then(function () { poolSearch(inp); });
         }
         if (k === 'addnew') {
           var n = U.qs('#aur-addn').value.trim(); if (!n) { U.toast('Type a name'); return; }
