@@ -2,7 +2,7 @@
 # Puts the auction server on a fresh Ubuntu (22.04 or later) or Debian (12 or later) machine, with HTTPS.
 # docs/AUCTION_ROOM.md, "Hosting". On the machine, as root (or with sudo):
 #
-#   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/claude/happy-lamport-cxojhx/tools/auction-server/deploy/setup-vps.sh
+#   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/main/tools/auction-server/deploy/setup-vps.sh
 #   less setup-vps.sh                    (read it first)
 #   sudo bash setup-vps.sh auction.example.com
 #
@@ -15,7 +15,7 @@ set -euo pipefail
 
 DOMAIN=""
 DRAFT=""
-BRANCH="${DP_BRANCH:-claude/happy-lamport-cxojhx}"   # the auction room's branch until it is on main
+BRANCH="${DP_BRANCH:-main}"
 ORIGIN="https://gavinpastreich.github.io"
 DIR="/opt/dynasty-puck"
 REPO="https://github.com/gavinpastreich/dynasty-puck.git"

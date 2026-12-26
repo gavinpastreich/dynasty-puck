@@ -229,7 +229,7 @@ The easiest way: give Claude this list and the files. By hand:
 1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Rules & Methods → Data & updates shows it once
    it exists; it's also in the league's address (`fantrax.com/fantasy/league/<ID>/home`). Put it into `fantraxLeagueId`. The site then reads
    rosters, trades and picks from the new league and keeps last season's calendar and standings until step 4.
-2. **From the auction room, before its server is switched off** (Results):
+2. **From the auction room** (Results; its server stays on until step 7):
    - **Keep this auction**: its record goes into `raw/auctions/`.
    - **Make the 2027-28 sheet**: the new contract sheet, ready to use (`Contract Sheet 2027-28.xlsx`). Read its check first: teams over
      the cap or their spots, players it can't find, calls still open. Trades and drops after the download aren't in it: make it
@@ -256,6 +256,7 @@ The easiest way: give Claude this list and the files. By hand:
    season that ended.
 5. **Draft and World Juniors**: `tools/research/board_2030.json` (laid out like `board_2029.json`) and a new `tools/research/wjc.json`. Ask Claude.
 6. Watch **Actions** → **Nightly data refresh** go green (red: open the run, it says what's missing), then look at Contracts & Cap: every team's cap and spots.
+7. **The contracts against Fantrax**: the auction room, Results, "Enter on Fantrax" now marks every player whose team, salary or contract differs there. After that its server can go.
 
 **Once a year, while you're there:** look at the warnings GitHub shows on a run (Actions tab, open a run). When one says that a step's version is
 too old, the `uses: actions/...@v4` lines in `.github/workflows/` need the newer number: ask Claude. "Node.js 20 is deprecated" is only a notice; those

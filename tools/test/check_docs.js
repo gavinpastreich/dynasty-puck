@@ -106,6 +106,16 @@ GUIDES.forEach((f) => {
   fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
 }
 
+// ---- the summer's papers (rehearsed 2026-12-26): what the auction runs from is the live site and its branch, never the preview (its own sign-ins, a banner);
+// the way into the room for a manager who comes from the menu is on the list; and the server isn't switched off before the last thing that needs it
+{
+  const run = walk('tools/auction-server', /\.(js|sh|bat|yml|example)$|Caddyfile|Dockerfile/).concat(['docs/AUCTION_AT_HOME.md', 'docs/AUCTION_SUMMER.md']), prev = run.filter((f) => /happy-lamport|\/staging\//.test(read(f)));
+  ok(run.length > 8 && !prev.length, 'the auction runs from the live site and main, not from the preview: ' + prev.join(', '));
+  const sum = read('docs/AUCTION_SUMMER.md'), row = (re) => sum.split('\n').findIndex((l) => /^\|/.test(l) && re.test(l)), menu = row(/`auctionRoom` to `"menu"`/), calls = row(/Until the calls close/), check = row(/It now checks every player/), off = row(/Switch the server off/), home = read('docs/AUCTION_AT_HOME.md');
+  ok(menu > 0 && menu < calls, 'docs/AUCTION_SUMMER.md: the room is shown to everybody ("auctionRoom") before the calls'); ok(check > 0 && off > check && sum.toLowerCase().split('switch the server off').length === 2, 'docs/AUCTION_SUMMER.md: the server goes off after the last check of "Enter on Fantrax", and only there');
+  ok(home.indexOf('needed until September') > 0 && home.indexOf('needed until September') < home.indexOf('`tailscale funnel reset`'), 'docs/AUCTION_AT_HOME.md: the address goes after the last check too');
+}
+
 // ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to
 {
   const d = read('docs/AUCTION_AT_HOME.md'), step = (n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat');
