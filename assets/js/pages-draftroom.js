@@ -319,9 +319,11 @@
   }, GN = { s1: 'W', s2: 'GAA', s3: 'SV%' };
   function st(i) { return function (p) { return p.s && (i === 0 || (p.g === 'G') === (look.pos === 'G')) ? p.s.l[i] : -1; }; }
   function sortName(k) { return look.pos === 'G' && GN[k] || SORT[k][0]; }
-  function rows() {
-    var L = A.left(R.v), w = A.nameKey(look.q) ? look.q.trim().split(/\s+/).map(A.nameKey).filter(Boolean) : [], f = SORT[look.sort][2];
-    if (look.pos) L = L.filter(function (p) { return p.g === look.pos; });
+  function typedName() { return look.q.replace(/\s+/g, ' ').replace(/[\u2018\u2019\u02BC]/g, '\'').trim(); }   // (a phone types a curly apostrophe: it went into the file for Fantrax like that)
+  function words() { return A.nameKey(look.q) ? look.q.trim().split(/\s+/).map(A.nameKey).filter(Boolean) : []; }
+  function rows(all) {
+    var L = A.left(R.v), w = words(), f = SORT[look.sort][2];
+    if (look.pos && !all) L = L.filter(function (p) { return p.g === look.pos; });
     if (w.length) L = L.filter(function (p) { var k = A.nameKey(p.n + ' ' + (p.team || '') + ' ' + (p.lg || '') + ' ' + (p.club || '') + ' ' + (p.nat || '')); return w.every(function (y) { return k.indexOf(y) >= 0; }); });
     if (f) { var d = look.desc ? -1 : 1; L = L.map(function (p, i) { return [f(p), i, p]; }).sort(function (a, b) { var e = a[0] === -1 || a[0] === '', g = b[0] === -1 || b[0] === ''; return e - g || (a[0] < b[0] ? -d : a[0] > b[0] ? d : 0) || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
     else if (look.desc) L.reverse();
@@ -344,11 +346,24 @@
     }).join('') + '</ul>';
     if (L.length > n) h += '<div class="tbl-more">' + b('more', 'Show more (' + (L.length - n) + ' left)', 'sm') + '</div>';
     // somebody who isn't on the list: any name can be picked
-    var typed = look.q.replace(/\s+/g, ' ').trim(), k = A.nameKey(typed), g = A.gone(v), went = k.length > 2 ? Object.keys(g).filter(function (id) { return A.nameKey(v.order[g[id]].n).indexOf(k) >= 0; }) : [];
+    var typed = typedName(), k = A.nameKey(typed), g = A.gone(v), went = k.length > 2 ? Object.keys(g).filter(function (id) { return A.nameKey(v.order[g[id]].n).indexOf(k) >= 0; }) : [];
     if (went.length) h += '<p class="small muted drr-pad">' + went.slice(0, 5).map(function (id) { return esc(v.order[g[id]].n) + ' went at ' + lab(g[id]) + ' to ' + esc(tn(v.order[g[id]].t)); }).join('. ') + '.</p>';
-    if (!L.length) h += '<div class="drr-pad">' + (k.length > 2 && to >= 0 ? '<p>Nobody left on the list has that name. Somebody <b>new</b>? Then pick <b>' + esc(typed) + '</b> as</p><div class="controls">' + ['F', 'D', 'G'].map(function (y) { return b('add:' + y, G1[y], 'sm'); }).join('') + '</div>' : '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>') + '</div>';
+    if (!L.length) h += '<div class="drr-pad">' + nobody(typed, k, to, went) + '</div>';
     return h + (shownL.length ? '<p class="small muted drr-pad">NHL draft: the pick a player was taken with, and for next June\'s class ("projected") the place in Tankathon\'s ranking. Stats are this season\'s unless a year stands beside them' + (v.asof ? '; the list is from ' + esc(U.date(new Date(v.asof + 'T12:00:00Z'))) : '') + '.</p>' : '');
   }
+
+  // Nobody on the list by what was typed. Why is said first: under another position than the one that is pressed, or on a team already (it
+  // offered both as somebody new, and "mckenna" alone was then a pick). Somebody new needs a first and a last name
+  function nobody(typed, k, to, went) {
+    var w = words(), other = look.q && look.pos ? rows(1) : [], all = other.length ? '' : k.length > 2 ? owned(w).filter(function (x) { return !went.some(function (id) { return A.nameKey(R.v.order[A.gone(R.v)[id]].n) === A.nameKey(x.n); }); }) : [];
+    if (other.length) return '<p>Not under ' + G1[look.pos] + ', but on the list: ' + other.slice(0, 3).map(function (p) { return '<b>' + esc(p.n) + '</b>, ' + G1[p.g]; }).join('; ') + (other.length > 3 ? ' and ' + (other.length - 3) + ' more' : '') + '.</p><div class="controls">' + b('pos:', 'Show all positions', 'sm primary') + '</div>';
+    var h = all.length ? '<p>' + all.slice(0, 5).map(function (x) { return '<b>' + esc(x.n) + '</b> is on ' + esc(tn(x.t)) + ' already'; }).join('. ') + (all.length > 5 ? '. And ' + many(all.length - 5, 'more', 'more') : '') + '.</p>' : '';
+    if (k.length < 3 || to < 0) return h || '<p class="muted">Nobody left on the list ' + (look.q ? 'fits that' : 'here') + '.</p>';
+    if (all.some(function (x) { return A.nameKey(x.n) === k; })) return h;
+    return h + (w.length < 2 ? '<p' + (h ? ' class="muted"' : '') + '>' + (h ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Type the first and the last name.</p>' :
+      '<p>' + (h ? '' : 'Nobody left on the list has that name. ') + 'Somebody <b>new</b>? Then pick <b>' + esc(typed) + '</b> as</p><div class="controls">' + ['F', 'D', 'G'].map(function (y) { return b('add:' + y, G1[y], 'sm'); }).join('') + '</div>');
+  }
+  function owned(w) { var L = []; DP.E.teams.forEach(function (t) { (DP.E.rosters[t] || []).forEach(function (p) { var k = A.nameKey(p.n); if (w.every(function (y) { return k.indexOf(y) >= 0; })) L.push({ n: p.n, t: t }); }); }); return L; }
 
   // ------------------------------------------------------------------ my queue, my picks, what happened
   function queueHtml() {
@@ -540,7 +555,7 @@
     switch (k) {
       case 'who': return who(arg); case 'star': return star(arg); case 'cell': return cell(+arg);
       case 'pick': return pick({ pid: arg }, (v.pool[arg] || {}).n, place());
-      case 'add': return pick({ name: look.q.replace(/\s+/g, ' ').trim(), g: arg }, look.q.replace(/\s+/g, ' ').trim(), place());
+      case 'add': return pick({ name: typedName(), g: arg }, typedName(), place());
       case 'sort': if (look.sort === arg) look.desc = look.desc ? 0 : 1; else { look.sort = arg; look.desc = SORT[arg][1]; if (look.pos === 'G' && arg === 's2') look.desc = 0; } return page.draw();
       case 'pos': look.pos = arg; look.n = 40; return page.draw(); case 'more': look.n += 40; return page.draw();
       case 'mid': look.mid = arg; return page.draw(); case 'side': look.side = arg; return page.draw(); case 'ph': look.ph = arg; return page.draw();

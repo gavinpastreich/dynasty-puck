@@ -10,6 +10,7 @@
 // 3. a draft set up on the page with the passwords of an auction
 // 4. the league isn't told about the room (config/league.json "draftRoom": "link"): a device nobody sent a link to never reads of it, one
 //    that opened a link has it in the menu, "menu" shows it to everybody. ONLY=4 runs that part alone (ONLY=13: parts 1 and 3)
+// 5. what four people who had never seen the room stumbled over (December 2026), in a practice draft and on a server
 // The rules: check_draft_core.js. The server: check_draft_server.js
 const K = require('./page_kit.js'), path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process'), FK = require('./auction_test_fakes.js');
 const PORT = +process.env.PORT || 8990 + Math.floor(Math.random() * 9), HERE = 'http://127.0.0.1:' + PORT, DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-droom-'));
@@ -174,6 +175,19 @@ async function same() {
     await p.click('#dr-in2'); await p.waitForSelector('[data-dr="start"]'); await p.click('#dr-menu summary'); await p.click('[data-dr="out"]'); await p.waitForSelector('dialog.ask'); await p.waitForTimeout(500); await p.click('dialog.ask .btn[value=ok]'); await p.waitForSelector('#dr-lt'); ok(/auction/.test(await text(p, '#dr-in')), 'same passwords: the sign-in says which password', await text(p, '#dr-in')); await p.selectOption('#dr-lt', codes[0]); await p.fill('#dr-lp', au1.passwords[codes[0]]); await p.click('#dr-in .btn'); await p.waitForSelector('#dr-top .drr-big'); ok((await st(p)).me === codes[0], 'same passwords: a team signs in with its own');
   } finally { au.kill('SIGKILL'); if (browser) await browser.close(); await stop('SIGKILL'); fs.rmSync(AD, { recursive: true, force: true }); fs.rmSync(D2, { recursive: true, force: true }); }
 }
-(async () => { for (const f of [() => practice(false), () => practice(true), league, same, quiet].filter((x, i) => !process.env.ONLY || process.env.ONLY.indexOf(String([1, 1, 2, 3, 4][i])) >= 0)) await f(); })().catch((e) => { fails++; console.log('FAIL the check itself:', e.stack.slice(0, 900)); }).then(async () => {
+async function firstPractice() {
+  const { page, errs, browser } = await K.open({ phone: true, team: 'BHHC', ask: (d) => d.accept() }), w = 'first time, practice: ', mid = () => text(page, '#dr-mid'), find = async (q) => { await page.fill('#dr-find', q); await page.waitForTimeout(80); return mid(); };
+  await page.evaluate(() => { location.hash = '#/draft-room'; }); await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#dr-go'), null, { timeout: 20000 }); await K.settle(page, 20000); await page.selectOption('#dr-me', 'BHHC'); await page.selectOption('#dr-bot', '20'); await page.tap('#dr-go'); await page.waitForSelector('#dr-top .drr-big'); await page.evaluate(() => DP.draftRoom.hurry());
+  // somebody a team has: said, and not offered as a new player (the last name alone was taken at 1.01)
+  const T = await page.evaluate(() => { const E = DP.E, words = (n) => n.split(' '), free = DPD.left(DP.draftRoom.now().v), has = (k) => free.some((p) => DPD.nameKey(p.n + p.team + p.lg + p.club + p.nat).indexOf(k) >= 0); for (const t of E.teams) for (const p of E.rosters[t] || []) { const l = words(p.n)[1]; if (words(p.n).length === 2 && l.length > 6 && !has(DPD.nameKey(l))) return { n: p.n, last: l, team: DP.U.teamName(t) }; } });
+  for (const q of [T.last.toLowerCase(), T.n]) { const s = await find(q); ok(s.indexOf(T.n + ' is on ' + T.team + ' already') >= 0 && !(await page.$('[data-dr^="add:"]')), w + '"' + q + '": says whose he is, no way to pick him as somebody new', s); }
+  ok(/first and the last name/.test(await find('Xyzzy')) && !(await page.$('[data-dr^="add:"]')) && /Then pick Jan Xyzzy as Forward Defense Goalie/.test(await find('Jan Xyzzy')), w + 'somebody new: with a first and a last name', await mid());
+  // a position is pressed and the player plays another
+  const F = await page.evaluate(() => { const L = DPD.left(DP.draftRoom.now().v), D = L.filter((p) => p.g === 'D'), k = (p) => DPD.nameKey(p.n + p.team + p.lg + p.club + p.nat); return L.filter((p) => p.g === 'F' && p.n.split(' ').length === 2 && !D.some((q) => k(q).indexOf(DPD.nameKey(p.n.split(' ')[1])) >= 0))[0].n; });
+  await page.tap('[data-dr="pos:D"]'); const s = await find(F.split(' ')[1]); ok(s.indexOf('Not under Defense, but on the list: ' + F + ', Forward') === 0 && !(await page.$('[data-dr^="add:"]')), w + 'a forward looked for among the defense: says where, not "nobody has that name"', s); await page.tap('#dr-mid [data-dr="pos:"]').catch(() => {}); ok((await mid()).indexOf(F) > 0 && !!(await page.$('#dr-mid .drr-go')), w + 'and one press shows them', (await mid()).slice(0, 120));
+  await find('Jan O\u2019Xyzzy'); await page.tap('[data-dr="add:F"]'); ok((await text(page, '#modal-body')).indexOf('Jan O\'Xyzzy at ') === 0, w + 'a phone\'s curly apostrophe is an ordinary one', await text(page, '#modal-body')); await page.evaluate(() => DP.ui.closeModal()); await find('');
+  ok(!errs.length, w + 'no errors', errs); await browser.close();
+}
+(async () => { for (const f of [() => practice(false), () => practice(true), league, same, quiet, firstPractice].filter((x, i) => !process.env.ONLY || process.env.ONLY.indexOf(String([1, 1, 2, 3, 4, 5][i])) >= 0)) await f(); })().catch((e) => { fails++; console.log('FAIL the check itself:', e.stack.slice(0, 900)); }).then(async () => {
   await stop('SIGKILL'); fs.rmSync(DIR, { recursive: true, force: true }); console.log(fails ? '❌ ' + fails + ' of ' + n + ' failed' : '✅ draft room: ' + n + ' checks passed'); process.exit(fails ? 1 : 0);
 });
