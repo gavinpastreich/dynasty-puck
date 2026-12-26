@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-26T13:05+00:00",
+"fetched": "2026-12-26T16:22+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -332,6 +332,22 @@
 }
 ],
 "d27:landondupont": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "Daily Faceoff",
+"t": "What makes Landon DuPont the 2027 NHL Draft’s top talent?",
+"u": "https://www.dailyfaceoff.com/news/scouting-report-landon-dupont-2027-world-juniors-team-canada-michigan",
+"w": 2
+},
+{
+"d": "2026-12-26",
+"k": [],
+"s": "Sportsnet",
+"t": "Landon DuPont ready to prove he’s a man amongst boys at world juniors",
+"u": "https://www.sportsnet.ca/world-juniors/article/landon-dupont-ready-to-prove-hes-a-man-amongst-boys-at-world-juniors/",
+"w": 2
+},
 {
 "d": "2026-12-10",
 "k": [],
@@ -6960,12 +6976,12 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
-"n": 0,
+"n": 10,
 "name": "McKeen's Hockey",
 "note": "0 new matches",
 "ok": true,
@@ -7107,7 +7123,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -7154,7 +7170,7 @@
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
-"n": 2,
+"n": 5,
 "name": "RotoWire NHL player news",
 "note": "0 new matches",
 "ok": true,
