@@ -2489,7 +2489,7 @@
         var q = {}, qk = t.dataset.alq; q[qk] = qk === 'on' ? t.checked : +t.value; if (!st.v.quiet.tz) q.tz = here;
         post({ quiet: q }).then(function (j) { if (!j || !j.ok) { var m = U.qs('#aur-almsg', box).textContent; draw(); say(m, 'bad'); } }); return;
       }
-      if (t.dataset.alk) { var o = {}; o[t.dataset.alk] = t.checked; post({ kinds: o }); return; }
+      if (t.dataset.alk) { var o = {}, on = t.checked; o[t.dataset.alk] = on; post({ kinds: o }).then(function (j) { if (!j || !j.ok) t.checked = !on; }); return; }
       if (t.dataset.alp) {
         if (!t.checked) { U.store.set('aur_notify', false); say('Pop-ups off on this device'); return; }
         Notification.requestPermission().then(function (p) {
@@ -2645,7 +2645,8 @@
       }
       draw(); live(el, draw);
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-rt') { f.team = e.target.value; draw(); } if (e.target.id === 'aur-ro') { f.sort = e.target.value; draw(); } if (e.target.id === 'aur-r0') U.store.set('aur_sheet0', e.target.value);
-        if (e.target.dataset.ent) act({ type: 'cm.entered', pids: [e.target.dataset.ent], sigs: [e.target.dataset.sig], on: e.target.checked ? 1 : 0 }, null).then(function (r) { if (!r.ok) draw(); }); });
+        // (not saved: the tick goes back. The page has nothing new to draw then, and a player nobody entered stayed ticked)
+        var tk = e.target, on = tk.checked; if (tk.dataset.ent) act({ type: 'cm.entered', pids: [tk.dataset.ent], sigs: [tk.dataset.sig], on: on ? 1 : 0 }, null).then(function (r) { if (!r.ok) tk.checked = !on; }); });
       el.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.entt) eu.open[d.dataset.entt] = d.open; }, true);   // (toggle doesn't bubble)
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
@@ -3602,7 +3603,7 @@
           act({ type: 'cm.pool', add: { id: 'x' + Date.now().toString(36), n: n, pos: U.qs('#aur-addp').value.trim().slice(0, 12), nhl: U.qs('#aur-addt').value.trim().slice(0, 12) } }, n + ' added', b).then(function () { poolSearch(inp); });
         }
       });
-      box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set'); });
+      box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set').then(function (r) { if (!r.ok) s.value = (AU.pool[s.dataset.htd] || {}).htd || ''; }); });
     }
   }
   // "iPhone, Safari" from a browser's own description of itself
