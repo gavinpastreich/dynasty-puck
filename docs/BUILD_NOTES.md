@@ -6331,3 +6331,10 @@ Three days of a slow auction played by touch, on a real server with the other te
   the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
 - **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody. The draft's download too: it came back
   as a room no team's page opened in (no `nq` and `mn`), which `restoreTo()` puts right.
+
+### The night's auction changes read once more, together (Dec 26, 2026)
+- **A message taken off, over several restores**: a backup older than the message doesn't have it, and one taken after it was sent does. `A.keepOff()` therefore keeps the removed ones the restored backup lacks in `offs`
+  ([number, time] of each), for the next restore: put back to an older backup first and then to a newer one, the message was on every page again.
+- **"That's the auction: …" is read from the last `end` line whatever the status** (`annHtml()`): read only while the auction is over, it came up as news on every page once a sale was put back up after the end.
+- **`keep1()` remembers which server the sign-in form was drawn for** (`formAt`). Another address typed: the form starts empty, or a password typed for one server stood ready to go to another.
+- **"Make the sheet" works the sheet out again when the file is asked for**, and shows the check once more if anything is different: the window can stand open while a sale is corrected on another device.
