@@ -5,6 +5,7 @@
    leads back to the real one with the same sign-in. Its clocks stand still while the box is open (AU.hold): bids count, nothing runs out under a reader, and the
    other teams do only what a step is about (AU.put). Every amount, time and rule in the texts comes from the auction's own settings.
    The words: docs/AUCTION_ROOM.md (nothing here says what a player will cost). On the published site this file comes with showme.js (index.html, part "show").
+   The commissioner's tour, #/auction-admin?show=1, has its steps in auction-tour-admin.js; how a tour starts, waits and ends is here for both.
    Test: tools/test/auction_tour_browser_check.js */
 (function () {
   'use strict';
@@ -144,51 +145,57 @@
     shown = T.some(function (x) { return AU.put(x, { type: 'bid', lot: l.id, amt: A.nextBid(AU.state(), l) }).ok; });
   }
 
-  // ------------------------------------------------------------ in sight: what is ringed, just under the line that stays at the top of a phone
-  function toView(s) {
-    var e = s.at && s.at()[0]; if (!e) return;
-    if (!phone()) { e.scrollIntoView({ block: 'nearest' }); return; }
-    var m = U.qs('.aur-me'), t = U.qs('.top'), y = (t ? t.offsetHeight : 0) + (m && !m.contains(e) && getComputedStyle(m).position === 'sticky' ? m.offsetHeight + 1 : 0) + 14; window.scrollTo(0, Math.max(0, window.scrollY + e.getBoundingClientRect().top - y));
+  // ------------------------------------------------------------ in sight: what is ringed, just under the lines that stay at the top (page: the page itself scrolls on a laptop too)
+  function toView(s, page) {
+    var e = s.at && s.at()[0], y = 0, r; if (Array.isArray(e)) e = e.filter(function (x) { return x.getClientRects().length; })[0]; if (!e) return;
+    if (!phone() && !page) { e.scrollIntoView({ block: 'nearest' }); return; }
+    U.qsa('.top, .aur-me, .aur-jrow').forEach(function (m) { var c = getComputedStyle(m); if (!m.contains(e) && c.position === 'sticky' && m.offsetHeight) y = Math.max(y, parseFloat(c.top) + m.offsetHeight); });
+    r = e.getBoundingClientRect(); y += 14; if (page && !phone() && r.top >= y && r.bottom <= window.innerHeight - 14) return; window.scrollTo(0, Math.max(0, window.scrollY + r.top - y));
   }
 
   var ROOM = {
-    room: true, make: make,
+    room: true, make: make, page: 'auction-room', fits: fits, fresh: fresh,
     ready: function () { return !!AU.v && !!U.qs('#main #aur-lots, #main .adr'); },
     floor: function (H) { var t = phone() && U.qs('#aur-tabs'), r = t && t.getBoundingClientRect(); return r && r.height ? r.top : H; },
     leave: function (s) { var o = part(s); var t = U.qs('#toast'), b = own && yours(); if (t) t.style.display = 'none'; if (own && s.k !== 'home') { own = false; if (b) b.click(); } shut(o === 'activity' ? 'chat' : o); },
     enter: function (s) { if (s.before) s.before(); open(part(s)); toView(s); setTimeout(function () { if (DP.showStep() === s.k) toView(s); }, 60); },
     did: function (s) { toView(s); },
     press: function (a) { if (a === 'stay') { back = false; DP.showEnd(true); } },
-    end: function () {
-      var b = own && yours(); own = false; if (b) b.click(); shut(); if (big) U.store.set('aur_big', big); big = null; U.store.set('aur_toured', 1);
-      if (back) { back = false; if (AU.offPractice()) U.toast('You\'re back in the real auction. The practice one is kept.', 5000); return; }
-      if (AU.hold(false, 45)) U.toast('The clocks run again: go on practicing as long as you like', 5000);
-    }
+    end: function () { var b = own && yours(); own = false; if (b) b.click(); shut(); U.store.set('aur_toured', 1); over(); }
   };
+  // the end of either tour, whichever way: back to the real auction, or the practice one runs again
+  function over() {
+    if (big) U.store.set('aur_big', big); big = null; goOn(60);
+    if (back) { back = false; if (AU.offPractice()) U.toast('You\'re back in the real auction. The practice one is kept.', 5000); return; }
+    if (AU.hold(false, 45)) U.toast('The clocks run again: go on practicing as long as you like', 5000);
+  }
+  function goOn(secs) { if (AU.conn && AU.conn.mode === 'practice' && AU.P && AU.P.paused) AU.act({ type: 'cm.resume', minSecs: secs }); }   // (paused before the tour, or in it)
 
   // ------------------------------------------------------------ the way in
   // who is in the team's picker answers it first; then on with it, picked or not (the first team then)
-  function withTeam(go) {
+  function withTeam(tour, go) {
     if (DP.state.team || !DP.openPicker) { go(); return; }
-    DP.openPicker(); var t = setInterval(function () { if (U.qs('#picker-bg').classList.contains('open')) return; clearInterval(t); if (/^#\/auction-room/.test(location.hash)) go(); }, 150);
+    DP.openPicker(); var t = setInterval(function () { if (U.qs('#picker-bg').classList.contains('open')) return; clearInterval(t); if (location.hash.indexOf('#/' + tour.page) === 0) go(); }, 150);
   }
-  DP.auctionTour = function (k) {
+  // what the commissioner's tour shares with this one
+  var KIT = { phone: phone, vis: vis, word: word, secs: secs, toView: toView, floor: ROOM.floor, press: ROOM.press, over: over, goOn: goOn, back: function () { return back; } };
+  DP.auctionTour = function (k, admin) {   // admin: the commissioner's (auction-tour-admin.js)
     AU = DP.AU; A = window.DPA; if (!AU || !A || !AU.h) return; if (DP.showStep()) DP.showEnd(); h = AU.h; fm = A.fmtM; lid = ''; before = null; back = own = shown = false;
-    var c = AU.conn, real = c && c.mode === 'server' && c.token;
-    if (!real) { withTeam(function () { begin(k, c && c.mode === 'practice' ? c.me.t : DP.state.team); }); return; }
+    var tour = admin ? DP.auctionTourAdmin(KIT) : ROOM, c = AU.conn, real = c && c.mode === 'server' && c.token;
+    if (!real) { withTeam(tour, function () { begin(tour, k, c && c.mode === 'practice' ? c.me.t : DP.state.team); }); return; }
     ui.ask('Take the tour in a practice auction? You\'re signed in to ' + (AU.v ? AU.v.settings.name : 'the real auction') + ', and you stay signed in. The tour uses a practice auction on this device, so nothing you press in it counts. At the end you\'re back in the real one.', 'Start the tour', { no: 'Not now' }).then(function (yes) {
-      if (yes && AU.conn === c) { back = true; begin(k, (c.me && c.me.t) || DP.state.team); }
+      if (yes && AU.conn === c) { back = true; begin(tour, k, (c.me && c.me.t) || DP.state.team); }
     });
   };
-  function begin(k, t) {
+  function begin(tour, k, t) {
     var P = AU.P || U.store.get('aur_practice', null), on = AU.conn && AU.conn.mode === 'practice', go = function (t1) {
-      if (t1) fresh(t1); else { if (!on) AU.toPractice(P.you && fits(P, P.you) ? P.you : t); if (AU.P.paused) h.act({ type: 'cm.resume', minSecs: 60 }); }
+      if (t1) tour.fresh(t1); else { if (!on) AU.toPractice(P.you && tour.fits(P, P.you) ? P.you : t); goOn(60); }
       big = U.store.get('aur_big', null); if (big && phone()) { U.store.set('aur_big', false); AU.lotSig = null; } else big = null;
       if (AU.filter !== 'all') AU.reveal();
-      AU.hold(true); lot(); AU.redraw(); DP.showTour(ROOM, k);
+      AU.hold(true); lot(); AU.redraw(); DP.showTour(tour, k);
     };
     if (!P) { go(t || DP.meta.gms[0].code); return; }
-    if (fits(P, on ? AU.conn.me.t : P.you || t)) { go(); return; }
+    if (tour.fits(P, on ? AU.conn.me.t : P.you || t)) { go(); return; }
     // the one that is kept here has nothing left to show (over, a full roster, nobody up, not open yet)
     ui.ask('Start a new practice auction for the tour? The one you have now is thrown away: ' + (P.status === 'done' ? 'it\'s over' : P.status === 'setup' ? 'it isn\'t open yet' : 'it has nobody left to bid on') + '.', 'Start it', { no: 'Not now' }).then(function (yes) { if (yes) go(t || P.you || DP.meta.gms[0].code); else if (back) back = false; });
   }

@@ -142,6 +142,7 @@
     if (DP.report && !/^auction-/.test(r || '')) add('report', 'alert', 'Report a problem with this page', 'bug broken something wrong here number error mistake screenshot feedback tell commissioner', function () { DP.report(); });
     add('showme', 'pointer', 'Show me around', 'tour of the site tutorial help learn', function () { DP.showAround(); }, 'a tour of the site');
     if (!DP.auctionQuiet()) add('aurshow', 'gavel', 'Show me around the auction room', 'how does the auction work bid bidding tutorial tour learn practice explain help max outbid nominate put a player up', function () { DP.go('auction-room', null, { show: 1 }); }, 'a tour on a practice auction');
+    if (!DP.auctionQuiet()) add('aurshowcm', 'guard', 'Show the commissioner around', 'auction room tour run the auction pause resume undo wrong bid sale clock settings', function () { DP.go('auction-admin', null, { show: 1 }); }, 'the auction\'s tools, on a practice auction');
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
   }
