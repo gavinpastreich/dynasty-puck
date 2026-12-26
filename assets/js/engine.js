@@ -3044,7 +3044,7 @@
       else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
-    // tonight's game for a goalie with a confirmed starter listed (sq 1: him, 0: a teammate); wt = its weight in N
+    // tonight's game for a goalie whose club has a starter listed (sq = his chance to start it: 1 or 0 once one is confirmed); wt = its weight in N
     var sq = sgStart(p, today), wt = 0;
     if (sq !== undefined) (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] === today.d) { var lf = today.left[p.nt26]; wt = lf === undefined ? 1 : lf; } });
     if (!wt) sq = undefined;
@@ -3052,7 +3052,7 @@
       var bs = [], ws = [], bw = [], lam = injLam(p, set);
       (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
         var b = p._ib[r[0]] || 0; b += lam * (1 - b);
-        if (today && r[0] === today.d) { if (sq === 0) b = 0; var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
+        if (today && r[0] === today.d) { if (sq !== undefined) b = Math.min(1, b * sgOther(p, today)); var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
         else if (r[0] >= d0 && r[0] <= end) { bs.push(b); ws.push(1); bw.push(b); }
       });
       var x = injGames(bs, ws, p._al, false), xp = p.G ? injGames(bw, null, p._al, true) : null;
@@ -3061,19 +3061,35 @@
     var a = p._ib ? p._al : p.avail;   // (listed as tonight's starter while on the injury list: he is back)
     if (sq === undefined) return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
     var pmf;
-    if (wt === 1) { pmf = binomPmf(Ni - 1, a); if (sq) pmf.unshift(0); }   // a game not started yet is a whole start
+    if (wt === 1) { pmf = binomPmf(Ni - 1, a); if (sq) { pmf.push(0); pmf = pmf.map(function (x, i) { return x * (1 - sq) + (i ? pmf[i - 1] * sq : 0); }); } }   // a game not started yet is a whole start
     else pmf = binomPmf(Ni, a);                                             // one in progress isn't in Ni
-    return { m: (N - wt) * a + wt * sq, v: (N - wt) * a * (1 - a), N: N, Ni: Ni, k: k, pmf: pmf, sg: sq };
+    return { m: (N - wt) * a + wt * sq, v: (N - wt) * a * (1 - a) + wt * wt * sq * (1 - sq), N: N, Ni: Ni, k: k, pmf: pmf, sg: sq };
   };
   // Tonight's starting goalies as listed by Daily Faceoff (sc.live.sg from the live job: {NHL team: [[first seen,
-  // goalie, 'C' confirmed / 'L' likely / '' not yet, NHL id], ...]}, the last entry current). Only a confirmed listing
-  // changes the odds: 1 = this goalie starts, 0 = his team's listed starter is someone else. A "Likely" or unconfirmed
-  // listing leaves the model's share of starts (p.avail) until the filed snapshots show how often those hold
-  // (tools/research/starting_goalies.py --check; docs/BUILD_NOTES.md "Starting goalies").
+  // goalie, 'C' confirmed / 'L' likely / '' not yet, NHL id], ...]}, the last entry current). sgStart = the chance that he
+  // starts tonight: 1 or 0 once one is confirmed. A "Likely" listing held for 47 of 48 clubs on the first nine nights, one without a
+  // label for 101 of 141 (tools/research/starting_goalies.py --check; docs/BUILD_NOTES.md "Starting goalies"), and neither depends on
+  // how often he starts otherwise. What is left is shared among the club's others by their usual starts (sgOther).
+  // E.SG_HOLD = null: only a confirmed listing counts, as until December 26, 2026 (docs/MODEL_CHANGES.md, 11)
+  E.SG_HOLD = { L: 0.95, '': 0.7 };
+  function sgNow(p, today) { var h = today && today.sg && p.G && p.nt26 ? today.sg[p.nt26] : null, e = h && h.length ? h[h.length - 1] : null; return e && (e[2] === 'C' || E.SG_HOLD) ? e : null; }
+  function sgHim(p, e) { return e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl); }
+  // by how much the listing of a teammate moves a goalie's usual share: to nothing once that one is confirmed, else to his part of what is
+  // left, among the club's goalies who aren't listed (their usual shares don't add up to one start by themselves)
+  var sgClubs = null, sgClubsP = null;
+  function sgOther(p, today) {
+    var e = sgNow(p, today); if (!e || sgHim(p, e)) return 1;
+    if (e[2] === 'C') return 0;
+    if (sgClubsP !== E.P) { sgClubsP = E.P; sgClubs = {}; E.P.forEach(function (x) { if (x.G && x.nt26) (sgClubs[x.nt26] = sgClubs[x.nt26] || []).push(x); }); }
+    var rest = sgClubs[p.nt26].reduce(function (n, x) { return sgHim(x, e) ? n : n + (x._ib ? (x._ib[today.d] || 0) * x._al : x.avail || 0); }, 0);
+    return rest > 0 ? sgLeft(e) / rest : 1;
+  }
+  function sgLeft(e) { return 1 - E.SG_HOLD[e[2] === 'L' ? 'L' : '']; }
   function sgStart(p, today) {
-    var h = today && today.sg && p.G && p.nt26 ? today.sg[p.nt26] : null, e = h && h.length ? h[h.length - 1] : null;
-    if (!e || e[2] !== 'C') return undefined;
-    return e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl) ? 1 : 0;
+    var e = sgNow(p, today); if (!e) return undefined;
+    if (e[2] === 'C') return sgHim(p, e) ? 1 : 0;
+    if (sgHim(p, e)) return p._ib ? undefined : 1 - sgLeft(e);   // (on the injury list and not confirmed: the chance that he is back decides)
+    return p.avail * sgOther(p, today);
   }
   E.sgStart = sgStart;
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)

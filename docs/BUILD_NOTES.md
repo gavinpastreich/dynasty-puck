@@ -348,7 +348,7 @@ games is still to start and publishes the day's history in the live file as `liv
 has started (the page flips everything to Confirmed after the fact). Names are matched to NHL ids through the published
 player list (full name, then team + last name).
 
-How it is used: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
+**Changed on 2026-12-26: "Likely" and unlabelled listings count too, see the end of this part.** How it was used until then: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
 gets a sure start for tonight's game (or the share left of a game in progress), and his team's other goalies get none.
 That moves the goalie categories, the goalie GP distribution and the goalie minimum watch. A goalie on the injury list
 who is confirmed to start counts as back. "Likely" and unlisted goalies keep the model's share of starts (`p.avail`).
@@ -376,6 +376,19 @@ strength at 16:41 and 18:59 UTC before switching to the goalie who started, and 
 at 16:41. Each team's last listing before its game was right (24 Confirmed, 2 unlabelled). One night is far too few to
 give Likely its own probability, so the rule stays the same: only Confirmed moves the odds. Rerun the check once a few
 weeks are filed.
+
+**Second check (2026-12-26, nine nights: December 12 to 22), and change 11 of [MODEL_CHANGES.md](MODEL_CHANGES.md).** One entry per club, night and goalie, whatever hour it stood there before the game:
+
+| Listing | Right | He had started under 4 of the club's last 10 | 4 to 6 | 7 or more |
+|---|---|---|---|---|
+| Confirmed | 144 of 144 | 37 of 37 | 64 of 64 | 43 of 43 |
+| Likely | 47 of 48 | 12 of 12 | 27 of 28 | 8 of 8 |
+| None | 101 of 141 | 24 of 29 | 45 of 69 | 32 of 43 |
+
+So the listing says all there is, and the goalie's usual share adds nothing to it. The one Likely that fell: Stolarz on December 22, on the second of two nights in a row, listed the evening before.
+`E.SG_HOLD = { L: 0.95, '': 0.7 }` in engine.js: his chance to start tonight. The club's other goalies share the rest by their usual shares (`sgOther`; those shares don't add up to 1 by themselves: Seattle's three come to 1.34).
+A goalie on the injury list who is listed but not confirmed keeps the chance that he is back. Left out one night at a time, over all goalies a club had used in its last ten games: squared miss 0.246 → 0.019 (Likely), 0.263 → 0.184 (none).
+Night by night the listings aren't independent (one site, one habit), and nine nights are few: ask again in February with `python tools/research/starting_goalies.py --check`, which now counts this way too.
 
 ## Official weekly scores from the Fantrax standings (2026-12-12)
 

@@ -381,7 +381,7 @@
       });
     });
     if (!rows.length) return '';
-    return '<p class="u-mts u-mb0 small lv-net"><b>' + ui.icon('net') + ' In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds)</span></p>';
+    return '<p class="u-mts u-mb0 small lv-net"><b>' + ui.icon('net') + ' In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds' + (E.SG_HOLD ? ', a likely one as ' + Math.round(E.SG_HOLD.L * 100) + '%, one without a label as ' + Math.round(E.SG_HOLD[''] * 100) + '%' : '') + ')</span></p>';
   }
   function playing(t, sc) {
     var on = {}, T = sc.teams[t]; if (!sc.live || !T) return 0;
