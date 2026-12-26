@@ -6432,7 +6432,8 @@ Three days of a slow auction played by touch, on a real server with the other te
 
 ## The auction room, tried for the draft room's nine faults (December 26, 2026)
 - **An answer can be older than the auction on the screen** here too. `setView()` answers `'late'` for a view of another stretch with a lower `v` and an earlier `now` (from before a backup was put back or a test was started over), and nothing of it is
-  used; `act1()` then asks the server what became of the move. `/api/log` and `/api/pool` say nothing about which auction they are from: `stretch` counts the resets, and an answer asked for in an earlier one is thrown away and asked for again.
+  used; `act1()` then asks the server what became of the move, and `take()` asks how the auction stands. The answer to a question asked after the page got what it shows is the newer one whatever the clocks say (`asked`, `gotAt`): with the server's folder on another computer, five minutes
+  slow, a page showed the old board for five minutes. `/api/log` and `/api/pool` say nothing about which auction they are from: `stretch` counts the resets, and an answer asked for in an earlier one is thrown away and asked for again.
 - **After a reset the page has no history and no names until its one question is answered.** If that gets lost, `lack` has `beat()` ask again in seconds; it was the next change before, hours away in a slow auction.
 - **Moves that set the same thing go one after the other** (`about()`, `inTurn()`): a max of $90M lost on the way and sent again stood in the place of "take it off". A new kind of move that says what something is to be needs a key in `about()`; one before
   it that got no answer at all is crossed out first (`/api/moved`). Everything about a team's alerts goes through `alPost()` for the same reason.

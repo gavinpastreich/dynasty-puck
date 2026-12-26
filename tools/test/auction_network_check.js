@@ -311,7 +311,7 @@ function net(port) {
     await act('T11', { type: 'bid', lot: L.id, amt: 210 }); ok(await both((x) => x.sees(L.id, 210, 15000)), 'the server killed and started: the next bid is in both rooms in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     const r = await call('POST', '/api/restore', cm, { file: bk }); t = Date.now(); ok(r.ok && await both((x) => x.sees(L.id, 100, 9000)) && await both((x) => x.is(() => !!DP.AU.v.paused && DP.AU.log.length === DP.AU.v.seq && /put back to how it stood/.test(document.querySelector('#aur-bar').textContent))), 'taken back to a backup: both rooms follow, paused, history and all, in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     await call('POST', '/api/act', cm, { a: { type: 'cm.resume' } }); for (let i = 0; i < 5; i++) await act(i % 2 ? 'T12' : 'T11', { type: 'bid', lot: L.id, amt: 300 + 10 * i }); await both((x) => x.sees(L.id, 340));
-    await kill(); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now');
+    await kill(); await h.evaluate(() => { DP.AU.v.now += 3e5; }); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now, the one too for which its clock is five minutes behind (another computer)');
     await act('T11', { type: 'bid', lot: L.id, amt: 130 }); ok(await both((x) => x.sees(L.id, 130, 9000)), 'and go on from there'); await g.ctx.close(); await h.ctx.close();
   });
 

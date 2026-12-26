@@ -176,8 +176,10 @@
   // a new copy of the auction from the server. Returns 'reset' when it's a different auction (set up again, or a
   // backup restored): the log and pool are then fetched again from the start. 'late': it's from before that, and nothing of it is used
   // stretch: how many there have been on this page. What was asked for in an earlier one (the history, the list of players) isn't this one's
-  var stretch = 0;
-  function setView(v, log, live) {
+  // gotAt, asked: when this page took over the copy it shows, and when it asked for this one. Asked for since, it is the newer one whatever the two clocks say
+  // (the server's folder put on another computer, whose clock is behind: every copy from there looked late)
+  var stretch = 0, gotAt = 0;
+  function setView(v, log, live, asked) {
     if (!v) return '';
     // the same auction: set up at the same moment, and not taken back to a backup since (rid)
     var pv = AU.v, same = !!pv && v.id === pv.id && v.created === pv.created && (v.rid || 0) === (pv.rid || 0);
@@ -187,14 +189,14 @@
     // (found by the 14-browser test: the late reply wiped the page)
     // (a team's own changes nobody else is told of, a max bid or its queue, move its own number, my.n, not v)
     var older = same && (v.v < pv.v || (v.v === pv.v && v.my && pv.my && v.my.n < pv.my.n));
-    if (older && !(v.now > pv.now)) { if (log) addLog(log); return ''; }
+    var since = asked && asked >= gotAt; if (older && !since && !(v.now > pv.now)) { if (log) addLog(log); return ''; }
     // (another stretch of it, with a lower version and made earlier: from before a backup was put back, or a test started over, and long on its
     // way. It brought the old board back on this page, and with a bad line it stayed there for up to a minute)
-    if (pv && !same && v.v < pv.v && v.now <= pv.now) return 'late';
+    if (pv && !same && !since && v.v < pv.v && v.now <= pv.now) return 'late';
     if (older) same = false;
     var reset = !!pv && (!same || v.seq < AU.seq);
     if (reset) { stretch++; AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
-    AU.v = v;
+    AU.v = v; gotAt = Date.now();
     if (wantHeld) { var wh = wantHeld, wg = gen; wantHeld = null; wantN = wh.wn || 0; setTimeout(function () { if (wg === gen) wantFrom(wh); }, 0); }   // (once this view is all in)
     if (v.wn > wantN) { var w0 = wantN; wantN = v.wn; if (!wantBusy && (w0 || AU.alTok === AU.conn.token)) AU.alertsLoad(); }   // the ★ list changed on another of the team's devices
     else wantAgain();
@@ -232,11 +234,11 @@
   function refresh(my) {
     // (a page that has no names yet waits for them too: for a moment, a long one on a slow phone, the room showed every
     // player's number instead of his name)
-    return Promise.all([api('GET', '/api/state'), AU.pv === -1 ? loadPool(my) : true]).then(function (r) {
+    var asked = Date.now(); return Promise.all([api('GET', '/api/state'), AU.pv === -1 ? loadPool(my) : true]).then(function (r) {
       var j = r[0]; if (my !== gen) return false;
       // (after a reset the page has no names and no history yet: asked for again in seconds, not with the next change, hours away in a slow auction)
       if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; if (AU.v && (AU.pv !== AU.v.pv || AU.seq < AU.v.seq)) lack = mark(); return false; }
-      setView(j.view);
+      setView(j.view, null, false, asked);
       return fill(my, AU.v).then(function () { return my === gen; });
     });
   }
@@ -251,9 +253,11 @@
     return Promise.all(steps).then(function (r) { if (my === gen) { if (!r.every(Boolean)) lack = mark(); emit(); } return r; });
   }
   // news from the server, on the live stream or in answer to "anything new?"
+  var looking = 0;
   function take(my, d) {
     var w = setView(d.view, d.log, true); if (w === 'reset') return refresh(my);
-    if (w === 'late') return Promise.resolve();
+    // (late, or so it looks: the server is asked how it stands now, once at a time)
+    if (w !== 'ok') { if (looking) return Promise.resolve(); looking = 1; return refresh(my).then(function (r) { looking = 0; emit(); return r; }); }
     emit();
     if (d.more || AU.pv !== d.view.pv || AU.seq < d.view.seq) return fill(my, d.view);
     return Promise.resolve();
