@@ -86,7 +86,7 @@ weeks.forEach((w) => {
   ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
 // ---- the sentences of The Weekly, read by somebody who doubts them (2026-12-24)
-load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-movers.js', 'assets/js/pages-power.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-flow.js']));
+load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-movers.js', 'assets/js/pages-power.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-flow.js', 'assets/js/pages-trophies.js']));
 weeks.forEach((w) => {
   load(opt('data/weeks/d' + String(w.n).padStart(2, '0') + '.js').concat(opt('data/weeks/w' + String(w.n).padStart(2, '0') + '.js')));
   const D = DP.weeklyData(w.n), res = {}, U = DP.U, tn = (t) => U.teamName(t);
@@ -153,6 +153,7 @@ if (fs.existsSync(wf)) {
       const s = D.after.by[g.a], b4 = D.before.by[g.a]; ok(s.L - b4.L === a.L && s.W - b4.W === a.W, '...while the standings keep both losses');
     } finally { g.sa = keep[0]; g.sb = keep[1]; }
   });
+  g.sa = C(12, 3, 0); g.sb = C(1, 14, 0); try { const b = DP.trophies(true)[g.a].filter((x) => x.n === last.n && x.k === 'blowout')[0]; ok(b && b.why.indexOf('Week ' + last.n + ': 12-1 over ' + U.teamName(g.b)) === 0, '...and a blowout\'s badge has the same score: ' + (b || {}).why); } finally { g.sa = keep[0]; g.sb = keep[1]; }
 }
 const X = W.nowBits(last.n);
 // each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add
