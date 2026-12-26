@@ -1,0 +1,42 @@
+name: iPhone checks
+# The site in the real Safari of an iPhone: Apple's simulator on a Mac that GitHub lends (tools/test/iphone_check.js). By hand, and on staging
+# when the check itself changes. A failure is a red mark on the commit, not a failed run: no email. The pictures are in the run's "output".
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths: ['tools/test/iphone_check.js', '.github/workflows/iphone-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: iphone-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    name: iPhone
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: xcrun simctl list devices available | grep -A9 'iOS' | head -30; sudo safaridriver --enable
+      - run: |
+          SHOTS="$RUNNER_TEMP/shots" node tools/test/iphone_check.js "iPhone 17e" 2>&1 | tee out.txt || true
+          grep -q '^✅' out.txt && echo success > result.txt || echo failure > result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-iPhone
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: iPhone
