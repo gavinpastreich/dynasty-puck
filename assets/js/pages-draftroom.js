@@ -148,7 +148,7 @@
   var HK = 'dr_chat';
   function unread() { if (R.mode !== 'server') return 0; var w = U.store.get(HK, null), s = w && w.k === visitKey(R.v) ? w.s : 0; return R.log.filter(function (e) { return e.k === 'chat' && e.s > s && !(R.me.t ? e.t === R.me.t : cm() && !e.t); }).length; }
   function readIt() { if (!document.hidden && unread()) U.store.set(HK, { k: visitKey(R.v), s: last(R) }); }
-  function newN(n) { return n ? ' <span class="drr-n">' + n + '<span class="sr-only"> new</span></span>' : ''; }
+  function newN(n) { return n ? ' <span class="drr-n">' + (n > 9 ? '9+' : n) + '<span class="sr-only"> new</span></span>' : ''; }
   function short1(n) { return n.replace(/^(\S)\S* (?=\S)/, '$1. '); }
   function sinceHtml() {
     var x = R.since, v = R.v; if (!x) return ''; var g = A.gone(v), L = picksAfter(x.s), Q = (R.went || []).filter(function (id) { return L.indexOf(g[id]) >= 0; }); if (!L.length) return '';

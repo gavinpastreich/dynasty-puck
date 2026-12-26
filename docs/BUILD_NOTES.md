@@ -6280,3 +6280,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
 - What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
 - **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.
+
+### The draft room, used by four people who had never seen it (Dec 26, 2026)
+- **Nobody on the list by what was typed**: `nobody()` in pages-draftroom.js says why, in this order: another position is pressed, a team has him (from the site's rosters: the server's own list isn't in the view), he went, a name on the
+  list whose last name begins with the same four letters (`alike()`). Only the page asks for a first and a last name; the rule in draft-core.js is unchanged, and refuses only a whole name a team has.
+- **A new number on a tab** (`.drr-n`: the queue, unread messages) makes that row wider. Both at once fit from 345 px up, and at 861 to 1199 px beside the board, by the rules with `:has()` in app.css. `draftroom_check.js`, part 5, measures it.
+- **What was read in the chat** is kept on the device (`dr_chat`, beside `dr_visit`). Lines the server writes itself (`note`) don't count as messages.
+- **A link with `watch` and `v=tv`** is drawn as the room when the screen is under 861 px, whatever the address says. "Board for a TV" in the menu stays the board on any screen.
+- **"To the room" after the setup asks** while the list of passwords wasn't copied or saved: a check that sets a draft up on the page presses `#dr-cp` first.
+- **The view a device gets after "I run this draft too" brings the server's time** (`r.skew`): a check that has put the page's clock on has to do it again after it.
