@@ -855,7 +855,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | --- | --- |
 | `state.json` | the auction now |
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
-| `access.json` | password hashes, device key hashes, the setup key |
+| `access.json` | password hashes, device key hashes, the setup key, the team whose manager opened the commissioner's tools |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
@@ -970,8 +970,9 @@ One folder, one server: a second one started on the same folder stops itself wit
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device: until then that page isn't in the
-  menu there, and the sign-in page and the foot of **My team** say where it is. If it's
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. Once a team's manager did
+  that on one device, the page is in the menu on that team's other devices too (it asks for the password there); in no other team's. Before that, a tick at
+  the sign-in (**Then open the Commissioner page**), the search box and the foot of **My team** lead to it. If it's
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
   with the server stopped; the commands are under [Hosting](#a-server-of-your-own-recommended)).
 - **View-only link** (Commissioner → Server → **View-only link**): for a TV, a co-owner or a friend. Whoever opens it

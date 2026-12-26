@@ -2360,6 +2360,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
 .aur-alh { font-size: var(--fs-lg); margin: 16px 0 4px; }
 .aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: var(--fs-md); color: var(--ink); }
 .aur-alk input { margin-top: 3px; flex: none; }
+.aur-cmn { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 2px 0; color: var(--ink); } @media (pointer: coarse) { .aur-cmn { min-height: 40px; } }
 /* iPhones zoom the page into any field under 16 px when it's tapped, and an auction room that zooms on every bid is unusable */
 @media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: max(16px, 1rem); } }
 /* ★ my list in the auction room: a star by each player (on a lot, in Nominate, under My team); a 36 px target */

@@ -63,7 +63,7 @@
   function menuNow() {
     var c = AU.conn, v = AU.v, on = c && c.mode === 'server' && c.token && c.me, j = door.j;
     if (c && !v && (c.mode === 'practice' ? AU.P : c.token)) return;
-    var s = { in: v ? 1 : 0, on: on && (on.t || on.c) ? 1 : 0, cm: v && AU.isCm() ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
+    var s = { in: v ? 1 : 0, on: on && (on.t || on.c) ? 1 : 0, cm: v && (AU.isCm() || AU.me().r) ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
     if (JSON.stringify(s) === JSON.stringify(U.store.get('aur_menu', null))) return;
     U.store.set('aur_menu', s); if (DP.menuDraw && DP._navCur) DP.menuDraw();
   }
@@ -2795,7 +2795,7 @@
             '<li>A call nobody made by the start: ' + (set.callsDef === 'pool' ? 'he is <b>let go</b>.' : 'the <b>default call</b> stands: each one says what it is under Contract calls.') + '</li></ul></div>' : '') + '<div class="card"><h2>Contract length</h2><p class="small muted">The winning bid sets the years:</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th><th>Through</th></tr></thead><tbody>' +
           (set.minBid < set.bands[0][0] ? '<tr><td>Under ' + fm(set.bands[0][0]) + '</td><td class="num">1</td><td>' + esc(A.thru(S || { settings: set }, 1)) + '</td></tr>' : '') +
           set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + esc(A.thru(S || { settings: set }, b[2])) + '</td></tr>'; }).join('') +
-          '</tbody></table></div><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', enter a trade between two teams, edit budgets, cap sheets and spots, undo a bid, take a player down, give a sale back, enter a sale by hand, bid or nominate for a team, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li></ul></div>' +
+          '</tbody></table></div><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', enter a trade between two teams, edit budgets, cap sheets and spots, undo a bid, take a player down, give a sale back, enter a sale by hand, bid or nominate for a team, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li>' + (AU.conn && AU.conn.mode === 'server' && AU.me().t && !AU.isCm() ? '<li>Running the auction? The <a href="#/auction-admin">Commissioner page</a> opens with the commissioner\'s password.</li>' : '') + '</ul></div>' +
           '<div class="card"><h2>What only you see</h2><ul class="aur-rules">' + (AU.planLine ? '<li><b><a href="#/auction-plan">My plan</a>:</b> the players you want in order, with a target price and the price you stop at. Each one\'s card in the room shows both, in amber or red once the bidding passes them. It stays on your device.</li>' : '') +
           '<li><b>My list:</b> tap ☆ by a player to follow him under My team.</li><li><b>Alerts</b> (the bell): sounds when you\'re outbid, ' + (set.nomMode === 'turns' ? 'when it\'s your turn ' : '') + 'and in the last 10 seconds, and notifications or emails with the room closed.</li>' +
           '<li><b>The last 10 seconds</b> of a player you lead or were outbid on: a ring around his card, ' + U.hue('green or red') + '. If he isn\'t on your screen, a line at the bottom takes you to him.</li><li>With clocks of 30 minutes or less, your screen stays on while the room is open (most phones).</li></ul></div>' +
@@ -2816,7 +2816,7 @@
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
         var box = U.qs('#aur-cm', el), v = AU.v, c = AU.conn;
-        if (!v || !c) { box.innerHTML = ''; formsDrawn = false; return; }
+        if (!v || !c) { AU.cmNext = !c || !c.token && c.mode === 'server'; box.innerHTML = ''; formsDrawn = false; return; }   // (signed out: after signing in it comes back here)
         if (!AU.isCm()) {
           if (formsDrawn || !U.qs('#aur-elev', box)) { formsDrawn = false; box.innerHTML = '<div class="card"><h2>Commissioner sign-in</h2><p class="small muted">You\'re signed in as ' + esc(tname(AU.me().t)) + '. The commissioner password unlocks these tools on this device.</p><form id="aur-elev" class="aur-form"><label>Commissioner password <input type="password" id="aur-cpw" autocomplete="current-password"></label><p><button class="btn primary">Unlock</button></p></form></div>'; }
           return;
@@ -3712,14 +3712,14 @@
           : '<div class="grid g2"><div class="card" id="aur-si"></div><div class="card" id="aur-pr0"></div></div><div class="card" id="aur-new" style="margin-top:12px"></div>'));
       var hello = null, asking = 0, opened = false, lastIn = U.store.get('aur_in', ''), devs = 0;
       // (on a new device the Commissioner page isn't in the menu until its password was typed there, and nothing said so)
-      var cmPage = '<a href="#/auction-admin">Commissioner page</a>';
+      var cmPage = '<a href="#/auction-admin">Commissioner page</a>', cmNext = AU.cmNext;   // cmNext: that page comes right after signing in (its box ticked, or it was where they wanted to go)
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>', mine = !!(c && c.mode === 'server' && c.token && !AU.watching());
         var moved = mine && url0 && url0 !== c.url;   // signed in to one server, and the link is for another (each test evening has its own address)
         if (AU.watching()) h += '<p class="callout">' + ui.icon('eye') + ' This device is watching <b>' + esc((AU.v && AU.v.settings.name) || c.url) + '</b> with a view-only link: it sees everything and can\'t bid. To take part, sign in as your team here. <span class="controls" style="margin-top:6px"><a class="btn sm" href="#/auction-room">Back to watching</a><button class="btn sm ghost" data-si="out">Stop watching</button></span></p>';
         if (mine && !moved) {
           h += '<p>Signed in to <b>' + esc((AU.v && AU.v.settings.name) || c.url) + '</b> as ' + (c.me && c.me.t ? chip(c.me.t, true) : '<b>Commissioner</b>') + (c.me && c.me.c && c.me.t ? ' (with commissioner tools)' : '') + '.</p><p class="controls"><a class="btn primary" href="#/auction-room">Go to the room</a><button class="btn" data-si="out">Sign out</button><button class="btn ghost" data-si="outall">Sign out everywhere</button></p>';
-          if (c.me && c.me.t && !c.me.c) h += '<p class="small muted aur-iscm"><b>Running the auction?</b> The commissioner\'s password opens the ' + cmPage + ' on this device. From then on it\'s in the menu.</p>';
+          if (c.me && c.me.t && !c.me.c) h += '<p class="small muted aur-iscm"><b>Running the auction?</b> The commissioner\'s password opens the ' + cmPage + ' on this device. From then on it\'s in the menu, on your team\'s other devices too.</p>';
           if (c.me && c.me.t && devs) h += '<p class="small muted" id="aur-devs">' + (devs === 1 ? 'This is the only device signed in as your team.' : 'Your team is signed in on <b>' + devs + ' devices</b>, this one included. More than you know of? Change your password: it can sign the others out.') + '</p>';
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
@@ -3739,13 +3739,13 @@
         else if (ok) h += (anew && hello.test ? '<p class="callout">A test has a new address each time it\'s started. Sign in with the last password you were sent for your team.</p>' : hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.' + (moved ? ' You\'re still signed in there: <a href="#/auction-room">go back to that auction</a>.' : '') + '</p>' : '') +
           '<p>' + esc(hello.name) + ' <span class="badge' + (hello.status === 'live' ? ' good' : '') + '">' + esc({ setup: 'not open yet', live: 'open now', done: 'over' }[hello.status] || hello.status) + '</span>' + (hello.status === 'setup' && hello.startAt ? ' <span class="small muted">opens ' + esc(when(hello.startAt)) + ', your time</span>' + calBtn(hello.startAt, { url: url0, name: hello.name }) : '') + '</p>' +
           '<form id="aur-lf2" class="aur-form"><label>Your team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label><span id="aur-lpn">Its password, from the commissioner</span> <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="aur-lerr"></label><label class="aur-alk"><input type="checkbox" id="aur-lshow"> Show it</label><p class="bad" id="aur-lerr" role="alert" hidden></p><p><button class="btn primary">Sign in</button></p></form><p class="small muted">Once on each phone or computer: it stays signed in. New to the room? ' + guideLink('The quick guide (PDF)') + ' shows it with pictures.</p>' +
-          '<p class="small muted aur-iscm"><b>Running the auction?</b> Sign in as your own team first, then open the ' + cmPage + ' with the commissioner\'s password. No team of your own: pick <b>Commissioner (no team)</b>.</p>';
+          '<p class="small muted aur-iscm"><b>Running the auction?</b> Sign in as your own team first. <label class="aur-cmn"><input type="checkbox" id="aur-lcm"> Then open the Commissioner page</label> It asks for the commissioner\'s password. No team of your own: pick <b>Commissioner (no team)</b>.</p>';
         else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         else if (url0) h += '<p class="muted">Looking for the auction…</p>';
         var addr = '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
         if (!url0 && !hello) h += '<p>Open the link the commissioner sent you: it brings you straight to your team\'s sign-in. Or type the address from it here.</p>' + addr;
         else if (hello) h += '<details class="aur-addr"' + (ok ? '' : ' open') + '><summary class="small">A different address?</summary>' + addr + '</details>';
-        paint(box, h);
+        paint(box, h); var nx = U.qs('#aur-lcm', box); if (nx) nx.checked = !!cmNext;
       }
       function drawPractice() {
         var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, and the computer plays the other ' + (DP.meta.gms.length - 1) + ' teams. Clocks are short (2 minutes, at least 30 seconds after a bid). It waits for you: close it or look at something else, and press <b>Go on</b> when you\'re back. Nothing is shared.</p><p class="aur-first">' + SHOWME + ' <span class="small muted">First time? A few short steps in a practice auction, and you bid in it as you go.</span></p>';
@@ -3889,7 +3889,8 @@
       opened = true;
       if (hsh.q.practice && !prac) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
       el.addEventListener('change', function (e) {
-        if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password';
+        if (e.target.id === 'aur-lcm') cmNext = e.target.checked;
+        else if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password';
         else if (e.target.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = e.target.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
       });
       el.addEventListener('submit', function (e) {
@@ -3907,7 +3908,7 @@
             AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me, bot: j.bot, test: j.test, room: j.room }; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
             if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); if (DP.teamBtn) DP.teamBtn(); }   // (the header said "Pick your team" until a reload)
-            AU.v = null; AU.start(); location.hash = '#/auction-room';
+            AU.v = null; AU.start(); AU.cmNext = false; location.hash = cmNext && j.me.t ? '#/auction-admin' : '#/auction-room';
           });
         } else if (f.id === 'aur-pwf') {
           api('POST', '/api/password', { old: U.qs('#aur-p0', f).value, password: U.qs('#aur-p1', f).value, others: U.qs('#aur-p2', f).checked }).then(function (j) { U.toast(j.ok ? 'Password changed' + (j.signedOut ? ', ' + j.signedOut + ' other device(s) signed out' : '') + (j.mailOff ? '. Email alerts were turned off too: turn them on again under Alerts' : '') : j.err, j.mailOff ? 8000 : 5000); if (j.ok) f.reset(); });
