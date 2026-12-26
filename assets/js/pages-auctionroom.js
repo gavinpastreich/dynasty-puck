@@ -3920,9 +3920,11 @@
         else if (t.id === 'aur-lshow') U.qs('#aur-lp', el).type = t.checked ? 'text' : 'password';
         else if (t.id === 'aur-lt') U.qs('#aur-lpn', el).textContent = t.value === '*commish*' ? 'The commissioner\'s password' : 'Its password, from the commissioner';
       }
+      // (not into the form of another server: the password typed for the first stood in the other one's, a press away from being sent there)
+      var formAt = '';
       function keep1(box, h) {
-        var was = U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
-        paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
+        var was = formAt !== url0 ? [] : U.qsa('#aur-lf2 [id], #aur-pwf [id]', box).filter(function (x) { return /^(INPUT|SELECT)$/.test(x.tagName); }).map(function (x) { return [x.id, x.type === 'checkbox' ? 'checked' : 'value', x]; });
+        formAt = url0; paint(box, h); was.forEach(function (w) { var x = U.qs('#' + w[0], box), v = w[2][w[1]]; if (x && x !== w[2] && x[w[1]] !== v) { x[w[1]] = v; picked(x); } });
       }
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>', mine = !!(c && c.mode === 'server' && c.token && !AU.watching());
