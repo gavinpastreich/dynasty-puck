@@ -6244,3 +6244,12 @@ Three days of a slow auction played by touch, on a real server with the other te
 - The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
 - The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
 - Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
+
+### The auction's pages read cold, with every fault tried on the real page (Dec 26, 2026)
+- **`paint()` leaves a part of the page alone while a list of choices in it is open** (`listOpen()` in pages-auctionroom.js; `put()` in auction-roster.js asks it too), and it is drawn once the list is shut. Without `:open` in the browser
+  it goes by the tap, for 15 seconds at most. So no bid button may stand in the same painted part as a `<select>`: it would show an old price that long.
+- **"Tap again if you mean it" takes no answer in its first half second** (`asked.at` in `bidWire()`), as `ui.ask` does for 0.3 s. A check that presses twice waits in between (`press()` in tools/test/room_kit.js).
+- **`AU.findOff()`** takes away what leaves players out (the name typed in "Find a player up", the position): for every link or button that promises to show one player or all of them.
+- **A window with settings sends only what was changed in it**, against what it showed when it opened (`s` in `clocksModal()`), not against what is saved by then: another device's change was put back.
+- **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
+- What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
