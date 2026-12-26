@@ -904,6 +904,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    | `state.json` | makes it again from `base.json` and `records.jsonl` | nothing |
    | `records.jsonl` or `base.json` | goes on from `state.json`, with new records from there | nothing (`--verify` then covers only what came after) |
    | the end of `records.jsonl` | drops the cut-off line: it was never answered "ok" | nothing |
+   | `state.json`, and a line in the middle of `records.jsonl` | goes back to just before that line, **paused**, and says how many changes are gone | what came after that line |
    | `state.json` and `base.json` | goes back to the last backup, **paused** | what happened since that backup, up to 10 minutes |
    | `access.json` | takes `backups/access-copy.json` | nothing |
    | `access.json` and its copy | prints a **new commissioner password** in the log | every password and sign-in: give each team a new password (Commissioner → Teams) |
