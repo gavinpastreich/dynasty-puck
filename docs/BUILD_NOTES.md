@@ -6253,4 +6253,4 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **A window with settings sends only what was changed in it**, against what it showed when it opened (`s` in `clocksModal()`), not against what is saved by then: another device's change was put back.
 - **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
 - What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
-- **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight. Chrome does part of it by itself, iPhones nothing.
+- **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.

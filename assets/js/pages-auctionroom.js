@@ -1282,10 +1282,13 @@
     });
   }
   // a long page read further down stays where it is while fn draws it: lines that come in above (the newest first, another player up) pushed
-  // it on at every bid. By the first heading or line in sight (sel), so what comes in under a heading that is in sight still shows there
+  // it on at every bid. By the first heading or line in sight (sel), so what comes in under a heading that is in sight still shows there. Beside each
+  // other, the column the mouse is over
+  var mouseX = -1; document.addEventListener('pointermove', function (e) { mouseX = e.clientX; }, { passive: true });
   function inPlace(el, sel, fn) {
     var key = function (x) { var b = x.tagName === 'LI' && x.closest('.aur-adm') && U.qs('b', x); return x.tagName + (b || x).textContent.replace(x.tagName === 'LI' ? '' : /[\d.,$%]+/g, ''); };
-    var a = window.scrollY > 40 && U.qsa(sel, el).filter(function (x) { var t = x.getBoundingClientRect(); return t.height && t.top >= 0 && t.top < window.innerHeight; })[0], k = a && key(a), y = a && a.getBoundingClientRect().top;
+    var L = window.scrollY > 40 ? U.qsa(sel, el).filter(function (x) { var t = x.getBoundingClientRect(); return t.height && t.top >= 0 && t.top < window.innerHeight; }) : [];
+    var a = L.filter(function (x) { var t = x.getBoundingClientRect(); return t.left <= mouseX && t.right >= mouseX; })[0] || L[0], k = a && key(a), y = a && a.getBoundingClientRect().top;
     fn(); if (!a) return;
     var b = a.isConnected ? a : U.qsa(sel, el).filter(function (x) { return key(x) === k; })[0], d = b ? b.getBoundingClientRect().top - y : 0; if (Math.abs(d) > 1) window.scrollBy(0, d);
   }
