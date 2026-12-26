@@ -452,7 +452,7 @@ function make(o) {
       const subject = clip(name + ' · ' + nm(t) + ': ' + (one ? pend[0].t : pend.length + ' alerts (' + pend[0].t + ')'), 150);
       const text = (t === CM ? 'For the commissioner' : word('The auction for ') + nm(t)) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
         (pend.length > 30 ? '\n\n…and ' + (pend.length - 30) + ' more' : '') + '\n\nThe room: ' + roomLink() +
-        '\n\n--\nYou get this because ' + (t === CM ? 'the commissioner' : 'a manager of ' + nm(t)) + ' turned on email alerts for this address in the ' + word('auction room') + '. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
+        '\n\n--\nYou get this because ' + (t === CM ? 'the commissioner' : 'a manager of ' + nm(t)) + ' turned on email alerts for this address in the ' + word('auction room') + '. Choose what is sent, or stop them, ' + (K ? 'with the 🔔 in the room' : 'from the room\'s 🔔 Alerts') + '.\n';
       q.last = now; q.n++; q.going = was; busy.add(t); save();
       mailOut(x.mail.to, subject, text).then((okd) => {
         delete q.going; if (okd || D.teams[t] !== x || !x.q) { save(); return; }
@@ -561,7 +561,7 @@ function make(o) {
       if (!askOk(t, 5)) return fail(429, 'That\'s a lot of codes: wait an hour');
       if (t === CM) hours(x, sess);
       const code = String(crypto.randomInt(1e6)).padStart(6, '0');
-      const okd = await mailOut(to, (S().settings.name || word('Auction')) + ': your code ' + code, word('Your code for the auction\'s email alerts (') + whom(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
+      const okd = await mailOut(to, (S().settings.name || word('Auction')) + ': your code ' + code, word('Your code for the auction\'s email alerts (') + whom(t) + '): ' + code + '\n\nType it in the ' + (K ? 'draft room, where you asked for it: press the 🔔 there' : 'room\'s 🔔 Alerts box') + '. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
       if (!okd) return fail(502, 'The email didn\'t go (' + stat.err + '). Check the address, or tell the commissioner');
       x.mail = { to, ok: false, code: hm(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
       return done('Code sent to ' + mask(to));

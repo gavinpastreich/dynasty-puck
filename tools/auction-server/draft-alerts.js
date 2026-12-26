@@ -26,7 +26,7 @@ module.exports = (h) => {
   // a turn as it stands when the message goes out
   function turnText(X, i, still, back) {
     const o = X.order[i], T = X.turn, q = X.nq[o.t], first = q && q.l.length ? X.pool[q.l[0]] : null;
-    return (still ? 'Still your turn since ' + h.when(T.at) + ': pick ' : back ? 'Your turn again, the commissioner took back ' + back + ': pick ' : 'Your turn: pick ') + A.lab(X, i) + (T.ends ? ', by ' + h.when(T.ends) : T.up ? ', and the time is up' : '') + (o.x === 1 ? ' (skipped before, still yours)' : '') + (first ? '. First in your queue: ' + first.n : '');
+    return (still ? 'Still your turn since ' + h.when(T.at) + ': pick ' : back ? 'Your turn again, the commissioner took back ' + back + ': pick ' : 'Your turn: pick ') + A.lab(X, i) + (T.ends ? ', by ' + h.when(T.ends) : T.up ? ', and the time is up' : '') + (o.x === 1 ? ' (skipped before, still yours)' : '') + (first ? '. First in your queue: ' + first.n : q && q.on ? '. Your queue is empty, so it can\'t pick for you' : '');
   }
   const goneText = (X, pid, n) => { const i = A.gone(X)[pid]; return X.order[i].n + ', ' + nth(n) + ', went to ' + A.name(X, X.order[i].t) + ' at ' + A.lab(X, i); };
   const turnItem = (X, i, still, back) => ({ k: 'pick:' + i, form: still ? 'still' : 'turn', i, back, ic: '🎯', t: turnText(X, i, still, back) });

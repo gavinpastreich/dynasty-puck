@@ -2734,7 +2734,9 @@ body:has(.drr-ph) #famtabs { display: none; }   /* (an open room needs the heigh
 @media (pointer: coarse) { .drr .btn.sm, .drr .drr-qb .btn { min-height: 40px; } .drr .drr-qb .btn.ghost { min-width: 34px; } .drr-mp > a, .drr-mp > button { padding: 11px 0; } }
 @media (max-width: 1199px) { .drr-t :is(th, td):nth-child(3) { display: none; } .drr-side { --bar: 270px; } }
 .drr-cl { display: none; } @media (max-width: 1099px) { .drr-t :is(th, td):nth-child(4) { display: none; } .drr-cl { display: inline; } .drr-t td { padding: 4px 5px; } .drr-t th button { padding: 6px 5px; } .drr-t .drr-slot { width: 60px; } .drr-t .drr-one { min-width: 128px; } }
-@media (max-width: 959px) { .drr-side { --bar: 226px; } .drr-t td:nth-child(3) ~ td { font-size: var(--fs-xs); } }
+@media (max-width: 1199px) { .adr-tabs:has([data-dr="side:log"] .drr-n) .drr-hc { display: none; } }   /* (both tabs with a number: all three still fit) */
+.drr-ph .drr-row .seg:has([data-dr="ph:queue"] .drr-n):has([data-dr="ph:log"] .drr-n) button { padding-inline: 3px; } @media (max-width: 380px) { .drr-ph .drr-row .seg:has([data-dr="ph:queue"] .drr-n):has([data-dr="ph:log"] .drr-n) button { padding-inline: 2px; font-size: var(--fs-xs); } }
+@media (max-width: 959px) { .drr-hc { display: none; } .drr-side .adr-tabs [role=tab] { padding-inline: 4px; } .drr-side .adr-tabs:has([data-dr="side:log"] .drr-n) [role=tab] { font-size: var(--fs-xs); } .drr-side { --bar: 226px; } .drr-t td:nth-child(3) ~ td { font-size: var(--fs-xs); } }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
 .sg { margin-bottom: var(--s-5); } .sg > h2 { margin-bottom: 2px; } .sg > .hint { color: var(--muted); font-size: var(--fs-sm); margin: 0 0 var(--s-2); }
 .sg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } .sg-pane { color: var(--ink); min-width: 0; margin: 0; }
