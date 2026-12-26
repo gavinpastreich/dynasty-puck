@@ -20,7 +20,7 @@ kill_timeout = "20s"
   AUCTION_TRUST_PROXY = "1"
   AUCTION_IP_HEADER = "Fly-Client-IP"
   AUCTION_DOWN_PAUSE_SECS = "60"
-  AUCTION_SITE_URL = "https://gavinpastreich.github.io/dynasty-puck/staging/"   # the room, for the link in alert emails
+  AUCTION_SITE_URL = "https://gavinpastreich.github.io/dynasty-puck/"   # the room, for the link in alert emails
 
 [mounts]
   source = "auction_data"

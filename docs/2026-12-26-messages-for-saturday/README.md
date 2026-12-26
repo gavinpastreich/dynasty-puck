@@ -1,6 +1,6 @@
 # Messages for Saturday, December 26, 2026
 
-*Three messages to copy. Send them once the new site is live, on Saturday soon after 8 AM Eastern; I'll tell you when it is. Until then the links open the old site.*
+*Three messages to copy. The new site is live, so they can go out.*
 
 | | Who | The auction in it? |
 |---|---|---|

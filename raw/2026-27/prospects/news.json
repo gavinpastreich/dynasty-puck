@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-25T17:16+00:00",
+"fetched": "2026-12-26T13:05+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -59,6 +59,14 @@
 ],
 "d27:brockcripps": [
 {
+"d": "2026-12-19",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Brock Cripps (RD)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-brock-cripps-rd-2",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Daily Faceoff",
@@ -80,14 +88,6 @@
 "s": "CHL (Canadian Hockey League)",
 "t": "Meet Team CHL: Brock Cripps makes his minutes matter",
 "u": "https://chl.ca/article/meet-team-chl-brock-cripps-makes-his-minutes-matter",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Draft Prospects Hockey",
-"t": "2027 NHL Draft Prospect Report – Brock Cripps (RD)",
-"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-brock-cripps-rd",
 "w": 2
 }
 ],
@@ -711,14 +711,6 @@
 "t": "Blackhawks Recall Drew Commesso; Activate Patrick Kane",
 "u": "https://www.prohockeyrumors.com/2026/11/blackhawks-recall-drew-commesso-place-patrick-kane-on-ir.html",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Second City Hockey (CHI)",
-"t": "Blackhawks Bits: Commesso, Soderblom exchange places but little else changes",
-"u": "https://www.secondcityhockey.com/chicago-blackhawks-regular-season-updates-practice-report-soderblom-waived-commesso-recalled/",
-"w": 2
 }
 ],
 "n8482141": [
@@ -1093,18 +1085,6 @@
 "w": 1
 }
 ],
-"n8482733": [
-{
-"d": "2026-11-10",
-"k": [
-"injury"
-],
-"s": "Daily Faceoff",
-"t": "Blues activate Logan Mailloux from IR for season debut",
-"u": "https://www.dailyfaceoff.com/news/st-louis-blues-activate-logan-mailloux-ir-injury-nhl-season-debut-red-wings",
-"w": 2
-}
-],
 "n8482758": [
 {
 "d": "2026-12-22",
@@ -1349,14 +1329,6 @@
 "t": "Oilers Activate, Reassign Isaac Howard",
 "u": "https://www.prohockeyrumors.com/2026/11/oilers-activate-reassign-isaac-howard.html",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Daily Faceoff",
-"t": "Lightning recall Sam O’Reilly from AHL, place Brayden Point on IR",
-"u": "https://www.dailyfaceoff.com/news/sam-oreilly-nhl-debut-recalled-tampa-bay-lightning-brayden-point-injured-reserve",
-"w": 1
 }
 ],
 "n8483456": [
@@ -1505,14 +1477,6 @@
 "t": "How Jonathan Lekkerimäki is realizing his potential with Canucks",
 "u": "https://www.dailyfaceoff.com/news/vancouver-canucks-jonathan-lekkerimaki-breakout-season-malhotra-pettersson",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Sportsnet",
-"t": "Canucks’ Lekkerimaki scores power-play goal against Flyers",
-"u": "https://www.sportsnet.ca/nhl/video/canucks-lekkerimaki-scores-power-play-goal-against-flyers/",
-"w": 2
 }
 ],
 "n8483482": [
@@ -1618,22 +1582,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Kraken Activate Jacob Melanson; Reassign Jani Nyman",
 "u": "https://www.prohockeyrumors.com/2026/11/kraken-activate-jacob-melanson-reassign-jani-nyman.html",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "NHL.com",
-"t": "Global Series Finland ‘great opportunity’ for Nyman with Kraken",
-"u": "https://www.nhl.com/news/2026-nhl-global-series-finland-great-opportunity-for-jani-nyman-seattle-kraken",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "The AHL",
-"t": "Global Series Finland ‘great opportunity’ for Nyman",
-"u": "https://www.nhl.com/news/2026-nhl-global-series-finland-great-opportunity-for-jani-nyman-seattle-kraken#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=global-series-finland-great-opportunity-for-nyman",
 "w": 2
 }
 ],
@@ -1975,14 +1923,6 @@
 "t": "Hopefully Sergei Murashov is finding his confidence for Penguins",
 "u": "https://www.pensburgh.com/analysis/83108/hopefully-sergei-murashov-is-finding-his-confidence-for-penguins",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Pensburgh (PIT)",
-"t": "Murashov shares exchange with Flames goaltender Devin Cooley",
-"u": "https://www.pensburgh.com/general/83010/murashov-shares-exchange-with-flames-goaltender-devin-cooley",
-"w": 2
 }
 ],
 "n8484139": [
@@ -2201,14 +2141,6 @@
 "t": "Maple Leafs’ Easton Cowan highlights need to play full 60-minute game following loss vs. Avalanche",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-easton-cowan-highlights-need-play-full-60-minute-game-loss-colorado-avalanche",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs Prospect Roundup: Brody Pepoy popping off, Ben Danford out week-to-week",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-pepoy-popping-off-danford-out-week-to-week",
-"w": 1
 }
 ],
 "n8484159": [
@@ -3484,14 +3416,6 @@
 "s": "NHL.com (team site)",
 "t": "O’Reilly highlights ‘great’ NHL debut with first career point for Lightning",
 "u": "https://www.nhl.com/news/sam-o-reilly-highlights-great-nhl-debut-with-first-career-point-for-tampa-bay-lightning",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Lightning recall F Sam O'Reilly from AHL Syracuse",
-"u": "https://www.nhl.com/news/tampa-bay-lightning-recall-forward-sam-o-reilly-from-ahl-syracuse-crunch",
 "w": 2
 }
 ],
@@ -5559,16 +5483,6 @@
 "t": "Rangers Place Alberts Smits On Injured Reserve, Recall Glenn Gawdin",
 "u": "https://www.prohockeyrumors.com/2026/11/rangers-place-alberts-smits-on-injured-reserve-recall-glenn-gawdin.html",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [
-"injury"
-],
-"s": "Blue Seat Blogs (NYR)",
-"t": "New York Rangers recall center Glenn Gawdin, place Alberts Smits on IR",
-"u": "https://blueseatblogs.com/2026/11/10/new-york-rangers-glenn-gawdin-smits/",
-"w": 2
 }
 ],
 "n8486016": [
@@ -5788,14 +5702,6 @@
 "s": "Sportsnet",
 "t": "‘Very easy’: Jets rookie Bjorck on his chemistry with veteran Lowry",
 "u": "https://www.sportsnet.ca/nhl/video/its-very-easy-to-play-on-adams-wing-jets-bjorck-on-his-chemistry-with-lowry/",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "The Hockey News",
-"t": "Too Much Too Soon?: How Jets Rookie Viggo Bjorck Is Handling The Pressures Of The NHL",
-"u": "https://thehockeynews.com/news/latest-news/too-much-too-soon-how-jets-rookie-viggo-bjorck-is-handling-the-pressures-of-the-nhl",
 "w": 2
 }
 ],
@@ -6247,6 +6153,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-26",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "One alarming statistic from Gavin McKenna's rookie season",
+"u": "https://editorinleaf.com/one-alarming-statistic-from-gavin-mckenna-s-rookie-season-01mar7d3hdbe?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "Editor in Leaf (TOR)",
@@ -6335,15 +6249,15 @@
 "t": "Maple Leafs’ Auston Matthews, Gavin McKenna speak highly of Ben Danford following NHL debut",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-auston-matthews-gavin-mckenna-speak-highly-danford",
 "w": 2
-},
-{
-"d": "2026-12-14",
-"k": [
-"injury"
+}
 ],
-"s": "NHL.com",
-"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft returns from injury",
-"u": "https://www.nhl.com/news/gavin-mckenna-watch-first-pick-in-2026-draft-returns-from-injury",
+"n8486071": [
+{
+"d": "2026-12-25",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Senators’ Adam Nemec Ready for His Second World Juniors",
+"u": "https://thehockeywriters.com/senators-adam-nemec-ready-for-his-second-world-juniors/",
 "w": 2
 }
 ],
@@ -6966,18 +6880,6 @@
 "w": 2
 }
 ],
-"n8486300": [
-{
-"d": "2026-11-10",
-"k": [
-"injury"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs Prospect Roundup: Brody Pepoy popping off, Ben Danford out week-to-week",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-pepoy-popping-off-danford-out-week-to-week",
-"w": 2
-}
-],
 "n8486307": [
 {
 "d": "2026-12-23",
@@ -7021,7 +6923,7 @@
 },
 "sources": [
 {
-"n": 60,
+"n": 59,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7051,7 +6953,7 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
@@ -7142,7 +7044,7 @@
 {
 "n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "7 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -7170,7 +7072,7 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7252,7 +7154,7 @@
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
-"n": 1,
+"n": 2,
 "name": "RotoWire NHL player news",
 "note": "0 new matches",
 "ok": true,

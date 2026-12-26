@@ -9,7 +9,7 @@ A test is the real room with quick clocks. It says "Test auction. Nothing counts
 
 **A. In your browser, nothing to install** (GitHub Codespaces: a computer at GitHub runs the room. 60 hours a month are free, no card needed)
 
-1. On a laptop, signed in to GitHub, open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/claude/happy-lamport-cxojhx> and press **Create codespace**.
+1. On a laptop, signed in to GitHub, open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/main> and press **Create codespace**.
 2. Wait 2 or 3 minutes. A programmer's editor opens. You only need the window at its bottom, called Terminal: when it's ready, it says
    "1. Open this link", with a long link under it.
 3. Hold Ctrl (on a Mac: Cmd) and click that link. Asked about an external website? **Open**. You see a page called "Sign in & set up".
@@ -20,7 +20,7 @@ Keep the editor's page open until you're done. Closed by accident, or the laptop
 **B. On your own computer** (Windows or Mac; about 10 minutes the first time, free)
 
 1. Install [Node](https://nodejs.org): the big **LTS** button, then keep pressing Next. (Have it? It has to be 22 or newer.)
-2. Download [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/claude/happy-lamport-cxojhx.zip) (about 45 MB) and unpack it.
+2. Download [the project](https://github.com/gavinpastreich/dynasty-puck/archive/refs/heads/main.zip) (about 45 MB) and unpack it.
    Windows: right-click it, **Extract All**. Mac: double-click it.
 3. Open a command window **in the unpacked folder that has `tools` in it**.
    Windows: open that folder, click the address line at the top of the window, type `cmd`, press Enter.

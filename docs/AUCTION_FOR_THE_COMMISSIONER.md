@@ -37,8 +37,8 @@ After a change to the auction room or its rules, ask Claude to run this, or do i
 `python3 tools/guide/build_auction_commissioner.py`
 
 It does every step of pages 2 and 3 on a phone-size screen, takes the pictures on the way, and stops if a step no longer works as written. The words are in
-`tools/guide/auction_commissioner.html`; the clocks, prices and dates come from the room's own settings. To try the steps at both sizes on the published test site, without making a PDF:
-`node tools/guide/shoot_commissioner.js /tmp/shots --url=https://gavinpastreich.github.io/dynasty-puck/staging/`
+`tools/guide/auction_commissioner.html`; the clocks, prices and dates come from the room's own settings. To try the steps at both sizes on the published site, without making a PDF:
+`node tools/guide/shoot_commissioner.js /tmp/shots --url=https://gavinpastreich.github.io/dynasty-puck/`
 
 It also stops, and writes no PDF, when a page's text or picture runs into its last line or a picture is missing (`tools/guide/pdf.js`, the same for every guide).
 

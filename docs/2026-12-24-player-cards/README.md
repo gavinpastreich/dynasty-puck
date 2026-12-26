@@ -4,7 +4,7 @@
 
 **How to mark them up:** the pencil at the top right of this page, write behind "Your notes:" under any picture, then "Commit changes". A word is enough ("smaller name", "no buttons", "love it"). Or tell me in the chat, with the letter.
 
-**To try them with any player:** [Player cards on staging](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards). All of them side by side, a thumb up or down and a note for each, and "Copy my notes" for the chat.
+**To try them with any player:** [Player cards on the site](https://gavinpastreich.github.io/dynasty-puck/#/try-cards). All of them side by side, a thumb up or down and a note for each, and "Copy my notes" for the chat.
 
 **To put your own together:** the same page, "Build your own". [The 27 pieces are at the bottom](#build-your-own) of this one.
 
@@ -29,7 +29,7 @@ On the site his real photo is on the card. The photos belong to the NHL, so in t
 
 ## L. Hat trick
 
-New, from what you wrote about F, B and "My own card". Everybody on staging sees this one first now.
+New, from what you wrote about F, B and "My own card". Everybody sees this one first now.
 
 ![Hat trick, tab by tab](L-hat-trick-tabs.png)
 
@@ -238,7 +238,7 @@ These are the pieces. Any of them, in any order, as many as you like; two half p
 
 ![The 27 pieces](build-your-own-pieces.png)
 
-The page where they go together, on [staging](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards):
+The page where they go together, on [the site](https://gavinpastreich.github.io/dynasty-puck/#/try-cards):
 
 ![Build your own](build-your-own.png)
 

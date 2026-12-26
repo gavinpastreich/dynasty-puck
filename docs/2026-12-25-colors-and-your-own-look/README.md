@@ -1,8 +1,8 @@
 # Colors and your own look
 
-*December 25, 2026. Two minutes. These are pictures of the site on staging, with the data of that day. Kalamazoo Kangaroo is only an example, any team would do. Players show their initials here; on the site they have their photos.*
+*December 25, 2026. Two minutes. These are pictures of the site, with the data of that day. Kalamazoo Kangaroo is only an example, any team would do. Players show their initials here; on the site they have their photos.*
 
-**Try it:** [Make it yours](https://gavinpastreich.github.io/dynasty-puck/staging/#/yours). Or tap the palette at the top right of any page.
+**Try it:** [Make it yours](https://gavinpastreich.github.io/dynasty-puck/#/yours). Or tap the palette at the top right of any page.
 
 **Tell me:** one name you like, one you'd throw out, and whether everybody should start with today's colors ("Puck") or with another one.
 

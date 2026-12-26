@@ -1,6 +1,6 @@
 # The auction room
 
-The league's own free-agent auction, in place of CouchManagers. It's built and tested, on the preview site (menu → **Auction room**), and waits for
+The league's own free-agent auction, in place of CouchManagers. It's built and tested, on the site (menu → **Auction room**), and waits for
 the summer of 2027.
 
 **What to do now**
@@ -661,7 +661,7 @@ About 20 minutes, once, and a few dollars a month while it runs. If you get stuc
    name works too.
 3. **Sign in to the machine** (the provider shows how: a console in the browser, or `ssh root@<IP address>`) and type these two lines, with your name in the second (signed in as root, leave out `sudo`):
    ```sh
-   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/claude/happy-lamport-cxojhx/tools/auction-server/deploy/setup-vps.sh
+   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/main/tools/auction-server/deploy/setup-vps.sh
    sudo bash setup-vps.sh auction.example.com
    ```
    It installs Docker if it isn't there, gets the code, starts the server with HTTPS in front (Caddy gets the certificate and renews it by itself), and waits until it answers.
@@ -669,7 +669,7 @@ About 20 minutes, once, and a few dollars a month while it runs. If you get stuc
    **Commissioner: set up the auction** → **Server**: the address `https://<name>` and the setup key.)
    Keep the link: the same one sets up the next auction on this server, the real one after a test (signed in as the commissioner; it asks you to type START OVER).
 
-The links in alert emails go to the preview site. Once the site is live, set `AUCTION_SITE_URL=https://gavinpastreich.github.io/dynasty-puck/` in
+Did you set the server up while the room was only on the preview site? Then its alert emails still link there: set `AUCTION_SITE_URL=https://gavinpastreich.github.io/dynasty-puck/` in
 `/opt/dynasty-puck/tools/auction-server/deploy/.env` and run the script again.
 
 Running the script again updates the code and restarts the server. That takes seconds, and the auction and every
@@ -759,7 +759,7 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
   `@` in the address as `%40`). `AUCTION_MAIL_FROM` sets the From address if it isn't the account's. A team gets at
   most one email every 10 minutes (`--mail-gap-ms`) and 40 a day.
 - **`AUCTION_SITE_URL`**: where the room is, for the link in each email:
-  `https://gavinpastreich.github.io/dynasty-puck/staging/` while the room is on the preview site.
+  `https://gavinpastreich.github.io/dynasty-puck/`.
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
   **Who's signed in** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
@@ -975,7 +975,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 
 ## Tests
 
-Run these before a change to the room goes out (each file says at its top what it covers; CI runs them on every push of the preview branch, workflow
+Run these before a change to the room goes out (each file says at its top what it covers; CI runs them on every push of code, workflow
 "Auction room checks"). `node tools/test/all.js <names>` runs several.
 
 | Check (`node tools/test/…`) | What it's for | Needs |

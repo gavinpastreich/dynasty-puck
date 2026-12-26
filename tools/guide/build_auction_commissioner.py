@@ -24,7 +24,7 @@ from build_auction_guide import HERE, ROOT, clock, hours, money
 from build_auction_guide import facts as guide_facts
 
 OUT = os.path.join(ROOT, "docs", "AUCTION_FOR_THE_COMMISSIONER.pdf")
-LINK = "https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1"
+LINK = "https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1"
 if os.environ.get("DP_LIVE"):   # DP_LIVE=1: with the live site's address, before the new version is there
     LINK = LINK.replace("/staging/", "/")
 ROOMS = LINK.split("#")[0] + "#/try-rooms?all=1"   # "Rooms to try": page 4
