@@ -35,7 +35,7 @@ function Books(setup, at) {
   // after a change: the same team at the same place keeps its time, anybody else starts anew; nobody left: the draft is over
   function turn(now) {
     if (B.phase !== 'running') { B.up = null; return; }
-    const i = whoIsUp(); if (i < 0) { B.phase = 'over'; B.up = null; B.paused = false; B.away = false; B.byHand = false; return; }
+    const i = whoIsUp(); if (i < 0) { B.phase = 'over'; B.ends = (B.ends || 0) + 1; B.up = null; B.paused = false; B.away = false; B.byHand = false; return; }
     if (B.up && B.up.i === i && B.up.t === B.places[i].owner) return;
     B.up = { i, t: B.places[i].owner, since: now, came: now, lost: 0 }; B.away = false; time(now);
   }
@@ -43,7 +43,7 @@ function Books(setup, at) {
   // how long that team has been up: the pauses and the times the room was away don't count
   B.waited = (now) => (B.phase === 'running' && B.up ? Math.max(0, (B.paused ? B.stopped : now) - B.up.came - B.up.lost) : 0);
   const lose = (from, now) => { if (B.up) B.up.lost += Math.max(0, now - Math.max(from, B.up.came)); };
-  let clock = at; const keep = (kind, who, more) => { B.past.push(Object.assign({ kind, who, at: clock, places: cp(B.places), typed: '' }, more)); };
+  let clock = at; const keep = (kind, who, more) => { B.past.push(Object.assign({ kind, who, at: clock, ends: B.ends || 0, places: cp(B.places), typed: '' }, more)); };
   function take(i, id, p) {   // a player goes to a place: off every queue, a name that was typed in comes on the list
     if (p) { B.list[id] = p; B.past[B.past.length - 1].typed = id; }
     const x = B.places[i], q0 = {}; x.state = 'made'; x.who = id;
@@ -95,7 +95,7 @@ function Books(setup, at) {
         const back = B.places.map((y) => (y.state === 'made' ? y.who : '')).filter(Boolean);
         if (/^(pick|cm|swap)$/.test(L.kind) && B.list[L.player]) Object.keys(L.from || {}).forEach((k) => { const y = B.queues[k].list; if (y.indexOf(L.player) < 0) y.splice(Math.min(L.from[k], y.length), 0, L.player); });
         Object.values(B.queues).forEach((y) => { y.list = y.list.filter((k) => back.indexOf(k) < 0 && B.list[k]); });
-        if (B.phase === 'over') { B.phase = 'running'; B.byHand = false; } turn(now);
+        if (B.phase === 'over' && B.ends > L.ends) { B.phase = 'running'; B.byHand = false; } turn(now);   // (a change made after the end leaves it over)
         // (the queue would take the same one again by itself: it is switched off)
         if (/^(pick|cm)$/.test(L.kind) && B.up) B.queues[B.up.t].auto = false;
         return yes();
@@ -134,7 +134,7 @@ function Books(setup, at) {
       case 'cm.pause': if (B.phase !== 'running') w.push('notrunning'); if (B.paused) w.push('twice'); if (a.auto && a.back !== undefined && !(B.up && B.up.ends)) w.push('noclock'); if (w.length) return no(); B.paused = true; B.stopped = now; if (B.up && B.up.ends) { B.up.rest = Math.max(0, B.up.ends - now); delete B.up.ends; } return yes();
       case 'cm.resume': if (!B.paused) return { why: ['notpaused'] }; lose(B.stopped, now); B.paused = false; B.resumed = now; if (B.up && B.up.rest !== undefined) { B.up.ends = now + Math.max(B.up.rest, int(a.minSecs) ? a.minSecs * 1000 : 0); delete B.up.rest; } return yes();
       case 'cm.away': if (!a.auto || !int(a.from) || a.from >= now || B.phase !== 'running' || B.paused) return { why: ['server'] }; lose(a.from, now); B.away = true; return yes();
-      case 'cm.end': if (B.phase !== 'running') return { why: ['notrunning'] }; B.phase = 'over'; B.byHand = true; B.up = null; B.paused = false; B.away = false; return yes();
+      case 'cm.end': if (B.phase !== 'running') return { why: ['notrunning'] }; B.phase = 'over'; B.ends = (B.ends || 0) + 1; B.byHand = true; B.up = null; B.paused = false; B.away = false; return yes();
       case 'cm.reopen': if (B.phase !== 'over') return { why: ['notover'] }; if (B.places.every((y) => y.state === 'made' || y.state === 'given up')) return { why: ['full'] }; B.phase = 'running'; B.byHand = false; turn(now); return yes();
       case 'cm.pool': {   // a newer list: whoever was picked or typed in stays, and one person is never on it twice, whatever the ids are
         const N = {}, was = B.list, moved = {}; if (!Array.isArray(a.pool) || new Set(a.pool.map((y) => y.id)).size !== a.pool.length) return { why: ['badpool'] };
@@ -153,7 +153,7 @@ function Books(setup, at) {
   B.named = (s) => { const L = B.past[B.past.length - 1]; if (L && L.s === undefined) L.s = s; };
   // how many picks come before place i, as a person counts them on the board: those still to be made in turn
   B.before = (i) => { const u = whoIsUp(); return B.places.filter((x, k) => k >= Math.max(0, u) && k < i && x.state === 'open' || k === u && x.state === 'skipped' && k < i).length; };
-  Object.assign(B, { whoIsUp, left, lab, name: (t) => T[t], letters, copy: () => { const C = Books(setup, at); ['phase', 'places', 'list', 'queues', 'past', 'rule', 'held', 'up', 'paused', 'away', 'byHand', 'gone', 'twin', 'resumed', 'stopped'].forEach((k) => { C[k] = B[k] === undefined ? undefined : cp(B[k]); }); return C; } });
+  Object.assign(B, { whoIsUp, left, lab, name: (t) => T[t], letters, copy: () => { const C = Books(setup, at); ['phase', 'places', 'list', 'queues', 'past', 'rule', 'held', 'up', 'paused', 'away', 'byHand', 'ends', 'gone', 'twin', 'resumed', 'stopped'].forEach((k) => { C[k] = B[k] === undefined ? undefined : cp(B[k]); }); return C; } });
 
   // the engine's draft (or a view of it, with its pool and one team's queue) against these books
   B.differs = (A, S, V, now) => {
