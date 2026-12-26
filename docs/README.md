@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | The league, the commissioner, your friend with Claude | [Three messages to copy](2026-12-26-messages-for-saturday/README.md) | Now: the new site is live since Saturday, December 26 |
 | The league's commissioner | [AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf): what the auction room does, fifteen minutes to try it, the rule questions to tick | With their message above |
+| The league's commissioner | [DRAFT_FOR_THE_COMMISSIONER.pdf](DRAFT_FOR_THE_COMMISSIONER.pdf): what the draft room for the minor league draft does, five minutes to try it alone, a list to try with two or three others, ten questions for the league. Four pages | Any time. It opens the test version |
 | Anyone in the league who may help run the auction | [AUCTION_HOSTING_OPTIONS.pdf](AUCTION_HOSTING_OPTIONS.pdf): where the auction room could run, all ways in one table, what each costs and the catch, three pages | Any time |
 | The whole league | [Dynasty-Puck-HQ-Guide.pdf](../assets/Dynasty-Puck-HQ-Guide.pdf): the site, by what a manager wants to do | The day the new version is live |
 | The group chat, that day | [NEW_SITE_FOR_THE_CHAT.png](NEW_SITE_FOR_THE_CHAT.png), one picture, and [NEW_SITE_IN_40_SECONDS.mp4](NEW_SITE_IN_40_SECONDS.mp4), a short film | The day the new version is live |

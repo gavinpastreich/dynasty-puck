@@ -38,6 +38,7 @@ A draft without a time limit takes days, and the computer needn't be on for all 
    Press **Set it up**, then **Copy**: that is the message for the group chat, with the link. **To the room**, and **Start the draft** when it's time.
 5. **Keep the computer on**: step 5 of the auction's paper. To have the draft start by itself on Windows, do the same with `start-draft-at-home.bat`. Both shortcuts can be in that folder.
 6. **Try it first**, as a try-out: start it, make a pick, restart the computer. The window comes back (Mac: start it), the link is the same, your phone is still signed in, and the same team is up. There is nothing to press.
+   With two or three others: the last page of [`DRAFT_FOR_THE_COMMISSIONER.pdf`](DRAFT_FOR_THE_COMMISSIONER.pdf) has twelve things to try in half an hour. Send each of them the link and their team's password, and the commissioner's password only to whoever runs the draft.
 
 **The real draft after a try-out:** Ctrl+C in the draft's window, then `node tools/auction-server/home.js --draft --new-setup-key`. It prints a new setup link: open it signed in as the commissioner, leave "A try-out" off, and type START OVER when it asks.
 The link for everybody stays the same.

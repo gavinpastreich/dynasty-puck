@@ -6406,3 +6406,10 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **Without a time per pick a draft that was away isn't paused**, however long: only one with a clock running, or put back from a copy, waits for "Go on". The program's texts ask `ticking()` before they promise either.
 - The page takes the setup key from the link (`&key=`), puts it into the form and out of the address. A second draft on the same server needs its commissioner signed in, a new key and START OVER (the server's 409).
 - **An open room empties its history when a copy is put back** and fetches the other one a moment later (up to 0.7 seconds): a check that looks at once sees none.
+
+### The draft room's paper for the commissioner (Dec 26, 2026)
+`tools/guide/build_draft_commissioner.py`, described in `docs/wip/DRAFT_ROOM.md`, "The paper for the commissioner".
+- **The computer's teams pick at random on the server**, so the pictures differ a little from one build to the next. The queue in them is filled from further down the list, or it's half empty by the time it's photographed. Leave some
+  room at the bottom of page 2: `pdf.js` refuses a page that has grown over its foot line.
+- **A server started without `--vapid-subject`** (or an https `--site-url`) has no "Turn on for this device" in the bell's window, only the sound. A try-out on one's own computer looks like that, `home.js --draft` doesn't.
+- **A name on the screen is written `<b class="k">` in the template.** `check_docs.js` looks for it in the room's three files only; the older check of the guides takes any text of the whole site.

@@ -280,6 +280,14 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser |
 | `draft_mischief_check.js` | a team that tries to be another one or the commissioner, odd and endless texts |
 
+## The paper for the commissioner
+
+[`../DRAFT_FOR_THE_COMMISSIONER.pdf`](../DRAFT_FOR_THE_COMMISSIONER.pdf), four pages: what the room is, five minutes alone, what a manager and the commissioner do, a list to try with others, and the questions below in short.
+`python3 tools/guide/build_draft_commissioner.py` makes it (about 3 minutes, ports 8967 and 8968). `tools/guide/shoot_draft.js` does every step the paper names, on a phone and a laptop and with three people on a server of its own, takes the
+pictures on the way and stops at the first step that doesn't work as written. The text is `tools/guide/draft_commissioner.html`. `check_docs.js` looks for each button it names in the room's code, and compares its questions with the ones below:
+a question added or moved here goes into the paper too. The build stops when a rule the paper calls "Now" has another value in the room. After the room has gone live the paper has to be built once more: its link and its square code open the
+test version until then.
+
 ## Questions for the league
 
 1. **Is the draft held here or on Fantrax?** If here, somebody copies the results to Fantrax afterwards (they come as a list and a file).

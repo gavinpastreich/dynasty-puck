@@ -112,6 +112,8 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
 - Was step 6 of the first hour done? `bash tools/go_live.sh after` answers "Nothing points at the preview any more that shouldn't."
 - The commissioner's PDF ([AUCTION_FOR_THE_COMMISSIONER.pdf](AUCTION_FOR_THE_COMMISSIONER.pdf)) and the copy that goes with the message have had the live site's address since December 25: nothing to do. Do its
   links or its QR code say `/staging/` after all (the preview's older copy was kept in a `prepare`)? `python3 tools/guide/build_auction_commissioner.py` makes it again, in about 6 minutes.
+- The paper on the draft room ([DRAFT_FOR_THE_COMMISSIONER.pdf](DRAFT_FOR_THE_COMMISSIONER.pdf)) opens the test version, the only place with that room until it goes live. Once it's on the live site: `bash tools/go_live.sh after`, then
+  `python3 tools/guide/build_draft_commissioner.py` (3 minutes).
 
 ## Going back
 

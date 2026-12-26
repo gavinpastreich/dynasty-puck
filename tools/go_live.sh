@@ -109,6 +109,10 @@ after)
   say_now docs/AUCTION_FOR_THE_COMMISSIONER.md "on the published test site" "on the published site"
   say_now tools/guide/shoot_commissioner.js "the published test site" "the published site"
   say_now tools/guide/shoot_commissioner.js "SUB = '/dynasty-puck/staging/'" "SUB = '/dynasty-puck/'"
+  # (the draft room's paper: build it again afterwards, docs/GO_LIVE.md)
+  say_now tools/guide/shoot_draft.js "SUB = '/dynasty-puck/staging/'" "SUB = '/dynasty-puck/'"
+  say_now tools/guide/draft_commissioner.html " computer teams on the test site, without" " computer teams, without"
+  say_now docs/README.md " Four pages | Any time. It opens the test version |" " Four pages | Any time |"
   say_now docs/2026-12-24-new-decisions/README.md "Staging is here: " "The site: "
   say_now docs/COMMISSIONER.md "Every push of code, on the preview" "Every push of code, live or on the preview"
   say_now docs/COMMISSIONER.md " They start on the day the new version goes live." ""
