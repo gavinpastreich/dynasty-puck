@@ -648,7 +648,7 @@
     page.draw = function () { if (el.isConnected && page.el === el) DP.keepFocus(el, parts); };
     if (R.was === null) { R.was = undefined; visitAt = 0; } visited(); page.draw();   // (back from another page of the site: a visit too)
     // (the menu ends above the bar at the bottom of a phone)
-    if ($('dr-menu')) $('dr-menu').addEventListener('toggle', function () { var m = U.qs('.drr-mp', this), bar = U.qs('#tabbar').getBoundingClientRect(), end = bar.height ? bar.top : window.innerHeight; if (this.open && m) m.style.maxHeight = Math.max(180, end - m.getBoundingClientRect().top - 8) + 'px'; });
+    if ($('dr-menu')) $('dr-menu').addEventListener('toggle', function () { var m = U.qs('.drr-mp', this), bar = U.qs('#tabbar').getBoundingClientRect(), end = bar.height ? bar.top : window.innerHeight; if (this.open && !wide) noToast(); if (this.open && m) m.style.maxHeight = Math.max(180, end - m.getBoundingClientRect().top - 8) + 'px'; });
     el.addEventListener('click', function (e) { var y = e.target.closest('[data-dr]'), d = $('dr-menu'); if (d && d.open && !e.target.closest('summary')) { d.open = false; if (R && R.v) put('dr-menu', menuHtml()); } if (!y || y.type === 'checkbox' || !R) return; var k = y.dataset.dr, c = k.indexOf(':'); act(c < 0 ? k : k.slice(0, c), c < 0 ? '' : k.slice(c + 1)); });
     el.addEventListener('change', function (e) { if (e.target.dataset.dr === 'auto') auto(e.target); else if (e.target.id === 'dr-sort') { look.sort = e.target.value; look.desc = SORT[look.sort][1]; if (look.pos === 'G' && look.sort === 's2') look.desc = 0; page.draw(); } });
     el.addEventListener('input', function (e) { if (e.target.id === 'dr-find') { look.q = e.target.value; look.n = 40; page.draw(); } });
