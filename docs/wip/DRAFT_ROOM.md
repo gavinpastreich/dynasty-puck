@@ -16,7 +16,7 @@ node tools/auction-server/server.js --room draft --site
 ```
 
 It prints an address (port 8811 unless `--port` says otherwise) and a **setup key**. Open `<address>/#/draft-room`, then "For the commissioner: set the league's draft up": type the key and
-choose the rules. You get a password for each team, shown once, and a link to send: under the list, a press on a team's name copies what to send that team, the link with its own password. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
+choose the rules. You get a password for each team, shown once, and a link to send: under the list, a press on a team's name copies what to send that team, the link with its own password. Tick "A try-out" to have the computer pick for teams nobody is signed in to: every room then says "Try-out", and More, "Start the try-out over" begins it anew with the same passwords.
 Everything is kept in the folder `draft-data` (`--dir` for another one).
 
 **With the auction's passwords.** Add `--passwords-from <the auction's folder>` to the line above (or set `AUCTION_PASSWORDS_FROM`). The setup form then offers
