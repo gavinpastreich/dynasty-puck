@@ -291,7 +291,7 @@ if (S ? flag('--new-setup-key') : flag('--new-setup-key') || (!acc.setupHash && 
 if (S && !acc.commish) newCommish();
 function newCommish() {
   if (!S) { console.error('No auction in ' + DIR); process.exit(1); }
-  const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw);
+  const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw); delete acc.runs;
   S.teams.forEach((x) => { if (!acc.teams[x.t]) acc.teams[x.t] = { at: 0 }; });
   Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (x.c && x.t) x.c = false; else if (x.c) delete acc.sessions[k]; });   // a manager who also had the tools stays signed in as the team
   saveAcc();
@@ -492,9 +492,12 @@ const asked = new Map();   // sid -> when
 const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
 const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
 const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Excel reads a file without the mark as Windows text: "TerÃ¤vÃ¤inen")
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (DRAFT && acc.same) v.same = 1; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+// (r: this team's manager runs the auction: the commissioner's tools were opened on one of the team's devices. Only that team is told, so that its other
+// devices show the way to that page too, in the menu)
+const runs = (t, c) => !!t && !c && !!(acc.runs || {})[t];
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; if (runs(t, c)) v.me.r = 1; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (DRAFT && acc.same) v.same = 1; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
-const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : ''].join();
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : '', runs(t, c) ? 1 : ''].join();
 // the same view for a page that said which big parts it has (have, A.leave in auction-core.js): those are left out and named in
 // left. A page that said nothing is sent all of it
 const newsFor = (sess, txt) => { const view = viewFor(sess.t, sess.c), have = A.haveOf(txt); return have ? { view, left: A.leave(view, have).left } : { view }; };
@@ -796,7 +799,7 @@ const routes = {
     switchTo(N, '');
     Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; ended(k, 'the auction was set up again from the start', x.w ? 'Ask the commissioner for the new view-only link' : x.c ? 'Sign in again with the new commissioner password' : NEWPW); });
     acc.room = rand(9);   // this setup's public name: a page tells by it that a test night at a new address is the one it was in
-    acc.teams = teams; acc.commish = cSame ? old.commish : setPw(cpw); if (kept.length) acc.same = 1; else delete acc.same; acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
+    acc.teams = teams; acc.commish = cSame ? old.commish : setPw(cpw); if (kept.length) acc.same = 1; else delete acc.same; acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left; delete acc.runs;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
     if (N.settings.test) { try { writeAtomic(F_SETUP, JSON.stringify(b.setup)); } catch (e) { console.error('setup.json not saved (' + (e.code || e.message) + ')'); } } else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
@@ -839,7 +842,7 @@ const routes = {
     const b = await body(req, 4096), k = 'cpw:' + ip;
     if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
     if (!pwOk(acc.commish, b.password)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'Wrong commissioner password' }); }
-    acc.sessions[sess.sid].c = true; delete acc.sessions[sess.sid].w; saveAcc();
+    acc.sessions[sess.sid].c = true; delete acc.sessions[sess.sid].w; const first = sess.t && !(acc.runs || {})[sess.t]; if (first) (acc.runs = acc.runs || {})[sess.t] = 1; saveAcc(); if (first) broadcast(sess.t);
     send(res, 200, { ok: true, me: { t: sess.t, c: true } });
   },
   // the commissioner's view-only link: anyone who has it sees what every team sees (the players up, the bids, the prices, the
@@ -1024,7 +1027,7 @@ const routes = {
     if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
     if (!pwOk(acc.commish, b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'The current commissioner password is wrong' }); }
     const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
-    acc.commish = setPw(nw);
+    acc.commish = setPw(nw); acc.runs = sess.t ? { [sess.t]: 1 } : {};
     const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed', 'Sign in again with the new one');   // other commissioner sign-ins end
     saveAcc(); keysNote('The commissioner password was changed' + (n ? ' (' + n + ' other device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
     send(res, 200, { ok: true, signedOut: n, mailOff: AL.forget('*') || undefined });   // (whoever had the old one may have set it)

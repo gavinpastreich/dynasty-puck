@@ -108,6 +108,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await rival(ph);
   const sx1 = await ph.evaluate(() => { const w = [].filter.call(document.querySelectorAll('#main .tbl-wrap'), (x) => x.scrollWidth > x.clientWidth + 60)[0]; return w ? w.scrollLeft : -1; });
   ok(sx > 20 && sx1 === sx, `phone: a wide table swiped sideways stays there on the next bid (${sx} -> ${sx1})`);
+  // the teams in the order of the heading tapped: the most money left first to begin with; it stays when a bid comes in, after a reload, and with the keyboard on it
+  const byN = () => ph.evaluate(() => { const v = DP.AU.v, T = [...document.querySelectorAll('.aur-tsr tbody [data-team]')].map((b) => v.teams.find((x) => x.t === b.dataset.team)), h = [...document.querySelectorAll('.aur-tsr th')].find((x) => /ending$/.test(x.getAttribute('aria-sort'))), f = { money: (x) => -x.money, max: (x) => -Math.max(0, x.maxNow), spots: (x) => -x.spotsLeft, name: (x) => x.name.toLowerCase() }, k = h.querySelector('button').dataset.tsort, up = h.getAttribute('aria-sort') === (k === 'name' ? 'ascending' : 'descending');
+    return k + (up ? '' : ' back') + ' ' + (T.length === v.teams.length && T.every((x, i) => !i || (up ? f[k](T[i - 1]) <= f[k](x) : f[k](T[i - 1]) >= f[k](x)))); });
+  const od = [await byN()]; for (const k of ['max', 'name', 'spots']) { await ph.tap('[data-tsort=' + k + ']'); od.push(await byN()); } await rival(ph); od.push(await byN()); await ph.reload(); await ph.waitForSelector('.aur-tsr'); od.push(await byN());
+  await ph.focus('[data-tsort=money]'); await ph.keyboard.press('Enter'); od.push(await byN()); await ph.keyboard.press('Enter'); od.push(await byN()); await rival(ph); const kf = await ph.evaluate(() => document.activeElement.dataset.tsort), th = await ph.$$eval('.aur-ths', (x) => Math.min(...x.map((b) => b.getBoundingClientRect().height)));
+  ok(od.join() === 'money true,max true,name true,spots true,spots true,spots true,money true,money back true' && kf === 'money' && th >= 40, 'phone: Teams & cap sorts by the heading tapped, and stays so: ' + od.join(', ') + '; the keyboard is still on ' + kf + ', ' + th + ' px high');
 
   // ================================================================ the boxes being typed in
   await go(dk, 'auction-room', '#t-chat'); await dk.click('#t-chat'); await dk.waitForSelector('[data-keep=chat]'); await wait(200);

@@ -247,7 +247,13 @@
   window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); rowFades(); });
   // an arrow at the end of the buttons while there are more of them, for whoever doesn't guess that the row scrolls (a finger, a mouse: the
   // keyboard and a screen reader have the buttons themselves). A tap brings the next ones
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling; if (row) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); });
+  var nextAt = 0;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling, quick = Date.now() - nextAt < 700; if (!row) return;
+    // (the auction room's row keeps its arrow at the end, turned round: back to the start. Not for the last of a few quick taps)
+    if (row.classList.contains('more-r') || quick) nextAt = Date.now();
+    if (row.classList.contains('more-r')) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); else if (!quick) row.scrollTo({ left: 0, behavior: U.glide() });
+  });
   DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
   DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;

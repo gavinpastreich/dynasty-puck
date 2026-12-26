@@ -2093,6 +2093,10 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); } #aur-cm .card, #aur-crep, #aur-ent, #aur-exp { scroll-margin-top: calc(var(--top-h) + 62px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; } .aur-cjump { margin: 0 0 12px; }
+@media (max-width: 600px), (max-height: 500px) { .aur-tv { display: none; } }   /* (the board is for a TV or a second screen) */
+#aur-find:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; margin: 0 0 10px; } #aur-find input { width: 100%; min-height: 40px; } #aur-find .btn { min-width: 40px; min-height: 40px; justify-content: center; } #aur-upq::-webkit-search-cancel-button { display: none; } @media (max-width: 420px) { .aur-findb + .aur-bigin > svg { display: none; } } #aur-find p { grid-column: 1 / -1; margin: 0; } #aur-find p:empty { display: none; } .aur-findb { min-width: 40px; justify-content: center; }
+/* the arrow has its own place at the end of this row and stays there, turned round: without it the button for the order came under the thumb that tapped it */
+.aur-chr .aur-chips::after { content: ''; flex: none; width: 34px; } .aur-chr .more-l:not(.more-r) + .famnext { display: flex; transform: scaleX(-1); }
 .aur-chr { min-width: 0; } .aur-chr.tvrow .famnext { bottom: 0; } .aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; } .aur-hidn { margin: 12px 0; } .aur-hidp { margin: 8px 0 0; } #aur-cfree { margin-top: 10px; } .aur-cfl { list-style: none; margin: 6px 0; padding: 0; } .aur-cfl li { padding: 3px 0; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
@@ -2318,6 +2322,9 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
   .aur { grid-template-columns: minmax(0, 1fr); }
   .aur-side { position: static; max-height: none; overflow: visible; }
   .aur-wide { display: none !important; } .aur-nar { display: revert; } .aur-nar.sr-only { display: inline; } .btn.aur-nar { display: inline-flex; } .aur[data-sec=nom] #aur-turn [data-sec=nom] { display: none; }
+  /* a message ("Bid sent") stood on the lowest player's Bid button for as long as it was there: over the site's own line at the top it is on nothing a manager needs.
+     With a window open, or with big buttons, it has its old place */
+  body:has(.aur-tabs a):not(:has(.modal-bg.open, dialog[open], .aur-isbig[data-sec=bids])) #toast { top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; margin: 0; }
   body:has(.aur-tabs a) #tabbar { display: none; } .aur-tabs:empty { display: none; }
   /* the room's title is on the tab above it: the first screen is for the players */
   main:has(.aur[data-sec]):not(:has(.aur-door)) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -2360,6 +2367,7 @@ main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520
 .aur-alh { font-size: var(--fs-lg); margin: 16px 0 4px; }
 .aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: var(--fs-md); color: var(--ink); }
 .aur-alk input { margin-top: 3px; flex: none; }
+.aur-cmn { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 2px 0; color: var(--ink); } @media (pointer: coarse) { .aur-cmn { min-height: 40px; } }
 /* iPhones zoom the page into any field under 16 px when it's tapped, and an auction room that zooms on every bid is unusable */
 @media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: max(16px, 1rem); } }
 /* ★ my list in the auction room: a star by each player (on a lot, in Nominate, under My team); a 36 px target */
@@ -2563,6 +2571,10 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .aur-reps { max-height: 420px; overflow: auto; } #aur-ctest:empty { display: none; } #aur-ctest:empty + #aur-crep { grid-column: 1 / -1; }   /* "This test" is only there in a test */
 /* the Commissioner page's four cards: two stacks, so none is stretched to its neighbor's height; on a phone the players up come second */
 .aur-two > .pstack { gap: var(--gap); } @media (max-width: 860px) { .aur-two > .pstack { display: contents; } .aur-two .o2 { order: 1; } .aur-two .o3 { order: 2; } .aur-two .o4 { order: 3; } }
+/* Teams & cap: a heading sorts */
+.aurapp .t.aur-tsr th:has(.aur-ths) { padding: 0; } .aur-ths { display: block; width: 100%; margin: 0; padding: 7px 8px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; } .aur-ths:hover { color: var(--ink); } .aur-ths:focus-visible { outline-offset: -2px; } th:not([aria-sort=none]) > .aur-ths { color: var(--accent); }
+@media (max-width: 600px) { .aur-ths { padding: 7px 6px; } .t.aur-tsr thead th { vertical-align: bottom; } }
+@media (pointer: coarse) { .aur-ths { min-height: 40px; } }
 /* the auction's pages on a phone: every control tall enough to tap */
 #aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
 .aurapp :where(#main) :where(div:not(.grid, .pstack, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }

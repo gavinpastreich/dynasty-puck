@@ -28,7 +28,8 @@ The quick guide has what they need. This is how each thing works, for when someb
 2. **Room** (on a computer: [The room's layouts](#the-rooms-layouts)): every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
-     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
+     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows. The magnifying glass at its
+     start finds a player who is up (name, NHL team, position or former team). Nobody up fits? Then it shows who bought him, or lets you put him up, set a max or queue him.
    - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
      and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
      a ★, brings him back. While he's hidden you get no alerts about him either.
@@ -77,7 +78,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    cap, or without an open spot, you can't bid until you make room, and every page says so in red. **Full roster?** See "A team with a full roster" below.
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at if you want one (nothing is suggested). In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
-7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's cap sheet. How much
+7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's money, spots and cap sheet; tap a heading to sort by it. How much
    of a season's contracts isn't signed yet (an ELC or RFA decision at the default) stands under them, and a team over its cap is in red, with "over the cap".
    **Results**: who won whom, how it went, and every bid in order. **Board for a second screen** (in the Room's bar on a computer; it opens in a window
    of its own, to drag to another monitor or a TV): everybody who is up, the last sales, and every team's money and spots, up to 48 players without scrolling; once it is over, the biggest sales and what every team won and has left.
@@ -861,7 +862,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | --- | --- |
 | `state.json` | the auction now |
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
-| `access.json` | password hashes, device key hashes, the setup key |
+| `access.json` | password hashes, device key hashes, the setup key, the team whose manager opened the commissioner's tools |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
@@ -976,8 +977,9 @@ One folder, one server: a second one started on the same folder stops itself wit
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device: until then that page isn't in the
-  menu there, and the sign-in page and the foot of **My team** say where it is. If it's
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. Once a team's manager did
+  that on one device, the page is in the menu on that team's other devices too (it asks for the password there); in no other team's. Before that, a tick at
+  the sign-in (**Then open the Commissioner page**), the search box and the foot of **My team** lead to it. If it's
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
   with the server stopped; the commands are under [Hosting](#a-server-of-your-own-recommended)).
 - **View-only link** (Commissioner → Server → **View-only link**): for a TV, a co-owner or a friend. Whoever opens it
