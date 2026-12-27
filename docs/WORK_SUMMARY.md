@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 27, 2026, 16:20 UTC. **Commits:** 4368 on the live site and 0 more only on
+**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 27, 2026, 16:23 UTC. **Commits:** 4369 on the live site and 0 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Report: Saturday, December 26
 
-*Last updated at 11:20 AM Eastern.*
+*Last updated at 11:23 AM Eastern.*
 
 **1. The new site is live** since 8:02 AM Eastern: [gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/). In its first hour I opened 71 pages of it on a phone's screen and eight pages for each of the 14 teams, and every link in your messages and PDFs. No errors. A device that knew the old site kept its team, favorites and watchlist, and old links lead to where a page is now. Two small things turned up and are fixed: the tour's Start button ran off the edge on the smallest phones, and the commissioner's trade form showed 19 contracts as longer than they are.
 
@@ -22,7 +22,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **6. 17 to 22 are live too**, since 8:53 PM Eastern: [what they are](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). The one thing people may notice by themselves: some goalies are worth less, because the best goalies fall back over the years more than the site believed. The draft room for the minor league draft opens [by link](https://gavinpastreich.github.io/dynasty-puck/#/draft-room) and is in no menu; [a paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/DRAFT_FOR_THE_COMMISSIONER.pdf) goes with it.
 
-**7. More team logos are live** since Sunday, December 27, 11:19 AM Eastern ([what's new](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-more-team-logos)). A hundred drawings, logos without a frame, the letters on a ribbon, and twelve made for each team by its name. The message that asks the league for its colors and logos is at the top of [Team colors](https://gavinpastreich.github.io/dynasty-puck/#/team-colors).
+**7. More team logos are live** since Sunday, December 27, 11:19 AM Eastern ([what's new](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-more-team-logos)). A hundred drawings, logos without a frame, the letters on a ribbon, and twelve made for each team by its name. The message that asks the league for its colors and logos is in that folder, ready to copy.
 
 ## In one minute
 

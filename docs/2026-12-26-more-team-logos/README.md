@@ -33,7 +33,12 @@ This is how the league looks with one of them for every team:
 
 **Your answer:** "Push the logos live" (December 27). Done.
 
-**What's next:** send the league the message at the top of that page, so everybody picks a color and a logo. Send me what they answer, and I put it on the site for everybody. If you don't like one of the pieces, name it and it goes.
+**What's next:** send the league this message, so everybody picks a color and a logo:
+
+> Pick your team's color for the site, and design its badge: https://gavinpastreich.github.io/dynasty-puck/#/team-colors
+> Tap a color, a shape, a pattern, letters or a drawing, and a backup color in case somebody else has yours. Then tap "Copy my answer" and paste it here. No answer: your team keeps the square with its letters, in a color the site picks.
+
+It is also on the page, near the bottom: [Ask the league, and put the answers together](https://gavinpastreich.github.io/dynasty-puck/#/team-colors?all=1). Send me what they answer, and I put it on the site for everybody. If you don't like one of the pieces, name it and it goes.
 
 **Not in there:** a team's own picture as its logo. It can be done: somebody sends you the picture, and it goes into the site by hand. Say so if a team wants that.
 

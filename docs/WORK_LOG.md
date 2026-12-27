@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 27, 2026, 16:20 UTC.
+**Last updated:** Dec 27, 2026, 16:23 UTC.
 
 ## The live site, step by step
 
@@ -4885,7 +4885,7 @@ Live site (`main`), 281:
 
 ### Sun Dec 27, 2026
 
-Live site (`main`), 23:
+Live site (`main`), 24:
 
 - What's new: goalies' later seasons and tonight's starter, a card as a picture
 - What's new: the six oldest of the newest entries move to the list behind it
@@ -4910,3 +4910,4 @@ Live site (`main`), 23:
 - Bring the live branch's fix into staging
 - Bring this morning's data into staging
 - The new site goes live
+- The team logos are live: the documents, the work summary and the log say so

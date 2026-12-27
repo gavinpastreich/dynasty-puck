@@ -22,7 +22,7 @@ staging, listed in [the work log](WORK_LOG.md).
 
 **6. 17 to 22 are live too**, since 8:53 PM Eastern: [what they are](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). The one thing people may notice by themselves: some goalies are worth less, because the best goalies fall back over the years more than the site believed. The draft room for the minor league draft opens [by link](https://gavinpastreich.github.io/dynasty-puck/#/draft-room) and is in no menu; [a paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/DRAFT_FOR_THE_COMMISSIONER.pdf) goes with it.
 
-**7. More team logos are live** since Sunday, December 27, 11:19 AM Eastern ([what's new](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-more-team-logos)). A hundred drawings, logos without a frame, the letters on a ribbon, and twelve made for each team by its name. The message that asks the league for its colors and logos is at the top of [Team colors](https://gavinpastreich.github.io/dynasty-puck/#/team-colors).
+**7. More team logos are live** since Sunday, December 27, 11:19 AM Eastern ([what's new](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-more-team-logos)). A hundred drawings, logos without a frame, the letters on a ribbon, and twelve made for each team by its name. The message that asks the league for its colors and logos is in that folder, ready to copy.
 
 ## In one minute
 
