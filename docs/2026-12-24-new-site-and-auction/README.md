@@ -1,9 +1,8 @@
 # New site and auction: the documents of December 24, 2026
 
-Everything about the new version of the site (staging) and the 2027 auction room, in one place. **Nothing here is live yet**, except the World Juniors card, which went on the live site on December 24.
+Everything about the new version of the site (staging) and the 2027 auction room, in one place. **The new version is the live site now.** The auction room in it is for practice until the summer.
 
-- **Try the new site:** [gavinpastreich.github.io/dynasty-puck/staging](https://gavinpastreich.github.io/dynasty-puck/staging/)
-- **It goes live on Saturday, December 26, mid-morning Central.** You don't have to do anything for that.
+- **The site:** [gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)
 
 ## The new site
 

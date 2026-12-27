@@ -2,13 +2,13 @@
 //   node tools/guide/shoot_draft.js <outdir>        the practice part on a phone and on a laptop, then the part with others on a server of its own
 //   ... --only=practice | --only=others             one of the two
 //   ... --link=ADDRESS                           what the square code opens (build_draft_commissioner.py gives it)
-//   ... --url=https://gavinpastreich.github.io/dynasty-puck/staging/     the practice part on the published site instead of this folder
+//   ... --url=https://gavinpastreich.github.io/dynasty-puck/     the practice part on the published site instead of this folder
 // PORT=8967 by default, and the one after it; needs Playwright (PW_PATH to point at it). About two minutes. Every button the paper names is
 // pressed by its name, and a step that doesn't do what the paper says stops the script. Nothing outside this computer is asked for.
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const REPO = path.resolve(__dirname, '../..'), arg = (k) => (process.argv.find((a) => a.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
-const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || 'shots'), PORT = +process.env.PORT || 8967, SUB = '/dynasty-puck/staging/', LINK = '#/draft-room', QR = arg('link') || 'https://gavinpastreich.github.io' + SUB + LINK;
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || 'shots'), PORT = +process.env.PORT || 8967, SUB = '/dynasty-puck/', LINK = '#/draft-room', QR = arg('link') || 'https://gavinpastreich.github.io' + SUB + LINK;
 const URL0 = arg('url') || 'http://localhost:' + PORT + SUB, SRV = 'http://localhost:' + (PORT + 1), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
 const ME = 'ROO', PHONE = { width: 375, height: 812 }, LAPTOP = { width: 1000, height: 470 };   // (a small phone, a small laptop: the letters come out bigger on paper)
 const need = (c, m) => { if (!c) throw new Error(m); }, t0 = Date.now(), step = (x) => console.log(String(Math.round((Date.now() - t0) / 1000)).padStart(4) + ' s  ' + x);
